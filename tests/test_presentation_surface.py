@@ -36,6 +36,29 @@ def test_public_boundary_catches_private_coordinates_without_naming_them() -> No
     assert "private deployment field" in module.public_boundary_violations(deployment_field)
 
 
+def test_recorded_provenance_language_does_not_claim_causal_identification() -> None:
+    surfaces = {
+        "run": (ROOT / "src/verifiable/core/run.py").read_text(encoding="utf-8"),
+        "policy": (ROOT / "src/verifiable/data/policy.py").read_text(encoding="utf-8"),
+        "graph": (ROOT / "standard/VSTD-Graph-1.md").read_text(encoding="utf-8"),
+    }
+
+    forbidden = (
+        "transformations causally contributed",
+        "causal ancestors",
+        "causal lineage",
+        "N-ary causal process",
+    )
+    combined = "\n".join(surfaces.values())
+    for phrase in forbidden:
+        assert phrase not in combined
+
+    assert "recorded transformations are" in surfaces["run"]
+    assert "recorded ancestors" in surfaces["run"]
+    assert "recorded lineage" in surfaces["policy"]
+    assert "recorded transformation step" in surfaces["graph"]
+
+
 def test_pages_artifact_serves_every_canonical_schema_id(tmp_path: Path) -> None:
     path = ROOT / "scripts/build_pages.py"
     spec = importlib.util.spec_from_file_location("build_pages", path)

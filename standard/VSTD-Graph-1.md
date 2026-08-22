@@ -48,7 +48,7 @@ Represents any discrete, inspectable data object or model state:
 - `status`: `VALID`, `CHALLENGED`, `STALE`, `SUPERSEDED`, `REVOKED`, `UNKNOWN`.
 
 ### 2.2 Transformation Hyperedges ($\mathcal{T}$)
-Represents an N-ary causal process consuming inputs and producing outputs:
+Represents an N-ary recorded transformation step with declared inputs and outputs:
 - `transformation_id`: Unique process identifier.
 - `transformation_type`: `COLLECTION`, `EXTRACTION`, `FILTERING`, `DEDUPLICATION`, `NORMALIZATION`, `AUGMENTATION`, `SYNTHETIC_GENERATION`, `TOKENIZATION`, `TRAINING`, `FINE_TUNING`, `DISTILLATION`, `QUANTIZATION`, `EVALUATION`.
 - `inputs`: List of input artifact references with role bindings (e.g. `TRAINING_SPLIT`, `BASE_WEIGHTS`, `CONFIG`).
