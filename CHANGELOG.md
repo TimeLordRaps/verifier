@@ -10,6 +10,9 @@
 - Expand the public presentation gate to reject drive-qualified paths, private
   locator schemes, deployment fields, local model artifact filenames, business
   operations identifiers, common secret shapes, and email addresses.
+- Stop newly captured provenance records from serializing the producer's absolute
+  repository path, Git URL credentials, URL query tokens, or local-only remotes;
+  preserve the existing field with a portable root marker for wire compatibility.
 
 ## 1.1.1 - 2026-08-22
 
