@@ -138,10 +138,21 @@ def test_pages_artifact_serves_every_canonical_schema_id(tmp_path: Path) -> None
     spec.loader.exec_module(module)
 
     output = tmp_path / "site"
-    copied = module.build(output)
+    copied = module.build(output, source_ref="test-commit")
     assert (output / "index.html").is_file()
     assert (output / "guides.html").is_file()
     assert (output / "reference.html").is_file()
+    coordinate = json.loads(
+        (output / "documentation-coordinate.json").read_text(encoding="utf-8")
+    )
+    assert coordinate == {
+        "canonical_base_url": "https://timelordraps.github.io/verifier/",
+        "documentation_version": "1.2.0",
+        "normative_source": "standard/",
+        "release_state": "UNRELEASED_CANDIDATE",
+        "schema_version": 1,
+        "source_ref": "test-commit",
+    }
     sources = sorted((ROOT / "receipts/schema").glob("*.json"))
     assert [path.name for path in copied] == [path.name for path in sources]
     for source, deployed in zip(sources, copied):
@@ -183,6 +194,23 @@ def test_repository_checks_do_not_self_certify_conformance() -> None:
     assert workflow["name"] == "repository-checks"
     assert "trace poisoned ancestry" not in guides
     assert "examples/zizk_artifact_first" in guides
+
+
+def test_pull_requests_retain_a_commit_addressed_pages_preview() -> None:
+    workflow = yaml.safe_load(
+        (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    )
+    presentation = workflow["jobs"]["presentation"]
+    commands = "\n".join(str(step.get("run", "")) for step in presentation["steps"])
+    uploads = [
+        step
+        for step in presentation["steps"]
+        if "upload-artifact@" in step.get("uses", "")
+    ]
+
+    assert '--source-ref "$GITHUB_SHA"' in commands
+    assert uploads[0]["with"]["name"] == "pages-preview-${{ github.sha }}"
+    assert uploads[0]["with"]["path"] == "_site"
 
 
 def test_codeql_is_pinned_and_required_by_the_protected_gate() -> None:

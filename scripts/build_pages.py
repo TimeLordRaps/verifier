@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""Assemble the exact GitHub Pages artifact without duplicating schema sources."""
+"""Terminology: uniform resource locator (URL).
+
+Assemble the exact GitHub Pages artifact without duplicating schema sources.
+"""
 
 from __future__ import annotations
 
 import argparse
 import json
 from pathlib import Path
+import re
 import shutil
 
 
@@ -13,13 +17,35 @@ ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 SCHEMAS = ROOT / "receipts/schema"
 PUBLIC_SCHEMA_PREFIX = "https://timelordraps.github.io/verifier/schemas/"
+CANONICAL_BASE_URL = "https://timelordraps.github.io/verifier/"
 
 
 class PagesBuildError(RuntimeError):
     pass
 
 
-def build(output: Path) -> tuple[Path, ...]:
+def _documentation_coordinate(source_ref: str) -> dict[str, str | int]:
+    project = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    version_match = re.search(r'^version\s*=\s*"([^"]+)"\s*$', project, re.MULTILINE)
+    if version_match is None:
+        raise PagesBuildError("project version is not readable")
+    version = version_match.group(1)
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    heading = re.search(rf"^## {re.escape(version)} - (.+)$", changelog, re.MULTILINE)
+    if heading is None:
+        raise PagesBuildError(f"changelog has no coordinate for version {version}")
+    release_state = "UNRELEASED_CANDIDATE" if heading.group(1) == "UNRELEASED" else "RELEASED"
+    return {
+        "schema_version": 1,
+        "documentation_version": version,
+        "release_state": release_state,
+        "source_ref": source_ref,
+        "canonical_base_url": CANONICAL_BASE_URL,
+        "normative_source": "standard/",
+    }
+
+
+def build(output: Path, *, source_ref: str = "WORKTREE") -> tuple[Path, ...]:
     """Build into a new or empty directory and return every copied schema path."""
     output = output.resolve()
     if output == ROOT:
@@ -47,14 +73,21 @@ def build(output: Path) -> tuple[Path, ...]:
 
     if not copied:
         raise PagesBuildError("no public schemas were assembled")
+    coordinate = _documentation_coordinate(source_ref)
+    (output / "documentation-coordinate.json").write_text(
+        json.dumps(coordinate, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
     return tuple(copied)
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--source-ref", default="WORKTREE")
     args = parser.parse_args(argv)
-    copied = build(args.output)
+    copied = build(args.output, source_ref=args.source_ref)
     print(f"[PAGES OK] site assembled with {len(copied)} schema routes")
     return 0
 

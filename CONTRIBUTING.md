@@ -1,6 +1,6 @@
 # Contributing to Verifier Standard (VSTD)
 
-> **Acronym:** GNU Privacy Guard (GPG).
+> **Acronyms:** GNU Privacy Guard (GPG); uniform resource locator (URL).
 
 Contributions are welcome when they make a declared verification surface more precise,
 more checkable outside its producer, or easier to implement without strengthening unsupported
@@ -87,6 +87,12 @@ The coverage report is bounded test evidence, not proof of correctness, complete
 conformance. Review per-file and branch results in `coverage.json`; the aggregate cannot
 justify weakening a critical component's tests. No repository-wide pass threshold is
 defined until repeatable component baselines justify one.
+
+Pull requests retain the assembled Pages site as a commit-addressed review artifact.
+`documentation-coordinate.json` states its version, release state, source ref, canonical
+base URL, and normative owner. `standard/` remains authoritative; generated Pages output
+is navigation and rendering, not another specification. Published tags and their release
+artifacts are the historical documentation coordinates.
 
 Changes to optional cryptographic paths must also install their declared extra and run the
 non-skippable focused test. Release or packaging changes must run the exact-Git-object
