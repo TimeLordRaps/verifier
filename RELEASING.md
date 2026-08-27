@@ -120,7 +120,11 @@ release-candidate Zenodo metadata.
    turns an unsigned tag into a signed tag.
 
    GitHub release immutability is a repository setting that applies only to future
-   releases. Check it with the official versioned endpoint before tagging:
+   releases. GitHub documents both the
+   [repository setting](https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/establish-provenance-and-integrity/prevent-release-changes)
+   and the
+   [versioned API](https://docs.github.com/en/rest/repos/repos?apiVersion=2026-03-10#check-if-immutable-releases-are-enabled-for-a-repository).
+   Check the endpoint before tagging:
 
    ```bash
    gh api -H "X-GitHub-Api-Version: 2026-03-10" \
