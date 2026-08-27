@@ -143,7 +143,7 @@ jobs:
           /tmp/vstd-wheel/bin/vstd validate /tmp/vstd-receipt
           /tmp/vstd-wheel/bin/vstd reproduce /tmp/vstd-receipt --rerun
           /tmp/vstd-wheel/bin/verifier demo --scenario honest-unknown --json
-          /tmp/vstd-wheel/bin/python -c 'import json; from pathlib import Path; from verifier.core.checker import IndependentAuditor; receipt=json.loads(Path("/tmp/vstd-receipt/receipt.json").read_text()); hashes=(receipt["layer4_binding"]["verifier"]["specification_hash"], IndependentAuditor.verifier_descriptor().specification_hash); assert all(value.startswith("sha256:") for value in hashes), hashes'
+          /tmp/vstd-wheel/bin/python -c 'import json; from pathlib import Path; from verifier.core.checker import IndependentAuditor; receipt=json.loads(Path("/tmp/vstd-receipt/receipt.json").read_text()); hashes=(receipt["assessment_context"]["verifier"]["specification_hash"], IndependentAuditor.verifier_descriptor().specification_hash); assert all(value.startswith("sha256:") for value in hashes), hashes'
 
   presentation:
     runs-on: ubuntu-latest

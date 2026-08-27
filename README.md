@@ -93,7 +93,7 @@ or a second implementation.
 
 | Surface | Normative status | Reference implementation | Evidence binding | Conformance status | Missing mechanism or evidence |
 |---|---|---|---|---|---|
-| VSTD-1 | Project specification with implemented reference subset | Claim receipts, checker reports, strict generic-run profile, inspection, and compatibility reads | Claim coordinates, stable digests, mechanism descriptors, and declared provenance; actor separation is not inferred | Implemented reference subset | External implementation and a validator binding distinct producer/checker actors and execution seams |
+| VSTD-1 | Project specification with implemented reference subset | Claim receipts, checker reports, strict generic-run profile, inspection, and current-profile reads | Claim coordinates, stable digests, mechanism descriptors, and declared provenance; actor separation is not inferred | Implemented reference subset | External implementation and a validator binding distinct producer/checker actors and execution seams |
 | VSTD-2 | Additive experimental project specification | Typed verification geometry, residuals, closure checks, schema, and tests | Geometry and declared reconstruction evidence inside the receipt | Implemented vertical slice | Independent implementation and broader geometry interoperability |
 | VSTD-3 | Implemented project specification | Typed accelerator model, strict validator, emulator, offline adapters, continuity, fleet, and claim evaluation | Conditional on source-specific signatures, nonces, reference values, topology, events, and trust roots; host inventory remains weak evidence | Implemented reference surface | Vendor firmware integration, production trust roots, and complete-mediation evidence outside the emulator boundary |
 | VSTD-4 | Project specification | A grounded decision certificate (GDC) parser/kernel plus structural depth candidate | The certificate binds formula, grounding, claim, roots, and bounds; rung references and VSTD-1/2/3 preconditions are not evidence-bound by the depth runtime | `NOT_ESTABLISHED` | Rung-by-rung evidence validation, lower-layer composition, and an independent checker implementation |
@@ -103,7 +103,7 @@ or a second implementation.
 | VSTD-Graph-3 | Project layer specification | Candidate accountable-provenance level and ceiling-certificate computation | Uses caller-supplied object and edge ratings; no mechanism establishes that VSTD-3 produced them | `NOT_ESTABLISHED` | VSTD-3 rating evidence for every member, reachable ancestor, and transformation edge |
 | VSTD-Graph-4 | Project layer specification | Candidate refutable-transformation level and ceiling-certificate computation | Uses caller-supplied object and edge ratings; claimed refutability-closure records are not validated | `NOT_ESTABLISHED` | VSTD-4 rating evidence and validation of every reached refutability closure |
 | VSTD-Graph-5 | Draft profile | Candidate level 5 can be computed from caller-supplied ratings | No independent-witness or rating-evidence binding | `NOT_ESTABLISHED` | Graph-2–4 evidence binding plus a corroborated verification-network protocol |
-| Generic run | Frozen `VSTD-0.1` compatibility profile under VSTD-1 | Plan, execute, capture, inspect, strict shape/digest validation, and declared-output rerun | Captures command, source state, outputs, environment, and manifest declarations; generic validation is not native claim verification | `vstd4_conformance = NOT_EVALUATED` | Sandbox, generic external-evidence resolver, and actor/execution binder |
+| Generic run | VSTD-1 generic-computation profile | Plan, execute, capture, inspect, strict shape/digest validation, and declared-output rerun | Captures command, source state, outputs, environment, and manifest declarations; generic validation is not native claim verification or VSTD-4 conformance | Implemented VSTD-1 profile | Sandbox, generic external-evidence resolver, and actor/execution binder |
 | Experimental workflow | Non-normative experimental profile 0.1 | Strict validator, verdict-neutral GitHub event projector, allocation records, and command-line interface (CLI) | Preserves native platform results and explicit horizons with `verification_effect = NONE` | No VSTD conformance claim | Independent consumer, additional platform adapter, and evidence for allocation optimality |
 | Supply Chain Integrity, Transparency, and Trust (SCITT) interoperability | Experimental, non-normative application profile and crosswalk | Real local Concise Binary Object Representation (CBOR) plus CBOR Object Signing and Encryption (COSE) signatures/receipt, loss-declared adapter, and adjacent native-result composition | Binds the exact payload under emitted test keys and local policy; registration never establishes payload truth | VSTD-4 remains `NOT_ESTABLISHED` | Public Transparency Service, external implementation/interoperability result, and Internet Engineering Task Force (IETF) review |
 | zero-identity/zero-knowledge (ZIZK) artifact-first TRUST | Governing VSTD architecture in `standard/LADDER.md` section 1.1; not a separate layer or profile | Artifact-bound process semantics, forward TRUST, time-indexed ROT, and reverse diagnostic RUST | Existing mechanism-specific evidence only; identity or reputation alone, repetition, age, and topology add no assurance | Governing architectural invariant; not a separate VSTD conformance result | Event serialization, TRUST-transfer algebra, ROT derivation/propagation, RUST concentration/localization, complete trichotomy derivation, and maturation of specific optional proof backends |
@@ -147,6 +147,16 @@ and its recorded transformations.
 
 A higher-layer result does **not** supply, imply, upgrade, or repair a lower-layer
 result. Aggregate depth requires separate passing evidence for every preceding layer.
+
+As an operational traversal, an implementation may capture a run through VSTD-1, map
+profiler or domain observations through adjacent adapters into a VSTD-2 surface, bind the
+execution substrate through VSTD-3, make the result portably refutable through VSTD-4, and
+record independently evidenced witness corroboration through VSTD-5. This traversal does
+not rename the layers. VSTD-Graph is the orthogonal collection axis: a bounded Graph result
+may be materialized as a content-addressed artifact and enter a later verification loop only
+with its source graph, selected surface, mechanism, lineage, losses, limitations, conflicts,
+and current admissibility preserved. Current Graph-2 through Graph-5 results remain
+`NOT_ESTABLISHED` candidates because their supplied ratings are not evidence-bound.
 
 The formal names **TRUST**, **ROT**, and **RUST** are semantic terms, not acronyms, actor
 ratings, scalar scores, wire values, or references to the Rust programming language.

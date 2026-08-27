@@ -153,18 +153,17 @@ def test_full_lifecycle_capture_validate_inspect_reproduce(tmp_path, capsys):
     Draft202012Validator(schema).validate(data)
     assert is_generic_run_receipt(data)
     assert data["canonical_digest"] == receipt.canonical_digest
-    legacy_context = data["layer4_binding"]
-    assert legacy_context["vstd4_conformance"] == "NOT_EVALUATED"
-    assert legacy_context["verifier"]["implementation_hash"].startswith("sha256:")
-    assert legacy_context["verifier"]["parser_hash"].startswith("sha256:")
-    assert legacy_context["resource_bounds"] == {
+    context = data["assessment_context"]
+    assert context["verifier"]["implementation_hash"].startswith("sha256:")
+    assert context["verifier"]["parser_hash"].startswith("sha256:")
+    assert context["resource_bounds"] == {
         "verification_cost_bound": 0,
         "memory_bound": 0,
         "certificate_size_bound": 0,
     }
-    assert legacy_context["prior_commitment"] == ""
-    assert legacy_context["refutation_surface"]["admissible_refutations"] == []
-    assert "PHYSICAL_WORLD_COMPLETENESS" in legacy_context["refutation_surface"][
+    assert context["prior_commitment"] == ""
+    assert context["refutation_surface"]["admissible_refutations"] == []
+    assert "PHYSICAL_WORLD_COMPLETENESS" in context["refutation_surface"][
         "excluded_claims"
     ]
 
@@ -203,43 +202,53 @@ def test_new_run_receipt_binds_precommitment_bounds_and_refutation_surface(tmp_p
     }
     receipt = capture_run(manifest, manifest_dir=proj)
     before = receipt.canonical_digest
-    legacy_context = receipt.get_stable_payload()["layer4_binding"]
-    assert legacy_context["prior_commitment"] == manifest["prior_commitment"]
-    assert legacy_context["resource_bounds"] == manifest["resource_bounds"]
-    assert legacy_context["refutation_surface"]["admissible_refutations"] == [
+    context = receipt.get_stable_payload()["assessment_context"]
+    assert context["prior_commitment"] == manifest["prior_commitment"]
+    assert context["resource_bounds"] == manifest["resource_bounds"]
+    assert context["refutation_surface"]["admissible_refutations"] == [
         "evidence_hash_mismatch"
     ]
 
-    legacy_context["prior_commitment"] = "sha256:" + "b" * 64
-    receipt.layer4_binding = legacy_context
+    context["prior_commitment"] = "sha256:" + "b" * 64
+    receipt.assessment_context = context
     assert receipt.compute_and_set_digest() != before
 
 
-@pytest.mark.parametrize("historical_shape", ("pre_v1", "v1_without_marker"))
-def test_historical_generic_run_binding_shapes_remain_readable(
-    tmp_path, capsys, historical_shape
-):
+def test_generic_run_requires_assessment_context(tmp_path, capsys):
     proj = _write_tiny_project(tmp_path)
     data = capture_run(_base_manifest(), manifest_dir=proj).to_dict()
-    if historical_shape == "pre_v1":
-        data.pop("layer4_binding")
-    else:
-        data["layer4_binding"].pop("vstd4_conformance")
+    data.pop("assessment_context")
     data["canonical_digest"] = compute_canonical_digest(
         _rebuild_stable_payload_from_dict(data)
     )
-    path = tmp_path / f"{historical_shape}.json"
+    path = tmp_path / "missing-assessment-context.json"
     path.write_text(json.dumps(data), encoding="utf-8")
 
     assert is_generic_run_receipt(data)
-    assert validate_run_receipt(path) == 0
-    assert "[INTEGRITY OK]" in capsys.readouterr().out
+    assert validate_run_receipt(path) == 1
+    assert "missing required fields: assessment_context" in capsys.readouterr().out
 
 
-def test_legacy_container_cannot_claim_vstd4_conformance(tmp_path, capsys):
+def test_retired_generic_run_identifier_is_rejected(tmp_path, capsys):
     proj = _write_tiny_project(tmp_path)
     data = capture_run(_base_manifest(), manifest_dir=proj).to_dict()
-    data["layer4_binding"]["vstd4_conformance"] = "PASS"
+    data["schema_version"] = "VSTD-" + "0.1"
+    data["canonical_digest"] = compute_canonical_digest(
+        _rebuild_stable_payload_from_dict(data)
+    )
+    path = tmp_path / "retired-identifier.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    assert not is_generic_run_receipt(data)
+    assert validate_run_receipt(path) == 1
+    assert "schema_version must be VSTD-1" in capsys.readouterr().out
+
+
+def test_assessment_context_rejects_layer_specific_fields(tmp_path, capsys):
+    proj = _write_tiny_project(tmp_path)
+    data = capture_run(_base_manifest(), manifest_dir=proj).to_dict()
+    prohibited_field = "vstd4_" + "conformance"
+    data["assessment_context"][prohibited_field] = "PASS"
     data["canonical_digest"] = compute_canonical_digest(
         _rebuild_stable_payload_from_dict(data)
     )
@@ -247,7 +256,7 @@ def test_legacy_container_cannot_claim_vstd4_conformance(tmp_path, capsys):
     path.write_text(json.dumps(data), encoding="utf-8")
 
     assert validate_run_receipt(path) == 1
-    assert "vstd4_conformance must be NOT_EVALUATED" in capsys.readouterr().out
+    assert f"unexpected fields: {prohibited_field}" in capsys.readouterr().out
 
 
 def test_missing_input_fails_closed_without_executing(tmp_path):
@@ -397,9 +406,9 @@ def test_validator_rejects_digest_consistent_independence_and_attestation_upgrad
         (("source_state",), "unknown_source_field"),
         (("source_state", "git"), "unknown_git_field"),
         (("source_state", "runtime"), "unknown_runtime_field"),
-        (("layer4_binding",), "unknown_binding_field"),
-        (("layer4_binding", "verifier"), "unknown_verifier_field"),
-        (("layer4_binding", "resource_bounds"), "unknown_bound_field"),
+        (("assessment_context",), "unknown_binding_field"),
+        (("assessment_context", "verifier"), "unknown_verifier_field"),
+        (("assessment_context", "resource_bounds"), "unknown_bound_field"),
     ),
 )
 def test_validator_rejects_digest_consistent_unknown_nested_fields(
@@ -421,7 +430,7 @@ def test_validator_rejects_digest_consistent_unknown_nested_fields(
     assert validate_run_receipt(path) == 1
 
 
-def test_refutation_surface_is_the_explicit_compatible_extension_map(tmp_path):
+def test_refutation_surface_is_the_explicit_extension_map(tmp_path):
     proj = _write_tiny_project(tmp_path)
     manifest = _base_manifest()
     manifest["refutation_surface"] = {"domain_refutation": "declared extension"}
@@ -429,7 +438,7 @@ def test_refutation_surface_is_the_explicit_compatible_extension_map(tmp_path):
     path = receipt.save_to_directory(proj)
 
     assert (
-        receipt.layer4_binding["refutation_surface"]["domain_refutation"]
+        receipt.assessment_context["refutation_surface"]["domain_refutation"]
         == "declared extension"
     )
     assert validate_run_receipt(path) == 0
@@ -680,7 +689,7 @@ def test_generic_run_mechanism_hash_binds_every_decomposed_module() -> None:
     expected = run._implementation_inventory_digest(
         tuple(directory / name for name in module_names)
     )
-    binding = run._legacy_generic_run_binding({}, falsification_condition="fixture")
+    binding = run._assessment_context({}, falsification_condition="fixture")
 
     assert binding["verifier"]["implementation_hash"] == expected
     assert binding["verifier"]["parser_hash"] == "sha256:" + hashlib.sha256(

@@ -42,6 +42,46 @@ from caller-supplied references or ratings and return
 `conformance_status = NOT_ESTABLISHED`; evidence binding is not implemented. Neither
 candidate is layer conformance.
 
+## Operational traversal and recursive Graph materialization
+
+This non-wire implementation view does not redefine the numbered layers:
+
+```text
+native computation
+  -> VSTD-1 execution and claim capture
+  -> profiler or domain adapter
+  -> VSTD-2 verification-surface normalization
+  -> VSTD-3 substrate accountability
+  -> VSTD-4 portable refutation
+  -> VSTD-5 independently evidenced witness corroboration
+  -> VSTD-Graph collection assessment
+  -> content-addressed result artifact
+  -> later bounded verification loop
+```
+
+VSTD-2 is the semantic target for adjacent adapters, not the adapter implementation
+itself. Profiles constrain reusable selections of VSTD-2 geometry; they are connected only
+by explicit shared coordinates, seams, mappings, and evidence-bearing transformations.
+The current `VSTD-2` receipt has no profile or profile-composition field, so this
+relationship is conceptual rather than a new wire contract. See
+[`VSTD-2` section 8.1](../standard/VSTD-2.md#81-profiles-and-profiler-adapters).
+
+The complete apparatus that constructs or assesses a Graph is a verifying process. In a
+later order it may become the subject of a new VSTD-2 surface, while an adjacent adapter
+maps its selected observable outputs into that geometry. Treating the whole apparatus as
+the adapter would erase the builder, mapping, verifier, and output seams that the next
+assessment must examine.
+
+A materialized Graph result must retain or bind the source Graph receipt, target collection
+or induced subgraph, selection query, object and edge ratings with their evidence, selected
+surface, lifecycle and conflict state, graph-level certificate, materialization mechanism,
+and declared information loss. It earns no strength from size, path count, repetition,
+storage, or agreement. Its result is capped by every applicable member, transformation,
+mapping, substrate, refutation, witness, and materialization obligation. Because current
+Graph-2 through Graph-5 ratings are caller-supplied, present materialization can establish
+only the candidate computation over those ratings, not independently verified Graph
+conformance.
+
 ## Governing ZIZK architecture and mechanism ownership
 
 ZIZK artifact-first TRUST is a governing VSTD architecture, not a side experiment, layer,
@@ -88,11 +128,11 @@ Maturity attaches to mechanisms beneath that architecture:
 
 ## Wire dispatch
 
-Dispatch first by `schema_version`, then by a required profile discriminator when the
-frozen identifier carries multiple profiles. `VSTD-0.1` generic-run receipts require
-`receipt_kind = "generic_computational_run"`. Legacy SAT/derivation receipts have no
-discriminator and must match the claim-receipt required fields. Unknown combinations fail
-closed.
+Dispatch first by `schema_version`, then by the required profile discriminator. VSTD-1
+claim receipts require `receipt_kind = "claim_mechanics"`; generic-run receipts require
+`receipt_kind = "generic_computational_run"`. Unknown identifiers, absent discriminators,
+and mismatched shapes fail closed. The current reader does not infer a profile from
+pre-ladder field arrangements.
 
 ## Installed specification ownership
 
@@ -107,10 +147,10 @@ unavailable specification digest.
 `generic_computational_run` profile. It enforces the strict receipt shape and recomputes
 the stable-payload digest. The dynamic path keys inside
 `source_state.source_file_hashes`, unconstrained recorded evaluator values, and
-additional declarations inside `layer4_binding.refutation_surface` are explicit data or
-extension surfaces. The refutation surface remains open because versions 1.1.2 and 1.1.3
-preserved caller-defined domain refutations under the frozen `VSTD-0.1` wire identifier.
-Unknown object properties outside those named surfaces fail closed.
+additional declarations inside `assessment_context.refutation_surface` are explicit data or
+extension surfaces. The refutation surface remains open for caller-defined domain
+refutations, but every additional value remains a declaration until an applicable mechanism
+checks it. Unknown object properties outside those named surfaces fail closed.
 
 Validation does not rehash referenced artifacts, rerun the command, resolve evidence
 references, or establish that recorded declarations are true. Those are separate
@@ -118,14 +158,12 @@ mechanisms. `validate`, `inspect`, and `reproduce` honor `--json` for generic-ru
 VSTD-Graph receipts; the envelope reports command completion without upgrading the
 receipt's claim semantics.
 
-### Historical generic-run binding container
+### Generic-run assessment context
 
-`layer4_binding` is a legacy `VSTD-0.1` generic-run wire container, not a VSTD-4 object.
-Versions 0.1.0 and 0.2.0 omitted it; released writers from 1.0.0 through 1.1.3 emitted it.
-It is optional for historical reads and participates in the canonical digest when present.
-The version 1.2.0 writer keeps emitting it because the current profile has no other lossless
-location for its manifest-declared context. Dropping it would discard evidence; moving it
-would define a new wire shape.
+`assessment_context` is a required VSTD-1 generic-run container, not a VSTD-4 object. It
+participates in the canonical digest and retains the manifest-declared mechanism,
+resource-bound, commitment, and refutation coordinates without using a layer number as a
+generic container name.
 
 | Member | Five-As role | Maximum current meaning |
 |---|---|---|
@@ -137,13 +175,10 @@ would define a new wire shape.
 | resource bounds | Assurance input and Assessment bound | Records manifest declarations; the generic runtime does not establish their enforcement. |
 | prior commitment | Assurance input | Records a commitment string; receipt inclusion does not prove temporal priority. |
 | refutation surface | Attribution | Declares admissible refutations and exclusions; it is not the checked VSTD-4 `RefutationSurface`. |
-| `vstd4_conformance` | VSTD-4-specific Assessment coordinate | Only `NOT_EVALUATED` is permitted; it earns no VSTD-4 state. |
 
 Layers are assessment coordinates, not containers for generic verification context. The
-legacy name must not generate `layer1_binding`, `layer2_binding`, or similar structures.
-Replacing this writer requires an explicit later generic-run profile discriminator and
-matching schema coordinate; a package version alone cannot redefine the frozen profile.
-No future identifier is reserved here.
+neutral container must not generate layer-numbered binding structures. Nothing in
+`assessment_context` supplies a VSTD-4 result.
 
 ## Five-As human traversal
 

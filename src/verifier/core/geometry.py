@@ -1,11 +1,7 @@
 """Terminology: abstract syntax tree (AST); intermediate representation (IR);
 Verifier Standard (VSTD).
 
-Typed verification geometry for the additive VSTD-2 vertical slice carried by the
-frozen ``VSTD-0.2`` wire identifier.
-
-This module does not alter receipts carrying the frozen ``VSTD-0.1`` or
-``VSTD-DATA-0.1`` wire identifiers. It supplies a
+Typed verification geometry for the VSTD-2 vertical slice. This module supplies a
 small common representation for describing *where* verification attaches,
 *in what respect*, and why apparent closure must sometimes be refused.
 
@@ -23,7 +19,7 @@ from enum import Enum
 from typing import Any, Iterable, Optional
 
 
-GEOMETRY_SCHEMA_VERSION = "VSTD-0.2"
+GEOMETRY_SCHEMA_VERSION = "VSTD-2"
 
 
 class LocusKind(str, Enum):

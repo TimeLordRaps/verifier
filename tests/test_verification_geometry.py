@@ -1,6 +1,6 @@
 """Terminology: Verifier Standard (VSTD).
 
-Semantic tests for the additive VSTD-0.2 verification geometry slice."""
+Semantic tests for the additive VSTD-2 verification geometry slice."""
 
 import json
 from dataclasses import replace
@@ -254,6 +254,13 @@ def test_locus_and_facet_are_distinct_and_grain_is_orthogonal_to_stratum() -> No
     assert render.stratum is Stratum.EXECUTION
     assert geometry.coordinates[0].locus_id != geometry.coordinates[0].facet_id
     assert geometry.validate() == []
+
+
+def test_retired_geometry_identifier_is_rejected() -> None:
+    geometry = replace(
+        geometry_with_reconstruction_horizon(), schema_version="VSTD-" + "0.2"
+    )
+    assert any("schema_version must be 'VSTD-2'" in error for error in geometry.validate())
 
 
 def test_assumptions_cannot_manufacture_a_verified_judgment() -> None:

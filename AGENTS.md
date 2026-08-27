@@ -116,7 +116,7 @@ first line. Expand each acronym at its first reader-facing use as **expanded ter
 do not require a prior document, domain background, or the filename to supply the meaning.
 Source files place the expansion in the module documentation or the first explanatory comment.
 The canonical expansion key is [`docs/ACRONYMS.md`](docs/ACRONYMS.md), but a glossary link never
-substitutes for the local first-use expansion. Do not rename frozen wire identifiers, schema
+substitutes for the local first-use expansion. Do not rename current wire identifiers, schema
 values, code symbols, filenames, commands, or third-party proper names; explain them in adjacent
 prose instead. `scripts/check_acronyms.py` enforces the registered terms on public prose and
 source-documentation surfaces.
@@ -170,7 +170,7 @@ If that path is not inside this repository, prefix commands with `PYTHONPATH=src
 
 ## 4. Layout
 
-- `standard/` — normative layer documents plus the frozen `WIRE_IDENTIFIERS.md`.
+- `standard/` — normative layer documents plus `WIRE_IDENTIFIERS.md`.
 - `src/verifier/core/` — receipt, checker, certificate, grounding, kernel, and the
   generic-run capture/facade with planning, validation, inspection, reproduction, and
   impact modules.
@@ -213,10 +213,12 @@ alias: receipts in the `v0.1.0` and `v0.2.0` release artifacts bind it in falsif
 instructions, so removing it would render already-published refutation steps unrunnable.
 The evidence is the published releases, not a file in the current checkout.
 
-**Frozen wire identifiers.** `VSTD-0.1`, `VSTD-0.2`, `VSTD-3.0`, and `VSTD-DATA-0.1` are
-frozen; readers dispatch on them, not on filenames. Released artifacts are immutable and
-corrections are additive only. See
-[`standard/WIRE_IDENTIFIERS.md`](standard/WIRE_IDENTIFIERS.md).
+**Wire identifiers.** Current readers dispatch on the exact identifiers and required
+profile discriminators in [`standard/WIRE_IDENTIFIERS.md`](standard/WIRE_IDENTIFIERS.md),
+not on filenames or field resemblance. VSTD-1 and VSTD-2 use their full-ladder identifiers;
+do not restore retired pre-ladder object identifiers or compatibility reads. Published
+release bytes remain historical facts in their tags and Git history, not active current
+profiles.
 
 **Packaged specification bytes.** Every `standard/*.md` file has a byte-identical
 installed copy under `src/verifier/specifications/` so verifier descriptors do not depend
@@ -277,7 +279,7 @@ assertion to make a suite green.
 
 Work lands via pull request into `main`. `.github/PULL_REQUEST_TEMPLATE.md` requires a
 Coordinate (layer, release, seam), a falsification condition, and compatibility plus
-frozen-wire impact. Commit subjects are short and imperative. Every commit is GPG-signed;
+wire-format impact. Commit subjects are short and imperative. Every commit is GPG-signed;
 never bypass a signing failure with an unsigned commit. A signature binds commit bytes to
 a key but does not establish identity, correctness, independence, authorization, or
 safety. Do not run release or tag workflows; [`RELEASING.md`](RELEASING.md) is a

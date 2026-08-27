@@ -44,10 +44,9 @@
   time-indexed degradation of current admissibility, and RUST as an inverse-TRUST memetic
   causal backtrace toward recorded ancestor states. None is actor-tied trust, a scalar,
   or permission to infer guilt, responsibility, or causal localization from reachability.
-- Present current reports, module descriptions, and examples as VSTD-1, VSTD-2, and
-  VSTD-Graph-1 surfaces while retaining the required frozen 0.x wire identifiers; add a
-  presentation regression that prevents removed 0.x specification names and runtime
-  labels from reappearing as current architecture.
+- Present current reports, schemas, module descriptions, and examples under the full
+  VSTD-1 and VSTD-2 ladder identifiers; remove retired pre-ladder object identifiers from
+  active readers and add a regression preventing their return.
 
 ### Claim boundaries and validation
 
@@ -62,7 +61,7 @@
 - Require CodeQL security-extended Python analysis in the protected repository-check
   aggregate with only read access to content and write access to security results.
 - Fail closed on malformed generic-run receipts, publish their exact schema, and dispatch
-  the frozen `VSTD-0.1` wire identifier by required receipt profile.
+  `VSTD-1` by its required receipt profile.
 - Package every normative specification, verify byte identity, and smoke-test the built
   wheel outside the source checkout so installed specification bindings cannot silently
   become unavailable.
@@ -106,10 +105,9 @@
   `HUMANS.md` for human five-As reasoning, and `TIME.md` for current repository
   contradictions. Development may record `OPEN`; the exact tagged checkout must be
   `CLEAR` before publication.
-- Classify generic-run `layer4_binding` as a legacy wire container rather than a layer
-  abstraction. Preserve pre-version-1.0 and version-1.x reads, keep current writes lossless
-  under the frozen profile, and require an explicit later profile/schema boundary before
-  replacing it; only `vstd4_conformance = NOT_EVALUATED` is accepted.
+- Replace the developmental layer-numbered generic-run container with required neutral
+  `assessment_context`; preserve its mechanism, bound, commitment, and refutation
+  coordinates without carrying a VSTD-4 conformance field.
 
 ## 1.1.3 - 2026-08-22
 
@@ -204,8 +202,8 @@
 - Replace unsupported Tarski, generic NP-certificate, CNF-equals-3-SAT, and
   physical-world co-NP claims with bounded statements tied to implemented formal
   languages and declared observation surfaces.
-- Replace adopter-migration framing with a frozen wire-identifier and historical
-  project-filename registry; no external adoption is claimed.
+- Replace adopter-migration framing with an exact current wire-dispatch registry; no
+  external adoption is claimed.
 - Generate source releases from exact public Git objects and publish a separate
   manifest binding the resolvable ref, commit, archive digest, file set, and member
   bytes. Line-ending equivalence is not accepted as byte identity.
@@ -225,8 +223,8 @@
 - Redesign specification numbers as verification-depth layers: VSTD-1 through
   VSTD-5 on the object axis and VSTD-Graph-1 through VSTD-Graph-5 on the
   collection axis.
-- Hard-rename the historical specification paths while preserving issued receipt
-  wire identifiers and the `v0.1.0` and `v0.2.0` release history.
+- Establish integer layer specification paths while release history remains available in
+  the corresponding Git tags.
 - Add the fourteen-rung VSTD-4 structural calculation and compute its candidate depth by
   iterated satisfiability rather than copying a declared level. Version 1.2.0 clarifies
   that its caller-supplied references do not establish VSTD-4 conformance.
@@ -270,7 +268,8 @@
 
 ## 0.1.0 - 2026-08-21
 
-- Publish VSTD-0.1, VSTD-DATA-0.1, and experimental VSTD-0.2.
+- Publish the initial claim-mechanics, provenance-graph, and experimental
+  verification-geometry surfaces.
 - Publish zero-required-dependency receipt, provenance, geometry, and policy primitives.
 - Publish an optional logits-level constraint kernel with atomic dependency profiles.
 - Add a target-neutral public CLI for generic-run and stored VSTD-DATA receipts.

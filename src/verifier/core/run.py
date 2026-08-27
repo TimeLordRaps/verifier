@@ -6,15 +6,10 @@ Generic computational run receipt capture for VSTD-1.
 
 This module implements the smallest working version of the "wrap any consequential
 computation and get a receipt" primitive described in the VSTD program graph.
-It deliberately reuses the existing VSTD-1 receipt canonicalization/digest machinery
-carried by the frozen ``VSTD-0.1`` wire identifier
-(``verifier.core.receipt``), provenance discovery (``verifier.core.provenance``),
-and reproducibility taxonomy (``verifier.core.reproducibility``) rather than
-introducing a parallel schema. No new standard version is declared here — this is
-an implementation living under ``schema_version = "VSTD-0.1"`` with a distinct
-``receipt_kind`` discriminator (``generic_computational_run``) so existing
-legacy ``VstdReceipt`` documents (SAT/derivation-shaped, without this discriminator)
-and ``VstdDataReceipt`` (dataset-provenance-shaped) documents are untouched.
+It reuses the VSTD-1 receipt canonicalization, provenance discovery, and
+reproducibility taxonomy rather than introducing a parallel schema. The required
+``receipt_kind`` discriminator ``generic_computational_run`` distinguishes this
+profile from VSTD-1 claim-mechanics receipts.
 
 Design commitments (do not weaken without updating tests + docs):
 
@@ -97,19 +92,12 @@ def _implementation_inventory_digest(paths: tuple[Path, ...]) -> str:
     return "sha256:" + digest.hexdigest()
 
 
-def _legacy_generic_run_binding(
+def _assessment_context(
     manifest: Mapping[str, Any],
     *,
     falsification_condition: str,
 ) -> dict[str, Any]:
-    """Serialize generic assessment context into the historical wire container.
-
-    ``layer4_binding`` was introduced by the version 1.0.0 generic-run writer,
-    but none of its positive content establishes VSTD-4. Older receipts omit the
-    block and retain their canonical digests. Version 1.2.0 continues to emit the
-    legacy shape so declared context is not silently dropped under the frozen
-    profile; a clean replacement requires an explicit later profile boundary.
-    """
+    """Serialize bounded generic-run mechanism and refutation context."""
     raw_bounds = manifest.get("resource_bounds", {})
     if not isinstance(raw_bounds, Mapping):
         raise RunError("resource_bounds must be an object")
@@ -134,14 +122,14 @@ def _legacy_generic_run_binding(
     surface = dict(raw_surface or {})
     surface.setdefault("admissible_refutations", [])
     surface.setdefault("excluded_claims", ["PHYSICAL_WORLD_COMPLETENESS"])
-    surface.setdefault("legacy_falsification_condition", falsification_condition)
+    surface.setdefault("falsification_condition", falsification_condition)
     for name in ("admissible_refutations", "excluded_claims"):
         if not isinstance(surface[name], list) or not all(
             isinstance(item, str) for item in surface[name]
         ):
             raise RunError(f"refutation_surface.{name} must be an array of strings")
-    if not isinstance(surface["legacy_falsification_condition"], str):
-        raise RunError("refutation_surface.legacy_falsification_condition must be a string")
+    if not isinstance(surface["falsification_condition"], str):
+        raise RunError("refutation_surface.falsification_condition must be a string")
 
     here = Path(__file__).resolve()
     implementation_modules = tuple(
@@ -173,7 +161,6 @@ def _legacy_generic_run_binding(
     }
     return {
         "verifier": verifier,
-        "vstd4_conformance": "NOT_EVALUATED",
         "resource_bounds": bounds,
         "prior_commitment": str(manifest.get("prior_commitment", "")),
         "refutation_surface": surface,
@@ -425,8 +412,7 @@ class GenericRunReceipt:
     claims: RunClaims
     provenance_linkage: tuple[ProvenanceLinkage, ...]
     reproducibility: dict[str, Any]
-    # Historical VSTD-0.1 wire name; this is generic assessment context, not VSTD-4.
-    layer4_binding: Optional[dict[str, Any]] = None
+    assessment_context: dict[str, Any]
     canonical_digest: str = ""
 
     def get_stable_payload(self) -> dict[str, Any]:
@@ -474,9 +460,8 @@ class GenericRunReceipt:
             "claims": self.claims.to_dict(),
             "provenance_linkage": [p.to_dict() for p in self.provenance_linkage],
             "reproducibility": self.reproducibility,
+            "assessment_context": self.assessment_context,
         }
-        if self.layer4_binding is not None:
-            payload["layer4_binding"] = self.layer4_binding
         return payload
 
     def compute_and_set_digest(self) -> str:
@@ -506,9 +491,8 @@ class GenericRunReceipt:
             "claims": self.claims.to_dict(),
             "provenance_linkage": [p.to_dict() for p in self.provenance_linkage],
             "reproducibility": self.reproducibility,
+            "assessment_context": self.assessment_context,
         }
-        if self.layer4_binding is not None:
-            payload["layer4_binding"] = self.layer4_binding
         return payload
 
     def save_to_directory(self, out_dir: Path) -> Path:
@@ -680,7 +664,7 @@ Declared supported ceiling (bundled mechanism): `{receipt.reproducibility.get("d
 ---
 
 *Generated by the VSTD-1 generic-run reference runtime
-(`receipt_kind = generic_computational_run`; frozen wire identifier `VSTD-0.1`).*
+(`receipt_kind = generic_computational_run`).*
 """
 
 
@@ -918,7 +902,7 @@ def capture_run(
             "supported_levels": supported_levels,
             "reproduction_command": "vstd reproduce <receipt-dir>",
         },
-        layer4_binding=_legacy_generic_run_binding(
+        assessment_context=_assessment_context(
             manifest,
             falsification_condition=str(
                 claim_block.get("falsification_condition", "")

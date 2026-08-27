@@ -2,8 +2,8 @@
 
 > Reader aid: [concept glossary and primary precedents](../../CONCEPTS_AND_PRECEDENTS.md).
 
-VSTD-3 is additive. It does not reinterpret earlier receipt wire formats. For
-the historical filename and wire-identifier table, see
+VSTD-3 is additive. It does not reinterpret adjacent receipt surfaces. For the current
+wire-identifier table, see
 `../../../standard/WIRE_IDENTIFIERS.md`.
 
 The currently shipped adapter boundary is centralized in
@@ -13,9 +13,10 @@ only its emulator-scoped claims.
 
 ## Existing receipts
 
-- `VSTD-0.1` receipt validators keep their existing VSTD-1 wire semantics.
+- `VSTD-1` claim-mechanics and generic-run receipts retain their separate required
+  `receipt_kind` values.
 - `VSTD-DATA-0.1` hypergraphs remain readable as historical VSTD-Graph-1 receipts.
-- `VSTD-0.2` geometry remains the frozen VSTD-2 wire surface.
+- `VSTD-2` geometry remains a separate verification-surface receipt.
 - The public `validate`, `inspect`, `reproduce`, `data`, and `impact` commands retain
   their earlier behavior.
 

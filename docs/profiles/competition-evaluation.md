@@ -17,6 +17,15 @@ The bounded public wording in
 [`docs/CLAIMS_AND_LIMITS.md`](../CLAIMS_AND_LIMITS.md#competition-and-scored-evaluation-claims)
 controls if a shorter phrase in this non-normative profile could be read more broadly.
 
+## VSTD-2 relationship
+
+Conceptually, this profile selects Verifier Standard (VSTD)-2 coordinates across the
+submission, evaluator, environment, score, and their seams. It does not emit a
+`VSTD-2` receipt or establish VSTD-2 conformance by itself. Each native scorer or
+benchmark adapter must attribute its output to the exact selected coordinates, preserve
+translation loss and horizons, and bind a separate assessment before any native result
+becomes a VSTD judgment.
+
 ## 1. Evaluation surface
 
 An integration declares the exact surface before it reports a verified result:

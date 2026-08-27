@@ -20,6 +20,16 @@ The profile is not a new VSTD layer or verdict. It does not change any receipt w
 identifier, canonical digest, schema `$id`, conformance behavior, or normative VSTD
 semantics.
 
+## VSTD-2 relationship
+
+Conceptually, this profile is a reusable constraint over Verifier Standard (VSTD)-2
+verification geometry: the experiment is a subject; artifacts, actions, adapters, native
+tools, and verifier mechanisms can be loci; dependencies and mappings are seams; and
+horizons preserve uncovered coordinates. The profile does not emit a `VSTD-2` receipt,
+so it establishes no VSTD-2 conformance by itself. A mapped judgment requires a separate
+VSTD-2 surface and evidence-bearing assessment; profile identity or workflow completion
+does not transfer a verdict.
+
 ## 1. The portable unit
 
 A profile manifest binds these surfaces:

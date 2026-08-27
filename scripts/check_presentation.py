@@ -35,6 +35,12 @@ TEXT_SUFFIXES = {
     ".yaml",
     ".yml",
 }
+RETIRED_SURFACES = (
+    "VSTD-" + "0.1",
+    "VSTD-" + "0.2",
+    "layer" + "4_binding",
+    "vstd" + "4_conformance",
+)
 MARKDOWN_LINK = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
 LOCAL_WINDOWS_PATH = re.compile(
     r"(?i)(?:[A-Za-z]:[\\/](?:Users|Documents and Settings)[\\/]|"
@@ -107,7 +113,7 @@ MATURITY_CONFORMANCE = {
     "VSTD-Graph-3": "`NOT_ESTABLISHED`",
     "VSTD-Graph-4": "`NOT_ESTABLISHED`",
     "VSTD-Graph-5": "`NOT_ESTABLISHED`",
-    "Generic run": "`vstd4_conformance = NOT_EVALUATED`",
+    "Generic run": "Implemented VSTD-1 profile",
     "Experimental workflow": "No VSTD conformance claim",
     "Supply Chain Integrity, Transparency, and Trust (SCITT) interoperability": (
         "VSTD-4 remains `NOT_ESTABLISHED`"
@@ -446,6 +452,20 @@ def check_lineage_claims(errors: list[str]) -> None:
                 errors.append(f"{label} in {path.relative_to(ROOT)}:{line}")
 
 
+def check_retired_surfaces(errors: list[str]) -> None:
+    """Prevent removed pre-ladder identifiers and developmental fields from returning."""
+
+    for path in _public_files():
+        text = path.read_text(encoding="utf-8")
+        for retired in RETIRED_SURFACES:
+            offset = text.find(retired)
+            if offset >= 0:
+                line = text.count("\n", 0, offset) + 1
+                errors.append(
+                    f"retired surface {retired!r} returned in {path.relative_to(ROOT)}:{line}"
+                )
+
+
 def check_visual_assets(errors: list[str]) -> None:
     svg = ROOT / "docs/assets/vstd-overview.svg"
     try:
@@ -572,6 +592,7 @@ def run() -> list[str]:
     check_claim_boundaries(errors)
     check_public_paths(errors)
     check_lineage_claims(errors)
+    check_retired_surfaces(errors)
     check_visual_assets(errors)
     check_generated_reference(errors)
     check_experiment_index(errors)

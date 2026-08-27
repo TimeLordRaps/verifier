@@ -9,7 +9,7 @@
 > Reader aid: [concept glossary and primary precedents](https://github.com/TimeLordRaps/verifier/blob/main/docs/CONCEPTS_AND_PRECEDENTS.md).
 
 **Layer:** 1 of 5 on the object axis (see `LADDER.md`)
-**Receipt wire format:** `schema_version = "VSTD-0.1"` — frozen; see `WIRE_IDENTIFIERS.md`
+**Receipt wire format:** `schema_version = "VSTD-1"`; see `WIRE_IDENTIFIERS.md`
 **Status:** Project Specification with Implemented Reference Subset
 **Maintainer:** TimeLordRaps
 **Date:** 2026-08-21
@@ -142,11 +142,12 @@ VSTD-1 defines a five-tier reproducibility taxonomy:
 ## 7. Canonical Receipt Specification & Hashing
 
 A VSTD-1 receipt separates **stable verification content** from **volatile execution metadata**.
-Its historical wire identifier remains frozen:
+The receipt kind is explicit:
 
 ```
 receipt.json
-├── schema_version: "VSTD-0.1"
+├── schema_version: "VSTD-1"
+├── receipt_kind: "claim_mechanics"
 ├── receipt_id: "VFY-XXXXXX"
 ├── canonical_digest: SHA256(canonical_json(stable_payload))
 ├── claim: {...}
@@ -159,7 +160,7 @@ receipt.json
 ```
 
 ### Canonicalization Algorithm
-1. Extract stable fields (`schema_version`, `receipt_id`, `claim`, `evidence`, `target_result`, `independent_audit`, `provenance_stable`, `reproducibility`).
+1. Extract stable fields (`schema_version`, `receipt_kind`, `receipt_id`, `claim`, `evidence`, `target_result`, `independent_audit`, `provenance_stable`, `reproducibility`).
 2. Serialize the VSTD-1 JSON subset with alphabetically sorted object keys, compact
    separators `","` and `":"`, UTF-8 encoding, and no non-finite numbers. This
    project-specific canonicalization is deterministic for the supported value subset;
@@ -185,5 +186,5 @@ receipt.json
   derivation-graph acyclicity and grounding checks, Git/runtime provenance capture,
   stable-payload digest validation, generic command receipts, and bounded
   reproducibility comparison.
-- **VSTD-2 — Verification Surface**: verification geometry, residual-driven deconstruction, horizons, valences, and bounded self-closure. VSTD-2 does not reinterpret existing receipts whose wire identifier is `VSTD-0.1`.
+- **VSTD-2 — Verification Surface**: verification geometry, residual-driven deconstruction, horizons, valences, and bounded self-closure. Its results remain separate from VSTD-1 claim-mechanics results.
 - **Unassigned Future Work**: Additional proof mechanisms, execution-environment binding, and cross-institutional proof-carrying software gates require separate scoped proposals and evidence. No future version number is reserved here.

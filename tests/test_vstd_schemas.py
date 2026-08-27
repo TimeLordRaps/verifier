@@ -245,13 +245,14 @@ def test_vstd5_draft_schema_records_shape_without_establishing_entry() -> None:
     assert any("14 was expected" in error.message for error in errors)
 
 
-def test_layer_filenames_do_not_change_historical_wire_identifiers() -> None:
-    assert _load("vstd1_receipt.json")["properties"]["schema_version"]["enum"] == [
-        "VSTD-0.1"
-    ]
-    assert _load("vstd2_receipt.json")["properties"]["schema_version"]["const"] == (
-        "VSTD-0.2"
-    )
+def test_current_wire_identifiers_and_profile_discriminators() -> None:
+    claim = _load("vstd1_receipt.json")["properties"]
+    generic = _load("vstd1_generic_run_receipt.json")["properties"]
+    assert claim["schema_version"]["enum"] == ["VSTD-1"]
+    assert claim["receipt_kind"]["const"] == "claim_mechanics"
+    assert generic["schema_version"]["const"] == "VSTD-1"
+    assert generic["receipt_kind"]["const"] == "generic_computational_run"
+    assert _load("vstd2_receipt.json")["properties"]["schema_version"]["const"] == "VSTD-2"
     assert _load("vstd_graph_receipt.json")["properties"]["schema_version"][
         "enum"
     ] == ["VSTD-DATA-0.1"]

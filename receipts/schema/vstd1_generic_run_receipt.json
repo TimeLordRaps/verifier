@@ -3,7 +3,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://timelordraps.github.io/verifier/schemas/vstd1_generic_run_receipt.json",
   "title": "VSTD-1 Generic Computational Run Receipt",
-  "description": "Strict shape for the generic_computational_run profile carried under the frozen VSTD-0.1 wire identifier.",
+  "description": "Strict shape for the VSTD-1 generic_computational_run profile.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -22,10 +22,11 @@
     "execution",
     "claims",
     "provenance_linkage",
-    "reproducibility"
+    "reproducibility",
+    "assessment_context"
   ],
   "properties": {
-    "schema_version": { "const": "VSTD-0.1" },
+    "schema_version": { "const": "VSTD-1" },
     "receipt_kind": { "const": "generic_computational_run" },
     "receipt_id": { "type": "string", "minLength": 1 },
     "canonical_digest": { "$ref": "#/$defs/sha256" },
@@ -219,16 +220,12 @@
         "reproduction_command": { "type": "string" }
       }
     },
-    "layer4_binding": {
+    "assessment_context": {
       "type": "object",
-      "description": "Legacy VSTD-0.1 generic-run container introduced by the version 1.0.0 writer. Its contents are generic assessment context, not VSTD-4 conformance; pre-version-1.0 receipts omit it.",
+      "description": "Mechanism, declared resource-bound, commitment, and refutation coordinates for this VSTD-1 generic run. The container does not establish VSTD-4 conformance.",
       "additionalProperties": false,
       "required": ["verifier", "resource_bounds", "prior_commitment", "refutation_surface"],
       "properties": {
-        "vstd4_conformance": {
-          "const": "NOT_EVALUATED",
-          "description": "Negative routing guard added by the version 1.2.0 writer and absent from earlier receipts. The historical container records generic assessment context; it is not a VSTD-4 grounded decision certificate."
-        },
         "verifier": {
           "type": "object",
           "description": "Identity and implementation coordinates for the generic-run mechanism; these fields do not establish actor or implementation independence.",
@@ -261,12 +258,12 @@
         },
         "refutation_surface": {
           "type": "object",
-          "description": "Deliberately open domain-refutation map retained for compatibility with issued VSTD-0.1 receipts; the three named fields have fixed meanings and additional fields remain declarations.",
-          "required": ["admissible_refutations", "excluded_claims", "legacy_falsification_condition"],
+          "description": "Domain-refutation map whose named fields have fixed meanings; additional fields remain declarations and earn no result without an applicable mechanism.",
+          "required": ["admissible_refutations", "excluded_claims", "falsification_condition"],
           "properties": {
             "admissible_refutations": { "type": "array", "items": { "type": "string" } },
             "excluded_claims": { "type": "array", "items": { "type": "string" } },
-            "legacy_falsification_condition": { "type": "string" }
+            "falsification_condition": { "type": "string" }
           }
         }
       }

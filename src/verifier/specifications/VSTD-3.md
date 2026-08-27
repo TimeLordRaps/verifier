@@ -401,8 +401,8 @@ trust anchors. Merely labeling bytes `SPDM`, `EAT`, or `DICE` is not verificatio
 ## 23. Compatibility
 
 VSTD-3 adds record and enum values. It does not reinterpret VSTD-1, VSTD-Graph-1,
-VSTD-2, or their historical wire identifiers. Existing readers remain valid
-for their versioned surfaces. VSTD-3 hardware nodes use additive artifact and
+VSTD-2, or their current wire identifiers. Each reader remains bounded to its
+versioned surface. VSTD-3 hardware nodes use additive artifact and
 transformation enum values in the existing hypergraph.
 
 ## 24. Falsification conditions

@@ -60,9 +60,8 @@ def _rebuild_stable_payload_from_dict(data: Mapping[str, Any]) -> dict[str, Any]
         "claims": data.get("claims", {}),
         "provenance_linkage": data.get("provenance_linkage", []),
         "reproducibility": data.get("reproducibility", {}),
+        "assessment_context": data.get("assessment_context", {}),
     }
-    if "layer4_binding" in data:
-        payload["layer4_binding"] = data.get("layer4_binding")
     return payload
 
 
@@ -110,9 +109,10 @@ def _run_payload_errors(data: Mapping[str, Any]) -> list[str]:
         "claims",
         "provenance_linkage",
         "reproducibility",
+        "assessment_context",
     )
     _missing_fields(data, "receipt", required, errors)
-    _unexpected_fields(data, "receipt", required + ("layer4_binding",), errors)
+    _unexpected_fields(data, "receipt", required, errors)
     if data.get("schema_version") != RUN_SCHEMA_VERSION:
         errors.append(f"schema_version must be {RUN_SCHEMA_VERSION}")
     if data.get("receipt_kind") != RUN_RECEIPT_KIND:
@@ -487,134 +487,128 @@ def _run_payload_errors(data: Mapping[str, Any]) -> list[str]:
             isinstance(level, str) for level in reproduction.get("supported_levels", [])
         ):
             errors.append("reproducibility.supported_levels must be an array of strings")
-    if "layer4_binding" in data:
-        layer4 = _missing_fields(
-            data.get("layer4_binding"),
-            "layer4_binding",
-            ("verifier", "resource_bounds", "prior_commitment", "refutation_surface"),
+    context = _missing_fields(
+        data.get("assessment_context"),
+        "assessment_context",
+        ("verifier", "resource_bounds", "prior_commitment", "refutation_surface"),
+        errors,
+    )
+    if context is not None:
+        context_fields = (
+            "verifier",
+            "resource_bounds",
+            "prior_commitment",
+            "refutation_surface",
+        )
+        _unexpected_fields(context, "assessment_context", context_fields, errors)
+        verifier = _missing_fields(
+            context.get("verifier"),
+            "assessment_context.verifier",
+            (
+                "specification_hash",
+                "implementation_hash",
+                "parser_hash",
+                "certificate_format",
+                "format_fragment",
+                "dependencies",
+                "deterministic",
+            ),
             errors,
         )
-        if layer4 is not None:
-            layer4_fields = (
-                "verifier",
-                "vstd4_conformance",
-                "resource_bounds",
-                "prior_commitment",
-                "refutation_surface",
+        if verifier is not None:
+            verifier_fields = (
+                "specification_hash",
+                "implementation_hash",
+                "parser_hash",
+                "certificate_format",
+                "format_fragment",
+                "dependencies",
+                "deterministic",
             )
-            _unexpected_fields(layer4, "layer4_binding", layer4_fields, errors)
-            if "vstd4_conformance" in layer4 and layer4.get(
-                "vstd4_conformance"
-            ) != "NOT_EVALUATED":
-                errors.append("layer4_binding.vstd4_conformance must be NOT_EVALUATED")
-            verifier = _missing_fields(
-                layer4.get("verifier"),
-                "layer4_binding.verifier",
-                (
-                    "specification_hash",
-                    "implementation_hash",
-                    "parser_hash",
-                    "certificate_format",
-                    "format_fragment",
-                    "dependencies",
-                    "deterministic",
-                ),
-                errors,
+            _unexpected_fields(
+                verifier, "assessment_context.verifier", verifier_fields, errors
             )
-            if verifier is not None:
-                verifier_fields = (
-                    "specification_hash",
-                    "implementation_hash",
-                    "parser_hash",
-                    "certificate_format",
-                    "format_fragment",
-                    "dependencies",
-                    "deterministic",
+            for name in (
+                "specification_hash",
+                "implementation_hash",
+                "parser_hash",
+            ):
+                value = verifier.get(name)
+                unavailable_specification = (
+                    name == "specification_hash"
+                    and isinstance(value, str)
+                    and value.startswith("UNAVAILABLE:")
                 )
-                _unexpected_fields(
-                    verifier, "layer4_binding.verifier", verifier_fields, errors
-                )
-                for name in (
-                    "specification_hash",
-                    "implementation_hash",
-                    "parser_hash",
-                ):
-                    value = verifier.get(name)
-                    unavailable_legacy_specification = (
-                        name == "specification_hash"
-                        and isinstance(value, str)
-                        and value.startswith("UNAVAILABLE:")
+                if (
+                    not unavailable_specification
+                    and (
+                        not isinstance(value, str)
+                        or not re.fullmatch(r"sha256:[0-9a-f]{64}", value)
                     )
-                    if (
-                        not unavailable_legacy_specification
-                        and (
-                            not isinstance(value, str)
-                            or not re.fullmatch(r"sha256:[0-9a-f]{64}", value)
-                        )
-                    ):
-                        errors.append(
-                            f"layer4_binding.verifier.{name} must be a prefixed SHA-256 digest"
-                        )
-                for name in ("certificate_format", "format_fragment"):
-                    if not isinstance(verifier.get(name), str):
-                        errors.append(f"layer4_binding.verifier.{name} must be a string")
-                if not isinstance(verifier.get("dependencies"), list) or not all(
-                    isinstance(item, str) for item in verifier.get("dependencies", [])
                 ):
                     errors.append(
-                        "layer4_binding.verifier.dependencies must be an array of strings"
+                        f"assessment_context.verifier.{name} must be a prefixed SHA-256 digest"
                     )
-                if type(verifier.get("deterministic")) is not bool:
-                    errors.append("layer4_binding.verifier.deterministic must be a boolean")
-            bounds = _missing_fields(
-                layer4.get("resource_bounds"),
-                "layer4_binding.resource_bounds",
-                (
-                    "verification_cost_bound",
-                    "memory_bound",
-                    "certificate_size_bound",
-                ),
-                errors,
-            )
-            if bounds is not None:
-                bound_fields = (
-                    "verification_cost_bound",
-                    "memory_bound",
-                    "certificate_size_bound",
+            for name in ("certificate_format", "format_fragment"):
+                if not isinstance(verifier.get(name), str):
+                    errors.append(f"assessment_context.verifier.{name} must be a string")
+            if not isinstance(verifier.get("dependencies"), list) or not all(
+                isinstance(item, str) for item in verifier.get("dependencies", [])
+            ):
+                errors.append(
+                    "assessment_context.verifier.dependencies must be an array of strings"
                 )
-                _unexpected_fields(
-                    bounds, "layer4_binding.resource_bounds", bound_fields, errors
-                )
-                for name in bound_fields:
-                    value = bounds.get(name)
-                    if type(value) is not int or value < 0:
-                        errors.append(
-                            f"layer4_binding.resource_bounds.{name} must be a non-negative integer"
-                        )
-            if not isinstance(layer4.get("prior_commitment"), str):
-                errors.append("layer4_binding.prior_commitment must be a string")
-            surface = _missing_fields(
-                layer4.get("refutation_surface"),
-                "layer4_binding.refutation_surface",
-                (
-                    "admissible_refutations",
-                    "excluded_claims",
-                    "legacy_falsification_condition",
-                ),
-                errors,
+            if type(verifier.get("deterministic")) is not bool:
+                errors.append("assessment_context.verifier.deterministic must be a boolean")
+        bounds = _missing_fields(
+            context.get("resource_bounds"),
+            "assessment_context.resource_bounds",
+            (
+                "verification_cost_bound",
+                "memory_bound",
+                "certificate_size_bound",
+            ),
+            errors,
+        )
+        if bounds is not None:
+            bound_fields = (
+                "verification_cost_bound",
+                "memory_bound",
+                "certificate_size_bound",
             )
-            if surface is not None:
-                for name in ("admissible_refutations", "excluded_claims"):
-                    if not isinstance(surface.get(name), list) or not all(
-                        isinstance(item, str) for item in surface.get(name, [])
-                    ):
-                        errors.append(
-                            f"layer4_binding.refutation_surface.{name} must be an array of strings"
-                        )
-                if not isinstance(surface.get("legacy_falsification_condition"), str):
+            _unexpected_fields(
+                bounds, "assessment_context.resource_bounds", bound_fields, errors
+            )
+            for name in bound_fields:
+                value = bounds.get(name)
+                if type(value) is not int or value < 0:
                     errors.append(
-                        "layer4_binding.refutation_surface.legacy_falsification_condition must be a string"
+                        f"assessment_context.resource_bounds.{name} must be a non-negative integer"
                     )
+        if not isinstance(context.get("prior_commitment"), str):
+            errors.append("assessment_context.prior_commitment must be a string")
+        surface = _missing_fields(
+            context.get("refutation_surface"),
+            "assessment_context.refutation_surface",
+            (
+                "admissible_refutations",
+                "excluded_claims",
+                "falsification_condition",
+            ),
+            errors,
+        )
+        if surface is not None:
+            for name in ("admissible_refutations", "excluded_claims"):
+                if not isinstance(surface.get(name), list) or not all(
+                    isinstance(item, str) for item in surface.get(name, [])
+                ):
+                    errors.append(
+                        f"assessment_context.refutation_surface.{name} must be an array of strings"
+                    )
+            if not isinstance(surface.get("falsification_condition"), str):
+                errors.append(
+                    "assessment_context.refutation_surface.falsification_condition must be a string"
+                )
     return errors
 
 

@@ -6,20 +6,19 @@
 > Reader aid: [concept glossary and primary precedents](https://github.com/TimeLordRaps/verifier/blob/main/docs/CONCEPTS_AND_PRECEDENTS.md).
 
 **Layer:** 2 of 5 on the object axis (see `LADDER.md`)
-**Receipt wire format:** `schema_version = "VSTD-0.2"` — frozen; see `WIRE_IDENTIFIERS.md`
+**Receipt wire format:** `schema_version = "VSTD-2"`; see `WIRE_IDENTIFIERS.md`
 **Status:** experimental project specification with an implemented vertical slice
 **Maintainer:** TimeLordRaps
 **Date:** 2026-08-20
 
 ---
 
-## 1. Relationship to earlier standards
+## 1. Relationship to adjacent layers
 
-VSTD-2 adds a verification-geometry ontology to VSTD-1. It does not replace or
-reinterpret historical receipts whose wire identifiers are `VSTD-0.1` or
-`VSTD-DATA-0.1`. A document conforms to this
-extension only when it declares `schema_version = "VSTD-0.2"`; older validators may
-continue to process their existing receipt kinds unchanged.
+VSTD-2 adds a verification-geometry ontology beside VSTD-1 claim mechanics and
+VSTD-Graph collection dynamics. A document conforms to this extension only when it
+declares `schema_version = "VSTD-2"`; a result on one coordinate does not supply a
+result on either adjacent surface.
 
 VSTD-1 answers how a bounded claim carries evidence, provenance, a checker judgment,
 an explicitly evidenced independence basis, and reproducibility information. VSTD-Graph-1 answers how artifacts and
@@ -295,6 +294,32 @@ workflow abstraction.
 The language is self-describing only in the bounded sense that its schema, adapter,
 validator, and closure criteria can themselves become subjects. Their description is
 not evidence of their correctness.
+
+### 8.1 Profiles and profiler adapters
+
+A **profile** is a named, reusable constraint on how this geometry is applied; it is not
+a new verdict, assurance level, or substitute for a verification mechanism. A profile
+may identify its subject and grain, expected loci and facets, selected surface and
+exclusions, native observation sources, adapter and mapping identities, applicable
+mechanisms, evidence requirements, bounds, trust roots, horizons, and falsification or
+conformance conditions.
+
+A native profiler or domain tool remains an observation source. Its output enters a
+VSTD-2 surface only through an adjacent adapter that attributes the translated values to
+exact coordinates and exposes omissions, transformations, and information loss. A native
+status word does not transfer into a VSTD judgment without the identified assessment that
+earns that judgment.
+
+Profiles are linked only through explicit shared coordinates, seams, mappings, and
+evidence-bearing transformations. Naming two profiles together, applying them to the same
+subject, or repeating their observations does not compose their verdicts. A composite
+profile must declare and assess the cross-profile seams; unresolved mappings and conflicts
+remain horizons or open valences.
+
+The `VSTD-2` receipt does not currently carry a profile identifier or a profile-composition
+object. This section defines the conceptual relationship only. A profile document can bind
+an exact VSTD-2 surface and receipt externally; a new wire representation requires an
+explicit versioned profile boundary.
 
 ---
 

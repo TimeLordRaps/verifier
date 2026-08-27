@@ -1,6 +1,10 @@
-"""Adversarial digest tests for the Verifier Standard (VSTD) 0.1 receipt model."""
+"""Adversarial digest tests for the Verifier Standard (VSTD)-1 receipt model."""
 
 from __future__ import annotations
+
+from dataclasses import replace
+
+import pytest
 
 from verifier.core.checker import IndependentAuditor
 from verifier.core.provenance import GitProvenance, ProvenanceRecord, RuntimeEnvironment
@@ -9,7 +13,8 @@ from verifier.core.receipt import ClaimSpec, EvidencePayload, VstdReceipt
 
 def _receipt() -> VstdReceipt:
     return VstdReceipt(
-        schema_version="VSTD-0.1",
+        schema_version="VSTD-1",
+        receipt_kind="claim_mechanics",
         receipt_id="receipt-integrity-test",
         claim=ClaimSpec(
             id="claim-1",
@@ -48,6 +53,12 @@ def _receipt() -> VstdReceipt:
         ),
         reproducibility={"highest_demonstrated_level": "CONTENT_IDENTICAL"},
     )
+
+
+def test_retired_claim_identifier_is_rejected() -> None:
+    retired = "VSTD-" + "0.1"
+    with pytest.raises(ValueError, match="schema_version must be VSTD-1"):
+        replace(_receipt(), schema_version=retired)
 
 
 def test_stable_payload_tampering_invalidates_receipt_digest() -> None:

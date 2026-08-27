@@ -5,7 +5,7 @@ from __future__ import annotations
 from enum import Enum
 
 
-RUN_SCHEMA_VERSION = "VSTD-0.1"
+RUN_SCHEMA_VERSION = "VSTD-1"
 RUN_RECEIPT_KIND = "generic_computational_run"
 
 
