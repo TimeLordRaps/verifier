@@ -1,6 +1,6 @@
 # Release procedure
 
-> **Acronyms:** carriage return and line feed (CRLF); digital object identifier (DOI);
+> **Acronyms:** application programming interface (API); carriage return and line feed (CRLF); digital object identifier (DOI);
 > hash-based message authentication code (HMAC); line feed (LF); Secure Hash Algorithm 256-bit (SHA-256);
 > Software Bill of Materials (SBOM); Coordinated Universal Time (UTC); ZIP archive format (ZIP).
 
