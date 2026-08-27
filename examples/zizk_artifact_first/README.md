@@ -5,10 +5,12 @@
 
 VSTD's governing ZIZK artifact-first architecture is normative in
 [`standard/LADDER.md` section 1.1](../../standard/LADDER.md#11-artifact-first-causal-provenance-orientation).
-It gives actor identity and reputation no assurance weight, treats actor and artifact as
-contextual roles, carries bounded Artifact support forward, and carries diagnostic Rust
-backward through memetic causal-provenance propagation without scalar cancellation or
-inherited guilt.
+It gives actor identity and reputation no assurance weight and evaluates bounded process
+claims represented by software and artifacts. Its formal semantic names are TRUST for
+mechanism-earned forward support, ROT for typed time-indexed loss of current admissibility,
+and RUST for inverse-TRUST diagnostic traversal toward recorded ancestors. They are not
+acronyms, actor ratings, wire values, scalar scores, or references to the Rust programming
+language.
 
 This directory contains bounded reference mechanisms under that architecture. A
 mechanism may be optional without making the architecture optional.

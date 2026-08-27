@@ -24,12 +24,16 @@ def test_packaged_specification_bytes_match_normative_sources() -> None:
 
 def test_ladder_fixes_causal_provenance_directions_without_actor_trust() -> None:
     ladder = (REPO_ROOT / "standard" / "LADDER.md").read_text(encoding="utf-8")
-    assert "ancestor artifact --bounded positive support--> descendant" in ladder
-    assert "descendant Rust   --memetic causal backtrace--> recorded ancestor states" in ladder
+    assert "ancestor artifact --TRUST through a checked transformation--> descendant" in ladder
+    assert "recorded TRUST    --ROT under typed current-state evidence--> reassessment" in ladder
+    assert "descendant deviation --RUST memetic causal backtrace--> ancestor candidates" in ladder
     assert "Memetic propagation" in ladder
     assert "RFC 2119" in ladder
     assert "RFC 8174" in ladder
-    assert "not computable conformance results" in ladder
-    assert "current VSTD runtime emits or validates either transfer" in ladder
-    assert "MUST NOT strengthen an artifact-bound result" in ladder
-    assert "They do not cancel, form one\nscalar score" in ladder
+    assert "not wire values or\ncomputable conformance results" in ladder
+    assert "current VSTD runtime emits or validates a TRUST, ROT, or\nRUST transfer" in ladder
+    assert "MUST NOT strengthen an artifact-bound\nresult" in ladder
+    assert "TRUST and RUST never cancel" in ladder
+    assert "whether an actor is good, bad, reputable, or worthy of trust" in ladder
+    assert "zero unevidenced knowledge is presumed" in ladder
+    assert "cryptographic zero knowledge" in ladder

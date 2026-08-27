@@ -7,6 +7,10 @@
 
 **Status:** implementation and ownership map; normative meaning remains in `standard/`
 
+TRUST is mechanism-earned forward artifact support; ROT is typed, time-indexed
+degradation of current admissibility; and RUST is inverse-TRUST diagnostic traversal
+toward recorded ancestors. They are formal semantic names, not acronyms or actor ratings.
+
 Use this order when two surfaces appear to disagree:
 
 1. normative layer document;
@@ -31,7 +35,7 @@ shape only; a passing validator establishes only its named implemented checks.
 | VSTD-5 | `standard/VSTD-5.md` | fail-closed candidate rejection only | `vstd5_receipt.json` | `test_vstd4_depth.py`, `test_vstd_schemas.py` |
 | VSTD-Graph-1 | `standard/VSTD-Graph-1.md` | `verifier.data.models`, `verifier.data.receipt` | `vstd_graph_receipt.json` | `test_public_data.py` |
 | VSTD-Graph-2..5 | matching Graph documents | `verifier.data.graph_level` | `computed_graph_level` within `vstd_graph_receipt.json` | `test_graph_level.py` |
-| ZIZK artifact-first trust | `standard/LADDER.md` section 1.1 | Governs every mechanism; bounded RISC Zero example under `examples/zizk_artifact_first/` | No separate wire identifier or profile | presentation, experiment-manifest, and ZIZK mechanism tests |
+| ZIZK artifact-first TRUST/ROT/RUST | `standard/LADDER.md` section 1.1 | Governs every mechanism; bounded RISC Zero example under `examples/zizk_artifact_first/` | No separate wire identifier or profile | presentation, experiment-manifest, and ZIZK mechanism tests |
 
 VSTD-5 is draft. The VSTD-4 depth runtime and Graph-2 through Graph-5 compute candidates
 from caller-supplied references or ratings and return
@@ -40,23 +44,35 @@ candidate is layer conformance.
 
 ## Governing ZIZK architecture and mechanism ownership
 
-Zero-identity/zero-knowledge (ZIZK) artifact-first trust is a governing VSTD
-architecture, not a side experiment, layer, profile, or scalar trust system. Its
-normative source is `standard/LADDER.md` section 1.1:
+ZIZK artifact-first TRUST is a governing VSTD architecture, not a side experiment, layer,
+profile, scalar trust system, or actor
+reputation system. VSTD evaluates bounded validity propositions about computational
+processes represented by software and evidence-bearing artifacts; it does not determine
+whether an actor is good or bad. Its normative source is `standard/LADDER.md` section 1.1.
 
-- identity or reputation alone, popularity, and repetition supply no assurance;
-- actor and artifact are contextual roles rather than permanent entity classes;
-- established artifact support may move forward only across admissible bound
-  transformations, while every child discharges its new obligations;
-- diagnostic Rust may move backward only as recorded ancestral reachability; and
-- forward support and backward Rust never cancel, reverse direction, or manufacture a
-  clean signal from `UNKNOWN` or `CONFLICTED` inputs.
-
-Zero identity is the no-identity-derived-trust rule above, not anonymity or absence of
+Zero identity means zero identity-derived verdict weight, not anonymity or absence of
 identifiers. Checked identity evidence may establish only its exact attribution,
-authorization, or separation proposition. Zero knowledge is mechanism-specific: it
-applies only where a named proof system establishes the formal property for the exact
-predicate and parameters under explicit assumptions.
+authorization, or separation proposition, adjacent to the process claim. Zero knowledge
+means zero unevidenced knowledge is presumed: absent a mechanism-earned result, the exact
+proposition remains `UNKNOWN`. When a witness must remain confidential, cryptographic zero
+knowledge may enclose this architectural rule by binding the exact program, predicate,
+public commitments, output, proof parameters, and verifier. The proof remains bearer- and
+artifact-bound; prover identity or reputation supplies no TRUST. This property applies
+only where a named proof system establishes it under explicit assumptions.
+
+TRUST, ROT, and RUST are formal semantic names, not acronyms, wire values, actor ratings,
+scalar scores, or references to the Rust programming language:
+
+- TRUST is mechanism-earned artifact support moving forward only across admissible bound
+  transformations while every child discharges its new obligations;
+- ROT is typed, time-indexed degradation of current admissibility without rewriting
+  historical evidence; and
+- RUST is the inverse-TRUST diagnostic mechanic moving backward from an observed descendant
+  deviation through recorded contributing ancestry.
+
+The three never cancel, reverse direction, or manufacture a clean signal from `UNKNOWN` or
+`CONFLICTED` inputs. Identity, popularity, repetition, age alone, topology, and propagation
+supply no assurance.
 
 Maturity attaches to mechanisms beneath that architecture:
 
@@ -64,8 +80,9 @@ Maturity attaches to mechanisms beneath that architecture:
 |---|---|---|
 | RISC Zero hidden-witness predicate | Bounded reference mechanism with tracked public proof artifacts | `examples/zizk_artifact_first/risc0/`; native verification only, no VSTD receipt mapping |
 | Bounded identity-disclosure evaluator | Bounded non-normative reference mechanism | `examples/zizk_artifact_first/zero_identity/`; no identity-derived trust |
-| Event serialization and support-transfer algebra | Experimental and unimplemented | May implement the governing direction but cannot redefine it |
-| Rust concentration and localization | Experimental and unimplemented | Diagnostic reachability only until a separately specified mechanism earns more |
+| Event serialization and TRUST-transfer algebra | Experimental and unimplemented | May implement the governing direction but cannot redefine it |
+| ROT derivation and cross-surface propagation | Experimental and incomplete | Current Graph admission handles some lifecycle states; no general ROT result or propagation protocol exists |
+| RUST concentration and localization | Experimental and unimplemented | Diagnostic reachability only until a separately specified mechanism earns more |
 | Complete `PASS`/`FAIL`/`UNKNOWN`/`CONFLICTED` hidden-witness derivation | Experimental and unimplemented | A caller-supplied state tag is not an earned verdict |
 | Specific optional proof backends | Backend-specific maturity; the RISC Zero example has one recorded native proof | Optional proof machinery cannot make the governing architecture optional or establish broader VSTD conformance |
 
@@ -166,13 +183,14 @@ The smallest operational loop is:
 > identify the verification mechanism that earned it.
 
 This is the human forward traversal of the same topology VSTD-Graph stores for machines.
-Artifact trust is bounded forward support across an admissible recorded transformation;
-the child still discharges its new obligations. Rust is reverse diagnostic reachability
-from a downstream deviation toward recorded ancestors. Together they form memetic
-causal-provenance propagation over one development graph: support moves forward through
-descendant claim space and Rust backtraces toward ancestor states. This propagation is
-not guilt, responsibility, causal localization, or automatic ancestor falsification, and
-neither direction is currently an emitted or validated transfer result.
+TRUST is bounded, mechanism-earned support across an admissible recorded transformation;
+the child still discharges its new obligations. ROT is typed, time-indexed degradation of
+current admissibility while historical evidence remains immutable. RUST is inverse-TRUST
+diagnostic reachability from a downstream deviation toward recorded ancestors. Together
+they describe memetic causal-provenance and lifecycle behavior over one development graph.
+They do not establish actor standing, guilt, responsibility, causal localization, or
+automatic ancestor falsification, and no current runtime emits a general TRUST, ROT, or
+RUST transfer result.
 
 ### Recursive-amplification falsification outcomes
 
@@ -188,7 +206,7 @@ neither direction is currently an emitted or validated transfer result.
 | Machine Assignment treated as responsibility | Prohibited inference; Assignment records execution coordinates only. |
 | Actor identity treated as trust | Prohibited inference; identity and reputation do not strengthen an artifact result. |
 | Conflicted upstream evidence collapsed | Conflict remains explicit and blocks a clean candidate level. |
-| Stale, revoked, challenged, or unknown evidence reused as clean current support | Inadmissible to a clean current Graph candidate; the historical record remains. |
+| Stale, revoked, challenged, or unknown evidence reused as clean current support | Inadmissible to a clean current Graph candidate; this is ROT in current admissibility, not revision of the historical record. |
 | Recursive propagation with no new mechanism | No transition from `ASSURANCE_0` to stronger `ASSURANCE_1`; lineage growth is not assurance growth. |
 
 ## Separation and Graph boundaries
@@ -213,11 +231,11 @@ question is a new assessment over the retained graph and applicable lifecycle re
 
 | Scenario | Implemented outcome |
 |---|---|
-| An ancestor is `CHALLENGED`, `REVOKED`, or `STALE` | Candidate Graph recomputation follows the full ancestor closure and returns level 0. It does not rewrite the historical receipt. |
+| An ancestor is `CHALLENGED`, `REVOKED`, or `STALE` | Candidate Graph recomputation follows the full ancestor closure and returns level 0. This implements a bounded ROT consequence for that query; it does not emit a general ROT result or rewrite the historical receipt. |
 | An ancestor is `SUPERSEDED` | The historical Graph candidate remains admissible by design; the stricter all-ancestors-`VALID` policy rejects it for current-use admission. Supersession does not retroactively falsify its prior lineage role. |
 | Upstream evidence conflicts | A retained `ConflictRecord` blocks a clean candidate. Conflict resolution is not implemented; any future resolution must be additive and retain the competing evidence. |
 | Evidence arrives by multiple paths or one run receipt repeats a reference | Reachability and impact sets deduplicate identifiers. Multiplicity supplies no independence or strength. |
-| A descendant deviation points toward shared ancestors | Existing ancestor queries establish recorded reverse reachability only. No runtime emits Rust, measures independent concentration, or attributes causal responsibility. |
+| A descendant deviation points toward shared ancestors | Existing ancestor queries establish recorded reverse reachability only. No runtime emits RUST, measures independent concentration, or attributes causal responsibility. |
 | A challenge ledger changes a claim's current status | The append-only ledger derives `CHALLENGED` or `REVOKED`, but no adapter binds that claim status into a Graph artifact. Cross-surface propagation is `NOT_ESTABLISHED`, not silently clean. |
 | Later evidence is intended to clear a conflict | No conflict-resolution transition exists in version 1.2.0. Removing the old record would violate additive correction; a future mechanism must preserve it and identify what resolved it. |
 | Candidate calculation encounters cyclic ancestry | Rejected before candidate calculation; recursive topology cannot manufacture assurance. |
@@ -226,5 +244,6 @@ The implemented forward blast-radius query discovers recorded downstream artifac
 generic-run receipts that require reconsideration when given an invalidated artifact. It is
 a discovery mechanism, not automatic status mutation, current-admissibility adjudication,
 or proof of causal influence. Automatic propagation for challenge, staleness, supersession,
-conflict resolution, Artifact support, and Rust remains `NOT_ESTABLISHED` until a distinct
-mechanism binds the lifecycle event to the exact Graph artifact and proposition.
+conflict resolution, general TRUST transfer, ROT propagation, and RUST remains
+`NOT_ESTABLISHED` until a distinct mechanism binds the lifecycle event to the exact Graph
+artifact and proposition.

@@ -45,6 +45,11 @@ state into a clean result. Other VSTD mechanisms must continue to preserve `UNKN
 ## Architecture consequence
 
 This mechanism implements one bounded proof-carrying privacy path under VSTD's governing
-ZIZK artifact-first architecture. It neither creates that architecture nor makes its
-specific proof system mandatory. No frozen wire identifier, schema, canonical digest,
-lifecycle token, console alias, or existing receipt interpretation changes.
+ZIZK artifact-first architecture. Specifically, it places a cryptographic zero-knowledge
+enclosure around the architectural rule that no unevidenced proposition is presumed. The
+proof binds one exact program, predicate, public commitment set, output, parameter set,
+and verifier while withholding its witness; prover identity and reputation add no TRUST,
+VSTD's formal name for mechanism-earned artifact support.
+It neither creates the architecture nor makes its specific proof system mandatory. No
+frozen wire identifier, schema, canonical digest, lifecycle token, console alias, or
+existing receipt interpretation changes.

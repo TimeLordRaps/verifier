@@ -12,8 +12,14 @@ the artifact-first and zero-actor-trust architecture is not.
 
 This directory answers one narrow question: can a prover show that a hidden, bounded
 evidence payload satisfies a fixed predicate while publishing enough authenticated
-coordinates for another party to verify the proof? It does not make all VSTD receipts
-zero knowledge. Existing full-disclosure receipts remain valid and unchanged.
+coordinates for another party to verify the proof? It is a cryptographic zero-knowledge
+enclosure around VSTD's architectural zero-knowledge starting rule: no unevidenced
+proposition is presumed, and the proof earns only its exact artifact-bound result. The
+enclosure binds the program, predicate, commitments, output, parameters, and verifier
+without importing prover identity into TRUST, VSTD's formal name for mechanism-earned
+artifact support. It does not make all VSTD receipts
+cryptographically zero knowledge. Existing full-disclosure receipts remain valid and
+unchanged.
 
 ## Selected system
 

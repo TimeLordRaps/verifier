@@ -112,7 +112,7 @@ MATURITY_CONFORMANCE = {
     "Supply Chain Integrity, Transparency, and Trust (SCITT) interoperability": (
         "VSTD-4 remains `NOT_ESTABLISHED`"
     ),
-    "zero-identity/zero-knowledge (ZIZK) artifact-first trust": (
+    "zero-identity/zero-knowledge (ZIZK) artifact-first TRUST": (
         "Governing architectural invariant; not a separate VSTD conformance result"
     ),
     "RISC Zero proof-carrying reference mechanism": (
@@ -345,6 +345,9 @@ def check_claim_boundaries(errors: list[str]) -> None:
         "[Report an ambiguity or counterexample]",
         "[Report a vulnerability privately]",
         "SCITT registration proves neither payload",
+        "VSTD evaluates bounded validity propositions about computational processes",
+        "RUST is the inverse-TRUST diagnostic mechanic",
+        "cryptographic zero knowledge can enclose",
         "The current checkout is an unreleased",
     )
     for phrase in required_readme:

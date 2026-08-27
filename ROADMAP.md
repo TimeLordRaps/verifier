@@ -6,6 +6,10 @@
 > Supply Chain Integrity, Transparency, and Trust (SCITT);
 > zero-identity/zero-knowledge (ZIZK).
 
+TRUST is mechanism-earned forward artifact support; ROT is typed, time-indexed
+degradation of current admissibility; and RUST is inverse-TRUST diagnostic traversal
+toward recorded ancestors. They are formal semantic names, not acronyms or actor ratings.
+
 **Status:** direction, not a promise of delivery or adoption
 **Scope:** the public specification, reference implementation, and interoperability
 surface only
@@ -112,7 +116,7 @@ intentional experiment artifacts are present.
 | Track | Public artifact | Current boundary | Next gate |
 |---|---|---|---|
 | SCITT interoperability | [`docs/standards/VSTD_SCITT_CROSSWALK.md`](docs/standards/VSTD_SCITT_CROSSWALK.md) | Experimental adapter, rerunnable real-COSE specimen with ephemeral keys, and adversarial tests; no IETF review or external interoperability result. | Independent implementation and interoperability result. |
-| Artifact-first mechanism completion | [`experiments/artifact_first_mechanisms/experiment.json`](experiments/artifact_first_mechanisms/experiment.json) | Experimental event serialization, transfer algebra, Rust concentration/localization, complete trichotomy derivation, and specific unfinished optional proof backends under the already-governing ZIZK architecture. The bounded identity evaluator and tracked RISC Zero reference mechanism are under `examples/`. | Implement and falsify each mechanism without treating the governing orientation as contingent. |
+| Artifact-first mechanism completion | [`experiments/artifact_first_mechanisms/experiment.json`](experiments/artifact_first_mechanisms/experiment.json) | Experimental event serialization, TRUST-transfer algebra, ROT derivation/propagation, RUST concentration/localization, complete trichotomy derivation, and specific unfinished optional proof backends under the already-governing ZIZK architecture. The bounded identity evaluator and tracked RISC Zero reference mechanism are under `examples/`. | Implement and falsify each mechanism without treating the governing orientation as contingent or creating actor-tied trust. |
 | Workflow and allocation | [`docs/profiles/experimental-workflow.md`](docs/profiles/experimental-workflow.md) | Strict validator, verdict-neutral GitHub adapter, generated index, and allocation records; no optimality claim or independent consumer. | A second observable adapter and independent consumer. |
 
 ## Milestone 1 — make refutation the front door

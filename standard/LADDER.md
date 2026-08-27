@@ -56,57 +56,87 @@ question.
 
 ### 1.1 Artifact-first causal provenance orientation
 
-VSTD evaluates artifact-bound claims, evidence, predicates, mechanisms, and declared
-trust roots. Standing alone, an actor's identity, popularity, repetition, or reputation
-MUST NOT strengthen an artifact-bound result. A named mechanism MAY establish an exact
-attribution, authorization, or separation proposition by checking the required identity
-evidence; that result does not promote an unrelated computational claim. **Actor** and
-**artifact** are contextual roles rather than permanent entity classes: a coding agent
-may be an artifact when it is created, versioned, or evaluated and an actor when it
-creates or transforms another artifact.
+VSTD evaluates bounded propositions about computational processes represented by
+identified software, executions, evidence, and resulting artifacts. It does not evaluate
+whether an actor is good, bad, reputable, or worthy of trust. Standing alone, an actor's
+identity, popularity, repetition, or reputation MUST NOT strengthen an artifact-bound
+result. A named mechanism MAY establish an exact attribution, authorization, or separation
+proposition by checking the required identity evidence; that result remains an adjacent
+proposition and MUST NOT promote an unrelated computational claim.
 
-The same bound development graph carries two typed causal-provenance propagation
-directions:
+**Zero identity** means zero identity-derived verdict weight, not anonymity or absence of
+identifiers. **Zero knowledge** means zero unevidenced knowledge is presumed: without a
+mechanism-earned result for the exact proposition, its state remains `UNKNOWN`. This
+architectural zero-knowledge rule MAY be enclosed by cryptographic zero knowledge when a
+witness must remain confidential. That enclosure MUST bind the exact software or program
+coordinate, predicate, public commitments, output, proof parameters, and verification
+mechanism while revealing no more witness information than its declared proof statement.
+Cryptographic zero knowledge MUST be claimed only when a named proof system establishes
+that property under explicit assumptions; a digest or undisclosed input alone is not such
+a proof. The resulting support is bearer- and artifact-bound, never prover-identity-bound.
+**Actor** and **artifact** remain contextual roles, not permanent entity classes: software
+can be an artifact when created, versioned, or evaluated and an actor when it executes a
+transformation.
+
+The capitalized terms **TRUST**, **RUST**, and **ROT** are formal VSTD semantic names, not
+acronyms, wire values, actor ratings, scalar scores, or references to the Rust programming
+language. The same bound development graph and its time-indexed lifecycle carry three
+distinct relations:
 
 ```text
-development: ancestor artifact --bounded positive support--> descendant claim or artifact
-diagnosis:   descendant Rust   --memetic causal backtrace--> recorded ancestor states
+development: ancestor artifact --TRUST through a checked transformation--> descendant
+lifecycle:   recorded TRUST    --ROT under typed current-state evidence--> reassessment
+diagnosis:   descendant deviation --RUST memetic causal backtrace--> ancestor candidates
 ```
 
 **Memetic propagation** is the transmission of claim and evidence state through recorded
 developmental provenance. The genetic or viral language names this inheritance mechanic:
-positive Artifact support propagates forward into descendant claim space, while Rust
-propagates backward toward ancestor states as a provenance backtrace. It does not claim
-biological transmission or make identity and reputation sources of assurance.
+TRUST moves forward into descendant claim space; RUST moves backward toward recorded
+ancestor states; ROT changes the current admissibility of previously recorded support. It
+does not claim biological transmission or make identity and reputation sources of
+assurance.
 
-**Artifact trust** is positive support already established for an exact artifact-bound
-obligation. It moves parent-to-child only across a declared creation or dependency edge
+**TRUST** is positive support earned when a named mechanism checks an exact
+artifact-bound process obligation under declared evidence, specification, bounds, and
+trust roots. It moves parent-to-child only across a declared creation or dependency edge
 whose relevant transformation obligations pass. Applicable support composes by
 intersection and is capped by the weakest required parent or edge; it is never added,
 averaged, voted, or converted into actor standing. Every child MUST still discharge its
-new predicates, transformations, boundaries, and evidence obligations.
+new predicates, transformations, boundaries, and evidence obligations. A declared trust
+root is an explicit dependency and stopping boundary, not actor TRUST.
 
-**Rust** is a typed diagnostic trace created by an observed descendant deviation from a
-declared expectation. It moves child-to-parent only through recorded admissible creation,
-input, or transformation paths. Distinct comparable backtraces may concentrate on a
-shared ancestor and prioritize it for diagnostic examination. Transferred Rust establishes
-ancestral reachability, not direct observation or causal responsibility; localization
-requires additional intervention, ablation, reproduction by a distinct actor, or equivalent
-declared evidence.
+**ROT** is typed, time-indexed degradation of the current admissibility of recorded TRUST.
+It requires exact lifecycle or dependency evidence, such as expiry under a declared
+freshness bound, `STALE`, `CHALLENGED`, `REVOKED`, `SUPERSEDED`, or an invalidated required
+coordinate. Wall-clock passage, age, or popularity alone MUST NOT create ROT. ROT MUST NOT
+rewrite an immutable historical receipt or imply that its historical result was false. It
+may require reassessment of dependent descendants, but any resulting status change still
+requires its named policy or mechanism.
+
+**RUST** is the inverse-TRUST diagnostic mechanic: a typed trace created by an observed
+descendant deviation from a declared expectation. It moves child-to-parent only through
+recorded admissible creation, input, or transformation paths. The inverse is directional
+and diagnostic, not arithmetic: TRUST and RUST never cancel. Distinct comparable
+backtraces may concentrate on a shared ancestor and prioritize it for falsification or
+diagnostic examination. Transferred RUST establishes ancestral reachability, not direct
+observation, falsehood, or causal responsibility; localization requires additional
+intervention, ablation, independently bound execution evidence, or an equivalent declared
+mechanism.
 
 The word *causal* is required here for recorded developmental and provenance causality:
 the graph states which artifacts and transformations produced later claim architecture.
 Propagation across those causal-provenance edges does not by itself establish
 intervention-level physical causality, causal localization, responsibility, or guilt.
 
-Forward support and backward Rust MUST remain separate. They do not cancel, form one
-scalar score, or flow in the opposite direction as inherited truth or guilt. `UNKNOWN`
-and `CONFLICTED` support or lineage MUST remain visible and MUST NOT become a clean
-signal. This section fixes the semantic orientation and prohibited inferences; an event
-format, transfer algebra, concentration-independence rule, and localization protocol each
-require their own specification and evidence. Until those exist, Artifact trust and Rust
-are causal-provenance propagation constraints, not computable conformance results; no
-current VSTD runtime emits or validates either transfer.
+TRUST, ROT, and RUST MUST remain separate. They do not cancel, form one scalar score, or
+flow in the opposite direction as inherited truth, decay, or guilt. `UNKNOWN` and
+`CONFLICTED` support or lineage MUST remain visible and MUST NOT become a clean signal.
+This section fixes their semantic orientation and prohibited inferences; event formats,
+TRUST-transfer algebra, ROT derivation and propagation, RUST concentration-independence,
+and localization protocols each require their own specification and evidence. Until those
+exist, the three terms are causal-provenance and lifecycle constraints, not wire values or
+computable conformance results; no current VSTD runtime emits or validates a TRUST, ROT, or
+RUST transfer.
 
 ---
 

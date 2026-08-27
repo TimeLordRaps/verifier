@@ -68,6 +68,28 @@ This inverts the usual agent instinct. An uncertain or negative result here is o
 When a check cannot be discharged, the conforming output is the uncertain verdict with a
 reason, not a pass. See [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
+### Artifact-first state vocabulary
+
+`TRUST`, `RUST`, and `ROT` are formal semantic names, not acronyms, wire values, scalar
+scores, or references to the Rust programming language. `TRUST` is mechanism-earned
+forward artifact support; `RUST` is inverse-direction diagnostic traversal from a
+descendant deviation toward recorded ancestors; `ROT` is typed, time-indexed degradation
+of current admissibility without rewriting historical evidence. Define the terms at first
+use in every independently readable surface and preserve their normative meaning from
+[`standard/LADDER.md`](standard/LADDER.md).
+
+Never turn identity, authorship, authorization, popularity, reputation, or actor separation
+into `TRUST` in computational validity. A mechanism may check an exact proposition about
+one of those coordinates, but that result remains adjacent to the artifact-bound process
+claim. VSTD verifies bounded propositions about processes represented by software and
+evidence-bearing artifacts; it does not rate whether an actor is good or bad.
+
+Architectural zero knowledge means zero unevidenced knowledge is presumed. When a witness
+must remain confidential, cryptographic zero knowledge may enclose that rule only through
+a named proof system binding the exact program, predicate, public commitments, output,
+parameters, and verifier. Never relabel a digest, omission, encryption, or hidden input as
+a zero-knowledge proof, and never attach the proof's TRUST to prover identity.
+
 ### 2.1 Minimum surface and blast radius
 
 This file governs the public VSTD repository. Verify the repository root and remote before

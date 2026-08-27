@@ -91,6 +91,24 @@ def test_maturity_table_requires_each_major_surface_and_explicit_conformance() -
     assert any("VSTD-Graph-3" in error and "observed 0" in error for error in errors)
 
 
+def test_artifact_state_vocabulary_is_process_bound_and_unambiguous() -> None:
+    ladder = (ROOT / "standard" / "LADDER.md").read_text(encoding="utf-8")
+    humans = (ROOT / "HUMANS.md").read_text(encoding="utf-8")
+    agents = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+    architecture = (ROOT / "docs" / "ARCHITECTURE.md").read_text(encoding="utf-8")
+
+    for text in (ladder, humans, agents, architecture):
+        assert "TRUST" in text
+        assert "ROT" in text
+        assert "RUST" in text
+    assert "whether an actor is good, bad" in ladder
+    assert "zero unevidenced knowledge is presumed" in ladder
+    assert "bearer- and artifact-bound, never prover-identity-bound" in ladder
+    assert "inverse-TRUST diagnostic mechanic" in ladder
+    assert "historical receipt" in ladder
+    assert "actor ratings" in architecture
+
+
 def test_long_lived_docs_reject_transient_time_state() -> None:
     path = ROOT / "scripts" / "check_presentation.py"
     spec = importlib.util.spec_from_file_location("check_presentation_time", path)
@@ -160,6 +178,16 @@ def test_pages_artifact_serves_every_canonical_schema_id(tmp_path: Path) -> None
         assert json.loads(deployed.read_text(encoding="utf-8"))["$id"].endswith(
             f"/schemas/{deployed.name}"
         )
+
+
+def test_pages_explains_artifact_first_state_without_actor_ratings() -> None:
+    page = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+    assert "Verify the process, not the actor." in page
+    assert "TRUST · FORWARD" in page
+    assert "ROT · CURRENT STATE" in page
+    assert "RUST · BACKWARD" in page
+    assert "cryptographic zero knowledge can enclose" in page
+    assert "not acronyms or actor ratings" in page
 
 
 def test_architecture_map_names_every_published_schema() -> None:

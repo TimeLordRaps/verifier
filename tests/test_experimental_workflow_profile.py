@@ -111,15 +111,18 @@ def test_artifact_first_mechanism_manifest_preserves_causal_provenance_boundary(
     assert hypotheses["hypothesis-artifact-first-zero-actor-trust"]["state"] == "OPEN"
     assert hypotheses["hypothesis-contextual-actor-artifact-roles"]["state"] == "OPEN"
     assert hypotheses["hypothesis-rust-memetic-backtrace"]["state"] == "OPEN"
+    assert hypotheses["hypothesis-rot-current-admissibility"]["state"] == "OPEN"
     assert hypotheses["hypothesis-dual-causal-propagation"]["state"] == "OPEN"
 
     adaptation = payload["adaptations"][0]
     assert "standard/LADDER.md section 1.1" in adaptation["decision"]
-    assert "parent-to-child artifact support" in adaptation["decision"]
-    assert "child-to-parent Rust" in adaptation["decision"]
+    assert "TRUST transfer" in adaptation["decision"]
+    assert "ROT derivation/propagation" in adaptation["decision"]
+    assert "RUST backtrace/concentration" in adaptation["decision"]
 
     horizons = {item["id"]: item["status"] for item in payload["horizons"]}
     assert horizons["horizon-contextual-role-protocol"] == "UNKNOWN"
+    assert horizons["horizon-rot-current-admissibility"] == "UNKNOWN"
     assert horizons["horizon-rust-memetic-backtrace"] == "UNKNOWN"
     assert horizons["horizon-forward-artifact-trust"] == "UNKNOWN"
 

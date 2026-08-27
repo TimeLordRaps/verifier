@@ -1,10 +1,13 @@
-# Round 2 design note: operationalizing artifact-first reverification and Rust
+# Round 2 design note: operationalizing artifact-first reverification and RUST
 
 > **Acronyms:** Common Vulnerabilities and Exposures (CVE); identifier (ID); reduced instruction set computer (RISC);
 > Secure Hash Algorithm 256-bit (SHA-256); scalable transparent argument of knowledge (STARK);
 > Verifier Standard (VSTD); zero-identity (ZI); zero-knowledge (ZK); zero-knowledge virtual machine (zkVM).
 
 **Status:** experimental design note; non-normative; no wire profile is defined.
+
+TRUST, ROT, and RUST are formal Verifier Standard semantic names, not acronyms, wire
+values, scalar scores, actor ratings, or references to the Rust programming language.
 
 This note uses **trustless** in one bounded sense: acceptance of a submitted
 reverification result must not require knowing or trusting the submitter. It does not
@@ -21,16 +24,20 @@ The design decisions are:
 
 > Tier 0 is artifact-first: it binds claims, artifacts, predicates, verifier mechanisms,
 > boundary snapshots, proofs, and checkable results. Actor identity, popularity, and
-> reputation contribute no verdict weight and accumulate no trust.
+> reputation contribute no verdict weight and accumulate no TRUST.
 
 > Actor and artifact are contextual roles on creation and operation events, not disjoint
 > kinds of entity. A coding agent can be an artifact when created, serialized, versioned,
 > or evaluated and an actor when it performs a transformation or creates another artifact.
 
-> The same bound causal-provenance graph carries two memetic propagation directions:
-> bounded artifact trust moves forward through developmental claim space, while observed
-> Rust genetically backtraces from descendant deviations toward recorded ancestor states.
-> This causal-provenance transmission does not itself establish causal localization.
+> TRUST moves forward through checked developmental claim space; ROT describes typed,
+> time-indexed degradation of current admissibility; and RUST genetically backtraces from
+> descendant deviations toward recorded ancestor states. The three are artifact/process
+> semantics, never actor standing, and do not collapse into a scalar.
+
+> Architectural zero knowledge presumes no unevidenced proposition. When its witness is
+> confidential, cryptographic zero knowledge encloses the exact program, predicate, public
+> commitments, output, proof parameters, and verifier without attaching TRUST to a prover.
 
 Authorship, authorization, issuer identity, organizational accountability, and descriptive
 history may exist in adjacent optional profiles. Tier 0 may bind their coordinates when a
@@ -45,9 +52,10 @@ Round 1 began from commit `598c545be3833d6d81bb7e252ca5837f3bb2a449`.
 | Zero Identity | `claude/zizk-zero-identity` at `48fab87b05ad5ddaf24d08b6391cde99d05fc8f1` | A bounded identity-disclosure reference evaluation, with 22 fixtures and 65 focused tests | Retained as an adjacent reference mechanism; its coordinates carry only the claim meaning explicitly checked |
 | Zero Knowledge | `codex/zizk-zero-knowledge` at `14d31e0426656c5208f2b6579a5217af3a6bb2bd` | A real RISC Zero zkVM 3.0.6 composite STARK receipt for one hidden-witness predicate | Retained as the confidential-evidence mechanism; its bearer, artifact-bound form is compatible with Tier 0 |
 | Zero actor trust | this Round 2 design | No actor identity, popularity, or reputation may strengthen a result | Open as an operational protocol; stated here as a required invariant |
-| Artifact-first trust | existing VSTD artifact, evidence, mechanism, and predicate bindings | Bounded positive support can move from verified parent artifacts into the declared obligations of descendants | Retained as the Tier 0 starting point; child obligations remain separately checked |
+| TRUST | existing VSTD artifact, evidence, mechanism, and predicate bindings | Bounded positive support can move from verified parent artifacts into the declared obligations of descendants | Retained as the Tier 0 starting point; child obligations remain separately checked |
+| ROT | `standard/LADDER.md` section 1.1 plus existing lifecycle status, current-admission, and blast-radius machinery | Typed lifecycle evidence can degrade current admissibility without rewriting historical receipts | Open as a general derivation and propagation protocol; some current Graph queries implement bounded consequences |
 | Actor-artifact role semantics | no prior implementation | An entity's role depends on the creation or operation event; coding agents can occupy both roles | Open; this note corrects the earlier object-only partition |
-| Rust | this Round 2 design | A proposed viral backtrace of measured deviation through bound creation ancestry, never trust or a verdict | Reframed as relation-bound memetic transmission toward recorded ancestor states |
+| RUST | `standard/LADDER.md` section 1.1 | The inverse-TRUST diagnostic mechanic: a viral backtrace of measured deviation through bound creation ancestry, never an actor score or verdict | This note tests candidate relation-bound transfer and concentration mechanics beneath the governing term |
 
 One premise in the initial Round 2 plan is corrected here. The two finished halves did
 **not** both put trust in credentials:
@@ -184,13 +192,13 @@ the result; however, anonymous spam can still create storage, bandwidth, and tri
 Rate limiting and admission control may address that operational denial-of-service risk,
 but must not become evidence about correctness.
 
-## 3. Forward artifact trust without actor-trust accumulation
+## 3. Forward TRUST without actor-trust accumulation
 
-Tier 0 records both bounded positive artifact support and accepted opportunities to refute
+Tier 0 records both bounded TRUST and accepted opportunities to refute
 a claim. It never turns either into a producer's or verifier's reputation, and a claim
 does not gain standing merely by surviving repeated attempts.
 
-Artifact trust is a positive signal bound to an exact artifact, claim, predicate,
+TRUST is a positive signal bound to an exact artifact, process claim, predicate,
 mechanism, evidence set, boundary snapshot, and time coordinate. It moves forward only
 through a declared creation or dependency edge whose transformation obligations pass. A
 child receives the intersection of applicable parent support, capped by the weakest
@@ -201,8 +209,9 @@ obligation it introduces.
 In schematic form:
 
 ```text
-development: ancestor artifact --bounded positive support--> descendant claim or artifact
-diagnosis:   descendant Rust   --memetic causal backtrace--> recorded ancestor states
+development: ancestor artifact --TRUST through a checked transformation--> descendant
+lifecycle:   recorded TRUST    --ROT under typed current-state evidence--> reassessment
+diagnosis:   descendant deviation --RUST memetic causal backtrace--> ancestor candidates
 ```
 
 `UNKNOWN`, `CONFLICTED`, revoked, unavailable, or out-of-scope parent support cannot be
@@ -216,7 +225,7 @@ additional support. Actor identity and reputation do not participate in the tran
 | unresolved boundary | required material could not be resolved or checked; preserve `UNKNOWN` | missing evidence is clean evidence |
 | incompatible admissible records | preserve `CONFLICTED` and expose both records | choose the more popular result |
 
-The Tier 0 state is a function over immutable records. Its positive artifact support is
+The Tier 0 state is a function over immutable records. Its TRUST is
 typed and scoped; it does not have a cumulative confidence counter, majority rule, actor
 weight, or time-decayed reputation.
 
@@ -225,14 +234,16 @@ non-normative, and forbidden from supplying `PASS`, `FAIL`, `UNKNOWN`, `CONFLICT
 `VALID`, `STALE`, or any ladder result. Evidence in one layer does not silently supply
 evidence in another.
 
-## 4. Rust: an optional relation-bound deviation ledger
+## 4. RUST: an optional relation-bound deviation ledger
 
-**Rust** is the working name for a Tier 1 view of past measured deviation. It is not
-trust, inverse trust, a verdict, or a prediction.
+**RUST** is the governing name for the inverse-TRUST diagnostic mechanic. This section
+tests one candidate Tier 1 view of past measured deviation. Its inverse is directional and
+diagnostic, not arithmetic: RUST does not cancel TRUST, create actor distrust, supply a
+verdict, or predict behavior.
 
 ### 4.1 Bound relations, not actor reputation
 
-Rust may bind only to immutable coordinates and explicitly typed relations:
+RUST may bind only to immutable coordinates and explicitly typed relations:
 
 - an artifact digest;
 - a statement or predicate digest;
@@ -243,25 +254,26 @@ Rust may bind only to immutable coordinates and explicitly typed relations:
 
 It does not create a scalar score for a person, pseudonym, account, organization, author,
 issuer, key holder, submitter, or coding agent. An actor coordinate may be a relation
-endpoint, but rust cannot aggregate upward across unrelated artifacts, predicates,
+endpoint, but RUST cannot aggregate upward across unrelated artifacts, predicates,
 operations, or basins and cannot change a Tier 0 verdict.
 
-The same coding agent may therefore have one rust history as an evaluated artifact, other
-histories for specific creation or transformation relations in which it acted, and no
-valid global score. These histories remain separate unless an explicit common comparison
-unit and evidence justify composition.
+A coding agent may therefore participate only through exact software-artifact, execution,
+creation, or transformation coordinates. RUST attaches to those bounded process or
+relation coordinates, never to the person, account, organization, or agent identity as a
+good/bad score. Records remain separate unless an explicit common comparison unit and
+evidence justify composition.
 
 Content addressing prevents an unchanged byte sequence from shedding its history while
 keeping the same digest. It does **not** eliminate whitewashing in general: a trivial
 repackaging, semantically near-identical fork, or changed mechanism descriptor creates a
 new coordinate. Because recorded ancestry does not establish that a defect transferred,
-the parent's rust cannot be copied into the descendant. The old coordinate and relation
+the parent's RUST cannot be copied into the descendant. The old coordinate and relation
 records remain, while any inference about the new entity or relation remains `UNKNOWN`
 until measured.
 
 ### 4.2 Exposure denominator and deduplication
 
-Rust requires an exposure denominator so that no observation and many observations are
+RUST requires an exposure denominator so that no observation and many observations are
 not confused. An exposure is not a submitted run. It is a unique, admissible opportunity
 for the declared expectation to fail.
 
@@ -292,7 +304,7 @@ deviation is still only a history of observed matches, not a favorable verdict.
 
 The reference is the claim's own declared expectation: committed output, tolerance,
 falsification condition, availability condition, reproducibility level, or other bounded
-predicate. Rust therefore records **deviation from a declared expectation**, not error
+predicate. RUST therefore records **deviation from a declared expectation**, not error
 against unknowable real-world truth.
 
 Each expectation type needs a fixed comparison rule outside the measured relation
@@ -310,7 +322,7 @@ predicate, mechanism family, comparison unit, and deviation rule. Clustering may
 a basin, but a clustering algorithm does not establish that the members are comparable.
 The basin definition and its digest must be published with the view.
 
-Rust acts as a viral **truth-disease backtrace** through causal provenance. A directly
+RUST acts as a viral **truth-disease backtrace** through causal provenance. A directly
 measured descendant deviation is the source event, and the recorded creation and input
 graph determines which ancestor states receive the memetic trace. The genetic metaphor
 names transmission through developmental ancestry: actor/artifact role edges allow the
@@ -320,31 +332,32 @@ establishes provenance reachability; localization still requires its own evidenc
 
 Propagation is typed rather than silently re-described as direct observation:
 
-| Rust state | Meaning |
+| RUST state | Meaning |
 |---|---|
 | `OBSERVED` | the deviation was measured directly at this descendant coordinate |
-| `TRANSFERRED` | an observed rust event reached this ancestor through a recorded admissible path |
+| `TRANSFERRED` | an observed RUST event reached this ancestor through a recorded admissible path |
 | `LOCALIZED` | additional evidence identifies this ancestor or edge as contributing to the deviation |
 | `UNKNOWN` | the required lineage or edge semantics are incomplete or unavailable |
 | `CONFLICTED` | admissible backtraces disagree about the relation or contribution |
 
 For each admissible path from ancestor `a` to rusted descendant `d`, the transferred state
-must bind at least the source rust event, `a`, `d`, every traversed edge digest, the
+must bind at least the source RUST event, `a`, `d`, every traversed edge digest, the
 predicate, mechanism, comparison unit, basin, and transfer rule. A source event, ancestor,
 and path tuple is counted once. Mere co-occurrence, reference, authorship, or identity is
 not a transmission edge. An unknown edge stops that path and preserves `UNKNOWN`.
 
-Rust **concentrates** where distinct descendant infection events share an ancestor. For an
-ancestor and basin, the concentration record is the set of unique source rust event and
+RUST **concentrates** where distinct descendant infection events share an ancestor. For an
+ancestor and basin, the concentration record is the set of unique source RUST event and
 admissible path digests that reach it. Multiple paths or duplicate reports of one source
 event remain visible but do not multiply its weight. Intersections of independent
 backtraces prioritize earlier claims, predicates, mechanisms, or artifacts for diagnostic
 examination because they are common candidate loci of falsehood.
 
-`TRANSFERRED` is actual rust inheritance, but it is not a claim that the ancestor was
+`TRANSFERRED` is actual RUST inheritance, but it is not a claim that the ancestor was
 directly measured or proved causal. `LOCALIZED` requires an intervention, ablation,
-reproduction by a distinct actor, or other declared mechanism that distinguishes contribution
-from ancestry. The backtrace is append-only, does not decay, and does not alter existing
+an independently bound execution or mechanism, or other declared evidence that
+distinguishes contribution from ancestry. The backtrace is append-only, does not decay,
+and does not alter existing
 Verifier Standard status or blast-radius calculations until a separate normative rule is
 approved.
 
@@ -354,12 +367,12 @@ dispersion are reported. It is not collapsed into one rankable scalar.
 
 ### 4.5 Dual causal representation
 
-Forward artifact trust and backward Rust are messages over the same directed development
-graph, not positive and negative values on one scalar. The forward message asks which
+Forward TRUST and backward RUST are messages over the same directed development graph,
+not positive and negative values on one scalar. The forward message asks which
 bounded parent obligations are available to a child. The backward message asks which
 recorded ancestors can explain an observed child deviation. A node may carry both without
-cancellation: positive support for one predicate does not erase Rust for another, and
-Rust on one descendant does not erase unrelated support.
+cancellation: positive support for one predicate does not erase RUST for another, and
+RUST on one descendant does not erase unrelated support.
 
 The recorded causal-provenance graph therefore represents both the generative direction
 used to explain how claims and artifacts develop and the diagnostic direction used to
@@ -372,7 +385,7 @@ establishing intervention-level physical causality or causal localization.
 Proper scoring rules provide a lower-is-better penalty analogy when a claim is genuinely
 probabilistic; the original references include [Brier (1950)](https://journals.ametsoc.org/view/journals/mwre/78/1/1520-0493_1950_078_0001_vofeit_2_0_co_2.xml)
 and [Good (1952)](https://rss.onlinelibrary.wiley.com/doi/10.1111/j.2517-6161.1952.tb00104.x).
-Rust is not itself a proper scoring rule unless its declared expectation and comparison
+RUST is not itself a proper scoring rule unless its declared expectation and comparison
 rule satisfy the corresponding conditions.
 
 [Friedman and Resnick (2001)](https://onlinelibrary.wiley.com/doi/abs/10.1111/j.1430-9134.2001.00173.x)
@@ -409,12 +422,18 @@ snapshot is content-addressed; the fact that it was retrieved later is not itsel
 material. If a current boundary cannot be resolved, freshness is `UNKNOWN`. Absence of a
 new event never proves that an old event remains current.
 
-For a hidden witness, proof verification is the repeatable public interface. It proves
-only the program execution and journal bound by the selected proof system. It does not
-reveal or independently observe the witness and does not establish that the witness was
-truthful.
+For a hidden witness, cryptographic zero knowledge encloses architectural zero knowledge:
+proof verification is the repeatable public interface around the exact program, predicate,
+commitments, journal, parameters, and verifier. It proves only the execution and journal
+bound by the selected proof system. It does not reveal or independently observe the
+witness, establish that the witness was externally truthful, or add prover-identity TRUST.
 
-## 6. Proposed `STALE` entry and successor semantics
+## 6. ROT: proposed `STALE` entry and successor semantics
+
+ROT is typed, time-indexed degradation of current admissibility. It is not passive decay,
+an actor-reputation penalty, or a rewrite of historical truth. This section tests one
+possible ROT entry condition for the existing `STALE` states; it does not define a general
+ROT wire format or transition algebra.
 
 This repository currently has two distinct `STALE` enum members:
 
@@ -436,7 +455,7 @@ The proposed non-normative entry rule is:
 Required event evidence includes the prior receipt digest, subject kind and digest,
 resolver-policy digest, previous boundary snapshot digest, newly resolved boundary
 snapshot digest, and a repeatable trace or verifiable proof of the mismatch. Mere age,
-wall-clock passage, missing availability, accumulated rust, popularity, or a reporter's
+wall-clock passage, missing availability, accumulated RUST, popularity, or a reporter's
 assertion is not a `STALE` entry condition.
 
 If the boundary cannot be resolved, the result is `UNKNOWN`, not `STALE`. If two
@@ -455,7 +474,7 @@ Before implementation, separate transition functions are required for
 two frozen enum families. Ledger ordering, fork handling, inclusion proofs, and resolver
 trust coordinates also remain to be specified.
 
-Rust has no status-transition role. A rust view may describe deviations that accompanied
+RUST has no ROT status-transition role. A RUST view may describe deviations that accompanied
 a stale event, but no magnitude of historical deviation is sufficient to produce or clear
 `STALE`.
 
@@ -559,13 +578,13 @@ This design does not establish or claim:
 - that trustless means no trust roots, no cryptographic assumptions, or no trusted
   software;
 - that pure recomputation supplies new information under unchanged coordinates;
-- that `STALE` can be inferred from elapsed time, rust, missing records, or popularity;
-- that a rust history predicts future behavior; it records only past measured deviation;
-- that rust is comparable across predicates, units, or basins;
-- that a relation-bound Rust ledger prevents semantically equivalent repackaging;
+- that `STALE` can be inferred from elapsed time, RUST, missing records, or popularity;
+- that a RUST history predicts future behavior; it records only past measured deviation;
+- that RUST is comparable across predicates, units, or basins;
+- that a relation-bound RUST ledger prevents semantically equivalent repackaging;
 - that `TRANSFERRED` proves direct observation, causation, intent, or fault at an ancestor;
-- that Rust concentration is a probability of guilt or a substitute for localization;
-- that forward artifact trust proves a child claim without its own transformation and
+- that RUST concentration is a probability of guilt or a substitute for localization;
+- that forward TRUST proves a child claim without its own transformation and
   predicate evidence;
 - that authorship is actor identity, or that either is required by Tier 0;
 - independent implementation, external audit, external adoption, production readiness,
@@ -577,9 +596,9 @@ This design does not establish or claim:
 ## 10. Open questions
 
 1. **Transmission rules:** which typed creation, input, execution, and transformation
-   edges admit Rust transfer, and which reference-only edges stop it?
+   edges admit RUST transfer, and which reference-only edges stop it?
 2. **Localization:** which intervention or independent evidence promotes inherited
-   `TRANSFERRED` Rust to `LOCALIZED` contribution?
+   `TRANSFERRED` RUST to `LOCALIZED` contribution?
 3. **Role coordinates:** how are a coding-agent artifact and its bound acting instance
    related without claiming they are identical or permanently assigning either category?
 4. **Forward trust transfer:** which parent evidence classes and edge checks supply a

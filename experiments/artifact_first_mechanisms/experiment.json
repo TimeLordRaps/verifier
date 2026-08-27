@@ -7,7 +7,7 @@
   "experiment": {
     "id": "experiment-artifact-first-mechanisms",
     "title": "Mechanism completion under VSTD's governing ZIZK artifact-first architecture",
-    "question": "Which bounded event serialization, support-transfer algebra, Rust concentration and localization rules, and hidden-witness trichotomy mechanisms can implement the governing artifact-first causal-provenance orientation without actor reputation, scalar cancellation, causal-localization overclaim, or making that orientation contingent on the study?",
+    "question": "Which bounded event serialization, TRUST (mechanism-earned forward artifact support) transfer algebra, ROT (typed time-indexed current-admissibility degradation) derivation and propagation, RUST (inverse-TRUST diagnostic backtrace) concentration and localization rules, and hidden-witness trichotomy mechanisms can implement the governing artifact-first causal-provenance orientation without actor reputation, scalar cancellation, causal-localization overclaim, or making that orientation contingent on the study?",
     "state": "RUNNING",
     "started_at": "2026-08-23T00:00:00Z"
   },
@@ -44,14 +44,20 @@
     },
     {
       "id": "hypothesis-rust-memetic-backtrace",
-      "statement": "An operational ledger can transfer typed Rust backward from an observed child deviation through admissible bound creation paths and concentrate independent backtraces on shared ancestor claims without reporting ancestry as localized causation.",
-      "falsification_condition": "Rust cannot reproduce its child-to-ancestor paths, fails to concentrate distinct comparable sources, crosses non-contributing edges, or reports concentration as direct observation, proven causation, actor reputation, or a VSTD verdict.",
+      "statement": "An operational ledger can transfer typed RUST backward from an observed child deviation through admissible bound creation paths and concentrate independent backtraces on shared ancestor claims without reporting ancestry as localized causation.",
+      "falsification_condition": "RUST cannot reproduce its child-to-ancestor paths, fails to concentrate distinct comparable sources, crosses non-contributing edges, or reports concentration as direct observation, proven causation, actor reputation, or a VSTD verdict.",
+      "state": "OPEN"
+    },
+    {
+      "id": "hypothesis-rot-current-admissibility",
+      "statement": "A typed current-state mechanism can derive ROT from exact lifecycle or dependency evidence and expose affected descendants without rewriting historical receipts or treating age as falsity.",
+      "falsification_condition": "Historical receipt bytes or results are mutated, age or actor reputation alone creates ROT, an inadmissible required dependency remains clean for current use, or ROT is treated as proof that the historical result was false.",
       "state": "OPEN"
     },
     {
       "id": "hypothesis-dual-causal-propagation",
-      "statement": "An operational substrate can carry scoped positive artifact support from parent to child and diagnostic Rust from child to parent without collapsing them into one scalar or allowing either direction to bypass claim-local evidence.",
-      "falsification_condition": "Positive support flows backward, Rust flows forward as inherited guilt, parent trust automatically proves a child, missing or conflicted support becomes clean, or actor identity changes either signal.",
+      "statement": "An operational substrate can carry scoped TRUST from parent to child, derive typed ROT for current admissibility, and carry diagnostic RUST from child to parent without collapsing them into one scalar or allowing any relation to bypass claim-local evidence.",
+      "falsification_condition": "TRUST flows backward, RUST flows forward as inherited guilt, ROT rewrites historical truth, parent TRUST automatically proves a child, missing or conflicted support becomes clean, or actor identity changes any relation.",
       "state": "OPEN"
     }
   ],
@@ -105,7 +111,7 @@
       "id": "artifact-round2-design",
       "role": "round-2-reverification-design",
       "media_type": "text/markdown",
-      "digest": "sha256:557089fd0cb082aafb6a7a1eeecce7ac253828c4930197c5cbf995f6d5914aff",
+      "digest": "sha256:05918e78c9c820c758ff316d464de3374ac72f92ce53a7177a13860fb4ffbcae",
       "locator": "repo:experiments/artifact_first_mechanisms/reverification/ROUND2_DESIGN_NOTE.md"
     }
   ],
@@ -208,7 +214,7 @@
     {
       "id": "action-reverification-synthesis",
       "kind": "DESIGN_SYNTHESIS",
-      "target": "candidate operational mechanics for the normative dual-direction causal-provenance propagation: forward bounded artifact support and backward memetic Rust across contextual actor/artifact roles",
+      "target": "candidate operational mechanics for normative artifact-first TRUST, time-indexed ROT, and backward memetic RUST across contextual actor/artifact roles",
       "state": "COMPLETED",
       "priority": 3,
       "selected_because": "The normative ladder fixes the causal-provenance orientation, while the proof and identity studies expose the still-open event, transfer, concentration, and localization mechanics needed to implement it without actor reputation or causal-localization overclaim.",
@@ -218,12 +224,13 @@
         "hypothesis-contextual-actor-artifact-roles",
         "hypothesis-rust-memetic-backtrace",
         "hypothesis-artifact-first-zero-actor-trust",
-        "hypothesis-dual-causal-propagation"
+        "hypothesis-dual-causal-propagation",
+        "hypothesis-rot-current-admissibility"
       ],
       "alternatives_considered": [
         "identity-bound trust",
         "actor reputation accumulation",
-        "object-only Rust with erased actor-artifact relations",
+        "object-only RUST with erased actor-artifact relations",
         "permanent disjoint actor and artifact categories"
       ],
       "budget_ids": [
@@ -237,7 +244,7 @@
         "observation-zk-proof",
         "observation-identity-boundary"
       ],
-      "expected_artifact_effect": "Specify candidate contextual-role, forward-support, backward-Rust, and concentration mechanics while leaving the event schema, transfer algebra, and localization protocol open.",
+      "expected_artifact_effect": "Specify candidate contextual-role, TRUST, ROT, RUST, and concentration mechanics while leaving event schemas, transfer/derivation algebras, and localization protocols open.",
       "substrate": {
         "kind": "design-review",
         "name": "ZIZK artifact-first actor-artifact reverification synthesis",
@@ -328,8 +335,8 @@
         "observation-zk-proof",
         "observation-identity-boundary"
       ],
-      "decision": "Treat standard/LADDER.md section 1.1 as the controlling semantic invariant and confine Round 2 to candidate operational mechanics for its parent-to-child artifact support and child-to-parent Rust directions.",
-      "reason": "The architecture is normative; only event serialization, support-transfer algebra, Rust concentration and localization, complete trichotomy derivation, and specific unfinished optional proof backends remain experimental. The experiment must not make the core causal-provenance orientation appear contingent on its outcome.",
+      "decision": "Treat standard/LADDER.md section 1.1 as the controlling semantic invariant and confine Round 2 to candidate operational mechanics for TRUST transfer, ROT derivation/propagation, and RUST backtrace/concentration.",
+      "reason": "The architecture is normative; only event serialization, TRUST-transfer algebra, ROT derivation and propagation, RUST concentration and localization, complete trichotomy derivation, and specific unfinished optional proof backends remain experimental.",
       "action_ids": [
         "action-reverification-synthesis"
       ],
@@ -351,9 +358,18 @@
     {
       "id": "amendment-actor-artifact-rust-correction",
       "recorded_at": "2026-08-25T00:00:00Z",
-      "reason": "Correct the object-only framing and distinguish the normative causal-provenance orientation from its experimental event, transfer, Rust, trichotomy, and optional proof-backend mechanisms: artifact support propagates ancestor-to-descendant, while Rust memetically backtraces descendant-to-ancestor without becoming actor reputation, scalar cancellation, causal localization, or guilt.",
+      "reason": "Correct the object-only framing and distinguish the normative causal-provenance orientation from its experimental event, transfer, RUST, trichotomy, and optional proof-backend mechanisms: artifact support propagates ancestor-to-descendant, while RUST memetically backtraces descendant-to-ancestor without becoming actor reputation, scalar cancellation, causal localization, or guilt.",
       "supersedes": [
         "amendment-round2-design"
+      ],
+      "artifact_id": "artifact-round2-design"
+    },
+    {
+      "id": "amendment-trust-rot-rust-architecture",
+      "recorded_at": "2026-08-27T00:00:00Z",
+      "reason": "Formalize artifact/process-only TRUST, ROT, and RUST under zero identity and zero unevidenced knowledge, with cryptographic zero knowledge enclosing confidential-witness mechanisms rather than importing prover identity into verdict weight.",
+      "supersedes": [
+        "amendment-actor-artifact-rust-correction"
       ],
       "artifact_id": "artifact-round2-design"
     }
@@ -385,15 +401,21 @@
       "reason": "The design states the contextual-role invariant but includes no approved schema or implementation."
     },
     {
+      "id": "horizon-rot-current-admissibility",
+      "status": "UNKNOWN",
+      "description": "Typed ROT derivation and dependency-aware current-admissibility propagation",
+      "reason": "Some Graph queries enforce bounded lifecycle consequences, but no general ROT result, cross-surface binder, or propagation protocol is implemented."
+    },
+    {
       "id": "horizon-rust-memetic-backtrace",
       "status": "UNKNOWN",
-      "description": "Typed backward Rust transfer, concentration, and localization over bound ancestry",
+      "description": "Typed backward RUST transfer, concentration, and localization over bound ancestry",
       "reason": "The child-to-parent transfer states and concentration boundary are design-only; no event ledger, propagation implementation, or localization experiment is included."
     },
     {
       "id": "horizon-forward-artifact-trust",
       "status": "UNKNOWN",
-      "description": "Scoped forward artifact-trust transfer through developmental claim space",
+      "description": "Scoped forward TRUST transfer through developmental claim space",
       "reason": "The design requires meet-like bounded support and child-local obligations, but no transfer algebra or implementation is included."
     }
   ],
@@ -410,5 +432,5 @@
   },
   "workflow_events": [],
   "interventions": [],
-  "manifest_digest": "sha256:20a9060d8244ed1af59d0ea2e058dc412b08c5b4851c4abcbf7994059e2b093f"
+  "manifest_digest": "sha256:756425630fcb8552cd0892c1ba64a3150fbb3c021b0d930b9cf4f5e86bf6b4fe"
 }

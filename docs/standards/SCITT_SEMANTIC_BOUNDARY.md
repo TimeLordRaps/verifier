@@ -76,19 +76,25 @@ person, but it can still be linkable. Wrapping a VSTD receipt in SCITT adds an
 accountability/transparency proposition; it does not strengthen the native VSTD
 computational proposition and can weaken an identity-minimizing privacy posture.
 
-The implemented VSTD core is disclosure-neutral, not a zero-knowledge proof
-protocol. Full-disclosure receipts remain valid. Zero-knowledge and zero-identity
-work belongs in separately reviewed experimental profiles, and no receipt may be
-called zero knowledge without a real proof-system guarantee. “Trustless” must mean
-trust-minimized and assumption-explicit: a relying party still depends on selected
-algorithms, checker code, canonicalization, policy, input availability, and, when
-used, proof-system parameters or trust roots.
+The implemented VSTD core is disclosure-neutral, not itself a zero-knowledge proof
+protocol. Under the governing architecture, zero identity means zero identity-derived
+verdict weight and zero knowledge means zero unevidenced knowledge is presumed. Neither
+alone is a privacy claim. When a witness must remain confidential, a cryptographic
+zero-knowledge proof can enclose that architectural rule by binding the exact program,
+predicate, public commitments, output, parameters, and verifier. Full-disclosure receipts
+remain valid, and no receipt may claim the cryptographic zero-knowledge property without a
+real proof-system guarantee. “Trustless”
+must mean trust-minimized and assumption-explicit: a relying party still depends on
+selected algorithms, checker code, canonicalization, policy, input availability, and,
+when used, proof-system parameters or trust roots.
 
 VSTD-Graph can preserve artifact history, challenges, lifecycle changes, and
 refutations, but the current standard does not define a scalar artifact-reputation
-score. A future reputation or “rust” view can be derived from that recorded history
-only as a separate, time-indexed policy result. It must never overwrite a native
-verdict or turn repeated registrations, signatures, or observations into truth.
+score. The governing semantics instead distinguish TRUST, mechanism-earned artifact
+support; ROT, typed time-indexed degradation of current admissibility; and RUST,
+inverse-TRUST diagnostic traversal toward recorded ancestors. Their unfinished transfer
+mechanisms must never overwrite a native verdict or turn actor identity, repeated
+registrations, signatures, observations, age, or reputation into process validity.
 
 ## Neither establishes automatically
 

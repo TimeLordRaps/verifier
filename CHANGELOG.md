@@ -36,13 +36,14 @@
 - Add the experimental SCITT adapter, rerunnable real-COSE specimen with ephemeral keys, explicit semantic
   boundary, and adversarial composition tests without claiming IETF review or payload
   truth from registration.
-- Surface zero-identity/zero-knowledge (ZIZK) artifact-first trust as governing
+- Surface zero-identity/zero-knowledge (ZIZK) artifact-first TRUST as governing
   architecture, publish the bounded RISC Zero reference mechanism and exact recorded
   public proof artifacts, and keep only unfinished mechanisms experimental while
   preserving unresolved horizons and native-system authority.
-- State artifact support as forward causal-provenance flow and Rust as a memetic causal
-  backtrace toward recorded ancestor states, without inferring guilt, responsibility, or
-  intervention-level causal localization from diagnostic reachability alone.
+- Formally distinguish TRUST as mechanism-earned forward artifact support, ROT as typed
+  time-indexed degradation of current admissibility, and RUST as an inverse-TRUST memetic
+  causal backtrace toward recorded ancestor states. None is actor-tied trust, a scalar,
+  or permission to infer guilt, responsibility, or causal localization from reachability.
 
 ### Claim boundaries and validation
 

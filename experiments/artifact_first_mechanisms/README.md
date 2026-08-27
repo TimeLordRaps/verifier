@@ -7,11 +7,17 @@ This directory does **not** make VSTD's ZIZK artifact-first architecture experim
 That governing orientation is normative in
 [`standard/LADDER.md` section 1.1](../../standard/LADDER.md#11-artifact-first-causal-provenance-orientation).
 
+TRUST is mechanism-earned forward artifact support; ROT is typed, time-indexed
+degradation of current admissibility; and RUST is the inverse-TRUST diagnostic backtrace
+toward recorded ancestors. These are formal semantic names, not acronyms, actor ratings,
+wire values, scalar scores, or references to the Rust programming language.
+
 Only the following unfinished mechanisms are experimental here:
 
 - event serialization;
-- bounded support-transfer algebra;
-- Rust concentration and localization;
+- bounded TRUST-transfer algebra;
+- ROT derivation and propagation;
+- RUST concentration and localization;
 - complete hidden-witness trichotomy derivation; and
 - specific optional proof backends while they remain unfinished.
 

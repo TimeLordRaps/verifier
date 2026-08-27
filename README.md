@@ -21,6 +21,10 @@ replace native domain verifiers, proof systems, signatures, identity systems,
 transparency logs, or provenance formats, and it never strengthens their results merely
 by translating or storing them.
 
+VSTD evaluates bounded validity propositions about computational processes represented by
+software and evidence-bearing artifacts. It does not decide whether an actor is good, bad,
+reputable, or trustworthy; identity and reputation alone contribute no verdict weight.
+
 It addresses a practical review problem: a final answer or green check rarely says
 exactly what was checked, which evidence was used, where the conclusion stops, or what
 would overturn it. VSTD carries those boundaries with the result.
@@ -102,7 +106,7 @@ or a second implementation.
 | Generic run | Frozen `VSTD-0.1` compatibility profile under VSTD-1 | Plan, execute, capture, inspect, strict shape/digest validation, and declared-output rerun | Captures command, source state, outputs, environment, and manifest declarations; generic validation is not native claim verification | `vstd4_conformance = NOT_EVALUATED` | Sandbox, generic external-evidence resolver, and actor/execution binder |
 | Experimental workflow | Non-normative experimental profile 0.1 | Strict validator, verdict-neutral GitHub event projector, allocation records, and command-line interface (CLI) | Preserves native platform results and explicit horizons with `verification_effect = NONE` | No VSTD conformance claim | Independent consumer, additional platform adapter, and evidence for allocation optimality |
 | Supply Chain Integrity, Transparency, and Trust (SCITT) interoperability | Experimental, non-normative application profile and crosswalk | Real local Concise Binary Object Representation (CBOR) plus CBOR Object Signing and Encryption (COSE) signatures/receipt, loss-declared adapter, and adjacent native-result composition | Binds the exact payload under emitted test keys and local policy; registration never establishes payload truth | VSTD-4 remains `NOT_ESTABLISHED` | Public Transparency Service, external implementation/interoperability result, and Internet Engineering Task Force (IETF) review |
-| zero-identity/zero-knowledge (ZIZK) artifact-first trust | Governing VSTD architecture in `standard/LADDER.md` section 1.1; not a separate layer or profile | Artifact-bound claim/evidence/mechanism semantics, contextual actor/artifact roles, forward support, and reverse diagnostic Rust constraints | Existing mechanism-specific evidence only; identity or reputation alone, repetition, and topology add no assurance | Governing architectural invariant; not a separate VSTD conformance result | Event serialization, support-transfer algebra, Rust concentration/localization, complete trichotomy derivation, and maturation of specific optional proof backends |
+| zero-identity/zero-knowledge (ZIZK) artifact-first TRUST | Governing VSTD architecture in `standard/LADDER.md` section 1.1; not a separate layer or profile | Artifact-bound process semantics, forward TRUST, time-indexed ROT, and reverse diagnostic RUST | Existing mechanism-specific evidence only; identity or reputation alone, repetition, age, and topology add no assurance | Governing architectural invariant; not a separate VSTD conformance result | Event serialization, TRUST-transfer algebra, ROT derivation/propagation, RUST concentration/localization, complete trichotomy derivation, and maturation of specific optional proof backends |
 | RISC Zero proof-carrying reference mechanism | Bounded non-normative mechanism example under the governing ZIZK architecture | Pinned prover/verifier source plus a tracked real receipt, public envelope, self-test result, and verifier command that can run network-offline after setup | Authenticates one fixed hidden-witness predicate and expected image identifier; it does not establish the witness's external truth | Native proof verified; no VSTD receipt mapping | Complete VSTD trichotomy predicate, second build, external audit, and additional proof backends |
 
 The authoritative implementation-to-specification map is
@@ -144,20 +148,25 @@ and its recorded transformations.
 A higher-layer result does **not** supply, imply, upgrade, or repair a lower-layer
 result. Aggregate depth requires separate passing evidence for every preceding layer.
 
-The same recorded causal-provenance graph can carry bounded artifact support forward and
-diagnostic Rust backward. This memetic propagation is how provenance state moves through
-developmental claim space. Rust identifies ancestor states worth examining; traversal
-alone does not prove guilt, responsibility, causal localization, or automatic ancestor
+The formal names **TRUST**, **ROT**, and **RUST** are semantic terms, not acronyms, actor
+ratings, scalar scores, wire values, or references to the Rust programming language.
+TRUST is mechanism-earned artifact support moving forward through checked development;
+ROT is typed, time-indexed degradation of current admissibility without rewriting
+historical evidence; RUST is the inverse-TRUST diagnostic mechanic moving backward from a
+descendant deviation toward recorded ancestor candidates. This memetic propagation does
+not prove guilt, responsibility, falsehood, causal localization, or automatic ancestor
 falsification. See [the governing
 architecture](standard/LADDER.md#11-artifact-first-causal-provenance-orientation).
 
-This is VSTD's **ZIZK artifact-first trust architecture**, not an optional research
-profile. Zero identity is not anonymity or absence of identifiers: it means identity or
-reputation alone cannot strengthen an artifact-bound result. A mechanism may still earn
-an exact attribution, authorization, or separation claim by checking the required identity
-evidence. Zero knowledge applies only when a named proof system establishes its formal
-privacy property for the exact predicate and parameters under explicit assumptions; it is
-not a property of VSTD generally and does not make disclosure mandatory. The runnable
+This is VSTD's **ZIZK artifact-first TRUST architecture**, not an optional research
+profile. Zero identity means zero identity-derived verdict weight, not anonymity or the
+absence of identifiers. Zero knowledge means zero unevidenced knowledge is presumed: a
+proposition remains `UNKNOWN` until a named mechanism earns a bounded result. When a
+witness must remain confidential, cryptographic zero knowledge can enclose that
+architectural rule by binding the exact program, predicate, public commitments, output,
+proof parameters, and verifier without attaching TRUST to the prover's identity. Only a
+named proof system can earn that privacy property; a digest or hidden input cannot. The
+runnable
 [RISC Zero reference mechanism](examples/zizk_artifact_first/) is one bounded backend,
 while its proof system and unfinished transfer mechanics remain mechanism-specific.
 

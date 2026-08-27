@@ -55,8 +55,9 @@ def test_experimental_scope_does_not_absorb_the_governing_architecture() -> None
     assert "architecture, not a side experiment" in architecture
     for phrase in (
         "event serialization",
-        "support-transfer algebra",
-        "Rust concentration and localization",
+        "TRUST-transfer algebra",
+        "ROT derivation and propagation",
+        "RUST concentration and localization",
         "complete hidden-witness trichotomy derivation",
         "specific optional proof backends",
     ):
@@ -69,10 +70,17 @@ def test_experimental_scope_does_not_absorb_the_governing_architecture() -> None
 def test_zizk_preserves_memetic_causality_without_localization_overclaim() -> None:
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     ladder = (ROOT / "standard" / "LADDER.md").read_text(encoding="utf-8")
+    mechanism = (MECHANISM / "README.md").read_text(encoding="utf-8")
 
-    assert "Zero identity is not anonymity or absence of identifiers" in readme
-    assert "identity or\nreputation alone cannot strengthen" in readme
-    assert "formal\nprivacy property for the exact predicate" in readme
+    assert "Zero identity means zero identity-derived verdict weight" in readme
+    assert "zero unevidenced knowledge is presumed" in readme
+    assert "cryptographic zero knowledge can enclose" in readme
+    assert "without attaching TRUST to the prover's identity" in readme
+    assert "TRUST is mechanism-earned artifact support" in readme
+    assert "ROT is typed, time-indexed degradation" in readme
+    assert "RUST is the inverse-TRUST diagnostic mechanic" in readme
+    assert "cryptographic zero-knowledge\nenclosure" in mechanism
+    assert "without importing prover identity into TRUST" in mechanism
     assert "memetic causal backtrace" in ladder
     assert "genetic or viral language names this inheritance mechanic" in ladder
     assert "does not by itself establish\nintervention-level physical causality" in ladder

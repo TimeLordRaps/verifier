@@ -38,6 +38,26 @@ assurance score.
 > propagation add no semantic strength. Every increase in assurance names the mechanism
 > that earned it.
 
+## Read artifact state as TRUST, ROT, and RUST
+
+These capitalized terms are formal semantic names, not acronyms, actor ratings, scalar
+scores, wire values, or references to the Rust programming language.
+
+| Term | Human reading |
+|---|---|
+| **TRUST** | A named mechanism earned bounded forward support for an exact artifact-bound process claim. It says nothing about whether an actor is good, bad, reputable, or trustworthy. |
+| **ROT** | Typed lifecycle or dependency evidence degraded the support's current admissibility. Reassess affected dependents, but preserve the immutable historical receipt and its original result. |
+| **RUST** | An observed descendant deviation can be traced backward through recorded contributing ancestry. The trace identifies candidates for examination; it does not prove ancestor falsehood, guilt, responsibility, or causal localization. |
+
+Zero identity means identity contributes no verdict weight by itself. Zero knowledge means
+no unevidenced proposition is presumed: absent a mechanism-earned result, keep `UNKNOWN`.
+When a witness must remain confidential, a cryptographic zero-knowledge proof can enclose
+that architectural rule by binding the exact program, predicate, commitments, output,
+parameters, and verifier. Check the proof system rather than the prover's identity. A digest
+or undisclosed input alone is not a zero-knowledge proof. Identity, authorization,
+attribution, or actor separation may still be checked as their own bounded propositions;
+they never become TRUST in the validity of the represented computational process.
+
 ## What a human may conclude
 
 These terms describe different evidence states; none substitutes for another.
