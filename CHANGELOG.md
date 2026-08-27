@@ -44,6 +44,10 @@
   time-indexed degradation of current admissibility, and RUST as an inverse-TRUST memetic
   causal backtrace toward recorded ancestor states. None is actor-tied trust, a scalar,
   or permission to infer guilt, responsibility, or causal localization from reachability.
+- Present current reports, module descriptions, and examples as VSTD-1, VSTD-2, and
+  VSTD-Graph-1 surfaces while retaining the required frozen 0.x wire identifiers; add a
+  presentation regression that prevents removed 0.x specification names and runtime
+  labels from reappearing as current architecture.
 
 ### Claim boundaries and validation
 

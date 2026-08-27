@@ -469,7 +469,7 @@ class ProvenanceHypergraph:
         trans_cov = trans_covered / max(total_trans, 1)
 
         # 3. Content-digest declaration coverage.  This is syntax coverage, not a
-        # physical-byte rehash; see VSTD-DATA-0.1 section 3.
+        # physical-byte rehash; see VSTD-Graph-1 section 3.
         digest_pattern = re.compile(r"^[0-9a-fA-F]{64}$")
         integ_covered = sum(
             1 for art in self.artifacts.values()

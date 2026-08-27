@@ -185,8 +185,9 @@ class TranslationRecord:
         return rec
 
     def canonical_digest(self) -> str:
-        """Reuses the same canonicalization/digest machinery as VSTD-0.1
-        receipts (``verifier.core.receipt.compute_canonical_digest``)
+        """Reuse the VSTD-1 receipt canonicalization/digest machinery carried by
+        the frozen ``VSTD-0.1`` wire identifier
+        (``verifier.core.receipt.compute_canonical_digest``)
         rather than inventing a second canonical-JSON scheme."""
         return compute_canonical_digest(self.to_dict())
 
@@ -300,8 +301,9 @@ def canonical_json_digest(obj: Any) -> str:
     """Small helper for hashing an arbitrary source document (e.g. a JSON
     Schema) into ``source_digest``, using plain sorted-key JSON -- not the
     receipt payload schema, since the source document is not itself a
-    receipt. Kept separate from ``compute_canonical_digest`` (VSTD-0.1
-    stable-payload canonicalization) to avoid implying the source document
+    receipt. Kept separate from ``compute_canonical_digest`` (VSTD-1 receipt
+    stable-payload canonicalization carried by the frozen ``VSTD-0.1`` wire
+    identifier) to avoid implying the source document
     conforms to that schema."""
     import hashlib
 

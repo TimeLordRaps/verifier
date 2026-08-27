@@ -2,8 +2,9 @@
 
 > **Acronym:** Verifier Standard (VSTD).
 
-This example is the smallest VSTD-0.2 verification-geometry vertical slice. Its
-machine-readable form is [`geometry.json`](geometry.json).
+This example is the smallest VSTD-2 verification-geometry vertical slice. Its
+machine-readable form is [`geometry.json`](geometry.json), which retains the frozen
+`VSTD-0.2` wire identifier for compatibility.
 
 ## 1. Apparently complete decomposition
 
