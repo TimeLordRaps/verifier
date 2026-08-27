@@ -98,7 +98,7 @@
 - Publish the architecture ownership map linking normative documents, runtime validators,
   schemas, and conformance tests.
 - Document the five-As human traversal over existing receipt, Graph, hardware, certificate,
-  reproduction, and SCITT machinery without adding a wire format; reject duplicate Graph
+  reproduction, and SCITT machinery without adding a serialized receipt format; reject duplicate Graph
   identifiers and reproduction levels inferred from declarations, matching verdicts, or
   mismatching runs.
 - Restore the three non-overlapping operating controls: `AGENTS.md` for automated work,
@@ -135,7 +135,7 @@
   manifests published through `v1.1.1` that bind `verifiable-standard-<release>.zip`
   remain verifiable without republishing.
 - Record the import-package, distribution, and archive renames in
-  `WIRE_IDENTIFIERS.md`. No receipt wire identifier, schema `$id`, or canonical digest
+  `WIRE_IDENTIFIERS.md`. No receipt serialized receipt identifier, schema `$id`, or canonical digest
   changes.
 - Attribute the specifications, distribution metadata, and governance decision rights to
   `TimeLordRaps`. The legal name remains the copyright holder in `NOTICE`.
@@ -151,7 +151,7 @@
 
 - Rename the VSTD-2 section 7 lifecycle term `VERIFIABLE` to `GEOMETRY_INSPECTABLE`
   and record in `WIRE_IDENTIFIERS.md` that the section 7 vocabulary is prose-only, so
-  no status token reuses the maintainer's name and no wire value changes.
+  no status token reuses the maintainer's name and no serialized receipt value changes.
 - Label the reference emulator's synthetic accelerator descriptor `vendor` as
   `EMULATED` instead of the maintainer's name, so fabricated hardware evidence cannot
   read as maintainer attestation.

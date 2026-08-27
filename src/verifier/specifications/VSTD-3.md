@@ -14,7 +14,7 @@
 > Reader aid: [concept glossary and primary precedents](https://github.com/TimeLordRaps/verifier/blob/main/docs/CONCEPTS_AND_PRECEDENTS.md).
 
 **Layer:** 3 of 5 on the object axis (see `LADDER.md`)
-**Receipt wire format:** `schema_version = "VSTD-3.0"` — frozen; see `WIRE_IDENTIFIERS.md`
+**Receipt serialization:** `schema_version = "VSTD-3.0"` — frozen; see `WIRE_IDENTIFIERS.md`
 **Status:** implemented project specification
 **Editor:** TimeLordRaps
 **License:** Apache-2.0
@@ -401,7 +401,7 @@ trust anchors. Merely labeling bytes `SPDM`, `EAT`, or `DICE` is not verificatio
 ## 23. Compatibility
 
 VSTD-3 adds record and enum values. It does not reinterpret VSTD-1, VSTD-Graph-1,
-VSTD-2, or their current wire identifiers. Each reader remains bounded to its
+VSTD-2, or their current serialized receipt identifiers. Each reader remains bounded to its
 versioned surface. VSTD-3 hardware nodes use additive artifact and
 transformation enum values in the existing hypergraph.
 

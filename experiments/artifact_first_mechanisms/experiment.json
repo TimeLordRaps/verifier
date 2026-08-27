@@ -76,7 +76,7 @@
       "id": "artifact-zk-report",
       "role": "round-1-zero-knowledge-report",
       "media_type": "text/markdown",
-      "digest": "sha256:3275ec038c0c6ddc39bc26e5fc6d68853fff4ce6014aea20fa4fadbfaca4cbd2",
+      "digest": "sha256:ea53f18c4bc46a26a311ebf7ba6d5a44b924d18f3f5b51ce3fabb99f3fe0a4c3",
       "locator": "repo:examples/zizk_artifact_first/risc0/ROUND1_ZERO_KNOWLEDGE_REPORT.md"
     },
     {
@@ -104,14 +104,14 @@
       "id": "artifact-zi-report",
       "role": "round-1-zero-identity-report",
       "media_type": "text/markdown",
-      "digest": "sha256:09da65d7f87236344632df73821c177de27abbbb94f496e17ab8c409ce6a3398",
+      "digest": "sha256:f303cf6a2e047c09517187a74a9bc850214b1971ca98f51997e5898ec04765ae",
       "locator": "repo:examples/zizk_artifact_first/zero_identity/ROUND1_ZERO_IDENTITY_REPORT.md"
     },
     {
       "id": "artifact-round2-design",
       "role": "round-2-reverification-design",
       "media_type": "text/markdown",
-      "digest": "sha256:05918e78c9c820c758ff316d464de3374ac72f92ce53a7177a13860fb4ffbcae",
+      "digest": "sha256:7c119945d1446ad2253dc3d9d51ef15024e32be86d92924eca0ab27587d09a46",
       "locator": "repo:experiments/artifact_first_mechanisms/reverification/ROUND2_DESIGN_NOTE.md"
     }
   ],
@@ -432,5 +432,5 @@
   },
   "workflow_events": [],
   "interventions": [],
-  "manifest_digest": "sha256:756425630fcb8552cd0892c1ba64a3150fbb3c021b0d930b9cf4f5e86bf6b4fe"
+  "manifest_digest": "sha256:3af9eaf60d7d160c00e7654007b954b8e49abbb8bafce3c32c90edcccd7c7ddd"
 }

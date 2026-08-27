@@ -60,7 +60,7 @@ PIPELINE: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     ),
     (
         "vstd validate",
-        "Dispatches on the receipt's frozen wire identifier and runs its implemented "
+        "Dispatches on the receipt's serialized `schema_version` identifier and runs its implemented "
         "checks. Generic-run validation enforces its required structure and stable "
         "digest; other receipt kinds enforce their separately documented structure "
         "and evidence rules.",
@@ -418,7 +418,7 @@ def render() -> str:
         <div class="eyebrow">Wire</div>
         <h2>Canonical schemas and identifiers.</h2>
         <p class="section-lead">Receipt schemas are served from this site at their canonical
-        <code>$id</code> routes, and the frozen wire identifiers they belong to are listed in the
+        <code>$id</code> routes, and their serialized `schema_version` identifiers are listed in the
         standard.</p>
         <div class="actions">
           <a class="button" href="{SOURCE_BASE}standard/WIRE_IDENTIFIERS.md">Wire identifiers</a>

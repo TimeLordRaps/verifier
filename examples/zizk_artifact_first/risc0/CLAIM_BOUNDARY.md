@@ -51,5 +51,5 @@ proof binds one exact program, predicate, public commitment set, output, paramet
 and verifier while withholding its witness; prover identity and reputation add no TRUST,
 VSTD's formal name for mechanism-earned artifact support.
 It neither creates the architecture nor makes its specific proof system mandatory. No
-frozen wire identifier, schema, canonical digest, lifecycle token, console alias, or
+serialized receipt identifier, schema, canonical digest, lifecycle token, console alias, or
 existing receipt interpretation changes.

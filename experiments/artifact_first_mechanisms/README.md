@@ -10,7 +10,7 @@ That governing orientation is normative in
 TRUST is mechanism-earned forward artifact support; ROT is typed, time-indexed
 degradation of current admissibility; and RUST is the inverse-TRUST diagnostic backtrace
 toward recorded ancestors. These are formal semantic names, not acronyms, actor ratings,
-wire values, scalar scores, or references to the Rust programming language.
+serialized receipt values, scalar scores, or references to the Rust programming language.
 
 Only the following unfinished mechanisms are experimental here:
 

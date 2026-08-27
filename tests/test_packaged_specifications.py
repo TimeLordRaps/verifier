@@ -30,7 +30,7 @@ def test_ladder_fixes_causal_provenance_directions_without_actor_trust() -> None
     assert "Memetic propagation" in ladder
     assert "RFC 2119" in ladder
     assert "RFC 8174" in ladder
-    assert "not wire values or\ncomputable conformance results" in ladder
+    assert "not serialized receipt values or\ncomputable conformance results" in ladder
     assert "current VSTD runtime emits or validates a TRUST, ROT, or\nRUST transfer" in ladder
     assert "MUST NOT strengthen an artifact-bound\nresult" in ladder
     assert "TRUST and RUST never cancel" in ladder

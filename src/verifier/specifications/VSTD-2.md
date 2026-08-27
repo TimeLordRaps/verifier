@@ -6,7 +6,7 @@
 > Reader aid: [concept glossary and primary precedents](https://github.com/TimeLordRaps/verifier/blob/main/docs/CONCEPTS_AND_PRECEDENTS.md).
 
 **Layer:** 2 of 5 on the object axis (see `LADDER.md`)
-**Receipt wire format:** `schema_version = "VSTD-2"`; see `WIRE_IDENTIFIERS.md`
+**Receipt serialization:** `schema_version = "VSTD-2"`; see `WIRE_IDENTIFIERS.md`
 **Status:** experimental project specification with an implemented vertical slice
 **Maintainer:** TimeLordRaps
 **Date:** 2026-08-20
@@ -255,7 +255,7 @@ next order is a horizon or open valence.
   of the subject, evidence, mechanism state, and relevant environment.
 - `GEOMETRY_INSPECTABLE`: the declared situation has an inspectable geometry that
   represents covered, unsupported, indeterminate, and horizon-bounded coordinates
-  honestly. This vocabulary is prose-only: it is not a wire value, and it is not a
+  honestly. This vocabulary is prose-only: it is not a serialized receipt value, and it is not a
   member of the `CoordinateStatus` enumeration serialized in a VSTD-2 receipt.
 - `COMPLETELY_VERIFIED`: the declared closed surface satisfies self-closure. It never
   means universal truth, unbounded safety, or permanent validity.

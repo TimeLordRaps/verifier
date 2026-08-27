@@ -57,7 +57,7 @@ gate conformance.
 ## Constraints observed
 
 - No dependency added to `verifier-standard`; the evaluator is standard library only.
-- No frozen wire identifier, schema `$id`, receipt digest, console alias, lifecycle token,
+- No serialized receipt identifier, schema `$id`, receipt digest, console alias, lifecycle token,
   or conformance behavior is touched. See
   [`../../../standard/WIRE_IDENTIFIERS.md`](../../../standard/WIRE_IDENTIFIERS.md).
 - No cryptographic guarantee is invented. Signature and revocation results are fixture

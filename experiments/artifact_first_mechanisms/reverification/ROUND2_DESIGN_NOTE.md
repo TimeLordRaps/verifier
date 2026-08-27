@@ -123,7 +123,7 @@ ReverificationEventBody = {
 event_id = SHA-256(canonicalize(ReverificationEventBody))
 ```
 
-This is a design sketch, not a new schema. Its names are not reserved wire identifiers.
+This is a design sketch, not a new schema. Its names are not reserved serialized receipt identifiers.
 Canonicalization, supported digest algorithms, event-chain rules, and admissible outcome
 values require a later approved experiment before any schema can be proposed.
 
@@ -433,7 +433,7 @@ witness, establish that the witness was externally truthful, or add prover-ident
 ROT is typed, time-indexed degradation of current admissibility. It is not passive decay,
 an actor-reputation penalty, or a rewrite of historical truth. This section tests one
 possible ROT entry condition for the existing `STALE` states; it does not define a general
-ROT wire format or transition algebra.
+ROT serialized receipt format or transition algebra.
 
 This repository currently has two distinct `STALE` enum members:
 
@@ -589,7 +589,7 @@ This design does not establish or claim:
 - that authorship is actor identity, or that either is required by Tier 0;
 - independent implementation, external audit, external adoption, production readiness,
   or a security review of this synthesis;
-- a new ladder rung, conformance requirement, schema, lifecycle token, or frozen wire
+- a new ladder rung, conformance requirement, schema, lifecycle token, or serialized receipt contract
   identifier; or
 - novelty of the individual ingredients or of their proposed composition.
 
@@ -634,5 +634,5 @@ This design does not establish or claim:
 
 Round 2 takes the normative role and propagation directions as input but implements none
 of these open mechanics. The next safe step is a bounded dual-direction event-ledger
-experiment with no new wire identifier, followed separately by the ZK trichotomy
+experiment with no new serialized receipt identifier, followed separately by the ZK trichotomy
 experiment once its derivation rule is specified.

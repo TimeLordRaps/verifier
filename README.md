@@ -159,7 +159,7 @@ and current admissibility preserved. Current Graph-2 through Graph-5 results rem
 `NOT_ESTABLISHED` candidates because their supplied ratings are not evidence-bound.
 
 The formal names **TRUST**, **ROT**, and **RUST** are semantic terms, not acronyms, actor
-ratings, scalar scores, wire values, or references to the Rust programming language.
+ratings, scalar scores, serialized receipt values, or references to the Rust programming language.
 TRUST is mechanism-earned artifact support moving forward through checked development;
 ROT is typed, time-indexed degradation of current admissibility without rewriting
 historical evidence; RUST is the inverse-TRUST diagnostic mechanic moving backward from a
@@ -282,7 +282,7 @@ Read authoritative material in this order:
 
 1. [Ladder and composition](standard/LADDER.md)
 2. [Object and Graph layer documents](standard/)
-3. [Frozen wire identifiers](standard/WIRE_IDENTIFIERS.md)
+3. [Serialized receipt identifiers](standard/WIRE_IDENTIFIERS.md)
 4. [Published schemas](receipts/schema/)
 5. [Implementation ownership](docs/ARCHITECTURE.md)
 6. [Claims and limits](docs/CLAIMS_AND_LIMITS.md)

@@ -1,9 +1,11 @@
-# Verifier Standard (VSTD) wire identifiers
+# Verifier Standard (VSTD) serialized receipt identifiers
 
 > **Acronyms:** command-line interface (CLI).
 
-**Status:** normative for current wire-identifier dispatch
+**Status:** normative for current serialized-receipt dispatch
 **Date:** 2026-08-27
+
+A **serialized receipt identifier** is the value written into a receipt to select its exact reader and schema, principally `schema_version` plus any required profile discriminator. Standards literature often calls this a *wire identifier* or part of a *wire format*; here it means the stored JavaScript Object Notation (JSON) contract, not a network protocol.
 
 Specification numbers identify verification depth. Repository releases use semantic
 versions independently. Retired pre-ladder object identifiers and specification files are
@@ -11,13 +13,13 @@ not current profiles and are absent from this source tree; published tags and Gi
 preserve those earlier project artifacts without making the current reader accept or
 reinterpret them.
 
-## 1. Current receipt dispatch
+## 1. Current serialized receipt dispatch
 
 Readers MUST dispatch by the exact `schema_version` and any required profile
 discriminator. Unknown identifiers, missing discriminators, and mismatched shapes fail
 closed:
 
-| Layer document | Current wire identifier |
+| Layer document | Current serialized receipt identifier |
 |---|---|
 | `VSTD-1.md` | `schema_version = "VSTD-1"` |
 | `VSTD-2.md` | `schema_version = "VSTD-2"` |
@@ -46,7 +48,7 @@ fields participate in the canonical digest.
 `VSTD-2.md` section 7 defines prose lifecycle vocabulary. Only the
 `CoordinateStatus` members serialized in `receipts/schema/vstd2_receipt.json`
 (`PRE_VERIFIED`, `VERIFIED`, `FALSIFIED`, `INDETERMINATE`, `UNSUPPORTED`, `STALE`)
-are wire values. `POST_VERIFIED`, `GEOMETRY_INSPECTABLE`, and `COMPLETELY_VERIFIED`
+are serialized receipt values. `POST_VERIFIED`, `GEOMETRY_INSPECTABLE`, and `COMPLETELY_VERIFIED`
 are descriptive terms rather than receipt values.
 
 ## 2. Import package and distribution

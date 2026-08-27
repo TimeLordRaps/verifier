@@ -9,7 +9,7 @@ It gives actor identity and reputation no assurance weight and evaluates bounded
 claims represented by software and artifacts. Its formal semantic names are TRUST for
 mechanism-earned forward support, ROT for typed time-indexed loss of current admissibility,
 and RUST for inverse-TRUST diagnostic traversal toward recorded ancestors. They are not
-acronyms, actor ratings, wire values, scalar scores, or references to the Rust programming
+acronyms, actor ratings, serialized receipt values, scalar scores, or references to the Rust programming
 language.
 
 This directory contains bounded reference mechanisms under that architecture. A
@@ -20,7 +20,7 @@ mechanism may be optional without making the architecture optional.
 [`zero_identity/`](zero_identity/) is a standard-library reference evaluator that
 preserves the identity, authorization, provenance, `UNKNOWN`, and `CONFLICTED`
 boundaries exposed by a disclosure record. It earns no identity-derived trust, carries
-no wire identifier, and establishes no VSTD conformance result.
+no serialized receipt identifier, and establishes no VSTD conformance result.
 
 ## RISC Zero hidden-witness mechanism
 

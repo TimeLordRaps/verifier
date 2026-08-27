@@ -290,7 +290,7 @@ def test_authorship_and_ancestry_are_never_supported() -> None:
 def test_model_declares_the_terminology_decision_and_prohibited_inferences() -> None:
     model = load_model()
     assert model["status"] == "REFERENCE_NON_NORMATIVE"
-    assert model["wire_identifier"] is None
+    assert model["serialized_receipt_identifier"] is None
     decision = model["terminology_decision"]["public_label_zero_identity"]
     assert decision == "REJECTED_AS_UNQUALIFIED_PUBLIC_LABEL"
     assert "verdict_aggregation" in model
@@ -303,8 +303,8 @@ def test_model_never_lists_unlinkability_as_supported() -> None:
     assert SUPPORTED not in model["properties"]["unlinkability"]["attainable_statuses"]
 
 
-def test_reference_surface_declares_no_new_wire_identifier() -> None:
+def test_reference_surface_declares_no_new_serialized_receipt_identifier() -> None:
     for path in (REFERENCE_SURFACE / "fixtures").glob("*.json"):
         text = path.read_text(encoding="utf-8")
         for identifier in ("VSTD-1", "VSTD-2", "VSTD-3.0", "VSTD-DATA-0.1"):
-            assert identifier not in text, f"{path.name} must not bind a VSTD wire identifier"
+            assert identifier not in text, f"{path.name} must not bind a VSTD serialized receipt identifier"

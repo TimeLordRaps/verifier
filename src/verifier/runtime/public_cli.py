@@ -69,7 +69,7 @@ def _load_hypergraph(path_or_dir: Path) -> tuple[dict[str, Any], ProvenanceHyper
     payload = _read_receipt(path_or_dir)
     if payload is None or not _is_data_receipt(payload):
         raise ValueError(
-            "not a readable VSTD-Graph-1 receipt with frozen wire identifier "
+            "not a readable VSTD-Graph-1 receipt with serialized schema_version identifier "
             f"VSTD-DATA-0.1: {_receipt_file(path_or_dir)}"
         )
     return payload, ProvenanceHypergraph.from_dict(payload["hypergraph"])

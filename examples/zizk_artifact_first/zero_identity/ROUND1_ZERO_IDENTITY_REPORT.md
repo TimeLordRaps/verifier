@@ -203,7 +203,7 @@ over every added line reports:
 
 Literal pattern hits were adjudicated and retained deliberately, because each occurs
 in negating or guarding position rather than as a claim: the word *untraceable* appears
-only in section 10 as a prohibited claim; the four frozen wire identifiers appear only in a
+only in section 10 as a prohibited claim; the four serialized receipt identifiers appear only in a
 test asserting that no fixture may bind one; and `$id` appears only in prose stating that
 none is introduced.
 
@@ -215,7 +215,7 @@ Verified directly against the base commit, not assumed:
   imports only `copy`, `dataclasses`, `json`, `pathlib`, and `typing`; `pytest` appears
   only in the reference evaluator's own tests, which the repository suite does not collect.
 - Zero files changed under `standard/`, `receipts/schema/`, `src/`, `examples/`, or
-  `scripts/`. No frozen wire identifier, schema `$id`, receipt digest, console alias, or
+  `scripts/`. No serialized receipt identifier, schema `$id`, receipt digest, console alias, or
   lifecycle token is added, renamed, or rebound.
 - The stdlib-purity smoke check (`python -S -c "import verifier; ..."`) reports `1.1.3`.
 - Existing conformance behavior is untouched: this reference evaluation adds no code path that any
@@ -293,7 +293,7 @@ that credential.
 - "A recorded ancestry chain is recorded ancestry, not proof that authority survived every
   hop."
 - "The reference evaluation adds no required package dependency and the complete base-to-branch diff
-  does not modify a frozen wire identifier or conformance implementation."
+  does not modify a serialized receipt identifier or conformance implementation."
 
 ## 10. Public claims still prohibited
 

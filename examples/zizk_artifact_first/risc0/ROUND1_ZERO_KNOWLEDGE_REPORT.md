@@ -18,7 +18,7 @@ reference mechanism; no VSTD receipt mapping
 - Worktree: isolated worktree named `zizk-zk-codex`; its machine-specific absolute
   path is intentionally excluded from this public report
 - Primary worktree modified: no
-- Existing frozen wire identifiers modified: no
+- Existing serialized receipt identifiers modified: no
 - Push, pull request, merge, tag, release, or publication performed: no
 
 ## Selected proof system

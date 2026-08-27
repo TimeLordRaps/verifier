@@ -1,7 +1,7 @@
 # Human operating guide for Verifier Standard (VSTD)
 
 **Role:** practical reasoning guide for human maintainers and reviewers. Normative meaning
-remains in [`standard/`](standard/); this file defines no receipt, status, or wire format.
+remains in [`standard/`](standard/); this file defines no receipt, status, or serialized receipt format.
 
 ## Three repository controls
 
@@ -41,7 +41,7 @@ assurance score.
 ## Read artifact state as TRUST, ROT, and RUST
 
 These capitalized terms are formal semantic names, not acronyms, actor ratings, scalar
-scores, wire values, or references to the Rust programming language.
+scores, serialized receipt values, or references to the Rust programming language.
 
 | Term | Human reading |
 |---|---|
@@ -92,7 +92,7 @@ as a distinct decision with its own basis; do not rewrite a verifier result to m
 ## Read and escalate
 
 When surfaces appear to disagree, use the complete authority order in
-[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): normative layer document, frozen wire/profile,
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): normative layer document, serialized receipt identifier/profile,
 published schema, typed runtime and validator, conformance tests, then generated references
 and examples. A lower surface cannot silently redefine a higher one.
 

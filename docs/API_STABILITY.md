@@ -40,7 +40,7 @@ increase assurance or establish an external standard.
 - `vstd` is the canonical command-line interface (CLI). `verifier` remains a compatibility
   alias where unambiguous; `verifiable` is permanent because published refutation steps
   bind it.
-- Frozen wire identifiers and released receipt bytes follow
+- Serialized receipt identifiers and released receipt bytes follow
   [`WIRE_IDENTIFIERS.md`](../standard/WIRE_IDENTIFIERS.md), not this Python policy.
 - Published JavaScript Object Notation (JSON) Schemas change only under their declared
   profile and compatibility rules.

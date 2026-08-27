@@ -70,7 +70,7 @@ reason, not a pass. See [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ### Artifact-first state vocabulary
 
-`TRUST`, `RUST`, and `ROT` are formal semantic names, not acronyms, wire values, scalar
+`TRUST`, `RUST`, and `ROT` are formal semantic names, not acronyms, serialized receipt values, scalar
 scores, or references to the Rust programming language. `TRUST` is mechanism-earned
 forward artifact support; `RUST` is inverse-direction diagnostic traversal from a
 descendant deviation toward recorded ancestors; `ROT` is typed, time-indexed degradation
@@ -116,7 +116,7 @@ first line. Expand each acronym at its first reader-facing use as **expanded ter
 do not require a prior document, domain background, or the filename to supply the meaning.
 Source files place the expansion in the module documentation or the first explanatory comment.
 The canonical expansion key is [`docs/ACRONYMS.md`](docs/ACRONYMS.md), but a glossary link never
-substitutes for the local first-use expansion. Do not rename current wire identifiers, schema
+substitutes for the local first-use expansion. Do not rename current serialized receipt identifiers, schema
 values, code symbols, filenames, commands, or third-party proper names; explain them in adjacent
 prose instead. `scripts/check_acronyms.py` enforces the registered terms on public prose and
 source-documentation surfaces.

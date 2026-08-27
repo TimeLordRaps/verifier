@@ -15,7 +15,7 @@
 
 ## Consequences
 
-- Compatibility and frozen-wire impact:
+- Serialized-format and compatibility impact:
 - Trust roots, unknowns, residuals, and horizons:
 - Downstream documents, schemas, examples, and receipts reviewed:
 

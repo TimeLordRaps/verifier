@@ -2,7 +2,7 @@
 
 > **Acronym:** Verifier Standard (VSTD).
 
-**Status:** bounded non-normative reference model. No wire identifier, schema route, or receipt digest.
+**Status:** bounded non-normative reference model. No serialized receipt identifier, schema route, or receipt digest.
 
 This document defines what the evaluator means by each identity-adjacent term, which
 properties a record can support, and which inferences are prohibited. The executable
@@ -119,6 +119,6 @@ Nothing in this reference evaluator substitutes for that.
 
 ## 6. Relationship to VSTD
 
-Nothing here changes a frozen wire identifier, a schema `$id`, a console alias, a lifecycle
+Nothing here changes a serialized receipt identifier, a schema `$id`, a console alias, a lifecycle
 token, or any conformance behavior. See [`../../../standard/WIRE_IDENTIFIERS.md`](../../../standard/WIRE_IDENTIFIERS.md).
 The profile adds no dependency: `evaluate.py` is standard library only.

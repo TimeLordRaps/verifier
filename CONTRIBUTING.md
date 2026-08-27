@@ -23,7 +23,7 @@ are useful contributions.
 The authority order is:
 
 1. normative layer document;
-2. frozen wire identifier and profile discriminator;
+2. serialized receipt identifier (`schema_version`) and profile discriminator;
 3. published schema;
 4. typed model and validator;
 5. conformance tests;
@@ -35,7 +35,7 @@ A lower surface cannot silently redefine a higher one.
 ## Required for a normative change
 
 - identify the affected VSTD layer, repository release, and exact coordinate or seam;
-- state compatibility effects, including frozen wire identifiers and historical receipts;
+- state compatibility effects, including serialized receipt identifiers and historical receipts;
 - state a falsification condition;
 - update schemas, typed models, runtime behavior, and installed specification copies where applicable;
 - add a test that fails before the change and passes after it;
@@ -109,7 +109,7 @@ Use the pull-request template to record:
 - the exact coordinate;
 - what changes and what remains unchanged;
 - the falsification condition and tests;
-- compatibility and frozen-wire impact;
+- serialized-format and compatibility impact;
 - trust roots, unknowns, residuals, and horizons; and
 - every downstream surface reviewed.
 

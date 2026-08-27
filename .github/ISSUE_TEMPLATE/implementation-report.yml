@@ -17,7 +17,7 @@ body:
     id: coordinate
     attributes:
       label: VSTD coordinate
-      description: Release, layer, wire identifier, and supported profile.
+      description: Release, layer, serialized receipt identifier, and supported profile.
     validations:
       required: true
   - type: textarea

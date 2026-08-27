@@ -28,7 +28,7 @@ or external interoperability. VSTD-5 remains draft and has no shipped witness pr
   implementations or broader interoperability evidence are still missing.
 - **Challenged:** current evidence no longer supports a previously published claim.
 - **Superseded:** an additive correction replaces a bounded document while historical
-  release bytes and wire identifiers remain unchanged.
+  release bytes and serialized receipt identifiers remain unchanged.
 
 Specification layers use integer names; repository releases use semantic versions.
 Released artifacts are frozen. Corrections are additive and identify the affected

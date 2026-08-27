@@ -193,7 +193,7 @@ The module in `src/verifier/interoperability/scitt/`:
 
 - emits deterministic application payload bytes and a normalized registration
   template;
-- does **not** claim that JSON is the SCITT wire format;
+- does **not** claim that JSON is the SCITT serialized transport format;
 - requires a native RFC 9943/COSE producer to create a real Signed Statement;
 - requires a native RFC 9942 verifier to validate a COSE Receipt;
 - consumes the native verifier's output only under explicit issuer, subject, payload,

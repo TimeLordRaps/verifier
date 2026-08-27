@@ -59,7 +59,7 @@ assumptions remain authoritative.
 
 An ecosystem adapter is not ready until it declares and tests:
 
-1. exact accepted upstream versions and wire identifiers;
+1. exact accepted upstream versions and serialized receipt identifiers;
 2. canonical bytes and digest rules;
 3. upstream verification mechanism and trust roots;
 4. field-by-field mapping, including information loss;

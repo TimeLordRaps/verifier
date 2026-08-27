@@ -14,7 +14,7 @@ toward recorded ancestors. They are formal semantic names, not acronyms or actor
 Use this order when two surfaces appear to disagree:
 
 1. normative layer document;
-2. frozen wire identifier and profile discriminator;
+2. serialized receipt identifier (`schema_version`) and profile discriminator;
 3. published JSON Schema;
 4. typed model and validator;
 5. conformance tests;
@@ -35,7 +35,7 @@ shape only; a passing validator establishes only its named implemented checks.
 | VSTD-5 | `standard/VSTD-5.md` | fail-closed candidate rejection only | `vstd5_receipt.json` | `test_vstd4_depth.py`, `test_vstd_schemas.py` |
 | VSTD-Graph-1 | `standard/VSTD-Graph-1.md` | `verifier.data.models`, `verifier.data.receipt` | `vstd_graph_receipt.json` | `test_public_data.py` |
 | VSTD-Graph-2..5 | matching Graph documents | `verifier.data.graph_level` | `computed_graph_level` within `vstd_graph_receipt.json` | `test_graph_level.py` |
-| ZIZK artifact-first TRUST/ROT/RUST | `standard/LADDER.md` section 1.1 | Governs every mechanism; bounded RISC Zero example under `examples/zizk_artifact_first/` | No separate wire identifier or profile | presentation, experiment-manifest, and ZIZK mechanism tests |
+| ZIZK artifact-first TRUST/ROT/RUST | `standard/LADDER.md` section 1.1 | Governs every mechanism; bounded RISC Zero example under `examples/zizk_artifact_first/` | No separate serialized receipt identifier or profile | presentation, experiment-manifest, and ZIZK mechanism tests |
 
 VSTD-5 is draft. The VSTD-4 depth runtime and Graph-2 through Graph-5 compute candidates
 from caller-supplied references or ratings and return
@@ -100,7 +100,7 @@ public commitments, output, proof parameters, and verifier. The proof remains be
 artifact-bound; prover identity or reputation supplies no TRUST. This property applies
 only where a named proof system establishes it under explicit assumptions.
 
-TRUST, ROT, and RUST are formal semantic names, not acronyms, wire values, actor ratings,
+TRUST, ROT, and RUST are formal semantic names, not acronyms, serialized receipt values, actor ratings,
 scalar scores, or references to the Rust programming language:
 
 - TRUST is mechanism-earned artifact support moving forward only across admissible bound
@@ -126,7 +126,7 @@ Maturity attaches to mechanisms beneath that architecture:
 | Complete `PASS`/`FAIL`/`UNKNOWN`/`CONFLICTED` hidden-witness derivation | Experimental and unimplemented | A caller-supplied state tag is not an earned verdict |
 | Specific optional proof backends | Backend-specific maturity; the RISC Zero example has one recorded native proof | Optional proof machinery cannot make the governing architecture optional or establish broader VSTD conformance |
 
-## Wire dispatch
+## Serialized receipt dispatch
 
 Dispatch first by `schema_version`, then by the required profile discriminator. VSTD-1
 claim receipts require `receipt_kind = "claim_mechanics"`; generic-run receipts require

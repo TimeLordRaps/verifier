@@ -2,10 +2,10 @@
   "model_id": "zizk-vstd/bounded-identity-disclosure/reference-0",
   "status": "REFERENCE_NON_NORMATIVE",
   "normative": false,
-  "wire_identifier": null,
+  "serialized_receipt_identifier": null,
   "notes": [
-    "This bounded reference model carries no wire identifier, no schema $id route, and no receipt digest.",
-    "It does not alter, extend, or reinterpret any frozen VSTD wire identifier.",
+    "This bounded reference model carries no serialized receipt identifier, no schema $id route, and no receipt digest.",
+    "It does not alter, extend, or reinterpret any VSTD serialized receipt identifier.",
     "Nothing in this model asserts a cryptographic guarantee. Cryptographic mechanisms named here are inputs whose verification is performed elsewhere and asserted as evidence."
   ],
   "terminology_decision": {

@@ -79,7 +79,7 @@ can be an artifact when created, versioned, or evaluated and an actor when it ex
 transformation.
 
 The capitalized terms **TRUST**, **RUST**, and **ROT** are formal VSTD semantic names, not
-acronyms, wire values, actor ratings, scalar scores, or references to the Rust programming
+acronyms, serialized receipt values, actor ratings, scalar scores, or references to the Rust programming
 language. The same bound development graph and its time-indexed lifecycle carry three
 distinct relations:
 
@@ -134,7 +134,7 @@ flow in the opposite direction as inherited truth, decay, or guilt. `UNKNOWN` an
 This section fixes their semantic orientation and prohibited inferences; event formats,
 TRUST-transfer algebra, ROT derivation and propagation, RUST concentration-independence,
 and localization protocols each require their own specification and evidence. Until those
-exist, the three terms are causal-provenance and lifecycle constraints, not wire values or
+exist, the three terms are causal-provenance and lifecycle constraints, not serialized receipt values or
 computable conformance results; no current VSTD runtime emits or validates a TRUST, ROT, or
 RUST transfer.
 
@@ -339,7 +339,7 @@ closed. It never means the lower layers became unnecessary.
   of layer numbers.
 
 A release version never implies a layer, and a layer never implies a release. See
-`WIRE_IDENTIFIERS.md` for frozen wire identifiers and the historical public filenames.
+`WIRE_IDENTIFIERS.md` for serialized receipt identifiers and historical public filenames.
 
 ---
 

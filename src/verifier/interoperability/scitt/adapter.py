@@ -52,7 +52,7 @@ def canonical_json_bytes(value: Any) -> bytes:
 
     This deliberately matches VSTD's existing sorted, compact, ASCII JSON
     rules, while remaining a mapping-level serializer rather than a claim that
-    JSON is SCITT's COSE wire format.
+    JSON is SCITT's COSE serialized transport format.
     """
 
     try:
