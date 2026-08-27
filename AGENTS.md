@@ -110,6 +110,8 @@ proof of correctness.
 ```bash
 python -m pip install ".[test]"
 python -m pytest -q
+python -m coverage run --branch --source=src/verifier -m pytest -q
+python -m coverage report --show-missing
 python scripts/check_presentation.py
 python scripts/build_reference.py --check
 python -m compileall -q src scripts
@@ -221,7 +223,7 @@ CRLF/LF equivalence as byte identity. This matters when working on Windows.
 - a stale generated CLI/API reference or experiment index.
 
 The protected repository-check aggregate (the `conformance-gate` job identifier) requires `base`,
-`stdlib-smoke`, `scitt-crypto`, `release-integrity`, `release-reproducibility`,
+`coverage`, `stdlib-smoke`, `scitt-crypto`, `release-integrity`, `release-reproducibility`,
 `installed-wheel-smoke`, and `presentation` to all succeed. The dedicated SCITT/COSE job
 installs `.[test,scitt]`; the normal test matrix may skip that optional cryptographic
 integration module.

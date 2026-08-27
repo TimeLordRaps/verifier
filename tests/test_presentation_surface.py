@@ -206,6 +206,30 @@ def test_codeql_is_pinned_and_required_by_the_protected_gate() -> None:
     assert "codeql" in jobs["conformance-gate"]["needs"]
 
 
+def test_branch_coverage_is_retained_without_a_global_threshold() -> None:
+    workflow = yaml.safe_load(
+        (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    )
+    jobs = workflow["jobs"]
+    coverage = jobs["coverage"]
+    commands = "\n".join(str(step.get("run", "")) for step in coverage["steps"])
+    uploads = [
+        step for step in coverage["steps"] if "upload-artifact@" in step.get("uses", "")
+    ]
+
+    assert "coverage run --branch --source=src/verifier" in commands
+    assert "coverage report --show-missing" in commands
+    assert "coverage json --pretty-print -o coverage.json" in commands
+    assert "coverage xml -o coverage.xml" in commands
+    assert "--fail-under" not in commands
+    assert uploads[0]["with"]["name"] == "branch-coverage-python-3.12"
+    assert set(uploads[0]["with"]["path"].splitlines()) == {
+        "coverage.json",
+        "coverage.xml",
+    }
+    assert "coverage" in jobs["conformance-gate"]["needs"]
+
+
 def test_pages_builder_refuses_to_merge_into_existing_content(tmp_path: Path) -> None:
     path = ROOT / "scripts/build_pages.py"
     spec = importlib.util.spec_from_file_location("build_pages_safety", path)

@@ -71,6 +71,9 @@ Run the repository-prescribed paths:
 
 ```bash
 python -m pytest -q
+python -m coverage run --branch --source=src/verifier -m pytest -q
+python -m coverage report --show-missing
+python -m coverage json --pretty-print -o coverage.json
 python scripts/check_presentation.py
 python scripts/check_acronyms.py
 python scripts/build_reference.py --check
@@ -79,6 +82,11 @@ python scripts/build_pages.py --output PATH_TO_EMPTY_DIRECTORY
 python scripts/check_time_status.py
 python -m compileall -q src scripts
 ```
+
+The coverage report is bounded test evidence, not proof of correctness, completeness, or
+conformance. Review per-file and branch results in `coverage.json`; the aggregate cannot
+justify weakening a critical component's tests. No repository-wide pass threshold is
+defined until repeatable component baselines justify one.
 
 Changes to optional cryptographic paths must also install their declared extra and run the
 non-skippable focused test. Release or packaging changes must run the exact-Git-object
