@@ -306,6 +306,44 @@ def test_artifact_directory_comparison_fails_closed(tmp_path: Path) -> None:
         release_artifacts.compare_artifact_directories(first, second)
 
 
+def test_cyclonedx_sbom_is_deterministic_bound_and_non_self_referential(
+    tmp_path: Path,
+) -> None:
+    artifacts = {
+        "verifier-standard-1.2.0.zip": {
+            "byte_size": 3,
+            "sha256": release_artifacts._sha256(b"zip"),
+        },
+        "verifier_standard-1.2.0-py3-none-any.whl": {
+            "byte_size": 5,
+            "sha256": release_artifacts._sha256(b"wheel"),
+        },
+    }
+    arguments = {
+        "commit": "a" * 40,
+        "epoch": "1787446816",
+        "release": "1.2.0",
+        "artifacts": artifacts,
+    }
+    first = tmp_path / "first.cdx.json"
+    second = tmp_path / "second.cdx.json"
+    release_artifacts._write_cyclonedx_sbom(first, **arguments)
+    release_artifacts._write_cyclonedx_sbom(second, **arguments)
+
+    assert first.read_bytes() == second.read_bytes()
+    payload = json.loads(first.read_text(encoding="utf-8"))
+    assert payload["bomFormat"] == "CycloneDX"
+    assert payload["specVersion"] == "1.6"
+    assert {component["name"] for component in payload["components"]} == set(artifacts)
+    assert first.name not in {component["name"] for component in payload["components"]}
+    release_artifacts._verify_cyclonedx_sbom(first, **arguments)
+
+    payload["components"][0]["hashes"][0]["content"] = "0" * 64
+    first.write_text(json.dumps(payload), encoding="utf-8")
+    with pytest.raises(release_artifacts.ReleaseError, match="bound release subjects"):
+        release_artifacts._verify_cyclonedx_sbom(first, **arguments)
+
+
 def test_release_notes_use_the_github_tag_object_verification() -> None:
     workflow = RELEASE_WORKFLOW.read_text(encoding="utf-8")
     assert 'git/tags/$TAG_OBJECT' in workflow
@@ -313,6 +351,17 @@ def test_release_notes_use_the_github_tag_object_verification() -> None:
     assert ".verification.reason" in workflow
     assert "SIGNED_AND_GITHUB_VERIFIED" in workflow
     assert 'git verify-tag "$GITHUB_REF_NAME"' not in workflow
+
+
+def test_release_is_drafted_with_attested_sbom_before_publication() -> None:
+    workflow = RELEASE_WORKFLOW.read_text(encoding="utf-8")
+    create = workflow.index('gh release create "$GITHUB_REF_NAME"')
+    publish = workflow.index('gh release edit "$GITHUB_REF_NAME"')
+
+    assert "dist/*.cdx.json" in workflow
+    assert "--draft" in workflow[create:publish]
+    assert "--draft=false" in workflow[publish:]
+    assert create < publish
 
 
 @pytest.mark.parametrize(

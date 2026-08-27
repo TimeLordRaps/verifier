@@ -72,6 +72,9 @@ def check_artifact(path: Path, errors: list[str]) -> int:
         return _scan_zip(path, errors)
     if path.name.endswith(".tar.gz"):
         return _scan_tar(path, errors)
+    if path.name.endswith(".json"):
+        _scan_text(path, path.name, path.read_bytes(), errors)
+        return 1
     raise ValueError(f"unsupported release artifact: {path}")
 
 

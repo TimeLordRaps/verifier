@@ -58,7 +58,7 @@ jobs:
       - name: Smoke-test the exact wheel
         run: |
           python -m twine check dist/*.whl dist/*.tar.gz
-          python scripts/check_release_boundary.py dist/*.zip dist/*.whl dist/*.tar.gz
+          python scripts/check_release_boundary.py dist/*.zip dist/*.whl dist/*.tar.gz dist/*.manifest.json dist/*.cdx.json
           python -m venv /tmp/vstd-release-wheel
           /tmp/vstd-release-wheel/bin/python -m pip install --no-deps dist/*.whl
           cd /tmp
@@ -77,6 +77,7 @@ jobs:
             dist/*.zip
             dist/*.whl
             dist/*.tar.gz
+            dist/*.cdx.json
             dist/*.manifest.json
 
       - name: Write bounded release notes
@@ -108,16 +109,22 @@ jobs:
             ' CHANGELOG.md
           } > release-notes.md
 
-      - name: Publish only the tested and attested artifacts
+      - name: Assemble a complete draft release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" \
-            dist/*.zip dist/*.whl dist/*.tar.gz dist/*.manifest.json \
+            dist/*.zip dist/*.whl dist/*.tar.gz dist/*.cdx.json dist/*.manifest.json \
             --repo "$GITHUB_REPOSITORY" \
             --verify-tag \
+            --draft \
             --title "VSTD ${GITHUB_REF_NAME}" \
             --notes-file release-notes.md
+
+      - name: Publish the complete draft atomically
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false
 
       - name: Stage only the Python distributions for PyPI
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

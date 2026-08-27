@@ -2,7 +2,7 @@
 
 > **Acronyms:** carriage return and line feed (CRLF); digital object identifier (DOI);
 > hash-based message authentication code (HMAC); line feed (LF); Secure Hash Algorithm 256-bit (SHA-256);
-> Coordinated Universal Time (UTC); ZIP archive format (ZIP).
+> Software Bill of Materials (SBOM); Coordinated Universal Time (UTC); ZIP archive format (ZIP).
 
 Public releases are built only from a commit already present in the public repository.
 The release manifest is published beside the source ZIP rather than tracked inside the
@@ -49,7 +49,10 @@ release-candidate Zenodo metadata.
    normalization; ZIP metadata, tar metadata, gzip metadata, ownership, modes, and member
    order are canonical. The build fails unless each pair is byte-identical and both
    distributions declare `verifier-standard`, version `1.2.0`, import package `verifier`,
-   and the frozen three console scripts.
+   and the frozen three console scripts. It also emits a deterministic CycloneDX 1.6
+   SBOM whose components bind the source ZIP, wheel, and source distribution by SHA-256
+   and byte size. The external manifest binds the SBOM digest; the SBOM does not list
+   itself, avoiding self-reference.
 
    The protected repository-check aggregate separately builds this complete artifact set
    on Windows and Linux and compares every byte. Do not prepare a tag unless that
@@ -60,8 +63,8 @@ release-candidate Zenodo metadata.
    `vstd hardware list --json`, and the deterministic virtual probe/verification
    lifecycle. Test each optional dependency profile independently; never place a test
    HMAC key in a committed fixture.
-5. Require a zero-match boundary scan of the candidate source archive, wheel, and source
-   distribution for
+5. Require a zero-match boundary scan of the candidate source archive, wheel, source
+   distribution, external manifest, and SBOM for
    private project names, proprietary model identifiers, local or home-directory paths,
    credentials, and personal email addresses.
 6. Confirm `python scripts/check_time_status.py` passes, release-candidate metadata has
@@ -69,8 +72,9 @@ release-candidate Zenodo metadata.
    tag locally at the exact tested commit. Prefer a cryptographically
    signed annotated tag when the maintainer's signing key is registered and available.
    Rebuild using the tag coordinate. The source ZIP, wheel, and source distribution MUST
-   be byte-identical to the commit-coordinate candidate. The external manifest MUST
-   differ only where its `source.ref` changes from the full commit SHA to the tag ref,
+   be byte-identical to the commit-coordinate candidate. The SBOM also remains
+   byte-identical because it binds the resolved commit rather than the ref spelling. The
+   external manifest MUST differ only where its `source.ref` changes from the full commit SHA to the tag ref,
    plus the manifest's own resulting digest:
 
    ```bash
@@ -83,8 +87,8 @@ release-candidate Zenodo metadata.
    If tag signing is unavailable, an unsigned annotated tag is permitted only through
    `.github/workflows/release.yml`. That workflow records the GitHub tag-object
    verification result and reason in the release notes and MUST create GitHub/Sigstore
-   artifact attestations for the source ZIP, wheel, source distribution, and external
-   manifest. An artifact attestation is not described as a tag signature.
+   artifact attestations for the source ZIP, wheel, source distribution, SBOM, and
+   external manifest. An artifact attestation is not described as a tag signature.
 7. Run the verifier independently before upload:
 
    ```bash
@@ -100,8 +104,9 @@ release-candidate Zenodo metadata.
    rechecks protected-main ancestry, package version, the successful protected
    repository-check aggregate (the `conformance-gate` status context), the full test
    suite, deterministic build, installed wheel, and artifact manifest.
-   It then attests and publishes exactly the tested source ZIP, wheel, source
-   distribution, and external release manifest to the GitHub release. A second job can
+   It then attests the tested source ZIP, wheel, source distribution, SBOM, and external
+   release manifest. The workflow creates a draft, attaches the complete set, and only
+   then publishes it. A second job can
    access only the wheel and source distribution, requires approval in the protected
    `pypi` environment, and publishes them through the configured PyPI Trusted Publisher.
    Existing tags and release assets remain untouched; corrections are additive.
@@ -111,8 +116,21 @@ release-candidate Zenodo metadata.
    gh attestation verify PATH_TO_ASSET --repo TimeLordRaps/verifier
    ```
 
-   An attestation complements but does not replace the release manifest, and it does not
-   turn an unsigned tag into a signed tag.
+   An attestation and SBOM complement but do not replace the release manifest, and neither
+   turns an unsigned tag into a signed tag.
+
+   GitHub release immutability is a repository setting that applies only to future
+   releases. Check it with the official versioned endpoint before tagging:
+
+   ```bash
+   gh api -H "X-GitHub-Api-Version: 2026-03-10" \
+     repos/TimeLordRaps/verifier/immutable-releases
+   ```
+
+   Require `enabled: true`. Immutability locks the published tag and attached assets and
+   generates a GitHub release attestation; it does not correct false metadata. Corrections,
+   revocations, and superseding releases remain additive. Enable the setting only after
+   the draft-first workflow is present on the protected release commit.
 10. Let Zenodo archive the GitHub release, then record the issued DOI additively.
 11. Confirm that `https://pypi.org/project/verifier-standard/1.2.0/` lists the same wheel
     and source-distribution SHA-256 values as the GitHub release and external manifest.
