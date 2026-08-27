@@ -149,7 +149,9 @@ If that path is not inside this repository, prefix commands with `PYTHONPATH=src
 ## 4. Layout
 
 - `standard/` — normative layer documents plus the frozen `WIRE_IDENTIFIERS.md`.
-- `src/verifier/core/` — receipt, checker, certificate, grounding, kernel, run.
+- `src/verifier/core/` — receipt, checker, certificate, grounding, kernel, and the
+  generic-run capture/facade with planning, validation, inspection, reproduction, and
+  impact modules.
 - `src/verifier/constraints/`, `hardware/`, `layer4/`, `data/` — layer surfaces.
 - `src/verifier/runtime/` — `public_cli.py` (every CLI entry point) and `demo.py`.
 - `src/verifier/specifications/` — byte-identical copies of normative spec files.

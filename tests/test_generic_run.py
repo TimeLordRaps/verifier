@@ -12,6 +12,7 @@ claims, and mechanism-bounded reproduction ceilings.
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import subprocess
 import sys
@@ -645,3 +646,43 @@ def test_repeated_provenance_reference_does_not_duplicate_impact(tmp_path):
     )
 
     assert [item["receipt_id"] for item in impacted] == ["RUN-TEST-000"]
+
+
+def test_generic_run_facade_preserves_imports_across_bounded_modules() -> None:
+    from verifier.core import run
+
+    expected_modules = {
+        "load_manifest": "verifier.core.run_planning",
+        "describe_run_plan": "verifier.core.run_planning",
+        "validate_run_receipt": "verifier.core.run_validation",
+        "inspect_run_receipt": "verifier.core.run_inspection",
+        "reproduce_run_receipt": "verifier.core.run_reproduction",
+        "find_run_receipts_impacted_by_revocation": "verifier.core.run_impact",
+    }
+    assert run.capture_run.__module__ == "verifier.core.run"
+    for name, module_name in expected_modules.items():
+        assert getattr(run, name).__module__ == module_name
+
+
+def test_generic_run_mechanism_hash_binds_every_decomposed_module() -> None:
+    from verifier.core import run
+
+    module_names = (
+        "run.py",
+        "run_support.py",
+        "run_planning.py",
+        "run_validation.py",
+        "run_inspection.py",
+        "run_reproduction.py",
+        "run_impact.py",
+    )
+    directory = Path(run.__file__).resolve().parent
+    expected = run._implementation_inventory_digest(
+        tuple(directory / name for name in module_names)
+    )
+    binding = run._legacy_generic_run_binding({}, falsification_condition="fixture")
+
+    assert binding["verifier"]["implementation_hash"] == expected
+    assert binding["verifier"]["parser_hash"] == "sha256:" + hashlib.sha256(
+        (directory / "run_validation.py").read_bytes()
+    ).hexdigest()

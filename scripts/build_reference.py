@@ -43,14 +43,17 @@ PIPELINE: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     (
         "vstd plan",
         "Resolves a manifest's command and declared paths without executing anything.",
-        ("verifier.core.run:load_manifest", "verifier.core.run:describe_run_plan"),
+        (
+            "verifier.core.run_planning:load_manifest",
+            "verifier.core.run_planning:describe_run_plan",
+        ),
     ),
     (
         "vstd run",
         "Executes a trusted manifest without sandboxing, captures the observed "
         "execution, and writes a canonically digested receipt.",
         (
-            "verifier.core.run:load_manifest",
+            "verifier.core.run_planning:load_manifest",
             "verifier.core.run:capture_run",
             "verifier.core.receipt:compute_canonical_digest",
         ),
@@ -62,7 +65,7 @@ PIPELINE: tuple[tuple[str, str, tuple[str, ...]], ...] = (
         "digest; other receipt kinds enforce their separately documented structure "
         "and evidence rules.",
         (
-            "verifier.core.run:validate_run_receipt",
+            "verifier.core.run_validation:validate_run_receipt",
             "verifier.data.receipt:validate_data_receipt",
             "verifier.hardware.validation:validate_vstd3_receipt",
         ),
@@ -71,7 +74,7 @@ PIPELINE: tuple[tuple[str, str, tuple[str, ...]], ...] = (
         "vstd inspect",
         "Prints the claim coordinate, digest, and verdict surface of a stored receipt.",
         (
-            "verifier.core.run:inspect_run_receipt",
+            "verifier.core.run_inspection:inspect_run_receipt",
             "verifier.hardware.receipt:load_vstd3_receipt",
         ),
     ),
@@ -80,7 +83,7 @@ PIPELINE: tuple[tuple[str, str, tuple[str, ...]], ...] = (
         "Replays only the mechanisms a stored receipt actually carries; physical "
         "hardware execution is refused rather than simulated.",
         (
-            "verifier.core.run:reproduce_run_receipt",
+            "verifier.core.run_reproduction:reproduce_run_receipt",
             "verifier.data.receipt:reproduce_data_receipt",
         ),
     ),
@@ -88,7 +91,7 @@ PIPELINE: tuple[tuple[str, str, tuple[str, ...]], ...] = (
         "vstd impact",
         "Finds stored run receipts whose recorded ancestry reaches a revoked "
         "provenance artifact.",
-        ("verifier.core.run:find_run_receipts_impacted_by_revocation",),
+        ("verifier.core.run_impact:find_run_receipts_impacted_by_revocation",),
     ),
     (
         "vstd data",
