@@ -349,9 +349,9 @@
         <div class="eyebrow">API</div>
         <h2>Top-level Python exports.</h2>
         <p class="section-lead">The names in <code>verifier.__all__</code>, with their live
-        signatures and declared docstrings. Public subpackage surfaces are not exhaustively
-        listed here; use the <a href="https://github.com/TimeLordRaps/verifier/blob/main/docs/ARCHITECTURE.md">architecture map</a>
-        to reach their owning modules, schemas, and tests.</p>
+        signatures and declared docstrings, are the supported runtime surface under the
+        <a href="https://github.com/TimeLordRaps/verifier/blob/main/docs/API_STABILITY.md">Python API stability policy</a>.
+        Subpackage imports are internal unless a published policy names them.</p>
         <div class="ref-list"><article class="ref-item" id="api-DecisionCertificate">
 <h3><code>DecisionCertificate</code> <span class="ref-tag">class</span></h3>
 <pre class="ref-signature"><code>DecisionCertificate(header: 'CertificateHeader', formula: 'tuple[tuple[int, ...], ...]', grounding: 'Grounding', decision: 'DecisionBlock', hints: 'dict[str, Any]' = &lt;factory&gt;) -&gt; None</code></pre>

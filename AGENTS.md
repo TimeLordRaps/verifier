@@ -178,7 +178,9 @@ smoke job. Anything new belongs in an optional extra in `pyproject.toml`, import
 behind that extra. A new third-party import on the base path breaks the build.
 
 **Lazy exports.** `_LAZY_EXPORTS` plus module `__getattr__` in `src/verifier/__init__.py`
-keeps import cost near zero. Do not convert these into eager imports.
+keeps import cost near zero. Do not convert these into eager imports. Names in
+`verifier.__all__` are the supported Python application programming interface (API);
+follow [`docs/API_STABILITY.md`](docs/API_STABILITY.md) for additions and deprecations.
 
 **Console scripts.** `vstd`, `verifier`, and `verifiable` all map to
 `verifier.runtime.public_cli:main`. `vstd` is canonical because an unqualified `verifier`

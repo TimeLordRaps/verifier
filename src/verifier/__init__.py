@@ -5,6 +5,7 @@ VSTD reference implementation public API."""
 from __future__ import annotations
 
 from importlib import import_module
+import warnings
 from typing import TYPE_CHECKING, Any
 
 __version__ = "1.2.0"
@@ -30,6 +31,10 @@ _LAZY_EXPORTS = {
     "require_vstd5_entry": ("verifier.core.depth", "require_vstd5_entry"),
 }
 
+# Supported names remain in _LAZY_EXPORTS while deprecated. Each entry records the
+# first release carrying the warning and the supported replacement.
+_API_DEPRECATIONS: dict[str, tuple[str, str]] = {}
+
 __all__ = list(_LAZY_EXPORTS)
 
 
@@ -37,6 +42,14 @@ def __getattr__(name: str) -> Any:
     target = _LAZY_EXPORTS.get(name)
     if target is None:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    deprecation = _API_DEPRECATIONS.get(name)
+    if deprecation is not None:
+        since, replacement = deprecation
+        warnings.warn(
+            f"verifier.{name} is deprecated since {since}; use {replacement}",
+            DeprecationWarning,
+            stacklevel=2,
+        )
     module_name, attribute_name = target
     value = getattr(import_module(module_name), attribute_name)
     globals()[name] = value

@@ -403,9 +403,9 @@ def render() -> str:
         <div class="eyebrow">API</div>
         <h2>Top-level Python exports.</h2>
         <p class="section-lead">The names in <code>verifier.__all__</code>, with their live
-        signatures and declared docstrings. Public subpackage surfaces are not exhaustively
-        listed here; use the <a href="{SOURCE_BASE}docs/ARCHITECTURE.md">architecture map</a>
-        to reach their owning modules, schemas, and tests.</p>
+        signatures and declared docstrings, are the supported runtime surface under the
+        <a href="{SOURCE_BASE}docs/API_STABILITY.md">Python API stability policy</a>.
+        Subpackage imports are internal unless a published policy names them.</p>
         <div class="ref-list">{_api_section()}</div>
       </div>
     </section>
