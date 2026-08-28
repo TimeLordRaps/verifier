@@ -1,7 +1,13 @@
-# VSTD-Graph-1 — Recorded Lineage
+# Verifier Standard (VSTD)-Graph-1 — Recorded Lineage
 
-**Layer:** 1 of 5 on the graph axis (see `LADDER.md`)
-**Receipt wire format:** `schema_version = "VSTD-DATA-0.1"` — frozen; see `WIRE_IDENTIFIERS.md`
+> **Acronyms:** application programming interface (API); conjunctive normal form (CNF); Davis-Putnam-Logemann-Loveland (DPLL); operating system (OS);
+> Boolean satisfiability problem (SAT); Secure Hash Algorithm 256-bit (SHA-256); satisfiability modulo theories (SMT);
+> Software Package Data Exchange (SPDX); uniform resource identifier (URI).
+
+> Reader aid: [concept glossary and primary precedents](https://github.com/TimeLordRaps/verifier/blob/main/docs/CONCEPTS_AND_PRECEDENTS.md).
+
+**Numbered profile:** VSTD-Graph-1; required closure coordinate: Recorded Lineage (see `LADDER.md`)
+**Receipt serialization:** `schema_version = "VSTD-DATA-0.1"` — frozen; see `WIRE_IDENTIFIERS.md`
 **Status:** Project Specification with Implemented Reference Subset
 **Maintainer:** TimeLordRaps
 **Date:** 2026-08-21
@@ -20,18 +26,19 @@ first-class **N-ary Hyperedges**, which represent many-to-many merges, sharding,
 multi-input processing without flattening those relationships into ambiguous binary
 links.
 
-This document is the first rung of the Graph axis. `VSTD-Graph-2.md` through
+This document defines the first numbered profile of the Graph axis. `VSTD-Graph-2.md` through
 `VSTD-Graph-5.md` apply progressively stronger object and transformation-edge
-requirements to the same closed collection. `LADDER.md` defines the computed
-level and its ceiling certificate; `verifier.data.graph_level.graph_level`
+requirements to the same closed collection. `LADDER.md` defines the computed candidate
+Graph profile and its ceiling certificate; the compatibility API
+`verifier.data.graph_level.graph_level`
 implements that computation.
 
 ---
 
 ## 2. The Provenance Hypergraph Abstraction
 
-A Dataset Provenance Hypergraph is a 5-tuple:
-$$\mathcal{H} = (\mathcal{A}, \mathcal{T}, \mathcal{C}, \mathcal{R}, \mathcal{P})$$
+A Dataset Provenance Hypergraph is a 6-tuple:
+$$\mathcal{H} = (\mathcal{A}, \mathcal{T}, \mathcal{C}, \mathcal{R}, \mathcal{P}, \mathcal{X})$$
 
 ### 2.1 Artifact Nodes ($\mathcal{A}$)
 Represents any discrete, inspectable data object or model state:
@@ -68,6 +75,16 @@ outputs. The edge records ancestry; it does not by itself establish causal influ
 - Machine-checkable Boolean admission rules. The current reference subset evaluates
   bounded CNF with its minimal DPLL implementation; general SMT is not implemented.
 
+### 2.6 Conflict Records ($\mathcal{X}$)
+- `conflict_id`, `subject_id`, and `predicate` identify the disputed coordinate.
+- `competing_values` retains at least two incompatible values.
+- `evidence_refs` retains at least two evidence records rather than selecting a winner.
+
+A conflict record does not mutate the frozen artifact-status vocabulary. It makes the
+subject inadmissible to a clean candidate Graph profile. The current reference implementation
+has no conflict-resolution transition; later resolution must be additive and must retain the
+competing evidence.
+
 ---
 
 ## 3. Provenance Completeness Dimensions
@@ -102,6 +119,9 @@ It is a coverage summary, not a probability, trust score, or verification verdic
   origin or transformation is not evidenced, the applicable state remains `UNKNOWN` or
   the applicable coverage dimension remains incomplete. It never silently becomes
   observed real-world truth.
+* **The `CONFLICTED` Principle**: Incompatible retained evidence remains an explicit
+  conflict record. It is neither averaged nor collapsed into `UNKNOWN`, `VALID`, or a
+  scalar confidence value.
 * **Fail-Closed Policy Admission**: A policy passes only the Boolean condition it
   actually encodes. For example, "no ancestor is marked `REVOKED`" does not establish
   that every ancestor is `VALID`; a clean-ancestor policy must explicitly require
@@ -143,7 +163,7 @@ When an upstream source $S$ is marked `REVOKED` (e.g. due to copyright claim, da
   that a claimed origin, contributor, execution, or license declaration is authentic.
 - **Complete real-world lineage**: Missing instrumentation, hidden inputs, pre-observation
   contamination, and out-of-band transformations remain outside the graph unless
-  independently evidenced.
+  separately evidenced.
 - **Automatic physical-file checking**: A stored VSTD-Graph receipt validates its own
   stable content. It flags a physical-file mismatch only when an adapter supplies and
   rehashes that file.
