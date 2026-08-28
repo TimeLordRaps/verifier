@@ -1,13 +1,15 @@
-# VSTD-5 — Witness Corroboration
+# Verifier Standard (VSTD)-5 — Witness Corroboration
 
-**Layer:** 5 of 5 on the object axis (see `LADDER.md`)
+> Reader aid: [concept glossary and primary precedents](https://github.com/TimeLordRaps/verifier/blob/main/docs/CONCEPTS_AND_PRECEDENTS.md).
+
+**Numbered profile:** VSTD-5 on the object axis; required closure coordinate: Witness Corroboration (see `LADDER.md`)
 **Status:** DRAFT — not implemented
 **Editor:** TimeLordRaps
 **License:** Apache-2.0
 **Date:** 2026-08-22
 
 VSTD-5 binds a fully refutable claim to witnesses that do not share the
-declarant's trust root. It is the first layer that cannot be established by a
+declarant's trust root. It is the first numbered profile that cannot be established by a
 declarant acting alone.
 
 This document is a draft interface, not an implementation or a claim that any
@@ -17,15 +19,18 @@ independent witness exists.
 
 ## 1. Entry gate
 
-Every VSTD-5 procedure MUST reject a claim unless its computed VSTD-4 depth is
-exactly 14:
+Every VSTD-5 procedure MUST reject a claim unless VSTD-1/2/3 preconditions and all
+VSTD-4 rung propositions have been evidence-bound and checked, establishing normative
+VSTD-4 conformance at normative depth 14:
 
 ```
 vstd4_depth(claim) == 14
 ```
 
-The gate is structural. A witness cannot corroborate a claim whose refutability
-does not compose.
+The gate is not satisfied by a structural candidate over caller-supplied references.
+The current reference candidate reports `conformance_status = NOT_ESTABLISHED`, and
+`require_vstd5_entry` rejects it even at candidate depth 14. A witness cannot
+corroborate a claim whose refutability does not compose.
 
 ---
 

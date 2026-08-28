@@ -1,7 +1,15 @@
-# VSTD-1 — Claim Mechanics
+# Verifier Standard (VSTD)-1 — Claim Mechanics
 
-**Layer:** 1 of 5 on the object axis (see `LADDER.md`)
-**Receipt wire format:** `schema_version = "VSTD-0.1"` — frozen; see `WIRE_IDENTIFIERS.md`
+> **Acronyms:** artificial intelligence (AI); conjunctive normal form (CNF); directed acyclic graph (DAG);
+> Davis-Putnam-Logemann-Loveland (DPLL); International Organization for Standardization (ISO);
+> JavaScript Object Notation (JSON); Request for Comments (RFC); Boolean satisfiability problem (SAT);
+> Secure Hash Algorithm 256-bit (SHA-256); satisfiability modulo theories (SMT); trusted computing base (TCB);
+> Coordinated Universal Time (UTC); Unicode Transformation Format, 8-bit (UTF-8).
+
+> Reader aid: [concept glossary and primary precedents](https://github.com/TimeLordRaps/verifier/blob/main/docs/CONCEPTS_AND_PRECEDENTS.md).
+
+**Numbered profile:** VSTD-1 on the object axis; required closure coordinate: Claim Mechanics (see `LADDER.md`)
+**Receipt serialization:** `schema_version = "VSTD-1"`; see `WIRE_IDENTIFIERS.md`
 **Status:** Project Specification with Implemented Reference Subset
 **Maintainer:** TimeLordRaps
 **Date:** 2026-08-21
@@ -11,14 +19,14 @@
 ## 1. Purpose & Thesis
 
 VSTD specifies infrastructure for consequential computational claims to carry
-independently checkable evidence. Conformance is defined by this document, not by
+evidence checkable outside its producer. Conformance is defined by this document, not by
 the identity of its maintainer.
 
 Modern AI systems, scientific simulators, and autonomous code generators routinely
 produce complex assertions without an attached, machine-checkable audit trail showing
 what evidence is offered for those claims. **VSTD-1** is a project
 specification for representing claims, capturing runtime provenance, structuring
-machine-readable verification receipts, defining reproducibility levels, and
+machine-readable verification receipts, defining reproduction-fidelity states, and
 separating trusted computing bases from untrusted outputs. It is not a consensus or
 accredited standard.
 
@@ -37,7 +45,7 @@ accredited standard.
 ### 2.2 What a VSTD Verification Claim Does NOT Imply
 1. **Universal Truth**: Verification is strictly relative to the declared formal system, input formula, and explicit scope.
 2. **Unbounded Safety**: A verified component does not guarantee overall system safety if surrounding orchestration or unmodeled environmental dynamics fail.
-3. **Semantic Infallibility of Unchecked Layers**: Non-extracted, unverified natural language outside the formal translation grammar is not certified.
+3. **Unchecked Prose**: Non-extracted, unverified natural language outside the formal translation grammar is not certified.
 
 ---
 
@@ -50,13 +58,13 @@ additive record rather than an in-place rewrite.
 
 | Status | Definition |
 | :--- | :--- |
-| `DEMONSTRATED` | The claim is backed by executable tests or formal proofs that pass in an independently reproducible environment. |
+| `DEMONSTRATED` | The claim is backed by executable tests or formal proofs that pass in a reproducible environment with recorded execution coordinates. Actor independence is a separate claim. |
 | `BENCHMARKED` | Quantitative performance or accuracy metrics have been empirically measured against a defined reference baseline. |
 | `SUPPORTED` | Theoretical derivation or empirical evidence is established, but automated end-to-end continuous verification is partial. |
-| `IMPLEMENTED_UNVALIDATED` | Code or logic exists on disk, but automated independent verification has not yet run or passed. |
+| `IMPLEMENTED_UNVALIDATED` | Code or logic exists on disk, but automated end-to-end verification has not yet run or passed. |
 | `INDETERMINATE` | Evidence is ambiguous, supporting leaves are unspecified, or solver execution timed out. |
 | `UNSUPPORTED` | No valid empirical or formal evidence is attached to the proposition. |
-| `FALSIFIED` | An executable check, counterexample, or independent audit refuted the claim. |
+| `FALSIFIED` | An executable check, counterexample, or evidence-bound audit refuted the claim. |
 | `HYPOTHESIS` | A stated conjecture intended for experimental falsification. |
 | `LONG_RANGE_OBJECTIVE` | A strategic or architectural aspiration requiring substantial future R&D. |
 
@@ -79,16 +87,22 @@ A canonical claim record contains:
 ## 5. Independent Verification & Trusted Computing Base (TCB)
 
 To prevent self-referential confirmation bias (systems verifying their own uninspected
-outputs), VSTD-1 defines an **Independent Verification Layer** as a conformance
+outputs), VSTD-1 defines **independent-verification role separation** as a conformance
 requirement for claims labeled independent:
 
 ```text
 Target System (Producer)
        ↓ (Generates derivation / CNF / artifacts)
 Independent VSTD-Conformant Auditor
-       ↓ (Runs independent DPLL solver + DAG grounding checker in isolated TCB)
+       ↓ (Runs separately implemented DPLL solver + DAG grounding checker in isolated TCB)
 Structured VFY Receipt
 ```
+
+Independence in this profile is a claim about distinct actors occupying the producer and
+checker roles. Two executions that return the same result do not prove that separate
+actors performed them; nor do two processes or machines. Those are artifact and runtime
+observations. Actor independence requires separately bound evidence, and it never
+strengthens the checked result merely because an actor is identified or trusted.
 
 ### Trusted Computing Base Invariant
 An auditor described as independent must:
@@ -97,32 +111,45 @@ An auditor described as independent must:
 3. Explicitly declare its TCB components in every generated receipt.
 
 Running the bundled reference implementation does not by itself establish
-organizational, implementation, or runtime independence. A receipt MUST state the
-actual separation achieved. If producer and auditor share relevant logic or state, the
-result is still inspectable but MUST NOT be labeled independent on that seam.
+actor, implementation, or runtime independence. A receipt MUST state the actual
+separation achieved. If distinct actors are not evidenced, actor independence is
+`NOT_DEMONSTRATED` even when two results match. If producer and auditor share relevant
+logic or state, the result is still inspectable but MUST NOT be labeled independent on
+that seam.
+
+Serialized `EVIDENCED` status words and evidence-reference strings are declarations, not
+validated bindings. A runtime MUST derive independent verification only after an
+implemented validator resolves the referenced evidence, binds it to the producer and
+checker executions, and establishes distinct actors plus the claimed implementation and
+runtime seams. The VSTD 1.2.0 reference runtime implements no such adapter; it therefore
+treats externally supplied assertions as no stronger than `DECLARED`, rejects receipts
+that serialize them as `EVIDENCED`, and never emits `EVIDENCED`.
 
 ---
 
 ## 6. Reproducibility Taxonomy
 
-VSTD-1 defines a five-tier reproducibility taxonomy:
+VSTD-1 defines a five-state reproduction-fidelity taxonomy. The public
+`ReproducibilityLevel` name is a compatibility identifier; it does not denote a numbered
+VSTD profile or assurance strength:
 
 1. `BITWISE_IDENTICAL`: Byte-for-byte exact match across all generated files, logs, and artifacts.
 2. `CONTENT_IDENTICAL`: Canonical JSON representation of stable verification payload matches exactly, ignoring volatile execution fields (timestamps, elapsed wall-clock ms, hostnames).
 3. `EVIDENCE_EQUIVALENT`: All checks, proofs, SAT assignments, and invariant bounds evaluate to the same truth values and proof certificates, though internal trace order or solver step counts may differ.
-4. `RESULT_EQUIVALENT`: High-level verification verdict (`VERIFIED`/`FALSIFIED`) and primary metrics agree within declared tolerance bounds.
-5. `SEMANTIC_REPRODUCTION`: The underlying formal proposition is sustained under an independent translation or alternate solver.
+4. `RESULT_EQUIVALENT`: Summary verification verdict (`VERIFIED`/`FALSIFIED`) and primary metrics agree within declared tolerance bounds.
+5. `SEMANTIC_REPRODUCTION`: The underlying formal proposition is sustained under a separately implemented translation or alternate solver. This does not establish distinct actors.
 
 ---
 
 ## 7. Canonical Receipt Specification & Hashing
 
 A VSTD-1 receipt separates **stable verification content** from **volatile execution metadata**.
-Its historical wire identifier remains frozen:
+The receipt kind is explicit:
 
 ```
 receipt.json
-├── schema_version: "VSTD-0.1"
+├── schema_version: "VSTD-1"
+├── receipt_kind: "claim_mechanics"
 ├── receipt_id: "VFY-XXXXXX"
 ├── canonical_digest: SHA256(canonical_json(stable_payload))
 ├── claim: {...}
@@ -135,7 +162,7 @@ receipt.json
 ```
 
 ### Canonicalization Algorithm
-1. Extract stable fields (`schema_version`, `receipt_id`, `claim`, `evidence`, `target_result`, `independent_audit`, `provenance_stable`, `reproducibility`).
+1. Extract stable fields (`schema_version`, `receipt_kind`, `receipt_id`, `claim`, `evidence`, `target_result`, `independent_audit`, `provenance_stable`, `reproducibility`).
 2. Serialize the VSTD-1 JSON subset with alphabetically sorted object keys, compact
    separators `","` and `":"`, UTF-8 encoding, and no non-finite numbers. This
    project-specific canonicalization is deterministic for the supported value subset;
@@ -161,5 +188,5 @@ receipt.json
   derivation-graph acyclicity and grounding checks, Git/runtime provenance capture,
   stable-payload digest validation, generic command receipts, and bounded
   reproducibility comparison.
-- **VSTD-2 — Verification Surface**: verification geometry, residual-driven deconstruction, horizons, valences, and bounded self-closure. VSTD-2 does not reinterpret existing receipts whose wire identifier is `VSTD-0.1`.
+- **VSTD-2 — Verification Surface**: verification geometry, residual-driven deconstruction, horizons, valences, and bounded self-closure. Its results remain separate from VSTD-1 claim-mechanics results.
 - **Unassigned Future Work**: Additional proof mechanisms, execution-environment binding, and cross-institutional proof-carrying software gates require separate scoped proposals and evidence. No future version number is reserved here.
