@@ -1,23 +1,27 @@
-# VSTD-2 — Verification Surface
+# Verifier Standard (VSTD)-2 — Verification Surface
 
-**Layer:** 2 of 5 on the object axis (see `LADDER.md`)
-**Receipt wire format:** `schema_version = "VSTD-0.2"` — frozen; see `WIRE_IDENTIFIERS.md`
-**Status:** Additive experimental standard with an implemented vertical slice
+> **Acronyms:** abstract syntax tree (AST); continuous delivery or deployment (CD); continuous integration (CI);
+> intermediate representation (IR); trusted computing base (TCB).
+
+> Reader aid: [concept glossary and primary precedents](https://github.com/TimeLordRaps/verifier/blob/main/docs/CONCEPTS_AND_PRECEDENTS.md).
+
+**Numbered profile:** VSTD-2 on the object axis; required closure coordinate: Verification Surface (see `LADDER.md`)
+**Receipt serialization:** `schema_version = "VSTD-2"`; see `WIRE_IDENTIFIERS.md`
+**Status:** experimental project specification with an implemented vertical slice
 **Maintainer:** TimeLordRaps
 **Date:** 2026-08-20
 
 ---
 
-## 1. Relationship to earlier standards
+## 1. Relationship to adjacent profiles
 
-VSTD-2 adds a verification-geometry ontology to VSTD-1. It does not replace or
-reinterpret historical receipts whose wire identifiers are `VSTD-0.1` or
-`VSTD-DATA-0.1`. A document conforms to this
-extension only when it declares `schema_version = "VSTD-0.2"`; older validators may
-continue to process their existing receipt kinds unchanged.
+VSTD-2 adds a verification-geometry ontology beside VSTD-1 claim mechanics and
+VSTD-Graph collection dynamics. A document conforms to this extension only when it
+declares `schema_version = "VSTD-2"`; a result on one coordinate does not supply a
+result on either adjacent surface.
 
-VSTD-1 answers how a bounded claim carries evidence, provenance, an independent
-judgment, and reproducibility information. VSTD-Graph-1 answers how artifacts and
+VSTD-1 answers how a bounded claim carries evidence, provenance, a checker judgment,
+an explicitly evidenced independence basis, and reproducibility information. VSTD-Graph-1 answers how artifacts and
 transformations compose into a provenance hypergraph. VSTD-2 answers a different
 question: **what geometry was selected for verification, what did reconstruction
 expose that the geometry missed, and has the sufficiency of the declared closure
@@ -234,8 +238,8 @@ Higher-order verification is represented as a finite sequence:
 - `V1`: verification of V0's geometry, evidence, mechanisms, and selected surface;
 - `V2`: verification of V1's sufficiency criteria; and so on only when evidenced.
 
-Each order greater than zero MUST verify exactly the preceding order. Skipped layers
-violate the adjacent-layer invariant. A finite document never claims that simply
+Each order greater than zero MUST verify exactly the preceding order. Skipped orders
+violate the verification-order adjacency invariant. A finite document never claims that simply
 adding one more self-description would close the sequence; inability to justify the
 next order is a horizon or open valence.
 
@@ -251,7 +255,7 @@ next order is a horizon or open valence.
   of the subject, evidence, mechanism state, and relevant environment.
 - `GEOMETRY_INSPECTABLE`: the declared situation has an inspectable geometry that
   represents covered, unsupported, indeterminate, and horizon-bounded coordinates
-  honestly. This vocabulary is prose-only: it is not a wire value, and it is not a
+  honestly. This vocabulary is prose-only: it is not a serialized receipt value, and it is not a
   member of the `CoordinateStatus` enumeration serialized in a VSTD-2 receipt.
 - `COMPLETELY_VERIFIED`: the declared closed surface satisfies self-closure. It never
   means universal truth, unbounded safety, or permanent validity.
@@ -275,7 +279,7 @@ verification-instrumented.
 
 The common **verification language** is the typed graph of subjects, loci, facets,
 coordinates, seams, surfaces, judgments, mechanisms, residuals, horizons, valences,
-and adjacent verification layers. It is not an intermediate programming language for
+and adjacent verification orders. It is not an intermediate programming language for
 every CI/CD system. Native workflows translate observable verification events through
 thin adapters into this graph:
 
@@ -283,13 +287,41 @@ thin adapters into this graph:
 native process -> adjacent adapter -> verification geometry -> verifier
 ```
 
-The adapter and verifier become loci in the next adjacent verification layer. This
+The adapter and verifier become loci in the next adjacent verification order. This
 keeps verification orders adjacent and finite instead of recursing into infinite
 workflow abstraction.
 
 The language is self-describing only in the bounded sense that its schema, adapter,
 validator, and closure criteria can themselves become subjects. Their description is
 not evidence of their correctness.
+
+### 8.1 Profiles and profiler adapters
+
+A **geometry profile** is a named, reusable constraint on how this geometry is applied;
+it is not a new verdict, numbered VSTD profile, assurance score, or substitute for a
+verification mechanism. A geometry profile
+may identify its subject and grain, expected loci and facets, selected surface and
+exclusions, native observation sources, adapter and mapping identities, applicable
+mechanisms, evidence requirements, bounds, trust roots, horizons, and falsification or
+conformance conditions.
+
+A native profiler or domain tool remains an observation source. Its output enters a
+VSTD-2 surface only through an adjacent adapter that attributes the translated values to
+exact coordinates and exposes omissions, transformations, and information loss. A native
+status word does not transfer into a VSTD judgment without the identified assessment that
+earns that judgment.
+
+Geometry profiles are linked only through explicit shared coordinates, seams, mappings, and
+evidence-bearing transformations. Naming two profiles together, applying them to the same
+subject, or repeating their observations does not compose their verdicts. A composite
+geometry profile must declare and assess the cross-profile seams; unresolved mappings and conflicts
+remain horizons or open valences.
+
+The `VSTD-2` receipt does not currently carry a geometry-profile identifier or a
+geometry-profile-composition object. This section defines the conceptual relationship only.
+A geometry-profile document can bind
+an exact VSTD-2 surface and receipt externally; a new wire representation requires an
+explicit versioned profile boundary.
 
 ---
 
@@ -323,7 +355,7 @@ A VSTD-2 geometry document conforms to the implemented vertical slice when:
 3. every `VERIFIED` judgment cites evidence and a known mechanism;
 4. references and containment are internally consistent;
 5. reconstruction residuals are typed and localized;
-6. verification orders obey the adjacent-layer invariant; and
+6. verification orders obey the verification-order adjacency invariant; and
 7. closure is reported by `assess_closure` without suppressing its blockers.
 
 The current slice does not infer loci automatically, prove ontology completeness,

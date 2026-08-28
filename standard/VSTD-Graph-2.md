@@ -1,17 +1,20 @@
-# VSTD-Graph-2 — Bounded Collection Surface
+# Verifier Standard (VSTD)-Graph-2 — Bounded Collection Surface
 
-**Layer:** 2 of 5 on the graph axis (see `LADDER.md`)
-**Status:** implemented computed profile
+> Reader aid: [concept glossary and primary precedents](https://github.com/TimeLordRaps/verifier/blob/main/docs/CONCEPTS_AND_PRECEDENTS.md).
+
+**Numbered profile:** VSTD-Graph-2; required closure coordinate: Bounded Collection Surface (see `LADDER.md`)
+**Status:** implemented candidate computation; rating-evidence binding not implemented
 **License:** Apache-2.0
 
-VSTD-Graph-2 closes collection-level scope leakage. A collection reaches this
-layer only when every member and provenance ancestor is at object layer 2 or
+VSTD-Graph-2 closes collection-scope leakage. A collection satisfies this candidate
+profile only when every member and provenance ancestor is rated at object profile 2 or
 higher, every reachable status is admissible, and every transformation hyperedge
-carries layer-2 edge evidence.
+carries profile-2 edge ratings.
 
-The level is computed by `verifier.data.graph_level`; it is never declared.
-The `FAIL` certificate for Graph layer 2 names the member, ancestor, status, or
-edge obligation that prevents admission.
+`verifier.data.graph_level` computes a candidate from caller-supplied ratings and marks
+conformance `NOT_ESTABLISHED`. The `FAIL` certificate for Graph profile 2 names the member,
+ancestor, status, or edge obligation that prevents admission under those inputs. It does
+not validate the ratings themselves.
 
 VSTD-Graph-2 does not establish that the evidence sources behind the collection
 are accountable. That is the blind spot closed by VSTD-Graph-3.
