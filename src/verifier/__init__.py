@@ -15,6 +15,19 @@ __standard__ = "VSTD-4"
 __standard_status__ = "CANDIDATE; CONFORMANCE NOT_ESTABLISHED"
 
 _LAZY_EXPORTS = {
+    "ArtifactControlError": ("verifier.artifact_control", "ArtifactControlError"),
+    "ArtifactVerification": ("verifier.artifact_control", "ArtifactVerification"),
+    "freeze_artifact": ("verifier.artifact_control", "freeze_artifact"),
+    "seal_artifact": ("verifier.artifact_control", "seal_artifact"),
+    "thaw_artifact": ("verifier.artifact_control", "thaw_artifact"),
+    "thawed_artifact_status": (
+        "verifier.artifact_control",
+        "thawed_artifact_status",
+    ),
+    "verify_frozen_artifact": (
+        "verifier.artifact_control",
+        "verify_frozen_artifact",
+    ),
     "VerificationVerdict": ("verifier.core.checker", "VerificationVerdict"),
     "VstdReceipt": ("verifier.core.receipt", "VstdReceipt"),
     "compute_canonical_digest": ("verifier.core.receipt", "compute_canonical_digest"),
@@ -61,6 +74,15 @@ def __dir__() -> list[str]:
 
 
 if TYPE_CHECKING:
+    from verifier.artifact_control import (
+        ArtifactControlError as ArtifactControlError,
+        ArtifactVerification as ArtifactVerification,
+        freeze_artifact as freeze_artifact,
+        seal_artifact as seal_artifact,
+        thaw_artifact as thaw_artifact,
+        thawed_artifact_status as thawed_artifact_status,
+        verify_frozen_artifact as verify_frozen_artifact,
+    )
     from verifier.core.checker import VerificationVerdict as VerificationVerdict
     from verifier.core.geometry import VerificationGeometry as VerificationGeometry
     from verifier.core.certificate import (

@@ -44,6 +44,7 @@ yaml = ["pyyaml>=6.0"]
 llguidance = ["llguidance==1.8.0"]
 torch = ["torch>=2.2"]
 jsonschema = ["jsonschema>=4.18"]
+seal = ["cryptography==50.0.0"]
 scitt = [
   "scitt-cose==0.2.2",
   "cbor2==6.1.4",
@@ -67,7 +68,7 @@ verifier = "verifier.runtime.public_cli:main"
 verifiable = "verifier.runtime.public_cli:main"
 
 [tool.setuptools.package-data]
-verifier = ["hardware/*.json", "specifications/*.md"]
+verifier = ["artifact_control/*.json", "hardware/*.json", "specifications/*.md"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

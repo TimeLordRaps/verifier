@@ -49,6 +49,10 @@ def test_public_parser_has_no_target_specific_generation_commands() -> None:
     assert parser.parse_args(["plan", "manifest.json"]).command == "plan"
     assert parser.parse_args(["demo"]).command == "demo"
     assert (
+        parser.parse_args(["artifact", "verify", "bundle"]).artifact_command
+        == "verify"
+    )
+    assert (
         parser.parse_args(["experiment", "validate", "experiment.json"]).experiment_command
         == "validate"
     )

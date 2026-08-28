@@ -90,6 +90,15 @@ a named proof system binding the exact program, predicate, public commitments, o
 parameters, and verifier. Never relabel a digest, omission, encryption, or hidden input as
 a zero-knowledge proof, and never attach the proof's TRUST to prover identity.
 
+Freeze, seal, encryption, and temporal continuity are distinct. Freeze must preserve the
+exact bytes needed for independent recomputation; hashes alone are not preservation. A
+seal closes a declared artifact state and may be readable or encrypted, but sealing is
+not encryption. The version 1 self-closing seal is readable. Thaw creates a mutable
+descendant and never edits the sealed parent. Never claim that a read-only guard prevents
+privileged writes, that a carried key prevents whole-bundle substitution, or that endpoint
+signatures prove uninterrupted closure. Realm, continuity, and transition claims require
+their own named verifiers.
+
 ### 2.1 Minimum surface and blast radius
 
 This file governs the public VSTD repository. Verify the repository root and remote before
@@ -177,7 +186,8 @@ If that path is not inside this repository, prefix commands with `PYTHONPATH=src
 - `src/verifier/constraints/`, `hardware/`, `layer4/`, `data/` — layer surfaces.
 - `src/verifier/runtime/` — `public_cli.py` (every CLI entry point) and `demo.py`.
 - `src/verifier/specifications/` — byte-identical copies of normative spec files.
-- `receipts/schema/` — JSON Schemas. `examples/` — runnable specimens.
+- `receipts/schema/` — receipt JSON Schemas. `standard/schemas/` — strict non-receipt
+  mechanism schemas. `examples/` — runnable specimens.
 - `experiments/` — non-normative studies with profile manifests, explicit horizons,
   and blockers.
 - `src/verifier/experimental_workflow/` — optional workflow/profile interchange; it
@@ -224,7 +234,8 @@ profiles.
 installed copy under `src/verifier/specifications/` so verifier descriptors do not depend
 on a source checkout. `tests/test_packaged_specifications.py` enforces the complete set.
 
-**Schema `$id` is a live route.** Every `receipts/schema/*.json` must carry
+**Schema `$id` is a live route.** Every `receipts/schema/*.json` and
+`standard/schemas/*.json` file must carry
 `"$id": "https://timelordraps.github.io/verifier/schemas/<filename>"`. `scripts/build_pages.py`
 refuses to assemble the site otherwise, and `tests/test_presentation_surface.py` checks that
 each schema deploys byte-identical under that route. Renaming a schema file means updating
@@ -251,10 +262,11 @@ CRLF/LF equivalence as byte identity. This matters when working on Windows.
 - a stale generated CLI/API reference or experiment index.
 
 The protected repository-check aggregate (the `conformance-gate` job identifier) requires `base`,
-`coverage`, `stdlib-smoke`, `scitt-crypto`, `release-integrity`, `release-reproducibility`,
+`coverage`, `stdlib-smoke`, `scitt-crypto`, `artifact-seal`, `release-integrity`, `release-reproducibility`,
 `installed-wheel-smoke`, and `presentation` to all succeed. The dedicated SCITT/COSE job
 installs `.[test,scitt]`; the normal test matrix may skip that optional cryptographic
-integration module.
+integration module. The artifact-seal job installs `.[test,seal]` and must execute the
+complete freeze/seal/thaw adversarial suite.
 
 ## 7. Conventions
 

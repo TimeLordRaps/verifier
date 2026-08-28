@@ -100,6 +100,17 @@ PIPELINE: tuple[tuple[str, str, tuple[str, ...]], ...] = (
         ("verifier.data.models:ProvenanceHypergraph",),
     ),
     (
+        "vstd artifact",
+        "Freezes exact regular-file bytes, adds or verifies finite self-closing "
+        "seals, and creates observable copy-on-write thaw descendants.",
+        (
+            "verifier.artifact_control:freeze_artifact",
+            "verifier.artifact_control:seal_artifact",
+            "verifier.artifact_control:verify_frozen_artifact",
+            "verifier.artifact_control:thaw_artifact",
+        ),
+    ),
+    (
         "vstd experiment",
         "Validates experimental workflow manifests or maps normalized GitHub snapshots "
         "without granting a VSTD verdict.",
@@ -139,7 +150,10 @@ def _resolve(target: str) -> tuple[object, str]:
 def _source_link(module_name: str) -> str:
     relative = "src/" + module_name.replace(".", "/") + ".py"
     if not (ROOT / relative).is_file():
-        raise ReferenceBuildError(f"cannot locate source file for {module_name}")
+        package_relative = "src/" + module_name.replace(".", "/") + "/__init__.py"
+        if not (ROOT / package_relative).is_file():
+            raise ReferenceBuildError(f"cannot locate source file for {module_name}")
+        relative = package_relative
     return SOURCE_BASE + relative
 
 

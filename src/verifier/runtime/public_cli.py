@@ -18,6 +18,13 @@ import sys
 from pathlib import Path
 from typing import Any, Callable
 
+from verifier.artifact_control import (
+    freeze_artifact,
+    seal_artifact,
+    thaw_artifact,
+    thawed_artifact_status,
+    verify_frozen_artifact,
+)
 from verifier.core.checker import independence_is_evidenced
 from verifier.core.run import (
     RunError,
@@ -269,6 +276,59 @@ def build_parser() -> argparse.ArgumentParser:
 
     export_parser = data_commands.add_parser("export")
     export_parser.add_argument("receipt")
+
+    artifact_parser = subparsers.add_parser(
+        "artifact",
+        help="Freeze exact artifact bytes, add or verify a seal, or thaw a descendant.",
+    )
+    artifact_commands = artifact_parser.add_subparsers(
+        dest="artifact_command", required=True
+    )
+    freeze_parser = artifact_commands.add_parser(
+        "freeze", help="Copy exact file or directory bytes into a guarded artifact bundle."
+    )
+    freeze_parser.add_argument("source")
+    freeze_parser.add_argument("bundle")
+    freeze_parser.add_argument("--media-type", default="application/octet-stream")
+    freeze_parser.add_argument("--parent", action="append", default=[])
+    freeze_parser.add_argument("--context", action="append", default=[])
+    freeze_parser.add_argument("--json", action="store_true")
+
+    seal_parser = artifact_commands.add_parser(
+        "seal", help="Add a readable finite self-closing Ed25519 seal."
+    )
+    seal_parser.add_argument("bundle")
+    seal_parser.add_argument("--private-key", required=True)
+    seal_parser.add_argument("--json", action="store_true")
+
+    verify_parser = artifact_commands.add_parser(
+        "verify", help="Recompute exact bytes, guards, seals, and optional external anchors."
+    )
+    verify_parser.add_argument("bundle")
+    verify_parser.add_argument("--expected-artifact-id")
+    verify_parser.add_argument("--expected-key-id")
+    verify_parser.add_argument(
+        "--freeze-only",
+        action="store_true",
+        help="Accept a clean freeze without claiming seal-backed identity.",
+    )
+    verify_parser.add_argument("--json", action="store_true")
+
+    thaw_parser = artifact_commands.add_parser(
+        "thaw", help="Copy a clean sealed parent into a mutable descendant."
+    )
+    thaw_parser.add_argument("bundle")
+    thaw_parser.add_argument("destination")
+    thaw_parser.add_argument("--expected-artifact-id")
+    thaw_parser.add_argument("--expected-key-id")
+    thaw_parser.add_argument("--json", action="store_true")
+
+    status_parser = artifact_commands.add_parser(
+        "status", help="Compare a thawed descendant with its sealed parent identity."
+    )
+    status_parser.add_argument("artifact")
+    status_parser.add_argument("--record")
+    status_parser.add_argument("--json", action="store_true")
     add_experiment_parsers(subparsers)
     add_vstd3_parsers(subparsers)
     return parser
@@ -398,6 +458,60 @@ def _handle_data_command(args: argparse.Namespace) -> int:
     return 0
 
 
+def _print_artifact_result(result: dict[str, Any], as_json: bool) -> None:
+    if as_json:
+        print(json.dumps(result, indent=2, sort_keys=True))
+        return
+    print(f"[{result.get('state', 'COMPLETED')}] artifact control")
+    for key, value in result.items():
+        if key != "state":
+            print(f"  {key}: {value}")
+
+
+def _handle_artifact_command(args: argparse.Namespace) -> int:
+    if args.artifact_command == "freeze":
+        result = freeze_artifact(
+            args.source,
+            args.bundle,
+            media_type=args.media_type,
+            parent_bundles=args.parent,
+            context_bundles=args.context,
+        )
+        output = {"state": "FROZEN_UNSEALED", **result}
+        _print_artifact_result(output, args.json)
+        return 0
+    if args.artifact_command == "seal":
+        result = seal_artifact(args.bundle, args.private_key)
+        output = {"state": "SEALED", **result}
+        _print_artifact_result(output, args.json)
+        return 0
+    if args.artifact_command == "verify":
+        verification = verify_frozen_artifact(
+            args.bundle,
+            expected_artifact_id=args.expected_artifact_id,
+            expected_key_id=args.expected_key_id,
+            require_seal=not args.freeze_only,
+        )
+        output = verification.to_dict()
+        _print_artifact_result(output, args.json)
+        if verification.state in {"SEALED", "FROZEN_UNSEALED"}:
+            return 0
+        return 2 if verification.state == "NOT_ESTABLISHED" else 1
+    if args.artifact_command == "thaw":
+        result = thaw_artifact(
+            args.bundle,
+            args.destination,
+            expected_artifact_id=args.expected_artifact_id,
+            expected_key_id=args.expected_key_id,
+        )
+        output = {"state": "THAWED_CLEAN", **result}
+        _print_artifact_result(output, args.json)
+        return 0
+    result = thawed_artifact_status(args.artifact, args.record)
+    _print_artifact_result(result, args.json)
+    return 0 if result["state"] == "THAWED_CLEAN" else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
@@ -480,6 +594,8 @@ def main(argv: list[str] | None = None) -> int:
 
         if args.command == "data":
             return _handle_data_command(args)
+        if args.command == "artifact":
+            return _handle_artifact_command(args)
         if args.command == "experiment":
             return handle_experiment_command(args)
         if args.command in {"hardware", "continuity", "fleet", "evidence", "claims"}:

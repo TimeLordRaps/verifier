@@ -15,7 +15,7 @@ import shutil
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
-SCHEMAS = ROOT / "receipts/schema"
+SCHEMA_SOURCES = (ROOT / "receipts/schema", ROOT / "standard/schemas")
 PUBLIC_SCHEMA_PREFIX = "https://timelordraps.github.io/verifier/schemas/"
 CANONICAL_BASE_URL = "https://timelordraps.github.io/verifier/"
 
@@ -59,7 +59,13 @@ def build(output: Path, *, source_ref: str = "WORKTREE") -> tuple[Path, ...]:
     schema_output = output / "schemas"
     schema_output.mkdir()
     copied: list[Path] = []
-    for source in sorted(SCHEMAS.glob("*.json")):
+    sources = sorted(
+        (source for directory in SCHEMA_SOURCES for source in directory.glob("*.json")),
+        key=lambda path: path.name,
+    )
+    if len({source.name for source in sources}) != len(sources):
+        raise PagesBuildError("public schema source names must be unique")
+    for source in sources:
         payload = json.loads(source.read_text(encoding="utf-8"))
         schema_id = payload.get("$id", "")
         expected_id = PUBLIC_SCHEMA_PREFIX + source.name

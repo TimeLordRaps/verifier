@@ -6,6 +6,7 @@
 > grounded decision certificate (GDC); Hypertext Transfer Protocol Secure (HTTPS);
 > Internet Engineering Task Force (IETF); JavaScript Object Notation (JSON); nondeterministic polynomial time (NP);
 > reduced instruction set computer (RISC); Boolean satisfiability problem (SAT);
+> Secure Hash Algorithm 256-bit (SHA-256); Secure Hash Algorithm 3 256-bit (SHA3-256);
 > Supply Chain Integrity, Transparency, and Trust (SCITT); Secure Shell (SSH);
 > Coordinated Universal Time (UTC); Verifier Standard (VSTD); ZIP archive format (ZIP);
 > zero-identity/zero-knowledge (ZIZK).
@@ -47,6 +48,15 @@
 - Present current reports, schemas, module descriptions, and examples under the full
   VSTD-1 and VSTD-2 ladder identifiers; remove retired pre-ladder object identifiers from
   active readers and add a regression preventing their return.
+- Add normative artifact-control mechanism version 1 with exact-byte file/directory
+  freezing, SHA-256 plus SHA3-256 artifact-derived identities, observable read-only
+  guards, readable finite self-closing Ed25519 seals, external anchor checks, and
+  copy-on-write thaw descendants. Sealing is not encryption and supplies no actor trust,
+  semantic correctness, trusted time, or VSTD layer result.
+- Document multi-temporal realms, discrete and continuous coexistence, causal and
+  problem-space partial orders, atemporal versus temporal capsules, explicit cross-realm
+  mappings, and future constrained language-model transition verification without
+  claiming continuous mediation, inference-law implementation, or textual truth.
 
 ### Claim boundaries and validation
 

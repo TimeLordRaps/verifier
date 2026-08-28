@@ -12,7 +12,7 @@
 
 </div>
 
-> **Acronym used below:** reduced instruction set computer (RISC).
+> **Acronyms used below:** identifier (ID); reduced instruction set computer (RISC).
 
 VSTD is a verification-domain language and Python reference implementation for packaging
 bounded computational claims with their evidence, checking mechanisms, limits,
@@ -31,7 +31,8 @@ would overturn it. VSTD carries those boundaries with the result.
 
 **Current boundary:** implemented reference paths cover receipts, generic computation
 capture, provenance graphs, verification geometry, accelerator evidence, grounded
-certificate checking, reproduction, and a flagship adversarial demo. VSTD-4 depth and
+certificate checking, reproduction, exact-byte artifact freezing, finite self-closing
+seals, copy-on-write thawing, and a flagship adversarial demo. VSTD-4 depth and
 Graph layers 2–5 are candidate computations with conformance `NOT_ESTABLISHED`;
 VSTD-5 is not implemented. See [current maturity](#current-maturity) and
 [claims and limits](docs/CLAIMS_AND_LIMITS.md).
@@ -104,6 +105,7 @@ or a second implementation.
 | VSTD-Graph-4 | Project layer specification | Candidate refutable-transformation level and ceiling-certificate computation | Uses caller-supplied object and edge ratings; claimed refutability-closure records are not validated | `NOT_ESTABLISHED` | VSTD-4 rating evidence and validation of every reached refutability closure |
 | VSTD-Graph-5 | Draft profile | Candidate level 5 can be computed from caller-supplied ratings | No independent-witness or rating-evidence binding | `NOT_ESTABLISHED` | Graph-2–4 evidence binding plus a corroborated verification-network protocol |
 | Generic run | VSTD-1 generic-computation profile | Plan, execute, capture, inspect, strict shape/digest validation, and declared-output rerun | Captures command, source state, outputs, environment, and manifest declarations; generic validation is not native claim verification or VSTD-4 conformance | Implemented VSTD-1 profile | Sandbox, generic external-evidence resolver, and actor/execution binder |
+| Artifact freeze, seal, and thaw | Normative artifact-control mechanism; not a VSTD layer or receipt profile | Exact regular-file byte preservation, dual-digest artifact identity, read-only guards, finite self-closing Ed25519 seals, external anchor checks, and copy-on-write thaw status | Binds artifact bytes, paths, media type, freeze manifest, carried key, signature, and optional expected artifact/key coordinates | Implemented mechanism version 1 | Durable external archive, privileged-write prevention, trusted time, encryption, semantic correctness, and realm/continuity verification |
 | Experimental workflow | Non-normative experimental profile 0.1 | Strict validator, verdict-neutral GitHub event projector, allocation records, and command-line interface (CLI) | Preserves native platform results and explicit horizons with `verification_effect = NONE` | No VSTD conformance claim | Independent consumer, additional platform adapter, and evidence for allocation optimality |
 | Supply Chain Integrity, Transparency, and Trust (SCITT) interoperability | Experimental, non-normative application profile and crosswalk | Real local Concise Binary Object Representation (CBOR) plus CBOR Object Signing and Encryption (COSE) signatures/receipt, loss-declared adapter, and adjacent native-result composition | Binds the exact payload under emitted test keys and local policy; registration never establishes payload truth | VSTD-4 remains `NOT_ESTABLISHED` | Public Transparency Service, external implementation/interoperability result, and Internet Engineering Task Force (IETF) review |
 | zero-identity/zero-knowledge (ZIZK) artifact-first TRUST | Governing VSTD architecture in `standard/LADDER.md` section 1.1; not a separate layer or profile | Artifact-bound process semantics, forward TRUST, time-indexed ROT, and reverse diagnostic RUST | Existing mechanism-specific evidence only; identity or reputation alone, repetition, age, and topology add no assurance | Governing architectural invariant; not a separate VSTD conformance result | Event serialization, TRUST-transfer algebra, ROT derivation/propagation, RUST concentration/localization, complete trichotomy derivation, and maturation of specific optional proof backends |
@@ -190,6 +192,7 @@ python -m pip install verifier-standard  # latest published release
 python -m pip install .                  # current release-candidate checkout
 python -m pip install ".[yaml]"          # YAML Ain't Markup Language (YAML) manifests
 python -m pip install ".[jsonschema]"    # JSON Schema validation
+python -m pip install ".[seal]"          # optional Ed25519 artifact sealing
 python -m pip install ".[scitt]"         # optional SCITT/COSE experiment
 ```
 
@@ -199,6 +202,36 @@ alias because historical receipts may bind it in falsification instructions.
 
 An unrelated PyPI distribution named `verifier` exports the same top-level Python
 import. Do not co-install it with `verifier-standard`.
+
+### Freeze, seal, verify, and thaw an artifact
+
+Freezing preserves exact regular-file bytes and portable paths. Sealing is a separate,
+readable authentication and closure action; it is **not encryption**. Generate an
+Ed25519 key with a suitable local key tool, then run:
+
+```bash
+openssl genpkey -algorithm Ed25519 -out ed25519-private.pem
+vstd artifact freeze PATH ARTIFACT.vstd --media-type application/octet-stream
+vstd artifact verify ARTIFACT.vstd --freeze-only
+vstd artifact seal ARTIFACT.vstd --private-key ed25519-private.pem
+vstd artifact verify ARTIFACT.vstd --expected-artifact-id EXPECTED_ID
+vstd artifact thaw ARTIFACT.vstd MUTABLE_COPY
+vstd artifact status MUTABLE_COPY
+```
+
+The finite seal signs the complete envelope with its signature and identifier fields
+explicitly empty, then derives the seal identifier over the signature-bearing envelope
+with only its identifier empty. Verification recomputes both projections, avoiding an
+infinite seal-of-seal regress. The carried public key establishes internal consistency;
+an expected artifact identifier, expected key identifier, or separately verified
+manifest/log coordinate is still required to detect whole-bundle substitution.
+
+A freeze or seal establishes bounded integrity and closure only—not correctness,
+freshness, ownership, authorization, trusted time, external preservation, or actor trust.
+Thaw is copy-on-write: it creates a mutable descendant and leaves the sealed parent
+unchanged. See the normative
+[artifact-control mechanism](standard/ARTIFACT_CONTROL.md) and the architectural
+[realm/time-capsule model](docs/REALMS_AND_TIME_CAPSULES.md).
 
 ### Capture a generic computation
 

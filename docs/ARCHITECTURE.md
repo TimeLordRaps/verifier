@@ -1,6 +1,6 @@
 # Verifier Standard (VSTD) conformance architecture
 
-> **Acronyms:** Boolean satisfiability problem (SAT); command-line interface (CLI);
+> **Acronyms:** application programming interface (API); Boolean satisfiability problem (SAT); command-line interface (CLI);
 > JavaScript Object Notation (JSON); reduced instruction set computer (RISC);
 > Supply Chain Integrity, Transparency, and Trust (SCITT); Verifier Standard (VSTD);
 > zero-identity/zero-knowledge (ZIZK).
@@ -36,11 +36,18 @@ shape only; a passing validator establishes only its named implemented checks.
 | VSTD-Graph-1 | `standard/VSTD-Graph-1.md` | `verifier.data.models`, `verifier.data.receipt` | `vstd_graph_receipt.json` | `test_public_data.py` |
 | VSTD-Graph-2..5 | matching Graph documents | `verifier.data.graph_level` | `computed_graph_level` within `vstd_graph_receipt.json` | `test_graph_level.py` |
 | ZIZK artifact-first TRUST/ROT/RUST | `standard/LADDER.md` section 1.1 | Governs every mechanism; bounded RISC Zero example under `examples/zizk_artifact_first/` | No separate serialized receipt identifier or profile | presentation, experiment-manifest, and ZIZK mechanism tests |
+| Artifact freeze, seal, and thaw | `standard/ARTIFACT_CONTROL.md` | `verifier.artifact_control` and `vstd artifact` | `standard/schemas/artifact-control-1.schema.json`; these are mechanism objects, not receipts | `test_artifact_control.py`, public API/CLI tests |
 
 VSTD-5 is draft. The VSTD-4 depth runtime and Graph-2 through Graph-5 compute candidates
 from caller-supplied references or ratings and return
 `conformance_status = NOT_ESTABLISHED`; evidence binding is not implemented. Neither
 candidate is layer conformance.
+
+Artifact control is an orthogonal mechanism beneath the axes. It can preserve and close
+an artifact used at any layer, but its successful verification establishes only exact-byte
+integrity, structural closure, and any separately supplied external anchor. It cannot
+supply a layer result, semantic correctness, encryption, trusted time, actor trust, or
+continuous temporal mediation.
 
 ## Operational traversal and recursive Graph materialization
 
@@ -140,6 +147,10 @@ Every `standard/*.md` file has a byte-identical installed resource under
 `src/verifier/specifications/`. Verifier descriptors use those resources when no source
 checkout is present. The installed-wheel gate runs outside the checkout and rejects an
 unavailable specification digest.
+
+The artifact-control schema has a byte-identical installed copy under
+`src/verifier/artifact_control/`. GitHub Pages publishes it at its declared `/schemas/`
+route alongside receipt schemas without reclassifying it as a receipt.
 
 ## Generic-run validation contract
 

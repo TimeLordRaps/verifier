@@ -191,7 +191,13 @@ def test_pages_artifact_serves_every_canonical_schema_id(tmp_path: Path) -> None
         "schema_version": 1,
         "source_ref": "test-commit",
     }
-    sources = sorted((ROOT / "receipts/schema").glob("*.json"))
+    sources = sorted(
+        (
+            *ROOT.joinpath("receipts/schema").glob("*.json"),
+            *ROOT.joinpath("standard/schemas").glob("*.json"),
+        ),
+        key=lambda path: path.name,
+    )
     assert [path.name for path in copied] == [path.name for path in sources]
     for source, deployed in zip(sources, copied):
         assert deployed.read_bytes() == source.read_bytes()

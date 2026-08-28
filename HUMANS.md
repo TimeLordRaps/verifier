@@ -58,6 +58,21 @@ or undisclosed input alone is not a zero-knowledge proof. Identity, authorizatio
 attribution, or actor separation may still be checked as their own bounded propositions;
 they never become TRUST in the validity of the represented computational process.
 
+## Read freeze, seal, and thaw separately
+
+- A **freeze** means the current preserved bytes, paths, manifest, and read-only tripwire
+  recomputed. It does not mean an external archive retained them or privileged mutation
+  is impossible.
+- A **seal** means the finite signature-and-identifier closure verified. It is not
+  encryption and does not establish correctness, ownership, authorization, trusted time,
+  or actor trust. Use an expected artifact/key coordinate to detect complete substitution.
+- A **thaw** creates a mutable descendant. `THAWED_CLEAN` records present equality to the
+  parent identity; `THAWED_DIRTY` records divergence. Neither state changes the parent.
+
+A time capsule adds a realm-specific temporal proposition and evidence. A structural seal
+alone does not establish continuous custody between endpoints, a realm's physical laws,
+cross-realm mappings, or the truth of generated text.
+
 ## What a human may conclude
 
 These terms describe different evidence states; none substitutes for another.

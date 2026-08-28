@@ -51,7 +51,24 @@ fields participate in the canonical digest.
 are serialized receipt values. `POST_VERIFIED`, `GEOMETRY_INSPECTABLE`, and `COMPLETELY_VERIFIED`
 are descriptive terms rather than receipt values.
 
-## 2. Import package and distribution
+## 2. Stored artifact-control identifiers
+
+Artifact-control mechanism objects are stored JSON contracts, not network traffic, VSTD
+receipts, or new layer profiles. They dispatch independently by:
+
+| Object | `schema_version` |
+|---|---|
+| Freeze manifest | `VSTD-ARTIFACT-FREEZE-1` |
+| Self-closing seal envelope | `VSTD-ARTIFACT-SEAL-1` |
+| Seal closure payload | `VSTD-ARTIFACT-SEAL-CLOSURE-1` |
+| Thaw lineage sidecar | `VSTD-ARTIFACT-THAW-1` |
+
+Their normative behavior is [`ARTIFACT_CONTROL.md`](ARTIFACT_CONTROL.md); their strict
+combined schema is published as
+[`artifact-control-1.schema.json`](https://timelordraps.github.io/verifier/schemas/artifact-control-1.schema.json).
+These identifiers do not imply a network protocol or VSTD conformance result.
+
+## 3. Import package and distribution
 
 The distribution is `verifier-standard`, the import package is `verifier`, and
 `vstd` is the canonical cross-platform CLI name. `verifier` may resolve to Windows Driver
@@ -63,7 +80,7 @@ Release verification derives archive names and console-script expectations from 
 release manifest being checked. This preserves issued release evidence without carrying
 obsolete standard identifiers into current receipt dispatch.
 
-## 3. Release versioning
+## 4. Release versioning
 
 A repository release number does not claim conformance to a same-numbered VSTD layer.
 VSTD-5 remains draft until its required witness mechanism and evidence binding are

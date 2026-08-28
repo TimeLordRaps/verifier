@@ -138,6 +138,13 @@ exist, the three terms are causal-provenance and lifecycle constraints, not seri
 computable conformance results; no current VSTD runtime emits or validates a TRUST, ROT, or
 RUST transfer.
 
+Artifact freezing and sealing are bounded mechanisms under this orientation, specified
+separately in [`ARTIFACT_CONTROL.md`](ARTIFACT_CONTROL.md). A verified freeze preserves
+and recomputes exact bytes; a verified seal earns structural closure for those bytes. It
+does not earn semantic correctness, prevent ROT, localize RUST, create actor TRUST, or
+supply any numbered layer. A sealed realm or temporal descriptor remains a bound input
+until its own mapping, continuity, or transition verifier checks the exact proposition.
+
 ---
 
 ## 2. The object ladder

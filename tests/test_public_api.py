@@ -11,6 +11,8 @@ import verifier
 
 ROOT = Path(__file__).resolve().parents[1]
 EXPECTED_EXPORTS = {
+    "ArtifactControlError",
+    "ArtifactVerification",
     "DecisionCertificate",
     "ReproducibilityLevel",
     "VerificationGeometry",
@@ -19,9 +21,14 @@ EXPECTED_EXPORTS = {
     "capture_run",
     "certificate_from_canonical_bytes",
     "compute_canonical_digest",
+    "freeze_artifact",
     "require_vstd5_entry",
+    "seal_artifact",
+    "thaw_artifact",
+    "thawed_artifact_status",
     "validate_run_receipt",
     "vstd4_depth",
+    "verify_frozen_artifact",
 }
 
 

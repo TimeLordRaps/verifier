@@ -105,6 +105,21 @@ claim → evidence → bounded check → publish → challenge → adjudicate �
 No arrow in that loop upgrades one VSTD layer with another layer's evidence. Each
 layer still requires its own evidence; the loop only carries results and challenges.
 
+## Implemented 1.2 artifact-control foundation
+
+[`standard/ARTIFACT_CONTROL.md`](standard/ARTIFACT_CONTROL.md) defines a mechanism beneath
+the numbered layers: exact regular-file byte and path preservation, dual-algorithm
+artifact-derived identity, an observable read-only payload-tree guard, finite readable
+self-closing seals, external artifact/key anchor checks, and copy-on-write thaw descendants.
+The mechanism is implemented through `vstd artifact` and the supported Python interface.
+
+This is structural closure, not encryption, archival custody, semantic correctness,
+trusted time, actor trust, or a VSTD layer result. The
+[realm/time-capsule architecture](docs/REALMS_AND_TIME_CAPSULES.md) permits continuous,
+discrete, causal, problem-space, branching, cyclic, and atemporal structures, but VSTD
+1.2 does not yet define a realm receipt, continuity-law verifier, cross-realm mapping
+verifier, or language-model transition verifier.
+
 ## Current experimental development tracks
 
 This dated register records substantive work as of **2026-08-25**. A committed experiment,

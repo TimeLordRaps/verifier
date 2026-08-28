@@ -71,6 +71,7 @@
 <tr><td><code>vstd reproduce</code></td><td>Replays only the mechanisms a stored receipt actually carries; physical hardware execution is refused rather than simulated.</td><td><a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/core/run_reproduction.py"><code>verifier.core.run_reproduction:reproduce_run_receipt</code></a><br><a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/data/receipt.py"><code>verifier.data.receipt:reproduce_data_receipt</code></a></td></tr>
 <tr><td><code>vstd impact</code></td><td>Finds stored run receipts whose recorded ancestry reaches a revoked provenance artifact.</td><td><a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/core/run_impact.py"><code>verifier.core.run_impact:find_run_receipts_impacted_by_revocation</code></a></td></tr>
 <tr><td><code>vstd data</code></td><td>Traces, renders, or exports the provenance hypergraph carried by a VSTD-Graph receipt.</td><td><a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/data/models.py"><code>verifier.data.models:ProvenanceHypergraph</code></a></td></tr>
+<tr><td><code>vstd artifact</code></td><td>Freezes exact regular-file bytes, adds or verifies finite self-closing seals, and creates observable copy-on-write thaw descendants.</td><td><a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/artifact_control/__init__.py"><code>verifier.artifact_control:freeze_artifact</code></a><br><a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/artifact_control/__init__.py"><code>verifier.artifact_control:seal_artifact</code></a><br><a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/artifact_control/__init__.py"><code>verifier.artifact_control:verify_frozen_artifact</code></a><br><a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/artifact_control/__init__.py"><code>verifier.artifact_control:thaw_artifact</code></a></td></tr>
 <tr><td><code>vstd experiment</code></td><td>Validates experimental workflow manifests or maps normalized GitHub snapshots without granting a VSTD verdict.</td><td><a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/runtime/experimental_workflow_cli.py"><code>verifier.runtime.experimental_workflow_cli:handle_experiment_command</code></a><br><a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/experimental_workflow/profile.py"><code>verifier.experimental_workflow.profile:load_manifest</code></a><br><a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/experimental_workflow/github.py"><code>verifier.experimental_workflow.github:github_snapshot_to_events</code></a></td></tr>
 <tr><td><code>vstd hardware / continuity / fleet / evidence / claims</code></td><td>Evaluates VSTD-3 substrate-accountability receipts, their continuity and fleet evidence, and their declared claims.</td><td><a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/runtime/hardware_cli.py"><code>verifier.runtime.hardware_cli:handle_vstd3_command</code></a><br><a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/hardware/validation.py"><code>verifier.hardware.validation:validate_vstd3_receipt</code></a></td></tr>
 </tbody></table></div>
@@ -178,6 +179,63 @@
 <p class="ref-help">Subcommand group.</p>
 <table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
 <tr><td><code>receipt</code></td><td>positional</td><td></td></tr>
+</tbody></table>
+</article>
+<article class="ref-item" id="cli-vstd-artifact">
+<h3><code>vstd artifact</code></h3>
+<p class="ref-help">Freeze exact artifact bytes, add or verify a seal, or thaw a descendant.</p>
+<p class="ref-none">No arguments; this command only groups subcommands.</p>
+</article>
+<article class="ref-item" id="cli-vstd-artifact-freeze">
+<h3><code>vstd artifact freeze</code></h3>
+<p class="ref-help">Copy exact file or directory bytes into a guarded artifact bundle.</p>
+<table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>source</code></td><td>positional</td><td></td></tr>
+<tr><td><code>bundle</code></td><td>positional</td><td></td></tr>
+<tr><td><code>--media-type</code></td><td>optional</td><td>[default: application/octet-stream]</td></tr>
+<tr><td><code>--parent</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--context</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--json</code></td><td>optional</td><td></td></tr>
+</tbody></table>
+</article>
+<article class="ref-item" id="cli-vstd-artifact-seal">
+<h3><code>vstd artifact seal</code></h3>
+<p class="ref-help">Add a readable finite self-closing Ed25519 seal.</p>
+<table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>bundle</code></td><td>positional</td><td></td></tr>
+<tr><td><code>--private-key</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--json</code></td><td>optional</td><td></td></tr>
+</tbody></table>
+</article>
+<article class="ref-item" id="cli-vstd-artifact-verify">
+<h3><code>vstd artifact verify</code></h3>
+<p class="ref-help">Recompute exact bytes, guards, seals, and optional external anchors.</p>
+<table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>bundle</code></td><td>positional</td><td></td></tr>
+<tr><td><code>--expected-artifact-id</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--expected-key-id</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--freeze-only</code></td><td>optional</td><td>Accept a clean freeze without claiming seal-backed identity.</td></tr>
+<tr><td><code>--json</code></td><td>optional</td><td></td></tr>
+</tbody></table>
+</article>
+<article class="ref-item" id="cli-vstd-artifact-thaw">
+<h3><code>vstd artifact thaw</code></h3>
+<p class="ref-help">Copy a clean sealed parent into a mutable descendant.</p>
+<table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>bundle</code></td><td>positional</td><td></td></tr>
+<tr><td><code>destination</code></td><td>positional</td><td></td></tr>
+<tr><td><code>--expected-artifact-id</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--expected-key-id</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--json</code></td><td>optional</td><td></td></tr>
+</tbody></table>
+</article>
+<article class="ref-item" id="cli-vstd-artifact-status">
+<h3><code>vstd artifact status</code></h3>
+<p class="ref-help">Compare a thawed descendant with its sealed parent identity.</p>
+<table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>artifact</code></td><td>positional</td><td></td></tr>
+<tr><td><code>--record</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--json</code></td><td>optional</td><td></td></tr>
 </tbody></table>
 </article>
 <article class="ref-item" id="cli-vstd-experiment">
@@ -352,7 +410,23 @@
         signatures and declared docstrings, are the supported runtime surface under the
         <a href="https://github.com/TimeLordRaps/verifier/blob/main/docs/API_STABILITY.md">Python API stability policy</a>.
         Subpackage imports are internal unless a published policy names them.</p>
-        <div class="ref-list"><article class="ref-item" id="api-DecisionCertificate">
+        <div class="ref-list"><article class="ref-item" id="api-ArtifactControlError">
+<h3><code>ArtifactControlError</code> <span class="ref-tag">class</span></h3>
+<pre class="ref-signature"><code>ArtifactControlError</code></pre>
+<p class="ref-help">Raised when an artifact-control action cannot fail closed.</p>
+<p class="ref-source">Defined in <a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/artifact_control/__init__.py"><code>verifier.artifact_control</code></a></p>
+
+</article>
+<article class="ref-item" id="api-ArtifactVerification">
+<h3><code>ArtifactVerification</code> <span class="ref-tag">class</span></h3>
+<pre class="ref-signature"><code>ArtifactVerification(state: 'str', artifact_id: 'str | None', content_id: 'str | None', freeze_id: 'str | None', freeze_valid: 'bool', guard_valid: 'bool', valid_seal_ids: 'tuple[str, ...]', key_ids: 'tuple[str, ...]', external_anchor: 'str', errors: 'tuple[str, ...]', warnings: 'tuple[str, ...]') -&gt; None</code></pre>
+<p class="ref-help">Result of independently recomputing a frozen artifact and its seals.</p>
+<p class="ref-source">Defined in <a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/artifact_control/__init__.py"><code>verifier.artifact_control</code></a></p>
+<table><thead><tr><th>Method</th><th>Summary</th></tr></thead><tbody>
+<tr><td><code>to_dict(self) -&gt; 'dict[str, Any]'</code></td><td></td></tr>
+</tbody></table>
+</article>
+<article class="ref-item" id="api-DecisionCertificate">
 <h3><code>DecisionCertificate</code> <span class="ref-tag">class</span></h3>
 <pre class="ref-signature"><code>DecisionCertificate(header: 'CertificateHeader', formula: 'tuple[tuple[int, ...], ...]', grounding: 'Grounding', decision: 'DecisionBlock', hints: 'dict[str, Any]' = &lt;factory&gt;) -&gt; None</code></pre>
 <p class="ref-help">No docstring is declared for this export; the signature above is its whole declared surface.</p>
@@ -421,6 +495,13 @@
 <p class="ref-source">Defined in <a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/core/receipt.py"><code>verifier.core.receipt</code></a></p>
 
 </article>
+<article class="ref-item" id="api-freeze_artifact">
+<h3><code>freeze_artifact</code> <span class="ref-tag">function</span></h3>
+<pre class="ref-signature"><code>freeze_artifact(source: 'str | Path', bundle: 'str | Path', *, media_type: 'str' = 'application/octet-stream', parent_bundles: 'Iterable[str | Path]' = (), context_bundles: 'Iterable[str | Path]' = ()) -&gt; 'dict[str, Any]'</code></pre>
+<p class="ref-help">Preserve exact bytes in a new guarded bundle without creating a seal.</p>
+<p class="ref-source">Defined in <a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/artifact_control/__init__.py"><code>verifier.artifact_control</code></a></p>
+
+</article>
 <article class="ref-item" id="api-require_vstd5_entry">
 <h3><code>require_vstd5_entry</code> <span class="ref-tag">function</span></h3>
 <pre class="ref-signature"><code>require_vstd5_entry(result: 'DepthResult') -&gt; 'DepthResult'</code></pre>
@@ -428,11 +509,39 @@
 <p class="ref-source">Defined in <a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/core/depth.py"><code>verifier.core.depth</code></a></p>
 
 </article>
+<article class="ref-item" id="api-seal_artifact">
+<h3><code>seal_artifact</code> <span class="ref-tag">function</span></h3>
+<pre class="ref-signature"><code>seal_artifact(bundle: 'str | Path', private_key: 'str | Path') -&gt; 'dict[str, Any]'</code></pre>
+<p class="ref-help">Add one deterministic, readable, self-closing Ed25519 seal.</p>
+<p class="ref-source">Defined in <a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/artifact_control/__init__.py"><code>verifier.artifact_control</code></a></p>
+
+</article>
+<article class="ref-item" id="api-thaw_artifact">
+<h3><code>thaw_artifact</code> <span class="ref-tag">function</span></h3>
+<pre class="ref-signature"><code>thaw_artifact(bundle: 'str | Path', destination: 'str | Path', *, expected_artifact_id: 'str | None' = None, expected_key_id: 'str | None' = None) -&gt; 'dict[str, Any]'</code></pre>
+<p class="ref-help">Create a mutable descendant from a cleanly sealed frozen artifact.</p>
+<p class="ref-source">Defined in <a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/artifact_control/__init__.py"><code>verifier.artifact_control</code></a></p>
+
+</article>
+<article class="ref-item" id="api-thawed_artifact_status">
+<h3><code>thawed_artifact_status</code> <span class="ref-tag">function</span></h3>
+<pre class="ref-signature"><code>thawed_artifact_status(artifact: 'str | Path', thaw_record: 'str | Path | None' = None) -&gt; 'dict[str, Any]'</code></pre>
+<p class="ref-help">Compare a mutable descendant with its sealed parent's initial identity.</p>
+<p class="ref-source">Defined in <a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/artifact_control/__init__.py"><code>verifier.artifact_control</code></a></p>
+
+</article>
 <article class="ref-item" id="api-validate_run_receipt">
 <h3><code>validate_run_receipt</code> <span class="ref-tag">function</span></h3>
 <pre class="ref-signature"><code>validate_run_receipt(receipt_path_or_dir: 'Path') -&gt; 'int'</code></pre>
 <p class="ref-help">No docstring is declared for this export; the signature above is its whole declared surface.</p>
 <p class="ref-source">Defined in <a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/core/run_validation.py"><code>verifier.core.run_validation</code></a></p>
+
+</article>
+<article class="ref-item" id="api-verify_frozen_artifact">
+<h3><code>verify_frozen_artifact</code> <span class="ref-tag">function</span></h3>
+<pre class="ref-signature"><code>verify_frozen_artifact(bundle: 'str | Path', *, expected_artifact_id: 'str | None' = None, expected_key_id: 'str | None' = None, require_seal: 'bool' = True) -&gt; 'ArtifactVerification'</code></pre>
+<p class="ref-help">Recompute preserved bytes, write guards, closure, and optional external anchors.</p>
+<p class="ref-source">Defined in <a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/artifact_control/__init__.py"><code>verifier.artifact_control</code></a></p>
 
 </article>
 <article class="ref-item" id="api-vstd4_depth">

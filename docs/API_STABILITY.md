@@ -16,6 +16,12 @@ tests that the two surfaces agree and that every exported name resolves.
 stable read-only metadata names. The standard coordinate and status describe this project;
 they do not claim standards-body recognition, conformance, adoption, or endorsement.
 
+The supported artifact-control exports are `freeze_artifact`, `seal_artifact`,
+`verify_frozen_artifact`, `thaw_artifact`, `thawed_artifact_status`,
+`ArtifactVerification`, and `ArtifactControlError`. Seal creation and seal verification
+require the optional `seal` dependency extra; importing the base package and freeze-only
+operations retain the zero-third-party-dependency boundary.
+
 Direct imports from `verifier.core`, `verifier.data`, `verifier.hardware`, other
 subpackages, or underscore-prefixed names are internal unless another published policy
 explicitly names them. They may change in a minor release. That freedom does not override
@@ -44,5 +50,7 @@ increase assurance or establish an external standard.
   [`WIRE_IDENTIFIERS.md`](../standard/WIRE_IDENTIFIERS.md), not this Python policy.
 - Published JavaScript Object Notation (JSON) Schemas change only under their declared
   profile and compatibility rules.
+- Artifact-control formats follow `standard/ARTIFACT_CONTROL.md`. They are not receipts;
+  an incompatible format change requires a new artifact-control mechanism identifier.
 - `verifier.experimental_workflow` is experimental and outside the supported Python API;
   its outputs still cannot strengthen a VSTD verdict by naming or placement.

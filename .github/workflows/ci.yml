@@ -73,6 +73,19 @@ jobs:
           python -c "import cbor2, cryptography, scitt_cose"
           python -m pytest -q tests/test_scitt_crypto_example.py
 
+  artifact-seal:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install ".[test,seal]"
+      - name: Require exact-byte freeze and finite self-closing seal behavior
+        run: |
+          python -c "import cryptography"
+          python -m pytest -q tests/test_artifact_control.py
+
   release-integrity:
     runs-on: ${{ matrix.os }}
     strategy:
@@ -178,7 +191,7 @@ jobs:
   # This identifier remains stable because main branch protection requires it.
   conformance-gate:
     if: always()
-    needs: [base, coverage, stdlib-smoke, scitt-crypto, release-integrity, release-reproducibility, installed-wheel-smoke, presentation, codeql]
+    needs: [base, coverage, stdlib-smoke, scitt-crypto, artifact-seal, release-integrity, release-reproducibility, installed-wheel-smoke, presentation, codeql]
     runs-on: ubuntu-latest
     steps:
       - name: Require every declared support and artifact check
@@ -187,6 +200,7 @@ jobs:
           COVERAGE: ${{ needs.coverage.result }}
           STDLIB: ${{ needs.stdlib-smoke.result }}
           SCITT: ${{ needs.scitt-crypto.result }}
+          ARTIFACT_SEAL: ${{ needs.artifact-seal.result }}
           RELEASE: ${{ needs.release-integrity.result }}
           REPRODUCIBLE: ${{ needs.release-reproducibility.result }}
           WHEEL: ${{ needs.installed-wheel-smoke.result }}
@@ -197,6 +211,7 @@ jobs:
           test "$COVERAGE" = success
           test "$STDLIB" = success
           test "$SCITT" = success
+          test "$ARTIFACT_SEAL" = success
           test "$RELEASE" = success
           test "$REPRODUCIBLE" = success
           test "$WHEEL" = success
