@@ -400,7 +400,7 @@ def test_pages_artifact_serves_every_canonical_schema_id(tmp_path: Path) -> None
     }
     for page in (output / "index.html", output / "guides.html"):
         text = page.read_text(encoding="utf-8")
-        assert "released 2026-09-13" in text
+        assert "released 2026-09-17" in text
         assert "unreleased candidate" not in text.lower()
     sources = sorted(
         (
