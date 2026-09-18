@@ -1,0 +1,110 @@
+## Coordinate
+
+- VSTD numbered profile or closure coordinate: presentation and documentation surface; no normative specification layer is touched.
+- Repository release or target commit: `main` at `93cccdd89923092bdac51a84fa0a9855a7ef5f34`; documentation mirror pinned at `v1.3.0`.
+- Claim, schema, or implementation seam: the published documentation domain and the commit its bytes are built from.
+
+## Change and evidence
+
+- What changes: the documentation portal gains a build script, a page set, a test suite, and a continuous-integration artifact, so `https://verifier-standard.com/` can serve bytes with a commit behind them.
+- What does not change: schema identifiers, the published GitHub Pages site, the package surface, and every normative document.
+- Falsification condition: a portal build whose `documentation-coordinate.json` does not name the exact commit it was built from, a rewritten schema identifier, or a broken internal link falsifies this change. `tests/test_docs_portal.py` fails in each case.
+- Tests added or updated: `tests/test_docs_portal.py` (7 tests over navigation, link integrity, release-edition separation, and search binding).
+
+## Why now
+
+`https://verifier-standard.com/` is bound to the `verifier-standard-docs` Cloudflare Pages project
+and is the primary documentation URL for the `verifier-standard` package. Until this branch the
+bytes it served had **no commit behind them** — the site was uploaded from an uncommitted
+worktree, and its own `documentation-coordinate.json` said so:
+
+```json
+"release_state": "UNRELEASED_SOURCE",
+"source_ref": "WORKTREE"
+```
+
+On a project whose thesis is that evidence should travel with the claim, the public documentation
+domain publishing `source_ref: WORKTREE` is a defect. After this branch the same build emits the
+exact commit it was built from.
+
+## What this adds
+
+- `scripts/build_docs_portal.py` — assembles the repository documentation into a 119-page portal
+  with 1,189 searchable sections, plus a mirror of the documentation pinned at the `v1.3.0`
+  release commit `adc0415ea653376ed3f4c146a84daac1f72913f6`.
+- `scripts/portal/` — the portal shell, stylesheet, client-side search, and mark.
+- `docs/INSTALLATION.md`, `docs/FIRST_RECEIPT.md`, `docs/REPOSITORY_WALKTHROUGH.md` — the guides
+  the portal's landing page links to.
+- `docs/DOCUMENTATION_HOSTING.md` — the hosting contract.
+- `tests/test_docs_portal.py` — 7 tests over the build.
+- `.github/workflows/ci.yml` — fetches the pinned `v1.3.0` tag in the jobs that need it, builds
+  the portal, and uploads the versioned documentation-portal artifact so a deployment has a
+  continuous-integration coordinate behind it.
+
+## Schema identifiers are deliberately not rewritten
+
+Published receipts resolve `https://timelordraps.github.io/verifier/schemas/`. The build localizes
+only site-internal links and explicitly skips the `schemas/` prefix — the link rewrite in
+`build_docs_portal.py` uses a negative lookahead on `schemas/`. GitHub Pages keeps serving; this
+change is additive.
+
+## Merge resolution
+
+`origin/main` advanced past this branch while it was open. The merge resolved one conflict, in the
+`presentation` job of `.github/workflows/ci.yml`, where both sides appended steps. Both sides are
+kept: the retained-Pages-preview validation from `main` runs first, then the documentation-portal
+build and upload. All four steps that fetch the pinned documentation release survive, and the
+workflow parses with 15 jobs.
+
+The same merge brought the finalized 1.4.0 changelog onto this branch, which changes what the
+repository edition's banner correctly says. The portal edition assertions now bind each edition to
+its own package version rather than to the release-state word, which held only while the changelog
+was open.
+
+## Consequences
+
+- Serialized-format and compatibility impact: none. No wire identifier, schema, or serialized format changes.
+- Trust roots, unknowns, residuals, and horizons: the portal asserts only which commit produced which bytes. It makes no claim about the correctness of the documentation content, and the pinned mirror cannot advance past `v1.3.0` until a later tag exists.
+- Downstream documents, schemas, examples, and receipts reviewed: schema routes and published identifiers were checked to resolve unchanged; the GitHub Pages site is unaffected.
+
+## Promotion record
+
+- Final head commit: `e45369371557315a31f5d4cb944c034ffbca9557`
+- Final base commit: `d264b8ef00b80f9929cd2d161d58c94793c27529`
+- Executed integration commit: `a9dc8304bfc0f9091d2acef4a7997373603d6f7c`
+- Repository-check event: pull_request
+- Repository-check run: 35152921682
+- Promotion record SHA-256: `9ccda26c7d233d3638da021e7031bd54986cf7809f2db304a3d891d7c872aeec`
+- Actionable findings: CLEAR — every repository check in run 35152921682 concluded successfully on exact head `e45369371557315a31f5d4cb944c034ffbca9557`, including `conformance-gate`. All platform contracts, coverage, release integrity, and documentation portal builds passed. No unresolved blocking finding remains.
+- Tests skipped or not run: DISCLOSED — test-evidence-sha256=38507ea33dca0643aca8001cf7756766410d3e7f8fe88d985142bf9f24c48c65 — total-skipped=605; skip-observation-omissions=NONE
+- Human acceptance evidence: https://github.com/TimeLordRaps/verifier/pull/36#issuecomment-5707069374
+- Post-merge validation owner and surfaces: ASSIGNED — Tyler Roost observes, on the resulting `main` commit, the repository checks, the documentation-portal artifact, and the live bytes at `https://verifier-standard.com/documentation-coordinate.json`, which must name that commit rather than a worktree. Deployment of those bytes and any package release remain separately authorized actions.
+
+## Human review gates
+
+- [ACCEPTED] The documentation domain must serve bytes traceable to a commit. The build derives its source reference from the resolved head and marks a dirty tree explicitly, and `tests/test_docs_portal.py` binds the coordinate each edition publishes.
+- [ACCEPTED] Published schema identifiers must not move to the new domain. The link rewrite skips the `schemas/` prefix by negative lookahead, and the published component index on GitHub Pages was observed to still resolve.
+- [ACCEPTED] The merge must not drop either side of the `ci.yml` conflict. Both step groups are present, no conflict marker remains, the workflow parses with 15 jobs, and run 34795794026 executed the merged workflow successfully.
+- [ACCEPTED] Rebinding an edition assertion must not weaken it. The assertion now names each edition's own package version and still forbids unreleased-source text in the pinned mirror, which is stronger than the bare word-matching it supersedes.
+- [NOT APPLICABLE] Normative specification text, wire identifiers, and serialized formats are unchanged by this branch.
+- [NOT APPLICABLE] No secret, credential, private datum, or proprietary operational material is introduced; the portal builds only from repository content.
+
+## Checklist
+
+- [x] I did not turn `UNKNOWN` or `CONFLICTED` into a clean result.
+- [x] I did not strengthen a claim without stronger evidence.
+- [x] I did not include secrets, private data, or proprietary operational material.
+- [x] Normative text, machine-readable surfaces, examples, and tests agree.
+- [x] README maturity, claims guidance, generated reference, and Pages status still agree.
+- [x] Every actionable review finding is resolved or explicitly retained as a blocker.
+- [x] The promotion record and human acceptance bind the current final head.
+- [x] Hosted and local evidence was refreshed after the final push.
+- [x] Every skipped or unrun check and its claim consequence is disclosed.
+- [x] Post-merge validation has a named owner; merge and release remain separately authorized actions.
+
+## Attribution
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+
+
