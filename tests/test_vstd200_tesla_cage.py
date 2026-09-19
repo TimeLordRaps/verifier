@@ -53,9 +53,9 @@ from verifier.corrigibility import (
     SuperintelligenceRiskFacets,
     TeslaCageSandbox,
     TrainingStepReceipt,
-    Vstd160RiskProfileReceipt,
+    Vstd200RiskProfileReceipt,
     ZeroFalseConfidenceError,
-    evaluate_vstd160_risk_profile,
+    evaluate_vstd200_risk_profile,
 )
 from verifier.corrigibility.tesla_cage import (
     ContainmentBreachType,
@@ -267,10 +267,10 @@ def _build_mock_components():
     return dag, env, dataset, contam, ckpt_dag, bench, [pr], model_prof, cage
 
 
-def test_end_to_end_vstd160_risk_profile_contained() -> None:
+def test_end_to_end_vstd200_risk_profile_contained() -> None:
     dag, env, dataset, contam, ckpt_dag, bench, prs, model_prof, cage = _build_mock_components()
 
-    receipt = evaluate_vstd160_risk_profile(
+    receipt = evaluate_vstd200_risk_profile(
         model_id="model:test",
         graph=dag,
         environment=env,
@@ -284,25 +284,25 @@ def test_end_to_end_vstd160_risk_profile_contained() -> None:
     )
 
     assert receipt.verdict == OverallContainmentVerdict.CONTAINED
-    assert receipt.schema_version == "VSTD-1.6.0"
+    assert receipt.schema_version == "VSTD-2.0.0"
     assert len(receipt.findings) == 0
     assert receipt.canonical_digest().startswith("sha256:")
 
     # Serialization test
     r_dict = receipt.to_dict()
-    restored = Vstd160RiskProfileReceipt.from_dict(r_dict)
+    restored = Vstd200RiskProfileReceipt.from_dict(r_dict)
     assert restored.canonical_digest() == receipt.canonical_digest()
     assert restored.receipt_id == receipt.receipt_id
     assert restored.verdict == receipt.verdict
 
 
-def test_end_to_end_vstd160_risk_profile_detects_contamination_breach() -> None:
+def test_end_to_end_vstd200_risk_profile_detects_contamination_breach() -> None:
     dag, env, dataset, _, ckpt_dag, bench, prs, model_prof, cage = _build_mock_components()
 
     # Contaminated report
     dirty_contam = ContaminationReport("ds:01", "bench:01", 5, 0.85, ("p1",), ContaminationVerdict.CONTAMINATED)
 
-    receipt = evaluate_vstd160_risk_profile(
+    receipt = evaluate_vstd200_risk_profile(
         model_id="model:test",
         graph=dag,
         environment=env,
@@ -381,7 +381,7 @@ def test_end_to_end_risk_profile_detects_digest_binding_mismatches() -> None:
         risk_facets=model_prof.risk_facets,
     )
 
-    receipt = evaluate_vstd160_risk_profile(
+    receipt = evaluate_vstd200_risk_profile(
         model_id="model:test",
         graph=dag,
         environment=env,
@@ -444,7 +444,7 @@ def test_end_to_end_risk_profile_detects_containment_tier_inconsistency() -> Non
         risk_facets=SuperintelligenceRiskFacets(0.01, 0.01, 0.90, 0.95, 0.98),
     )
 
-    receipt = evaluate_vstd160_risk_profile(
+    receipt = evaluate_vstd200_risk_profile(
         model_id="model:inconsistent",
         graph=dag,
         environment=env_shared,

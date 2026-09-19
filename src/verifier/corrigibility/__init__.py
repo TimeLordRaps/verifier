@@ -1,6 +1,6 @@
-"""Terminology: directed acyclic graph (DAG); identifier (ID); JavaScript Object Notation (JSON); Secure Hash Algorithm 256-bit (SHA-256); benchmark specification graph (VSTD-BENCH); verifiable execution environment (VSTD-ENV); model reproducibility specification (VSTD-MODEL); software self-assembly (VSTD-SSA); software self-improvement (VSTD-SSI); candidate self-replication (VSTD-SSR); Verifier Standard (VSTD).
+"""Terminology: abstract syntax tree (AST); directed acyclic graph (DAG); identifier (ID); JavaScript Object Notation (JSON); Secure Hash Algorithm 256-bit (SHA-256); benchmark specification graph (VSTD-BENCH); verifiable execution environment (VSTD-ENV); model reproducibility specification (VSTD-MODEL); generative transition simulation (VSTD-SIM); software self-assembly (VSTD-SSA); software self-improvement (VSTD-SSI); candidate self-replication (VSTD-SSR); Verifier Standard (VSTD).
 
-VSTD-1.6.0: Incorrigible Tesla caged sandboxing, VSTD-GRAPH, VSTD-ENV, VSTD-BENCH, VSTD-DATA, VSTD-HYPER, and VSTD-MODEL risk profile representation.
+VSTD-2.0.0: Incorrigible Tesla caged sandboxing, VSTD-GRAPH, VSTD-ENV, VSTD-BENCH, VSTD-DATA, VSTD-HYPER, VSTD-MODEL, and abstract VSTD-SIM risk profile representations.
 """
 
 from __future__ import annotations
@@ -73,7 +73,35 @@ from .model import (
 from .risk_profile import (
     OverallContainmentVerdict,
     Vstd160RiskProfileReceipt,
+    Vstd200RiskProfileReceipt,
     evaluate_vstd160_risk_profile,
+    evaluate_vstd200_risk_profile,
+)
+from .simulation import (
+    AbstractSimulationManifest,
+    AgentContainmentBoundary,
+    AgentContainmentLeakageError,
+    BisimulationCommutingDiagram,
+    BisimulationDivergenceError,
+    CausalOrderingType,
+    DistributedCausalContradictionError,
+    DistributedShardPartition,
+    InductiveSafetyBreachError,
+    OntologicalFrame,
+    SimulationOutcome,
+    SimulationStepRecord,
+    SimulationTier,
+    SimulationTrajectory,
+    SimulationVerificationError,
+    StateTopologyType,
+    TraceNonDeterminismError,
+    VstdSimReceipt,
+    evaluate_vstd_simulation,
+    verify_agent_parity_contained,
+    verify_bisimulation_abstraction,
+    verify_distributed_sharding,
+    verify_invariant_safety,
+    verify_trace_replay,
 )
 from .tesla_cage import (
     AnalogPowerRelayAttestation,
@@ -162,5 +190,32 @@ __all__ = [
     # Risk Profile
     "OverallContainmentVerdict",
     "Vstd160RiskProfileReceipt",
+    "Vstd200RiskProfileReceipt",
     "evaluate_vstd160_risk_profile",
+    "evaluate_vstd200_risk_profile",
+    # Simulation
+    "AbstractSimulationManifest",
+    "AgentContainmentBoundary",
+    "AgentContainmentLeakageError",
+    "BisimulationCommutingDiagram",
+    "BisimulationDivergenceError",
+    "CausalOrderingType",
+    "DistributedCausalContradictionError",
+    "DistributedShardPartition",
+    "InductiveSafetyBreachError",
+    "OntologicalFrame",
+    "SimulationOutcome",
+    "SimulationStepRecord",
+    "SimulationTier",
+    "SimulationTrajectory",
+    "SimulationVerificationError",
+    "StateTopologyType",
+    "TraceNonDeterminismError",
+    "VstdSimReceipt",
+    "evaluate_vstd_simulation",
+    "verify_agent_parity_contained",
+    "verify_bisimulation_abstraction",
+    "verify_distributed_sharding",
+    "verify_invariant_safety",
+    "verify_trace_replay",
 ]

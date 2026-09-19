@@ -56,7 +56,7 @@ You do not need complicated tools or heavy frameworks to use VSTD. The reference
 ### Step 1: Install `verifier-standard`
 
 ```bash
-python -m pip install "verifier-standard==1.5.0"
+python -m pip install "verifier-standard==2.0.0"
 ```
 
 ### Step 2: Inspect the library
@@ -67,7 +67,7 @@ Open a Python interactive shell:
 import verifier
 
 print(verifier.__version__)
-# '1.5.0'
+# '2.0.0'
 
 print(verifier.__standard__)
 # 'VSTD-5'

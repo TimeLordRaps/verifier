@@ -61,13 +61,13 @@ or external adoption is claimed. See [current maturity](#current-maturity) and
 ### Option 1: Instant Python inspection (from PyPI)
 
 ```bash
-python -m pip install "verifier-standard==1.5.0"
+python -m pip install "verifier-standard==2.0.0"
 ```
 
 ```python
 import verifier
 
-print(verifier.__version__)        # '1.5.0'
+print(verifier.__version__)        # '2.0.0'
 print(verifier.__standard__)       # 'VSTD-5'
 print(verifier.__standard_status__)# 'PROJECT SPECIFICATION; EVIDENCE-BOUND REFERENCE MECHANISM'
 ```
@@ -388,7 +388,7 @@ The distribution name is `verifier-standard`. The published base package has no
 required third-party runtime dependencies.
 
 ```bash
-python -m pip install "verifier-standard==1.5.0"  # exact published release
+python -m pip install "verifier-standard==2.0.0"  # exact published release
 python -m pip install .                            # current source checkout
 python -m pip install ".[yaml]"          # YAML Ain't Markup Language (YAML) manifests
 python -m pip install ".[jsonschema]"    # JSON Schema validation
@@ -651,7 +651,7 @@ Additional entry points:
 
 A release contains a canonical artifact set: ZIP archive format (ZIP), wheel, source
 distribution, and external manifest bound to the exact public Git commit and file
-members. At the version 1.5.0 source coordinate, the continuous integration (CI)
+members. At the version 2.0.0 source coordinate, the continuous integration (CI)
 workflow builds the artifact set on Linux, Windows, and macOS and rejects cross-platform
 byte differences. It also captures and reruns the portable generic example on three
 GitHub-hosted operating-system virtual machines, then requires a bounded `PASS` over the
@@ -664,8 +664,8 @@ gh attestation verify PATH_TO_DOWNLOADED_ASSET --repo TimeLordRaps/verifier
 ```
 
 Use [RELEASING.md](RELEASING.md) to verify the manifest, tag, artifact attestations,
-package name, and historical compatibility. Version 1.5.0 is the current release,
-published on 2026-09-18; use its [versioned release page](https://github.com/TimeLordRaps/verifier/releases/tag/v1.5.0)
+package name, and historical compatibility. Version 2.0.0 is the current release,
+published on 2026-09-18; use its [versioned release page](https://github.com/TimeLordRaps/verifier/releases/tag/v2.0.0)
 for published citation and artifact coordinates.
 
 ## Claims, security, and contribution

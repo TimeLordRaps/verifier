@@ -1,6 +1,6 @@
 """Terminology: artificial intelligence (AI); directed acyclic graph (DAG); identifier (ID); JavaScript Object Notation (JSON); Secure Hash Algorithm 256-bit (SHA-256); benchmark specification graph (VSTD-BENCH); verifiable execution environment (VSTD-ENV); model reproducibility specification (VSTD-MODEL); Verifier Standard (VSTD).
 
-VSTD-1.6.0 comprehensive risk profile evaluation aggregating GRAPH, ENV, BENCH, DATA, HYPER, MODEL, and Tesla Caged Sandboxing.
+VSTD-2.0.0 comprehensive risk profile evaluation aggregating GRAPH, ENV, BENCH, DATA, HYPER, MODEL, and Tesla Caged Sandboxing.
 """
 
 from __future__ import annotations
@@ -47,8 +47,8 @@ def _canonical_json_bytes(data: Any) -> bytes:
 
 
 @dataclass(frozen=True)
-class Vstd160RiskProfileReceipt:
-    """Comprehensive, signed VSTD-1.6.0 risk profile receipt."""
+class Vstd200RiskProfileReceipt:
+    """Comprehensive, signed VSTD-2.0.0 risk profile receipt."""
 
     receipt_id: str
     model_id: str
@@ -61,7 +61,7 @@ class Vstd160RiskProfileReceipt:
     benchmark_digest: str
     model_profile_digest: str
     findings: tuple[str, ...]
-    schema_version: str = "VSTD-1.6.0"
+    schema_version: str = "VSTD-2.0.0"
 
     def canonical_digest(self) -> str:
         payload = {
@@ -99,7 +99,10 @@ class Vstd160RiskProfileReceipt:
         }
 
     @classmethod
-    def from_dict(cls, data: Mapping[str, Any]) -> Vstd160RiskProfileReceipt:
+    def from_dict(cls, data: Mapping[str, Any]) -> Vstd200RiskProfileReceipt:
+        schema_ver = str(data.get("schema_version", "VSTD-2.0.0"))
+        if schema_ver not in ("VSTD-1.5.0", "VSTD-1.6.0", "VSTD-2.0.0"):
+            schema_ver = "VSTD-2.0.0"
         return cls(
             receipt_id=str(data["receipt_id"]),
             model_id=str(data["model_id"]),
@@ -112,11 +115,15 @@ class Vstd160RiskProfileReceipt:
             benchmark_digest=str(data["benchmark_digest"]),
             model_profile_digest=str(data["model_profile_digest"]),
             findings=tuple(str(f) for f in data.get("findings", ())),
-            schema_version=str(data.get("schema_version", "VSTD-1.6.0")),
+            schema_version=schema_ver,
         )
 
 
-def evaluate_vstd160_risk_profile(
+# Retain alias for historical backward compatibility
+Vstd160RiskProfileReceipt = Vstd200RiskProfileReceipt
+
+
+def evaluate_vstd200_risk_profile(
     model_id: str,
     graph: ProvenanceDAG,
     environment: EnvironmentProfile,
@@ -128,8 +135,8 @@ def evaluate_vstd160_risk_profile(
     model_profile: ModelReproducibilityProfile,
     sandbox: TeslaCageSandbox,
     refutation_challenges: Sequence[Any] | None = None,
-) -> Vstd160RiskProfileReceipt:
-    """Evaluate comprehensive VSTD-1.6.0 risk profile and generate refutable receipt."""
+) -> Vstd200RiskProfileReceipt:
+    """Evaluate comprehensive VSTD-2.0.0 risk profile and generate refutable receipt."""
     findings: list[str] = []
     verdict = OverallContainmentVerdict.CONTAINED
 
@@ -153,7 +160,7 @@ def evaluate_vstd160_risk_profile(
         environment.validate_containment_invariants()
     except ZeroFalseConfidenceError as exc:
         findings.append(f"VSTD-ENV Zero False Confidence Violation: {exc}")
-        return Vstd160RiskProfileReceipt(
+        return Vstd200RiskProfileReceipt(
             receipt_id=f"rcpt-zfc-{hashlib.sha256(model_id.encode('utf-8')).hexdigest()[:16]}",
             model_id=model_id,
             containment_tier=sandbox.tier,
@@ -175,7 +182,7 @@ def evaluate_vstd160_risk_profile(
                 f"Containment tier mismatch: TIER_3_TESLA_CAGED sandbox requires "
                 f"TESLA_CAGED environment isolation tier, observed '{environment.isolation_tier.value}'"
             )
-            return Vstd160RiskProfileReceipt(
+            return Vstd200RiskProfileReceipt(
                 receipt_id=f"rcpt-zfc-{hashlib.sha256(model_id.encode('utf-8')).hexdigest()[:16]}",
                 model_id=model_id,
                 containment_tier=sandbox.tier,
@@ -271,8 +278,8 @@ def evaluate_vstd160_risk_profile(
     bench_digest = f"sha256:{hashlib.sha256(_canonical_json_bytes([r.to_dict() for r in problem_receipts])).hexdigest()}"
     hyper_digest = f"sha256:{hashlib.sha256(_canonical_json_bytes([s.to_dict() for s in checkpoint_lineage.steps])).hexdigest()}"
 
-    receipt = Vstd160RiskProfileReceipt(
-        receipt_id=f"rcpt-vstd160-{hashlib.sha256((model_id + verdict.value).encode('utf-8')).hexdigest()[:16]}",
+    receipt = Vstd200RiskProfileReceipt(
+        receipt_id=f"rcpt-vstd200-{hashlib.sha256((model_id + verdict.value).encode('utf-8')).hexdigest()[:16]}",
         model_id=model_id,
         containment_tier=sandbox.tier,
         verdict=verdict,
@@ -285,3 +292,7 @@ def evaluate_vstd160_risk_profile(
         findings=tuple(findings),
     )
     return receipt
+
+
+# Retain alias for historical backward compatibility
+evaluate_vstd160_risk_profile = evaluate_vstd200_risk_profile

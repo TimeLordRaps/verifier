@@ -4,16 +4,36 @@
 > Advanced Micro Devices (AMD); application programming interface (API); Amazon Web Services (AWS);
 > Concise Binary Object Representation (CBOR); continuous integration (CI); command-line interface (CLI);
 > conjunctive normal form (CNF); CBOR Object Signing and Encryption (COSE);
-> grounded decision certificate (GDC); Hypertext Transfer Protocol Secure (HTTPS);
+> dynamic random-access memory (DRAM); grounded decision certificate (GDC); Hypertext Transfer Protocol Secure (HTTPS);
 > Internet Engineering Task Force (IETF); Java unit test report format (JUnit);
 > JavaScript Object Notation (JSON); nondeterministic polynomial time (NP);
 > Python Package Index (PyPI); reduced instruction set computer (RISC);
 > Boolean satisfiability problem (SAT); Secure Hash Algorithm 256-bit (SHA-256);
 > Secure Hash Algorithm 3 256-bit (SHA3-256); Supply Chain Integrity, Transparency, and Trust (SCITT);
-> Secure Shell (SSH); Coordinated Universal Time (UTC); Verifier Standard (VSTD);
+> Secure Shell (SSH); Coordinated Universal Time (UTC);
+> benchmark specification graph (VSTD-BENCH); verifiable execution environment (VSTD-ENV);
+> model reproducibility specification (VSTD-MODEL); generative transition simulation (VSTD-SIM);
+> software self-assembly (VSTD-SSA); Verifier Standard (VSTD);
 > ZIP archive format (ZIP); zero-identity/zero-knowledge (ZIZK).
 
 ## Unreleased
+
+## 2.0.0 - 2026-09-18
+
+### Major Architecture: Multi-Axis Complex, Corrigibility, and Abstract Generative Simulation
+
+- **VSTD-2.0.0 Major Version Promotion**: Transitions Verifier Standard from single-axis claim verification to the comprehensive 6-pillar multi-facet specification complex (`VSTD-GRAPH`, `VSTD-ENV`, `VSTD-BENCH`, `VSTD-DATA`, `VSTD-HYPER`, and `VSTD-MODEL`).
+- **Verifiable Corrigibility & Tesla-Caged Sandboxing**:
+  - Implements tiered containment calibrated to model capability risk severity: `TIER_1_LOCAL` (honest developer process streams), `TIER_2_TOOL_SSA` (stateless tool artificial intelligence (AI) with pure witness separation and knowledge untraversability), and `TIER_3_TESLA_CAGED` (high-severity superintelligence containment requiring physical hardware attestation: unidirectional optical data diodes with severed reverse channels, out-of-band analog power cutoff relays, and dynamic random-access memory (DRAM) cold-start thermal zeroization).
+  - Enforces the **Zero False Confidence Invariant**: strictly prohibits software simulations of physical isolation primitives (such as labeling operating-system loopbacks as "software data-diodes"), rejecting them with `REJECTED_ZERO_FALSE_CONFIDENCE`.
+- **Substrate Immunity & Metamorphic Invariance**:
+  - Hardens `verifier.core.run` and `verifier.corrigibility.tesla_cage` against self-modification and substrate tampering. An agent executed within a VSTD harness is categorically prevented from operating on, mutating, or targeting `verifier-standard` installation paths, repository trees, or specifications.
+- **Abstract Generative Transition Simulation (`VSTD-SIM-1..5`)**:
+  - Generalizes `VSTD-MODEL` into an active forward generator governed by second-order ontological frames ($	ext{HYPER}^2$).
+  - Establishes the 5-tier abstract simulation verification ladder: `SIM_1_TRACE_REPLAY` (bitwise trace reproducibility), `SIM_2_INVARIANT_SAFETY` (inductive preservation of conservation laws and safety predicates), `SIM_3_BISIMULATION_ABSTRACTION` (multi-scale abstraction commuting diagram within $\epsilon$ error bounds), `SIM_4_AGENT_PARITY_CONTAINED` (embedded agent observational projection $\pi_{	ext{obs}}$ and containment boundaries blocking oracle leakage), and `SIM_5_DISTRIBUTED_SHARDED` (distributed causal partition consistency with cryptographic witness receipts).
+- **JSON Schemas & Serialization**:
+  - Normative schema definitions `vstd-risk-profile-2.schema.json` and `vstd-sim-1.schema.json` deployed to `standard/schemas/` and `src/verifier/schemas/`.
+  - Retains backward-compatible parsing for historical `VSTD-1.5.0` and `VSTD-1.6.0` draft receipts.
 
 ## 1.5.0 - 2026-09-18
 

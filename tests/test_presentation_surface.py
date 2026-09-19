@@ -436,7 +436,7 @@ def test_pages_artifact_serves_every_canonical_schema_id(tmp_path: Path) -> None
     )
     assert coordinate == {
         "canonical_base_url": "https://timelordraps.github.io/verifier/",
-        "documentation_version": "1.5.0",
+        "documentation_version": "2.0.0",
         "normative_source": "standard/",
         "release_state": "RELEASED",
         "schema_version": 1,

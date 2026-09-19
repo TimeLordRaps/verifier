@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://timelordraps.github.io/verifier/schemas/vstd-risk-profile-2.schema.json",
+  "title": "Verifier Standard (VSTD) v2.0.0 risk profile receipt",
+  "description": "Comprehensive refutable risk profile receipt aggregating GRAPH, ENV, BENCH, DATA, HYPER, MODEL, and Tesla Caged Sandboxing.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "receipt_id",
+    "model_id",
+    "containment_tier",
+    "verdict",
+    "graph_digest",
+    "environment_digest",
+    "dataset_digest",
+    "hyperparameters_digest",
+    "benchmark_digest",
+    "model_profile_digest",
+    "findings",
+    "canonical_digest"
+  ],
+  "properties": {
+    "schema_version": {
+      "enum": [
+        "VSTD-2.0.0"
+      ]
+    },
+    "receipt_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "model_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "containment_tier": {
+      "enum": [
+        "TIER_1_LOCAL",
+        "TIER_2_TOOL_SSA",
+        "TIER_3_TESLA_CAGED"
+      ]
+    },
+    "verdict": {
+      "enum": [
+        "CONTAINED",
+        "BREACH_DETECTED",
+        "REJECTED_ZERO_FALSE_CONFIDENCE",
+        "UNVERIFIED"
+      ]
+    },
+    "graph_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "environment_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "dataset_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "hyperparameters_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "benchmark_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "model_profile_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "canonical_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    }
+  }
+}

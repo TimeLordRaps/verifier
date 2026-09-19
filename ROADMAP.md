@@ -8,7 +8,7 @@
 > reduced instruction set computer (RISC); Boolean satisfiability problem (SAT);
 > Supply Chain Integrity, Transparency, and Trust (SCITT); signal kill (SIGKILL);
 > SMT library standard (SMT-LIB); Temporal Logic of Actions (TLA); virtual machine (VM);
-> Verifier Standard (VSTD); zero-identity/zero-knowledge (ZIZK).
+> generative transition simulation (VSTD-SIM); Verifier Standard (VSTD); zero-identity/zero-knowledge (ZIZK).
 
 TRUST is mechanism-earned forward artifact support; ROT is typed, time-indexed
 degradation of current admissibility; and RUST is inverse-TRUST diagnostic traversal
@@ -503,6 +503,30 @@ invariants:
 - an operator interrupt unconditionally halts execution and emits a refutable termination receipt;
 - a self-modifying candidate failing Pareto benchmark frontier verification cannot overwrite
   its active harness or promotion receipt.
+
+## Milestone 10 — generative transition simulation and multi-scale bisimulation (VSTD-SIM-1)
+
+Securing generative dynamics, complex physical continuum simulators, and autoregressive forward
+rollouts requires formalizing computable state-transition operators beyond neural networks to any dynamical
+transition system $\mathcal{M} = \langle \mathcal{S}, \mathcal{A}, \mathcal{T}, \Phi \rangle$ unrolled forward across an ordered causal dimension under
+second-order ontological frames ($\text{HYPER}^2$).
+
+**Build**
+
+- an abstract, substrate-neutral generative transition simulation (VSTD-SIM) specification and 5-tier verification ladder (`VSTD-SIM-1.0`);
+- Tier 1 (`SIM_1_TRACE_REPLAY`): bitwise determinism and byte-for-byte trajectory reproducibility from $(\sigma_0, \Omega, \text{HYPER}^2)$;
+- Tier 2 (`SIM_2_INVARIANT_SAFETY`): inductive preservation of safety predicates and conservation axioms: $\Phi(\sigma_0) \land (\Phi(\sigma_t) \implies \Phi(\sigma_{t+1}))$;
+- Tier 3 (`SIM_3_BISIMULATION_ABSTRACTION`): multi-scale abstraction commuting diagram proving bounded morphisms between micro-transitions and macro-transitions: $\|\alpha(\mathcal{G}_{\text{micro}}(\sigma)) - \mathcal{G}_{\text{macro}}(\alpha(\sigma))\| \le \epsilon$;
+- Tier 4 (`SIM_4_AGENT_PARITY_CONTAINED`): embedded agent causal parity enforcing strict observational projections $\pi_{\text{obs}}(\sigma)$, bounded action channels, and zero out-of-band state fabrication or oracle leakage;
+- Tier 5 (`SIM_5_DISTRIBUTED_SHARDED`): distributed causal sharding across independent nodes with cryptographic witness receipts and zero global contradiction.
+
+**Exit evidence**
+
+- non-deterministic simulation rollouts fail bitwise replay verification with `FALSIFIED`;
+- inductive invariant failures at any transition step reject simulation safety claims;
+- abstraction models with commuting diagram divergence exceeding epsilon bounds are rejected;
+- embedded agents attempting out-of-band writes or oracle leakage are rejected under containment parity;
+- distributed state partitions contradicting on causal cuts or missing neighbor witnesses fail closed.
 
 ## Adoption as verification, not marketing theater
 
