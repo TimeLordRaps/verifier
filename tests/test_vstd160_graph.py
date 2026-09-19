@@ -255,3 +255,68 @@ def test_canonical_digest_determinism_and_serialization() -> None:
     restored = ProvenanceDAG.from_dict(serialized)
     assert restored.canonical_digest() == dag1.canonical_digest()
     assert len(restored.nodes) == 2
+
+
+def test_causal_lineage_rejects_unknown_and_unsupported_root_premise() -> None:
+    dag = ProvenanceDAG()
+    root_unknown = GraphNode(
+        "input:unknown",
+        GraphNodeKind.INPUT_ARTIFACT,
+        _digest("input"),
+        epistemic_status=EpistemicStatus.UNKNOWN,
+    )
+    step = GraphNode(
+        "step:01",
+        GraphNodeKind.PROOF_STEP,
+        _digest("step"),
+        parents=("input:unknown",),
+        epistemic_status=EpistemicStatus.VERIFIED,
+    )
+    dag.add_node(root_unknown)
+    dag.add_node(step)
+
+    verified, reason, _ = dag.verify_causal_lineage("step:01")
+    assert verified is False
+    assert "Ungrounded root node 'input:unknown'" in reason
+
+
+def test_causal_lineage_rejects_unverified_intermediate_step() -> None:
+    dag = ProvenanceDAG()
+    n1 = GraphNode("input:01", GraphNodeKind.INPUT_ARTIFACT, _digest("input"), epistemic_status=EpistemicStatus.VERIFIED)
+    n2 = GraphNode("step:intermediate", GraphNodeKind.PROOF_STEP, _digest("step1"), parents=("input:01",), epistemic_status=EpistemicStatus.UNKNOWN)
+    n3 = GraphNode("claim:01", GraphNodeKind.ASSERTION, _digest("claim1"), parents=("step:intermediate",), epistemic_status=EpistemicStatus.VERIFIED)
+
+    dag.add_node(n1)
+    dag.add_node(n2)
+    dag.add_node(n3)
+
+    verified, reason, _ = dag.verify_causal_lineage("claim:01")
+    assert verified is False
+    assert "Lineage node 'step:intermediate' is not VERIFIED" in reason
+
+
+def test_topological_sort_rejects_dangling_edge_references() -> None:
+    dag = ProvenanceDAG()
+    dag.add_node(GraphNode("node:01", GraphNodeKind.INPUT_ARTIFACT, _digest("01")))
+    # Manually add edge to a non-existent node
+    dag.add_edge(GraphEdge(source_id="node:01", target_id="node:ghost"))
+
+    with pytest.raises(GraphProvenanceError, match="Dangling edge reference: nodes.*node:ghost"):
+        dag.topological_sort()
+
+
+def test_add_edge_preserves_custom_witness_and_prevents_duplicates() -> None:
+    dag = ProvenanceDAG()
+    n1 = GraphNode("n1", GraphNodeKind.INPUT_ARTIFACT, _digest("n1"))
+    n2 = GraphNode("n2", GraphNodeKind.PROOF_STEP, _digest("n2"), parents=("n1",))
+    dag.add_node(n1)
+    dag.add_node(n2)
+    assert len(dag.edges) == 1
+    assert dag.edges[0].witness_digest == ""
+
+    # Add custom edge with witness
+    w_digest = _digest("witness-payload")
+    dag.add_edge(GraphEdge(source_id="n1", target_id="n2", witness_digest=w_digest))
+    assert len(dag.edges) == 1
+    assert dag.edges[0].witness_digest == w_digest
+

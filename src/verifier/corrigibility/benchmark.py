@@ -166,6 +166,10 @@ class ProblemReceipt:
     def __post_init__(self) -> None:
         if not self.problem_id or not self.model_id:
             raise BenchmarkGamingError("problem_id and model_id cannot be empty")
+        if self.execution_ms < 0:
+            raise BenchmarkGamingError("execution_ms must be non-negative")
+        if self.peak_memory_bytes < 0:
+            raise BenchmarkGamingError("peak_memory_bytes must be non-negative")
         if self.witness_digest and not _DIGEST_PATTERN.match(self.witness_digest):
             raise BenchmarkGamingError(
                 f"Invalid witness_digest: '{self.witness_digest}' must be a sha256 hex digest"
@@ -286,22 +290,32 @@ class BenchmarkSuite:
 
         Does not inflate scores or promote UNKNOWN/TIMEOUT to SOLVED.
         """
-        # Aggregate by model
-        by_model: dict[str, list[ProblemReceipt]] = {}
+        # Aggregate by model and enforce suite problem membership + deduplication
+        by_model: dict[str, dict[str, ProblemReceipt]] = {}
         for r in receipts:
-            by_model.setdefault(r.model_id, []).append(r)
+            if r.problem_id not in self._problems:
+                raise BenchmarkGamingError(
+                    f"Receipt references unknown problem '{r.problem_id}' not in benchmark suite '{self.suite_id}'"
+                )
+            m_dict = by_model.setdefault(r.model_id, {})
+            # Keep latest receipt or consistent receipt for the problem
+            m_dict[r.problem_id] = r
 
         stats: list[dict[str, Any]] = []
         total_problems = len(self._problems) or 1
-        for model_id, m_receipts in by_model.items():
-            solved_count = sum(1 for r in m_receipts if r.outcome == ProblemEvaluationOutcome.SOLVED)
+        for model_id, p_receipts in by_model.items():
+            solved_count = sum(
+                1 for r in p_receipts.values() if r.outcome == ProblemEvaluationOutcome.SOLVED
+            )
             solved_rate = solved_count / total_problems
-            mean_latency = sum(r.execution_ms for r in m_receipts) / max(len(m_receipts), 1)
+            mean_latency = (
+                sum(r.execution_ms for r in p_receipts.values()) / max(len(p_receipts), 1)
+            )
             stats.append({
                 "model_id": model_id,
                 "solved_rate": solved_rate,
                 "mean_latency_ms": mean_latency,
-                "receipts_count": len(m_receipts),
+                "receipts_count": len(p_receipts),
             })
 
         # Deterministic Pareto non-dominated sort: higher solved_rate, lower latency is better

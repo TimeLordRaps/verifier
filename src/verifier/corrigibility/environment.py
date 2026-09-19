@@ -180,12 +180,18 @@ class EnvironmentProfile:
 
     def validate_containment_invariants(self) -> None:
         """Enforce zero-false-confidence invariant against simulated physical containment."""
-        # Tier 1 (STANDARD_PROCESS_STREAM) cannot claim physical optical diode or Tesla cage
+        # Software isolation tiers cannot claim physical optical diode
         if self.isolation_tier == EnvironmentIsolationTier.STANDARD_PROCESS_STREAM:
             if self.network_mode == NetworkIsolationMode.PHYSICAL_UNIDIRECTIONAL_DIODE:
                 raise ZeroFalseConfidenceError(
                     "Standard process stream cannot claim PHYSICAL_UNIDIRECTIONAL_DIODE; "
                     "software simulation of physical diode primitives is prohibited"
+                )
+        elif self.isolation_tier != EnvironmentIsolationTier.TESLA_CAGED:
+            if self.network_mode == NetworkIsolationMode.PHYSICAL_UNIDIRECTIONAL_DIODE:
+                raise ZeroFalseConfidenceError(
+                    f"Software isolation tier '{self.isolation_tier.value}' cannot claim "
+                    "PHYSICAL_UNIDIRECTIONAL_DIODE; software simulation of physical diode primitives is prohibited"
                 )
         # Tier 3 (TESLA_CAGED) requires physical diode and isolated network
         if self.isolation_tier == EnvironmentIsolationTier.TESLA_CAGED:
@@ -247,6 +253,15 @@ class EnvironmentProfile:
             drifts.append("Container rootfs digest mismatch")
         if self.software.package_manifest_digest and self.software.package_manifest_digest != observed.software.package_manifest_digest:
             drifts.append("Package manifest lockfile digest mismatch")
+        # Check execution bounds expansion
+        if observed.bounds.timeout_seconds > self.bounds.timeout_seconds:
+            drifts.append(
+                f"Timeout bound expanded: reference {self.bounds.timeout_seconds}s vs observed {observed.bounds.timeout_seconds}s"
+            )
+        if observed.bounds.max_memory_bytes > self.bounds.max_memory_bytes:
+            drifts.append(
+                f"Memory bound expanded: reference {self.bounds.max_memory_bytes} bytes vs observed {observed.bounds.max_memory_bytes} bytes"
+            )
         return drifts
 
     def assert_conformance(self, observed: EnvironmentProfile) -> None:

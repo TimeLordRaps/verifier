@@ -295,4 +295,16 @@ class CheckpointLineageDAG:
                         f"<= parent '{parent_ckpt.checkpoint_id}' (step {parent_ckpt.step_index})"
                     )
 
+        # Cross-reference checkpoint nodes with step receipts at matching step indices
+        steps_by_index = {step.step_index: step for step in self._steps}
+        for ckpt_id, ckpt in self._checkpoints.items():
+            if ckpt.step_index in steps_by_index:
+                matching_step = steps_by_index[ckpt.step_index]
+                if ckpt.weights_digest != matching_step.resulting_checkpoint_digest:
+                    raise CheckpointLineageBrokenError(
+                        f"Checkpoint digest mismatch at step {ckpt.step_index}: checkpoint '{ckpt_id}' "
+                        f"weights digest '{ckpt.weights_digest}' does not match step receipt "
+                        f"resulting digest '{matching_step.resulting_checkpoint_digest}'"
+                    )
+
         return True, "Checkpoint lineage cryptographically verified and unbroken"

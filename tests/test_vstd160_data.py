@@ -157,3 +157,43 @@ def test_contamination_detection_fuzzy_overlap() -> None:
     assert report.verdict == ContaminationVerdict.CONTAMINATED
     assert report.fuzzy_overlap_score >= 0.5
     assert "bench_fund_arith" in report.contaminated_problem_ids
+
+
+def test_contamination_detection_catches_short_token_embedded_leak() -> None:
+    # 4-token benchmark problem embedded inside a longer training sentence
+    training_corpus = [
+        "We must always solve x plus 2 equals 4 for elementary math curricula.",
+    ]
+    eval_benchmark = {
+        "p_short": "solve x plus 2",
+    }
+
+    report = detect_benchmark_contamination(
+        dataset_id="ds:short-leak",
+        benchmark_suite_id="bench:short",
+        training_texts=training_corpus,
+        benchmark_items=eval_benchmark,
+        fuzzy_ngram_size=5,  # ngram size larger than problem token count!
+        fuzzy_threshold=0.5,
+    )
+
+    assert report.verdict == ContaminationVerdict.CONTAMINATED
+    assert report.fuzzy_overlap_score == 1.0
+    assert "p_short" in report.contaminated_problem_ids
+
+
+def test_data_shard_rejects_negative_records_and_invalid_merkle_root() -> None:
+    with pytest.raises(DatasetError, match="record_count must be non-negative"):
+        DataShard("s1", DatasetSplit.TRAIN, -1, 100, _digest("payload"))
+
+    with pytest.raises(DatasetError, match="byte_size must be non-negative"):
+        DataShard("s1", DatasetSplit.TRAIN, 10, -50, _digest("payload"))
+
+    with pytest.raises(DatasetError, match="Invalid records_merkle_root"):
+        DataShard("s1", DatasetSplit.TRAIN, 10, 100, _digest("payload"), records_merkle_root="not-sha256")
+
+
+def test_compute_merkle_root_rejects_invalid_leaf_hashes() -> None:
+    with pytest.raises(DatasetError, match="Invalid leaf hash"):
+        compute_merkle_root(["sha256:invalid-hash-too-short"])
+

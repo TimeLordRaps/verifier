@@ -187,7 +187,14 @@ class ProvenanceDAG:
             self.add_edge(GraphEdge(source_id=parent_id, target_id=node.node_id))
 
     def add_edge(self, edge: GraphEdge) -> None:
-        if edge not in self._edges:
+        existing_idx = next(
+            (i for i, e in enumerate(self._edges) if e.source_id == edge.source_id and e.target_id == edge.target_id),
+            None,
+        )
+        if existing_idx is not None:
+            if edge.witness_digest and not self._edges[existing_idx].witness_digest:
+                self._edges[existing_idx] = edge
+        else:
             self._edges.append(edge)
         self._adjacency.setdefault(edge.source_id, set()).add(edge.target_id)
         self._reverse_adjacency.setdefault(edge.target_id, set()).add(edge.source_id)
@@ -200,6 +207,11 @@ class ProvenanceDAG:
     def topological_sort(self) -> list[str]:
         """Kahn's algorithm for deterministic topological ordering."""
         all_ids = set(self._nodes.keys()) | set(self._adjacency.keys()) | set(self._reverse_adjacency.keys())
+        missing = all_ids - set(self._nodes.keys())
+        if missing:
+            raise GraphProvenanceError(
+                f"Dangling edge reference: nodes {sorted(missing)} referenced in edges but not added to DAG"
+            )
         in_degree: dict[str, int] = {node_id: 0 for node_id in all_ids}
         for parent, children in self._adjacency.items():
             for child in children:
@@ -269,13 +281,19 @@ class ProvenanceDAG:
 
             parents = self._reverse_adjacency.get(curr_id, set())
             if not parents:
-                if node.kind != GraphNodeKind.INPUT_ARTIFACT and node.epistemic_status != EpistemicStatus.VERIFIED:
+                if node.epistemic_status != EpistemicStatus.VERIFIED:
                     return (
                         False,
                         f"Ungrounded root node '{curr_id}' of kind {node.kind.value} is not VERIFIED",
                         lineage_nodes,
                     )
             else:
+                if node.epistemic_status != EpistemicStatus.VERIFIED:
+                    return (
+                        False,
+                        f"Lineage node '{curr_id}' is not VERIFIED (status: {node.epistemic_status.value})",
+                        lineage_nodes,
+                    )
                 for parent_id in sorted(parents):
                     stack.append(parent_id)
 

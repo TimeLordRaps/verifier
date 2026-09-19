@@ -172,3 +172,21 @@ def test_checkpoint_lineage_broken_on_missing_parent_checkpoint() -> None:
 
     with pytest.raises(CheckpointLineageBrokenError, match="Missing parent checkpoint"):
         dag.verify_lineage()
+
+
+def test_checkpoint_lineage_detects_mismatch_with_step_receipt_weights() -> None:
+    dag = CheckpointLineageDAG()
+
+    # Step 50 produced resulting_checkpoint_digest sha256:...50
+    step_50_digest = _digest("weights_step_50_actual")
+    s1 = TrainingStepReceipt(50, 1, _digest("w_prev"), _digest("b"), 1.2, 0.4, 45.0, step_50_digest)
+    dag.add_step(s1)
+
+    # Checkpoint at step 50 claims to be step 50 but contains different weights sha256:...tampered
+    tampered_digest = _digest("weights_step_50_tampered")
+    c1 = CheckpointNode("ckpt:50", 50, tampered_digest, _digest("opt"), _digest("hp"))
+    dag.add_checkpoint(c1)
+
+    with pytest.raises(CheckpointLineageBrokenError, match="Checkpoint digest mismatch at step 50"):
+        dag.verify_lineage()
+

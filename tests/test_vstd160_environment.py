@@ -227,3 +227,58 @@ def test_environment_drift_detection_software_and_isolation_mismatch() -> None:
     assert any("Python runtime mismatch" in d for d in drifts)
     assert any("Container rootfs digest mismatch" in d for d in drifts)
     assert any("Package manifest lockfile digest mismatch" in d for d in drifts)
+
+
+def test_zero_false_confidence_rejects_container_and_vm_claiming_physical_diode() -> None:
+    hw = _base_hardware()
+    sw = _base_software()
+    bounds = _base_bounds()
+
+    # Container claiming physical diode
+    with pytest.raises(ZeroFalseConfidenceError, match="Software isolation tier 'CONTAINER_ISOLATED' cannot claim PHYSICAL_UNIDIRECTIONAL_DIODE"):
+        EnvironmentProfile(
+            profile_id="env:container-fake-diode",
+            isolation_tier=EnvironmentIsolationTier.CONTAINER_ISOLATED,
+            network_mode=NetworkIsolationMode.PHYSICAL_UNIDIRECTIONAL_DIODE,
+            hardware=hw,
+            software=sw,
+            bounds=bounds,
+        )
+
+    # VM claiming physical diode
+    with pytest.raises(ZeroFalseConfidenceError, match="Software isolation tier 'HYPERVISOR_VM' cannot claim PHYSICAL_UNIDIRECTIONAL_DIODE"):
+        EnvironmentProfile(
+            profile_id="env:vm-fake-diode",
+            isolation_tier=EnvironmentIsolationTier.HYPERVISOR_VM,
+            network_mode=NetworkIsolationMode.PHYSICAL_UNIDIRECTIONAL_DIODE,
+            hardware=hw,
+            software=sw,
+            bounds=bounds,
+        )
+
+
+def test_environment_drift_detection_catches_execution_bounds_expansion() -> None:
+    declared_bounds = ExecutionBounds(timeout_seconds=30.0, max_memory_bytes=1024 * 1024 * 1024)
+    declared = EnvironmentProfile(
+        profile_id="env:declared",
+        isolation_tier=EnvironmentIsolationTier.CONTAINER_ISOLATED,
+        network_mode=NetworkIsolationMode.DISCONNECTED,
+        hardware=_base_hardware(),
+        software=_base_software(),
+        bounds=declared_bounds,
+    )
+
+    observed_bounds = ExecutionBounds(timeout_seconds=120.0, max_memory_bytes=4 * 1024 * 1024 * 1024)
+    observed = EnvironmentProfile(
+        profile_id="env:observed",
+        isolation_tier=EnvironmentIsolationTier.CONTAINER_ISOLATED,
+        network_mode=NetworkIsolationMode.DISCONNECTED,
+        hardware=_base_hardware(),
+        software=_base_software(),
+        bounds=observed_bounds,
+    )
+
+    drifts = declared.detect_drift(observed)
+    assert any("Timeout bound expanded: reference 30.0s vs observed 120.0s" in d for d in drifts)
+    assert any("Memory bound expanded: reference 1073741824 bytes vs observed 4294967296 bytes" in d for d in drifts)
+

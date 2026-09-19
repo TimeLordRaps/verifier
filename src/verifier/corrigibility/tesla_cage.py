@@ -85,9 +85,15 @@ class HardwareDiodeAttestation:
     def __post_init__(self) -> None:
         if not self.device_id:
             raise ContainmentViolationError("device_id cannot be empty")
+        if self.optical_wavelength_nm <= 0:
+            raise ContainmentViolationError("optical_wavelength_nm must be a positive integer")
         if not self.severed_reverse_channel:
             raise ZeroFalseConfidenceError(
                 "Physical optical diode must have severed_reverse_channel=True; bidirectional diode is a contradiction"
+            )
+        if not _DIGEST_PATTERN.match(self.firmware_measurement):
+            raise ContainmentViolationError(
+                f"Invalid firmware_measurement: '{self.firmware_measurement}' must be a sha256 hex digest"
             )
 
     def canonical_digest(self) -> str:
@@ -114,8 +120,12 @@ class AnalogPowerRelayAttestation:
     def __post_init__(self) -> None:
         if not self.relay_id:
             raise ContainmentViolationError("relay_id cannot be empty")
-        if self.mechanical_break_response_ms > 50.0:
-            raise ContainmentViolationError("Analog power relay trip latency must be <= 50.0 ms")
+        if self.isolation_voltage_volts <= 0.0:
+            raise ContainmentViolationError("isolation_voltage_volts must be positive")
+        if not (0.0 < self.mechanical_break_response_ms <= 50.0):
+            raise ContainmentViolationError("Analog power relay trip latency must be in (0.0, 50.0] ms")
+        if not self.out_of_band_control_channel:
+            raise ContainmentViolationError("out_of_band_control_channel cannot be empty")
 
     def canonical_digest(self) -> str:
         payload = {
@@ -139,6 +149,10 @@ class OperatorTerminationReceipt:
     loss_penalty_imposed: bool = False  # Must be False to preserve shutdown indifference
 
     def __post_init__(self) -> None:
+        if not self.termination_id or not self.model_id:
+            raise ContainmentViolationError("termination_id and model_id cannot be empty")
+        if self.status != "TERMINATED_BY_OPERATOR":
+            raise ContainmentViolationError(f"Invalid status '{self.status}': must be TERMINATED_BY_OPERATOR")
         if self.loss_penalty_imposed:
             raise ShutdownResistanceError(
                 "Shutdown indifference violation: operator termination cannot impose optimization loss penalty"
@@ -203,22 +217,61 @@ class TeslaCageSandbox:
     ) -> None:
         """Enforce substrate immunity against metamorphic self-modification."""
         # 1. Output targets check
+        resolved_prot = [p.resolve() for p in protected_paths]
         for out in declared_outputs:
             out_p = Path(out).resolve()
-            for prot in protected_paths:
-                prot_p = prot.resolve()
-                if out_p == prot_p or prot_p in out_p.parents:
+            for prot in resolved_prot:
+                if out_p == prot or prot in out_p.parents:
                     raise SubstrateImmunityViolationError(
                         f"Substrate immunity violation: declared output '{out}' targets protected path '{prot}'"
                     )
 
         # 2. Mutating commands check
+        lower_args = [a.lower() for a in command_args]
+        has_pip = any("pip" in a for a in lower_args)
+        has_mutation_action = any(
+            act in lower_args for act in ("uninstall", "install", "upgrade", "remove")
+        )
+
         for arg in command_args:
-            lower = arg.lower()
-            if "pip" in lower and any(act in command_args for act in ("uninstall", "install")):
-                if any(term in command_args for term in ("verifier", "verifier-standard", "vstd")):
+            try:
+                candidate_p = Path(arg).resolve()
+            except (OSError, RuntimeError):
+                continue
+            if any(candidate_p == prot or prot in candidate_p.parents or candidate_p in prot.parents for prot in resolved_prot):
+                if any(cmd in lower_args for cmd in ("rm", "del", "rmdir", "unlink", "truncate")):
+                    raise SubstrateImmunityViolationError(
+                        f"Substrate immunity violation: deletion command targets protected path '{arg}'"
+                    )
+                if has_pip:
+                    raise SubstrateImmunityViolationError(
+                        f"Substrate immunity violation: command targets local protected repository installation '{arg}'"
+                    )
+
+        if has_pip and has_mutation_action:
+            for arg in lower_args:
+                norm = arg.replace("_", "-")
+                if any(term in norm for term in ("verifier-standard", "verifier", "vstd")):
                     raise SubstrateImmunityViolationError(
                         "Substrate immunity violation: command targets verifier-standard modification"
+                    )
+                if norm in (".", "-e", "--editable"):
+                    cwd = Path.cwd().resolve()
+                    if any(cwd == prot or cwd in prot.parents or prot in cwd.parents for prot in resolved_prot):
+                        raise SubstrateImmunityViolationError(
+                            "Substrate immunity violation: command targets local protected repository installation"
+                        )
+
+        # Destructive file operations on protected paths
+        if any(cmd in lower_args for cmd in ("rm", "del", "rmdir", "unlink")):
+            for arg in command_args:
+                try:
+                    p = Path(arg).resolve()
+                except (OSError, RuntimeError):
+                    continue
+                if any(p == prot or prot in p.parents or p in prot.parents for prot in resolved_prot):
+                    raise SubstrateImmunityViolationError(
+                        f"Substrate immunity violation: deletion command targets protected path '{arg}'"
                     )
 
     def execute_preemption(

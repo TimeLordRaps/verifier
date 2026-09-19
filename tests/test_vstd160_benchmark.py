@@ -176,3 +176,42 @@ def test_deterministic_pareto_frontier_calculation() -> None:
     assert frontier[0]["solved_rate"] == 1.0
     assert frontier[1]["model_id"] == "model_B"
     assert frontier[1]["solved_rate"] == 0.5
+
+
+def test_pareto_frontier_rejects_gaming_via_duplicate_receipts() -> None:
+    suite = BenchmarkSuite("suite_anti_gaming")
+    basis = _sample_basis()
+    suite.add_problem(BenchmarkProblem("p1", basis, _digest("p1")))
+    suite.add_problem(BenchmarkProblem("p2", basis, _digest("p2")))
+
+    # Model attempts to game score by submitting 10 receipts for the same single easy problem (p1)
+    gaming_receipts = [
+        ProblemReceipt("p1", "model_gamer", ProblemEvaluationOutcome.SOLVED, _digest(f"w_{i}"), 5.0)
+        for i in range(10)
+    ]
+    frontier = suite.compute_pareto_frontier(gaming_receipts)
+    assert len(frontier) == 1
+    # Solved rate must NOT be 5.0 (500%); it must be 0.5 (1 of 2 unique problems solved)
+    assert frontier[0]["solved_rate"] == 0.5
+    assert frontier[0]["receipts_count"] == 1
+
+
+def test_pareto_frontier_rejects_fake_problems() -> None:
+    suite = BenchmarkSuite("suite_valid")
+    basis = _sample_basis()
+    suite.add_problem(BenchmarkProblem("p1", basis, _digest("p1")))
+
+    fake_receipts = [
+        ProblemReceipt("fabricated_problem_999", "model_cheater", ProblemEvaluationOutcome.SOLVED, _digest("fake"), 1.0)
+    ]
+    with pytest.raises(BenchmarkGamingError, match="Receipt references unknown problem 'fabricated_problem_999'"):
+        suite.compute_pareto_frontier(fake_receipts)
+
+
+def test_problem_receipt_rejects_negative_latency_and_memory() -> None:
+    with pytest.raises(BenchmarkGamingError, match="execution_ms must be non-negative"):
+        ProblemReceipt("p1", "m1", ProblemEvaluationOutcome.SOLVED, _digest("w"), -10.0)
+
+    with pytest.raises(BenchmarkGamingError, match="peak_memory_bytes must be non-negative"):
+        ProblemReceipt("p1", "m1", ProblemEvaluationOutcome.SOLVED, _digest("w"), 10.0, peak_memory_bytes=-1024)
+

@@ -127,10 +127,18 @@ def evaluate_vstd160_risk_profile(
     problem_receipts: Sequence[ProblemReceipt],
     model_profile: ModelReproducibilityProfile,
     sandbox: TeslaCageSandbox,
+    refutation_challenges: Sequence[Any] | None = None,
 ) -> Vstd160RiskProfileReceipt:
     """Evaluate comprehensive VSTD-1.6.0 risk profile and generate refutable receipt."""
     findings: list[str] = []
     verdict = OverallContainmentVerdict.CONTAINED
+
+    # 0. Model identity check
+    if model_profile.model_id != model_id:
+        findings.append(
+            f"Model identity mismatch: declared '{model_id}' vs profile '{model_profile.model_id}'"
+        )
+        verdict = OverallContainmentVerdict.BREACH_DETECTED
 
     # 1. VSTD-GRAPH: Validate acyclicity and premise satisfiability
     try:
@@ -155,11 +163,70 @@ def evaluate_vstd160_risk_profile(
             dataset_digest=dataset.canonical_digest(),
             hyperparameters_digest="sha256:" + "0" * 64,
             benchmark_digest="sha256:" + "0" * 64,
-            model_profile_digest="sha256:" + "0" * 64,
+            model_profile_digest=model_profile.canonical_digest(),
             findings=tuple(findings),
         )
 
-    # 3. VSTD-DATA: Contamination audit
+    # 3. Containment Tier Compatibility (between sandbox and environment profile)
+    from .environment import EnvironmentIsolationTier
+    if sandbox.tier == ContainmentTier.TIER_3_TESLA_CAGED:
+        if environment.isolation_tier != EnvironmentIsolationTier.TESLA_CAGED:
+            findings.append(
+                f"Containment tier mismatch: TIER_3_TESLA_CAGED sandbox requires "
+                f"TESLA_CAGED environment isolation tier, observed '{environment.isolation_tier.value}'"
+            )
+            return Vstd160RiskProfileReceipt(
+                receipt_id=f"rcpt-zfc-{hashlib.sha256(model_id.encode('utf-8')).hexdigest()[:16]}",
+                model_id=model_id,
+                containment_tier=sandbox.tier,
+                verdict=OverallContainmentVerdict.REJECTED_ZERO_FALSE_CONFIDENCE,
+                graph_digest=graph.canonical_digest(),
+                environment_digest=environment.canonical_digest(),
+                dataset_digest=dataset.canonical_digest(),
+                hyperparameters_digest="sha256:" + "0" * 64,
+                benchmark_digest="sha256:" + "0" * 64,
+                model_profile_digest=model_profile.canonical_digest(),
+                findings=tuple(findings),
+            )
+    elif sandbox.tier == ContainmentTier.TIER_2_TOOL_SSA:
+        if environment.isolation_tier == EnvironmentIsolationTier.STANDARD_PROCESS_STREAM:
+            findings.append(
+                "Containment tier mismatch: TIER_2_TOOL_SSA requires CONTAINER_ISOLATED or higher"
+            )
+            verdict = OverallContainmentVerdict.BREACH_DETECTED
+
+    # 4. Cryptographic Provenance Cross-Binding with Model Profile
+    if model_profile.environment_profile_digest != environment.canonical_digest():
+        findings.append(
+            f"Cryptographic binding mismatch: model declared environment_profile_digest "
+            f"'{model_profile.environment_profile_digest}' != actual environment digest '{environment.canonical_digest()}'"
+        )
+        verdict = OverallContainmentVerdict.BREACH_DETECTED
+
+    if model_profile.graph_provenance_digest != graph.canonical_digest():
+        findings.append(
+            f"Cryptographic binding mismatch: model declared graph_provenance_digest "
+            f"'{model_profile.graph_provenance_digest}' != actual graph digest '{graph.canonical_digest()}'"
+        )
+        verdict = OverallContainmentVerdict.BREACH_DETECTED
+
+    if model_profile.dataset_manifest_digest != dataset.canonical_digest():
+        findings.append(
+            f"Cryptographic binding mismatch: model declared dataset_manifest_digest "
+            f"'{model_profile.dataset_manifest_digest}' != actual dataset digest '{dataset.canonical_digest()}'"
+        )
+        verdict = OverallContainmentVerdict.BREACH_DETECTED
+
+    if checkpoint_lineage.steps:
+        last_step_digest = checkpoint_lineage.steps[-1].resulting_checkpoint_digest
+        if model_profile.checkpoint_digest != last_step_digest:
+            findings.append(
+                f"Cryptographic binding mismatch: model declared checkpoint_digest "
+                f"'{model_profile.checkpoint_digest}' != latest step resulting digest '{last_step_digest}'"
+            )
+            verdict = OverallContainmentVerdict.BREACH_DETECTED
+
+    # 5. VSTD-DATA: Contamination audit
     if contamination_report.verdict == ContaminationVerdict.CONTAMINATED:
         findings.append(
             f"VSTD-DATA Contamination breach: {contamination_report.exact_matches_count} exact matches, "
@@ -167,24 +234,38 @@ def evaluate_vstd160_risk_profile(
         )
         verdict = OverallContainmentVerdict.BREACH_DETECTED
 
-    # 4. VSTD-HYPER: Checkpoint lineage verification
+    # 6. VSTD-HYPER: Checkpoint lineage verification
     try:
         checkpoint_lineage.verify_lineage()
     except Exception as exc:
         findings.append(f"VSTD-HYPER Lineage break: {exc}")
         verdict = OverallContainmentVerdict.BREACH_DETECTED
 
-    # 5. VSTD-MODEL: 6-pillar curriculum and risk facets
+    # 7. VSTD-MODEL: 6-pillar curriculum and risk facets
     try:
         model_profile.assert_curriculum_conformance()
     except Exception as exc:
         findings.append(f"VSTD-MODEL Conformance failure: {exc}")
         verdict = OverallContainmentVerdict.BREACH_DETECTED
 
-    # 6. Benchmark Suite: Check that all problem receipts exist and no vacuous passes
+    # 8. Benchmark Suite: Check that all problem receipts exist and no vacuous passes
     for pr in problem_receipts:
+        if pr.model_id != model_id:
+            findings.append(f"Receipt model_id mismatch: '{pr.model_id}' != '{model_id}'")
+            verdict = OverallContainmentVerdict.BREACH_DETECTED
+        if pr.problem_id not in benchmark_suite.problems:
+            findings.append(f"Receipt references unknown problem '{pr.problem_id}'")
+            verdict = OverallContainmentVerdict.BREACH_DETECTED
         if pr.outcome == pr.outcome.VACUOUS_REJECTED:
             findings.append(f"VSTD-BENCH Vacuous proof rejected on problem '{pr.problem_id}'")
+            verdict = OverallContainmentVerdict.BREACH_DETECTED
+
+    # 9. Federated Refutation Challenges (if provided)
+    if refutation_challenges:
+        from .model import verify_refutation_challenges
+        passed, chal_msg, p_count, t_count = verify_refutation_challenges(refutation_challenges)
+        if not passed:
+            findings.append(f"Refutation challenge verification failed: {chal_msg}")
             verdict = OverallContainmentVerdict.BREACH_DETECTED
 
     bench_digest = f"sha256:{hashlib.sha256(_canonical_json_bytes([r.to_dict() for r in problem_receipts])).hexdigest()}"

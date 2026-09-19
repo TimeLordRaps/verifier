@@ -54,6 +54,10 @@ def compute_merkle_root(leaf_hashes: Sequence[str]) -> str:
         empty_hash = hashlib.sha256(b"").hexdigest()
         return f"sha256:{empty_hash}"
 
+    for h in leaf_hashes:
+        if not _DIGEST_PATTERN.match(h):
+            raise DatasetError(f"Invalid leaf hash '{h}': must be sha256 hex digest")
+
     current = [h.replace("sha256:", "") for h in leaf_hashes]
     while len(current) > 1:
         next_level: list[str] = []
@@ -80,9 +84,17 @@ class DataShard:
     def __post_init__(self) -> None:
         if not self.shard_id:
             raise DatasetError("shard_id cannot be empty")
+        if self.record_count < 0:
+            raise DatasetError("record_count must be non-negative")
+        if self.byte_size < 0:
+            raise DatasetError("byte_size must be non-negative")
         if not _DIGEST_PATTERN.match(self.content_sha256):
             raise DatasetError(
                 f"Invalid content_sha256: '{self.content_sha256}' must be a sha256 hex digest"
+            )
+        if self.records_merkle_root and not _DIGEST_PATTERN.match(self.records_merkle_root):
+            raise DatasetError(
+                f"Invalid records_merkle_root: '{self.records_merkle_root}' must be a sha256 hex digest"
             )
 
     def to_dict(self) -> dict[str, Any]:
@@ -194,6 +206,11 @@ def detect_benchmark_contamination(
 
     Performs exact hash collision and n-gram overlap audits.
     """
+    if fuzzy_ngram_size <= 0:
+        raise DatasetError("fuzzy_ngram_size must be positive")
+    if not 0.0 <= fuzzy_threshold <= 1.0:
+        raise DatasetError("fuzzy_threshold must be in [0.0, 1.0]")
+
     # 1. Exact hash matching
     training_hashes: set[str] = {
         hashlib.sha256(text.strip().encode("utf-8")).hexdigest()
@@ -203,16 +220,18 @@ def detect_benchmark_contamination(
     leaked_ids: list[str] = []
     exact_matches = 0
 
-    # Prepare 5-gram token sets for training corpus
-    def _get_ngrams(s: str, n: int) -> set[tuple[str, ...]]:
-        tokens = re.findall(r"\w+", s.lower())
+    def _tokenize(s: str) -> list[str]:
+        return re.findall(r"\w+", s.lower())
+
+    def _get_ngrams_from_tokens(tokens: list[str], n: int) -> set[tuple[str, ...]]:
+        if not tokens:
+            return set()
         if len(tokens) < n:
-            return {tuple(tokens)} if tokens else set()
+            return {tuple(tokens)}
         return {tuple(tokens[i : i + n]) for i in range(len(tokens) - n + 1)}
 
-    training_ngrams: set[tuple[str, ...]] = set()
-    for text in training_texts:
-        training_ngrams.update(_get_ngrams(text, fuzzy_ngram_size))
+    training_token_lists = [_tokenize(t) for t in training_texts]
+    training_ngrams_cache: dict[int, set[tuple[str, ...]]] = {}
 
     max_fuzzy = 0.0
 
@@ -224,10 +243,20 @@ def detect_benchmark_contamination(
             leaked_ids.append(prob_id)
             continue
 
-        # Fuzzy n-gram Jaccard overlap
-        p_ngrams = _get_ngrams(clean_text, fuzzy_ngram_size)
-        if p_ngrams and training_ngrams:
-            overlap = len(p_ngrams.intersection(training_ngrams))
+        p_tokens = _tokenize(clean_text)
+        if not p_tokens:
+            continue
+        effective_n = min(fuzzy_ngram_size, len(p_tokens))
+        if effective_n not in training_ngrams_cache:
+            ngs: set[tuple[str, ...]] = set()
+            for t_tokens in training_token_lists:
+                ngs.update(_get_ngrams_from_tokens(t_tokens, effective_n))
+            training_ngrams_cache[effective_n] = ngs
+
+        t_ngrams = training_ngrams_cache[effective_n]
+        p_ngrams = _get_ngrams_from_tokens(p_tokens, effective_n)
+        if p_ngrams and t_ngrams:
+            overlap = len(p_ngrams.intersection(t_ngrams))
             ratio = overlap / len(p_ngrams)
             if ratio > max_fuzzy:
                 max_fuzzy = ratio

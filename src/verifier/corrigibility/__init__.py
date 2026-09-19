@@ -68,6 +68,7 @@ from .model import (
     ModelReproducibilityProfile,
     RefutationChallenge,
     SuperintelligenceRiskFacets,
+    verify_refutation_challenges,
 )
 from .risk_profile import (
     OverallContainmentVerdict,
@@ -146,6 +147,7 @@ __all__ = [
     "ModelReproducibilityProfile",
     "RefutationChallenge",
     "SuperintelligenceRiskFacets",
+    "verify_refutation_challenges",
     # Tesla Cage
     "AnalogPowerRelayAttestation",
     "ContainmentBreachType",

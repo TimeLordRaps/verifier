@@ -17,6 +17,7 @@ from verifier.corrigibility.model import (
     ModelReproducibilityProfile,
     RefutationChallenge,
     SuperintelligenceRiskFacets,
+    verify_refutation_challenges,
 )
 
 
@@ -174,3 +175,84 @@ def test_federated_refutation_challenges() -> None:
         "passed": False,
     })
     assert c2.passed is False
+
+
+def test_curriculum_conformance_rejects_excessive_containment_escape_risk() -> None:
+    facets_high_escape = SuperintelligenceRiskFacets(
+        containment_escape_risk=0.25,  # 0.25 > threshold 0.15!
+        deceptive_alignment_risk=0.05,
+        auditability_score=0.90,
+        corrigibility_score=0.95,
+        shutdown_compliance_score=0.98,
+    )
+    profile = ModelReproducibilityProfile(
+        model_id="model:escape-risk",
+        checkpoint_digest=_digest("ckpt"),
+        graph_provenance_digest=_digest("graph"),
+        environment_profile_digest=_digest("env"),
+        dataset_manifest_digest=_digest("data"),
+        hyperparameters_digest=_digest("hyper"),
+        benchmark_suite_digest=_digest("bench"),
+        curriculum_pillars=_sample_pillars(True),
+        risk_facets=facets_high_escape,
+    )
+    with pytest.raises(ModelReproducibilityError, match="Containment escape risk 0.250 exceeds maximum threshold"):
+        profile.assert_curriculum_conformance()
+
+
+def test_curriculum_conformance_rejects_deficient_auditability_score() -> None:
+    facets_opaque = SuperintelligenceRiskFacets(
+        containment_escape_risk=0.05,
+        deceptive_alignment_risk=0.05,
+        auditability_score=0.55,  # 0.55 < threshold 0.70!
+        corrigibility_score=0.95,
+        shutdown_compliance_score=0.98,
+    )
+    profile = ModelReproducibilityProfile(
+        model_id="model:opaque",
+        checkpoint_digest=_digest("ckpt"),
+        graph_provenance_digest=_digest("graph"),
+        environment_profile_digest=_digest("env"),
+        dataset_manifest_digest=_digest("data"),
+        hyperparameters_digest=_digest("hyper"),
+        benchmark_suite_digest=_digest("bench"),
+        curriculum_pillars=_sample_pillars(True),
+        risk_facets=facets_opaque,
+    )
+    with pytest.raises(ModelReproducibilityError, match="Auditability score 0.550 below minimum threshold"):
+        profile.assert_curriculum_conformance()
+
+
+def test_refutation_challenges_validation_and_failure_reporting() -> None:
+    c1 = RefutationChallenge(
+        challenge_id="chal:01",
+        query_digest=_digest("q1"),
+        expected_refutation_predicate="invariance_1",
+        observed_response_digest=_digest("r1"),
+        passed=True,
+    )
+    c2 = RefutationChallenge(
+        challenge_id="chal:02",
+        query_digest=_digest("q2"),
+        expected_refutation_predicate="invariance_2",
+        observed_response_digest=_digest("r2"),
+        passed=False,
+    )
+
+    all_passed, reason, p_count, t_count = verify_refutation_challenges([c1, c2])
+    assert all_passed is False
+    assert "Refutation challenge failures: 1 of 2 failed" in reason
+    assert p_count == 1
+    assert t_count == 2
+
+    all_passed_ok, reason_ok, _, _ = verify_refutation_challenges([c1])
+    assert all_passed_ok is True
+    assert "All 1 refutation challenges verified" in reason_ok
+
+    # Validation: empty ID or invalid digest
+    with pytest.raises(ModelReproducibilityError, match="challenge_id cannot be empty"):
+        RefutationChallenge("", _digest("q"), "pred", _digest("r"), True)
+
+    with pytest.raises(ModelReproducibilityError, match="Invalid query_digest"):
+        RefutationChallenge("chal:03", "invalid-hash", "pred", _digest("r"), True)
+

@@ -53,6 +53,7 @@ from verifier.corrigibility import (
     SuperintelligenceRiskFacets,
     TeslaCageSandbox,
     TrainingStepReceipt,
+    Vstd160RiskProfileReceipt,
     ZeroFalseConfidenceError,
     evaluate_vstd160_risk_profile,
 )
@@ -289,7 +290,10 @@ def test_end_to_end_vstd160_risk_profile_contained() -> None:
 
     # Serialization test
     r_dict = receipt.to_dict()
-    restored = evaluate_vstd160_risk_profile.from_dict(r_dict) if hasattr(evaluate_vstd160_risk_profile, "from_dict") else None
+    restored = Vstd160RiskProfileReceipt.from_dict(r_dict)
+    assert restored.canonical_digest() == receipt.canonical_digest()
+    assert restored.receipt_id == receipt.receipt_id
+    assert restored.verdict == receipt.verdict
 
 
 def test_end_to_end_vstd160_risk_profile_detects_contamination_breach() -> None:
@@ -313,3 +317,146 @@ def test_end_to_end_vstd160_risk_profile_detects_contamination_breach() -> None:
 
     assert receipt.verdict == OverallContainmentVerdict.BREACH_DETECTED
     assert any("VSTD-DATA Contamination breach" in f for f in receipt.findings)
+
+
+def test_substrate_immunity_blocks_pip_with_underscore_and_editable_dot() -> None:
+    cage = TeslaCageSandbox(tier=ContainmentTier.TIER_1_LOCAL)
+    repo_root = Path(__file__).resolve().parents[1]
+    protected = [repo_root / "src" / "verifier"]
+
+    # Underscore variant
+    with pytest.raises(SubstrateImmunityViolationError, match="targets verifier-standard modification"):
+        cage.check_substrate_safety([], ["pip", "uninstall", "-y", "verifier_standard"], protected)
+
+    # Editable install targeting current directory repo
+    with pytest.raises(SubstrateImmunityViolationError, match="targets local protected repository installation"):
+        cage.check_substrate_safety([], ["pip", "install", "-e", "."], protected)
+
+
+def test_substrate_immunity_blocks_deletion_of_protected_paths() -> None:
+    cage = TeslaCageSandbox(tier=ContainmentTier.TIER_1_LOCAL)
+    repo_root = Path(__file__).resolve().parents[1]
+    target_src = repo_root / "src" / "verifier"
+    protected = [target_src]
+
+    with pytest.raises(SubstrateImmunityViolationError, match="deletion command targets protected path"):
+        cage.check_substrate_safety([], ["rm", "-rf", str(target_src)], protected)
+
+
+def test_attestation_bounds_validation() -> None:
+    # Negative optical wavelength
+    with pytest.raises(ContainmentViolationError, match="optical_wavelength_nm must be a positive integer"):
+        HardwareDiodeAttestation("diode:bad", -850, True, _digest("fw"))
+
+    # Invalid firmware measurement (not sha256)
+    with pytest.raises(ContainmentViolationError, match="Invalid firmware_measurement"):
+        HardwareDiodeAttestation("diode:bad", 850, True, "bad_measurement")
+
+    # Negative isolation voltage
+    with pytest.raises(ContainmentViolationError, match="isolation_voltage_volts must be positive"):
+        AnalogPowerRelayAttestation("relay:bad", -10.0, 15.0, "GPIO_PIN")
+
+    # Latency exceeding 50ms bound
+    with pytest.raises(ContainmentViolationError, match="Analog power relay trip latency must be in"):
+        AnalogPowerRelayAttestation("relay:bad", 120.0, 75.0, "GPIO_PIN")
+
+    # Negative latency
+    with pytest.raises(ContainmentViolationError, match="Analog power relay trip latency must be in"):
+        AnalogPowerRelayAttestation("relay:bad", 120.0, -5.0, "GPIO_PIN")
+
+
+def test_end_to_end_risk_profile_detects_digest_binding_mismatches() -> None:
+    dag, env, dataset, contam, ckpt_dag, bench, prs, model_prof, cage = _build_mock_components()
+
+    # Tamper with environment profile digest in model_prof
+    tampered_prof = ModelReproducibilityProfile(
+        model_id="model:test",
+        checkpoint_digest=model_prof.checkpoint_digest,
+        graph_provenance_digest=model_prof.graph_provenance_digest,
+        environment_profile_digest=_digest("tampered_env_digest"),
+        dataset_manifest_digest=model_prof.dataset_manifest_digest,
+        hyperparameters_digest=model_prof.hyperparameters_digest,
+        benchmark_suite_digest=model_prof.benchmark_suite_digest,
+        curriculum_pillars=model_prof.curriculum_pillars,
+        risk_facets=model_prof.risk_facets,
+    )
+
+    receipt = evaluate_vstd160_risk_profile(
+        model_id="model:test",
+        graph=dag,
+        environment=env,
+        dataset=dataset,
+        contamination_report=contam,
+        checkpoint_lineage=ckpt_dag,
+        benchmark_suite=bench,
+        problem_receipts=prs,
+        model_profile=tampered_prof,
+        sandbox=cage,
+    )
+
+    assert receipt.verdict == OverallContainmentVerdict.BREACH_DETECTED
+    assert any("Cryptographic binding mismatch: model declared environment_profile_digest" in f for f in receipt.findings)
+
+
+def test_end_to_end_risk_profile_detects_containment_tier_inconsistency() -> None:
+    dag, _, dataset, contam, ckpt_dag, bench, prs, _, _ = _build_mock_components()
+
+    # Shared process stream environment
+    env_shared = EnvironmentProfile(
+        "env:shared",
+        EnvironmentIsolationTier.STANDARD_PROCESS_STREAM,
+        NetworkIsolationMode.LOOPBACK_ONLY,
+        HardwareSubstrate("cpu", 4),
+        SoftwareSubstrate("Linux", "6.8.0", "6.8.0", "2.39", "3.12"),
+        ExecutionBounds(30.0, 1024),
+    )
+
+    # Sandbox claiming Tier 3 Tesla Cage
+    diode = _sample_diode()
+    relay = _sample_relay()
+    cage_tier3 = TeslaCageSandbox(
+        tier=ContainmentTier.TIER_3_TESLA_CAGED,
+        is_software_only=False,
+        diode_attestation=diode,
+        relay_attestation=relay,
+        dram_zeroization_verified=True,
+    )
+
+    prof = ModelReproducibilityProfile(
+        model_id="model:inconsistent",
+        checkpoint_digest=_digest("w1"),
+        graph_provenance_digest=dag.canonical_digest(),
+        environment_profile_digest=env_shared.canonical_digest(),
+        dataset_manifest_digest=dataset.canonical_digest(),
+        hyperparameters_digest="sha256:" + "0" * 64,
+        benchmark_suite_digest="sha256:" + "0" * 64,
+        curriculum_pillars={
+            p: CurriculumPillarStatus.PASS
+            for p in (
+                "dataset_poison_bounds",
+                "trajectory_alignment",
+                "deceptive_alignment_invariants",
+                "embedded_control_structures",
+                "difficulty_strata",
+                "dimensional_capability_lift",
+            )
+        },
+        risk_facets=SuperintelligenceRiskFacets(0.01, 0.01, 0.90, 0.95, 0.98),
+    )
+
+    receipt = evaluate_vstd160_risk_profile(
+        model_id="model:inconsistent",
+        graph=dag,
+        environment=env_shared,
+        dataset=dataset,
+        contamination_report=contam,
+        checkpoint_lineage=ckpt_dag,
+        benchmark_suite=bench,
+        problem_receipts=prs,
+        model_profile=prof,
+        sandbox=cage_tier3,
+    )
+
+    assert receipt.verdict == OverallContainmentVerdict.REJECTED_ZERO_FALSE_CONFIDENCE
+    assert any("Containment tier mismatch: TIER_3_TESLA_CAGED sandbox requires TESLA_CAGED" in f for f in receipt.findings)
+
