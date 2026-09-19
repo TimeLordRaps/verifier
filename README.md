@@ -194,7 +194,7 @@ Automated agent evaluations and language model leaderboards are vulnerable to pr
 
 In formal mathematical ecosystems—such as `hypermath` (algebraic kernel, Lean 4 bridge), `ordinatics` (ordinal arithmetic, Veblen hierarchies), `grounded-hyperset-theory` (Aczel's Anti-Foundation Axiom (AFA), accessible pointed graphs (APGs)), and `grounded-hypercalculi` (stratified semantic reflection)—mathematical claims span multiple formal representations. VSTD provides the meta-verification envelope: it explicitly enumerates axioms (refusing ungrounded axioms or `sorry` escapes), binds the exact prover kernel binary digest, and composes heterogeneous formal proofs into a single refutation graph.
 
-**Tutorial & example:** [Grounded decision certificates](docs/PYTHON_API_GUIDE.md#grounded-decision-certificates-gdc) and [Normative VSTD-4 specification](standard/VSTD-4.md).
+**Foundations, tutorial & example:** [Mathematical foundations and interoperability](docs/MATHEMATICAL_FOUNDATIONS.md), [Grounded decision certificates](docs/PYTHON_API_GUIDE.md#grounded-decision-certificates-gdc), and [Normative VSTD-4 specification](standard/VSTD-4.md).
 </details>
 
 <details>
@@ -394,6 +394,7 @@ python -m pip install ".[yaml]"          # YAML Ain't Markup Language (YAML) man
 python -m pip install ".[jsonschema]"    # JSON Schema validation
 python -m pip install ".[seal]"          # optional Ed25519 artifact sealing
 python -m pip install ".[scitt]"         # optional SCITT/COSE experiment
+python -m pip install ".[constraints]"   # optional logits-level grammar constraints
 ```
 
 `vstd` is the canonical cross-platform CLI name. `verifier` remains a compatibility

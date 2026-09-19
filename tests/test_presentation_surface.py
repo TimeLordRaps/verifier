@@ -658,6 +658,19 @@ def test_conformance_gate_requires_real_scitt_cose_integration() -> None:
     assert "scitt-crypto" in jobs["conformance-gate"]["needs"]
 
 
+def test_conformance_gate_requires_real_logits_constraints_integration() -> None:
+    workflow = yaml.safe_load(
+        (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    )
+    jobs = workflow["jobs"]
+    logits_job = jobs["logits-constraints"]
+    steps = "\n".join(str(step.get("run", "")) for step in logits_job["steps"])
+    assert 'pip install --extra-index-url https://download.pytorch.org/whl/cpu ".[test,constraints]" transformers' in steps
+    assert "import llguidance, torch, transformers" in steps
+    assert "tests/test_logits_constraint_kernel.py" in steps
+    assert "logits-constraints" in jobs["conformance-gate"]["needs"]
+
+
 def test_installed_wheel_smoke_exercises_supported_surface_analysis() -> None:
     workflow = yaml.safe_load(
         (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
