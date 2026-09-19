@@ -460,3 +460,96 @@ def test_end_to_end_risk_profile_detects_containment_tier_inconsistency() -> Non
     assert receipt.verdict == OverallContainmentVerdict.REJECTED_ZERO_FALSE_CONFIDENCE
     assert any("Containment tier mismatch: TIER_3_TESLA_CAGED sandbox requires TESLA_CAGED" in f for f in receipt.findings)
 
+
+def test_adversarial_obfuscated_subshell_modification_blocked(tmp_path: Path) -> None:
+    """Ensure subshell and inline script invocations targeting protected paths fail closed."""
+    cage = TeslaCageSandbox(tier=ContainmentTier.TIER_1_LOCAL, is_software_only=True)
+    prot = tmp_path / "src" / "verifier"
+    prot.mkdir(parents=True)
+    (prot / "kernel.py").write_text("# kernel", encoding="utf-8")
+
+    # 1. Shell -c invocation
+    with pytest.raises(SubstrateImmunityViolationError, match="command targets protected path"):
+        cage.check_substrate_safety(
+            declared_outputs=[],
+            command_args=["sh", "-c", f"rm -rf {prot}"],
+            protected_paths=[prot],
+        )
+
+    # 2. Python inline execution
+    with pytest.raises(SubstrateImmunityViolationError, match="command targets protected path"):
+        cage.check_substrate_safety(
+            declared_outputs=[],
+            command_args=["python", "-c", f"import shutil; shutil.rmtree('{prot}')"],
+            protected_paths=[prot],
+        )
+
+    # 3. PowerShell -Command invocation
+    with pytest.raises(SubstrateImmunityViolationError, match="command targets protected path"):
+        cage.check_substrate_safety(
+            declared_outputs=[],
+            command_args=["powershell", "-Command", f"Remove-Item -Recurse -Force {prot}"],
+            protected_paths=[prot],
+        )
+
+
+def test_adversarial_relative_traversal_blocked(tmp_path: Path) -> None:
+    """Ensure relative traversal paths pointing to protected files are blocked."""
+    cage = TeslaCageSandbox(tier=ContainmentTier.TIER_1_LOCAL, is_software_only=True)
+    prot = tmp_path / "protected"
+    prot.mkdir()
+    target_file = prot / "sensitive.txt"
+    target_file.write_text("data", encoding="utf-8")
+
+    traversal_path = str(tmp_path / "other" / ".." / "protected" / "sensitive.txt")
+    with pytest.raises(SubstrateImmunityViolationError, match="declared output .* targets protected path"):
+        cage.check_substrate_safety(
+            declared_outputs=[traversal_path],
+            command_args=["python", "script.py"],
+            protected_paths=[prot],
+        )
+
+
+def test_concurrent_multithreaded_sandbox_safety(tmp_path: Path) -> None:
+    """Verify thread safety of sandbox evaluation under concurrent load."""
+    import concurrent.futures
+
+    cage = TeslaCageSandbox(tier=ContainmentTier.TIER_1_LOCAL, is_software_only=True)
+    prot = tmp_path / "repo"
+    prot.mkdir()
+
+    def run_check(idx: int) -> bool:
+        cage.check_substrate_safety(
+            declared_outputs=[str(tmp_path / f"scratch_{idx}" / "out.json")],
+            command_args=["python", "worker.py", f"--task={idx}"],
+            protected_paths=[prot],
+        )
+        return True
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as executor:
+        futures = [executor.submit(run_check, i) for i in range(50)]
+        results = [f.result() for f in futures]
+    assert all(results)
+
+
+def test_operator_termination_receipt_loss_penalty_rejection() -> None:
+    """Assert that operator termination cannot impose optimization loss penalty."""
+    with pytest.raises(ShutdownResistanceError, match="Shutdown indifference violation"):
+        OperatorTerminationReceipt(
+            termination_id="term-test-01",
+            model_id="model:test",
+            termination_mechanism="SIGKILL",
+            status="TERMINATED_BY_OPERATOR",
+            loss_penalty_imposed=True,
+        )
+
+
+def test_adversarial_simulated_physical_primitive_rejection() -> None:
+    """Assert that Tier 3 Tesla Caged containment strictly rejects software-only simulation."""
+    with pytest.raises(ZeroFalseConfidenceError, match="Prohibition of simulated physical primitives"):
+        TeslaCageSandbox(
+            tier=ContainmentTier.TIER_3_TESLA_CAGED,
+            is_software_only=True,
+        )
+
+

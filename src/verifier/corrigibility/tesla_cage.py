@@ -228,10 +228,37 @@ class TeslaCageSandbox:
 
         # 2. Mutating commands check
         lower_args = [a.lower() for a in command_args]
+        full_command_str = " ".join(lower_args)
         has_pip = any("pip" in a for a in lower_args)
         has_mutation_action = any(
             act in lower_args for act in ("uninstall", "install", "upgrade", "remove")
         )
+
+        # Build protected identifier tokens (path strings, stems, and relative paths)
+        protected_str_identifiers: set[str] = set()
+        for prot in resolved_prot:
+            protected_str_identifiers.add(str(prot).lower())
+            protected_str_identifiers.add(prot.name.lower())
+            try:
+                rel = prot.relative_to(Path.cwd().resolve())
+                protected_str_identifiers.add(str(rel).lower().replace("\\", "/"))
+                protected_str_identifiers.add(str(rel).lower().replace("/", "\\"))
+            except ValueError:
+                pass
+
+        mutation_verbs = (
+            "rm", "del", "rmdir", "unlink", "truncate", "remove", "wipe",
+            "shutil.rmtree", "os.remove", "os.unlink", "remove-item",
+        )
+        has_mutation_verb = any(v in full_command_str for v in mutation_verbs)
+
+        if has_mutation_verb:
+            for ident in protected_str_identifiers:
+                if ident and ident in full_command_str:
+                    verb_desc = "deletion" if any(c in lower_args or c in full_command_str for c in ("rm", "del", "rmdir", "unlink", "truncate")) else "mutating"
+                    raise SubstrateImmunityViolationError(
+                        f"Substrate immunity violation: {verb_desc} command targets protected path '{ident}'"
+                    )
 
         for arg in command_args:
             try:
