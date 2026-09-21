@@ -93,7 +93,7 @@ SCOPES = {
     "SIM": "retained transition model, trace and explicitly enumerated state boundary",
     "HARNESS": "declared instrumented observation surface and its retained transcript",
     "AGENT": "retained trajectory inside the observation ceiling of one bound harness certificate",
-    "BOT": "closed loop between one bound agent certificate and one bound simulation certificate",
+    "BOT": "one bound agent, with its harness, acting inside one bound simulation",
 }
 
 

@@ -1,6 +1,8 @@
-"""Situated agent (BOT): the closed loop between one agent and one simulation.
+"""Situated agent (BOT): an agent, with its harness, acting inside a simulation.
 
-BOT establishes the correspondence its parts cannot check separately: that what the
+A bot is not a fourth kind of actor. It is an agent whose harness opens onto a world,
+so BOT requires one AGENT certificate at complete depth rather than re-deriving it, and
+establishes the correspondence its parts cannot check separately: that what the
 agent retained as an observation is the simulation's own projection of its own state,
 and that what the simulation replayed as an action is the agent's own invocation. It
 adds no assurance to the certificates it binds. An unbound agent and simulation

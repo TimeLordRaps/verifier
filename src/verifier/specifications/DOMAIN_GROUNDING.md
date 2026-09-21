@@ -151,10 +151,13 @@ available. An agent certificate therefore cannot establish more than its harness
 observable, and widening that surface requires a new harness certificate rather than a
 new agent claim.
 
-### The closed loop
+### The situated agent
 
-BOT binds four certificates — one AGENT, one SIM and two ENV — and reaches the harness through
-the agent rather than beside it, so the chain from HARNESS to AGENT to BOT stays one-way. Binding
+A bot is not a fourth kind of actor. An agent has a harness, and an agent whose harness opens onto
+a simulation is a bot; the certificate family encodes that "is a" as a requirement rather than a
+subtype, so BOT requires one AGENT certificate at complete depth instead of re-deriving its checks.
+BOT binds four certificates — one AGENT, one SIM and two ENV — and reaches the harness through the
+agent rather than beside it, so the chain from HARNESS to AGENT to BOT stays one-way. Binding
 supplies no assurance of its own: each bound result is a ceiling on what BOT may establish, never
 a floor beneath it, and a bound certificate carrying a different mechanism digest is `UNKNOWN`.
 
