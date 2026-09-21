@@ -79,6 +79,7 @@ receipts, or new numbered profiles. They dispatch independently by:
 | Grounded domain policy | `VSTD-DOMAIN-POLICY-1` |
 | Grounded domain retained evidence | `VSTD-DOMAIN-EVIDENCE-1` |
 | Grounded domain certificate | `VSTD-DOMAIN-CERTIFICATION-1` |
+| Portable declarative simulation bundle | `VSTD-SIM-BUNDLE-1` |
 | Freeze manifest | `VSTD-ARTIFACT-FREEZE-1` |
 | Self-closing seal envelope | `VSTD-ARTIFACT-SEAL-1` |
 | Seal closure payload | `VSTD-ARTIFACT-SEAL-CLOSURE-1` |

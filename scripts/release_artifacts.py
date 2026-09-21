@@ -89,6 +89,7 @@ PACKAGED_SCHEMA_NAMES = frozenset(
         "vstd-domain-policy-1.schema.json",
         "vstd-domain-evidence-1.schema.json",
         "vstd-domain-certification-1.schema.json",
+        "vstd-sim-bundle-1.schema.json",
         "vstd-source-grounding-0.1.schema.json",
         "vstd-typed-formation-0.1.schema.json",
     }

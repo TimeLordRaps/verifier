@@ -43,6 +43,16 @@ Their supported formats and exclusions are defined in
 [the domain contract](../standard/DOMAIN_GROUNDING.md). A complete native domain
 assessment is not complete object-profile certification.
 
+The simulation launch work additionally defines `VSTD-SIM-BUNDLE-1`: an exact
+declarative program, units, bounded controls and time steps cross-bound to a native
+simulation certificate. `vstd publish --simulation` performs native local replay
+before authenticated submission for hosting review. The portable contract is
+host-independent; ClaimGarden's moderation, storage, revocation and Web Graphics
+Processing Unit (WebGPU) runtime are separate host implementations. See
+[simulation publication](SIMULATION_PUBLISHING.md). Local implementation does not
+establish public hosting readiness, full simulation-package coverage, or physical
+validity; those remain explicit launch gates.
+
 ## Recovered scope and lifecycle
 
 This candidate includes the grounded certification engine and commands, the

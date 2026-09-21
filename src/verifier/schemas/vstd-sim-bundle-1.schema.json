@@ -1,0 +1,273 @@
+{
+  "$defs": {
+    "expression": {
+      "oneOf": [
+        {
+          "maximum": 1e+100,
+          "minimum": -1e+100,
+          "type": "number"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "var": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "var"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "args": {
+              "items": {
+                "$ref": "#/$defs/expression"
+              },
+              "maxItems": 2,
+              "minItems": 1,
+              "type": "array"
+            },
+            "op": {
+              "enum": [
+                "abs",
+                "neg",
+                "add",
+                "sub",
+                "mul",
+                "div",
+                "min",
+                "max",
+                "le",
+                "lt",
+                "eq",
+                "ge",
+                "gt",
+                "and",
+                "or"
+              ]
+            }
+          },
+          "required": [
+            "op",
+            "args"
+          ],
+          "type": "object"
+        }
+      ]
+    }
+  },
+  "$id": "https://timelordraps.github.io/verifier/schemas/vstd-sim-bundle-1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Shape only; native certificate replay, external policy and exact model binding remain required.",
+  "properties": {
+    "bundle_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "certificate": {
+      "type": "object"
+    },
+    "description": {
+      "additionalProperties": false,
+      "properties": {
+        "license": {
+          "maxLength": 256,
+          "minLength": 1,
+          "type": "string"
+        },
+        "limitations": {
+          "items": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 16,
+          "minItems": 1,
+          "type": "array"
+        },
+        "provenance": {
+          "items": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 16,
+          "minItems": 1,
+          "type": "array"
+        },
+        "title": {
+          "maxLength": 2048,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "license",
+        "provenance",
+        "limitations"
+      ],
+      "type": "object"
+    },
+    "execution": {
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "const": "vstd.sim.declarative.binary64.1"
+        },
+        "runtime_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "profile",
+        "runtime_digest"
+      ],
+      "type": "object"
+    },
+    "files": {
+      "maxItems": 0,
+      "type": "array"
+    },
+    "model": {
+      "additionalProperties": false,
+      "properties": {
+        "capabilities": {
+          "maxItems": 0,
+          "type": "array"
+        },
+        "initial_state": {
+          "additionalProperties": {
+            "maximum": 1e+100,
+            "minimum": -1e+100,
+            "type": "number"
+          },
+          "maxProperties": 64,
+          "minProperties": 1,
+          "type": "object"
+        },
+        "numerics": {
+          "additionalProperties": false,
+          "properties": {
+            "absolute_tolerance": {
+              "maximum": 0.0001,
+              "minimum": 0,
+              "type": "number"
+            },
+            "reference": {
+              "const": "binary64"
+            }
+          },
+          "required": [
+            "reference",
+            "absolute_tolerance"
+          ],
+          "type": "object"
+        },
+        "parameters": {
+          "additionalProperties": {
+            "additionalProperties": false,
+            "properties": {
+              "maximum": {
+                "maximum": 1e+100,
+                "minimum": -1e+100,
+                "type": "number"
+              },
+              "minimum": {
+                "maximum": 1e+100,
+                "minimum": -1e+100,
+                "type": "number"
+              }
+            },
+            "required": [
+              "minimum",
+              "maximum"
+            ],
+            "type": "object"
+          },
+          "type": "object"
+        },
+        "time": {
+          "additionalProperties": false,
+          "properties": {
+            "max_steps": {
+              "maximum": 4096,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "step": {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            "unit": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "unit",
+            "step",
+            "max_steps"
+          ],
+          "type": "object"
+        },
+        "transition": {
+          "additionalProperties": {
+            "$ref": "#/$defs/expression"
+          },
+          "maxProperties": 64,
+          "minProperties": 1,
+          "type": "object"
+        },
+        "units": {
+          "additionalProperties": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "transition",
+        "initial_state",
+        "units",
+        "parameters",
+        "time",
+        "numerics",
+        "capabilities"
+      ],
+      "type": "object"
+    },
+    "request": {
+      "type": "object"
+    },
+    "schema_version": {
+      "const": "VSTD-SIM-BUNDLE-1"
+    },
+    "simulation_id": {
+      "maxLength": 2048,
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "simulation_id",
+    "description",
+    "execution",
+    "model",
+    "request",
+    "certificate",
+    "files",
+    "bundle_digest"
+  ],
+  "title": "Verifier Standard (VSTD) bounded declarative simulation bundle",
+  "type": "object"
+}

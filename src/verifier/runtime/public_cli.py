@@ -490,6 +490,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--claim",
         help="Optional path to separate claim JSON if not bundled or co-located with receipt.",
     )
+    publish_parser.add_argument("--simulation", action="store_true", help="Replay and submit a VSTD-SIM-BUNDLE-1 for hosting review.")
+    publish_parser.add_argument("--simulation-policy", help="External native domain policy JSON for simulation replay.")
+    publish_parser.add_argument("--simulation-request", help="External expected simulation request JSON.")
+    publish_parser.add_argument("--runtime-digest", help="Expected trusted simulation runtime digest.")
+    publish_parser.add_argument("--bundle-digest", help="Expected simulation bundle digest.")
     publish_parser.add_argument(
         "--endpoint",
         default="https://claimgarden.com",
@@ -968,15 +973,28 @@ def main(argv: list[str] | None = None) -> int:
             )
 
             try:
-                result = publish_claim(
-                    args.receipt,
-                    claim=args.claim,
-                    endpoint=args.endpoint,
-                    publisher_id=args.publisher_id,
-                    credential_file=args.credential_file,
-                    expected_head=args.expected_head,
-                    genesis=args.genesis,
-                )
+                if args.simulation:
+                    from verifier.interoperability.simulation_publish import publish_simulation, read_simulation_document
+                    if (not all((args.simulation_policy, args.simulation_request, args.runtime_digest, args.bundle_digest))
+                        or args.claim or args.expected_head or args.genesis):
+                        raise ClaimGardenClientError("simulation publication requires policy, request, runtime and bundle digests; claim and lineage options do not apply")
+                    result = publish_simulation(args.receipt,
+                        expected_request=read_simulation_document(args.simulation_request),
+                        policy=read_simulation_document(args.simulation_policy),
+                        runtime_digest=args.runtime_digest, expected_bundle_digest=args.bundle_digest,
+                        endpoint=args.endpoint, publisher_id=args.publisher_id, credential_file=args.credential_file)
+                else:
+                    if any((args.simulation_policy, args.simulation_request, args.runtime_digest, args.bundle_digest)):
+                        raise ClaimGardenClientError("simulation options require --simulation")
+                    result = publish_claim(
+                        args.receipt,
+                        claim=args.claim,
+                        endpoint=args.endpoint,
+                        publisher_id=args.publisher_id,
+                        credential_file=args.credential_file,
+                        expected_head=args.expected_head,
+                        genesis=args.genesis,
+                    )
             except ClaimGardenClientError as exc:
                 if args.json:
                     print(
@@ -1012,6 +1030,7 @@ def main(argv: list[str] | None = None) -> int:
                 0
                 if result.get("status") == "ADMITTED"
                 or result.get("result") == "SUBMITTED"
+                or (args.simulation and result.get("state") == "PENDING_REVIEW")
                 else 1
             )
         if args.command in {"hardware", "continuity", "fleet", "evidence", "claims"}:
