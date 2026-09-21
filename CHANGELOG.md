@@ -2,18 +2,41 @@
 
 > **Acronyms:** 64-bit Arm instruction-set architecture (ARM64); artificial intelligence (AI);
 > Advanced Micro Devices (AMD); application programming interface (API); Amazon Web Services (AWS);
-> Concise Binary Object Representation (CBOR); continuous integration (CI); command-line interface (CLI);
-> conjunctive normal form (CNF); CBOR Object Signing and Encryption (COSE);
+> benchmark specification graph (VSTD-BENCH); Concise Binary Object Representation (CBOR);
+> continuous integration (CI); command-line interface (CLI); conjunctive normal form (CNF);
+> CBOR Object Signing and Encryption (COSE); verifiable execution environment (VSTD-ENV);
 > grounded decision certificate (GDC); Hypertext Transfer Protocol Secure (HTTPS);
 > Internet Engineering Task Force (IETF); Java unit test report format (JUnit);
-> JavaScript Object Notation (JSON); nondeterministic polynomial time (NP);
-> Python Package Index (PyPI); reduced instruction set computer (RISC);
-> Boolean satisfiability problem (SAT); Secure Hash Algorithm 256-bit (SHA-256);
-> Secure Hash Algorithm 3 256-bit (SHA3-256); Supply Chain Integrity, Transparency, and Trust (SCITT);
-> Secure Shell (SSH); Coordinated Universal Time (UTC); Verifier Standard (VSTD);
-> ZIP archive format (ZIP); zero-identity/zero-knowledge (ZIZK).
+> JavaScript Object Notation (JSON); model reproducibility specification (VSTD-MODEL);
+> nondeterministic polynomial time (NP); Python Package Index (PyPI);
+> reduced instruction set computer (RISC); Boolean satisfiability problem (SAT);
+> Secure Hash Algorithm 256-bit (SHA-256); Secure Hash Algorithm 3 256-bit (SHA3-256);
+> generative simulation specification (VSTD-SIM);
+> Supply Chain Integrity, Transparency, and Trust (SCITT); Secure Shell (SSH);
+> Coordinated Universal Time (UTC); Verifier Standard (VSTD); ZIP archive format (ZIP);
+> zero-identity/zero-knowledge (ZIZK).
 
 ## Unreleased
+
+## 2.0.0 - 2026-09-18
+
+### Multi-Facet Corrigibility, Incorrigible Tesla Caging, and Universal Generative Simulation Architecture
+
+- **Six-Pillar Multi-Facet Verification Suite**:
+  - `VSTD-GRAPH`: Directed acyclic graph provenance validation enforcing causal direction, strict acyclicity, and backward premise satisfiability.
+  - `VSTD-ENV`: Verifiable execution environment (VSTD-ENV) profiles with mandatory zero false confidence boundaries, network air-gapping, execution bounds, and substrate state digests.
+  - `VSTD-BENCH`: Grounded benchmark specification graph (VSTD-BENCH) suites preventing benchmark gaming through epistemic strata, problem bases, formal languages, and refutable oracle mechanisms.
+  - `VSTD-DATA`: Cryptographic dataset manifests with Merkle roots, immutable split declarations, and ngram/embedding contamination detection reports.
+  - `VSTD-HYPER`: Checkpoint lineage directed acyclic graphs tracking training dynamics, parameter precision, optimizer states, and training step receipts.
+  - `VSTD-MODEL`: Model reproducibility specification (VSTD-MODEL) profiles binding architectural digests, weight commitments, curriculum pillars, refutation challenges, and superintelligence risk facets.
+- **Incorrigible Tesla Caged Sandboxing and Substrate Defense**:
+  - Physical containment primitives including one-way hardware data diodes (`HardwareDiodeAttestation`), volatile cold-start dynamic random-access memory zeroization, analog power relay interlocks (`AnalogPowerRelayAttestation`), and immutable read-only memory boot verifiers.
+  - Runtime substrate self-defense blocking shutdown resistance, sandbox exfiltration, side-channel leakage, and unauthorized code or workspace modifications.
+- **Universal Generative Simulation Specification (`VSTD-SIM-1..5`)**:
+  - Substrate-neutral generative simulation specification (VSTD-SIM) ladder: `SIM_1_TRACE_REPLAY` (bitwise determinism), `SIM_2_INVARIANT_SAFETY` (inductive predicates), `SIM_3_BISIMULATION_ABSTRACTION` (multi-scale commuting diagram within epsilon bounds), `SIM_4_AGENT_PARITY_CONTAINED` (causal observation and action bounding), and `SIM_5_DISTRIBUTED_SHARDED` (byzantine witness consensus).
+  - Second-order hyperparameter ontology mapping simulated dynamics over discrete lattices, continuous manifolds, and causal graphs.
+- **Publish Integration**:
+  - First-class `vstd publish` CLI and Python application programming interface (API) with local and remote ClaimGarden transports, deterministic receipt canonicalization, and atomic idempotency tokens.
 
 ## 1.5.0 - 2026-09-18
 
