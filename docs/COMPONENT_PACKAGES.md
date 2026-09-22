@@ -5,7 +5,7 @@ format**, `VSTD-COMPONENT-PACKAGE-1`. It is a local, self-contained JavaScript O
 Notation (JSON) document, not a receipt, installation archive, or conformance result.
 It retains component descriptions and exact artifact bytes so a catalog can be shared,
 inspected and used for verification-surface-hole planning without executing its contents.
-The [stored-document schema](../standard/schemas/vstd-component-package-1.schema.json)
+The [stored-document schema](../src/verifier/schemas/vstd-component-package-1.schema.json)
 describes its structural contract; runtime checks additionally enforce byte digests,
 canonical catalog form and reference bindings.
 

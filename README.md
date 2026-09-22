@@ -50,9 +50,9 @@ sealing, reproduction, and evidence-bound assessment. Some compatibility paths r
 or external adoption is claimed. See [current maturity](#current-maturity) and
 [claims and limits](docs/CLAIMS_AND_LIMITS.md) for the exact surface-by-surface boundary.
 
-[Normative specifications](standard/LADDER.md) ·
+[Normative specifications](src/verifier/standard/LADDER.md) ·
 [60-second quickstart](docs/QUICKSTART.md) ·
-[Implementation reference](https://timelordraps.github.io/verifier/reference.html) ·
+[Implementation reference](https://verifier-standard.com/reference.html) ·
 [Report an ambiguity or counterexample](https://github.com/TimeLordRaps/verifier/issues/new/choose) ·
 [Report a vulnerability privately](SECURITY.md)
 
@@ -182,7 +182,7 @@ When building optimizing compilers, linkers, or reproducible build systems, a tr
 
 When analyzing self-referential systems, ordinal bounds, non-well-founded belief graphs, or transfinite induction, claims operate at high levels of abstraction where subtle circular reasoning or silent domain upgrades can invalidate safety bounds. VSTD enforces strict stratified profiles (Profiles 1–5): a higher-profile result never supplies or repairs missing lower-profile evidence, self-attestation is never promoted to independent verification, and ungrounded induction steps fail closed.
 
-**Tutorial & example:** [Normative ladder](standard/LADDER.md) and runnable adversarial suite [`examples/flagship_demo/`](examples/flagship_demo/README.md).
+**Tutorial & example:** [Normative ladder](src/verifier/standard/LADDER.md) and runnable adversarial suite [`examples/flagship_demo/`](examples/flagship_demo/README.md).
 </details>
 
 <details>
@@ -198,7 +198,7 @@ Automated agent evaluations and language model leaderboards are vulnerable to pr
 
 In formal mathematical ecosystems—such as `hypermath` (algebraic kernel, Lean 4 bridge), `ordinatics` (ordinal arithmetic, Veblen hierarchies), `grounded-hyperset-theory` (Aczel's Anti-Foundation Axiom (AFA), accessible pointed graphs (APGs)), and `grounded-hypercalculi` (stratified semantic reflection)—mathematical claims span multiple formal representations. VSTD provides the meta-verification envelope: it explicitly enumerates axioms (refusing ungrounded axioms or `sorry` escapes), binds the exact prover kernel binary digest, and composes heterogeneous formal proofs into a single refutation graph.
 
-**Foundations, tutorial & example:** [Mathematical foundations and interoperability](docs/MATHEMATICAL_FOUNDATIONS.md), [Grounded decision certificates](docs/PYTHON_API_GUIDE.md#grounded-decision-certificates-gdc), and [Normative VSTD-4 specification](standard/VSTD-4.md).
+**Foundations, tutorial & example:** [Mathematical foundations and interoperability](docs/MATHEMATICAL_FOUNDATIONS.md), [Grounded decision certificates](docs/PYTHON_API_GUIDE.md#grounded-decision-certificates-gdc), and [Normative VSTD-4 specification](src/verifier/standard/VSTD-4.md).
 </details>
 
 <details>
@@ -240,7 +240,7 @@ Choose the smallest useful starting point:
 | Capture and reproduce one command | [Generic computation](#capture-a-generic-computation) |
 | Preserve and seal exact artifact bytes | [Artifact control](#freeze-seal-verify-and-thaw-an-artifact) |
 | Browse exact stored component declarations | [Component hub](docs/COMPONENT_HUB.md) |
-| Understand the formal profile composition | [Normative Ladder](standard/LADDER.md) |
+| Understand the formal profile composition | [Normative Ladder](src/verifier/standard/LADDER.md) |
 | Integrate or independently review the code | [Architecture map](docs/ARCHITECTURE.md) |
 | Challenge an overclaim or ambiguous rule | [Issue forms](https://github.com/TimeLordRaps/verifier/issues/new/choose) |
 
@@ -296,14 +296,14 @@ external interoperability, certification, or a second implementation.
 | Artifact freeze, seal, and thaw | Normative artifact-control mechanism; not a numbered VSTD or receipt profile | Exact regular-file byte preservation, dual-digest artifact identity, read-only guards, finite self-closing Ed25519 seals, external anchor checks, and copy-on-write thaw status | Binds artifact bytes, paths, media type, freeze manifest, carried key, signature, and optional expected artifact/key coordinates | Implemented mechanism version 1 | Durable external archive, privileged-write prevention, trusted time, encryption, semantic correctness, and realm/continuity verification |
 | Experimental workflow | Non-normative experimental profile 0.1 | Strict validator, verdict-neutral GitHub event projector, allocation records, and command-line interface (CLI) | Preserves native platform results and explicit horizons with `verification_effect = NONE` | No VSTD conformance claim | Independent consumer, additional platform adapter, and evidence for allocation optimality |
 | Supply Chain Integrity, Transparency, and Trust (SCITT) interoperability | Experimental, non-normative application profile and crosswalk | Real local Concise Binary Object Representation (CBOR) plus CBOR Object Signing and Encryption (COSE) signatures/receipt, loss-declared adapter, and adjacent native-result composition | Binds the exact payload under emitted test keys and local policy; registration never establishes payload truth | VSTD-4 remains `NOT_ESTABLISHED` | Public Transparency Service, external implementation/interoperability result, and Internet Engineering Task Force (IETF) review |
-| zero-identity/zero-knowledge (ZIZK) artifact-first TRUST | Governing VSTD architecture in `standard/LADDER.md` section 1.1; not a separate numbered profile | Hash-chained event serialization and offline replay, evidence-bound forward TRUST, typed ROT, challenge projection, reverse RUST, structural concentration, conflict resolution, explicit localization, and bounded diagnostic attribution | Exact Graph topology, proposition bindings, embedded evidence bytes, mechanisms, trust roots, bounds, and immutable history | Implemented reference mechanism; no universal support score or actor trust | Domain-specific transfer/localization mechanisms, independent cross-implementation replay, complete trichotomy derivation, and maturation of optional proof backends |
+| zero-identity/zero-knowledge (ZIZK) artifact-first TRUST | Governing VSTD architecture in `src/verifier/standard/LADDER.md` section 1.1; not a separate numbered profile | Hash-chained event serialization and offline replay, evidence-bound forward TRUST, typed ROT, challenge projection, reverse RUST, structural concentration, conflict resolution, explicit localization, and bounded diagnostic attribution | Exact Graph topology, proposition bindings, embedded evidence bytes, mechanisms, trust roots, bounds, and immutable history | Implemented reference mechanism; no universal support score or actor trust | Domain-specific transfer/localization mechanisms, independent cross-implementation replay, complete trichotomy derivation, and maturation of optional proof backends |
 | RISC Zero proof-carrying reference mechanism | Bounded non-normative mechanism example under the governing ZIZK architecture | Pinned prover/verifier source plus a tracked real receipt, public envelope, self-test result, and network-offline command that requires the tracked guest build and recorded proof to share one image identifier | Authenticates one fixed hidden-witness predicate and expected image identifier; it does not establish the witness's external truth | Native proof verified; no VSTD receipt mapping | Independent build host, external audit, complete VSTD trichotomy predicate, and additional proof backends |
 
 </details>
 
 The authoritative implementation-to-specification map is
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Normative meaning remains under
-[standard/](standard/).
+[src/verifier/standard/](src/verifier/standard/).
 
 ## Why VSTD exists
 
@@ -384,7 +384,7 @@ backend under this governing architecture.
 
 For exact ownership, dispatch paths, schemas, compatibility surfaces, and unimplemented
 horizons, use the [architecture map](docs/ARCHITECTURE.md) and
-[normative Ladder](standard/LADDER.md).
+[normative Ladder](src/verifier/standard/LADDER.md).
 
 ## Install and use
 
@@ -440,7 +440,7 @@ the parent, sidecar agreement remains `NOT_ESTABLISHED`. The sidecar's unkeyed h
 prove that the historical copy occurred. A supplied parent establishes only internal
 consistency unless an expected artifact/key identifier or separately verified external log
 also supplies continuity. See the normative
-[artifact-control mechanism](standard/ARTIFACT_CONTROL.md) and the architectural
+[artifact-control mechanism](src/verifier/standard/ARTIFACT_CONTROL.md) and the architectural
 [realm/time-capsule model](docs/REALMS_AND_TIME_CAPSULES.md).
 
 ### Capture a generic computation
@@ -498,7 +498,7 @@ print(plan["command"], plan["executes_without_sandbox"])
 The installed wheel contains byte-identical copies of every normative specification, so
 a verifier descriptor can retain its exact specification binding outside a source
 checkout. See the generated [CLI and API
-reference](https://timelordraps.github.io/verifier/reference.html).
+reference](https://verifier-standard.com/reference.html).
 
 ## Receipts, Graphs, and grounded certificates
 
@@ -506,7 +506,7 @@ The unreleased 2.0.0 candidate adds [grounded certification across object profil
 47 explicit `X.M` obligations, externally selected mechanism policies and portable
 replay. The guide separates native checker coverage from required domain mechanisms.
 
-Six [grounded domain adapters](standard/DOMAIN_GROUNDING.md) also execute retained
+Six [grounded domain adapters](src/verifier/standard/DOMAIN_GROUNDING.md) also execute retained
 dataset transformations, environment observation checks, benchmark oracles, training
 updates and gradients, model inference/evaluation, and simulation transitions and
 relations. Their 28 cumulative domain checks produce replayable certificates under
@@ -515,14 +515,14 @@ numbered-profile conformance. Run `PYTHONPATH=src python examples/domain_groundi
 or inspect `vstd certification domain-catalog --json`.
 
 
-- [VSTD-1 receipts](standard/VSTD-1.md) carry claim coordinates, evidence,
+- [VSTD-1 receipts](src/verifier/standard/VSTD-1.md) carry claim coordinates, evidence,
   checker results, trust boundaries, and reproducibility information.
-- [VSTD-Graph-1](standard/VSTD-Graph-1.md) records content-addressed artifacts,
+- [VSTD-Graph-1](src/verifier/standard/VSTD-Graph-1.md) records content-addressed artifacts,
   many-to-many transformations, conflicts, and bounded downstream reachability. Its frozen
   reader preserves separate historical artifact/transformation namespaces; new construction
   plus evidence-bound establishment and assurance propagation require global cross-kind
   disjointness.
-- [`VSTD4-GDC-1`](standard/VSTD-4.md) binds a decision certificate to a formula,
+- [`VSTD4-GDC-1`](src/verifier/standard/VSTD-4.md) binds a decision certificate to a formula,
   grounding, claim coordinate, verifier descriptor, roots, and resource bounds.
 
 The grounded-certificate checker rejects over-budget headers before proof work, rejects
@@ -643,9 +643,9 @@ adoption.
 
 Read authoritative material in this order:
 
-1. [Verification complex, terminology, and profile composition](standard/LADDER.md)
-2. [Object and Graph numbered-profile documents](standard/)
-3. [Serialized receipt identifiers](standard/WIRE_IDENTIFIERS.md)
+1. [Verification complex, terminology, and profile composition](src/verifier/standard/LADDER.md)
+2. [Object and Graph numbered-profile documents](src/verifier/standard/)
+3. [Serialized receipt identifiers](src/verifier/standard/WIRE_IDENTIFIERS.md)
 4. [Published schemas](receipts/schema/)
 5. [Implementation ownership](docs/ARCHITECTURE.md)
 6. [Claims and limits](docs/CLAIMS_AND_LIMITS.md)

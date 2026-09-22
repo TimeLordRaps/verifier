@@ -27,7 +27,7 @@ def _endpoint(proposition_id: str, artifact: bytes, facets: list[str], vocabular
         "proposition_id": proposition_id,
         "semantic_frame": {
             "facets": facets,
-            "frame_id": "CANONICAL-JSON-OBJECT-0.1",
+            "frame_id": "CANONICAL-JSON-OBJECT-1",
             "proposition_language": "CANONICAL_JSON_OBJECT",
             "vocabulary_digest": vocabulary,
         },

@@ -20,7 +20,7 @@ from urllib.parse import quote
 
 
 ROOT = Path(__file__).resolve().parents[1]
-CANONICAL_BASE = "https://timelordraps.github.io/verifier/"
+CANONICAL_BASE = "https://verifier-standard.com/"
 SOURCE_REPOSITORY = "https://github.com/TimeLordRaps/verifier"
 
 
@@ -98,6 +98,30 @@ def _first_heading(path: Path) -> str:
     return path.stem.replace("_", " ").replace("-", " ")
 
 
+SPECIFICATIONS = "src/verifier/standard"
+"""The single authored home of the normative bytes; published at ``standard/``."""
+
+SUPERSEDED_SPECIFICATIONS = "standard"
+"""Where those bytes sat before they moved inside the package.
+
+Digest-sealed records still name the old coordinate. An experiment manifest binds
+its artifacts by hash, so rewriting one to follow a repository move would falsify
+the seal it was published under. A link to the old coordinate therefore resolves
+to the bytes' current home rather than breaking.
+"""
+
+
+def resolve_source(path: Path) -> Path:
+    """Resolve a repository path, following the standard's move into the package."""
+    try:
+        parts = path.relative_to(ROOT).parts
+    except ValueError:
+        return path
+    if len(parts) == 2 and parts[0] == SUPERSEDED_SPECIFICATIONS:
+        return (ROOT / SPECIFICATIONS / parts[1]).resolve()
+    return path
+
+
 def _standard_sort(path: Path) -> tuple[int, int, str]:
     name = path.stem
     if name == "LADDER":
@@ -119,7 +143,7 @@ def documents() -> tuple[Document, ...]:
     """Return every Markdown source that is intentionally rendered on the site."""
 
     found: list[Document] = []
-    standards = sorted((ROOT / "standard").glob("*.md"), key=_standard_sort)
+    standards = sorted((ROOT / SPECIFICATIONS).glob("*.md"), key=_standard_sort)
     for source in standards:
         route = (
             PurePosixPath("standard/index.html")
@@ -242,7 +266,7 @@ class MarkdownRenderer:
             return raw
         target_text, separator, fragment = raw.partition("#")
         base = ROOT if repository_relative else self.source.parent
-        resolved = (base / target_text).resolve()
+        resolved = resolve_source((base / target_text).resolve())
         if resolved in self.route_map:
             rewritten = _relative_link(self.route, self.route_map[resolved])
         else:
@@ -257,9 +281,9 @@ class MarkdownRenderer:
                 asset_route = PurePosixPath(*parts[1:])
                 rewritten = _relative_link(self.route, asset_route)
             elif (
-                parts[:2] in {("receipts", "schema"), ("standard", "schemas")}
-                and resolved.is_file()
-            ):
+                parts[:2] == ("receipts", "schema")
+                or parts[:3] == ("src", "verifier", "schemas")
+            ) and resolved.is_file():
                 rewritten = _relative_link(
                     self.route, PurePosixPath("schemas") / relative.name
                 )

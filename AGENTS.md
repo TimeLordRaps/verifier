@@ -32,7 +32,7 @@ distinct evidence passes every required coordinate in profiles 1 through `N`. A
 later-profile result never supplies, implies, upgrades, or repairs a prerequisite
 coordinate.
 
-Follow the terminology contract in [`standard/LADDER.md`](standard/LADDER.md#terminology-contract).
+Follow the terminology contract in [`src/verifier/standard/LADDER.md`](src/verifier/standard/LADDER.md#terminology-contract).
 Use **layer** only for a literal implementation, protocol, or physical stack; use **level**
 only for an explicitly named external taxonomy or retained compatibility identifier. In
 new prose, qualify **profile** as numbered, receipt, application, or geometry profile;
@@ -45,7 +45,7 @@ preference; explain their compatibility meaning adjacent to them.
 This is maintainer-led alpha project work. It is **not** an accredited, consensus,
 IETF, ISO, or W3C standard, and it has no demonstrated external adoption. Do not write
 text implying otherwise. Orientation: [`README.md`](README.md),
-[`standard/LADDER.md`](standard/LADDER.md),
+[`src/verifier/standard/LADDER.md`](src/verifier/standard/LADDER.md),
 [`docs/CLAIMS_AND_LIMITS.md`](docs/CLAIMS_AND_LIMITS.md), [`GOVERNANCE.md`](GOVERNANCE.md).
 
 ### 1.1 Operating control surfaces
@@ -94,7 +94,7 @@ forward artifact support; `RUST` is inverse-direction diagnostic traversal from 
 descendant deviation toward recorded ancestors; `ROT` is typed, time-indexed degradation
 of current admissibility without rewriting historical evidence. Define the terms at first
 use in every independently readable surface and preserve their normative meaning from
-[`standard/LADDER.md`](standard/LADDER.md).
+[`src/verifier/standard/LADDER.md`](src/verifier/standard/LADDER.md).
 
 Assurance events are not self-authenticating status words. Portable reliance requires
 `recheck_assurance_log` to reconstruct the historical Graph, rehash embedded evidence,
@@ -204,7 +204,6 @@ If that path is not inside this repository, prefix commands with `PYTHONPATH=src
 
 ## 4. Layout
 
-- `standard/` — normative numbered-profile documents plus `WIRE_IDENTIFIERS.md`.
 - `src/verifier/core/` — receipt, checker, certificate, grounding, kernel, evidence-bound
   mechanism execution, witness corroboration, and the
   generic-run capture/facade with planning, validation, inspection, reproduction, and
@@ -212,8 +211,9 @@ If that path is not inside this repository, prefix commands with `PYTHONPATH=src
 - `src/verifier/constraints/`, `hardware/`, `layer4/`, `data/` — profile-specific runtime
   surfaces, including additive Graph assurance propagation; `layer4/` is a retained module path.
 - `src/verifier/runtime/` — `public_cli.py` (every CLI entry point) and `demo.py`.
-- `src/verifier/specifications/` — byte-identical copies of normative spec files.
-- `receipts/schema/` — receipt JSON Schemas. `standard/schemas/` — strict non-receipt
+- `src/verifier/standard/` — the normative numbered-profile documents plus
+  `WIRE_IDENTIFIERS.md`. The package carries the standard; there is no second copy.
+- `receipts/schema/` — receipt JSON Schemas. `src/verifier/schemas/` — strict non-receipt
   mechanism schemas. `examples/` — supported runnable specimens.
 - `experiments/` — non-normative roadmap-steering studies with profile manifests, explicit horizons,
   and blockers.
@@ -251,18 +251,21 @@ instructions, so removing it would render already-published refutation steps unr
 The evidence is the published releases, not a file in the current checkout.
 
 **Wire identifiers.** Current readers dispatch on the exact identifiers and required
-profile discriminators in [`standard/WIRE_IDENTIFIERS.md`](standard/WIRE_IDENTIFIERS.md),
+profile discriminators in [`src/verifier/standard/WIRE_IDENTIFIERS.md`](src/verifier/standard/WIRE_IDENTIFIERS.md),
 not on filenames or field resemblance. VSTD-1 and VSTD-2 use their full numbered-profile identifiers;
 do not restore retired partial-profile object identifiers or compatibility reads. Published
 release bytes remain historical facts in their tags and Git history, not active current
 profiles.
 
-**Packaged specification bytes.** Every `standard/*.md` file has a byte-identical
-installed copy under `src/verifier/specifications/` so verifier descriptors do not depend
-on a source checkout. `tests/test_packaged_specifications.py` enforces the complete set.
+**Packaged specification bytes.** The normative documents live in
+`src/verifier/standard/` and ship inside the wheel, so a verifier descriptor digests the
+same bytes whether or not a source checkout is present. A `standard/` coordinate resolves
+only to the packaged copy, never to a working directory, so a reported specification
+digest cannot depend on where a process was launched. The site publishes those bytes at
+`standard/`, which is a rendered route and not a source directory.
 
 **Schema `$id` is a live route.** Every `receipts/schema/*.json` and
-`standard/schemas/*.json` file must carry
+`src/verifier/schemas/*.json` file must carry
 `"$id": "https://timelordraps.github.io/verifier/schemas/<filename>"`. `scripts/build_pages.py`
 refuses to assemble the site otherwise, and `tests/test_presentation_surface.py` checks that
 each schema deploys byte-identical under that route. Renaming a schema file means updating
@@ -282,7 +285,7 @@ CRLF/LF equivalence as byte identity. This matters when working on Windows.
   `CITATION.cff`, `.zenodo.json`, and a dated `## X.Y.Z - YYYY-MM-DD` heading in
   `CHANGELOG.md` — bump all five together or the gate fails;
 - a missing required boundary phrase in `README.md`, `ROADMAP.md`, or
-  `standard/WIRE_IDENTIFIERS.md` (alpha status, non-substitution of closure coordinates, canonical CLI
+  `src/verifier/standard/WIRE_IDENTIFIERS.md` (alpha status, non-substitution of closure coordinates, canonical CLI
   disclosure, explicit non-goals). Do not reword those sentences casually;
 - a local Windows or home-directory path leaked into committed content;
 - a change to the overview asset dimensions or its accessibility role.

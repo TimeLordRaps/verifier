@@ -27,7 +27,7 @@ merely by citing it. This guide separates two jobs:
 
 Implemented commands and supported Python interfaces are documented separately in the
 generated [command-line interface (CLI) and application programming interface (API)
-reference](https://timelordraps.github.io/verifier/reference.html). A concept is linked to
+reference](https://verifier-standard.com/reference.html). A concept is linked to
 that reference only when the implementation exposes an exact public coordinate; the guide
 does not invent an API mapping for a conceptual resemblance.
 

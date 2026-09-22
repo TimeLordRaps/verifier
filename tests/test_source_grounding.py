@@ -24,7 +24,7 @@ def _declaration(
     *,
     expected: object = "ready",
     mechanism_id: str = grounding.MECHANISM_ID,
-    frame_id: str = "CANONICAL-JSON-OBJECT-0.1",
+    frame_id: str = "CANONICAL-JSON-OBJECT-1",
     certificate_override: bytes | None = None,
 ) -> tuple[bytes, bytes, dict[str, bytes]]:
     source_digest = grounding.digest_bytes(source)

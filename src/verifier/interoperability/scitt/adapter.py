@@ -34,7 +34,7 @@ from typing import Any, Mapping, Sequence
 
 
 MAPPING_VERSION = "0.1"
-EXPERIMENTAL_PROFILE = "vstd-scitt-interop-experimental-0.1"
+EXPERIMENTAL_PROFILE = "vstd-scitt-interop-experimental-1"
 EXPERIMENTAL_CONTENT_TYPE = "application/vnd.verifier.vstd-receipt+json"
 
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")

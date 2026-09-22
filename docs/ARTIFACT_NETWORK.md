@@ -36,7 +36,7 @@ path into complete census coverage. A finite census cannot silently stand in
 for derivational, semantic, or logical completeness.
 
 The alpha self-derivation mechanism is exact canonical JSON identified by
-`VSTD-SELF-DERIVATION-MECHANISM-0.1`. The assessor interprets its fixed rules
+`VSTD-SELF-DERIVATION-MECHANISM-1`. The assessor interprets its fixed rules
 over the retained graph; arbitrary mechanism bytes or evidence substitutions
 cannot establish the axis. This remains a bounded structural result. It does
 not prove HyperMath's stronger self-return proposition or import mathematical
@@ -56,15 +56,15 @@ residual, or mismatched declared authority surface is `INCOMPLETE`. A completely
 enumerated reachable state may still make authority agency `VIOLATED`; completeness
 and authority grounding therefore remain independent axes.
 
-`VSTD-SILO-ASSESSMENT-RECEIPT-0.1` binds a computed six-axis result
+`VSTD-SILO-ASSESSMENT-RECEIPT-1` binds a computed six-axis result
 to the exact commit digest and retained checking-mechanism digest without
 putting a circular assessment inside the commit it assesses.
 
-`VSTD-SILO-COMPOSITION-0.1` separately declares a canonical, nonempty,
+`VSTD-SILO-COMPOSITION-1` separately declares a canonical, nonempty,
 sorted, unique set of exact member commit digests and either one exact
 composite commit digest or `null`. The declaration is only a coordinate; it is
 not evidence that the members are available, valid, compatible, or admissible.
-`VSTD-SILO-COMPOSITION-ASSESSMENT-RECEIPT-0.1` binds the declaration digest,
+`VSTD-SILO-COMPOSITION-ASSESSMENT-RECEIPT-1` binds the declaration digest,
 the exact canonical reference-composition mechanism digest, commit-sorted
 member assessment receipts, an optional composite assessment receipt, and the
 typed composition result. Rechecking resolves the declared commits and stores,
@@ -72,18 +72,18 @@ recomputes every nested receipt and the complete composition assessment, and
 requires canonical equality with the supplied receipt. It does not trust
 serialized result fields. A declaration without a composite remains
 `NOT_ADMISSIBLE`, with composite coverage and binding axes `UNKNOWN`.
-The reference `VSTD-SILO-COMPOSITION-MECHANISM-0.1` recomputes each member's
+The reference `VSTD-SILO-COMPOSITION-MECHANISM-1` recomputes each member's
 six-axis receipt, recomputes the optional composite receipt, and invokes the
 same fail-closed composition assessment used by the legacy application
-programming interface. `VSTD-SILO-COMPOSITION-ASSESSMENT-RECEIPT-0.1` binds
+programming interface. `VSTD-SILO-COMPOSITION-ASSESSMENT-RECEIPT-1` binds
 the declaration digest, mechanism digest, ordered nested receipts, and typed
-`VSTD-SILO-COMPOSITION-ASSESSMENT-0.1` result. Rechecking compares the entire
+`VSTD-SILO-COMPOSITION-ASSESSMENT-1` result. Rechecking compares the entire
 canonical receipt with independent recomputation; it does not trust serialized
 result fields. A member-only declaration therefore remains `NOT_ADMISSIBLE`
 with unknown composite completeness, member binding, local-addition
 preservation, and composed authority agency.
 
-The separate [finite authority-composition checker](../standard/FINITE_AUTHORITY_COMPOSITION.md)
+The separate [finite authority-composition checker](../src/verifier/standard/FINITE_AUTHORITY_COMPOSITION.md)
 adds a bounded correspondence test that the existing composition receipt does
 not perform: it constructs the reachable asynchronous-interleaving product of
 two to four selected member models and checks exact state and transition
@@ -114,7 +114,7 @@ composition `NOT_ADMISSIBLE`; it does not erase the action from the ground set.
 
 Exact static version, digest, and action-set identity is necessary but not
 sufficient for `PRESERVED`. A necessary census artifact identified by
-`VSTD-AUTHORITY-MODEL-0.1` declares a finite state universe, transition
+`VSTD-AUTHORITY-MODEL-1` declares a finite state universe, transition
 universe, initial states, actor-scope vocabulary, and closure status. The
 registered interpreter enumerates the reachable states through validated
 transitions. A bound reachable state that removes a canonical ground action
@@ -154,43 +154,43 @@ artifact does not supply decryption material or make unavailable bytes present.
 
 ## Stored records
 
-- `VSTD-OBJECT-0.1` binds an exact byte digest, size, media type, artifact kind,
+- `VSTD-OBJECT-1` binds an exact byte digest, size, media type, artifact kind,
   and declared schema. The latter three remain declarations.
-- `VSTD-SILO-COMMIT-0.1` is a complete snapshot with ground, census,
+- `VSTD-SILO-COMMIT-1` is a complete snapshot with ground, census,
   necessity/dispensability, derivations, residual obligations, completeness
   kind, coverage universe, self-derivation record, and authority axiom agency.
   Typed `EVIDENCES`, `CHECKS`, `REFUTES`, `CHALLENGES`, `SUPERSEDES`,
   and `REVOKES` relations retain exact source, target, mechanism, and optional
   semantic coordinates; text difference alone never establishes contradiction.
-- `VSTD-SIGNED-HEAD-0.1` binds a sequence and commit to an Ed25519 signing key.
-- `VSTD-PUBLISHER-0.1` derives publisher identity from a genesis key. It proves
+- `VSTD-SIGNED-HEAD-1` binds a sequence and commit to an Ed25519 signing key.
+- `VSTD-PUBLISHER-1` derives publisher identity from a genesis key. It proves
   no real-world identity, authorship, independence, correctness, or reputation.
-- `VSTD-KEY-CONTINUITY-0.1` requires old-key and new-key signatures. Lost-key
+- `VSTD-KEY-CONTINUITY-1` requires old-key and new-key signatures. Lost-key
   recovery creates a new cryptographic publisher identity.
-- `VSTD-DIRECTORY-SNAPSHOT-0.1` is signed discovery metadata. Listing or
+- `VSTD-DIRECTORY-SNAPSHOT-1` is signed discovery metadata. Listing or
   delisting cannot modify a publisher's artifact history or verifier results.
-- `VSTD-SILO-TRANSFER-0.1` carries exactly one selected publisher, continuity
+- `VSTD-SILO-TRANSFER-1` carries exactly one selected publisher, continuity
   chain, signed head, commit, computed assessment receipt, and object closure.
   Every transported object must belong to the selected commit; unrelated
   history and unselected bytes are rejected.
 
 The strict combined schema is
-[`vstd-artifact-network-0.1.schema.json`](../standard/schemas/vstd-artifact-network-0.1.schema.json).
+[`vstd-artifact-network-1.schema.json`](../src/verifier/schemas/vstd-artifact-network-1.schema.json).
 The exact interpreted mechanism has its own schema:
-[`vstd-self-derivation-mechanism-0.1.schema.json`](../standard/schemas/vstd-self-derivation-mechanism-0.1.schema.json).
+[`vstd-self-derivation-mechanism-1.schema.json`](../src/verifier/schemas/vstd-self-derivation-mechanism-1.schema.json).
 The finite authority-model schema is
-[`vstd-authority-model-0.1.schema.json`](../standard/schemas/vstd-authority-model-0.1.schema.json).
+[`vstd-authority-model-1.schema.json`](../src/verifier/schemas/vstd-authority-model-1.schema.json).
 The computed result, non-circular binding, and host-neutral client contract also
 have independently consumable schemas:
-[`vstd-silo-assessment-0.1.schema.json`](../standard/schemas/vstd-silo-assessment-0.1.schema.json),
-[`vstd-silo-assessment-receipt-0.1.schema.json`](../standard/schemas/vstd-silo-assessment-receipt-0.1.schema.json),
-and [`vstd-push-request-0.1.schema.json`](../standard/schemas/vstd-push-request-0.1.schema.json).
+[`vstd-silo-assessment-1.schema.json`](../src/verifier/schemas/vstd-silo-assessment-1.schema.json),
+[`vstd-silo-assessment-receipt-1.schema.json`](../src/verifier/schemas/vstd-silo-assessment-receipt-1.schema.json),
+and [`vstd-push-request-1.schema.json`](../src/verifier/schemas/vstd-push-request-1.schema.json).
 The composition declaration, typed result, and receipt schemas are
-[`vstd-silo-composition-0.1.schema.json`](../standard/schemas/vstd-silo-composition-0.1.schema.json),
-[`vstd-silo-composition-assessment-0.1.schema.json`](../standard/schemas/vstd-silo-composition-assessment-0.1.schema.json),
-and [`vstd-silo-composition-assessment-receipt-0.1.schema.json`](../standard/schemas/vstd-silo-composition-assessment-receipt-0.1.schema.json).
+[`vstd-silo-composition-1.schema.json`](../src/verifier/schemas/vstd-silo-composition-1.schema.json),
+[`vstd-silo-composition-assessment-1.schema.json`](../src/verifier/schemas/vstd-silo-composition-assessment-1.schema.json),
+and [`vstd-silo-composition-assessment-receipt-1.schema.json`](../src/verifier/schemas/vstd-silo-composition-assessment-receipt-1.schema.json).
 The bounded download envelope is
-[`vstd-silo-transfer-0.1.schema.json`](../standard/schemas/vstd-silo-transfer-0.1.schema.json).
+[`vstd-silo-transfer-1.schema.json`](../src/verifier/schemas/vstd-silo-transfer-1.schema.json).
 
 ## CLI surface
 
@@ -241,7 +241,7 @@ arguments declare public silo locations; registration does not establish
 publication.
 
 `network push` remains non-transmitting by default: it emits the existing
-host-neutral `VSTD-PUSH-REQUEST-0.1` document. Authenticated submission requires
+host-neutral `VSTD-PUSH-REQUEST-1` document. Authenticated submission requires
 the literal `--transmit` switch, a `--credential-file` path, and exactly one of
 `--genesis` or `--expected-head sha256:...`. In transmitting mode `--endpoint`
 must be a credential-free HTTPS origin rather than a path. The native client

@@ -93,7 +93,7 @@ def _read_receipt(path_or_dir: Path) -> dict[str, Any] | None:
 
 
 def _is_data_receipt(payload: dict[str, Any]) -> bool:
-    return payload.get("schema_version") == "VSTD-DATA-0.1" and "hypergraph" in payload
+    return payload.get("schema_version") == "VSTD-DATA-1" and "hypergraph" in payload
 
 
 def _load_hypergraph(path_or_dir: Path) -> tuple[dict[str, Any], ProvenanceHypergraph]:
@@ -101,7 +101,7 @@ def _load_hypergraph(path_or_dir: Path) -> tuple[dict[str, Any], ProvenanceHyper
     if payload is None or not _is_data_receipt(payload):
         raise ValueError(
             "not a readable VSTD-Graph-1 receipt with serialized schema_version identifier "
-            f"VSTD-DATA-0.1: {_receipt_file(path_or_dir)}"
+            f"VSTD-DATA-1: {_receipt_file(path_or_dir)}"
         )
     return payload, ProvenanceHypergraph.from_dict(payload["hypergraph"])
 

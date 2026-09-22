@@ -27,6 +27,10 @@ _LAZY_EXPORTS = {
     "MechanismAdmission": ("verifier.core.grounded_certification", "MechanismAdmission"),
     "ProfileObligation": ("verifier.core.profile_obligations", "ProfileObligation"),
     "obligation_catalog": ("verifier.core.profile_obligations", "obligation_catalog"),
+    "GraphObligation": ("verifier.core.profile_obligations", "GraphObligation"),
+    "graph_obligation_catalog": ("verifier.core.profile_obligations", "graph_obligation_catalog"),
+    "DomainObligation": ("verifier.core.profile_obligations", "DomainObligation"),
+    "domain_obligation_catalog": ("verifier.core.profile_obligations", "domain_obligation_catalog"),
     "NativeCertificationMechanism": ("verifier.core.certification_mechanisms", "NativeCertificationMechanism"),
     "assess_grounded_certification": ("verifier.core.grounded_certification", "assess_grounded_certification"),
     "build_grounded_certificate": ("verifier.core.grounded_certification", "build_grounded_certificate"),
@@ -194,7 +198,11 @@ if TYPE_CHECKING:
         recheck_grounded_certificate as recheck_grounded_certificate,
     )
     from verifier.core.profile_obligations import (
+        DomainObligation as DomainObligation,
+        GraphObligation as GraphObligation,
         ProfileObligation as ProfileObligation,
+        domain_obligation_catalog as domain_obligation_catalog,
+        graph_obligation_catalog as graph_obligation_catalog,
         obligation_catalog as obligation_catalog,
     )
     from verifier.core.certification_mechanisms import (

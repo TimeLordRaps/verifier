@@ -1,7 +1,7 @@
 # Component hub
 
 Verifier Standard (VSTD) publishes a generated, static view of its experimental stored
-component index at [`components/`](https://timelordraps.github.io/verifier/components/).
+component index at [`components/`](https://verifier-standard.com/components/).
 The hub is a discovery and exact-byte
 distribution surface. It is not a package manager, executable registry, trust authority,
 ranking service, or conformance result.
@@ -87,8 +87,10 @@ their own governed mechanisms rather than being inferred from static hosting.
 
 The generated files use relative package paths and require no server-side function, database,
 credential, or secret. They can be served by GitHub Pages or another ordinary static host.
-The current documentation and schema canonical URLs remain under
-`https://timelordraps.github.io/verifier/`; mirroring those files elsewhere does not silently
-move their canonical identity. A future Cloudflare-hosted hub may serve the same generated
+Documentation canonical URLs are under `https://verifier-standard.com/`, which proxies
+the GitHub Pages deployment rather than holding a second copy. Schema identifiers stay
+under `https://timelordraps.github.io/verifier/schemas/` and do not follow the
+documentation domain. Mirroring these files elsewhere does not silently move either
+identity. A future Cloudflare-hosted hub may serve the same generated
 index bytes under a separately declared deployment coordinate without changing what those
 bytes establish.

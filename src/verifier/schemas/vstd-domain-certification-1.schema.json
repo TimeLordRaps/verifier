@@ -120,7 +120,7 @@
           "if": {
             "properties": {
               "domain": {
-                "const": "HYPER"
+                "const": "TRAIN"
               }
             }
           },
@@ -250,7 +250,7 @@
             "DATA",
             "ENV",
             "BENCH",
-            "HYPER",
+            "TRAIN",
             "MODEL",
             "SIM"
           ]
@@ -338,7 +338,7 @@
           "if": {
             "properties": {
               "domain": {
-                "const": "HYPER"
+                "const": "TRAIN"
               }
             }
           },
@@ -393,7 +393,7 @@
             "DATA",
             "ENV",
             "BENCH",
-            "HYPER",
+            "TRAIN",
             "MODEL",
             "SIM"
           ]
@@ -432,7 +432,7 @@
           "additionalProperties": false,
           "minProperties": 1,
           "patternProperties": {
-            "^(DATA|ENV|BENCH|HYPER|MODEL|SIM)\\.[1-5]$": {
+            "^(DATA|ENV|BENCH|TRAIN|MODEL|SIM)\\.[1-5]$": {
               "additionalProperties": false,
               "properties": {
                 "established": {
@@ -551,7 +551,10 @@
       "type": "object"
     },
     "schema_version": {
-      "const": "VSTD-DOMAIN-CERTIFICATION-1"
+      "oneOf": [
+        { "const": "VSTD-DOMAIN-CERTIFICATION-1" },
+        { "pattern": "^VSTD-(DATA|ENV|BENCH|TRAIN|MODEL|SIM)-[1-5]\\.[1-5]$" }
+      ]
     },
     "specification_digest": {
       "pattern": "^sha256:[0-9a-f]{64}$",

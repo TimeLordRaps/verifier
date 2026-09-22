@@ -4,11 +4,11 @@
     "native_scitt_result": "SIGNED_STATEMENT_AND_INCLUSION_RECEIPT_VERIFIED",
     "native_vstd_result": "PASS",
     "reason": "native candidate-check result PASS (VSTD conformance NOT_ESTABLISHED) and exact current SCITT registration both verified",
-    "scitt_statement_sha256": "3e6f2a928abc6162511d648305a91b7fa242803f4b607c4beb91a0d8ab8391b5",
+    "scitt_statement_sha256": "67b34ad70946f0593459acd3e085357d1755d4526a169820c67daf802f924969",
     "status": "PASS",
     "status_scope": "NATIVE_VSTD_RESULT_AND_SCITT_REGISTRATION",
     "vstd_conformance_status": "NOT_ESTABLISHED",
-    "vstd_receipt_sha256": "f8117247e97f12834206f5b024085c54b5d899e6880659d8afcebfeee2ddece1"
+    "vstd_receipt_sha256": "01c5757a9a4708c59f4c2c611db8f277988f1187a003954d57368c37c4fed5ee"
   },
   "direct_runtime_dependencies": [
     {
@@ -22,17 +22,17 @@
       "role": "Edwards-curve Digital Signature Algorithm primitives"
     }
   ],
-  "payload_sha256": "a0fc13840915e31f4d4787c7503f86f789be24e4a18fa76181991fa9aaecca63",
-  "receipt_sha256": "700df05d3c99098f8dbabb0757bf24fbe46073aa3823e1f5612bb373f426cfea",
+  "payload_sha256": "28ee9c68edad18ce6597bd7ab0200299593d1e45cc53efa35f313a0c637db861",
+  "receipt_sha256": "6bb61d8c894d487a16fa9e24b7f9f85c40878f1432cde99582157b6fbf3268c2",
   "scitt_as_vstd_evidence": {
     "computational_verdict": "NOT_EVALUATED",
     "evidence_kind": "SCITT_TRANSPARENCY",
     "native_scitt_result": "SIGNED_STATEMENT_AND_INCLUSION_RECEIPT_VERIFIED",
     "normalized_state": "REGISTERED",
-    "payload_sha256": "a0fc13840915e31f4d4787c7503f86f789be24e4a18fa76181991fa9aaecca63",
+    "payload_sha256": "28ee9c68edad18ce6597bd7ab0200299593d1e45cc53efa35f313a0c637db861",
     "reason": "local one-entry test log; cryptographic inclusion verified, without public anchoring or production-service claims",
     "registered_at": "2026-08-23T00:00:00Z",
-    "statement_sha256": "3e6f2a928abc6162511d648305a91b7fa242803f4b607c4beb91a0d8ab8391b5",
+    "statement_sha256": "67b34ad70946f0593459acd3e085357d1755d4526a169820c67daf802f924969",
     "trust_coordinates": {
       "accepted_issuers": [
         "https://issuer.example/vstd-scitt-demo"
@@ -46,14 +46,14 @@
   "scitt_observation": {
     "issuer": "https://issuer.example/vstd-scitt-demo",
     "native_result": "SIGNED_STATEMENT_AND_INCLUSION_RECEIPT_VERIFIED",
-    "payload_sha256": "a0fc13840915e31f4d4787c7503f86f789be24e4a18fa76181991fa9aaecca63",
+    "payload_sha256": "28ee9c68edad18ce6597bd7ab0200299593d1e45cc53efa35f313a0c637db861",
     "reason": "local one-entry test log; cryptographic inclusion verified, without public anchoring or production-service claims",
     "receipt_verified": true,
     "registered_at": "2026-08-23T00:00:00Z",
     "registration_policy": "urn:example:vstd-scitt-registration-policy:v1",
     "signed_statement_verified": true,
     "state": "REGISTERED",
-    "statement_sha256": "3e6f2a928abc6162511d648305a91b7fa242803f4b607c4beb91a0d8ab8391b5",
+    "statement_sha256": "67b34ad70946f0593459acd3e085357d1755d4526a169820c67daf802f924969",
     "subject": "artifact:sha256:39c442988b425a1e4cc7c6bb41d4fb35046dea61a5be3cdf39a582b054eae341",
     "transparency_service": "urn:example:vstd-scitt-local-test-log",
     "vds": "RFC9162_SHA256",
@@ -72,8 +72,8 @@
       "scitt_cose.statement:extract_receipts"
     ]
   },
-  "statement_sha256": "3e6f2a928abc6162511d648305a91b7fa242803f4b607c4beb91a0d8ab8391b5",
-  "transparent_statement_sha256": "c75ff44dcc7b9630a05ad5c0040bc4c5dbb89651d47f345a18fdb4ddcb1bca7b",
+  "statement_sha256": "67b34ad70946f0593459acd3e085357d1755d4526a169820c67daf802f924969",
+  "transparent_statement_sha256": "47413c8cee26e7d2b219f52f14a36e8b4e2b46de76577502347f0b4e4fe3067e",
   "vstd_kernel": {
     "details": "model satisfies all 1 grounded clauses",
     "hints_present": false,
@@ -88,7 +88,7 @@
     "conformance_status": "NOT_ESTABLISHED",
     "native_result": "PASS",
     "reason": "model satisfies all 1 grounded clauses",
-    "receipt_sha256": "f8117247e97f12834206f5b024085c54b5d899e6880659d8afcebfeee2ddece1",
+    "receipt_sha256": "01c5757a9a4708c59f4c2c611db8f277988f1187a003954d57368c37c4fed5ee",
     "state": "VERIFIED",
     "verification_profile": "VSTD4-GDC-1/reference-kernel"
   }

@@ -13,7 +13,7 @@ It also supplies six executable domain adapters with 28 separate domain checks.
 `X` selects the numbered profile; `M` selects one separately checked obligation.
 Neither number is a confidence score. The sequences are `1.1–1.7`, `2.1–2.7`,
 `3.1–3.8`, `4.1–4.14`, and `5.1–5.11`. The existing VSTD-4 obligations retain the
-name **rungs**. The [normative catalogue](../standard/GROUNDED_CERTIFICATION.md)
+name **rungs**. The [normative catalogue](../src/verifier/standard/GROUNDED_CERTIFICATION.md)
 defines all 47 propositions, their dependencies, source requirements and failure
 semantics. `VSTD-3.0` remains a frozen receipt serialization identifier.
 
@@ -95,10 +95,10 @@ for a neighboring claim from satisfying the selected obligation.
 ## Six executable domain adapters
 
 Dataset integrity and lineage (DATA), execution environments (ENV), benchmark
-specification graphs (BENCH), hyperparameters and training lineage (HYPER), model
+specification graphs (BENCH), hyperparameters and training lineage (TRAIN), model
 reproducibility specifications (MODEL), and generative simulations (SIM) have their
 own grounded paths. These execute retained computations rather than promoting the
-older declaration-based records. The [normative domain contract](../standard/DOMAIN_GROUNDING.md)
+older declaration-based records. The [normative domain contract](../src/verifier/standard/DOMAIN_GROUNDING.md)
 lists supported mainstays, numerical semantics, trust boundaries and exclusions.
 
 | Domain | Native domain checks | Complete native domain depth |
@@ -106,7 +106,7 @@ lists supported mainstays, numerical semantics, trust boundaries and exclusions.
 | DATA | Artifact integrity, schema, transformation replay, split separation, lexical overlap | 5 |
 | ENV | Software inventory, configuration observations, measured-resource bounds, two bound execution observations | 4 |
 | BENCH | Problem binding, executable oracles, full-suite scoring, measured-resource bounds | 4 |
-| HYPER | Optimizer contract, checkpoints, contiguous lineage, numerical updates, recomputed loss/gradients | 5 |
+| TRAIN | Optimizer contract, checkpoints, contiguous lineage, numerical updates, recomputed loss/gradients | 5 |
 | MODEL | Artifact dependencies, tensor shapes, inference, full-set metrics, finite challenges | 5 |
 | SIM | Transition replay, invariants, macro projection, observation/action channels, shard relations/signatures | 5 |
 

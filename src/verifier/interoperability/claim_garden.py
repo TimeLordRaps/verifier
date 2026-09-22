@@ -158,7 +158,7 @@ def register_publisher(export_root: str | Path, base_url: str, private_key: str 
     raw = key.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
     if "publisher:" + digest_bytes(raw) != publisher.publisher_id:
         raise ClaimGardenClientError("registration private key does not match the publisher")
-    payload = {"schema_version": "CLAIM-GARDEN-REGISTRATION-0.1", "publisher": publisher.to_dict(),
+    payload = {"schema_version": "CLAIM-GARDEN-REGISTRATION-1", "publisher": publisher.to_dict(),
                "endpoints": list(endpoints), "issued_at": issued_at}
     envelope = {**payload, "signature_base64url": _base64url_encode(key.sign(canonical_bytes(payload)))}
     target = Path(credential_output)
@@ -203,7 +203,7 @@ def submit_candidate(export_root: str | Path, base_url: str, credential_file: st
         raise ClaimGardenClientError("publisher credential is malformed")
     base = _base_url(base_url)
     opened = _json_response(_request(transport, "POST", base + "/v1/pushes", {
-        "schema_version": "CLAIM-GARDEN-OPEN-PUSH-0.1", "publisher_id": publisher.publisher_id,
+        "schema_version": "CLAIM-GARDEN-OPEN-PUSH-1", "publisher_id": publisher.publisher_id,
         "expected_head_digest": expected_head_digest,
     }, token=token), 201)
     transaction_id = opened.get("id")
@@ -222,7 +222,7 @@ def submit_candidate(export_root: str | Path, base_url: str, credential_file: st
                                          "X-Object-Declaration": canonical_bytes(record.to_dict()).decode("utf-8")})
             _json_response(response, 201)
         finalized = _json_response(_request(transport, "POST", base + "/v1/pushes/" + transaction_id + "/finalize", {
-            "schema_version": "CLAIM-GARDEN-FINALIZE-0.1", "publisher_id": publisher.publisher_id,
+            "schema_version": "CLAIM-GARDEN-FINALIZE-1", "publisher_id": publisher.publisher_id,
             "commit": commit.to_dict(), "head": head.to_dict(),
         }, token=token), 202)
         if finalized.get("state") != "PENDING_REVIEW" or finalized.get("commit_digest") != manifest["commit_digest"] or finalized.get("head_digest") != manifest["head_digest"]:

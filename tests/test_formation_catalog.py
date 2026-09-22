@@ -34,17 +34,17 @@ from verifier.interoperability.storage import load_component_package
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PROFILE_DIGEST = "sha256:271760d604e1ade55cba4974c658b92263bd3ee8ae343677dd91d0e713fb677f"
-PROFILE_PATH = "src/verifier/profiles/typed-formation-0.1.json"
-SUBJECT_SCHEMA = "VSTD-TYPED-FORMATION-0.1"
-CERTIFICATE_SCHEMA = "VSTD-TYPED-FORMATION-CERTIFICATE-0.1"
+PROFILE_DIGEST = "sha256:8ebbffb1d131b525b893265ade1636dc9c9cf93f4d0e1f75f049f448cc318318"
+PROFILE_PATH = "src/verifier/profiles/typed-formation-1.json"
+SUBJECT_SCHEMA = "VSTD-TYPED-FORMATION-1"
+CERTIFICATE_SCHEMA = "VSTD-TYPED-FORMATION-CERTIFICATE-1"
 COMPONENTS = (
     ("producer", "formation_producer:produce_formation_certificate", ComponentKind.PROVER,
      InteractionMode.STATIC, (SUBJECT_SCHEMA,), (CERTIFICATE_SCHEMA,)),
     ("checker", "formation_checker:check_formation", ComponentKind.CHECKER,
      InteractionMode.OFFLINE_REPLAY, tuple(sorted((SUBJECT_SCHEMA, CERTIFICATE_SCHEMA))), ()),
     ("receipt-rechecker", "formation_receipt:recheck_formation_receipt", ComponentKind.CHECKER,
-     InteractionMode.OFFLINE_REPLAY, ("VSTD-SILO-COMMIT-0.1", "VSTD-SILO-FORMATION-RECEIPT-0.1", "VSTD-SILO-FORMATION-SELECTION-0.1"), ()),
+     InteractionMode.OFFLINE_REPLAY, ("VSTD-SILO-COMMIT-1", "VSTD-SILO-FORMATION-RECEIPT-1", "VSTD-SILO-FORMATION-SELECTION-1"), ()),
     ("session-mechanism", "formation_mechanism:FormationPathCertificateMechanism.evaluate", ComponentKind.ADAPTER,
      InteractionMode.OFFLINE_REPLAY, (), ()),
 )
@@ -110,14 +110,16 @@ def test_formation_catalog_names_exact_native_roles_and_profile(
 
 def test_formation_profile_and_packaged_contract_are_exact_inert_resources() -> None:
     wire = import_module("verifier.interoperability.formation_wire")
-    artifact = importlib.resources.files("verifier").joinpath("profiles/typed-formation-0.1.json")
+    artifact = importlib.resources.files("verifier").joinpath("profiles/typed-formation-1.json")
     assert artifact.read_bytes() == wire.profile_bytes()
     assert digest_bytes(artifact.read_bytes()) == PROFILE_DIGEST
     for source, packaged in (
-        ("standard/TYPED_FORMATION.md", "specifications/TYPED_FORMATION.md"),
-        ("standard/schemas/vstd-typed-formation-0.1.schema.json", "schemas/vstd-typed-formation-0.1.schema.json"),
+        ("src/verifier/standard/TYPED_FORMATION.md", "standard/TYPED_FORMATION.md"),
+        ("src/verifier/schemas/vstd-typed-formation-1.schema.json", "schemas/vstd-typed-formation-1.schema.json"),
     ):
-        assert (ROOT / source).read_bytes() == importlib.resources.files("verifier").joinpath(packaged).read_bytes()
+        carried = importlib.resources.files("verifier").joinpath(packaged).read_bytes()
+        assert carried, packaged
+        assert (ROOT / source).read_bytes() == carried
 
 
 def test_formation_catalog_entrypoints_execute_only_explicitly_and_retain_residuals() -> None:
@@ -183,12 +185,12 @@ def test_formation_package_index_detection_plan_and_readiness_remain_nonexecutin
     component = package.registry.get(_component_id(role))
     assert component == reference_component_registry().get(component.component_id)
     artifacts = {artifact.path: artifact for artifact in package.artifacts}
-    required = {PROFILE_PATH, "src/verifier/specifications/TYPED_FORMATION.md",
-                "src/verifier/schemas/vstd-typed-formation-0.1.schema.json",
+    required = {PROFILE_PATH, "src/verifier/standard/TYPED_FORMATION.md",
+                "src/verifier/schemas/vstd-typed-formation-1.schema.json",
                 "src/verifier/interoperability/" + reference.split(":")[0] + ".py"}
     if role == "receipt-rechecker":
-        required.update({"src/verifier/specifications/FORMATION_RECEIPT.md",
-                         "src/verifier/schemas/vstd-silo-formation-receipt-0.1.schema.json"})
+        required.update({"src/verifier/standard/FORMATION_RECEIPT.md",
+                         "src/verifier/schemas/vstd-silo-formation-receipt-1.schema.json"})
     implementation = next(item for item in package.implementations if item.component_id == component.component_id)
     assert required <= set(implementation.artifact_paths)
     for path in required:

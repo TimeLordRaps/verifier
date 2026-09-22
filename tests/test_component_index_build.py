@@ -124,7 +124,7 @@ def test_static_component_surface_is_exact_host_neutral_and_nonexecuting(
     assert coordinate == {
         "schema_version": 1,
         "source_ref": head,
-        "base_url": "https://timelordraps.github.io/verifier/",
+        "base_url": "https://verifier-standard.com/",
         "index_path": "index.json",
         "index_sha256": digest,
     }
@@ -190,8 +190,8 @@ def test_builder_cli_binds_the_exact_checkout_without_pythonpath(tmp_path: Path)
 @pytest.mark.parametrize(
     ("source_ref", "base_url", "message"),
     (
-        ("0" * 40, "https://timelordraps.github.io/verifier/", "exact checkout HEAD"),
-        ("branch-name", "https://timelordraps.github.io/verifier/", "full Git commit"),
+        ("0" * 40, "https://verifier-standard.com/", "exact checkout HEAD"),
+        ("branch-name", "https://verifier-standard.com/", "full Git commit"),
         ("WORKTREE", "http://example.invalid/", "absolute HTTPS"),
         ("WORKTREE", "https://example.invalid/no-trailing", "trailing slash"),
     ),
@@ -236,9 +236,9 @@ def test_worktree_index_retains_reviewed_proposition_transfer_sources(tmp_path: 
     module = _builder()
     required = {
         "src/verifier/interoperability/proposition_transfer.py",
-        "src/verifier/profiles/proposition-transfer-rule-0.1.json",
-        "src/verifier/schemas/vstd-proposition-transfer-0.1.schema.json",
-        "src/verifier/specifications/PROPOSITION_TRANSFER.md",
+        "src/verifier/profiles/proposition-transfer-rule-1.json",
+        "src/verifier/schemas/vstd-proposition-transfer-1.schema.json",
+        "src/verifier/standard/PROPOSITION_TRANSFER.md",
     }
     output = tmp_path / "components"
 

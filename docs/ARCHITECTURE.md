@@ -5,7 +5,8 @@
 > Supply Chain Integrity, Transparency, and Trust (SCITT); Verifier Standard (VSTD);
 > zero-identity/zero-knowledge (ZIZK).
 
-**Status:** implementation and ownership map; normative meaning remains in `standard/`
+**Status:** implementation and ownership map; normative meaning remains in
+`src/verifier/standard/`
 
 TRUST is mechanism-earned forward artifact support; ROT is typed, time-indexed
 degradation of current admissibility; and RUST is inverse-TRUST diagnostic traversal
@@ -27,16 +28,16 @@ shape only; a passing validator establishes only its named implemented checks.
 
 | Coordinate | Normative source | Runtime owner | Published shape | Primary tests |
 |---|---|---|---|---|
-| VSTD-1 claim receipt | `standard/VSTD-1.md` | `verifier.core.receipt`, `verifier.core.checker` | `vstd1_receipt.json` | `test_independent_checker.py`, `test_vstd_schemas.py` |
-| VSTD-1 generic run | `standard/VSTD-1.md` | `verifier.core.run` capture/facade plus `run_planning`, `run_validation`, `run_inspection`, `run_reproduction`, `run_impact`, and the additive `platform_comparison` diagnostic | `vstd1_generic_run_receipt.json`; the comparison report is not a receipt | `test_generic_run.py`, `test_platform_comparison.py` |
-| VSTD-2 | `standard/VSTD-2.md` | `verifier.core.geometry` | `vstd2_receipt.json` | `test_verification_geometry.py` |
-| VSTD-3 | `standard/VSTD-3.md` | `verifier.hardware` | `vstd3_receipt.json`, `vstd3_accelerator_profile.json` | `test_vstd3_schema.py`, hardware tests |
-| VSTD-4 | `standard/VSTD-4.md` | certificate/kernel checks plus candidate and evidence-bound paths in `verifier.core.depth` / `verifier.core.evidence` | `vstd4_certificate.json`, `vstd4_receipt.json` | `test_gdc_certificate.py`, `test_vstd4_depth.py`, `test_evidence_bound_assurance.py` |
-| VSTD-5 | `standard/VSTD-5.md` | `verifier.core.witness` evidence-bound entry, independence, corroboration, disagreement, build, and replay | `vstd5_receipt.json` | `test_evidence_bound_assurance.py`, `test_vstd_schemas.py` |
-| VSTD-Graph-1 | `standard/VSTD-Graph-1.md` | `verifier.data.models`, `verifier.data.receipt` | `vstd_graph_receipt.json` | `test_public_data.py` |
+| VSTD-1 claim receipt | `src/verifier/standard/VSTD-1.md` | `verifier.core.receipt`, `verifier.core.checker` | `vstd1_receipt.json` | `test_independent_checker.py`, `test_vstd_schemas.py` |
+| VSTD-1 generic run | `src/verifier/standard/VSTD-1.md` | `verifier.core.run` capture/facade plus `run_planning`, `run_validation`, `run_inspection`, `run_reproduction`, `run_impact`, and the additive `platform_comparison` diagnostic | `vstd1_generic_run_receipt.json`; the comparison report is not a receipt | `test_generic_run.py`, `test_platform_comparison.py` |
+| VSTD-2 | `src/verifier/standard/VSTD-2.md` | `verifier.core.geometry` | `vstd2_receipt.json` | `test_verification_geometry.py` |
+| VSTD-3 | `src/verifier/standard/VSTD-3.md` | `verifier.hardware` | `vstd3_receipt.json`, `vstd3_accelerator_profile.json` | `test_vstd3_schema.py`, hardware tests |
+| VSTD-4 | `src/verifier/standard/VSTD-4.md` | certificate/kernel checks plus candidate and evidence-bound paths in `verifier.core.depth` / `verifier.core.evidence` | `vstd4_certificate.json`, `vstd4_receipt.json` | `test_gdc_certificate.py`, `test_vstd4_depth.py`, `test_evidence_bound_assurance.py` |
+| VSTD-5 | `src/verifier/standard/VSTD-5.md` | `verifier.core.witness` evidence-bound entry, independence, corroboration, disagreement, build, and replay | `vstd5_receipt.json` | `test_evidence_bound_assurance.py`, `test_vstd_schemas.py` |
+| VSTD-Graph-1 | `src/verifier/standard/VSTD-Graph-1.md` | `verifier.data.models`, `verifier.data.receipt` | `vstd_graph_receipt.json` | `test_public_data.py` |
 | VSTD-Graph-2..5 | matching Graph documents | `verifier.data.graph_level` candidate/evidence-bound paths | `computed_graph_level` within `vstd_graph_receipt.json` | `test_graph_level.py`, `test_evidence_bound_assurance.py` |
-| ZIZK artifact-first TRUST/ROT/RUST | `standard/LADDER.md` section 1.1 | `verifier.data.assurance`; bounded RISC Zero example under `examples/zizk_artifact_first/` | `vstd-graph-assurance-1.schema.json`; not a numbered-profile receipt | assurance, presentation, experiment-manifest, and ZIZK mechanism tests |
-| Artifact freeze, seal, and thaw | `standard/ARTIFACT_CONTROL.md` | `verifier.artifact_control` and `vstd artifact` | `standard/schemas/artifact-control-1.schema.json`; these are mechanism objects, not receipts | `test_artifact_control.py`, public API/CLI tests |
+| ZIZK artifact-first TRUST/ROT/RUST | `src/verifier/standard/LADDER.md` section 1.1 | `verifier.data.assurance`; bounded RISC Zero example under `examples/zizk_artifact_first/` | `vstd-graph-assurance-1.schema.json`; not a numbered-profile receipt | assurance, presentation, experiment-manifest, and ZIZK mechanism tests |
+| Artifact freeze, seal, and thaw | `src/verifier/standard/ARTIFACT_CONTROL.md` | `verifier.artifact_control` and `vstd artifact` | `src/verifier/schemas/artifact-control-1.schema.json`; these are mechanism objects, not receipts | `test_artifact_control.py`, public API/CLI tests |
 
 Compatibility VSTD-4 and Graph paths still compute candidates from caller-supplied
 references or ratings and return `conformance_status = NOT_ESTABLISHED`. Separate
@@ -91,7 +92,7 @@ evidence by the mechanism that earned it.
 refutability closure, and artifact-seal structural closure are distinct propositions.
 “Profile” is likewise qualified as a numbered, receipt, application, or geometry profile
 when context does not make the category unique. The exact compatibility names and
-exceptions are normative in [`standard/LADDER.md`](../standard/LADDER.md#terminology-contract).
+exceptions are normative in [`src/verifier/standard/LADDER.md`](../src/verifier/standard/LADDER.md#terminology-contract).
 
 ## Operational traversal and recursive Graph materialization
 
@@ -167,7 +168,7 @@ itself. Geometry profiles constrain reusable selections of VSTD-2 geometry; they
 by explicit shared coordinates, seams, mappings, and evidence-bearing transformations.
 The current `VSTD-2` receipt has no geometry-profile or profile-composition field, so this
 relationship is conceptual rather than a new serialized contract. See
-[`VSTD-2` section 8.1](../standard/VSTD-2.md#81-profiles-and-profiler-adapters).
+[`VSTD-2` section 8.1](../src/verifier/standard/VSTD-2.md#81-profiles-and-profiler-adapters).
 
 The complete apparatus that constructs or assesses a Graph is a verifying process. In a
 later order it may become the subject of a new VSTD-2 surface, while an adjacent adapter
@@ -191,7 +192,7 @@ ZIZK artifact-first TRUST is a governing VSTD architecture, not a side experimen
 numbered profile, scalar trust system, or actor
 reputation system. VSTD evaluates bounded validity propositions about computational
 processes represented by software and evidence-bearing artifacts; it does not determine
-whether an actor is good or bad. Its normative source is `standard/LADDER.md` section 1.1.
+whether an actor is good or bad. Its normative source is `src/verifier/standard/LADDER.md` section 1.1.
 
 Zero identity means zero identity-derived verdict weight, not anonymity or absence of
 identifiers. Checked identity evidence may establish only its exact attribution,
@@ -240,10 +241,11 @@ retired pre-current-profile field arrangements.
 
 ## Installed specification ownership
 
-Every `standard/*.md` file has a byte-identical installed resource under
-`src/verifier/specifications/`. Verifier descriptors use those resources when no source
-checkout is present. The installed-wheel gate runs outside the checkout and rejects an
-unavailable specification digest.
+The normative documents live in `src/verifier/standard/` and ship inside the wheel, so
+a verifier descriptor digests the same bytes with or without a source checkout. A
+`standard/` coordinate resolves only to the packaged copy and never to a working
+directory. The installed-wheel gate runs outside the checkout and rejects an unavailable
+specification digest.
 
 The artifact-control schema has a byte-identical installed copy under
 `src/verifier/artifact_control/`. GitHub Pages publishes it at its declared `/schemas/`
@@ -401,7 +403,7 @@ cannot retain an established result. This path does not upgrade the legacy gener
 
 Graph conflict records retain incompatible values and their evidence references without
 adding a scalar score or changing the frozen artifact-status vocabulary. A conflict makes
-the subject inadmissible to a clean candidate Graph profile. The frozen `VSTD-DATA-0.1`
+the subject inadmissible to a clean candidate Graph profile. The frozen `VSTD-DATA-1`
 reader retains its historical separate artifact/transformation namespaces. Direct new
 construction, evidence-bound Graph establishment, and the assurance overlay require global
 cross-kind disjointness, so an untyped `subject_id` cannot ambiguously name both kinds of

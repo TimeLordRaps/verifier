@@ -158,11 +158,10 @@ def _assessment_context(
             "run_impact.py",
         )
     )
-    specification = here.parents[3] / "standard" / "VSTD-1.md"
-    packaged_specification = here.parents[1] / "specifications" / "VSTD-1.md"
+    specification = here.parents[1] / "standard" / "VSTD-1.md"
     verifier = {
         "specification_hash": _digest_if_available(
-            specification, "standard/VSTD-1.md", packaged_specification
+            specification, "standard/VSTD-1.md"
         ),
         "implementation_hash": _implementation_inventory_digest(implementation_modules),
         "parser_hash": _digest_if_available(
@@ -693,7 +692,7 @@ def _find_protected_substrate_paths() -> tuple[Path, ...]:
     repo_root = here.parents[3]
     if (repo_root / "pyproject.toml").is_file() and (repo_root / "src" / "verifier").is_dir():
         for candidate in (
-            repo_root / "standard",
+            # The standard sits inside ``pkg_root`` now and needs no entry here.
             repo_root / "receipts" / "schema",
             repo_root / "scripts",
             repo_root / "pyproject.toml",
