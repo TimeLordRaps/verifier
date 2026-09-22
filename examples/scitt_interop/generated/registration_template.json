@@ -1,7 +1,7 @@
 {
   "payload": {
     "mapping_version": "0.1",
-    "profile": "vstd-scitt-interop-experimental-0.1",
+    "profile": "vstd-scitt-interop-experimental-1",
     "receipt_media_type": "application/vnd.verifier.vstd-receipt+json",
     "receipt_sha256": "f8117247e97f12834206f5b024085c54b5d899e6880659d8afcebfeee2ddece1",
     "vstd_coordinates": {
@@ -170,6 +170,6 @@
     "issuer": "https://issuer.example/vstd-scitt-demo",
     "payload_hash_algorithm": "sha-256",
     "subject": "artifact:sha256:39c442988b425a1e4cc7c6bb41d4fb35046dea61a5be3cdf39a582b054eae341",
-    "type": "vstd-scitt-interop-experimental-0.1"
+    "type": "vstd-scitt-interop-experimental-1"
   }
 }

@@ -384,7 +384,7 @@ proof-carrying evaluation hypergraph overlays.
 
 **Build**
 
-- a first-class benchmark specification graph profile under `VSTD-DATA-0.1` and VSTD-Graph-1 (`VSTD-BENCHMARK-GRAPH-1.0`);
+- a first-class benchmark specification graph profile under `VSTD-DATA-RECEIPT-1` and VSTD-Graph-1 (`VSTD-BENCHMARK-GRAPH-1.0`);
 - a multidimensional 6-tuple problem basis schema parameterizing computational complexity class, formal specification language, solution oracle mechanism, resource grain, epistemic difficulty stratum, and target capability dimension;
 - proof-carrying evaluation hypergraph overlays binding model outputs to discrete problem nodes with individual VSTD-1..4 receipts;
 - deterministic Pareto frontier calculation over verified problem receipts without score inflation or upgrading `UNKNOWN` to `PASS`.

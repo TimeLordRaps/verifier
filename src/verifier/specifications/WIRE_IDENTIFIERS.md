@@ -27,13 +27,13 @@ closed:
 | `VSTD-3.md` | `schema_version = "VSTD-3.0"` |
 | `VSTD-4.md` | `schema_version = "VSTD-4"` |
 | `VSTD-5.md` | `schema_version = "VSTD-5"` |
-| `VSTD-Graph-1.md` | `schema_version = "VSTD-DATA-0.1"` |
+| `VSTD-Graph-1.md` | `schema_version = "VSTD-DATA-RECEIPT-1"` |
 
-The frozen `VSTD-DATA-0.1` reader preserves its original separate artifact and
+The frozen `VSTD-DATA-RECEIPT-1` reader preserves its original separate artifact and
 transformation identifier namespaces. New Graph construction, evidence-bound Graph
 establishment, and the separate `VSTD-GRAPH-ASSURANCE-1` mechanism require global
 cross-kind disjointness; that stricter admission rule does not retroactively narrow which
-historical `VSTD-DATA-0.1` bytes can be decoded and replayed.
+historical `VSTD-DATA-RECEIPT-1` bytes can be decoded and replayed.
 
 VSTD-1 has two current receipt profiles:
 
@@ -102,36 +102,36 @@ Experimental verification-artifact network records dispatch independently as:
 
 | Object | `schema_version` |
 |---|---|
-| Exact retained object declaration | `VSTD-OBJECT-0.1` |
-| Complete-snapshot publisher commit | `VSTD-SILO-COMMIT-0.1` |
-| Interpreted structural self-derivation mechanism | `VSTD-SELF-DERIVATION-MECHANISM-0.1` |
-| Finite authority-transition model | `VSTD-AUTHORITY-MODEL-0.1` |
-| Finite authority-composition declaration | `VSTD-FINITE-AUTHORITY-COMPOSITION-0.1` |
-| Finite authority-composition rule profile | `VSTD-FINITE-AUTHORITY-COMPOSITION-PROFILE-0.1` |
-| Finite authority-composition result | `VSTD-FINITE-AUTHORITY-COMPOSITION-RESULT-0.1` |
-| Signed selected head | `VSTD-SIGNED-HEAD-0.1` |
-| Key-derived publisher declaration | `VSTD-PUBLISHER-0.1` |
-| Dual-signed key continuity | `VSTD-KEY-CONTINUITY-0.1` |
-| Signed discovery directory | `VSTD-DIRECTORY-SNAPSHOT-0.1` |
-| Six-axis silo assessment | `VSTD-SILO-ASSESSMENT-0.1` |
-| Commit/mechanism-bound assessment receipt | `VSTD-SILO-ASSESSMENT-RECEIPT-0.1` |
-| Exact silo-composition declaration | `VSTD-SILO-COMPOSITION-0.1` |
-| Reference silo-composition mechanism | `VSTD-SILO-COMPOSITION-MECHANISM-0.1` |
-| Typed silo-composition assessment | `VSTD-SILO-COMPOSITION-ASSESSMENT-0.1` |
-| Declaration/mechanism/evidence-bound composition receipt | `VSTD-SILO-COMPOSITION-ASSESSMENT-RECEIPT-0.1` |
-| Deterministic silo export manifest | `VSTD-SILO-EXPORT-0.1` |
-| Bounded single-snapshot transport envelope | `VSTD-SILO-TRANSFER-0.1` |
-| Host-neutral push request | `VSTD-PUSH-REQUEST-0.1` |
-| Exact proposition-transfer declaration | `VSTD-PROPOSITION-TRANSFER-0.1` |
-| Compiled mathematical transfer rule profile | `VSTD-PROPOSITION-TRANSFER-RULE-0.1` |
-| Rule-specific portable assessment | `VSTD-PROPOSITION-TRANSFER-ASSESSMENT-0.1` |
-| Recomputable semantic transfer receipt (not execution identity) | `VSTD-PROPOSITION-TRANSFER-RECEIPT-0.1` |
-| Inert canonical finite-set specimen | `VSTD-CANONICAL-FINITE-SET-0.1` |
-| Finite typed-formation subject | `VSTD-TYPED-FORMATION-0.1` |
-| Independently checked formation certificate | `VSTD-TYPED-FORMATION-CERTIFICATE-0.1` |
-| Inert compiled formation rule profile | `VSTD-TYPED-FORMATION-PROFILE-0.1` |
-| Exact commit and census-path formation selection | `VSTD-SILO-FORMATION-SELECTION-0.1` |
-| Observed-evidence-bound portable formation inspection receipt | `VSTD-SILO-FORMATION-RECEIPT-0.1` |
+| Exact retained object declaration | `VSTD-OBJECT-1` |
+| Complete-snapshot publisher commit | `VSTD-SILO-COMMIT-1` |
+| Interpreted structural self-derivation mechanism | `VSTD-SELF-DERIVATION-MECHANISM-1` |
+| Finite authority-transition model | `VSTD-AUTHORITY-MODEL-1` |
+| Finite authority-composition declaration | `VSTD-FINITE-AUTHORITY-COMPOSITION-1` |
+| Finite authority-composition rule profile | `VSTD-FINITE-AUTHORITY-COMPOSITION-PROFILE-1` |
+| Finite authority-composition result | `VSTD-FINITE-AUTHORITY-COMPOSITION-RESULT-1` |
+| Signed selected head | `VSTD-SIGNED-HEAD-1` |
+| Key-derived publisher declaration | `VSTD-PUBLISHER-1` |
+| Dual-signed key continuity | `VSTD-KEY-CONTINUITY-1` |
+| Signed discovery directory | `VSTD-DIRECTORY-SNAPSHOT-1` |
+| Six-axis silo assessment | `VSTD-SILO-ASSESSMENT-1` |
+| Commit/mechanism-bound assessment receipt | `VSTD-SILO-ASSESSMENT-RECEIPT-1` |
+| Exact silo-composition declaration | `VSTD-SILO-COMPOSITION-1` |
+| Reference silo-composition mechanism | `VSTD-SILO-COMPOSITION-MECHANISM-1` |
+| Typed silo-composition assessment | `VSTD-SILO-COMPOSITION-ASSESSMENT-1` |
+| Declaration/mechanism/evidence-bound composition receipt | `VSTD-SILO-COMPOSITION-ASSESSMENT-RECEIPT-1` |
+| Deterministic silo export manifest | `VSTD-SILO-EXPORT-1` |
+| Bounded single-snapshot transport envelope | `VSTD-SILO-TRANSFER-1` |
+| Host-neutral push request | `VSTD-PUSH-REQUEST-1` |
+| Exact proposition-transfer declaration | `VSTD-PROPOSITION-TRANSFER-1` |
+| Compiled mathematical transfer rule profile | `VSTD-PROPOSITION-TRANSFER-RULE-1` |
+| Rule-specific portable assessment | `VSTD-PROPOSITION-TRANSFER-ASSESSMENT-1` |
+| Recomputable semantic transfer receipt (not execution identity) | `VSTD-PROPOSITION-TRANSFER-RECEIPT-1` |
+| Inert canonical finite-set specimen | `VSTD-CANONICAL-FINITE-SET-1` |
+| Finite typed-formation subject | `VSTD-TYPED-FORMATION-1` |
+| Independently checked formation certificate | `VSTD-TYPED-FORMATION-CERTIFICATE-1` |
+| Inert compiled formation rule profile | `VSTD-TYPED-FORMATION-PROFILE-1` |
+| Exact commit and census-path formation selection | `VSTD-SILO-FORMATION-SELECTION-1` |
+| Observed-evidence-bound portable formation inspection receipt | `VSTD-SILO-FORMATION-RECEIPT-1` |
 
 These alpha identifiers are stored non-receipt mechanism objects. They do not
 claim numbered-profile conformance, publisher identity beyond key control,
@@ -147,7 +147,7 @@ and actually observed census bytes. Fresh reproduction can reproduce a negative
 or unknown report; it does not establish execution, complete source derivation,
 stronger completeness, grounding or authority axiom agency preservation.
 
-`VSTD-AUTHORITY-MODEL-0.1` binds a finite declared state and transition
+`VSTD-AUTHORITY-MODEL-1` binds a finite declared state and transition
 universe, the canonical actor-scope vocabulary, and additive local authority
 records. Only the registered interpreter may return `PRESERVED`, and only over
 the exact reachable declared graph. Static action metadata, an open model, or

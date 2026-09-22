@@ -114,7 +114,7 @@ def build_geometry() -> VerificationGeometry:
             VerificationMechanism(
                 mechanism_id=CHECKER_MECHANISM_ID,
                 label="Lexicographic grocery-list checker",
-                version="experimental-0.1",
+                version="experimental-1",
                 post_verified=False,
             )
         ],

@@ -489,7 +489,7 @@ The finite mechanisms below retain their declared bounds and `UNKNOWN` results.
   historically recorded contributing ancestry even when current lifecycle state excludes a
   route from TRUST. New construction, evidence-bound Graph establishment, and assurance
   propagation require globally disjoint artifact/transformation identifiers so an untyped
-  `subject_id` cannot ambiguously name both; the frozen `VSTD-DATA-0.1` reader retains its
+  `subject_id` cannot ambiguously name both; the frozen `VSTD-DATA-RECEIPT-1` reader retains its
   original two namespaces.
   Add complete offline event replay,
   current TRUST filtering, and deduplicated descendant reassessment discovery.

@@ -50,7 +50,7 @@ def _grounding(
         "schema_version": grounding.DECLARATION_SCHEMA,
         "semantic_frame": {
             "facets": sorted(source_value),
-            "frame_id": "CANONICAL-JSON-OBJECT-0.1",
+            "frame_id": "CANONICAL-JSON-OBJECT-1",
             "proposition_language": "CANONICAL_JSON_OBJECT",
             "vocabulary_digest": VOCABULARY_DIGEST,
         },
