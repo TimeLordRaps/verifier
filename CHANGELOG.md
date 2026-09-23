@@ -79,6 +79,10 @@ declare the experimental mechanisms complete. See the
   policy is `UNKNOWN`; the operations the replay spends are charged to the binding check's
   own bound. `implementation_digest()` moves, so every domain policy issued before this
   change must be readmitted.
+- **A loop that attributes no transition to the agent is `UNKNOWN`.** `exogenous_transitions`
+  could name every simulation transition, leaving an empty step map and a BOT `PASS` that
+  held the agent answerable for nothing. Such a loop now stops at the alignment check.
+  `implementation_digest()` moves again.
 
 ### Level 6 -- disclosure bounds on every domain object
 
