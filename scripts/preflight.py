@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Terminology: continuous integration (CI); GNU Privacy Guard (GPG); operating system (OS);
-pull request (PR); uniform resource locator (URL); Verifier Standard (VSTD).
+"""Terminology: continuous integration (CI); GNU Privacy Guard (GPG);
+Java unit test report format (JUnit); operating system (OS); pull request (PR);
+uniform resource locator (URL); Verifier Standard (VSTD).
 
 Preflight flight check: prevent all preventable CI failures locally before git push."""
 
@@ -13,6 +14,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 import threading
 
 try:
@@ -538,17 +540,36 @@ def check_test_skips(output: str | None = None) -> bool:
 
 
 def check_full_test_suite() -> bool:
-    """Run full repository pytest test suite and audit test skips."""
-    cmd = [sys.executable, "-u", "-m", "pytest", "-vv", "-s", "--durations=10", "--timeout=60", "-rs"]
-    code, stdout, stderr = _run_command(cmd)
-    if code != 0:
-        print(f"[TEST SUITE] FAIL: Pytest suite failed:")
-        print(stdout or stderr)
-        return False
-    print("[TEST SUITE] PASS: Full test suite passed.")
-    if stdout:
-        if not check_test_skips(stdout):
+    """Run full repository pytest test suite, audit test skips, and scan its report.
+
+    The hosted base job publishes the suite's JUnit report only once
+    `check_release_boundary.py` passes it, and a report is not the source it came
+    from: a parametrized test's default id is its parameters' own text, so an address
+    joined at run time to keep a test file clean is written into the report whole.
+    The report is therefore written and scanned here too, so that a push is not the
+    first place a leak in the evidence shows.
+    """
+    with tempfile.TemporaryDirectory() as scratch:
+        report = Path(scratch) / "base-contracts.xml"
+        cmd = [sys.executable, "-u", "-m", "pytest", "-vv", "-s", "--durations=10", "--timeout=60", "-rs",
+               "-p", "scripts.pytest_public_evidence", f"--junitxml={report}"]
+        code, stdout, stderr = _run_command(cmd)
+        if code != 0:
+            print(f"[TEST SUITE] FAIL: Pytest suite failed:")
+            print(stdout or stderr)
             return False
+        print("[TEST SUITE] PASS: Full test suite passed.")
+        if stdout:
+            if not check_test_skips(stdout):
+                return False
+        code, stdout, stderr = _run_command(
+            [sys.executable, str(ROOT / "scripts" / "check_release_boundary.py"), str(report)])
+        if code != 0:
+            print("[TEST EVIDENCE] FAIL: the suite's report fails the release boundary the hosted "
+                  "run applies before publishing it:")
+            print(stdout or stderr)
+            return False
+        print("[TEST EVIDENCE] PASS: the suite's report passes the release boundary.")
     return True
 
 
