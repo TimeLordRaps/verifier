@@ -457,18 +457,20 @@ def check_pr_descriptions_for_push(pushes: list[tuple[str, str, str, str]],
     script = ROOT / "scripts" / "check_pr_description.py"
     changed = ROOT / "scripts" / "check_pr_description_changed.py"
     success = True
+    # `repository` is not printed either. The pattern keeps only OWNER/NAME, but the
+    # value is still read out of a URL that can carry a credential, and a message is
+    # no place to lean on a pattern for that. The branch identifies the push.
     for branch, oid in branches:
         try:
             numbers = open_pull_requests(repository, branch)
         except (RuntimeError, OSError, subprocess.SubprocessError, ValueError) as error:
-            print(f"[PR DESCRIPTION GATE] FAIL: could not ask GitHub whether {repository} has an "
-                  f"open pull request on {branch}: {error}")
+            print(f"[PR DESCRIPTION GATE] FAIL: could not ask GitHub whether branch {branch} "
+                  f"heads an open pull request: {error}")
             print("  Authenticate gh (gh auth login), or push with --no-verify deliberately.")
             success = False
             continue
         if not numbers:
-            print(f"[PR DESCRIPTION GATE] PASS: no open pull request in {repository} "
-                  f"has head branch {branch}.")
+            print(f"[PR DESCRIPTION GATE] PASS: no open pull request has head branch {branch}.")
             continue
         for number in numbers:
             code, stdout, stderr = _run_command([

@@ -23,13 +23,12 @@ that the described work was reviewed, or that a human understood it.
 from __future__ import annotations
 
 import argparse
-import io
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
 import sys
-import tarfile
 import tempfile
 
 
@@ -95,9 +94,14 @@ def use_commit(commit: str, into: Path) -> str:
 
     A push publishes a commit, not a working tree. The checkout may sit at another
     commit, or carry changes the pushed commit does not, and either would let a
-    stale description pass. So the commit's `src` is extracted from the object
+    stale description pass. So the commit's `src` is written from the object
     database into `into` and its catalogue is the one imported, the inventory is
     its tree's, and the head is the commit itself.
+
+    git writes the files itself, through an index of its own in `into`: the
+    checkout's index and working tree are never touched, and git refuses any entry
+    path that would leave the prefix. Extracting an archive instead needs the tar
+    data filter, which Python before 3.10.12 lacks, to give the same guarantee.
     """
     global SOURCE, COMMIT, TREE
     resolved = subprocess.run(
@@ -106,18 +110,11 @@ def use_commit(commit: str, into: Path) -> str:
     )
     resolved.check_returncode()
     oid = resolved.stdout.strip()
-    archive = subprocess.run(
-        ["git", "archive", "--format=tar", oid, "src"],
-        cwd=str(ROOT), capture_output=True, timeout=120,
-    )
-    archive.check_returncode()
-    with tarfile.open(fileobj=io.BytesIO(archive.stdout)) as bundle:
-        # The data filter is absent before 3.10.12; the archive is our own object
-        # database, not an untrusted download, so its absence is not a hazard.
-        if hasattr(tarfile, "data_filter"):
-            bundle.extractall(into, filter="data")
-        else:  # pragma: no cover
-            bundle.extractall(into)
+    environment = {**os.environ, "GIT_INDEX_FILE": str(into / "index")}
+    for command in (["git", "read-tree", f"{oid}:src"],
+                    ["git", "checkout-index", "--all", f"--prefix={(into / 'src').as_posix()}/"]):
+        subprocess.run(command, cwd=str(ROOT), env=environment, capture_output=True,
+                       timeout=120).check_returncode()
     SOURCE, COMMIT, TREE = into / "src", oid, f"commit {oid[:12]}"
     return oid
 
@@ -309,7 +306,7 @@ def main(argv: list[str] | None = None) -> int:
             sys.dont_write_bytecode = True
             try:
                 use_commit(args.commit, Path(scratch))
-            except (OSError, subprocess.SubprocessError, tarfile.TarError) as error:
+            except (OSError, subprocess.SubprocessError) as error:
                 print(f"[PR DESCRIPTION] FAIL: could not read the tree of {args.commit}: {error}")
                 return 1
         findings: list[str] = []
