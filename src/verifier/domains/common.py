@@ -143,32 +143,43 @@ EVIDENCE_FIELDS = {"schema_version", "domain", "subject_id", "artifact", "inputs
 
 
 def bind_certificate(inputs: dict, artifact: dict, key: str, domain: str,
-                     mechanism_digest: str, depth: int) -> dict:
-    """Re-derive one bound domain certificate from its retained bytes and return its evidence.
+                     policy: dict, depth: int, budget: Budget) -> dict:
+    """Replay one bound domain certificate under the binding's own policy and return its evidence.
 
-    A certificate carrying a different mechanism digest is `Unavailable`, not a weaker
-    witness. Binding supplies no assurance of its own: the bound result is a ceiling on
-    what the binding certificate may establish, never a floor beneath it.
+    The retained certificate must be the one the artifact names by digest. Its self-digest
+    is a hash anyone can recompute, so it authenticates nothing: the checker reruns the
+    certificate's retained request and evidence under `policy`, the policy governing the
+    binding certificate, and requires the byte-identical certificate back. One that does
+    not reproduce is `Refuted`. One issued under a different mechanism or checker policy is
+    `Unavailable`, not a weaker witness. The domain is checked before the replay, so a
+    binding can never replay a certificate of its own kind. The operations the replay
+    spent are charged to `budget`, so the policy bound covers the binding check whole.
+    Binding supplies no assurance of its own: the replayed result is a ceiling on what the
+    binding certificate may establish, never a floor beneath it.
     """
+    from .certification import build_domain_certificate
     certificate = obj(need(inputs, key + "_certificate"), CERTIFICATE_FIELDS)
     same(certificate["schema_version"], "verifier-domain-certification-1", "unsupported bound certificate")
     body = {k: v for k, v in certificate.items() if k != "certificate_digest"}
     same(digest(body), certificate["certificate_digest"], "bound certificate digest differs")
     same(digest(certificate), need(artifact, key + "_certificate_digest"),
          "bound certificate differs from the retained one")
-    if certificate["mechanism_digest"] != mechanism_digest:
+    if certificate["mechanism_digest"] != policy["mechanism_digest"]:
         raise Unavailable("bound certificate was produced by a different mechanism")
+    if certificate["policy_digest"] != digest(policy):
+        raise Unavailable("bound certificate was issued under a different checker policy")
     evidence = obj(certificate["evidence"], EVIDENCE_FIELDS)
     if evidence["domain"] != domain:
         raise Refuted("bound certificate certifies a different domain")
+    same(build_domain_certificate(certificate["request"], evidence, policy=policy), certificate,
+         "bound certificate does not reproduce under the binding policy")
     result = obj(certificate["result"])
-    if result.get("object_profile_conformance") != "NOT_ESTABLISHED":
-        raise Refuted("bound certificate misreports object profile conformance")
     if result.get("status") != "PASS":
         raise Unavailable("bound certificate did not establish its own domain")
     established = result.get("domain_depth")
     if type(established) is not int or established < depth:
         raise Unavailable("bound certificate did not reach the domain depth this binding requires")
+    budget.tick(sum(row["evaluation"]["observations"]["operations"] for row in result["checks"].values()))
     return evidence
 
 

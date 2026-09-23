@@ -14,12 +14,12 @@ from .common import (Budget, Refuted, Unavailable, bind_certificate, digest, nee
 SEPARATIONS = ("distinct", "fused")
 
 
-def parts(artifact: dict, inputs: dict, mechanism_digest: str) -> dict:
-    """Re-derive every bound certificate; the harness arrives through the agent, not beside it."""
-    agent = bind_certificate(inputs, artifact, "agent", "AGENT", mechanism_digest, 5)
-    world = bind_certificate(inputs, artifact, "sim", "SIM", mechanism_digest, 4)
-    agent_env = bind_certificate(inputs, artifact, "agent_environment", "ENV", mechanism_digest, 2)
-    world_env = bind_certificate(inputs, artifact, "sim_environment", "ENV", mechanism_digest, 2)
+def parts(artifact: dict, inputs: dict, policy: dict, budget: Budget) -> dict:
+    """Replay every bound certificate; the harness arrives through the agent, not beside it."""
+    agent = bind_certificate(inputs, artifact, "agent", "AGENT", policy, 5, budget)
+    world = bind_certificate(inputs, artifact, "sim", "SIM", policy, 4, budget)
+    agent_env = bind_certificate(inputs, artifact, "agent_environment", "ENV", policy, 2, budget)
+    world_env = bind_certificate(inputs, artifact, "sim_environment", "ENV", policy, 2, budget)
     certificate = obj(need(agent["inputs"], "harness_certificate"))
     body = {k: v for k, v in certificate.items() if k != "certificate_digest"}
     same(digest(body), need(certificate, "certificate_digest"), "bound harness certificate digest differs")
@@ -108,8 +108,8 @@ def containment(artifact: dict, bound: dict) -> str:
     return separation
 
 
-def evaluate(check: str, artifact: dict, inputs: dict, budget: Budget, *, mechanism_digest: str) -> dict:
-    bound = parts(artifact, inputs, mechanism_digest)
+def evaluate(check: str, artifact: dict, inputs: dict, budget: Budget, *, policy: dict) -> dict:
+    bound = parts(artifact, inputs, policy, budget)
     aligned = {"attributed": [], "exogenous": []}
     if check in ("alignment", "observation", "actuation"):
         aligned = alignment(artifact, bound, budget)

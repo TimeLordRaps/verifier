@@ -67,6 +67,19 @@ declare the experimental mechanisms complete. See the
   Other obligations require explicitly admitted domain mechanisms; a registered
   mechanism or complete catalogue is not evidence that those obligations hold.
 
+### A bound certificate is replayed, not trusted
+
+- **AGENT and BOT accepted a bound certificate on its own say-so.** The binding checked a
+  self-digest anyone can recompute, the mechanism digest, the domain and the reported
+  status and depth, but never reran the certificate and never compared its
+  `policy_digest`, so a hand-built part reporting `PASS` yielded an AGENT or BOT `PASS`.
+  Each bound certificate is now rerun from its retained request and evidence under the
+  checker policy governing the binding certificate and must come back byte-identical. One
+  that does not reproduce is `FAIL`; one issued under a different mechanism or checker
+  policy is `UNKNOWN`; the operations the replay spends are charged to the binding check's
+  own bound. `implementation_digest()` moves, so every domain policy issued before this
+  change must be readmitted.
+
 ### Level 6 -- disclosure bounds on every domain object
 
 - Add a sixth level to each of the seventeen domain objects, coordinate

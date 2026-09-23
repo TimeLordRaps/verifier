@@ -35,15 +35,16 @@ def example() -> ModuleType:
 
 
 @pytest.fixture(scope="module")
-def bundles(example: ModuleType) -> dict:
-    return example.specimens()
-
-
-@pytest.fixture(scope="module")
 def policy(example: ModuleType) -> dict:
     # The checker admits the example token issuing key; no bundle can admit it.
     return domain_policy(trust_roots=["test:retained-inputs", "test:checker"],
                          witness_keys=example.token_witness_keys())
+
+
+@pytest.fixture(scope="module")
+def bundles(example: ModuleType, policy: dict) -> dict:
+    # AGENT and BOT retain certificates of their parts, certified under the checking policy.
+    return example.specimens(policy)
 
 
 def assess(bundle: dict, policy: dict) -> dict:
@@ -483,6 +484,125 @@ def test_declared_dependencies_match_established_blocking(bundles: dict, policy:
         for coordinate, row in assess(bundles[domain], policy)["result"]["checks"].items():
             assert set(row["blocked_by"]) <= declared[coordinate]
             assert coordinate not in declared[coordinate], "check cannot depend on itself"
+
+
+BINDINGS = [("AGENT", "harness"), ("BOT", "agent"), ("BOT", "sim"),
+            ("BOT", "agent_environment"), ("BOT", "sim_environment")]
+
+
+def _rebind(bundle: dict, key: str, certificate: dict) -> dict:
+    """Retain `certificate` in the binding slot `key` and name it in the artifact by digest."""
+    bundle = deepcopy(bundle)
+    bundle["inputs"][key + "_certificate"] = certificate
+    bundle["artifact"][key + "_certificate_digest"] = digest(certificate)
+    return bundle
+
+
+def _reseal(certificate: dict) -> dict:
+    """Recompute a certificate's self-digest. Anyone can: it is a hash, not a signature."""
+    body = {k: v for k, v in certificate.items() if k != "certificate_digest"}
+    return dict(body, certificate_digest=digest(body))
+
+
+@pytest.fixture(scope="module")
+def foreign_policy(example: ModuleType) -> dict:
+    return domain_policy(trust_roots=["other:retained-inputs", "other:checker"],
+                         witness_keys=example.token_witness_keys())
+
+
+@pytest.fixture(scope="module")
+def foreign(example: ModuleType, foreign_policy: dict) -> dict:
+    """The same specimens with every part certified under a policy this checker did not select."""
+    return example.specimens(foreign_policy)
+
+
+@pytest.mark.parametrize("domain,key", BINDINGS)
+def test_a_bound_certificate_with_a_forged_result_is_refuted(domain: str, key: str, bundles: dict,
+                                                            policy: dict) -> None:
+    """A resealed certificate passes every check a digest can make; only replaying it refutes it."""
+    bound = deepcopy(bundles[domain]["inputs"][key + "_certificate"])
+    first = next(iter(bound["result"]["checks"]))
+    bound["result"]["checks"][first]["evaluation"]["observations"] = {"invented": True}
+    result = assess(_rebind(bundles[domain], key, _reseal(bound)), policy)["result"]
+    evaluation = result["checks"][domain + ".1"]["evaluation"]
+    assert evaluation["outcome"] == "FAIL", evaluation
+    assert "does not reproduce" in evaluation["details"]
+    assert result["status"] == "FAIL"
+    assert result["domain_depth"] == 0
+
+
+@pytest.mark.parametrize("domain,key,field,value,refuted", [
+    # The peer's counterexample: a simulation whose transition does not produce its own trace.
+    ("BOT", "sim", "transition", {"x": {"op": "add", "args": [{"var": "x"}, 2.0]}}, "SIM.1"),
+    ("BOT", "agent", "outcomes", {"x": "3.0"}, "AGENT.4"),
+    ("AGENT", "harness", "transcript_root", "sha256:" + "0" * 64, "HARNESS.5"),
+], ids=["sim-transition", "agent-outcomes", "harness-transcript-root"])
+def test_a_part_that_does_not_replay_cannot_be_sealed_as_pass(domain: str, key: str, field: str, value: object,
+                                                              refuted: str, bundles: dict, policy: dict) -> None:
+    """Retained evidence its own domain refutes, carried under the honest part's PASS result."""
+    honest = bundles[domain]["inputs"][key + "_certificate"]
+    evidence = deepcopy(honest["evidence"])
+    evidence["artifact"][field] = value
+    request = domain_request(evidence, target_depth=honest["request"]["target_depth"])
+    certified = build_domain_certificate(request, evidence, policy=policy)["result"]
+    assert certified["checks"][refuted]["evaluation"]["outcome"] == "FAIL"
+    forged = _reseal(dict(honest, evidence=evidence, request=request))
+    result = assess(_rebind(bundles[domain], key, forged), policy)["result"]
+    evaluation = result["checks"][domain + ".1"]["evaluation"]
+    assert evaluation["outcome"] == "FAIL", evaluation
+    assert "does not reproduce" in evaluation["details"]
+    assert result["status"] == "FAIL"
+    assert result["domain_depth"] == 0
+
+
+@pytest.mark.parametrize("domain,key", BINDINGS)
+def test_a_bound_certificate_issued_under_another_policy_is_unknown(domain: str, key: str, bundles: dict,
+                                                                   foreign: dict, foreign_policy: dict,
+                                                                   policy: dict) -> None:
+    """An honest PASS under a policy this checker did not select is no witness under its own."""
+    bound = foreign[domain]["inputs"][key + "_certificate"]
+    own = recheck_domain_certificate(bound, expected_request=bound["request"], policy=foreign_policy)
+    assert own["status"] == "PASS", own
+    result = assess(_rebind(bundles[domain], key, bound), policy)["result"]
+    evaluation = result["checks"][domain + ".1"]["evaluation"]
+    assert evaluation["outcome"] == "UNKNOWN", evaluation
+    assert "different checker policy" in evaluation["details"]
+    assert result["domain_depth"] == 0
+
+
+@pytest.mark.parametrize("domain,key", BINDINGS)
+def test_a_bound_certificate_from_another_mechanism_is_unknown(domain: str, key: str, bundles: dict,
+                                                              policy: dict) -> None:
+    bound = dict(bundles[domain]["inputs"][key + "_certificate"], mechanism_digest="sha256:" + "1" * 64)
+    result = assess(_rebind(bundles[domain], key, _reseal(bound)), policy)["result"]
+    evaluation = result["checks"][domain + ".1"]["evaluation"]
+    assert evaluation["outcome"] == "UNKNOWN", evaluation
+    assert "different mechanism" in evaluation["details"]
+
+
+def test_a_binding_is_charged_for_the_replays_it_runs(example: ModuleType, bundles: dict, policy: dict) -> None:
+    """The operation bound covers the binding check whole, not its own work beside its parts'."""
+    spent = assess(bundles["BOT"], policy)["result"]["checks"]["BOT.1"]["evaluation"]["observations"]["operations"]
+    replayed = sum(row["evaluation"]["observations"]["operations"]
+                   for key in ("agent", "sim", "agent_environment", "sim_environment")
+                   for row in bundles["BOT"]["inputs"][key + "_certificate"]["result"]["checks"].values())
+    assert spent > replayed
+    # A bound every part meets alone, which the binding meets only by leaving its parts' work uncounted.
+    tight = dict(policy, max_operations=spent - 1)
+    parts = example.specimens(tight)
+    assert all(parts[domain]["inputs"][key + "_certificate"]["result"]["status"] == "PASS" for domain, key in BINDINGS)
+    evaluation = assess(parts["BOT"], tight)["result"]["checks"]["BOT.1"]["evaluation"]
+    assert evaluation["outcome"] == "UNKNOWN", evaluation
+    assert "operation bound exhausted" in evaluation["details"]
+
+
+def test_a_binding_slot_refuses_another_domain_before_replaying_it(bundles: dict, policy: dict) -> None:
+    """A BOT in the agent slot is refused by its domain and never replayed, so binding cannot recurse."""
+    loop = assess(bundles["BOT"], policy)
+    result = assess(_rebind(bundles["BOT"], "agent", loop), policy)["result"]
+    evaluation = result["checks"]["BOT.1"]["evaluation"]
+    assert evaluation["outcome"] == "FAIL", evaluation
+    assert "different domain" in evaluation["details"]
 
 
 def _resign(example: ModuleType, bundle: dict) -> dict:

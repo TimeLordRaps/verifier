@@ -50,8 +50,21 @@ def token_witness_keys() -> dict:
     return {"example:token-issuer": token_issuer()[0]}
 
 
-def specimens() -> dict:
-    """Produce actual retained inputs with independently calculable expected results."""
+def example_policy() -> dict:
+    """The checker policy this example certifies under when it runs on its own."""
+    from verifier.domains.certification import domain_policy
+    return domain_policy(trust_roots=["example:retained-inputs", "example:local-checker"],
+                         witness_keys=token_witness_keys())
+
+
+def specimens(policy: dict | None = None) -> dict:
+    """Produce actual retained inputs with independently calculable expected results.
+
+    AGENT and BOT retain certificates of their parts, and a bound certificate is replayed
+    under the policy that checks its binder. So the parts are certified here under the
+    policy the caller will check with, which defaults to this example's own.
+    """
+    policy = example_policy() if policy is None else policy
     result = {}
     def add(domain: str, artifact: dict, inputs: dict) -> None:
         result[domain] = {"schema_version": "verifier-domain-evidence-1", "domain": domain,
@@ -156,10 +169,9 @@ def specimens() -> dict:
         {"records": records,
          "invocations": [dict(invocation, index=2, tool="run_tests", declaration_digest=digest(tool_declaration))],
          "effects": [{"index": 2, "channel": "workspace_write", "payload": {"path": "tests/test_case.py"}}]})
-    from verifier.domains.certification import build_domain_certificate, domain_policy, domain_request
-    harness_policy = domain_policy(trust_roots=["example:retained-inputs", "example:local-checker"])
+    from verifier.domains.certification import build_domain_certificate, domain_request
     harness_certificate = build_domain_certificate(
-        domain_request(result["HARNESS"]), result["HARNESS"], policy=harness_policy)
+        domain_request(result["HARNESS"]), result["HARNESS"], policy=policy)
     steps = [{"index": 0, "record": 0, "decision": "read the bound request"},
              {"index": 1, "record": 1, "decision": "select the test suite"},
              {"index": 2, "record": 2, "decision": "observe the retained exit code"}]
@@ -211,14 +223,12 @@ def specimens() -> dict:
                 {"files": {executable: {"sha256": inventory[executable],
                                         "base64": base64.b64encode(source).decode()}},
                  "configuration": configuration, "measurements": [], "executions": []})
-    from verifier.domains.certification import build_domain_certificate, domain_policy, domain_request
-    loop_policy = domain_policy(trust_roots=["example:retained-inputs", "example:local-checker"])
     def _evidence(domain: str, subject: str, artifact: dict, inputs: dict) -> dict:
         return {"schema_version": "verifier-domain-evidence-1", "domain": domain,
                 "subject_id": subject, "artifact": artifact, "inputs": inputs}
     def _certificate(domain: str, subject: str, artifact: dict, inputs: dict, depth: int) -> dict:
         evidence = _evidence(domain, subject, artifact, inputs)
-        return build_domain_certificate(domain_request(evidence, target_depth=depth), evidence, policy=loop_policy)
+        return build_domain_certificate(domain_request(evidence, target_depth=depth), evidence, policy=policy)
     agent_environment, agent_environment_inputs = _environment("agent", "policy.py", ["agent-0", "agent-1"])
     world_environment, world_environment_inputs = _environment("simulator", "world.py", ["world-0", "world-1"])
     bot_harness_certificate = _certificate("HARNESS", "example:bot-harness", bot_harness, bot_harness_inputs, 5)
@@ -292,10 +302,9 @@ def specimens() -> dict:
 
 
 if __name__ == "__main__":
-    from verifier.domains.certification import build_domain_certificate, domain_policy, domain_request, recheck_domain_certificate
-    policy = domain_policy(trust_roots=["example:retained-inputs", "example:local-checker"],
-                           witness_keys=token_witness_keys())
-    for domain, evidence in specimens().items():
+    from verifier.domains.certification import build_domain_certificate, domain_request, recheck_domain_certificate
+    policy = example_policy()
+    for domain, evidence in specimens(policy).items():
         request = domain_request(evidence)
         certificate = build_domain_certificate(request, evidence, policy=policy)
         result = recheck_domain_certificate(certificate, expected_request=request, policy=policy)

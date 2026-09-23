@@ -9,9 +9,9 @@ from __future__ import annotations
 from .common import (Budget, Refuted, Unavailable, bind_certificate, digest, need, obj, same, seq, text)
 
 
-def ceiling(artifact: dict, inputs: dict, mechanism_digest: str) -> dict:
+def ceiling(artifact: dict, inputs: dict, policy: dict, budget: Budget) -> dict:
     """Re-derive the observation ceiling from the bound harness certificate."""
-    evidence = bind_certificate(inputs, artifact, "harness", "HARNESS", mechanism_digest, 5)
+    evidence = bind_certificate(inputs, artifact, "harness", "HARNESS", policy, 5, budget)
     same(evidence["subject_id"], need(artifact, "harness_subject_id"), "harness subject differs")
     declared = obj(need(evidence["artifact"], "surface"))
     instrumented = {c for c, d in declared.items() if d == "instrumented"}
@@ -37,8 +37,8 @@ def witnessed(bound: dict, index: object, budget: Budget) -> dict:
     return record
 
 
-def evaluate(check: str, artifact: dict, inputs: dict, budget: Budget, *, mechanism_digest: str) -> dict:
-    bound = ceiling(artifact, inputs, mechanism_digest)
+def evaluate(check: str, artifact: dict, inputs: dict, budget: Budget, *, policy: dict) -> dict:
+    bound = ceiling(artifact, inputs, policy, budget)
     steps, actions = [], []
     if check != "harness":
         steps = seq(need(inputs, "steps"), budget)

@@ -194,7 +194,7 @@ class NativeDomainAdapter:
             module = import_module("verifier.domains."+self.domain.lower())
             kwargs = {"witness_keys": self.policy["witness_keys"]} if self.domain in ("SIM", "TOKEN") else {}
             if self.domain in ("AGENT", "BOT"):
-                kwargs = {"mechanism_digest": self.mechanism_digest}
+                kwargs = {"policy": self.policy}
             observed = module.evaluate(names[binding.predicate], artifact, bundle["inputs"], budget, **kwargs)
             observed["operations"] = budget.used
             return MechanismDecision(MechanismOutcome.PASS, "bound domain computation reproduced", observed)

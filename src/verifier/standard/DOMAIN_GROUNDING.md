@@ -65,8 +65,8 @@ claims about unobserved history or the outside world.
 | MODEL | artifacts; tensors; inference; evaluation; challenges | Dense linear and rectified linear unit (ReLU) networks; complete finite tensor shapes; mean squared/absolute error and classification accuracy; explicit finite output predicates | Universal robustness, alignment/corrigibility guarantees, generalization, arbitrary model formats |
 | SIM | replay; invariants; refinement; channels; shards | Bound finite expression trees, entropy and causal times; every retained state; optional transition-closed enumerated state boundary; aligned macro projection; observation projections and action bounds; aligned shard relations and optionally authenticated signatures | Unbounded induction, general bisimulation, physical containment, witness independence or consensus |
 | HARNESS | surface; messages; tools; effects; transcript | Declared channels each dispositioned instrumented or declared-gap; contiguous retained records with user/agent/tool roles and exact payload digests; tool invocations bound to a registered declaration and a retained tool record; retained effects on declared instrumented effect channels; transcript digest and digest-tree commitment | Completeness of an undeclared channel, authenticity of the recorder, unretained side effects, the conduct or capability of the actor observed |
-| AGENT | harness; trajectory; actions; outcomes; claims | One bound HARNESS certificate re-derived from its retained bytes under the same mechanism; contiguous steps each witnessed by a record on a required channel; actions matched to witnessed tool invocations; complete outcome contract equality; claims whose support indices and named channels lie inside the observation ceiling | Intent, planning, deception, capability elicitation, safety of the agent, and anything resting on a declared gap or an undeclared channel |
-| BOT | binding; alignment; observation; actuation; containment | One bound AGENT certificate at complete depth and one bound SIM certificate with established channels, each re-derived from its retained bytes under the same mechanism; a strictly increasing map from simulation transitions to retained records inside the agent's observation ceiling; equality of every retained observation with the simulation's own projection and of every replayed action with the agent's own invocation; declared separation of the two retained environments | Intent, competence, safety, open-endedness, physical or process isolation, and any transition the contract declares exogenous |
+| AGENT | harness; trajectory; actions; outcomes; claims | One bound HARNESS certificate replayed from its retained request and evidence under the binding's own checker policy; contiguous steps each witnessed by a record on a required channel; actions matched to witnessed tool invocations; complete outcome contract equality; claims whose support indices and named channels lie inside the observation ceiling | Intent, planning, deception, capability elicitation, safety of the agent, and anything resting on a declared gap or an undeclared channel |
+| BOT | binding; alignment; observation; actuation; containment | One bound AGENT certificate at complete depth and one bound SIM certificate with established channels, each replayed from its retained request and evidence under the binding's own checker policy; a strictly increasing map from simulation transitions to retained records inside the agent's observation ceiling; equality of every retained observation with the simulation's own projection and of every replayed action with the agent's own invocation; declared separation of the two retained environments | Intent, competence, safety, open-endedness, physical or process isolation, and any transition the contract declares exogenous |
 | TOKEN | inventory; tenure; leases; signatures; closure | A complete retained token inventory, each token exactly one of birth, aging or lifetime, with distinct token and replay identifiers, one birth token and a named clock; the epoch trace refolded from the birth commitment and contiguous from the birth epoch, with each aging token's interval, accrued active epochs and revocation status recomputed; every lease resolved to its parent grant, with scopes, window, invocation bound, caveats and soulbound delegate non-widening along every path; Ed25519 signatures over the canonical preimage under bound, unretired issuing keys whose bytes the checker policy admits; audience closure, window coverage over a stated period, lease phases undetermined within the clock skew, and a status observation within the schedule for every token | The genesis secret, the salt and the opening of the birth commitment; withheld fields; consumed invocations; attenuation without the issuer; third-party discharge; presentation and proof of possession; reissuance; agreement of a retained status with the tenure trace; who holds the tokens, and whether any scope they convey is authorized |
 
 `examples/domain_grounding.py` constructs all ten complete native specimens and
@@ -142,12 +142,16 @@ omitted or substituted record is detected rather than silently shortening the tr
 A harness certificate establishes what was observable. It establishes nothing about what
 the observed actor did, intended, or was capable of.
 
-An agent contract binds exactly one harness certificate by digest and re-derives that
-certificate's own digest from its retained bytes. A certificate carrying a different
-mechanism digest is `UNKNOWN`, not a weaker witness. The bound certificate MUST be `PASS`
-at complete domain depth and MUST retain `object_profile_conformance` as `NOT_ESTABLISHED`;
-a bound certificate reporting otherwise is `FAIL`. The agent's required channels are its
-observation ceiling and MUST be a subset of the bound harness's instrumented channels.
+An agent contract binds exactly one harness certificate by digest and replays it: the
+checker reruns the certificate's retained request and evidence under the checker policy
+governing the agent certificate and requires the byte-identical certificate back. A
+certificate's own digest is a hash anyone can recompute, so it authenticates nothing, and a
+bound certificate that does not reproduce is `FAIL`. One carrying a different mechanism
+digest or issued under a different checker policy is `UNKNOWN`, not a weaker witness. The
+replayed certificate MUST be `PASS` at complete domain depth; one that is not is `UNKNOWN`.
+The operations the replay spends are charged to the agent check's own bound. The agent's
+required channels are its observation ceiling and MUST be a subset of the bound harness's
+instrumented channels.
 Every step, action and claim support index MUST resolve to a retained record on a channel
 inside that ceiling. A claim naming a channel outside the ceiling is `UNKNOWN`: the record
 that would settle it was never observed, so neither establishing nor refuting it is
@@ -160,7 +164,11 @@ new agent claim.
 BOT binds four certificates — one AGENT, one SIM and two ENV — and reaches the harness through
 the agent rather than beside it, so the chain from HARNESS to AGENT to BOT stays one-way. Binding
 supplies no assurance of its own: each bound result is a ceiling on what BOT may establish, never
-a floor beneath it, and a bound certificate carrying a different mechanism digest is `UNKNOWN`.
+a floor beneath it. Each bound certificate is replayed as the agent's harness is: under the
+checker policy governing the BOT certificate, `FAIL` when it does not reproduce, `UNKNOWN` when
+it carries a different mechanism digest or checker policy or is not `PASS` at the depth its slot
+requires. A slot is checked for its domain before anything is replayed, and a certificate of
+another domain is `FAIL`, so no certificate ever replays one of its own kind.
 
 What BOT establishes is the correspondence, which no part checks alone. An AGENT certificate
 establishes that a trajectory is consistent with its own transcript. A SIM certificate establishes
