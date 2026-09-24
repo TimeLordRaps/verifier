@@ -7,7 +7,7 @@
 > Reader aid: [concept glossary and primary precedents](https://github.com/TimeLordRaps/verifier/blob/main/docs/CONCEPTS_AND_PRECEDENTS.md).
 
 **Numbered profile:** VSTD-Graph-1; required closure coordinate: Recorded Lineage (see `LADDER.md`)
-**Receipt serialization:** `schema_version = "VSTD-DATA-0.1"` — frozen; see `WIRE_IDENTIFIERS.md`
+**Receipt serialization:** `schema_version = "VSTD-DATA-1"` — frozen; see `WIRE_IDENTIFIERS.md`
 **Status:** Project Specification with Implemented Reference Subset
 **Maintainer:** TimeLordRaps
 **Date:** 2026-08-21
@@ -65,7 +65,7 @@ outputs. The edge records ancestry; it does not by itself establish causal influ
 - `parameters`: Exact hyperparameter dictionary, filter criteria, or random seeds.
 - `execution_environment`: Python runtime, host OS, hardware acceleration class, timestamp.
 
-The frozen `VSTD-DATA-0.1` serialization defines artifact and transformation identifiers
+The frozen `VSTD-DATA-1` serialization defines artifact and transformation identifiers
 inside separate collections; historical readers therefore retain a payload in which one
 string occurs once in each collection. Direct new construction, evidence-bound Graph
 establishment, and `VSTD-GRAPH-ASSURANCE-1` require the two sets to be globally

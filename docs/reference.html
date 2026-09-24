@@ -35,7 +35,7 @@
 
   <main id="top">
     <div class="wrap ref-hero">
-      <div class="eyebrow">Reference &middot; RELEASED SOURCE · package version 1.5.0 &middot; VSTD-5 PROJECT SPECIFICATION; EVIDENCE-BOUND REFERENCE MECHANISM</div>
+      <div class="eyebrow">Reference &middot; RELEASED SOURCE · package version 2.0.0 &middot; VSTD-5 PROJECT SPECIFICATION; EVIDENCE-BOUND REFERENCE MECHANISM</div>
       <h1>Inspect the whole pipeline.</h1>
       <p class="terms"><strong>Terms used below:</strong> hash-based message authentication
       code (HMAC); International Organization for Standardization (ISO); JavaScript Object
@@ -603,14 +603,22 @@
 </article>
 <article class="ref-item" id="cli-vstd-publish">
 <h3><code>vstd publish</code></h3>
-<p class="ref-help">Publish a verified computational claim and receipt to Claim Garden.</p>
+<p class="ref-help">Publish a verified claim or a generative simulation specification (VSTD-SIM) bundle to Claim Garden.</p>
 <table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
-<tr><td><code>receipt</code></td><td>positional</td><td>Path to receipt.json, claim packet JSON, or directory containing receipt and claim.</td></tr>
+<tr><td><code>receipt</code></td><td>positional</td><td>Path to receipt.json, a claim packet, a VSTD-SIM bundle JSON, or a directory containing them. Omit only with --requirements, --catalog or --get.</td></tr>
+<tr><td><code>--kind</code></td><td>optional</td><td>Force the payload kind instead of detecting it from schema_version. (one of: auto, claim, simulation) [default: auto]</td></tr>
 <tr><td><code>--claim</code></td><td>optional</td><td>Optional path to separate claim JSON if not bundled or co-located with receipt.</td></tr>
+<tr><td><code>--request</code></td><td>optional</td><td>Simulation only: VSTD domain request JSON to check against the bundle's own.</td></tr>
+<tr><td><code>--publisher-id</code></td><td>optional</td><td>Simulation only: publisher:sha256:&lt;64 hex&gt; to attribute the submission to.</td></tr>
 <tr><td><code>--endpoint</code></td><td>optional</td><td>Target Claim Garden HTTPS origin (default: https://claimgarden.com). [default: https://claimgarden.com]</td></tr>
 <tr><td><code>--credential-file</code></td><td>optional</td><td>Optional publisher credential file containing bearer access token.</td></tr>
 <tr><td><code>--expected-head</code></td><td>optional</td><td>Optional expected head digest for lineage-bound publication.</td></tr>
 <tr><td><code>--genesis</code></td><td>optional</td><td>Declare first published candidate in a lineage.</td></tr>
+<tr><td><code>--dry-run</code></td><td>optional</td><td>Run every local preflight and report what would be sent; transmit nothing.</td></tr>
+<tr><td><code>--requirements</code></td><td>optional</td><td>Read the target's simulation policy and runtime coordinates, then exit.</td></tr>
+<tr><td><code>--catalog</code></td><td>optional</td><td>List published simulations at the target, then exit.</td></tr>
+<tr><td><code>--after</code></td><td>optional</td><td>Catalog cursor: resume listing after this source digest.</td></tr>
+<tr><td><code>--get</code></td><td>optional</td><td>Read one published simulation by source digest, then exit.</td></tr>
 <tr><td><code>--json</code></td><td>optional</td><td>Emit canonical JSON result instead of formatted text.</td></tr>
 </tbody></table>
 </article></div>

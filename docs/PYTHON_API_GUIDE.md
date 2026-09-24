@@ -16,7 +16,7 @@ need the optional `seal` extra.
 ```python
 import verifier
 
-verifier.__version__           # '1.5.0'
+verifier.__version__           # '2.0.0'
 verifier.__standard__          # 'VSTD-5'
 verifier.__standard_status__   # 'PROJECT SPECIFICATION; EVIDENCE-BOUND REFERENCE MECHANISM'
 ```

@@ -93,7 +93,7 @@ def check_bound_transition(
         return _binding_rejection(f"transition bytes are malformed: {exc}")
 
     expected = {
-        "transition_version": "refutation-transition-0.2",
+        "transition_version": "refutation-transition-1",
         "planning_surface_schema_id": "VSTD-2",
         "interaction_mode": "STATIC",
         "relation": relation,
@@ -212,7 +212,7 @@ def build_report() -> dict[str, Any]:
     certificate = proof_search.certificate
     if proof_search.satisfiable is not False or certificate is None:
         return {
-            "report_version": "refutation-chain-example-0.1",
+            "report_version": "refutation-chain-example-1",
             "status": "UNKNOWN" if proof_search.is_unknown else "FAIL",
             "input": {"formula_sha256": formula_digest, **formula_record},
             "proof_producer": {
@@ -231,7 +231,7 @@ def build_report() -> dict[str, Any]:
     proof_bytes = _canonical_bytes(certificate.to_dict())
     proof_digest = _sha256(proof_bytes)
     transition = {
-        "transition_version": "refutation-transition-0.2",
+        "transition_version": "refutation-transition-1",
         "planning_surface_schema_id": "VSTD-2",
         "interaction_mode": "STATIC",
         "relation": "PRODUCES_CHECKABLE_REFUTATION",
@@ -255,7 +255,7 @@ def build_report() -> dict[str, Any]:
         transition_bytes=transition_bytes,
     )
     return {
-        "report_version": "refutation-chain-example-0.1",
+        "report_version": "refutation-chain-example-1",
         "status": "PASS" if checked["accepted"] else "FAIL",
         "input": {"formula_sha256": formula_digest, **formula_record},
         "proof_producer": {

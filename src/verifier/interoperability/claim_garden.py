@@ -158,7 +158,7 @@ def register_publisher(export_root: str | Path, base_url: str, private_key: str 
     raw = key.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
     if "publisher:" + digest_bytes(raw) != publisher.publisher_id:
         raise ClaimGardenClientError("registration private key does not match the publisher")
-    payload = {"schema_version": "CLAIM-GARDEN-REGISTRATION-0.1", "publisher": publisher.to_dict(),
+    payload = {"schema_version": "CLAIM-GARDEN-REGISTRATION-1", "publisher": publisher.to_dict(),
                "endpoints": list(endpoints), "issued_at": issued_at}
     envelope = {**payload, "signature_base64url": _base64url_encode(key.sign(canonical_bytes(payload)))}
     target = Path(credential_output)
@@ -203,7 +203,7 @@ def submit_candidate(export_root: str | Path, base_url: str, credential_file: st
         raise ClaimGardenClientError("publisher credential is malformed")
     base = _base_url(base_url)
     opened = _json_response(_request(transport, "POST", base + "/v1/pushes", {
-        "schema_version": "CLAIM-GARDEN-OPEN-PUSH-0.1", "publisher_id": publisher.publisher_id,
+        "schema_version": "CLAIM-GARDEN-OPEN-PUSH-1", "publisher_id": publisher.publisher_id,
         "expected_head_digest": expected_head_digest,
     }, token=token), 201)
     transaction_id = opened.get("id")
@@ -222,7 +222,7 @@ def submit_candidate(export_root: str | Path, base_url: str, credential_file: st
                                          "X-Object-Declaration": canonical_bytes(record.to_dict()).decode("utf-8")})
             _json_response(response, 201)
         finalized = _json_response(_request(transport, "POST", base + "/v1/pushes/" + transaction_id + "/finalize", {
-            "schema_version": "CLAIM-GARDEN-FINALIZE-0.1", "publisher_id": publisher.publisher_id,
+            "schema_version": "CLAIM-GARDEN-FINALIZE-1", "publisher_id": publisher.publisher_id,
             "commit": commit.to_dict(), "head": head.to_dict(),
         }, token=token), 202)
         if finalized.get("state") != "PENDING_REVIEW" or finalized.get("commit_digest") != manifest["commit_digest"] or finalized.get("head_digest") != manifest["head_digest"]:
@@ -470,12 +470,359 @@ def publish_claim(
     }
 
 
+# --- Generative simulation (SIM) publication -------------------------------
+#
+# A generative simulation specification (VSTD-SIM) bundle is not a claim packet. It carries a declarative model, the
+# domain request that binds the retained evidence, and an already-grounded
+# domain certificate. Claim Garden replays it independently before any human
+# sees it, so everything checkable locally is checked locally first: a bundle
+# that cannot pass there should never cost a round trip.
+
+SIMULATION_BUNDLE_SCHEMA = "VSTD-SIM-BUNDLE-1"
+SIMULATION_CERTIFICATE_SCHEMA = "VSTD-DOMAIN-CERTIFICATION-1"
+SIMULATION_PROFILE = "vstd.sim.declarative.binary64.1"
+SIMULATION_MINIMUM_DEPTH = 2
+MAX_SIMULATION_BUNDLE_BYTES = 2 * 1024 * 1024
+MAX_SIMULATION_REQUEST_BYTES = 65536
+_PUBLISHER_ID = re.compile(r"publisher:sha256:[0-9a-f]{64}")
+_SIMULATION_BUNDLE_FIELDS = frozenset({
+    "bundle_digest", "certificate", "description", "execution", "files",
+    "model", "request", "schema_version", "simulation_id",
+})
+
+
+def _domain_canonical_bytes(value: Any) -> bytes:
+    """The exact serialization the simulation checker compares its input against.
+
+    Not `canonical_bytes` from the silo transport: that one emits non-ASCII
+    literally, and the checker rejects any byte string it did not itself produce.
+    """
+    from ..core.certificate import canonical_bytes as domain_canonical_bytes
+
+    return domain_canonical_bytes(value)
+
+
+def _domain_digest(value: Any) -> str:
+    return "sha256:" + hashlib.sha256(_domain_canonical_bytes(value)).hexdigest()
+
+
+def _simulation_object(raw: bytes, label: str) -> Mapping[str, Any]:
+    try:
+        value = json.loads(raw, object_pairs_hook=lambda pairs: _unique(pairs))
+    except (UnicodeError, json.JSONDecodeError) as exc:
+        raise ClaimGardenClientError(f"malformed JSON in {label}") from exc
+    if not isinstance(value, Mapping):
+        raise ClaimGardenClientError(f"{label} must be a JSON object")
+    return value
+
+
+def _load_simulation_bundle(source: str | Path | Mapping[str, Any]) -> Mapping[str, Any]:
+    if isinstance(source, Mapping):
+        return source
+    if not isinstance(source, (str, Path)):
+        raise ClaimGardenClientError("simulation bundle must be an existing path or dictionary")
+    path = Path(source)
+    if path.is_dir():
+        candidates = [path / name for name in ("bundle.json", "simulation.json")]
+        found = next((item for item in candidates if item.is_file()), None)
+        if found is None:
+            raise ClaimGardenClientError(f"no bundle.json or simulation.json in directory: {source}")
+        path = found
+    if not path.is_file():
+        raise ClaimGardenClientError(f"simulation bundle path does not exist: {source}")
+    raw = _read_bounded_regular(path, MAX_SIMULATION_BUNDLE_BYTES, "simulation bundle")
+    return _simulation_object(raw, str(path))
+
+
+def _simulation_preflight(bundle: Mapping[str, Any],
+                          request: Mapping[str, Any] | None) -> dict[str, Any]:
+    """Every check that needs no network, in the order that names the fault best.
+
+    Returns the exact bytes and digests the hub will recompute, so a caller can
+    inspect a submission without sending it.
+    """
+    declared = bundle.get("schema_version")
+    if declared != SIMULATION_BUNDLE_SCHEMA:
+        if isinstance(bundle.get("claim"), Mapping) or "claim_digest" in bundle:
+            raise ClaimGardenClientError(
+                "this is a claim packet, not a simulation bundle; publish it without --kind simulation"
+            )
+        raise ClaimGardenClientError(
+            f"simulation bundle schema must be {SIMULATION_BUNDLE_SCHEMA}, got {declared!r}"
+        )
+    missing = sorted(_SIMULATION_BUNDLE_FIELDS - set(bundle))
+    unexpected = sorted(set(bundle) - _SIMULATION_BUNDLE_FIELDS)
+    if missing or unexpected:
+        detail = ", ".join(
+            part for part in (
+                f"missing {missing}" if missing else "",
+                f"unexpected {unexpected}" if unexpected else "",
+            ) if part
+        )
+        raise ClaimGardenClientError(f"simulation bundle field set is wrong: {detail}")
+
+    execution = bundle["execution"]
+    if not isinstance(execution, Mapping) or set(execution) != {"profile", "runtime_digest"}:
+        raise ClaimGardenClientError("simulation bundle execution must declare profile and runtime_digest")
+    if execution["profile"] != SIMULATION_PROFILE:
+        raise ClaimGardenClientError(
+            f"execution profile must be {SIMULATION_PROFILE}, got {execution['profile']!r}"
+        )
+    if not isinstance(execution["runtime_digest"], str) or not _DIGEST.fullmatch(execution["runtime_digest"]):
+        raise ClaimGardenClientError("execution runtime_digest must be a sha256 digest reference")
+    if bundle["files"] != []:
+        raise ClaimGardenClientError("the declarative profile forbids uploaded files")
+
+    # The bundle digest covers every field except itself. Recomputing it here is
+    # the same arithmetic the checker performs, so a bundle edited after export
+    # fails before transmission rather than after.
+    carried = bundle["bundle_digest"]
+    if not isinstance(carried, str) or not _DIGEST.fullmatch(carried):
+        raise ClaimGardenClientError("bundle_digest must be a sha256 digest reference")
+    body = {key: value for key, value in bundle.items() if key != "bundle_digest"}
+    recomputed = _domain_digest(body)
+    if recomputed != carried:
+        raise ClaimGardenClientError(
+            f"bundle digest mismatch: recomputed {recomputed}, bundle declares {carried}"
+        )
+
+    bound_request = bundle["request"]
+    if not isinstance(bound_request, Mapping):
+        raise ClaimGardenClientError("simulation bundle request must be an object")
+    if request is not None and _domain_canonical_bytes(request) != _domain_canonical_bytes(bound_request):
+        raise ClaimGardenClientError("supplied request differs from the request bound into the bundle")
+    if bound_request.get("domain") != "SIM":
+        raise ClaimGardenClientError(
+            f"request domain must be SIM, got {bound_request.get('domain')!r}"
+        )
+    if bound_request.get("subject_id") != bundle["simulation_id"]:
+        raise ClaimGardenClientError("request subject_id differs from the bundle simulation_id")
+    depth = bound_request.get("target_depth")
+    if not isinstance(depth, int) or isinstance(depth, bool) or not 1 <= depth <= 5:
+        raise ClaimGardenClientError("request target_depth must be an integer in [1, 5]")
+    if depth < SIMULATION_MINIMUM_DEPTH:
+        raise ClaimGardenClientError(
+            f"Claim Garden requires target_depth of at least {SIMULATION_MINIMUM_DEPTH}, bundle declares {depth}"
+        )
+
+    certificate = bundle["certificate"]
+    if not isinstance(certificate, Mapping):
+        raise ClaimGardenClientError("simulation bundle certificate must be an object")
+    if certificate.get("schema_version") != SIMULATION_CERTIFICATE_SCHEMA:
+        raise ClaimGardenClientError(
+            f"bound certificate schema must be {SIMULATION_CERTIFICATE_SCHEMA}, "
+            f"got {certificate.get('schema_version')!r}"
+        )
+    certificate_digest = certificate.get("certificate_digest")
+    if not isinstance(certificate_digest, str) or not _DIGEST.fullmatch(certificate_digest):
+        raise ClaimGardenClientError("certificate_digest must be a sha256 digest reference")
+    certificate_body = {key: value for key, value in certificate.items() if key != "certificate_digest"}
+    recomputed_certificate = _domain_digest(certificate_body)
+    if recomputed_certificate != certificate_digest:
+        raise ClaimGardenClientError(
+            f"certificate digest mismatch: recomputed {recomputed_certificate}, "
+            f"certificate declares {certificate_digest}"
+        )
+    if _domain_canonical_bytes(certificate.get("request")) != _domain_canonical_bytes(bound_request):
+        raise ClaimGardenClientError("bound certificate certifies a different request")
+
+    result = certificate.get("result")
+    if not isinstance(result, Mapping):
+        raise ClaimGardenClientError("bound certificate carries no result")
+    status = result.get("status")
+    if status != "PASS":
+        raise ClaimGardenClientError(
+            f"cannot publish a simulation whose certificate did not pass; status is {status!r}"
+        )
+    established = result.get("domain_depth")
+    if not isinstance(established, int) or isinstance(established, bool):
+        raise ClaimGardenClientError("bound certificate declares no established domain_depth")
+    if established < SIMULATION_MINIMUM_DEPTH:
+        raise ClaimGardenClientError(
+            f"established domain depth {established} is below the required {SIMULATION_MINIMUM_DEPTH}"
+        )
+
+    bundle_bytes = _domain_canonical_bytes(bundle)
+    request_bytes = _domain_canonical_bytes(bound_request)
+    if len(bundle_bytes) > MAX_SIMULATION_BUNDLE_BYTES:
+        raise ClaimGardenClientError(
+            f"canonical bundle is {len(bundle_bytes)} bytes, over the {MAX_SIMULATION_BUNDLE_BYTES} byte bound"
+        )
+    if len(request_bytes) > MAX_SIMULATION_REQUEST_BYTES:
+        raise ClaimGardenClientError(
+            f"canonical request is {len(request_bytes)} bytes, over the {MAX_SIMULATION_REQUEST_BYTES} byte bound"
+        )
+    return {
+        "bundle_json": bundle_bytes.decode("ascii"),
+        "expected_bundle_digest": carried,
+        "expected_request_json": request_bytes.decode("ascii"),
+        "simulation_id": bundle["simulation_id"],
+        "source_digest": "sha256:" + hashlib.sha256(bundle_bytes).hexdigest(),
+        "request_digest": _domain_digest(bound_request),
+        "certificate_digest": certificate_digest,
+        "domain_depth": established,
+        "runtime_digest": execution["runtime_digest"],
+        "bundle_bytes": len(bundle_bytes),
+        "request_bytes": len(request_bytes),
+    }
+
+
+def _publisher_credential(credential_file: str | Path) -> str:
+    token_bytes = _read_bounded_regular(credential_file, MAX_CREDENTIAL_BYTES, "publisher credential")
+    try:
+        token = token_bytes.decode("ascii").strip()
+    except UnicodeError as exc:
+        raise ClaimGardenClientError("publisher credential is malformed") from exc
+    if not _TOKEN.fullmatch(token):
+        raise ClaimGardenClientError("publisher credential is malformed")
+    return token
+
+
+def simulation_requirements(*, endpoint: str = "https://claimgarden.com",
+                            transport: Transport = _default_transport) -> Mapping[str, Any]:
+    """Read the target's declared simulation policy and runtime coordinates.
+
+    Configuration only. It establishes neither checker availability nor that any
+    particular bundle will be admitted.
+    """
+    response = _request(transport, "GET", _base_url(endpoint) + "/v1/simulations/requirements", b"")
+    return _parse_claim_garden_response(response, 200)
+
+
+def publish_simulation(
+    bundle: str | Path | Mapping[str, Any],
+    *,
+    publisher_id: str,
+    credential_file: str | Path,
+    request: str | Path | Mapping[str, Any] | None = None,
+    endpoint: str = "https://claimgarden.com",
+    dry_run: bool = False,
+    transport: Transport = _default_transport,
+) -> Mapping[str, Any]:
+    """Submit a VSTD-SIM bundle for independent replay and human review.
+
+    Local preflight runs before any network activity:
+    1. Bundle shape, execution profile and empty file list.
+    2. Recomputed bundle digest matches the one the bundle carries.
+    3. Bound request is the one supplied, names domain SIM and this subject.
+    4. Bound certificate digest recomputes, certifies that request and passed.
+    5. Established domain depth meets the hub minimum.
+    6. Canonical bundle and request fit the hub's byte bounds.
+
+    `dry_run` stops after preflight and returns what would be transmitted.
+    Submission ends at pending human review; it does not establish publication.
+    """
+    if not isinstance(publisher_id, str) or not _PUBLISHER_ID.fullmatch(publisher_id):
+        raise ClaimGardenClientError("publisher_id must be of the form publisher:sha256:<64 hex>")
+    loaded = _load_simulation_bundle(bundle)
+    intent: Mapping[str, Any] | None = None
+    if request is not None:
+        if isinstance(request, Mapping):
+            intent = request
+        elif isinstance(request, (str, Path)):
+            path = Path(request)
+            if not path.is_file():
+                raise ClaimGardenClientError(f"request path does not exist: {request}")
+            intent = _simulation_object(
+                _read_bounded_regular(path, MAX_SIMULATION_REQUEST_BYTES, "simulation request"), str(path)
+            )
+        else:
+            raise ClaimGardenClientError("request must be an existing path or dictionary")
+    checked = _simulation_preflight(loaded, intent)
+
+    payload = {
+        "bundle_json": checked["bundle_json"],
+        "expected_bundle_digest": checked["expected_bundle_digest"],
+        "expected_request_json": checked["expected_request_json"],
+        "publisher_id": publisher_id,
+    }
+    summary = {
+        "result": "PREFLIGHT_PASSED",
+        "simulation_id": checked["simulation_id"],
+        "source_digest": checked["source_digest"],
+        "bundle_digest": checked["expected_bundle_digest"],
+        "request_digest": checked["request_digest"],
+        "certificate_digest": checked["certificate_digest"],
+        "runtime_digest": checked["runtime_digest"],
+        "domain_depth": checked["domain_depth"],
+        "bundle_bytes": checked["bundle_bytes"],
+        "request_bytes": checked["request_bytes"],
+        "publisher_id": publisher_id,
+    }
+    if dry_run:
+        return {
+            **summary,
+            "endpoint": _base_url(endpoint) + "/v1/simulations/publish",
+            "transport_performed": False,
+            "state": "NOT_SUBMITTED",
+            "publication_gate": "HUMAN_REVIEW_REQUIRED",
+            "publication": "NOT_ESTABLISHED",
+            "backend_replay": "NOT_PERFORMED",
+        }
+
+    token = _publisher_credential(credential_file)
+    response = _request(transport, "POST", _base_url(endpoint) + "/v1/simulations/publish",
+                        payload, token=token)
+    parsed = _parse_claim_garden_response(response, 201)
+    if parsed.get("schema_version") != "CLAIM-GARDEN-SIMULATION-SUBMISSION-1":
+        raise ClaimGardenClientError("Claim Garden simulation submission response is invalid")
+    if parsed.get("source_digest") != checked["source_digest"]:
+        raise ClaimGardenClientError("Claim Garden acknowledged a different bundle than the one submitted")
+    if parsed.get("bundle_digest") != checked["expected_bundle_digest"]:
+        raise ClaimGardenClientError("Claim Garden acknowledged a different bundle digest")
+    if parsed.get("publisher_id") != publisher_id:
+        raise ClaimGardenClientError("Claim Garden attributed the submission to a different publisher")
+    return {
+        **summary,
+        "result": "SUBMITTED",
+        "state": parsed.get("state", "PENDING_REVIEW"),
+        "review_digest": parsed.get("review_digest"),
+        "policy_digest": parsed.get("policy_digest"),
+        "checker_coordinate": parsed.get("checker_coordinate"),
+        "backend_runtime_digest": parsed.get("runtime_digest"),
+        "publication_gate": parsed.get("publication_gate", "HUMAN_REVIEW_REQUIRED"),
+        "transport_performed": True,
+        "backend_replay": "PASS",
+        "publication": "NOT_ESTABLISHED",
+    }
+
+
+def simulation_catalog(*, endpoint: str = "https://claimgarden.com", after: str | None = None,
+                       transport: Transport = _default_transport) -> Mapping[str, Any]:
+    """List published simulations. Metadata only; each detail read rechecks bytes."""
+    url = _base_url(endpoint) + "/v1/simulations"
+    if after is not None:
+        if not _DIGEST.fullmatch(after):
+            raise ClaimGardenClientError("catalog cursor must be a sha256 digest reference")
+        url += "?after=" + urllib.parse.quote(after, safe="")
+    return _parse_claim_garden_response(_request(transport, "GET", url, b""), 200)
+
+
+def fetch_simulation(source_digest: str, *, endpoint: str = "https://claimgarden.com",
+                     transport: Transport = _default_transport) -> Mapping[str, Any]:
+    """Read one published simulation, rechecked by the hub at read time."""
+    if not isinstance(source_digest, str) or not _DIGEST.fullmatch(source_digest):
+        raise ClaimGardenClientError("source digest must be of the form sha256:<64 hex>")
+    url = _base_url(endpoint) + "/v1/simulations/" + urllib.parse.quote(source_digest, safe="")
+    parsed = _parse_claim_garden_response(_request(transport, "GET", url, b""), 200)
+    if parsed.get("source_digest") != source_digest:
+        raise ClaimGardenClientError("Claim Garden returned a different simulation than the one requested")
+    return parsed
+
+
 __all__ = [
     "ClaimGardenClientError",
+    "SIMULATION_BUNDLE_SCHEMA",
+    "SIMULATION_MINIMUM_DEPTH",
+    "SIMULATION_PROFILE",
     "TransportRequest",
     "TransportResponse",
+    "fetch_simulation",
     "publish_claim",
+    "publish_simulation",
     "register_publisher",
+    "simulation_catalog",
+    "simulation_requirements",
     "submit_candidate",
 ]
 

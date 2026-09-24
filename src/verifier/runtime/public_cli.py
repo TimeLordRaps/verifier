@@ -93,7 +93,7 @@ def _read_receipt(path_or_dir: Path) -> dict[str, Any] | None:
 
 
 def _is_data_receipt(payload: dict[str, Any]) -> bool:
-    return payload.get("schema_version") == "VSTD-DATA-0.1" and "hypergraph" in payload
+    return payload.get("schema_version") == "VSTD-DATA-1" and "hypergraph" in payload
 
 
 def _load_hypergraph(path_or_dir: Path) -> tuple[dict[str, Any], ProvenanceHypergraph]:
@@ -101,7 +101,7 @@ def _load_hypergraph(path_or_dir: Path) -> tuple[dict[str, Any], ProvenanceHyper
     if payload is None or not _is_data_receipt(payload):
         raise ValueError(
             "not a readable VSTD-Graph-1 receipt with serialized schema_version identifier "
-            f"VSTD-DATA-0.1: {_receipt_file(path_or_dir)}"
+            f"VSTD-DATA-1: {_receipt_file(path_or_dir)}"
         )
     return payload, ProvenanceHypergraph.from_dict(payload["hypergraph"])
 
@@ -477,15 +477,39 @@ def build_parser() -> argparse.ArgumentParser:
 
     publish_parser = subparsers.add_parser(
         "publish",
-        help="Publish a verified computational claim and receipt to Claim Garden.",
+        help="Publish a verified claim or a generative simulation specification (VSTD-SIM) bundle to Claim Garden.",
+        description=(
+            "Publish a verified computational claim and receipt, or a VSTD-SIM-BUNDLE-1 "
+            "generative simulation bundle, to Claim Garden. The payload kind is detected "
+            "from its schema unless --kind says otherwise. Submission ends at pending "
+            "human review; it does not establish publication."
+        ),
     )
     publish_parser.add_argument(
         "receipt",
-        help="Path to receipt.json, claim packet JSON, or directory containing receipt and claim.",
+        nargs="?",
+        help=(
+            "Path to receipt.json, a claim packet, a VSTD-SIM bundle JSON, or a directory "
+            "containing them. Omit only with --requirements, --catalog or --get."
+        ),
+    )
+    publish_parser.add_argument(
+        "--kind",
+        choices=("auto", "claim", "simulation"),
+        default="auto",
+        help="Force the payload kind instead of detecting it from schema_version.",
     )
     publish_parser.add_argument(
         "--claim",
         help="Optional path to separate claim JSON if not bundled or co-located with receipt.",
+    )
+    publish_parser.add_argument(
+        "--request",
+        help="Simulation only: VSTD domain request JSON to check against the bundle's own.",
+    )
+    publish_parser.add_argument(
+        "--publisher-id",
+        help="Simulation only: publisher:sha256:<64 hex> to attribute the submission to.",
     )
     publish_parser.add_argument(
         "--endpoint",
@@ -506,11 +530,127 @@ def build_parser() -> argparse.ArgumentParser:
         help="Declare first published candidate in a lineage.",
     )
     publish_parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Run every local preflight and report what would be sent; transmit nothing.",
+    )
+    publish_parser.add_argument(
+        "--requirements",
+        action="store_true",
+        help="Read the target's simulation policy and runtime coordinates, then exit.",
+    )
+    publish_parser.add_argument(
+        "--catalog",
+        action="store_true",
+        help="List published simulations at the target, then exit.",
+    )
+    publish_parser.add_argument(
+        "--after",
+        help="Catalog cursor: resume listing after this source digest.",
+    )
+    publish_parser.add_argument(
+        "--get",
+        metavar="SOURCE_DIGEST",
+        help="Read one published simulation by source digest, then exit.",
+    )
+    publish_parser.add_argument(
         "--json",
         action="store_true",
         help="Emit canonical JSON result instead of formatted text.",
     )
     return parser
+
+
+_SIMULATION_SCHEMAS = frozenset({"VSTD-SIM-BUNDLE-1"})
+
+
+def _publish_payload_kind(source: str | None) -> str:
+    """Name the payload from its own schema rather than from how it was spelled.
+
+    An unreadable or unrecognised payload is reported as a claim, so the claim
+    path raises its own, more specific error about what is actually wrong.
+    """
+    if source is None:
+        return "claim"
+    path = Path(source)
+    if path.is_dir():
+        path = next(
+            (path / name for name in ("bundle.json", "simulation.json") if (path / name).is_file()),
+            path,
+        )
+    if not path.is_file():
+        return "claim"
+    try:
+        with path.open("rb") as stream:
+            payload = json.loads(stream.read(2 * 1024 * 1024 + 1))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return "claim"
+    if isinstance(payload, dict) and payload.get("schema_version") in _SIMULATION_SCHEMAS:
+        return "simulation"
+    return "claim"
+
+
+def _handle_publish_command(
+    args: argparse.Namespace,
+    *,
+    publish_claim: Any,
+    publish_simulation: Any,
+    simulation_requirements: Any,
+    simulation_catalog: Any,
+    fetch_simulation: Any,
+    error: type[Exception],
+) -> Any:
+    """Dispatch one `vstd publish` invocation to the surface its arguments name."""
+    modes = [name for name in ("requirements", "catalog") if getattr(args, name)]
+    if args.get:
+        modes.append("get")
+    if len(modes) > 1:
+        raise error("--requirements, --catalog and --get are mutually exclusive")
+    if modes and args.receipt is not None:
+        raise error(f"--{modes[0]} reads the target and takes no payload argument")
+    if modes:
+        if args.requirements:
+            return simulation_requirements(endpoint=args.endpoint)
+        if args.catalog:
+            return simulation_catalog(endpoint=args.endpoint, after=args.after)
+        return fetch_simulation(args.get, endpoint=args.endpoint)
+    if args.receipt is None:
+        raise error("a payload path is required unless --requirements, --catalog or --get is given")
+    if args.after is not None:
+        raise error("--after applies to --catalog only")
+
+    kind = args.kind if args.kind != "auto" else _publish_payload_kind(args.receipt)
+    if kind == "simulation":
+        for option, value in (("--claim", args.claim), ("--expected-head", args.expected_head)):
+            if value is not None:
+                raise error(f"{option} applies to claim publication only")
+        if args.genesis:
+            raise error("--genesis applies to claim publication only")
+        if args.publisher_id is None:
+            raise error("--publisher-id is required to publish a simulation")
+        if args.credential_file is None and not args.dry_run:
+            raise error("--credential-file is required to publish a simulation")
+        return publish_simulation(
+            args.receipt,
+            publisher_id=args.publisher_id,
+            credential_file=args.credential_file,
+            request=args.request,
+            endpoint=args.endpoint,
+            dry_run=args.dry_run,
+        )
+    for option, value in (("--request", args.request), ("--publisher-id", args.publisher_id)):
+        if value is not None:
+            raise error(f"{option} applies to simulation publication only")
+    if args.dry_run:
+        raise error("--dry-run applies to simulation publication only")
+    return publish_claim(
+        args.receipt,
+        claim=args.claim,
+        endpoint=args.endpoint,
+        credential_file=args.credential_file,
+        expected_head=args.expected_head,
+        genesis=args.genesis,
+    )
 
 
 def _handle_receipt_command(args: argparse.Namespace) -> int:
@@ -952,17 +1092,22 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "publish":
             from verifier.interoperability.claim_garden import (
                 ClaimGardenClientError,
+                fetch_simulation,
                 publish_claim,
+                publish_simulation,
+                simulation_catalog,
+                simulation_requirements,
             )
 
             try:
-                result = publish_claim(
-                    args.receipt,
-                    claim=args.claim,
-                    endpoint=args.endpoint,
-                    credential_file=args.credential_file,
-                    expected_head=args.expected_head,
-                    genesis=args.genesis,
+                result = _handle_publish_command(
+                    args,
+                    publish_claim=publish_claim,
+                    publish_simulation=publish_simulation,
+                    simulation_requirements=simulation_requirements,
+                    simulation_catalog=simulation_catalog,
+                    fetch_simulation=fetch_simulation,
+                    error=ClaimGardenClientError,
                 )
             except ClaimGardenClientError as exc:
                 if args.json:
@@ -983,22 +1128,43 @@ def main(argv: list[str] | None = None) -> int:
                 status_label = (
                     result.get("status") or result.get("result") or "SUBMITTED"
                 )
-                claim_id = result.get("claim_id") or args.receipt
-                print(f"[{status_label}] {claim_id}")
-                if "receipt_id" in result:
-                    print(f"  Receipt ID:       {result['receipt_id']}")
-                if "claim_digest" in result:
-                    print(f"  Claim Digest:     {result['claim_digest']}")
-                if "state" in result:
-                    print(f"  State:            {result['state']}")
-                if "publication_gate" in result:
-                    print(f"  Publication Gate: {result['publication_gate']}")
-                if "publication" in result:
-                    print(f"  Publication:      {result['publication']}")
+                subject = (
+                    result.get("claim_id")
+                    or result.get("simulation_id")
+                    or result.get("schema_version")
+                    or args.receipt
+                )
+                print(f"[{status_label}] {subject}")
+                for label, key in (
+                    ("Receipt ID", "receipt_id"),
+                    ("Claim Digest", "claim_digest"),
+                    ("Source Digest", "source_digest"),
+                    ("Bundle Digest", "bundle_digest"),
+                    ("Certificate", "certificate_digest"),
+                    ("Domain Depth", "domain_depth"),
+                    ("Runtime Digest", "runtime_digest"),
+                    ("Review Digest", "review_digest"),
+                    ("Backend Replay", "backend_replay"),
+                    ("State", "state"),
+                    ("Publication Gate", "publication_gate"),
+                    ("Publication", "publication"),
+                ):
+                    if key in result:
+                        print(f"  {label + ':':<18}{result[key]}")
+                for entry in result.get("entries", ()):
+                    if isinstance(entry, dict):
+                        print(f"  {entry.get('source_digest')}  {entry.get('simulation_id')}")
+                if result.get("next_cursor"):
+                    print(f"  Next Cursor:      {result['next_cursor']}")
+            # A read mode has no verdict to report; reaching here means the
+            # bounded read succeeded, which is the whole of its success.
             return (
                 0
                 if result.get("status") == "ADMITTED"
-                or result.get("result") == "SUBMITTED"
+                or result.get("result") in {"SUBMITTED", "PREFLIGHT_PASSED"}
+                or args.requirements
+                or args.catalog
+                or args.get
                 else 1
             )
         if args.command in {"hardware", "continuity", "fleet", "evidence", "claims"}:

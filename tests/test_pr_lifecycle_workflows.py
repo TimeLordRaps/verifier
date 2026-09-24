@@ -182,6 +182,7 @@ def test_repository_checks_cover_merge_queue_and_publish_skip_reasons() -> None:
         "installed-wheel-smoke": (
             "installed-composition-contracts.xml", "installed-composition-contracts",
         ),
+        "logits-constraints": ("logits-constraints.xml", "logits-constraints"),
         "platform-python-contracts": (
             "platform-contracts.xml",
             "platform-python-contracts",

@@ -401,7 +401,7 @@ cannot retain an established result. This path does not upgrade the legacy gener
 
 Graph conflict records retain incompatible values and their evidence references without
 adding a scalar score or changing the frozen artifact-status vocabulary. A conflict makes
-the subject inadmissible to a clean candidate Graph profile. The frozen `VSTD-DATA-0.1`
+the subject inadmissible to a clean candidate Graph profile. The frozen `VSTD-DATA-1`
 reader retains its historical separate artifact/transformation namespaces. Direct new
 construction, evidence-bound Graph establishment, and the assurance overlay require global
 cross-kind disjointness, so an untyped `subject_id` cannot ambiguously name both kinds of

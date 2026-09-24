@@ -36,10 +36,10 @@ from .source_grounding import (
 )
 
 
-DECLARATION_SCHEMA = "VSTD-RELATION-BOUNDARY-0.1"
-EVIDENCE_SCHEMA = "VSTD-RELATION-BOUNDARY-EVIDENCE-0.1"
-RECEIPT_SCHEMA = "VSTD-RELATION-BOUNDARY-RECEIPT-0.1"
-MECHANISM_PROFILE_SCHEMA = "VSTD-RELATION-BOUNDARY-MECHANISM-PROFILE-0.1"
+DECLARATION_SCHEMA = "VSTD-RELATION-BOUNDARY-1"
+EVIDENCE_SCHEMA = "VSTD-RELATION-BOUNDARY-EVIDENCE-1"
+RECEIPT_SCHEMA = "VSTD-RELATION-BOUNDARY-RECEIPT-1"
+MECHANISM_PROFILE_SCHEMA = "VSTD-RELATION-BOUNDARY-MECHANISM-PROFILE-1"
 MECHANISM_ID = "canonical-json-facet-map-v1"
 CHECKER_IMPLEMENTATION = "verifier.interoperability.relation_boundary"
 CHECKER_VERSION = "0.1"
@@ -184,7 +184,7 @@ def relation_boundary_mechanism_profile_bytes() -> bytes:
     """Return the exact registered facet-map rules, not an execution claim."""
 
     return canonical_bytes({
-        "accepted_frame_id": "CANONICAL-JSON-OBJECT-0.1",
+        "accepted_frame_id": "CANONICAL-JSON-OBJECT-1",
         "accepted_language": "CANONICAL_JSON_OBJECT",
         "canonical_records_required": True,
         "evidence_replay_required": True,
@@ -343,7 +343,7 @@ def _frames_supported(declaration: RelationBoundaryDeclaration) -> bool:
     source = declaration.source.semantic_frame
     target = declaration.target.semantic_frame
     return (
-        source.frame_id == target.frame_id == "CANONICAL-JSON-OBJECT-0.1"
+        source.frame_id == target.frame_id == "CANONICAL-JSON-OBJECT-1"
         and source.proposition_language == target.proposition_language == "CANONICAL_JSON_OBJECT"
         and source.vocabulary_digest == target.vocabulary_digest
     )
