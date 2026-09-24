@@ -1,0 +1,71 @@
+{
+  "files": {
+    "PREREGISTRATION.md": "sha256:bb853e9314752d1f313039f578b957f63fa57a82e0564d81fe83cd5240211f5a",
+    "RESEARCH.md": "sha256:0431a241881d369b30b86ed8cc3677e410e5646b1bdf0af372c39c83de0edc8b",
+    "development-noise.json": "sha256:b8299ba370673f29523c7b58401d80201a434fbe5162e7ce7acb66783ab84632",
+    "instances/manifest.json": "sha256:8c263da9b2e9618728d3e09abd69379cac84f008a9b9de855be5341683327ad6",
+    "metrics.schema.json": "sha256:29ff0f25c9589bd4c4e4f841d822b64c2bd7cd8b574b97a0daefad8d2a066746",
+    "prompts/arm_b.txt": "sha256:ce3ab64ca10264bebd21ec74e46dfee78b9e708c9e9823e47465031000714c6c",
+    "prompts/arm_c.txt": "sha256:cb8d35be1479a67194aea1a3b1ce1cf69c5d89b074ec86086c854d1e0789c302",
+    "prompts/system.txt": "sha256:c971c8a98780fe79194001fd0a9ad0b291d1f4c2cb1f23afb879c3fc7e791f58",
+    "requirements-experiment.txt": "sha256:a15feeb32b718b95225a18fa5d5b8044bf4bacf636e29915376ea0e9654f2da4",
+    "selected-tools.lock": "sha256:c6ff85f3d65f06cf82d72812b0599dcb554c4a7715be45c3bad76bce1d276489",
+    "verifier_guided_sat/analysis.py": "sha256:1dc64d7565c0323c4647e63863f50465056c3102f54ea3319adf6f93685fd28a",
+    "verifier_guided_sat/baselines.py": "sha256:b361a3dad813d7e4c2f94c7db18d448d26f97bbf127ac21a0dcefa286a13218c",
+    "verifier_guided_sat/benchmark.py": "sha256:d1868b73132b9a878786e0c2bd6bc5b85d8188268215df3222471dd0edb7c15c",
+    "verifier_guided_sat/canonical.py": "sha256:22c35f92b505b1f70717b7b95e381e64264e86a86d00f93405baf110fd14de94",
+    "verifier_guided_sat/contracts.py": "sha256:dd106dfcce0ea0c9a7e86393e4c21dacc4df02c191d189fef65e794f36f72928",
+    "verifier_guided_sat/external_verifiers.py": "sha256:02d11b916a0f6b515a04df1dded4cef5508ca014f3ed2c25f88bd3479d7f06d7",
+    "verifier_guided_sat/freeze.py": "sha256:1c796fefdd14691ff4fb1f60a636cc5cd4c0691c4ca78e543213203a47437286",
+    "verifier_guided_sat/harness.py": "sha256:d46f4478262d53418162f2ddc1c6f0e841f23beab31e227ee7c81132b74cdf46",
+    "verifier_guided_sat/independent_validation.py": "sha256:d197db2d03e6f1d5ddf1341283b786c781591cdf85d014c86f4c5bb2351f34a3",
+    "verifier_guided_sat/instances.py": "sha256:77b6ecddc7b2988233b45d7be0cb8c91fa93ccd814c7581edd9262ccbdeaebec",
+    "verifier_guided_sat/lm_backend.py": "sha256:54b08ec0e2825418675de51126f638209d992f88571f02a463b4bb1016b89af6",
+    "verifier_guided_sat/metrics.py": "sha256:51e9dfac10a9071a356c96a4ccf25ba7462b07d14bff409ba5c8a4b167e0ce3c",
+    "verifier_guided_sat/noise.py": "sha256:04e455f533c77565b5922aac1578290af0e9e76b9fb39ff6dbe27955840810f3",
+    "verifier_guided_sat/prompts.py": "sha256:3d08ccb15da9c72b267899069afa356fae82736b9de25bd022ad51436611600a",
+    "verifier_guided_sat/reserve_verifiers.py": "sha256:5e61cd6157b660632af425928d7c2371e27bdb7a50595b43e09a1f3dce796358",
+    "verifier_guided_sat/result_validator.py": "sha256:9e5d7bd935f3797666637164aab33c6d79edbb6d95f76341fd13929d5ef3ae00",
+    "verifier_guided_sat/route.py": "sha256:3887ba25ba9d8c28a7ae1ff3a968354c6cce7ac1852aec5f23c124124bfd70d8",
+    "verifier_guided_sat/sat_backend.py": "sha256:4b14a7f8f684665fbdfb58ab89f0b29ccc45696a4e2f309ec826abda85ba5af3",
+    "verifier_guided_sat/vstd_binding.py": "sha256:a22774f9e8098a948af39c54c988aec95e286765972fd9d9d6b22cf8fbfd878d"
+  },
+  "freeze_date_utc": "2026-08-24",
+  "freeze_digest": "sha256:ad3cf35cbcb6f785a5b9ee0b9090036c7e58ebe040f7b74cb58ab216c62df74b",
+  "freeze_state": "FROZEN_BEFORE_HELD_OUT",
+  "freeze_version": "vgsat-freeze-0.1",
+  "generic_code_changed_after_live_held_out_start": 0,
+  "held_out_live_evaluation_started": false,
+  "solver_configuration": {
+    "binding": "python-sat==1.9.dev15",
+    "clause_order": "compiler-deterministic",
+    "conflict_budget": null,
+    "engine": "CaDiCaL",
+    "engine_version": "3.0.0",
+    "phase_configuration": "binding-default",
+    "solver_name": "cadical300",
+    "unsat_certificate": "unavailable-through-selected-binding"
+  },
+  "solver_configuration_digest": "sha256:50c07335ed45f08f93c942a278cf2f19cb7c59891f40bd760e5fa759af796e10",
+  "success_threshold": 0.1,
+  "timing_procedure": {
+    "clock": "perf_counter_ns",
+    "noise_rule": "max(0.10, 3 * median per-instance relative MAD)",
+    "threshold": 0.1,
+    "total_components": [
+      "lm_generation",
+      "harness",
+      "sat",
+      "native_verifier",
+      "orchestration_unattributed",
+      "vstd_creation_probe",
+      "vstd_reverification_probe"
+    ],
+    "total_metric": "total_system_probe"
+  },
+  "verifier_contract_digests": {
+    "graph_isomorphism": "sha256:501c8c9e6d7c8be6055cf7c46844e504f04d1c8a0de9c679b21f074ce1447ee9",
+    "integer_factorization": "sha256:a39bf7e115629a674e192430d30359a85217afec5b9c1ad4ab85de026f11fe66",
+    "stable_matching": "sha256:75cc5ce5df220bcbcff3221656a833844dc615a50e2afd1e3759dfac6585de5b"
+  }
+}
