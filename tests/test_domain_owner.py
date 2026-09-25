@@ -11,6 +11,12 @@ from verifier.domains.common import Budget, Refuted, Unavailable, digest
 from verifier.domains.owner import evaluate
 
 
+def _event(action: str, position: object, limb: str, actor_id: str) -> dict:
+    """One holding event, declared with its instrument and its position (OWNER-2.1)."""
+    return {"event": action, "position": position, "target_limb": limb, "actor_id": actor_id,
+            "instrument": {"id": f"inst:{action}:{position}", "issuing_authority": "jurisdiction:delaware"}}
+
+
 def _sample_owner_bundle() -> tuple[dict, dict]:
     holder_actor_id = "actor:principal:alice-org"
     held_coord = "DATA-1.2"
@@ -29,10 +35,10 @@ def _sample_owner_bundle() -> tuple[dict, dict]:
     chain_origin = "holding:origin:001"
 
     events = [
-        {"event": "freeze", "position": 0, "target_limb": "responsibility", "actor_id": holder_actor_id},
-        {"event": "seal", "position": 1, "target_limb": "responsibility", "actor_id": holder_actor_id},
-        {"event": "thaw", "position": 2, "target_limb": "responsibility", "actor_id": holder_actor_id},
-        {"event": "transfer", "position": 3, "target_limb": "authority", "actor_id": holder_actor_id},
+        _event("freeze", 0, "responsibility", holder_actor_id),
+        _event("seal", 1, "responsibility", holder_actor_id),
+        _event("thaw", 2, "responsibility", holder_actor_id),
+        _event("transfer", 3, "authority", holder_actor_id),
     ]
 
     artifact = {
@@ -92,13 +98,58 @@ def test_owner_lifecycle_freeze_seal_thaw() -> None:
     assert result["sealed"] is False  # Thaw unsealed it
 
     # Thaw without seal is refuted
-    bad_events = [
-        {"event": "thaw", "position": 0, "target_limb": "responsibility", "actor_id": artifact["holder_actor_id"]}
-    ]
+    bad_events = [_event("thaw", 0, "responsibility", artifact["holder_actor_id"])]
     bad_inputs = dict(inputs, events=bad_events)
     bad_artifact = dict(artifact, events_digest=digest(bad_events))
     with pytest.raises(Refuted, match="thaw requires previous seal"):
         evaluate("lifecycle", bad_artifact, bad_inputs, budget)
+
+
+def _replay(events: list) -> dict:
+    artifact, inputs = _sample_owner_bundle()
+    return evaluate("lifecycle", dict(artifact, events_digest=digest(events)),
+                    dict(inputs, events=events), Budget(10000))
+
+
+def test_owner_event_declared_without_its_instrument_is_refuted() -> None:
+    """OWNER-2.1 declares every event that changes the holding with its instrument."""
+    artifact, _ = _sample_owner_bundle()
+    bare = {key: value for key, value in _event("transfer", 0, "authority", artifact["holder_actor_id"]).items()
+            if key != "instrument"}
+    with pytest.raises(Refuted, match="without its instrument"):
+        _replay([bare])
+    unbound = dict(_event("transfer", 0, "authority", artifact["holder_actor_id"]), instrument={"id": "inst:1"})
+    with pytest.raises(Refuted):
+        _replay([unbound])
+
+
+def test_owner_lapse_is_never_an_event() -> None:
+    """A term ending is the clock's doing: it declares nothing and occupies no position (OWNER-2.5)."""
+    artifact, _ = _sample_owner_bundle()
+    with pytest.raises(Refuted, match="lapse"):
+        _replay([_event("lapse", 0, "authority", artifact["holder_actor_id"])])
+
+
+def test_owner_event_position_is_an_integer_not_a_truth_value() -> None:
+    """`True == 1` in Python, so a Boolean position must not pass for the second slot in the order."""
+    artifact, _ = _sample_owner_bundle()
+    holder = artifact["holder_actor_id"]
+    with pytest.raises(Refuted, match="bounded integer"):
+        _replay([_event("seal", 0, "responsibility", holder), _event("thaw", True, "responsibility", holder)])
+
+
+def test_owner_delegation_is_a_holding_event() -> None:
+    """Transfer, delegation and revocation are the holding's dynamics (OWNER-2).
+
+    A delegation conveys a subset of the delegator's limbs and leaves its own holding intact
+    (OWNER-2.3), so it replays like a transfer and a later transfer of the same limb stands.
+    """
+    artifact, _ = _sample_owner_bundle()
+    holder = artifact["holder_actor_id"]
+    result = _replay([_event("delegation", 0, "authority", holder), _event("transfer", 1, "authority", holder)])
+    assert result["events_replayed"] == 2
+    with pytest.raises(Refuted, match="cannot delegate unheld limb"):
+        _replay([_event("revocation", 0, "authority", holder), _event("delegation", 1, "authority", holder)])
 
 
 def test_owner_verdict_independence_is_declared_not_replayed() -> None:
