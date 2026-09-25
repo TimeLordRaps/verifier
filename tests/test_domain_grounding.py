@@ -530,7 +530,7 @@ def test_a_bound_certificate_with_a_forged_result_is_refuted(domain: str, key: s
     first = next(iter(bound["result"]["checks"]))
     bound["result"]["checks"][first]["evaluation"]["observations"] = {"invented": True}
     result = assess(_rebind(bundles[domain], key, _reseal(bound)), policy)["result"]
-    evaluation = result["checks"][domain + ".1"]["evaluation"]
+    evaluation = result["checks"][COORDINATES[domain][0]]["evaluation"]
     assert evaluation["outcome"] == "FAIL", evaluation
     assert "does not reproduce" in evaluation["details"]
     assert result["status"] == "FAIL"
@@ -539,9 +539,9 @@ def test_a_bound_certificate_with_a_forged_result_is_refuted(domain: str, key: s
 
 @pytest.mark.parametrize("domain,key,field,value,refuted", [
     # The peer's counterexample: a simulation whose transition does not produce its own trace.
-    ("BOT", "sim", "transition", {"x": {"op": "add", "args": [{"var": "x"}, 2.0]}}, "SIM.1"),
-    ("BOT", "agent", "outcomes", {"x": "3.0"}, "AGENT.4"),
-    ("AGENT", "harness", "transcript_root", "sha256:" + "0" * 64, "HARNESS.5"),
+    ("BOT", "sim", "transition", {"x": {"op": "add", "args": [{"var": "x"}, 2.0]}}, "SIM-2.1"),
+    ("BOT", "agent", "outcomes", {"x": "3.0"}, "AGENT-4.1"),
+    ("AGENT", "harness", "transcript_root", "sha256:" + "0" * 64, "HARNESS-4.1"),
 ], ids=["sim-transition", "agent-outcomes", "harness-transcript-root"])
 def test_a_part_that_does_not_replay_cannot_be_sealed_as_pass(domain: str, key: str, field: str, value: object,
                                                               refuted: str, bundles: dict, policy: dict) -> None:
@@ -554,7 +554,7 @@ def test_a_part_that_does_not_replay_cannot_be_sealed_as_pass(domain: str, key: 
     assert certified["checks"][refuted]["evaluation"]["outcome"] == "FAIL"
     forged = _reseal(dict(honest, evidence=evidence, request=request))
     result = assess(_rebind(bundles[domain], key, forged), policy)["result"]
-    evaluation = result["checks"][domain + ".1"]["evaluation"]
+    evaluation = result["checks"][COORDINATES[domain][0]]["evaluation"]
     assert evaluation["outcome"] == "FAIL", evaluation
     assert "does not reproduce" in evaluation["details"]
     assert result["status"] == "FAIL"
@@ -570,7 +570,7 @@ def test_a_bound_certificate_issued_under_another_policy_is_unknown(domain: str,
     own = recheck_domain_certificate(bound, expected_request=bound["request"], policy=foreign_policy)
     assert own["status"] == "PASS", own
     result = assess(_rebind(bundles[domain], key, bound), policy)["result"]
-    evaluation = result["checks"][domain + ".1"]["evaluation"]
+    evaluation = result["checks"][COORDINATES[domain][0]]["evaluation"]
     assert evaluation["outcome"] == "UNKNOWN", evaluation
     assert "different checker policy" in evaluation["details"]
     assert result["domain_depth"] == 0
@@ -581,14 +581,14 @@ def test_a_bound_certificate_from_another_mechanism_is_unknown(domain: str, key:
                                                               policy: dict) -> None:
     bound = dict(bundles[domain]["inputs"][key + "_certificate"], mechanism_digest="sha256:" + "1" * 64)
     result = assess(_rebind(bundles[domain], key, _reseal(bound)), policy)["result"]
-    evaluation = result["checks"][domain + ".1"]["evaluation"]
+    evaluation = result["checks"][COORDINATES[domain][0]]["evaluation"]
     assert evaluation["outcome"] == "UNKNOWN", evaluation
     assert "different mechanism" in evaluation["details"]
 
 
 def test_a_binding_is_charged_for_the_replays_it_runs(example: ModuleType, bundles: dict, policy: dict) -> None:
     """The operation bound covers the binding check whole, not its own work beside its parts'."""
-    spent = assess(bundles["BOT"], policy)["result"]["checks"]["BOT.1"]["evaluation"]["observations"]["operations"]
+    spent = assess(bundles["BOT"], policy)["result"]["checks"]["BOT-1.1"]["evaluation"]["observations"]["operations"]
     replayed = sum(row["evaluation"]["observations"]["operations"]
                    for key in ("agent", "sim", "agent_environment", "sim_environment")
                    for row in bundles["BOT"]["inputs"][key + "_certificate"]["result"]["checks"].values())
@@ -597,7 +597,7 @@ def test_a_binding_is_charged_for_the_replays_it_runs(example: ModuleType, bundl
     tight = dict(policy, max_operations=spent - 1)
     parts = example.specimens(tight)
     assert all(parts[domain]["inputs"][key + "_certificate"]["result"]["status"] == "PASS" for domain, key in BINDINGS)
-    evaluation = assess(parts["BOT"], tight)["result"]["checks"]["BOT.1"]["evaluation"]
+    evaluation = assess(parts["BOT"], tight)["result"]["checks"]["BOT-1.1"]["evaluation"]
     assert evaluation["outcome"] == "UNKNOWN", evaluation
     assert "operation bound exhausted" in evaluation["details"]
 
@@ -606,7 +606,7 @@ def test_a_binding_slot_refuses_another_domain_before_replaying_it(bundles: dict
     """A BOT in the agent slot is refused by its domain and never replayed, so binding cannot recurse."""
     loop = assess(bundles["BOT"], policy)
     result = assess(_rebind(bundles["BOT"], "agent", loop), policy)["result"]
-    evaluation = result["checks"]["BOT.1"]["evaluation"]
+    evaluation = result["checks"]["BOT-1.1"]["evaluation"]
     assert evaluation["outcome"] == "FAIL", evaluation
     assert "different domain" in evaluation["details"]
 
@@ -616,7 +616,7 @@ def test_a_loop_that_attributes_no_transition_to_the_agent_is_not_established(bu
     bundle = deepcopy(bundles["BOT"])
     bundle["artifact"].update(exogenous_transitions=[0, 1], step_map=[])
     result = assess(bundle, policy)["result"]
-    for coordinate in ("BOT.2", "BOT.3", "BOT.4"):
+    for coordinate in ("BOT-2.1", "BOT-2.2", "BOT-2.3"):
         evaluation = result["checks"][coordinate]["evaluation"]
         assert evaluation["outcome"] == "UNKNOWN", evaluation
         assert "no simulation transition is attributed to the agent" in evaluation["details"]
@@ -624,12 +624,12 @@ def test_a_loop_that_attributes_no_transition_to_the_agent_is_not_established(bu
     assert result["domain_depth"] == 1
     # A step map naming records when nothing is attributed contradicts the declaration.
     bundle["artifact"].update(step_map=[1])
-    assert assess(bundle, policy)["result"]["checks"]["BOT.2"]["evaluation"]["outcome"] == "FAIL"
+    assert assess(bundle, policy)["result"]["checks"]["BOT-2.1"]["evaluation"]["outcome"] == "FAIL"
     # Declaring one transition exogenous stays admissible: the agent answers for the other.
     bundle["artifact"].update(exogenous_transitions=[0], step_map=[2])
     result = assess(bundle, policy)["result"]
     assert result["status"] == "PASS", result
-    observations = result["checks"]["BOT.2"]["evaluation"]["observations"]
+    observations = result["checks"]["BOT-2.1"]["evaluation"]["observations"]
     assert observations["attributed_transitions"] == 1
     assert observations["exogenous_transitions"] == [0]
 
