@@ -45,7 +45,7 @@ _INPUT_FIELDS = {
     "BOT": "agent_certificate sim_certificate agent_environment_certificate sim_environment_certificate",
     "TOKEN": "tokens epochs statuses",
     "ACTOR": "control_keys delegation_events witness_attributions decisions",
-    "OWNER": "events held_verdict holdings_chain answering_duties accountability_witnesses",
+    "OWNER": "events held_verdict holdings_chain answering_duties",
 }
 
 

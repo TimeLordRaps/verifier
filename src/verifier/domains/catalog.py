@@ -118,7 +118,7 @@ ACCOUNTABLE_CHECKS = {
         ("limbs", "Verify consequence limbs are within recognized consequence set, limb kinds are valid, and term interval is well-ordered.", ()),
         ("lifecycle", "Replay lifecycle events (freeze, seal, thaw, transfer, revocation, lapse) and verify valid sequence and limb holding.", (1,)),
         ("independence", "Verify holding consequence boundaries never alters computational verdicts, digests, or evidence bytes.", (1,)),
-        ("accountability", "Verify accountability floor and discharge-duty terminate in an accountable person with valid witness binding.", (1, 2, 3)),
+        ("accountability", "Check the holdings chain begins at its declared origin and every discharge duty is answered; report the floor open, since ending a chain in a natural person needs a HUMAN certificate no adapter issues.", (1, 2, 3)),
     ),
 }
 
@@ -139,7 +139,7 @@ SCOPES = {
 
 ACCOUNTABLE_SCOPES = {
     "ACTOR": "accountable party identity, control surface, delegation trace and decision attribution",
-    "OWNER": "artifact consequence limbs, lifecycle holding, and accountability floor terminating in natural persons",
+    "OWNER": "artifact consequence limbs, lifecycle holding, and an accountability floor that stays open without a HUMAN certificate",
 }
 
 ALL_SCOPES = {**SCOPES, **ACCOUNTABLE_SCOPES}

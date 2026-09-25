@@ -114,17 +114,66 @@ def test_owner_verdict_independence_never_alters_held_computation() -> None:
         evaluate("independence", artifact, bad_inputs, budget)
 
 
-def test_owner_accountability_floor_terminates_in_natural_person() -> None:
-    artifact, inputs = _sample_owner_bundle()
-    budget = Budget(10000)
-    result = evaluate("accountability", artifact, inputs, budget)
-    assert result["accountability_floor_satisfied"] is True
-    assert result["discharge_duties"] == 1
+@pytest.mark.parametrize("terminal", [
+    "human:person:alice-roost",
+    "actor:person:alice",
+    "bot:automated-agent-42",
+], ids=["human-prefix", "person-prefix", "bot-prefix"])
+def test_owner_accountability_floor_is_never_read_from_a_holder_label(terminal: str) -> None:
+    """OWNER-4.5 ends every answering-duty chain in a natural person, and a label is not one.
 
-    # Refute if answering duty does not terminate in a human / natural person
-    bad_inputs = dict(inputs, answering_duties={"responsibility": "bot:automated-agent-42"})
-    with pytest.raises(Refuted, match="does not terminate in a natural person"):
-        evaluate("accountability", artifact, bad_inputs, budget)
+    A holder label is a declaration, not evidence. Termination is reached through holdings
+    to a HUMAN (HUMAN-4.4), and no adapter issues a HUMAN certificate, so the floor stays
+    open whatever the label says: never PASS on a `human:` prefix, and never FAIL on a
+    `bot:` one, because failing a closure condition is UNKNOWN (OWNER-4.6).
+    """
+    artifact, inputs = _sample_owner_bundle()
+    labelled = dict(inputs, answering_duties={"responsibility": terminal})
+    with pytest.raises(Unavailable, match="HUMAN certificate"):
+        evaluate("accountability", artifact, labelled, Budget(10000))
+
+
+def test_owner_chain_that_misses_its_declared_origin_is_open_not_failed() -> None:
+    """OWNER-4.1 unmet is one of the five closure failures, which are UNKNOWN and never FAIL."""
+    artifact, inputs = _sample_owner_bundle()
+    chain = [dict(inputs["holdings_chain"][0], id="holding:elsewhere:009"), inputs["holdings_chain"][1]]
+    with pytest.raises(Unavailable, match="declared origin"):
+        evaluate("accountability", artifact, dict(inputs, holdings_chain=chain), Budget(10000))
+
+
+def test_owner_discharge_without_answering_leaves_the_chain_open() -> None:
+    """A chain that discharges without answering is not closed (OWNER-4.5), so it is UNKNOWN."""
+    artifact, inputs = _sample_owner_bundle()
+    with pytest.raises(Unavailable, match="no answering duty"):
+        evaluate("accountability", artifact, dict(inputs, answering_duties={}), Budget(10000))
+
+
+def test_owner_malformed_holding_is_refuted_rather_than_crashing() -> None:
+    """A holding that is not an object is malformed evidence, which the adapter must refute.
+
+    An uncaught AttributeError escapes the adapter's verdict mapping and aborts the whole
+    certificate instead of failing the one check.
+    """
+    artifact, inputs = _sample_owner_bundle()
+    with pytest.raises(Refuted):
+        evaluate("accountability", artifact, dict(inputs, holdings_chain=["holding:origin:001"]),
+                 Budget(10000))
+
+
+def test_owner_evidence_carries_no_field_the_adapter_never_reads() -> None:
+    """`accountability_witnesses` was admitted as OWNER evidence and read by nothing.
+
+    An admitted field is a promise that the verdict considered it, so an ignored one reads
+    as witnessing the floor never received. It is refused like any other unsupported field.
+    """
+    from verifier.domains.certification import build_domain_certificate, domain_policy, domain_request
+    artifact, inputs = _sample_owner_bundle()
+    evidence = {"schema_version": "verifier-domain-evidence-1", "domain": "OWNER",
+                "subject_id": artifact["holder_actor_id"], "artifact": artifact,
+                "inputs": dict(inputs, accountability_witnesses=["witness:independent:001"])}
+    with pytest.raises(ValueError, match="unsupported domain evidence field"):
+        build_domain_certificate(domain_request(evidence, target_depth=4), evidence,
+                                 policy=domain_policy(trust_roots=["test:trust"]))
 
 
 def test_owner_domain_certificate_build_and_recheck() -> None:
@@ -153,7 +202,10 @@ def test_owner_domain_certificate_build_and_recheck() -> None:
     Draft202012Validator(cert_schema).validate(certificate)
 
     result = recheck_domain_certificate(certificate, expected_request=request, policy=policy)
-    assert result["status"] == "PASS"
-    assert result["domain_depth"] == 4
+    # The accountability floor needs a HUMAN certificate no adapter issues, so an OWNER
+    # certificate stops short of it rather than passing on a label.
+    assert result["status"] == "UNKNOWN"
+    assert result["domain_depth"] == 3
     assert list(result["checks"].keys()) == ["OWNER-1.3", "OWNER-2.1", "OWNER-3.1", "OWNER-4.5"]
-    assert all(row["established"] for row in result["checks"].values())
+    assert [row["established"] for row in result["checks"].values()] == [True, True, True, False]
+    assert result["checks"]["OWNER-4.5"]["evaluation"]["outcome"] == "UNKNOWN"
