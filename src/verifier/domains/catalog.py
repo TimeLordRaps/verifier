@@ -103,7 +103,7 @@ COORDINATES = {
     "AGENT": ("AGENT-1.1", "AGENT-2.1", "AGENT-2.3", "AGENT-4.1", "AGENT-4.3"),
     "BOT": ("BOT-1.1", "BOT-2.1", "BOT-2.2", "BOT-2.3", "BOT-4.1"),
     "TOKEN": ("TOKEN-1.1", "TOKEN-1.4", "TOKEN-2.4", "TOKEN-1.2", "TOKEN-2.12"),
-    "ACTOR": ("ACTOR-1.1", "ACTOR-2.1", "ACTOR-3.2", "ACTOR-4.2"),
+    "ACTOR": ("ACTOR-1.1", "ACTOR-2.1", "ACTOR-3.4", "ACTOR-4.2"),
     "OWNER": ("OWNER-1.3", "OWNER-2.1", "OWNER-3.1", "OWNER-4.5"),
 }
 
@@ -111,7 +111,7 @@ ACCOUNTABLE_CHECKS = {
     "ACTOR": (
         ("identity", "Verify bound control keys match artifact control surface and ensure instrument boundary does not overlap actor boundary.", ()),
         ("delegation", "Replay delegation events from declared digest and verify no delegation conveys authority outside actor's decision classes.", (1,)),
-        ("accountability", "Verify witness attributions bind the declared actor and reject sole witness self-attribution.", (1,)),
+        ("accountability", "Verify every decision in the bound trace is attested by a witness signing it under a checker-admitted key outside the actor's control surface; an attribution resting only on the actor's own record establishes nothing.", (1,)),
         ("attribution", "Verify decisions trace contiguously, attribute to declared actor within decision classes, and use verified external instruments.", (1, 2)),
     ),
     "OWNER": (
