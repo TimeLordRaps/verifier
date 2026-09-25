@@ -32,6 +32,9 @@ def evaluate(check: str, artifact: dict, inputs: dict, budget: Budget, *,
         instrument_components = {text(c) for c in seq(boundary["instruments"], budget)}
         if actor_components & instrument_components:
             raise Refuted("instrument boundary overlap: component on both sides")
+        if actor_id in instrument_components:
+            # ACTOR-1.1 names the party accountable for decisions, never an instrument.
+            raise Refuted("the actor is named as one of its own instruments")
         return {"actor_id": actor_id, "control_keys": len(control_keys),
                 "decision_classes": decision_classes, "admitted_spaces": admitted_spaces}
 
@@ -40,10 +43,19 @@ def evaluate(check: str, artifact: dict, inputs: dict, budget: Budget, *,
         delegation_events = seq(need(inputs, "delegation_events"), budget, nonempty=False)
         same(digest(delegation_events), need(artifact, "delegations_digest"), "delegation events differ")
         active_delegations: dict[str, list] = {}
-        for event in delegation_events:
+        for idx, event in enumerate(delegation_events):
+            # ACTOR-2.1: declared as an event at a stated position, to another actor, with the
+            # subset and the interval named.
             obj(event, {"event", "position", "delegate", "subset", "interval"})
+            if integer(event["position"]) != idx:
+                raise Refuted("delegation events are not contiguous in position")
             kind = text(event["event"])
             delegate = text(event["delegate"])
+            if delegate == actor_id:
+                raise Refuted("a delegation conveys authority to another actor, never to the actor itself")
+            interval = seq(event["interval"], budget)
+            if len(interval) != 2 or integer(interval[0]) > integer(interval[1]):
+                raise Refuted("a delegation names its interval as an ordered start and end")
             subset = [text(s) for s in seq(event["subset"], budget)]
             if not set(subset) <= set(decision_classes):
                 raise Refuted("delegation conveys authority outside actor's decision classes")
@@ -108,10 +120,11 @@ def evaluate(check: str, artifact: dict, inputs: dict, budget: Budget, *,
     elif check == "attribution":
         decisions = seq(need(inputs, "decisions"), budget)
         same(digest(decisions), need(artifact, "decisions_digest"), "decision trace differs")
+        actor_components = {text(c) for c in seq(boundary["actor"], budget)}
         attributed_decisions = set()
         for idx, decision in enumerate(decisions):
             obj(decision, {"decision_id", "position", "decision_class", "actor", "instrument", "timestamp"})
-            if decision["position"] != idx:
+            if integer(decision["position"]) != idx:
                 raise Refuted("decisions are not contiguous in position")
             dec_id = text(decision["decision_id"])
             if dec_id in attributed_decisions:
@@ -122,7 +135,7 @@ def evaluate(check: str, artifact: dict, inputs: dict, budget: Budget, *,
             d_class = text(decision["decision_class"])
             if d_class not in decision_classes:
                 raise Refuted(f"decision class {d_class} not declared in actor classes")
-            if decision["instrument"] in boundary["actor"]:
+            if text(decision["instrument"]) in actor_components:
                 raise Refuted("instrument is an actor component")
         return {"decisions_attributed": len(attributed_decisions), "unattributed": 0}
 

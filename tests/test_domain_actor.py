@@ -132,6 +132,47 @@ def test_actor_identity_fails_on_instrument_boundary_overlap() -> None:
         evaluate("identity", artifact, inputs, budget)
 
 
+def test_actor_is_never_named_as_one_of_its_own_instruments() -> None:
+    """ACTOR-1.1 names the actor as the accountable party rather than as any instrument."""
+    artifact, inputs = _sample_actor_bundle()
+    artifact["instrument_boundary"]["instruments"].append(artifact["actor_id"])
+    with pytest.raises(Refuted, match="named as one of its own instruments"):
+        evaluate("identity", artifact, inputs, Budget(10000))
+
+
+def _delegations(events: list) -> dict:
+    artifact, inputs = _sample_actor_bundle()
+    return evaluate("delegation", dict(artifact, delegations_digest=digest(events)),
+                    dict(inputs, delegation_events=events), Budget(10000))
+
+
+def _delegation(position: object, delegate: str = "actor:delegate:bob", interval: object = (1000, 2000)) -> dict:
+    return {"event": "delegation", "position": position, "delegate": delegate, "subset": ["code_review"],
+            "interval": list(interval) if isinstance(interval, tuple) else interval}
+
+
+@pytest.mark.parametrize("positions", [(0, 2), (1,), (0, True)], ids=["gap", "late-start", "boolean"])
+def test_actor_delegation_positions_are_contiguous_integers(positions: tuple) -> None:
+    """ACTOR-2.1 declares each delegation as an event at a stated position in the order."""
+    with pytest.raises(Refuted):
+        _delegations([_delegation(position) for position in positions])
+
+
+def test_actor_cannot_delegate_to_itself() -> None:
+    """ACTOR-2.1 conveys a subset of the actor's authority to another actor."""
+    artifact, _ = _sample_actor_bundle()
+    with pytest.raises(Refuted, match="another actor"):
+        _delegations([_delegation(0, delegate=artifact["actor_id"])])
+
+
+@pytest.mark.parametrize("interval", [None, [2000, 1000], [1000], [1000, "2000"], [True, 2000]],
+                         ids=["absent", "reversed", "one-bound", "text-bound", "boolean-bound"])
+def test_actor_delegation_names_its_interval(interval: object) -> None:
+    """ACTOR-2.1 names the interval: a start and an end, each a bounded integer, in order."""
+    with pytest.raises(Refuted):
+        _delegations([_delegation(0, interval=interval)])
+
+
 def test_actor_delegation_replays_and_forbids_widening() -> None:
     artifact, inputs = _sample_actor_bundle()
     budget = Budget(10000)
@@ -238,6 +279,28 @@ def test_actor_attribution_checks_uniqueness_and_continuity() -> None:
     dup_artifact = dict(artifact, decisions_digest=digest(dup_decisions))
     with pytest.raises(Refuted, match="duplicate attribution"):
         evaluate("attribution", dup_artifact, dup_inputs, budget)
+
+
+def _attribute(decisions: list) -> dict:
+    artifact, inputs = _sample_actor_bundle()
+    return evaluate("attribution", dict(artifact, decisions_digest=digest(decisions)),
+                    dict(inputs, decisions=decisions), Budget(10000))
+
+
+def test_actor_decision_position_is_an_integer_not_a_truth_value() -> None:
+    """ACTOR-4.1 enumerates decisions at stated positions; `True == 1`, so a Boolean must not pass."""
+    _, inputs = _sample_actor_bundle()
+    decisions = [inputs["decisions"][0], dict(inputs["decisions"][1], position=True)]
+    with pytest.raises(Refuted, match="bounded integer"):
+        _attribute(decisions)
+
+
+@pytest.mark.parametrize("instrument", [None, "", ["cli:vstd"]], ids=["absent", "empty", "list"])
+def test_actor_decision_names_its_instrument(instrument: object) -> None:
+    """An instrument executes while the actor answers, so each decision names one as text."""
+    _, inputs = _sample_actor_bundle()
+    with pytest.raises(Refuted):
+        _attribute([dict(inputs["decisions"][0], instrument=instrument), inputs["decisions"][1]])
 
 
 def test_actor_domain_certificate_build_and_recheck() -> None:
