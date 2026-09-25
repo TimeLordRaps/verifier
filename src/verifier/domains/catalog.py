@@ -117,7 +117,7 @@ ACCOUNTABLE_CHECKS = {
     "OWNER": (
         ("limbs", "Verify consequence limbs are within recognized consequence set, limb kinds are valid, and term interval is well-ordered.", ()),
         ("lifecycle", "Replay lifecycle events (freeze, seal, thaw, transfer, revocation, lapse) and verify valid sequence and limb holding.", (1,)),
-        ("independence", "Verify holding consequence boundaries never alters computational verdicts, digests, or evidence bytes.", (1,)),
+        ("independence", "Refuse a declared held verdict whose digest is not the held object's or whose status is no verdict; report independence open, since the held object's own certificate is declared rather than replayed.", (1,)),
         ("accountability", "Check the holdings chain begins at its declared origin and every discharge duty is answered; report the floor open, since ending a chain in a natural person needs a HUMAN certificate no adapter issues.", (1, 2, 3)),
     ),
 }

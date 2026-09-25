@@ -101,16 +101,28 @@ def test_owner_lifecycle_freeze_seal_thaw() -> None:
         evaluate("lifecycle", bad_artifact, bad_inputs, budget)
 
 
-def test_owner_verdict_independence_never_alters_held_computation() -> None:
+def test_owner_verdict_independence_is_declared_not_replayed() -> None:
+    """OWNER-3.1: the holding never changes any verdict the held object's certificate reaches.
+
+    The check reads a declared status and a declared digest, never the held object's
+    certificate, so it cannot tell a verdict the holding left alone from one it moved. A
+    declared verdict is a declaration, not evidence: consistent declarations leave
+    independence open, and only an inconsistency the check can see is refuted.
+    """
     artifact, inputs = _sample_owner_bundle()
     budget = Budget(10000)
-    result = evaluate("independence", artifact, inputs, budget)
-    assert result["verdict_independence_preserved"] is True
-    assert result["held_verdict"] == "PASS"
+    with pytest.raises(Unavailable, match="declared, not replayed"):
+        evaluate("independence", artifact, inputs, budget)
 
     # Refute if held object digest was altered
     bad_inputs = dict(inputs, held_verdict={"status": "PASS", "computed_digest": "sha256:" + "0" * 64})
     with pytest.raises(Refuted, match="held object digest altered"):
+        evaluate("independence", artifact, bad_inputs, budget)
+
+    # Refute a status that is not a verdict
+    bad_inputs = dict(inputs, held_verdict={"status": "ESTABLISHED",
+                                            "computed_digest": artifact["held_object_digest"]})
+    with pytest.raises(Refuted, match="invalid held verdict status"):
         evaluate("independence", artifact, bad_inputs, budget)
 
 
@@ -202,10 +214,12 @@ def test_owner_domain_certificate_build_and_recheck() -> None:
     Draft202012Validator(cert_schema).validate(certificate)
 
     result = recheck_domain_certificate(certificate, expected_request=request, policy=policy)
-    # The accountability floor needs a HUMAN certificate no adapter issues, so an OWNER
-    # certificate stops short of it rather than passing on a label.
+    # Verdict independence is declared rather than replayed, and the accountability floor
+    # needs a HUMAN certificate no adapter issues, so an OWNER certificate stops short of
+    # both rather than passing on a declaration.
     assert result["status"] == "UNKNOWN"
-    assert result["domain_depth"] == 3
+    assert result["domain_depth"] == 2
     assert list(result["checks"].keys()) == ["OWNER-1.3", "OWNER-2.1", "OWNER-3.1", "OWNER-4.5"]
-    assert [row["established"] for row in result["checks"].values()] == [True, True, True, False]
+    assert [row["established"] for row in result["checks"].values()] == [True, True, False, False]
+    assert result["checks"]["OWNER-3.1"]["evaluation"]["outcome"] == "UNKNOWN"
     assert result["checks"]["OWNER-4.5"]["evaluation"]["outcome"] == "UNKNOWN"
