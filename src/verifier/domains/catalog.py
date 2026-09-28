@@ -131,10 +131,10 @@ UNKNOWN_ONLY_CHECKS: dict[str, dict[str, str]] = {}
 
 ACCOUNTABLE_CHECKS = {
     "ACTOR": (
-        ("identity", "Verify bound control keys match artifact control surface and ensure instrument boundary does not overlap actor boundary.", ()),
-        ("delegation", "Replay delegation events from declared digest and verify no delegation conveys authority outside actor's decision classes.", (1,)),
+        ("identity", "Verify bound control keys match the artifact control surface, the instrument boundary puts no component on both sides, and the actor is not named as one of its instruments.", ()),
+        ("delegation", "Replay the declared delegation events at contiguous positions, each to another actor over a named ordered interval, and verify none conveys authority outside the actor's decision classes.", (1,)),
         ("accountability", "Verify witness attributions bind the declared actor and reject sole witness self-attribution.", (1,)),
-        ("attribution", "Verify decisions trace contiguously, attribute to declared actor within decision classes, and use verified external instruments.", (1, 2)),
+        ("attribution", "Verify decisions trace contiguously at integer positions, each attributed once to the declared actor within its decision classes and executed by a named instrument outside the actor's side of the boundary.", (1, 2)),
     ),
     "OWNER": (
         ("limbs", "Verify consequence limbs are within recognized consequence set, limb kinds are valid, and term interval is well-ordered.", ()),
