@@ -4,9 +4,11 @@ An OWNER certificate establishes the consequence limbs (responsibility, authorit
 blame, fault, consent, privacy) held over an artifact by an ACTOR. An ACTOR can
 freeze, seal, or thaw artifacts, and is held responsibly connected to the TRUST,
 RUST, and ROT of artifacts they own. Holding never alters computational verdicts
-or evidence bytes. The accountability floor is never closed here: every
-answering-duty chain must end in a natural person, which only a HUMAN certificate
-can establish and no adapter issues, so a holder label never stands in for one.
+or evidence bytes, but a declared verdict is not a replayed one, so verdict
+independence stays open here until the held object's own certificate is replayed.
+The accountability floor is never closed here either: every answering-duty chain
+must end in a natural person, which only a HUMAN certificate can establish and no
+adapter issues, so a holder label never stands in for one.
 """
 from __future__ import annotations
 
@@ -110,12 +112,16 @@ def evaluate(check: str, artifact: dict, inputs: dict, budget: Budget, **_: Any)
 
     # Check 3: independence (OWNER-3.1)
     elif check == "independence":
-        # Holding never alters computational verdicts or evidence bytes.
+        # The holding never changes a verdict the held object's own certificate reaches. The
+        # evidence carries a declared status and digest, not that certificate, so nothing here
+        # can replay the verdict the holding is meant to leave alone. An inconsistency the
+        # declarations show is refuted; consistent declarations leave independence open.
         held_verdict = obj(need(inputs, "held_verdict"), {"status", "computed_digest"})
         same(held_verdict["computed_digest"], held_object_digest, "held object digest altered")
-        if held_verdict["status"] not in ("PASS", "FAIL", "UNKNOWN", "REJECTED"):
+        if text(held_verdict["status"]) not in ("PASS", "FAIL", "UNKNOWN", "REJECTED"):
             raise Refuted("invalid held verdict status")
-        return {"verdict_independence_preserved": True, "held_verdict": held_verdict["status"]}
+        raise Unavailable("the held verdict is declared, not replayed: independence needs the held "
+                          "object's own certificate, which this evidence does not carry")
 
     # Check 4: accountability (OWNER-4.5)
     elif check == "accountability":
