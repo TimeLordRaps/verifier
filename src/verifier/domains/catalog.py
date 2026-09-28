@@ -138,7 +138,7 @@ ACCOUNTABLE_CHECKS = {
     ),
     "OWNER": (
         ("limbs", "Verify consequence limbs are within recognized consequence set, limb kinds are valid, and term interval is well-ordered.", ()),
-        ("lifecycle", "Replay lifecycle events (freeze, seal, thaw, transfer, revocation, lapse) and verify valid sequence and limb holding.", (1,)),
+        ("lifecycle", "Replay the declared events -- transfer, delegation and revocation, and the artifact controls freeze, seal and thaw -- each with its instrument at its position in the order; refuse conveying an unheld limb and a lapse declared as an event.", (1,)),
         ("independence", "Verify holding consequence boundaries never alters computational verdicts, digests, or evidence bytes.", (1,)),
         ("accountability", "Verify accountability floor and discharge-duty terminate in an accountable person with valid witness binding.", (1, 2, 3)),
     ),
