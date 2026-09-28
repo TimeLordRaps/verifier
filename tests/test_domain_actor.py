@@ -5,10 +5,44 @@ Verifier Standard (VSTD).
 """
 from __future__ import annotations
 
+import base64
+import hashlib
+
 import pytest
 
+from verifier.core.certificate import canonical_bytes
 from verifier.domains.actor import evaluate
 from verifier.domains.common import Budget, Refuted, Unavailable, digest
+
+WITNESSES = ("witness:independent:charlie", "witness:independent:dana")
+
+
+def _private_key(name: str):
+    """A deterministic Ed25519 key per witness, so the fixture never depends on a random draw."""
+    crypto = pytest.importorskip("cryptography.hazmat.primitives.asymmetric.ed25519",
+                                 reason="OPTIONAL_DEPENDENCY_ABSENT: seal signature backend")
+    return crypto.Ed25519PrivateKey.from_private_bytes(hashlib.sha256(name.encode("utf-8")).digest())
+
+
+def _public_hex(name: str) -> str:
+    from cryptography.hazmat.primitives import serialization
+    return _private_key(name).public_key().public_bytes(
+        serialization.Encoding.Raw, serialization.PublicFormat.Raw).hex()
+
+
+def _attest(artifact: dict, witness_id: str, decision_id: str, *, signer: str | None = None) -> dict:
+    """A witness attribution signed over the exact decision trace it attests."""
+    statement = {"attests": "ACTOR-3.4", "actor_id": artifact["actor_id"], "decision_id": decision_id,
+                 "decisions_digest": artifact["decisions_digest"], "witness_id": witness_id}
+    signature = _private_key(signer or witness_id).sign(canonical_bytes(statement))
+    return {"witness_id": witness_id, "decision_id": decision_id, "actor_id": artifact["actor_id"],
+            "signature": base64.b64encode(signature).decode("ascii")}
+
+
+def _witnessed(artifact: dict, inputs: dict) -> tuple[dict, dict]:
+    """The fixture with each decision attested by an independent witness the checker admits."""
+    witnesses = [_attest(artifact, WITNESSES[0], "dec:001"), _attest(artifact, WITNESSES[1], "dec:002")]
+    return dict(inputs, witness_attributions=witnesses), {name: _public_hex(name) for name in WITNESSES}
 
 
 def _sample_actor_bundle() -> tuple[dict, dict]:
@@ -57,9 +91,10 @@ def _sample_actor_bundle() -> tuple[dict, dict]:
             "timestamp": 1500,
         },
     ]
+    # Unsigned: a witness identifier is a declaration. `_witnessed` signs them.
     witnesses = [
-        {"witness_id": "witness:independent:charlie", "decision_id": "dec:001", "actor_id": actor_id},
-        {"witness_id": "witness:independent:dana", "decision_id": "dec:002", "actor_id": actor_id},
+        {"witness_id": WITNESSES[0], "decision_id": "dec:001", "actor_id": actor_id, "signature": None},
+        {"witness_id": WITNESSES[1], "decision_id": "dec:002", "actor_id": actor_id, "signature": None},
     ]
 
     artifact = {
@@ -163,18 +198,69 @@ def test_actor_delegation_replays_and_forbids_widening() -> None:
         evaluate("delegation", invalid_artifact, invalid_inputs, budget)
 
 
-def test_actor_accountability_forbids_sole_witness() -> None:
-    artifact, inputs = _sample_actor_bundle()
-    budget = Budget(10000)
-    result = evaluate("accountability", artifact, inputs, budget)
-    assert result["witnesses_verified"] == 2
+def _account(artifact: dict, inputs: dict, witness_keys: dict) -> dict:
+    return evaluate("accountability", artifact, inputs, Budget(10000), witness_keys=witness_keys)
 
-    # Sole witness violation: actor cannot self-witness
-    inputs["witness_attributions"] = [
-        {"witness_id": artifact["actor_id"], "decision_id": "dec:001", "actor_id": artifact["actor_id"]}
-    ]
-    with pytest.raises(Refuted, match="sole witness violation"):
-        evaluate("accountability", artifact, inputs, budget)
+
+def test_actor_accountability_rests_on_independently_signed_witnesses() -> None:
+    """ACTOR-3.4: every decision is attested by a witness the checker admits, over the exact trace."""
+    artifact, inputs = _sample_actor_bundle()
+    signed, keys = _witnessed(artifact, inputs)
+    result = _account(artifact, signed, keys)
+    assert result == {"witnesses_verified": 2, "decisions_witnessed": 2}
+
+
+def test_actor_witness_named_independent_establishes_nothing_by_its_name() -> None:
+    """A witness identifier is a declaration: an unsigned `witness:independent:*` is not independence.
+
+    Before this was fixed, any witness whose identifier differed from the actor's passed, so an
+    actor could attest its own decisions under a second name.
+    """
+    artifact, inputs = _sample_actor_bundle()
+    _, keys = _witnessed(artifact, inputs)
+    with pytest.raises(Unavailable, match="rests on no independent witness"):
+        _account(artifact, inputs, {})
+    with pytest.raises(Refuted, match="does not verify"):
+        _account(artifact, inputs, keys)
+
+
+def test_actor_self_witness_establishes_nothing() -> None:
+    """An attribution resting only on the actor's own record establishes nothing, so it is UNKNOWN."""
+    artifact, inputs = _sample_actor_bundle()
+    signed, keys = _witnessed(artifact, inputs)
+    own = dict(signed, witness_attributions=[
+        _attest(artifact, artifact["actor_id"], "dec:001", signer=WITNESSES[0]),
+        signed["witness_attributions"][1]])
+    with pytest.raises(Unavailable, match="dec:001 rests on no independent witness"):
+        _account(artifact, own, dict(keys, **{artifact["actor_id"]: keys[WITNESSES[0]]}))
+
+
+def test_actor_witness_holding_an_actor_key_is_not_independent() -> None:
+    """A record signed with key material the actor controls is a record the actor controls."""
+    artifact, inputs = _sample_actor_bundle()
+    signed, keys = _witnessed(artifact, inputs)
+    captured = dict(artifact, control_surface=[
+        *artifact["control_surface"],
+        {"key_id": "key:custody", "algorithm": "ed25519", "public_key": keys[WITNESSES[0]]}])
+    with pytest.raises(Unavailable, match="dec:001 rests on no independent witness"):
+        _account(captured, signed, keys)
+
+
+def test_actor_forged_or_misdirected_witness_is_refuted() -> None:
+    artifact, inputs = _sample_actor_bundle()
+    signed, keys = _witnessed(artifact, inputs)
+    forged = dict(signed, witness_attributions=[
+        _attest(artifact, WITNESSES[0], "dec:001", signer=WITNESSES[1]), signed["witness_attributions"][1]])
+    with pytest.raises(Refuted, match="does not verify"):
+        _account(artifact, forged, keys)
+    elsewhere = dict(signed, witness_attributions=[
+        dict(signed["witness_attributions"][0], actor_id="actor:other"), signed["witness_attributions"][1]])
+    with pytest.raises(Refuted, match="binds another actor"):
+        _account(artifact, elsewhere, keys)
+    outside = dict(signed, witness_attributions=[
+        *signed["witness_attributions"], _attest(artifact, WITNESSES[0], "dec:999")])
+    with pytest.raises(Refuted, match="outside the bound decision trace"):
+        _account(artifact, outside, keys)
 
 
 def test_actor_attribution_checks_uniqueness_and_continuity() -> None:
@@ -225,6 +311,7 @@ def test_actor_domain_certificate_build_and_recheck() -> None:
         build_domain_certificate, domain_policy, domain_request, recheck_domain_certificate
     )
     artifact, inputs = _sample_actor_bundle()
+    inputs, keys = _witnessed(artifact, inputs)
     evidence = {
         "schema_version": "verifier-domain-evidence-1",
         "domain": "ACTOR",
@@ -232,7 +319,7 @@ def test_actor_domain_certificate_build_and_recheck() -> None:
         "artifact": artifact,
         "inputs": inputs,
     }
-    policy = domain_policy(trust_roots=["test:trust"])
+    policy = domain_policy(trust_roots=["test:trust"], witness_keys=keys)
     request = domain_request(evidence, target_depth=4)
     certificate = build_domain_certificate(request, evidence, policy=policy)
 
@@ -245,5 +332,12 @@ def test_actor_domain_certificate_build_and_recheck() -> None:
     result = recheck_domain_certificate(certificate, expected_request=request, policy=policy)
     assert result["status"] == "PASS"
     assert result["domain_depth"] == 4
-    assert list(result["checks"].keys()) == ["ACTOR-1.1", "ACTOR-2.1", "ACTOR-3.2", "ACTOR-4.2"]
+    assert list(result["checks"].keys()) == ["ACTOR-1.1", "ACTOR-2.1", "ACTOR-3.4", "ACTOR-4.2"]
     assert all(row["established"] for row in result["checks"].values())
+
+    # Without the witnesses' keys in the checker's own policy, nothing shows they are
+    # independent, so the certificate stops short of accountability rather than passing.
+    unadmitted = domain_policy(trust_roots=["test:trust"])
+    result = build_domain_certificate(request, evidence, policy=unadmitted)["result"]
+    assert result["status"] == "UNKNOWN"
+    assert result["checks"]["ACTOR-3.4"]["evaluation"]["outcome"] == "UNKNOWN"

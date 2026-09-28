@@ -1,17 +1,23 @@
 """Accountable party specification (ACTOR): decisions attributed to accountable parties.
 
 An ACTOR certificate establishes the bound party, its control surface, decision classes,
-and non-transferable accountability. An instrument executes while the actor answers.
-Attribution requires independent witnessing; self-attribution alone cannot establish
-accountability. Counts are dimensionless.
+delegations and the attribution of its decisions. An instrument executes while the actor
+answers. Attribution requires independent witnessing: a witness counts only when it signs
+the exact decision trace under a key the checker admits and the actor does not control, so
+self-attribution alone cannot establish accountability. Non-transferable accountability
+(ACTOR-3.2) is not checked here. Counts are dimensionless.
 """
 from __future__ import annotations
 
+import base64
 from typing import Any
+
+from verifier.core.certificate import canonical_bytes
 from .common import (Budget, Refuted, Unavailable, digest, integer, need, obj, same, seq, text)
 
 
-def evaluate(check: str, artifact: dict, inputs: dict, budget: Budget, **_: Any) -> dict:
+def evaluate(check: str, artifact: dict, inputs: dict, budget: Budget, *,
+             witness_keys: dict[str, str] | None = None, **_: Any) -> dict:
     actor_id = text(need(artifact, "actor_id"))
     control_surface = seq(need(artifact, "control_surface"), budget)
     decision_classes = [text(c) for c in seq(need(artifact, "decision_classes"), budget)]
@@ -63,16 +69,52 @@ def evaluate(check: str, artifact: dict, inputs: dict, budget: Budget, **_: Any)
                 raise Refuted(f"unknown actor event kind: {kind}")
         return {"delegation_events": len(delegation_events), "active_delegates": len(active_delegations)}
 
-    # Check 3: accountability (ACTOR-3.2)
+    # Check 3: accountability (ACTOR-3.4)
     elif check == "accountability":
-        witnesses = seq(need(inputs, "witness_attributions"), budget)
-        for w in witnesses:
-            obj(w, {"witness_id", "decision_id", "actor_id"})
-            if text(w["witness_id"]) == actor_id:
-                raise Refuted("sole witness violation: actor cannot be sole witness of own attribution")
+        # An actor cannot be the sole witness of its own accountability: an attribution resting
+        # only on a record the actor exclusively controls establishes nothing. A witness
+        # identifier is a declaration and shows neither who wrote the record nor who controls
+        # it, so a witness counts only when it signs the exact decision trace under a key the
+        # checker's own policy admits and the actor's control surface does not contain. That
+        # admission is the checker's; the signature proves the key signed, not independence.
+        decisions = seq(need(inputs, "decisions"), budget)
+        traced = need(artifact, "decisions_digest")
+        same(digest(decisions), traced, "decision trace differs")
+        decision_ids = [text(need(obj(decision), "decision_id")) for decision in decisions]
+        controlled = {text(need(obj(key), "public_key")).lower() for key in control_surface}
+        admitted = {} if witness_keys is None else obj(witness_keys)
+        pending, verified, witnessed = [], 0, set()
+        for w in seq(need(inputs, "witness_attributions"), budget):
+            obj(w, {"witness_id", "decision_id", "actor_id", "signature"})
+            witness_id, decision_id = text(w["witness_id"]), text(w["decision_id"])
             if text(w["actor_id"]) != actor_id:
-                raise Refuted("witness attributions must bind the declared actor")
-        return {"witnesses_verified": len(witnesses)}
+                raise Refuted("witness attribution binds another actor")
+            if decision_id not in decision_ids:
+                raise Refuted("witness attests a decision outside the bound decision trace")
+            key = admitted.get(witness_id)
+            if witness_id != actor_id and key is not None and key.lower() not in controlled:
+                pending.append((w, key))
+        if pending:
+            try:
+                from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+                from cryptography.exceptions import InvalidSignature
+            except ImportError as exc:
+                raise Unavailable("signature backend unavailable") from exc
+            for w, key in pending:
+                budget.tick()
+                statement = {"attests": "ACTOR-3.4", "actor_id": actor_id, "decision_id": w["decision_id"],
+                             "decisions_digest": traced, "witness_id": w["witness_id"]}
+                try:
+                    Ed25519PublicKey.from_public_bytes(bytes.fromhex(key)).verify(
+                        base64.b64decode(text(w["signature"]), validate=True), canonical_bytes(statement))
+                except (ValueError, TypeError, InvalidSignature) as exc:
+                    raise Refuted("witness signature does not verify over the attested decision") from exc
+                verified += 1
+                witnessed.add(w["decision_id"])
+        for decision_id in decision_ids:
+            if decision_id not in witnessed:
+                raise Unavailable(f"decision {decision_id} rests on no independent witness the checker admits")
+        return {"witnesses_verified": verified, "decisions_witnessed": len(witnessed)}
 
     # Check 4: attribution (ACTOR-4.2)
     elif check == "attribution":

@@ -219,7 +219,7 @@ class NativeDomainAdapter:
                     if tolerance > self.policy["max_tolerance"]:
                         raise Unavailable("requested numerical tolerance exceeds checker policy")
             module = import_module("verifier.domains."+self.domain.lower())
-            kwargs = {"witness_keys": self.policy["witness_keys"]} if self.domain in ("SIM", "TOKEN", "VERIFIER") else {}
+            kwargs = {"witness_keys": self.policy["witness_keys"]} if self.domain in ("SIM", "TOKEN", "VERIFIER", "ACTOR") else {}
             if self.domain in ("AGENT", "BOT", "IDENTITY"):
                 kwargs = {"mechanism_digest": self.mechanism_digest, "policy": self.policy,
                           "nesting": self._nesting}
