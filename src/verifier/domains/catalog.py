@@ -140,7 +140,7 @@ ACCOUNTABLE_CHECKS = {
         ("limbs", "Verify consequence limbs are within recognized consequence set, limb kinds are valid, and term interval is well-ordered.", ()),
         ("lifecycle", "Replay the declared events -- transfer, delegation and revocation, and the artifact controls freeze, seal and thaw -- each with its instrument at its position in the order; refuse conveying an unheld limb and a lapse declared as an event.", (1,)),
         ("independence", "Verify holding consequence boundaries never alters computational verdicts, digests, or evidence bytes.", (1,)),
-        ("accountability", "Verify accountability floor and discharge-duty terminate in an accountable person with valid witness binding.", (1, 2, 3)),
+        ("accountability", "Check the holdings chain begins at its declared origin and every discharge duty is answered; report the floor open, since ending a chain in a natural person needs a HUMAN certificate no adapter issues.", (1, 2, 3)),
     ),
     "HUMAN": (
         ("assertion", "Bind a declared human-subject assertion, capture class, evidence inventory, and non-asserted civil attributes; do not infer living personhood or witness independence.", ()),
@@ -181,7 +181,7 @@ SCOPES = {
 
 ACCOUNTABLE_SCOPES = {
     "ACTOR": "accountable party identity, control surface, delegation trace and decision attribution",
-    "OWNER": "artifact consequence limbs, lifecycle holding, and accountability floor terminating in natural persons",
+    "OWNER": "artifact consequence limbs, lifecycle holding, and an accountability floor that stays open without a HUMAN certificate",
     "HUMAN": "retained human-assertion metadata and event replay; no physical personhood, liveness, uniqueness, or natural-person accountability proof",
     "IDENTITY": "retained bearer/role/occupancy bindings and event replay; nested child replay only where checker-admitted, without authority promotion",
     "ROLE": "retained role-class facets and finite occupancy-event replay; no credential, qualification, or legal authority authentication",
