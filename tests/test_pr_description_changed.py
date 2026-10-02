@@ -32,7 +32,7 @@ QUOTED_BRANCH = "branch=feature%2Fbinds%20%26%20describes&"
 
 def _load():
     spec = importlib.util.spec_from_file_location(
-        "check_pr_description_changed", ROOT / "scripts" / "check_pr_description_changed.py"
+        "check_pr_description_changed", ROOT / "scripts" / "check_pr_description_changed_legacy.py"
     )
     module = importlib.util.module_from_spec(spec)
     assert spec.loader is not None

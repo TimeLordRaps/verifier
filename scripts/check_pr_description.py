@@ -65,6 +65,65 @@ SOURCE_FEATURE_MANIFEST = "docs/PR_SOURCE_FEATURES.json"
 MAX_SOURCE_FEATURE_MANIFEST_BYTES = 4 * 1024 * 1024
 
 
+HEAD_LINE = re.compile(r"Current (?:signed )?head:\s*`?([0-9a-f]{40})`?")
+
+INVENTORY = re.compile(r"tracked inventory is ([\d,]+) files")
+
+TRACKED_TYPES = frozenset({"blob", "commit"})
+
+class Unanswered(ValueError):
+    """The platform did not establish the requested exact tree coordinate."""
+
+def tracked_files(repository: str, commit: str) -> int:
+    try:
+        result = subprocess.run(["gh", "api", f"repos/{repository}/git/trees/{commit}?recursive=1"],
+                                capture_output=True, timeout=30)
+        if result.returncode or len(result.stdout) > 8 * 1024 * 1024:
+            raise Unanswered("tree query failed or exceeded its response bound")
+        tree = json.loads(result.stdout)
+        if tree.get("truncated") is not False or type(tree.get("tree")) is not list:
+            raise Unanswered("complete tree unavailable")
+        return sum(1 for entry in tree["tree"] if entry.get("type") in TRACKED_TYPES)
+    except (OSError, subprocess.SubprocessError, ValueError, TypeError, AttributeError) as error:
+        raise Unanswered("exact complete tree unavailable") from error
+
+def findings(body: str, head: str, repository: str) -> list[str]:
+    found = []
+    named = HEAD_LINE.findall(body)
+    if not named or any(value != head for value in named):
+        found.append("name the exact current head using Current head: followed by its full identifier")
+    stated = INVENTORY.findall(body)
+    if stated:
+        actual = tracked_files(repository, head)
+        if any(int(value.replace(",", "")) != actual for value in stated):
+            found.append("the claimed tracked-file inventory differs from the exact head")
+    return found
+
+
+def check_protected_event(args: argparse.Namespace) -> int:
+    """Check protected event data without importing or executing candidate source."""
+    try:
+        if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", args.repo) or not re.fullmatch(r"[0-9a-f]{40}", args.commit):
+            raise Unanswered("invalid repository or commit coordinate")
+        path = args.event if args.event is not None else args.body
+        if path.stat().st_size > 1024 * 1024:
+            raise Unanswered("description byte bound exceeded")
+        text = path.read_text(encoding="utf-8")
+        if args.event is not None:
+            event = json.loads(text)
+            if event["repository"]["full_name"] != args.repo or event["pull_request"]["head"]["sha"] != args.commit:
+                raise Unanswered("event coordinate differs")
+            text = event["pull_request"].get("body") or ""
+            if type(text) is not str:
+                raise Unanswered("event description is not text")
+        result = findings(text, args.commit, args.repo)
+    except (Unanswered, OSError, UnicodeError, ValueError, KeyError, TypeError):
+        print("[PR DESCRIPTION HEAD] UNKNOWN: exact bounded input or tree unavailable")
+        return 1
+    print(json.dumps({"status": "FAIL" if result else "PASS", "findings": result}))
+    return int(bool(result))
+
+
 def _fail(findings: list[str], message: str) -> None:
     findings.append(message)
 
@@ -461,22 +520,23 @@ def check_inventory_is_bound(body: str, findings: list[str]) -> None:
 
 
 def check_machine_read_fields_are_parseable(body: str, findings: list[str]) -> None:
-    """Fields the promotion-check workflow parses must stay machine-readable.
+    """Accept truthful pending checkpoints; promotion still requires completed evidence.
 
     `pr-policy.yml` extracts the repository-check run with an anchored
     digits-only expression. Prose appended to that line does not degrade the
     workflow gracefully: the extraction yields nothing, the step exits on an
     empty value, and the failure surfaces with no explanation of its cause.
-    This check reproduces the workflow's own expression so the mismatch is
-    reported here, with the reason, before a push.
+    An exact PENDING value is valid for a checkpoint awaiting its first hosted run.
+    Protected promotion policy independently rejects pending or failed evidence and
+    still requires successful exact-coordinate checks and trusted human acceptance.
     """
     if "Repository-check run:" not in body:
         _fail(findings, "the promotion record states no `Repository-check run:` field.")
         return
-    if not re.search(r"^- Repository-check run:\s*([1-9][0-9]*)\s*$", body, re.MULTILINE):
+    if not re.search(r"^- Repository-check run:\s*([1-9][0-9]*|PENDING)\s*$", body, re.MULTILINE):
         _fail(findings, (
             "the `- Repository-check run:` line is not parseable by pr-policy.yml, "
-            "which reads it as digits alone on the line. Qualifying prose belongs on "
+            "which requires digits for promotion; checkpoints may use exact PENDING. Qualifying prose belongs on "
             "a following line, not appended to this one."
         ))
 
@@ -508,6 +568,7 @@ def resolve_body(args: argparse.Namespace) -> str | None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--event", type=Path, help="protected event input; exact-head data-only contract")
     parser.add_argument("--body", type=Path, help="read the description from this file")
     parser.add_argument("--pr", help="pull request number; defaults to the current branch")
     parser.add_argument("--repo", help="OWNER/NAME holding the pull request; defaults to gh's choice")
@@ -531,6 +592,9 @@ def main(argv: list[str] | None = None) -> int:
         help="fail when no description can be read, instead of passing",
     )
     args = parser.parse_args(argv)
+
+    if args.event is not None:
+        return check_protected_event(args)
 
     if args.source_inventory:
         try:

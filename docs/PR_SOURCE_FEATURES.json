@@ -1,5 +1,5 @@
 {
-  "base": "fc2a20c68d01920eda7e4e1bf14dfbcb334a7634",
+  "base": "f06414feec801c8b44a662d583ddff817ce22a1b",
   "files": [
     {
       "path": ".github/workflows/ci.yml",
@@ -7,13 +7,6 @@
       "symbols": [],
       "summary": "Adds a real gate-pipeline replay, a dedicated logits-constraint test job, namespace and pull-request description checks, and updates release-tag fetches to v1.5.0.",
       "limits": "Hosted jobs exercise the named paths only; passing continuous integration does not publish or establish general domain conformance."
-    },
-    {
-      "path": ".github/workflows/pr-description.yml",
-      "sha256": "cb32230ad26dcb80a49d4a296f836dc89b0abf6e34fe28c60ef3a9ba7d855446",
-      "symbols": [],
-      "summary": "Runs pull-request description freshness and source-tree correspondence checks on opened, synchronized, edited, reopened, and ready-for-review events; the correspondence job fetches full branch history so the review base exists.",
-      "limits": "The workflow can fail a push after it lands but cannot prevent that push, and its token has read-only repository permissions. Fetching history supplies source bytes and ancestry, not independent human review."
     },
     {
       "path": ".github/workflows/pr-policy.yml",
@@ -184,7 +177,7 @@
     },
     {
       "path": "scripts/check_pr_description.py",
-      "sha256": "6ca3ab96d50861259e3012b6c7d8ba8ad756e7dbc2211f8cb0a3734573c1347d",
+      "sha256": "f6aeb5a4a30e66c6451f07e507cb3340148da56787162c0096f8b410476a2fb9",
       "symbols": [
         "_fail",
         "accountable_domain_inventory",
@@ -195,6 +188,7 @@
         "check_head_is_bound",
         "check_inventory_is_bound",
         "check_machine_read_fields_are_parseable",
+        "check_protected_event",
         "check_source_grounding",
         "domain_inventory",
         "head_commit",
@@ -204,11 +198,20 @@
         "tracked_file_count",
         "use_commit"
       ],
-      "summary": "Binds pull-request prose to selected source/commit bytes, reviewed source rows, declared adapters and exact inventory/head fields; recognizes current namespace coordinates through tier 9 and keeps the standalone fallback inventory in tested parity. Unknown governance-tier object names now fail. Treats the inventory module as support rather than a native domain adapter.",
+      "summary": "Retains exact local domain, count and source-feature audits while preserving the protected event data-only head/tree contract. Exact PENDING is a truthful checkpoint run state; completed successful hosted CI and trusted exact-head acceptance remain mandatory in protected promotion policy.",
       "limits": "Prose/tree consistency does not establish correctness, review acceptance, full object certification or release readiness. Historical adapter ranges retain their own meanings; the fallback remains a tested specification copy for standalone fixtures."
     },
     {
       "path": "scripts/check_pr_description_changed.py",
+      "sha256": "4e9c3431a2a75bcd95349ddd5697ae4f03e3fe0f49df1dc4db4da825984b07f6",
+      "symbols": [
+        "main"
+      ],
+      "summary": "Uses immutable provenance-bound event history for protected hosted freshness, with missing or ambiguous history UNKNOWN; retains a separate local revision-comparison adapter for the existing pre-push interface.",
+      "limits": "It depends on available GitHub run and revision history and cannot block a push that has already landed."
+    },
+    {
+      "path": "scripts/check_pr_description_changed_legacy.py",
       "sha256": "cf16edfb095f62fc75c005f81327dd040b4d3f38084ef47eb56b84f9c515f07c",
       "symbols": [
         "Unanswered",
@@ -228,8 +231,8 @@
         "pushes",
         "words"
       ],
-      "summary": "Compares GitHub-recorded description revisions at successive pull-request pushes and fails unchanged wording for a head.",
-      "limits": "It depends on available GitHub run and revision history and cannot block a push that has already landed."
+      "summary": "Retains the existing local pre-push live-revision comparison without supplying protected immutable event history, semantic acceptance or promotion evidence.",
+      "limits": "Local revision comparison and bounded record consistency only; missing immutable history, hosted checks, exact-head acceptance, production qualification and merge/release authorization are not supplied."
     },
     {
       "path": "scripts/check_pr_policy.py",
@@ -245,7 +248,7 @@
     },
     {
       "path": "scripts/check_presentation.py",
-      "sha256": "50d15692fa520fa7fb1ad564a04672d85190fda5a7a0086e4d932b61c3d1c0cf",
+      "sha256": "272ac2ad945158cf04a438f7a56ecc69b79b2310c11363cdce9083f1c55d964d",
       "symbols": [
         "_lineage_causality_match",
         "_public_files",
@@ -259,7 +262,7 @@
     },
     {
       "path": "scripts/check_public_estate_sync.py",
-      "sha256": "ab4d589bc5b8774450e4c8eb0d5ccce39226858307f9a5b2a194cd993d4f51a7",
+      "sha256": "d968f4ac447a2a6f564ee5e8493bedf65f85db0380973bd36e5460f6bfbd0f13",
       "symbols": [
         "check_documentation_version_references",
         "installation_documentation_version"
@@ -300,7 +303,7 @@
         "main",
         "open_pull_requests"
       ],
-      "summary": "Reports structured local description PASS, FAIL or UNKNOWN and preserves selected regression execution.",
+      "summary": "Retains signed-commit, version, standard-library, presentation, schema and exact pushed-commit description checks for local checkpoint publication; hosted conformance and trusted human acceptance remain separate mandatory promotion gates.",
       "limits": "Local checks grant no push authority and do not replace strict pre-push or hosted gates."
     },
     {
