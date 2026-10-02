@@ -35,7 +35,7 @@ Homepage = "https://github.com/TimeLordRaps/verifier"
 Documentation = "https://timelordraps.github.io/verifier/"
 "API Policy" = "https://github.com/TimeLordRaps/verifier/blob/main/docs/API_STABILITY.md"
 Issues = "https://github.com/TimeLordRaps/verifier/issues"
-Specification = "https://github.com/TimeLordRaps/verifier/tree/main/standard"
+Specification = "https://github.com/TimeLordRaps/verifier/tree/main/src/verifier/standard"
 Changelog = "https://github.com/TimeLordRaps/verifier/blob/main/CHANGELOG.md"
 Security = "https://github.com/TimeLordRaps/verifier/security/policy"
 

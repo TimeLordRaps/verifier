@@ -79,6 +79,7 @@ def _build_component_index(output: Path, *, source_ref: str) -> tuple[Path, ...]
             output,
             source_ref=component_source_ref,
             base_url=CANONICAL_BASE_URL,
+            archive_compression="deflate",
         )
     except Exception as exc:
         raise PagesBuildError(f"component-index generation failed: {exc}") from exc

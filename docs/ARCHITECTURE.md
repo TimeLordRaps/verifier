@@ -5,7 +5,9 @@
 > Supply Chain Integrity, Transparency, and Trust (SCITT); Verifier Standard (VSTD);
 > zero-identity/zero-knowledge (ZIZK).
 
-**Status:** implementation and ownership map; normative meaning remains in `standard/`
+**Status:** implementation and ownership map; normative meaning remains in
+`src/verifier/standard/`. Table labels such as `standard/VSTD-1.md` retain specification
+identifiers and published routes; the source files live under that authoritative directory
 
 TRUST is mechanism-earned forward artifact support; ROT is typed, time-indexed
 degradation of current admissibility; and RUST is inverse-TRUST diagnostic traversal
@@ -240,9 +242,11 @@ retired pre-current-profile field arrangements.
 
 ## Installed specification ownership
 
-Every `standard/*.md` file has a byte-identical installed resource under
-`src/verifier/standard/`. Verifier descriptors use those resources when no source
-checkout is present. The installed-wheel gate runs outside the checkout and rejects an
+Authoritative specifications live once under `src/verifier/standard/` and are packaged
+directly. The maintainer removed the duplicate root tree in commit
+`6bebabe50a39375adae7d4395a33b46f34db91f0`; published `/standard/` routes remain unchanged.
+Release verification checks the complete installed specification set and exact bytes
+against the selected source. Descriptors use those resources without a source checkout. The installed-wheel gate runs outside the checkout and rejects an
 unavailable specification digest.
 
 The artifact-control schema has a byte-identical installed copy under

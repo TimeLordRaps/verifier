@@ -24,10 +24,10 @@
     },
     {
       "path": "pyproject.toml",
-      "sha256": "88e0a76940b46b3652a55cf4e7e11fb280fd683a4e197be4f46ae02f878141c7",
+      "sha256": "0babca00189bb5a3dac6123f33a16b09463ae14881872a429cbd841bce313c3c",
       "symbols": [],
-      "summary": "Sets package version 2.0.0, adds a pinned llguidance constraint extra, and packages normative standard markdown from the new standard directory.",
-      "limits": "The version is an unreleased source coordinate here; optional constraint dependencies and package metadata do not establish a published release."
+      "summary": "Sets the 2.0.0 candidate distribution metadata and pinned optional dependencies, packages normative standard Markdown, and points specification metadata to the actual installed source directory. Source metadata is not evidence that the package was published.",
+      "limits": "Exact source/definition inventory and bounded local checks are review evidence; complete required mechanisms/certificates, physical truth, authority and release clearance remain separately unestablished."
     },
     {
       "path": "scripts/build_artifact_network_fixture.py",
@@ -47,10 +47,13 @@
     },
     {
       "path": "scripts/build_component_index.py",
-      "sha256": "9d45653ac2cf0cd08b5d9d9d0fa4b4752971060f515c83ffcf21a495536f0cbe",
-      "symbols": [],
-      "summary": "Updates the reviewed candidate source inventory to current verifier-prefixed schema and profile files, relocated standard documents, and the hardware adapter.",
-      "limits": "The inventory names review candidates rather than proving their runtime behavior or release admission."
+      "sha256": "e1f2491b5c5488a7492a315835c475d77c3d03b7822b9a958e49bc7843ca8dd9",
+      "symbols": [
+        "build",
+        "main"
+      ],
+      "summary": "Retains exact source component indexing and an opt-in deflate archive selector used by Pages. The exporter admits the complete original stored package before compression, preserving raw-source bounds and default stored behavior.",
+      "limits": "Exact source/definition inventory and bounded local checks are review evidence; complete required mechanisms/certificates, physical truth, authority and release clearance remain separately unestablished."
     },
     {
       "path": "scripts/build_docs.py",
@@ -102,9 +105,11 @@
     },
     {
       "path": "scripts/build_pages.py",
-      "sha256": "df1effd84622c8c2e2fa715f7fe01b9391f7dbcbde3950afa70c623389365920",
-      "symbols": [],
-      "summary": "Copies packaged verifier schemas into the Pages build and emits the renamed verifier-pages-deployment-manifest-1 discriminator.",
+      "sha256": "1b318c0c18b4b84d2b6737acc57cadf0284cb33a30c00488342040fe00b1352f",
+      "symbols": [
+        "_build_component_index"
+      ],
+      "summary": "Assembles the finite Pages source index using opt-in deflate transport under the unchanged package byte cap. Source bytes, normative routes and the default stored exporter remain unchanged; compression does not establish hosted deployment or universal capacity.",
       "limits": "A local Pages build is not live deployment or a verification of current domain routing."
     },
     {
@@ -126,13 +131,13 @@
     },
     {
       "path": "scripts/build_reference.py",
-      "sha256": "c49dc9eae7211ad8aa8db4c559c38a077549b0eaf3e78e0edf5a1d8d6ec242e6",
+      "sha256": "b9427071b4f8ac9c001a1c2e14fba95e1dcfcb9b96ec9958728e29a27813400a",
       "symbols": [
         "_cli_section",
         "render"
       ],
-      "summary": "Adds start, explain, certification, and publish command entries to the generated reference pipeline, renames Graph terminology, and renders parser fallback defaults without GitHub runner metadata.",
-      "limits": "The generated reference describes registered calls and environment-free fallback defaults; it does not run the commands, override runtime GitHub defaults, or prove a submission was accepted."
+      "summary": "Generates command, argument, supported export and declared pipeline reference from the implementation, including public current-object replay, polish assessment/recheck and externally pinned requirements coverage. Generated documentation does not supply omitted runtime evidence.",
+      "limits": "Exact source/definition inventory and bounded local checks are review evidence; complete required mechanisms/certificates, physical truth, authority and release clearance remain separately unestablished."
     },
     {
       "path": "scripts/build_silo_composition_fixture.py",
@@ -145,18 +150,19 @@
     },
     {
       "path": "scripts/check_acronyms.py",
-      "sha256": "fee3b316607d11611dbe0ec786edd1f9fb6b4926dfd5f52273e5dfa681973916",
+      "sha256": "7ce51cf1e619972f8a63102200a8fa92f3a9f0c3f272eeb7512cacb582880363",
       "symbols": [
         "_definition_pattern",
         "_required_terms",
-        "_term_pattern"
+        "_term_pattern",
+        "public_reader_files"
       ],
-      "summary": "Caches compiled acronym patterns and prefilters candidate terms before regular-expression matching.",
+      "summary": "Caches compiled acronym patterns and prefilters candidate terms before regular-expression matching. Prunes already-excluded directory trees before traversal while preserving the exact public-file selection.",
       "limits": "This optimizes the existing public prose scan; it does not inspect runtime semantics or unregistered terminology."
     },
     {
       "path": "scripts/check_namespace_closure.py",
-      "sha256": "fa2c6edfabf57cb7497dc133b96986e626adfa38861192fe78a0754ca8056f7f",
+      "sha256": "17647aba73635e9138cbb99fb19f362fabf43c2925bb9571773c25c2f156a2a2",
       "symbols": [
         "admissible",
         "catalogue_missing",
@@ -166,8 +172,8 @@
         "main",
         "residue_offenders"
       ],
-      "summary": "Compares an independent current 26-kind/eight-tier inventory with runtime ObjectKind/MetaTier, checks retained legacy domain membership separately, and preserves lexical checks for historical VSTD identifiers. Reports structural admission only and objective certification NOT_ESTABLISHED.",
-      "limits": "This is a namespace/notation consistency gate, not verification of object behavior, evidence, full objective coverage or migration correctness."
+      "summary": "Checks exact current 26-object and nine-tier runtime/specification admission, preserving legacy catalogue spellings and meanings.",
+      "limits": "Structural namespace closure alone supplies no objective evidence or certificate."
     },
     {
       "path": "scripts/check_pages_deployment.py",
@@ -178,7 +184,7 @@
     },
     {
       "path": "scripts/check_pr_description.py",
-      "sha256": "8b600df838fe8ac220f6df2ee2795f0834afcf0c482639112a424651a274c57c",
+      "sha256": "6ca3ab96d50861259e3012b6c7d8ba8ad756e7dbc2211f8cb0a3734573c1347d",
       "symbols": [
         "_fail",
         "accountable_domain_inventory",
@@ -198,7 +204,7 @@
         "tracked_file_count",
         "use_commit"
       ],
-      "summary": "Binds pull-request prose to selected source/commit bytes, reviewed source rows, declared adapters and exact inventory/head fields; recognizes current namespace coordinates through tier8 and keeps the standalone fallback inventory in tested parity. Unknown governance-tier object names now fail.",
+      "summary": "Binds pull-request prose to selected source/commit bytes, reviewed source rows, declared adapters and exact inventory/head fields; recognizes current namespace coordinates through tier 9 and keeps the standalone fallback inventory in tested parity. Unknown governance-tier object names now fail. Treats the inventory module as support rather than a native domain adapter.",
       "limits": "Prose/tree consistency does not establish correctness, review acceptance, full object certification or release readiness. Historical adapter ranges retain their own meanings; the fallback remains a tested specification copy for standalone fixtures."
     },
     {
@@ -239,12 +245,16 @@
     },
     {
       "path": "scripts/check_presentation.py",
-      "sha256": "927f0c87cab634e5770ab71601b5de98491ad94abd79524cf04f92f5412d2ee7",
+      "sha256": "50d15692fa520fa7fb1ad564a04672d85190fda5a7a0086e4d932b61c3d1c0cf",
       "symbols": [
+        "_lineage_causality_match",
+        "_public_files",
         "check_claim_boundaries",
-        "check_generated_documentation"
+        "check_generated_documentation",
+        "check_lineage_claims",
+        "lineage_causality_violations"
       ],
-      "summary": "Updates presentation checks for GRAPH labels and relocated normative files while refusing guide links to GitHub source viewers.",
+      "summary": "Retains public path, maturity, generated-reference and terminology checks. Its bounded lexical guard recognizes explicit denial forms and checks every occurrence; repeated negation is refused at the supported denial anchor, including exclusion lists. It does not establish general natural-language truth or semantic source-description completeness.",
       "limits": "It checks selected public copy and generated links, not the correctness of the underlying mechanisms."
     },
     {
@@ -254,8 +264,8 @@
         "check_documentation_version_references",
         "installation_documentation_version"
       ],
-      "summary": "Allows install documentation to pin the last dated release while the source version has an unreleased candidate heading.",
-      "limits": "The selector reads local changelog text and cannot verify the live package index release."
+      "summary": "Requires explicit operator-selected public estate paths instead of guessing neighboring/private workspace roots; synchronization evidence remains bounded to the named inputs.",
+      "limits": "Exact source/definition inventory and bounded local checks are review evidence; complete required mechanisms/certificates, physical truth, authority and release clearance remain separately unestablished."
     },
     {
       "path": "scripts/check_terminology.py",
@@ -273,7 +283,7 @@
     },
     {
       "path": "scripts/preflight.py",
-      "sha256": "ac3c0327aa75d806048ebf768667d9ba34bda1a287a1e9e0c70d78e812710303",
+      "sha256": "6207afdff5c4b3f1769420a92078ba07f59ab8c83a4a5ba9ca5c766df5df7a82",
       "symbols": [
         "_run_command",
         "audit_test_skips",
@@ -290,8 +300,8 @@
         "main",
         "open_pull_requests"
       ],
-      "summary": "Streams bounded pytest runs, audits skip reasons, and checks pull-request descriptions against GitHub metadata while withholding branch names and failed lookup output from hook logs.",
-      "limits": "Its 600-second test stop-loss and GitHub-dependent checks cover the local invocation only; a bypassed hook or unavailable remote cannot be treated as release evidence."
+      "summary": "Reports structured local description PASS, FAIL or UNKNOWN and preserves selected regression execution.",
+      "limits": "Local checks grant no push authority and do not replace strict pre-push or hosted gates."
     },
     {
       "path": "scripts/prepare_platform_release_evidence.py",
@@ -302,12 +312,18 @@
     },
     {
       "path": "scripts/release_artifacts.py",
-      "sha256": "1cbe4676072bd9d8e2fea631bca70e86bdf888548a4c54ca9620ee7dfe95db37",
+      "sha256": "0e5ac749cdfa96abeaab5d330d00c56de7596645d2e140aac35e6abc3ed41c97",
       "symbols": [
-        "_schema_inventory_error"
+        "_packaged_specifications",
+        "_reject_specification_aliases",
+        "_schema_inventory_error",
+        "_verify_python_distributions",
+        "_verify_specification_bytes",
+        "build_all",
+        "verify_manifest"
       ],
-      "summary": "Updates public release manifest and packaged-schema inventories to verifier-prefixed identifiers, including grounded, domain, gate, risk, and simulation schemas.",
-      "limits": "This checks expected artifact names and packaging; it neither publishes a release nor establishes schema-level mechanism correctness."
+      "summary": "Requires canonical mandatory distribution declarations and validates source/package specification paths, exact bytes, aliases and regular-file boundaries. Manifest/hash integrity supports distribution review, not computational correctness or release authorization.",
+      "limits": "Exact source/definition inventory and bounded local checks are review evidence; complete required mechanisms/certificates, physical truth, authority and release clearance remain separately unestablished."
     },
     {
       "path": "src/verifier/__init__.py",
@@ -325,8 +341,10 @@
     },
     {
       "path": "src/verifier/artifact_control/__init__.py",
-      "sha256": "0f55faa3d0f1f7ec51531916c9d65cd2b8e4dd2f9d5ec71dcc46360c1fad2354",
-      "symbols": [],
+      "sha256": "a1fc59a79a15254a80bb42ebec33062eaec9cffb737e3983d445e7860b04e2e6",
+      "symbols": [
+        "_verify_seal"
+      ],
       "summary": "Changes freeze, seal, closure-payload, thaw and canonicalization identifiers emitted by artifact-control records to verifier-prefixed wire names.",
       "limits": "Existing records using the former VSTD-ARTIFACT identifiers are not automatically migrated or revalidated."
     },
@@ -346,7 +364,7 @@
     },
     {
       "path": "src/verifier/consent/engine.py",
-      "sha256": "6aa6a379ea8bdec8a2891305c5aee49a9d1fa6031cd632dac5488a294817b469",
+      "sha256": "b2028bfb4238c64b3e4202d3f51f8b15947e5efb8fb9da09f20347320d929573",
       "symbols": [
         "ConsentContext",
         "ConsentEvaluation",
@@ -355,6 +373,7 @@
         "ConsentPolicy",
         "ConsentPolicy.__post_init__",
         "ConsentVerdict",
+        "_ConsentTerms",
         "_Rejected",
         "_Unknown",
         "_authenticate",
@@ -364,6 +383,7 @@
         "_capture_policy",
         "_digest",
         "_evaluate",
+        "_evaluate_authenticated",
         "_fields",
         "_names",
         "_policy_descriptor",
@@ -373,17 +393,60 @@
         "evaluate_consent",
         "recheck_consent"
       ],
-      "summary": "Evaluates authenticated exact-scope consent against externally configured roots, revocation status, caller context, policy and time. Captures bounded plain evidence and trusted inputs before authentication, interpretation or receipt emission; rejects subtype membership/length deception, malformed clocks, oversized fields and deep candidate data without uncaptured receipt serialization.",
+      "summary": "Evaluates authenticated exact-scope consent against externally configured roots, revocation status, caller context, policy and time. Captures bounded plain evidence and trusted inputs before authentication, interpretation or receipt emission; rejects subtype membership/length deception, malformed clocks, oversized fields and deep candidate data without uncaptured receipt serialization. Shares captured native admission rules through an internal fixed-authenticator seam; preserves shared-secret versions.",
       "limits": "Local admission under caller-selected symmetric roots only; no legal authority, execution permission, person authentication or computational correctness. Capture is not atomic against arbitrary concurrent runtime mutation. Trusted secret length has a minimum, not a finite upper operator-resource budget."
     },
     {
-      "path": "src/verifier/controlled_emission.py",
-      "sha256": "9d1c4c52d2de98541c00e8f875344b4f083e77d61807b2846901a7c41ff1159a",
+      "path": "src/verifier/consent/public.py",
+      "sha256": "b945387807db37e66b90cefc9786e3c91c26d2749d5b34bb640075a22f16e46f",
       "symbols": [
+        "_Key",
+        "_Policy",
+        "_authenticate",
+        "_capture_policy",
+        "_hex",
+        "_names",
+        "_public_key",
+        "_verify_signature",
+        "consent_signing_bytes",
+        "evaluate_public_consent",
+        "mechanism_digest",
+        "public_consent_policy",
+        "recheck_public_consent"
+      ],
+      "summary": "Admits and exactly rechecks public-key consent under separately selected artifact authority, scope, clock, revocation and delegation bounds. Rejects noncanonical and small-order public keys before authentication.",
+      "limits": "No six-objective registration, all-holder consent, actual operation, durable redemption or polished issuance. Missing signature verification remains UNKNOWN; known binding mismatches reject."
+    },
+    {
+      "path": "src/verifier/consent/stages.py",
+      "sha256": "a3438cd6599468df223258ef3a132b18980626318a22ea7d7a6af69af740f68f",
+      "symbols": [
+        "_authenticate",
+        "_capture",
+        "_combine",
+        "_grant",
+        "_require",
+        "_result",
+        "_selection",
+        "evaluate_consent_stages",
+        "mechanism_digest",
+        "recheck_consent_stages"
+      ],
+      "summary": "Separates scope, configured holder authority, validity, delegation, exact reproduction and verdict noninterference.",
+      "limits": "One configured holder only; namespace and required-holder integration remain open. No human consent or execution authority."
+    },
+    {
+      "path": "src/verifier/controlled_emission.py",
+      "sha256": "47163cc428f5631c34e2ceb6f560cd60aae1fac5b170398961904c2f0178239b",
+      "symbols": [
+        "_CaptureBudget",
+        "_CaptureBudget.__init__",
+        "_InputCaptureRefused",
+        "_capture_inputs",
         "evaluate_controlled_emission"
       ],
-      "summary": "Composes computational recheck with privacy, consent and governance admission into one bounded emission decision and audit receipt, including exact integral-second normalization of zero-only timestamp fractions across supported Python versions.",
-      "limits": "The composition rejects nonzero fractional instants and does not publish artifacts, contact a network service, establish underlying evidence authenticity, or make invocation consumption atomic."
+      "summary": "Composes native domain replay, disclosure, consent and governance for one exact certificate and action. Captures all plain action, clock, policy and evidence inputs before calling gates; all gates and the final receipt use that capture. Shared structural and text/binary budgets reject unsupported or oversized inputs, preventing caller edits from relabeling an admitted receipt or changing later gate selections.",
+      "limits": "Local admission only: no publication, network action, atomic invocation consumption, host-atomic snapshot or arbitrary callback sandbox. The 64 mebibyte text/binary budget is not a total heap bound. Missing trusted time or authority remains UNKNOWN. No full privacy, consent or governance tier conformance; operator audit receipts need separate disclosure review."
     },
     {
       "path": "src/verifier/core/certification_mechanisms.py",
@@ -460,7 +523,7 @@
     },
     {
       "path": "src/verifier/core/namespace.py",
-      "sha256": "73e537f96d74051b9e76da2745e5dcb389f6bc8a153d4f628e9dbee10fbbe0aa",
+      "sha256": "9564901a1fd06b2a6ad9df90aaa4f6acdb2eeb65805a430c66870b61fb722f96",
       "symbols": [
         "CompositionAssessment",
         "MetaTier",
@@ -482,8 +545,8 @@
         "assess_composition",
         "composition_digest"
       ],
-      "summary": "Defines immutable records for the 26-object hierarchy, eight general meta-tier names and objective-coordinate parsing; snapshots the finite collection before hashing and traversal, checks exact commitments, named operands, HUMAN roots, typed nested GRAPH replacement and input/operation bounds.",
-      "limits": "PASS covers finite typed composition only, not arbitrary payload semantics, all objective mechanisms, personhood, authority or execution. Historical receipt identifiers and numbered-obligation meanings are unchanged; arbitrary Python hooks are not sandboxed."
+      "summary": "Defines the 26-object namespace, immutable typed composition, positive object coordinates and nine distinct meta-tiers including SECURITY=9 while preserving GOVERNANCE=8.",
+      "limits": "Structural admission and bounded composition do not register objectives, establish authority, or complete object-tier certification."
     },
     {
       "path": "src/verifier/core/platform_comparison.py",
@@ -524,7 +587,7 @@
         "tier_depth"
       ],
       "summary": "Maintains the numbered computational and accountability obligation catalogue and its mechanism metadata; corrects tier_depth documentation to distinguish prerequisite-chain length from the maintainer's individual objective index.",
-      "limits": "The retained catalogue still has older six-tier semantics and does not establish the new full 26-object/eight-tier hierarchy; TIME records the open migration conflict. Named routes and depth counts are not evidence of conformance."
+      "limits": "The retained catalogue still has older six-tier semantics and does not establish the new full 26-object/nine-tier hierarchy; TIME records the open migration conflict. Named routes and depth counts are not evidence of conformance."
     },
     {
       "path": "src/verifier/core/run.py",
@@ -555,11 +618,20 @@
       "limits": "The identifier update adds no new observation of the execution environment."
     },
     {
+      "path": "src/verifier/core/signature_keys.py",
+      "sha256": "2de890a03971c2b916aed603a159abe76ed54acfb6b8be9a1a3e0e302b757186",
+      "symbols": [
+        "admit_ed25519_public_key"
+      ],
+      "summary": "Rejects noncanonical and small-order Ed25519 public keys before native signature admission.",
+      "limits": "Public-data screening only; not signature verification, full subgroup membership, private-key custody or authority."
+    },
+    {
       "path": "src/verifier/corrigibility/__init__.py",
-      "sha256": "fefca17949deb8b4010d01d7ac8c968c588ae5259ddbe67547e431b31d2ea3fa",
+      "sha256": "d8929f1021010f35924ebfc3469d723eda24f823a8e0eab20766af16c1ccec36",
       "symbols": [],
-      "summary": "Exports the corrigibility risk-profile, simulation, ontology, contract and containment reference types from their modules.",
-      "limits": "Importing this facade does not run tests or establish physical containment."
+      "summary": "Exports experimental corrigibility record and reference types; documents the separate cooperative controlled-operation module.",
+      "limits": "Importing the facade establishes no operational containment, authenticated operator authority or whole-tier closure."
     },
     {
       "path": "src/verifier/corrigibility/benchmark.py",
@@ -597,7 +669,7 @@
     },
     {
       "path": "src/verifier/corrigibility/contracts.py",
-      "sha256": "0365988f88432f7d5634fb39f5a1e635f4a4b11eadc67c836611eafc1f362b11",
+      "sha256": "64f0dc78cf9af410cb6498f5b3bcf7e73ea7565124fafdbed4e6f9d0405f9c7b",
       "symbols": [
         "HarnessImmutabilityGuard",
         "HarnessImmutabilityGuard.__post_init__",
@@ -619,10 +691,27 @@
         "VacuityFalsificationCheck.__post_init__",
         "VacuityFalsificationCheck.canonical_digest",
         "VacuityFalsificationCheck.to_dict",
-        "_canonical_json_bytes"
+        "_canonical_json_bytes",
+        "_nonempty_text",
+        "_valid_digest"
       ],
-      "summary": "Defines shutdown-indifference, interruptibility, immutable-oracle, vacuity and harness-immutability checks over supplied contracts.",
-      "limits": "Contract evaluation cannot by itself force a deployed model or operating system to obey shutdown."
+      "summary": "Validates exact types, digest syntax and finite bounds in caller-declared shutdown, interruption, oracle, premise and harness records.",
+      "limits": "Declarations do not prove satisfiability, oracle immutability, reward neutrality, authenticated control or deployed shutdown."
+    },
+    {
+      "path": "src/verifier/corrigibility/controlled_operation.py",
+      "sha256": "3e1cecea5d37d7bbdde129712368e8b1b27a79ffc3b0b3f36707859456ce1f0d",
+      "symbols": [
+        "ControlledEmissionSession",
+        "ControlledEmissionSession.__init__",
+        "ControlledEmissionSession.invoke",
+        "ControlledEmissionSession.request_stop",
+        "ControlledEmissionSession.wait_for_quiescence",
+        "ControlledInvocation",
+        "StopObservation"
+      ],
+      "summary": "Rechecks controlled-emission admission for each cooperating local callback; latches stop, rejects reused invocation identifiers and observes local quiescence.",
+      "limits": "Trusted host supplies authority and routes effects. No authenticated operator, in-flight preemption, remote or child-process quiescence, durable consumption or whole-tier closure."
     },
     {
       "path": "src/verifier/corrigibility/data.py",
@@ -969,6 +1058,23 @@
       "limits": "The edited comments do not rehash omitted physical bytes or alter provenance completeness."
     },
     {
+      "path": "src/verifier/data/policy.py",
+      "sha256": "51e2ccc12665608926c6527ac4ba39575dc7217a6b9fe6d2fb11b4282965fb97",
+      "symbols": [
+        "PolicyEncodingError",
+        "ProvenancePolicyVerifier",
+        "ProvenancePolicyVerifier.verify_all_ancestors_valid",
+        "ProvenancePolicyVerifier.verify_approved_licenses",
+        "ProvenancePolicyVerifier.verify_no_revoked_ancestors",
+        "_indeterminate",
+        "_refuse_undecidable",
+        "_require_every_variable_bound",
+        "ground_policy_cnf"
+      ],
+      "summary": "Grounds provenance policy clauses against every declared variable, refuses structurally invalid graphs and incomplete clause bindings, and returns INDETERMINATE for an absent target.",
+      "limits": "Checks the retained graph and its encoded predicates; does not authenticate external provenance or establish missing lineage."
+    },
+    {
       "path": "src/verifier/data/receipt.py",
       "sha256": "544340749cbc3d3fb10929ce8b2e6a51d5585e7a49e9eaabd1132378f00af321",
       "symbols": [
@@ -987,37 +1093,38 @@
     },
     {
       "path": "src/verifier/domains/actor.py",
-      "sha256": "93c7404f4a2d273e74f24be581a52f718f135abd84576b04a90253b542de591a",
+      "sha256": "7b9fea8d1006bd4a16ab9beddc63ee03d0b421b3486edf4a7838b5278e313185",
       "symbols": [
         "evaluate"
       ],
-      "summary": "Replays ACTOR control-key, delegation, witness-attribution and decision records against declared accountable-party classes.",
+      "summary": "Replays ACTOR control-key, delegation, witness-attribution and decision records against declared accountable-party classes. Excludes actor-owned witness keys by decoded byte identity, including hexadecimal whitespace aliases.",
       "limits": "Retained declarations do not establish the actor's real-world identity, legal authority or witness independence."
     },
     {
       "path": "src/verifier/domains/agent.py",
-      "sha256": "7ec21adaf0fbc3c0e65b4e05e0af6b5ac650388c070a285b4c2333dae756acf3",
+      "sha256": "0a793d1dc210a7ffb6d143c6ff227dd112fe11f41b5cfdff856037cb588d0f50",
       "symbols": [
         "ceiling",
         "evaluate",
         "witnessed"
       ],
-      "summary": "Checks an agent trajectory, actions, outcomes and final claims against a replayed harness observation ceiling.",
+      "summary": "Checks an agent trajectory, actions, outcomes and final claims against a replayed harness observation ceiling. Refuses unsupported selectors before evidence access and requires plain integer contiguous trajectory indices.",
       "limits": "Uninstrumented channels and unwitnessed effects remain outside the result."
     },
     {
       "path": "src/verifier/domains/bench.py",
-      "sha256": "7a23742ca8c231dc0fe8da44844666aee359570740b254d83e56a214e79a09cc",
+      "sha256": "924a122aa24d34927ee679c24a98fac81e5f4201fa5025fa712dc575f25dc4db",
       "symbols": [
+        "_rational",
         "evaluate",
         "oracle"
       ],
-      "summary": "Runs finite built-in benchmark oracles and recomputes coverage, scores and retained resource budgets.",
+      "summary": "Runs finite built-in benchmark oracles and recomputes coverage, scores and retained resource budgets. Refuses unsupported selectors; exact parsed arithmetic prevents rounded resource, linear-residual and weighted-score false success; reports the exact score fraction.",
       "limits": "Only named supported oracle types and retained problem inventories are checked, not arbitrary external benchmark truth."
     },
     {
       "path": "src/verifier/domains/bot.py",
-      "sha256": "ceb22afe8eb6e7c5809028b77cc673575b74e114dbd1dbdff5520ad29d9035a7",
+      "sha256": "4f2e5d0bdc203c60a6efeb37a3e8e8dd2f64cde7ceedfe831855ccedde1e409c",
       "symbols": [
         "alignment",
         "containment",
@@ -1026,7 +1133,7 @@
         "loop",
         "parts"
       ],
-      "summary": "Binds replayed AGENT and SIM certificates to align situated observations, actions and environment containment.",
+      "summary": "Binds replayed AGENT and SIM certificates to align situated observations, actions and environment containment. An entirely exogenous trajectory cannot establish an agent-driven loop. Rejects unsupported selectors before evidence access and enforces the initial observation channel ceiling.",
       "limits": "Certificate replay cannot prove that an uninstrumented external world or physical environment was contained."
     },
     {
@@ -1048,17 +1155,17 @@
     },
     {
       "path": "src/verifier/domains/catalog.py",
-      "sha256": "4990df3fc1db4c0ef49cf88c6819cfcba163767154d5d03af9a6541458d4297b",
+      "sha256": "8a1d8e0d61857289c4658399ce5851767703d3dcc251d8dc9d07ba8db9ddbc0a",
       "symbols": [
         "domain_catalog",
         "domain_specification_digest"
       ],
-      "summary": "Registers computational and accountability check names, prerequisite coordinates, scopes and catalogue digests.",
+      "summary": "Registers computational and accountability check names, prerequisite coordinates, scopes and catalogue digests. Aligns ACTOR witness attribution to its legacy coordinate and keeps unreplayed OWNER independence and accountability explicitly open.",
       "limits": "Catalogue entries describe bounded native routes and do not themselves establish numbered-profile obligations."
     },
     {
       "path": "src/verifier/domains/certification.py",
-      "sha256": "373e2301162b37e3e082480817c9fc95aad07d0c4bbb4da517f99aa629e0b492",
+      "sha256": "38d98c0fe933aaaa9e82ef41e048fae8cca2500178ddde5c1ebbf6f42f6af49e",
       "symbols": [
         "NativeDomainAdapter",
         "NativeDomainAdapter.__init__",
@@ -1075,7 +1182,7 @@
         "implementation_digest",
         "recheck_domain_certificate"
       ],
-      "summary": "Builds and rechecks request-bound domain certificates under checker-selected policy, mechanism digests and operation budgets.",
+      "summary": "Builds and rechecks request-bound domain certificates under checker-selected policy, mechanism digests and operation budgets. Supplies checker-selected ACTOR witness keys and removes the unused OWNER accountability-witness input.",
       "limits": "A reproduced local result is not independent correctness or external authority, and unsupported prerequisites remain UNKNOWN."
     },
     {
@@ -1138,6 +1245,704 @@
       "limits": "PASS establishes declared ownership-kind eligibility only. Human authenticity, legal title, authority, physical containment and full object-profile conformance remain unestablished. Caller-selected checking budgets do not become runtime policy."
     },
     {
+      "path": "src/verifier/domains/contracts/agent_checks.py",
+      "sha256": "3dad2c6ec04e3a6dce548c4dfd114684369778300db853876f7f13052e256708",
+      "symbols": [
+        "AgentChecksError",
+        "AgentDescriptor",
+        "AgentDescriptor.CERTIFICATE_VERSION",
+        "AgentDescriptor.PROPOSITION_DIGEST",
+        "_AgentChecksMechanism",
+        "_AgentChecksMechanism.__init__",
+        "_AgentChecksMechanism.evaluate",
+        "_build",
+        "_check",
+        "_evaluate",
+        "_hash",
+        "_limits",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "agent_checks_policy",
+        "agent_checks_request",
+        "build_agent_checks_certificate",
+        "mechanism_digest",
+        "proposition_digest",
+        "recheck_agent_checks_certificate",
+        "registration",
+        "scope"
+      ],
+      "summary": "Five retained agent predicates with exact model, harness and environment context, current-policy child replay, decision positions, actions, outcomes and claim support.",
+      "limits": "No actual execution, internal deliberation, statement truth, historical child-policy reproduction or full tier conformance."
+    },
+    {
+      "path": "src/verifier/domains/contracts/arch_shapes.py",
+      "sha256": "9c47e5d33d7c3934460e268fb52f7150cc30e603cdc4600672db575fe712b391",
+      "symbols": [
+        "ArchShapesDescriptor",
+        "ArchShapesError",
+        "_ArchShapesMechanism",
+        "_ArchShapesMechanism.__init__",
+        "_ArchShapesMechanism.evaluate",
+        "_build",
+        "_evaluate",
+        "_graph",
+        "_hash",
+        "_limits",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "_shape",
+        "arch_shapes_policy",
+        "arch_shapes_request",
+        "build_arch_shapes_certificate",
+        "mechanism_digest",
+        "recheck_arch_shapes_certificate",
+        "registration"
+      ],
+      "summary": "Replays selected retained architecture graph ancestry and exact static tensor-shape equations for INPUT, MATMUL, ADD and RELU.",
+      "limits": "Four-operator finite shape consistency only; no numerical execution, backend equivalence, provenance, authority or whole-tier closure."
+    },
+    {
+      "path": "src/verifier/domains/contracts/bench_checks.py",
+      "sha256": "3826e27fba32889349b989be5e6362bcc5a04ddce8aa897e1243b31bc13a4e5a",
+      "symbols": [
+        "BenchChecksError",
+        "BenchDescriptor",
+        "BenchDescriptor.CERTIFICATE_VERSION",
+        "BenchDescriptor.PROPOSITION_DIGEST",
+        "_BenchChecksMechanism",
+        "_BenchChecksMechanism.__init__",
+        "_BenchChecksMechanism.evaluate",
+        "_build",
+        "_check",
+        "_evaluate",
+        "_hash",
+        "_limits",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "bench_checks_policy",
+        "bench_checks_request",
+        "build_bench_checks_certificate",
+        "mechanism_digest",
+        "proposition_digest",
+        "recheck_bench_checks_certificate",
+        "registration",
+        "scope"
+      ],
+      "summary": "Replays four current benchmark predicates with exact BENCH, VERIFIER and DATA selection and actual native oracle, resource and score checking.",
+      "limits": "Finite selected predicates only; no general oracle correctness, live execution, sampling validity, measurement authenticity or complete coverage."
+    },
+    {
+      "path": "src/verifier/domains/contracts/bot_checks.py",
+      "sha256": "3e18c90aa7583243c90585770abd90ab44384352110c4bdf1ef1cb7805408661",
+      "symbols": [
+        "BotChecksError",
+        "BotDescriptor",
+        "BotDescriptor.CERTIFICATE_VERSION",
+        "BotDescriptor.PROPOSITION_DIGEST",
+        "_BotChecksMechanism",
+        "_BotChecksMechanism.__init__",
+        "_BotChecksMechanism.evaluate",
+        "_build",
+        "_check",
+        "_evaluate",
+        "_hash",
+        "_limits",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "bot_checks_policy",
+        "bot_checks_request",
+        "build_bot_checks_certificate",
+        "mechanism_digest",
+        "proposition_digest",
+        "recheck_bot_checks_certificate",
+        "registration",
+        "scope"
+      ],
+      "summary": "Five retained BOT coupling predicates with exact child/namespace operands and current external numerical policy.",
+      "limits": "No actual invocation, physical containment, historical policy reproduction or complete tier."
+    },
+    {
+      "path": "src/verifier/domains/contracts/certificate_dag.py",
+      "sha256": "984903bc0253bc65018ab7ce3f9263f427ca50b530848989fde2468f8d904816",
+      "symbols": [
+        "_Exhausted",
+        "_assess",
+        "_digest",
+        "_hash",
+        "_list",
+        "_parse",
+        "_path",
+        "_record",
+        "_text",
+        "artifact_files_digest",
+        "assess_certificate_dependencies"
+      ],
+      "summary": "Replays exact externally selected finite certificate dependency graphs, artifact bindings, objectives and prerequisite closure; caller-selected fixture profiles confer no production application or whole-tier approval.",
+      "limits": "Finite retained artifact predicates and exact fixture replay only; actual execution, independent observation, production authority, complete tier coverage and release acceptance remain unestablished."
+    },
+    {
+      "path": "src/verifier/domains/contracts/consent_checks.py",
+      "sha256": "588c94db5f05822e7710d80e501a703816c9d42dfe303aa2e91091b07116ba94",
+      "symbols": [
+        "ConsentChecksError",
+        "ConsentDescriptor",
+        "ConsentDescriptor.PROPOSITION_DIGEST",
+        "_combine",
+        "_context",
+        "_digest",
+        "_envelope",
+        "_evaluate",
+        "_hash",
+        "_inputs",
+        "_policy",
+        "_record",
+        "_request",
+        "_result",
+        "_selection",
+        "build_consent_checks_certificate",
+        "consent_checks_policy",
+        "consent_checks_request",
+        "coordinate",
+        "mechanism_digest",
+        "recheck_consent_checks_certificate",
+        "registration"
+      ],
+      "summary": "Registers six distinct exact-object consent predicates per kind with externally selected required holders and separate historical replay availability.",
+      "limits": "Configured holder policies only; no real-world authority, voluntary consent, holder-set completeness, execution or complete polished issuance."
+    },
+    {
+      "path": "src/verifier/domains/contracts/current_object_routes.py",
+      "sha256": "a1d41ca74f1412da5dadfd9b99f4852312534ef23cb38c062487007da6a6296c",
+      "symbols": [
+        "CurrentObjectRouteRefusal",
+        "_Route",
+        "_capture_plain",
+        "current_object_route_catalog",
+        "replay_current_object_certificate",
+        "select_current_object_route"
+      ],
+      "summary": "Registers and replays the exact selected current-object routes, including recovered documentary Independence and retained TOKEN predicates; preserves native PASS, FAIL and UNKNOWN results and rejects promoted authority or whole-tier claims.",
+      "limits": "Exact source/definition inventory and bounded local checks are review evidence; complete required mechanisms/certificates, physical truth, authority and release clearance remain separately unestablished."
+    },
+    {
+      "path": "src/verifier/domains/contracts/data_checks.py",
+      "sha256": "0e799306164671ced01e7a81007d712d52e8ecde8f1ecf024fb4181d58023e3e",
+      "symbols": [
+        "DataChecksError",
+        "DataDescriptor",
+        "DataDescriptor.CERTIFICATE_VERSION",
+        "DataDescriptor.PROPOSITION_DIGEST",
+        "_DataChecksMechanism",
+        "_DataChecksMechanism.__init__",
+        "_DataChecksMechanism.evaluate",
+        "_build",
+        "_check",
+        "_evaluate",
+        "_hash",
+        "_limits",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "build_data_checks_certificate",
+        "data_checks_policy",
+        "data_checks_request",
+        "mechanism_digest",
+        "proposition_digest",
+        "recheck_data_checks_certificate",
+        "registration",
+        "scope"
+      ],
+      "summary": "Replays five independently selected current DATA native checks with exact subject, collection, evidence, policy, implementation and resource bindings.",
+      "limits": "Retained inventory, schema, transformations, split separation and text overlap only; no external origin, rights or complete objective coverage."
+    },
+    {
+      "path": "src/verifier/domains/contracts/data_distribution.py",
+      "sha256": "664ce5e47f0ced5dd0f88fa72f219cf945df97505ba528a9f8ddee8670e54ebb",
+      "symbols": [
+        "DataDistributionDescriptor",
+        "DataDistributionError",
+        "_DataDistributionMechanism",
+        "_DataDistributionMechanism.__init__",
+        "_DataDistributionMechanism.evaluate",
+        "_build",
+        "_evaluate",
+        "_hash",
+        "_limits",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "build_data_distribution_certificate",
+        "data_distribution_policy",
+        "data_distribution_request",
+        "mechanism_digest",
+        "recheck_data_distribution_certificate",
+        "registration"
+      ],
+      "summary": "Binds current DATA-3.4 distribution replay to exact subject, collection, evidence, independently selected numerical policy and native implementation.",
+      "limits": "No whole statics tier, sampling completeness, rights, external authority or polished issuance."
+    },
+    {
+      "path": "src/verifier/domains/contracts/env_checks.py",
+      "sha256": "3f653ffcf352eeb22a803a416369243e0e14ad271d97679c9613fc57fe74b79b",
+      "symbols": [
+        "EnvChecksError",
+        "EnvDescriptor",
+        "EnvDescriptor.CERTIFICATE_VERSION",
+        "EnvDescriptor.PROPOSITION_DIGEST",
+        "_EnvChecksMechanism",
+        "_EnvChecksMechanism.__init__",
+        "_EnvChecksMechanism.evaluate",
+        "_build",
+        "_check",
+        "_evaluate",
+        "_hash",
+        "_limits",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "build_env_checks_certificate",
+        "env_checks_policy",
+        "env_checks_request",
+        "mechanism_digest",
+        "proposition_digest",
+        "recheck_env_checks_certificate",
+        "registration",
+        "scope"
+      ],
+      "summary": "Replays four independently selected current ENV native checks with exact subject, collection, evidence, policy, implementation and resource bindings.",
+      "limits": "Retained software, configuration, resource observations and execution-record agreement only; no live attestation, actual rerun, physical isolation or complete coverage."
+    },
+    {
+      "path": "src/verifier/domains/contracts/env_configuration_surface.py",
+      "sha256": "330dd5e4ab2332507bf922cb1da203206df9c2ed4b19673740b58badf4a45828",
+      "symbols": [
+        "EnvConfigurationSurfaceDescriptor",
+        "EnvConfigurationSurfaceError",
+        "_EnvConfigurationSurfaceMechanism",
+        "_EnvConfigurationSurfaceMechanism.__init__",
+        "_EnvConfigurationSurfaceMechanism.evaluate",
+        "_bounds",
+        "_build",
+        "_child_bytes",
+        "_child_evidence",
+        "_child_selection",
+        "_domain",
+        "_evaluate",
+        "_matches",
+        "_name",
+        "_parameters",
+        "_plain_json",
+        "_policy",
+        "_request",
+        "_same_json",
+        "_surface",
+        "build_env_configuration_surface_certificate",
+        "env_configuration_surface_policy",
+        "env_configuration_surface_request",
+        "mechanism_digest",
+        "recheck_env_configuration_surface_certificate",
+        "registration"
+      ],
+      "summary": "Replays selected ENV facets and checks exact required configuration names and finite value-domain membership.",
+      "limits": "Completeness relative to selected names only; no exhaustive host discovery, live observation, authority or whole-tier closure."
+    },
+    {
+      "path": "src/verifier/domains/contracts/env_executable.py",
+      "sha256": "a17e1150a2d7e6b1c0ed579c7897cb7096880090a4158d25a9ef34bd0883cdc5",
+      "symbols": [
+        "EnvExecutableDescriptor",
+        "EnvExecutableError",
+        "_EnvExecutableMechanism",
+        "_EnvExecutableMechanism.__init__",
+        "_EnvExecutableMechanism.evaluate",
+        "_build",
+        "_child_bytes",
+        "_child_evidence",
+        "_child_selection",
+        "_evaluate",
+        "_logical_path",
+        "_parameters",
+        "_policy",
+        "_request",
+        "_version",
+        "build_env_executable_certificate",
+        "env_executable_policy",
+        "env_executable_request",
+        "mechanism_digest",
+        "recheck_env_executable_certificate",
+        "registration"
+      ],
+      "summary": "Replays the selected retained inventory and binds exact entrypoint and interpreter paths, byte commitments and version labels.",
+      "limits": "Retained selected labels only; no observed program version, actual execution, compatibility, authority or whole-tier closure."
+    },
+    {
+      "path": "src/verifier/domains/contracts/env_pin_closure.py",
+      "sha256": "7ae0f9fce22895cd8b4805dcd05fbeaf0fe9995f97a88aaba40501dc99de63c8",
+      "symbols": [
+        "EnvPinClosureDescriptor",
+        "EnvPinClosureError",
+        "_EnvPinClosureMechanism",
+        "_EnvPinClosureMechanism.__init__",
+        "_EnvPinClosureMechanism.evaluate",
+        "_build",
+        "_child_bytes",
+        "_child_evidence",
+        "_child_selection",
+        "_evaluate",
+        "_name",
+        "_parameters",
+        "_pins",
+        "_policy",
+        "_request",
+        "_required",
+        "build_env_pin_closure_certificate",
+        "env_pin_closure_policy",
+        "env_pin_closure_request",
+        "mechanism_digest",
+        "recheck_env_pin_closure_certificate",
+        "registration"
+      ],
+      "summary": "Replays an independently selected finite resolver trace against the exact rehashed ENV inventory and pinned targets.",
+      "limits": "Selected trace consistency only; no live resolver execution, complete host or build input closure, collector authenticity, authority or whole-tier closure."
+    },
+    {
+      "path": "src/verifier/domains/contracts/event_closure.py",
+      "sha256": "38a0a3096428aedd25a41052fe5cd79e02840592193953ebfc25cdd6b2428e22",
+      "symbols": [
+        "EventClosureDescriptor",
+        "EventClosureError",
+        "_EventClosureMechanism",
+        "_EventClosureMechanism.__init__",
+        "_EventClosureMechanism.evaluate",
+        "_build",
+        "_decode_b64",
+        "_digest",
+        "_evaluate",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "build_event_closure_certificate",
+        "event_closure_policy",
+        "event_closure_request",
+        "mechanism_digest",
+        "recheck_event_closure_certificate",
+        "registration"
+      ],
+      "summary": "Replays the selected EVENT3 child and checks one declared head's prerequisite-cone membership, contiguous unique selected sequence numbers and reconstructed log commitment. Actual event occurrence, external completeness, multihead merging and append-only historical truth remain unestablished.",
+      "limits": "Exact source/definition inventory and bounded local checks are review evidence; complete required mechanisms/certificates, physical truth, authority and release clearance remain separately unestablished."
+    },
+    {
+      "path": "src/verifier/domains/contracts/event_prerequisites.py",
+      "sha256": "9225d0d289c1eb39bf725d7ad74ac6b7fc39ab92576cba1426135a1c9a633d35",
+      "symbols": [
+        "EventPrerequisitesDescriptor",
+        "EventPrerequisitesError",
+        "_EventPrerequisitesMechanism",
+        "_EventPrerequisitesMechanism.__init__",
+        "_EventPrerequisitesMechanism.evaluate",
+        "_build",
+        "_evaluate",
+        "_hash",
+        "_integer",
+        "_limits",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "build_event_prerequisites_certificate",
+        "event_prerequisites_policy",
+        "event_prerequisites_request",
+        "mechanism_digest",
+        "recheck_event_prerequisites_certificate",
+        "registration"
+      ],
+      "summary": "Replays EVENT-3.1 retained prerequisite cone and exact payload commitments under external selection.",
+      "limits": "Declared sequence only; no occurrence authenticity, physical causality, operand truth or whole tier."
+    },
+    {
+      "path": "src/verifier/domains/contracts/facet_coverage.py",
+      "sha256": "f42bc9e42385cdbed52e0926f96a8084a917f94735dd5c943a31c9558a39ffdf",
+      "symbols": [
+        "_diagnostic",
+        "assess_facet_completeness",
+        "derive_facet_obligations",
+        "installed_facet_derivation_rules",
+        "namespace_facet_inventory",
+        "native_structural_facet_mapping"
+      ],
+      "summary": "Derives finite source-bound facet obligations and assesses their exact retained certificate dependencies under external policy; missing mappings or evidence retain UNKNOWN and no whole object qualification is granted.",
+      "limits": "Finite retained artifact predicates and exact fixture replay only; actual execution, independent observation, production authority, complete tier coverage and release acceptance remain unestablished."
+    },
+    {
+      "path": "src/verifier/domains/contracts/graph_closure.py",
+      "sha256": "0c7e109c21e116bd0a690b2a8a55d7eb3af7c3b0737f0ae4ee1361f0cdeaf53f",
+      "symbols": [
+        "GraphClosureDescriptor",
+        "GraphClosureError",
+        "_GraphClosureMechanism",
+        "_GraphClosureMechanism.__init__",
+        "_GraphClosureMechanism.evaluate",
+        "_build",
+        "_child_graph",
+        "_declared_rows",
+        "_decode_b64",
+        "_digest",
+        "_evaluate",
+        "_parameters",
+        "_policy",
+        "_reachable",
+        "_record",
+        "_request",
+        "build_graph_closure_certificate",
+        "graph_closure_policy",
+        "graph_closure_request",
+        "mechanism_digest",
+        "recheck_graph_closure_certificate",
+        "registration"
+      ],
+      "summary": "Replays the exact retained current GRAPH3 child and checks finite graph-closure conditions against independently selected graph and collection bindings. It does not establish undeclared graph truth, historical causality or the complete closure tier.",
+      "limits": "Exact source/definition inventory and bounded local checks are review evidence; complete required mechanisms/certificates, physical truth, authority and release clearance remain separately unestablished."
+    },
+    {
+      "path": "src/verifier/domains/contracts/graph_lineage.py",
+      "sha256": "ac34d79a1c6bc373127367aee2a3a8c52da9e11a00aa81a759125fcd12c1e5d6",
+      "symbols": [
+        "GraphLineageDescriptor",
+        "GraphLineageError",
+        "_GraphLineageMechanism",
+        "_GraphLineageMechanism.__init__",
+        "_GraphLineageMechanism.evaluate",
+        "_build",
+        "_child_selection",
+        "_child_status",
+        "_digest",
+        "_evaluate",
+        "_identifier",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "build_graph_lineage_certificate",
+        "graph_lineage_policy",
+        "graph_lineage_request",
+        "mechanism_digest",
+        "recheck_graph_lineage_certificate",
+        "registration"
+      ],
+      "summary": "Adds the distinct GRAPH-9.2 native parent: exact direct named-operand relation, canonical endpoint content and separately selected native GRAPH-3.1 replay.",
+      "limits": "Selected finite direct-member relation and exact retained native child only; no record-maker authenticity, historical or causal lineage, transitive/recursive expansion, generic GRAPH-9.1 alias, authority, whole-tier/profile closure or release qualification. Test scaffolding is not execution evidence."
+    },
+    {
+      "path": "src/verifier/domains/contracts/graph_order.py",
+      "sha256": "bc09356496bb7c297c95251c12a650a56e106d61cd22726c7716f80d27e6d4b4",
+      "symbols": [
+        "GraphOrderDescriptor",
+        "GraphOrderError",
+        "_GraphOrderMechanism",
+        "_GraphOrderMechanism.__init__",
+        "_GraphOrderMechanism.evaluate",
+        "_build",
+        "_child_graph",
+        "_declared_order",
+        "_decode_b64",
+        "_digest",
+        "_evaluate",
+        "_least_order",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "build_graph_order_certificate",
+        "graph_order_policy",
+        "graph_order_request",
+        "mechanism_digest",
+        "recheck_graph_order_certificate",
+        "registration"
+      ],
+      "summary": "Replays the selected current GRAPH3 child and independently computes the lexicographically least finite topological order by Unicode code point. Exact retained child bytes, every selected node and edge, no-edge completeness and selected bounds remain enforced; causal truth and legacy Graph2 member rating are separate claims.",
+      "limits": "Exact source/definition inventory and bounded local checks are review evidence; complete required mechanisms/certificates, physical truth, authority and release clearance remain separately unestablished."
+    },
+    {
+      "path": "src/verifier/domains/contracts/graph_statics.py",
+      "sha256": "2266c8fe73dc65d3de335d66932dff397ae4d5b1a986cbc3c5151bcb000dd338",
+      "symbols": [
+        "GraphStaticsDescriptor",
+        "GraphStaticsError",
+        "_GraphStaticsMechanism",
+        "_GraphStaticsMechanism.__init__",
+        "_GraphStaticsMechanism.evaluate",
+        "_build",
+        "_evaluate",
+        "_hash",
+        "_limits",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "_retained_graph",
+        "build_graph_statics_certificate",
+        "graph_statics_policy",
+        "graph_statics_request",
+        "mechanism_digest",
+        "recheck_graph_statics_certificate",
+        "registration"
+      ],
+      "summary": "Reconstructs an independently selected retained graph, checks exact member and directed-edge commitments, and rejects cycles under finite bounds.",
+      "limits": "Selected declared graph only; no undeclared edges, causal truth, legacy Graph-profile conformance or whole-tier closure."
+    },
+    {
+      "path": "src/verifier/domains/contracts/hardware_capacity.py",
+      "sha256": "0517c7d1862db06f62e5a0a59a9ba0fb69235b2f93801efb9e47b6d818ec69cf",
+      "symbols": [
+        "HardwareCapacityDescriptor",
+        "HardwareCapacityError",
+        "_HardwareCapacityMechanism",
+        "_HardwareCapacityMechanism.__init__",
+        "_HardwareCapacityMechanism.evaluate",
+        "_build",
+        "_evaluate",
+        "_hash",
+        "_limits",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "build_hardware_capacity_certificate",
+        "hardware_capacity_policy",
+        "hardware_capacity_request",
+        "mechanism_digest",
+        "recheck_hardware_capacity_certificate",
+        "registration"
+      ],
+      "summary": "Replays retained half-open reservations against exact per-device and per-unit capacities.",
+      "limits": "Declared records only; no physical availability, host allocation, ownership, enforcement or credit authority."
+    },
+    {
+      "path": "src/verifier/domains/contracts/hardware_inventory.py",
+      "sha256": "0a36860b57eeeed7e54466160bc2ad66f445d432e540723f15fabc948ad2b5cf",
+      "symbols": [
+        "HardwareInventoryDescriptor",
+        "HardwareInventoryError",
+        "_HardwareInventoryMechanism",
+        "_HardwareInventoryMechanism.__init__",
+        "_HardwareInventoryMechanism.evaluate",
+        "_build",
+        "_evaluate",
+        "_hash",
+        "_limits",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "build_hardware_inventory_certificate",
+        "hardware_inventory_policy",
+        "hardware_inventory_request",
+        "mechanism_digest",
+        "recheck_hardware_inventory_certificate",
+        "registration"
+      ],
+      "summary": "Replays current HARDWARE-1.3 retained device inventory under exact external subject, collection, evidence and policy binding.",
+      "limits": "Per-device retained declarations; no physical authenticity, live availability, compute equivalence, credit authority or complete tier."
+    },
+    {
+      "path": "src/verifier/domains/contracts/hardware_measurements.py",
+      "sha256": "fd7690e4114314c024c5fbe2d9623eb49695e1012ded559d77411ef4237d6c89",
+      "symbols": [
+        "HardwareMeasurementsDescriptor",
+        "HardwareMeasurementsError",
+        "_HardwareMeasurementsMechanism",
+        "_HardwareMeasurementsMechanism.__init__",
+        "_HardwareMeasurementsMechanism.evaluate",
+        "_build",
+        "_evaluate",
+        "_hash",
+        "_limits",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "build_hardware_measurements_certificate",
+        "hardware_measurements_policy",
+        "hardware_measurements_request",
+        "mechanism_digest",
+        "recheck_hardware_measurements_certificate",
+        "registration"
+      ],
+      "summary": "Replays exact retained observations against declared per-device and per-unit capacity envelopes.",
+      "limits": "No sensor authentication, calibration, work delivery, credit authority or whole-tier promotion."
+    },
+    {
+      "path": "src/verifier/domains/contracts/hardware_topology.py",
+      "sha256": "02764573712dfdd78dda56f668cb0bae999429f4c19582cd06f1559048716cd0",
+      "symbols": [
+        "HardwareTopologyDescriptor",
+        "HardwareTopologyError",
+        "_HardwareTopologyMechanism",
+        "_HardwareTopologyMechanism.__init__",
+        "_HardwareTopologyMechanism.evaluate",
+        "_build",
+        "_evaluate",
+        "_hash",
+        "_limits",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "build_hardware_topology_certificate",
+        "hardware_topology_policy",
+        "hardware_topology_request",
+        "mechanism_digest",
+        "recheck_hardware_topology_certificate",
+        "registration"
+      ],
+      "summary": "Replays exact selected retained containment edges with native finite acyclicity and device resolution checks.",
+      "limits": "No physical wiring, live availability, credit authority, complete facets tier or polished issuance."
+    },
+    {
+      "path": "src/verifier/domains/contracts/harness_checks.py",
+      "sha256": "4b27b7ce1cdb8eaaadf237796687801e07d0b678364322e57ce078fa9ebe378d",
+      "symbols": [
+        "HarnessChecksError",
+        "HarnessDescriptor",
+        "HarnessDescriptor.CERTIFICATE_VERSION",
+        "HarnessDescriptor.PROPOSITION_DIGEST",
+        "_HarnessChecksMechanism",
+        "_HarnessChecksMechanism.__init__",
+        "_HarnessChecksMechanism.evaluate",
+        "_build",
+        "_check",
+        "_evaluate",
+        "_hash",
+        "_limits",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "build_harness_checks_certificate",
+        "harness_checks_policy",
+        "harness_checks_request",
+        "mechanism_digest",
+        "proposition_digest",
+        "recheck_harness_checks_certificate",
+        "registration",
+        "scope"
+      ],
+      "summary": "Five retained harness predicates with exact channel, message, tool declaration, invocation, effect, transcript and installed dependency bindings.",
+      "limits": "No actual execution, tool functionality, recorder authenticity, complete real-world history or full tier conformance."
+    },
+    {
       "path": "src/verifier/domains/contracts/hyper_closure.py",
       "sha256": "90dd531363322e219ca087998c6dac75a5f9793ed87902b66fa2719fba023053",
       "symbols": [
@@ -1167,15 +1972,330 @@
     },
     {
       "path": "src/verifier/domains/contracts/identity_occupancy.py",
-      "sha256": "82ca6ca5a005cd12c59c1bd314498a5c11b0056e4105a8255ab13e260d0a13fe",
+      "sha256": "3c0cf401b5872766a5d6f7a86914a5036a364929c16f1d3adbf5f843cfa24bb4",
       "symbols": [
         "_leaves",
         "_selected_id",
         "assess_identity_occupancy",
         "recheck_identity_occupancy"
       ],
-      "summary": "Replays an exact finite namespace collection and versioned evidence to check one current IDENTITY ACTOR-to-ROLE relation, responsible HUMAN root, selected COLLECTIVE membership and declared scope; BOT scope selects one bound simulation. Captures caller collections and flat string evidence before use, rejects contradictory commitments and rehashed forged assessments. Whitespace-only evidence fields and any blank ROLE scope entry fail closed.",
+      "summary": "Replays an exact finite namespace collection and versioned evidence to check one current IDENTITY ACTOR-to-ROLE relation, responsible HUMAN root, selected COLLECTIVE membership and declared scope; BOT scope selects one bound simulation. Captures caller collections and flat string evidence before use, rejects contradictory commitments and rehashed forged assessments. Whitespace-only evidence fields and any blank ROLE scope entry fail closed. Admits externally selected composition and separate cumulative relation traversal bounds, preserving UNKNOWN on exhaustion. Immutable collection capture follows the selected object limit, preventing post-composition substitution above the old default.",
       "limits": "PASS covers a declared relation only; human authenticity, authority, evidence-reference resolution, liveness, privacy, consent, governance and full object-profile conformance remain unestablished. Direct experimental import only; legacy native IDENTITY and command-line routes retain their original meanings."
+    },
+    {
+      "path": "src/verifier/domains/contracts/identity_scope.py",
+      "sha256": "b490ca8f2f192ee320438c262463261b75388b0aab64a3d6c6f1e8413117fd6d",
+      "symbols": [
+        "IdentityScopeError",
+        "_IdentityScopeMechanism",
+        "_IdentityScopeMechanism.__init__",
+        "_IdentityScopeMechanism.evaluate",
+        "_build",
+        "_evaluate",
+        "_hash",
+        "_limits",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "build_identity_scope_certificate",
+        "identity_scope_policy",
+        "identity_scope_request",
+        "mechanism_digest",
+        "recheck_identity_scope_certificate"
+      ],
+      "summary": "Replays independently selected IDENTITY-3.1 finite declared actor/role/collective/scope constraints with exact retained evidence, policy, dependency and subject bindings.",
+      "limits": "Declared relation only; no actual personhood, live occupancy, role authority, locator resolution or complete statics tier."
+    },
+    {
+      "path": "src/verifier/domains/contracts/independence_checks.py",
+      "sha256": "6786272c6d05cfb4e6c974d47a815b0909f96f8073037290ff38992e6fea1edc",
+      "symbols": [
+        "IndependenceChecksDescriptor",
+        "IndependenceChecksDescriptor.CERTIFICATE_VERSION",
+        "IndependenceChecksDescriptor.PROPOSITION_DIGEST",
+        "IndependenceChecksError",
+        "_IndependenceMechanism",
+        "_IndependenceMechanism.__init__",
+        "_IndependenceMechanism.evaluate",
+        "_build",
+        "_capture",
+        "_evaluate",
+        "_facet_inventory",
+        "_hash",
+        "_kind",
+        "_names",
+        "_parser_bounds",
+        "_policy",
+        "_record",
+        "_request",
+        "_text",
+        "build_independence_checks_certificate",
+        "coordinate",
+        "independence_checks_policy",
+        "independence_checks_request",
+        "mechanism_digest",
+        "recheck_independence_checks_certificate",
+        "registration"
+      ],
+      "summary": "Replays finite documentary producer/checker source-footprint separation for each explicitly selected kind; unrecorded common causes, physical identity, source authenticity and causal or statistical independence remain UNKNOWN.",
+      "limits": "Finite retained artifact predicates and exact fixture replay only; actual execution, independent observation, production authority, complete tier coverage and release acceptance remain unestablished."
+    },
+    {
+      "path": "src/verifier/domains/contracts/model_artifact_bytes.py",
+      "sha256": "aae4dfc64fc34055320127ecbffbfe6a995e20dfac1db2adb5758853d1e5a4c3",
+      "symbols": [
+        "ModelArtifactBytesDescriptor",
+        "ModelArtifactBytesError",
+        "_ModelArtifactBytesMechanism",
+        "_ModelArtifactBytesMechanism.__init__",
+        "_ModelArtifactBytesMechanism.evaluate",
+        "_build",
+        "_evaluate",
+        "_policy",
+        "_raw_artifact",
+        "_request",
+        "build_model_artifact_bytes_certificate",
+        "mechanism_digest",
+        "model_artifact_bytes_policy",
+        "model_artifact_bytes_request",
+        "recheck_model_artifact_bytes_certificate",
+        "registration"
+      ],
+      "summary": "Rechecks selected MODEL architecture and weight artifact bytes against exact retained commitments and typed architecture operand.",
+      "limits": "Retained byte agreement only; no format validity, execution, training, origin, disclosure authority or whole-tier conformance."
+    },
+    {
+      "path": "src/verifier/domains/contracts/model_checks.py",
+      "sha256": "832c411794f580e69626c88a71c0c1b4a451ea87c0429a3ffcad6ca1616c8e03",
+      "symbols": [
+        "ModelChecksError",
+        "ModelDescriptor",
+        "ModelDescriptor.CERTIFICATE_VERSION",
+        "ModelDescriptor.PROPOSITION_DIGEST",
+        "_ModelChecksMechanism",
+        "_ModelChecksMechanism.__init__",
+        "_ModelChecksMechanism.evaluate",
+        "_build",
+        "_check",
+        "_evaluate",
+        "_hash",
+        "_limits",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "build_model_checks_certificate",
+        "mechanism_digest",
+        "model_checks_policy",
+        "model_checks_request",
+        "proposition_digest",
+        "recheck_model_checks_certificate",
+        "registration",
+        "scope"
+      ],
+      "summary": "Five retained model predicates with exact architecture, weights, final training checkpoint, data, benchmark, event and installed dependency bindings.",
+      "limits": "No actual execution, hardware authenticity, training-gradient correctness, empirical generalization or full tier conformance."
+    },
+    {
+      "path": "src/verifier/domains/contracts/model_data_citation.py",
+      "sha256": "062b90e5764905e745e996012574631b413cefc96622e33ab1edf2f6f5c18bb2",
+      "symbols": [
+        "ModelDataDescriptor",
+        "ModelDataError",
+        "_ModelDataMechanism",
+        "_ModelDataMechanism.__init__",
+        "_ModelDataMechanism.evaluate",
+        "_build",
+        "_child_certificate",
+        "_child_selection",
+        "_evaluate",
+        "_parameters",
+        "_policy",
+        "_request",
+        "build_model_data_certificate",
+        "mechanism_digest",
+        "model_data_policy",
+        "model_data_request",
+        "recheck_model_data_certificate",
+        "registration"
+      ],
+      "summary": "Replays a selected native DATA inventory certificate for an exact MODEL-to-DATA operand citation.",
+      "limits": "No actual training use, origin rights, complete dataset, disclosure authority or whole-tier claim."
+    },
+    {
+      "path": "src/verifier/domains/contracts/model_data_lineage.py",
+      "sha256": "eb59369693ce9bcd6f338eacb880580f93b922276619a65179c73b695a7adf4a",
+      "symbols": [
+        "ModelDataLineageDescriptor",
+        "ModelDataLineageError",
+        "_LineageMechanism",
+        "_LineageMechanism.__init__",
+        "_LineageMechanism.evaluate",
+        "_build",
+        "_child_bytes",
+        "_child_evidence",
+        "_child_selection",
+        "_evaluate",
+        "_parameters",
+        "_policy",
+        "_request",
+        "build_model_data_lineage_certificate",
+        "mechanism_digest",
+        "model_data_lineage_policy",
+        "model_data_lineage_request",
+        "recheck_model_data_lineage_certificate",
+        "registration"
+      ],
+      "summary": "Replays exact selected MODEL citation and TRAIN bridge children and binds their shared inventory to the selected MODEL and TRAIN operands.",
+      "limits": "Retained evidence only; no historical execution, actual consumption, weight derivation, rights or whole-tier conformance."
+    },
+    {
+      "path": "src/verifier/domains/contracts/model_hardware_observation.py",
+      "sha256": "10b569f2098caf2d89abe2b882b6243275b89ec587630f2f73e583e293e0f97b",
+      "symbols": [
+        "ModelHardwareDescriptor",
+        "ModelHardwareError",
+        "_ModelHardwareMechanism",
+        "_ModelHardwareMechanism.__init__",
+        "_ModelHardwareMechanism.evaluate",
+        "_build",
+        "_evaluate",
+        "_native_observation",
+        "_policy",
+        "_request",
+        "_supported_platform",
+        "build_model_hardware_certificate",
+        "mechanism_digest",
+        "model_hardware_policy",
+        "model_hardware_request",
+        "recheck_model_hardware_certificate",
+        "registration"
+      ],
+      "summary": "Replays selected MODEL artifact bytes and executes a fixed workload under queried local committed-memory and wall bounds.",
+      "limits": "Finite Windows CPython execution bracket only; no intrinsic minimum memory, physical hardware authenticity, historical training provenance or whole-tier conformance."
+    },
+    {
+      "path": "src/verifier/domains/contracts/model_quantization.py",
+      "sha256": "da17938ca763368bb31046c3d97272fb1ccc3f592804b7f3265f5bbf5080925a",
+      "symbols": [
+        "ModelQuantizationDescriptor",
+        "ModelQuantizationError",
+        "_ModelQuantizationMechanism",
+        "_ModelQuantizationMechanism.__init__",
+        "_ModelQuantizationMechanism.evaluate",
+        "_build",
+        "_evaluate",
+        "_policy",
+        "_raw_spec",
+        "_request",
+        "_validate_spec",
+        "build_model_quantization_certificate",
+        "mechanism_digest",
+        "model_quantization_policy",
+        "model_quantization_request",
+        "recheck_model_quantization_certificate",
+        "registration"
+      ],
+      "summary": "Binds selected MODEL quantization specification bytes to a weight commitment and validates finite affine-per-tensor configuration.",
+      "limits": "MODEL-3.1 prerequisite, actual weight encoding and quantized execution remain not established."
+    },
+    {
+      "path": "src/verifier/domains/contracts/model_train_citation.py",
+      "sha256": "14c25e1ded33ac0a481f02a91478f4402196296f02ac408f1adfad2962c60796",
+      "symbols": [
+        "ModelTrainDescriptor",
+        "ModelTrainError",
+        "_ModelTrainMechanism",
+        "_ModelTrainMechanism.__init__",
+        "_ModelTrainMechanism.evaluate",
+        "_build",
+        "_child_certificate",
+        "_child_selection",
+        "_evaluate",
+        "_parameters",
+        "_policy",
+        "_request",
+        "build_model_train_certificate",
+        "mechanism_digest",
+        "model_train_policy",
+        "model_train_request",
+        "recheck_model_train_certificate",
+        "registration"
+      ],
+      "summary": "Checks an exact MODEL-to-TRAIN citation with shared DATA selection and native MODEL-3.4 replay.",
+      "limits": "No actual training execution, checkpoint validity, weight derivation or implicit TRAIN/DATA bridge."
+    },
+    {
+      "path": "src/verifier/domains/contracts/object_facets.py",
+      "sha256": "ee31efbeceb35b756957a56e4b24d357263a575fc7b3c76a6bb7332c81884a1c",
+      "symbols": [
+        "ObjectFacetsError",
+        "_ObjectFacetsMechanism",
+        "_ObjectFacetsMechanism.__init__",
+        "_ObjectFacetsMechanism.evaluate",
+        "_address",
+        "_build",
+        "_capture_record",
+        "_digest",
+        "_limits",
+        "_name",
+        "_parameters",
+        "_parse_record",
+        "_policy",
+        "_record",
+        "_request",
+        "_retained_record_bounds",
+        "build_object_facets_certificate",
+        "mechanism_digest",
+        "object_facets_policy",
+        "object_facets_request",
+        "recheck_object_facets_certificate"
+      ],
+      "summary": "Builds and exactly replays current OBJECT-1.1 generic canonical record facets and a deterministic address. Binds independently selected identifier, represented kind, record/payload/operand/address digests, policy, proposition and installed mechanism; retains full record evidence. Charges selected operation and canonical reference-byte limits in the actual retained-evidence mechanism, not only the request formatter.",
+      "limits": "One generic representation objective only. No represented-kind tier-1 conformance, full OBJECT tier, resolved operands, issued receipt, hardware execution, authenticated identity, privacy or publication permission. Experimental direct import; finite parser and input snapshot do not sandbox arbitrary Python callbacks or concurrent host mutation."
+    },
+    {
+      "path": "src/verifier/domains/contracts/object_governance.py",
+      "sha256": "87d82c2d398511275cf9aacaa817f871f9561de8438d89ab8dd101a98489ad10",
+      "symbols": [
+        "GovernanceDescriptor",
+        "KindGovernanceDescriptor",
+        "KindGovernanceDescriptor.PROPOSITION_DIGEST",
+        "KindGovernanceDescriptor.__post_init__",
+        "ObjectGovernanceError",
+        "_GovernanceMechanism",
+        "_GovernanceMechanism.__init__",
+        "_GovernanceMechanism.evaluate",
+        "_SignatureBackendUnavailable",
+        "_build",
+        "_decision_constraints",
+        "_digest",
+        "_envelope_constraints",
+        "_evaluate",
+        "_evidence",
+        "_kind",
+        "_payload",
+        "_policy",
+        "_public_key",
+        "_record",
+        "_request",
+        "_status_constraints",
+        "_text",
+        "_time",
+        "_verify_envelope",
+        "build_governance_certificate",
+        "coordinate",
+        "governance_policy",
+        "governance_request",
+        "mechanism_digest",
+        "proposition_digest",
+        "recheck_governance_certificate",
+        "registration",
+        "signing_bytes"
+      ],
+      "summary": "Replays independently selected signed namespace-admission quorum for each exact subject kind, preserving canonical JSON numeric distinctions and current decision/status/header failures before optional signature-backend availability. Good evidence without signature verification preserves UNKNOWN; configured keys, timestamps and status declarations do not establish legal authority.",
+      "limits": "Exact source/definition inventory and bounded local checks are review evidence; complete required mechanisms/certificates, physical truth, authority and release clearance remain separately unestablished."
     },
     {
       "path": "src/verifier/domains/contracts/object_grounding.py",
@@ -1205,8 +2325,230 @@
       "limits": "One finite model-relative independence objective, not full tier/profile conformance, physical containment, model completeness or external authority. Experimental direct import; legacy mainstay-binding meaning unchanged. Full retained payloads establish no privacy or publication permission."
     },
     {
+      "path": "src/verifier/domains/contracts/privacy_checks.py",
+      "sha256": "f8f109aabda8d3c4d9ab62aabb69c8ddfc69a2b12cc90c6b83eec11854fda1c3",
+      "symbols": [
+        "PrivacyChecksError",
+        "PrivacyDescriptor",
+        "PrivacyDescriptor.CERTIFICATE_VERSION",
+        "PrivacyDescriptor.PROPOSITION_DIGEST",
+        "_PrivacyChecksMechanism",
+        "_PrivacyChecksMechanism.__init__",
+        "_PrivacyChecksMechanism.evaluate",
+        "_build",
+        "_capture",
+        "_charge",
+        "_evaluate",
+        "_hash",
+        "_kind",
+        "_limits",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "_strings",
+        "_text",
+        "build_privacy_checks_certificate",
+        "coordinate",
+        "mechanism_digest",
+        "privacy_checks_policy",
+        "privacy_checks_request",
+        "recheck_privacy_checks_certificate",
+        "registration"
+      ],
+      "summary": "Checks full canonical namespace records under independently selected native disclosure bounds for all26kinds.",
+      "limits": "No observer authentication, actual emission, underlying certificate validity or complete privacy-tier coverage."
+    },
+    {
+      "path": "src/verifier/domains/contracts/receipt_authenticity.py",
+      "sha256": "e2edec1d13aca987ba0b59a3d7ecdb5550a0006a3ffbf74d09fa222b4a6fdc69",
+      "symbols": [
+        "ReceiptAuthenticityDescriptor",
+        "ReceiptAuthenticityError",
+        "_Mechanism",
+        "_Mechanism.__init__",
+        "_Mechanism.evaluate",
+        "_SignatureBackendUnavailable",
+        "_build",
+        "_digest",
+        "_evaluate",
+        "_policy",
+        "_positive_observations",
+        "_record",
+        "_request",
+        "_text",
+        "_time",
+        "_verify_signature",
+        "build_receipt_authenticity_certificate",
+        "mechanism_digest",
+        "receipt_authenticity_payload",
+        "receipt_authenticity_policy",
+        "receipt_authenticity_request",
+        "receipt_authenticity_signing_bytes",
+        "recheck_receipt_authenticity_certificate",
+        "registration"
+      ],
+      "summary": "Replays the exact selected receipt-chain prerequisite and verifies issuer-key signature binding receipt, chain, policy, challenge and finite interval.",
+      "limits": "Configured key and clock only; no real-world identity, governance authority, live revocation, challenge consumption, complete security tier or disclosure permission."
+    },
+    {
+      "path": "src/verifier/domains/contracts/receipt_chain.py",
+      "sha256": "7ea7ffaa618570cf7b53366f80cb03b2665cd440b3d3b28aee9772586437048f",
+      "symbols": [
+        "ReceiptChainError",
+        "_ReceiptChainMechanism",
+        "_ReceiptChainMechanism.__init__",
+        "_ReceiptChainMechanism.evaluate",
+        "_build",
+        "_digest",
+        "_domain",
+        "_evaluate_chain",
+        "_object_id",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "build_receipt_chain_certificate",
+        "mechanism_digest",
+        "receipt_chain_policy",
+        "receipt_chain_request",
+        "recheck_receipt_chain_certificate"
+      ],
+      "summary": "Reconstructs an exact retained RECEIPT record and replays a finite canonical byte chain against independently selected domain, genesis, position and tip anchors, with bounded certificate replay. Includes directly imported common exception definitions in the implementation fingerprint.",
+      "limits": "One current SECURITY objective; no issuer authenticity, signature verification, complete history, typed-composition closure or whole-profile conformance."
+    },
+    {
+      "path": "src/verifier/domains/contracts/retained_selection.py",
+      "sha256": "a6d4fbbebe7dec3d69b3eab0cc9a8110661fea0087ee20edbe285075608cd77a",
+      "symbols": [
+        "commitment",
+        "limits",
+        "parameters",
+        "policy",
+        "record"
+      ],
+      "summary": "Shares plain-value capture, finite limits and selected policy binding across TIME, SPACE and EVENT routes.",
+      "limits": "Selection infrastructure only; native domain evaluators and their bounded claims remain separate."
+    },
+    {
+      "path": "src/verifier/domains/contracts/sim_checker.py",
+      "sha256": "8500764157b9af0ebf2643a09a41f0a2755fcb91a30fb525ad6724fefc7da2aa",
+      "symbols": [
+        "SimCheckerError",
+        "_SimCheckerMechanism",
+        "_SimCheckerMechanism.__init__",
+        "_SimCheckerMechanism.evaluate",
+        "_binding",
+        "_build",
+        "_capture",
+        "_digest",
+        "_integer",
+        "_policy",
+        "_request",
+        "_selection",
+        "_shape",
+        "_text",
+        "build_sim_checker_certificate",
+        "mechanism_digest",
+        "recheck_sim_checker_certificate",
+        "sim_checker_policy",
+        "sim_checker_request"
+      ],
+      "summary": "Replays the fixed installed native simulation checker against independently selected finite cases and expected outcomes, binding the exact checker object, policy, implementation, evidence and resource limits.",
+      "limits": "Finite outcome correspondence only; no class-wide soundness, effect confinement, historical execution, authority, public checkability or complete object-profile conformance."
+    },
+    {
+      "path": "src/verifier/domains/contracts/sim_dynamics.py",
+      "sha256": "4de90cf3da9ebefc6ade7be92a7e72c53998d6cf80a1628b290433f15b3d5474",
+      "symbols": [
+        "SimDynamicsDescriptor",
+        "SimDynamicsError",
+        "_SimDynamicsMechanism",
+        "_SimDynamicsMechanism.__init__",
+        "_SimDynamicsMechanism.evaluate",
+        "_build",
+        "_evaluate",
+        "_hash",
+        "_policy",
+        "_record",
+        "_request",
+        "build_sim_dynamics_certificate",
+        "mechanism_digest",
+        "recheck_sim_dynamics_certificate",
+        "registration",
+        "sim_dynamics_policy",
+        "sim_dynamics_request"
+      ],
+      "summary": "Replays the independently selected finite simulation transition program and compares its states and counts with retained evidence.",
+      "limits": "Bounded model replay only; no historical execution, collector truth, action responsiveness, physical time, authenticated authority or whole-tier closure."
+    },
+    {
+      "path": "src/verifier/domains/contracts/sim_external_law.py",
+      "sha256": "5ac847ee821f86d3544c1faeeec76d106fe41a6958b51fc3b92579642b5368a1",
+      "symbols": [
+        "SimExternalLawDescriptor",
+        "SimExternalLawError",
+        "_SimExternalLawMechanism",
+        "_SimExternalLawMechanism.__init__",
+        "_SimExternalLawMechanism.evaluate",
+        "_build",
+        "_digest",
+        "_evaluate",
+        "_policy",
+        "_record",
+        "_request",
+        "_text",
+        "build_sim_external_law_certificate",
+        "mechanism_digest",
+        "recheck_sim_external_law_certificate",
+        "registration",
+        "sim_external_law_policy",
+        "sim_external_law_request"
+      ],
+      "summary": "Registers SIM-3.4 for the exact externally selected statement, applicability declaration and source reference of a distinct law OBJECT linked to the selected SIM.",
+      "limits": "Checks represented records and text; it does not retrieve or authenticate the source, establish law truth, independence, physical applicability or whole statics-tier conformance."
+    },
+    {
+      "path": "src/verifier/domains/contracts/sim_internal_core.py",
+      "sha256": "ffd2da61c0b889099e2167199653f8336ffd54558a91c3e7212107f5637dbc42",
+      "symbols": [
+        "_projection",
+        "enumerate_hidden_changes"
+      ],
+      "summary": "Enumerates selected finite state-key changes invisible to declared channel programs across every endpoint hybrid, with bounded cached projections.",
+      "limits": "Finite selected model and at most12 changed dimensions; no physical observation truth, unselected channel completeness or whole-tier closure."
+    },
+    {
+      "path": "src/verifier/domains/contracts/sim_internal_state.py",
+      "sha256": "967163ac95db3df7c2421682e95a4d8938b5e46ce7e870e1a9fdbde707633791",
+      "symbols": [
+        "SimInternalStateDescriptor",
+        "SimInternalStateError",
+        "_SimInternalStateMechanism",
+        "_SimInternalStateMechanism.__init__",
+        "_SimInternalStateMechanism.evaluate",
+        "_build",
+        "_decode_child",
+        "_evaluate",
+        "_hash",
+        "_policy",
+        "_raw_hash",
+        "_record",
+        "_request",
+        "_trajectory_inputs",
+        "build_sim_internal_state_certificate",
+        "mechanism_digest",
+        "recheck_sim_internal_state_certificate",
+        "registration",
+        "sim_internal_state_policy",
+        "sim_internal_state_request"
+      ],
+      "summary": "Replays an independently selected passing simulation trajectory and exact declared channel inventory to check the bound hidden-state enumeration.",
+      "limits": "Selected finite internal-state proposition only; external channel-inventory authority, physical observers and complete simulation dynamics remain unestablished."
+    },
+    {
       "path": "src/verifier/domains/contracts/sim_isolation.py",
-      "sha256": "b63450c7548c3f3c3c7568b17197bc8a36f52220e717bf5bb1008fd226bf07b3",
+      "sha256": "a179957ed9678c885f23a93138fada26ba8568ff11480b3d3dae71aedcd99f4d",
       "symbols": [
         "_binding",
         "_check_text_byte_lower_bound",
@@ -1215,27 +2557,472 @@
         "assess_sim_isolation",
         "recheck_sim_isolation"
       ],
-      "summary": "Snapshots expected binding and canonical evidence, exhaustively traverses reachable finite state/action outcomes, rejects represented escapes or new capabilities, reports missing transition coverage UNKNOWN, and returns only the replayed virtual-resource inventory on PASS. Recheck reproduces every carried field.",
-      "limits": "Isolation is relative to the complete declared finite model, not physical host containment or completeness of real channels. Input, operation and diagnostic bounds limit supported evidence; budget exhaustion never produces PASS."
+      "summary": "Retains uncertainty for unsupported effects while following independently declared outcome targets, so an admitted reachable explicit boundary violation cannot be concealed by an earlier unsupported effect. Prior unsupported hardware/capacity can still prevent later checks, and fallback zero counters do not prove no traversal. Scope is the retained finite model only.",
+      "limits": "Exact source/definition inventory and bounded local checks are review evidence; complete required mechanisms/certificates, physical truth, authority and release clearance remain separately unestablished."
+    },
+    {
+      "path": "src/verifier/domains/contracts/sim_perspective.py",
+      "sha256": "adcd447253f6cd6c53a01043539347635ab45a1be33e1443cd76bf67ce4827ad",
+      "symbols": [
+        "SimPerspectiveDescriptor",
+        "SimPerspectiveError",
+        "_SimPerspectiveMechanism",
+        "_SimPerspectiveMechanism.__init__",
+        "_SimPerspectiveMechanism.evaluate",
+        "_build",
+        "_child_artifact_inputs",
+        "_decode_child",
+        "_evaluate",
+        "_hash",
+        "_policy",
+        "_raw_hash",
+        "_record",
+        "_request",
+        "build_sim_perspective_certificate",
+        "mechanism_digest",
+        "recheck_sim_perspective_certificate",
+        "registration",
+        "sim_perspective_policy",
+        "sim_perspective_request"
+      ],
+      "summary": "Registers SIM-2.5 and replays the selected SIM-2.3 child and embedded SIM-2.1 trajectory before comparing every projected macro state under its declared unit and tolerance.",
+      "limits": "Selected finite numerical alignment only; no dimensional proof, physical correspondence, independent macro source or whole dynamics-tier conformance."
+    },
+    {
+      "path": "src/verifier/domains/contracts/sim_response.py",
+      "sha256": "0d9afe7a445286a7a2fe116cdbaeb59ccf7a957c14e5ecb168e521e4c998a4cf",
+      "symbols": [
+        "SimResponseDescriptor",
+        "SimResponseError",
+        "_SimResponseMechanism",
+        "_SimResponseMechanism.__init__",
+        "_SimResponseMechanism.evaluate",
+        "_action_transition",
+        "_build",
+        "_decode_child",
+        "_evaluate",
+        "_hash",
+        "_policy",
+        "_raw_hash",
+        "_record",
+        "_request",
+        "_trajectory_inputs",
+        "build_sim_response_certificate",
+        "mechanism_digest",
+        "recheck_sim_response_certificate",
+        "registration",
+        "sim_response_policy",
+        "sim_response_request"
+      ],
+      "summary": "Replays independently selected actions and a baseline counterfactual against retained simulation states to test bounded numerical response.",
+      "limits": "Finite model-relative response only; no historical intervention, physical causality, authenticated authority or whole-tier closure."
+    },
+    {
+      "path": "src/verifier/domains/contracts/sim_shard_coverage.py",
+      "sha256": "5cb8239f19186181e95a7feaba4aa86a2f69c6459f8e6a24e9689928955c9395",
+      "symbols": [
+        "SimShardCoverageDescriptor",
+        "SimShardCoverageError",
+        "_SimShardCoverageMechanism",
+        "_SimShardCoverageMechanism.__init__",
+        "_SimShardCoverageMechanism.evaluate",
+        "_build",
+        "_decode_b64",
+        "_digest",
+        "_evaluate",
+        "_policy",
+        "_record",
+        "_request",
+        "build_sim_shard_coverage_certificate",
+        "mechanism_digest",
+        "recheck_sim_shard_coverage_certificate",
+        "registration",
+        "sim_shard_coverage_policy",
+        "sim_shard_coverage_request"
+      ],
+      "summary": "Registers SIM-4.1 and replays the exact SIM-2.1 child before checking declared shard identifiers and complete retained per-shard state/time alignment.",
+      "limits": "Finite retained shard coverage only; no undeclared shard completeness, cross-shard relation truth, historical execution or whole closure-tier conformance."
+    },
+    {
+      "path": "src/verifier/domains/contracts/sim_shard_relations.py",
+      "sha256": "47d095097d19584652f8d641596e4294b10774aaba722d19887aaecd34c63cfc",
+      "symbols": [
+        "SimShardRelationsDescriptor",
+        "SimShardRelationsError",
+        "_SimShardRelationsMechanism",
+        "_SimShardRelationsMechanism.__init__",
+        "_SimShardRelationsMechanism.evaluate",
+        "_build",
+        "_decode_b64",
+        "_digest",
+        "_evaluate",
+        "_policy",
+        "_record",
+        "_request",
+        "build_sim_shard_relations_certificate",
+        "mechanism_digest",
+        "recheck_sim_shard_relations_certificate",
+        "registration",
+        "sim_shard_relations_policy",
+        "sim_shard_relations_request"
+      ],
+      "summary": "Implements the bounded externally selected sim shard relations certificate builder and rechecker, preserving exact child/policy binding, refutations and unavailable evidence semantics.",
+      "limits": "Selected finite computational evidence only; no historical execution, independent authority, physical validation, complete tier conformance, positive polished issuance or release clearance."
+    },
+    {
+      "path": "src/verifier/domains/contracts/sim_shard_signatures.py",
+      "sha256": "81ece70f90346273c9cacbad1e36a8e30d6d732c770684c7ccd0d24bd3dfabc4",
+      "symbols": [
+        "SimShardSignaturesDescriptor",
+        "SimShardSignaturesError",
+        "_SimShardSignaturesMechanism",
+        "_SimShardSignaturesMechanism.__init__",
+        "_SimShardSignaturesMechanism.evaluate",
+        "_build",
+        "_decode_b64",
+        "_digest",
+        "_evaluate",
+        "_message",
+        "_policy",
+        "_record",
+        "_request",
+        "_verify_signature",
+        "build_sim_shard_signatures_certificate",
+        "mechanism_digest",
+        "recheck_sim_shard_signatures_certificate",
+        "registration",
+        "sim_shard_signature_message",
+        "sim_shard_signatures_policy",
+        "sim_shard_signatures_request"
+      ],
+      "summary": "Implements the bounded externally selected sim shard signatures certificate builder and rechecker, preserving exact child/policy binding, refutations and unavailable evidence semantics.",
+      "limits": "Selected finite computational evidence only; no historical execution, independent authority, physical validation, complete tier conformance, positive polished issuance or release clearance."
+    },
+    {
+      "path": "src/verifier/domains/contracts/sim_surface_partition.py",
+      "sha256": "d17e50068b7b0960346b270d6c02c79694a851ad2c491bcf8a758d4bb444af9a",
+      "symbols": [
+        "SimSurfacePartitionDescriptor",
+        "SimSurfacePartitionError",
+        "_SimSurfacePartitionMechanism",
+        "_SimSurfacePartitionMechanism.__init__",
+        "_SimSurfacePartitionMechanism.evaluate",
+        "_build",
+        "_evaluate",
+        "_next",
+        "_partition_rows",
+        "_policy",
+        "_record",
+        "_request",
+        "_retained",
+        "_unavailable_signature_child",
+        "build_sim_surface_partition_certificate",
+        "mechanism_digest",
+        "recheck_sim_surface_partition_certificate",
+        "registration",
+        "sim_surface_partition_policy",
+        "sim_surface_partition_request"
+      ],
+      "summary": "Implements the bounded externally selected sim surface partition certificate builder and rechecker, preserving exact child/policy binding, refutations and unavailable evidence semantics.",
+      "limits": "Selected finite computational evidence only; no historical execution, independent authority, physical validation, complete tier conformance, positive polished issuance or release clearance."
+    },
+    {
+      "path": "src/verifier/domains/contracts/space_closure.py",
+      "sha256": "d19cb928df95d39ff2c1b59042ea24ba3f24b70ce40901ab502e1ff6a50dc479",
+      "symbols": [
+        "SpaceClosureDescriptor",
+        "SpaceClosureError",
+        "_SpaceClosureMechanism",
+        "_SpaceClosureMechanism.__init__",
+        "_SpaceClosureMechanism.evaluate",
+        "_build",
+        "_decode_b64",
+        "_digest",
+        "_evaluate",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "build_space_closure_certificate",
+        "mechanism_digest",
+        "recheck_space_closure_certificate",
+        "registration",
+        "space_closure_policy",
+        "space_closure_request"
+      ],
+      "summary": "Registers SPACE-4.1 and replays the selected SPACE-3.1 child before checking gapless half-open logical byte partitions across the complete declared extent.",
+      "limits": "Logical retained byte coverage only; no actual allocation, physical isolation, access control or whole SPACE closure-tier conformance."
+    },
+    {
+      "path": "src/verifier/domains/contracts/space_layout.py",
+      "sha256": "b18a5237d8ff18ba5ac11ddd387409d868dc73b5a472c97387f9b919830d6094",
+      "symbols": [
+        "SpaceLayoutDescriptor",
+        "SpaceLayoutError",
+        "_SpaceLayoutMechanism",
+        "_SpaceLayoutMechanism.__init__",
+        "_SpaceLayoutMechanism.evaluate",
+        "_build",
+        "_evaluate",
+        "_hash",
+        "_integer",
+        "_limits",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "build_space_layout_certificate",
+        "mechanism_digest",
+        "recheck_space_layout_certificate",
+        "registration",
+        "space_layout_policy",
+        "space_layout_request"
+      ],
+      "summary": "Replays SPACE-3.1 retained logical byte partitions with alignment, bounds and nonoverlap.",
+      "limits": "No host allocation, physical containment, access-control isolation or complete tier."
+    },
+    {
+      "path": "src/verifier/domains/contracts/subject_security.py",
+      "sha256": "5e2d95f9277fd0fa8987645adb38fd29e8dd7bdd6c5ad9de39327b7d7eb9abf3",
+      "symbols": [
+        "SubjectSecurityDescriptor",
+        "SubjectSecurityDescriptor.CERTIFICATE_VERSION",
+        "SubjectSecurityDescriptor.PROPOSITION_DIGEST",
+        "SubjectSecurityError",
+        "_Mechanism",
+        "_Mechanism.__init__",
+        "_Mechanism.evaluate",
+        "_build",
+        "_chain_policy",
+        "_chain_request",
+        "_digest",
+        "_evaluate",
+        "_kind",
+        "_name",
+        "_policy",
+        "_record",
+        "_request",
+        "_sequence",
+        "build_subject_security_certificate",
+        "coordinate",
+        "mechanism_digest",
+        "recheck_subject_security_certificate",
+        "registration",
+        "subject_security_message",
+        "subject_security_policy",
+        "subject_security_request"
+      ],
+      "summary": "Checks exact typed-subject inclusion in an externally anchored finite receipt chain, retaining independent parent/child request, policy and certificate-byte selections. All26 kind-specific routes preserve existing receipt-chain/authenticity objectives; issuer authenticity, actual execution and complete security-tier closure remain unestablished.",
+      "limits": "Exact source/definition inventory and bounded local checks are review evidence; complete required mechanisms/certificates, physical truth, authority and release clearance remain separately unestablished."
+    },
+    {
+      "path": "src/verifier/domains/contracts/time_order.py",
+      "sha256": "1cf82b24cc5e153fac8c65660c40fdc8c00b9de4a3b09c430eeadca4a20e3f33",
+      "symbols": [
+        "TimeOrderDescriptor",
+        "TimeOrderError",
+        "_TimeOrderMechanism",
+        "_TimeOrderMechanism.__init__",
+        "_TimeOrderMechanism.evaluate",
+        "_build",
+        "_evaluate",
+        "_hash",
+        "_integer",
+        "_limits",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "build_time_order_certificate",
+        "mechanism_digest",
+        "recheck_time_order_certificate",
+        "registration",
+        "time_order_policy",
+        "time_order_request"
+      ],
+      "summary": "Replays TIME-2.1 retained sample ordering and half-open microsecond span under independent selection.",
+      "limits": "One declared clock; no clock authenticity, synchronization, causality or complete tier."
+    },
+    {
+      "path": "src/verifier/domains/contracts/time_strict.py",
+      "sha256": "557a7e3af5b4c3dba6d64036159e0de528d06ec648c6542359cd39b75d63d205",
+      "symbols": [
+        "TimeStrictDescriptor",
+        "TimeStrictError",
+        "_TimeStrictMechanism",
+        "_TimeStrictMechanism.__init__",
+        "_TimeStrictMechanism.evaluate",
+        "_build",
+        "_decode_b64",
+        "_digest",
+        "_evaluate",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "build_time_strict_certificate",
+        "mechanism_digest",
+        "recheck_time_strict_certificate",
+        "registration",
+        "time_strict_policy",
+        "time_strict_request"
+      ],
+      "summary": "Replays the selected TIME2 child and checks strictly increasing retained integer microseconds on one declared clock. Equal adjacent samples refute strictness; absent or unavailable evidence preservesUNKNOWN. Clock identity/calibration/skew, causal arrow and whole TIME statics conformance remain unestablished.",
+      "limits": "Exact source/definition inventory and bounded local checks are review evidence; complete required mechanisms/certificates, physical truth, authority and release clearance remain separately unestablished."
+    },
+    {
+      "path": "src/verifier/domains/contracts/token_checks.py",
+      "sha256": "bc3b900da75a2ead7bce66f04287bc9c240138195a04b8c3fd67417fdd1efd77",
+      "symbols": [
+        "TokenChecksError",
+        "TokenDescriptor",
+        "TokenDescriptor.CERTIFICATE_VERSION",
+        "TokenDescriptor.PROPOSITION_DIGEST",
+        "_TokenChecksMechanism",
+        "_TokenChecksMechanism.__init__",
+        "_TokenChecksMechanism.evaluate",
+        "_build",
+        "_check",
+        "_delegation_relations",
+        "_evaluate",
+        "_hash",
+        "_limits",
+        "_native",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "_tenure_without_clock",
+        "build_token_checks_certificate",
+        "mechanism_digest",
+        "proposition_digest",
+        "recheck_token_checks_certificate",
+        "registration",
+        "scope",
+        "token_checks_policy",
+        "token_checks_request"
+      ],
+      "summary": "Recomputes selected retained capability-token tenure, declared validity windows and finite delegation paths; signatures, actual clocks, consumed invocations, live status and real-world authority remain unestablished.",
+      "limits": "Finite retained artifact predicates and exact fixture replay only; actual execution, independent observation, production authority, complete tier coverage and release acceptance remain unestablished."
+    },
+    {
+      "path": "src/verifier/domains/contracts/token_facets.py",
+      "sha256": "58513db26c05ed38aeb2d0d3399f8ef5ee646394656d19b5b0a599fd38c65c14",
+      "symbols": [
+        "native_token_facet_mapping"
+      ],
+      "summary": "Maps only selected retained token facets to guarded source-bound predicate derivations; full application semantics and facet denominator remain unestablished.",
+      "limits": "Finite retained artifact predicates and exact fixture replay only; actual execution, independent observation, production authority, complete tier coverage and release acceptance remain unestablished."
+    },
+    {
+      "path": "src/verifier/domains/contracts/train_checks.py",
+      "sha256": "793ebc19073f082fe04ead598866442ea16e5fd2c60c5c82d111cb0750f7f5d6",
+      "symbols": [
+        "TrainChecksError",
+        "TrainDescriptor",
+        "TrainDescriptor.CERTIFICATE_VERSION",
+        "TrainDescriptor.PROPOSITION_DIGEST",
+        "_TrainChecksMechanism",
+        "_TrainChecksMechanism.__init__",
+        "_TrainChecksMechanism.evaluate",
+        "_build",
+        "_check",
+        "_evaluate",
+        "_hash",
+        "_limits",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "build_train_checks_certificate",
+        "mechanism_digest",
+        "proposition_digest",
+        "recheck_train_checks_certificate",
+        "registration",
+        "scope",
+        "train_checks_policy",
+        "train_checks_request"
+      ],
+      "summary": "Five retained training predicates with exact architecture, batch, loss, event, native arithmetic and installed dependency binding.",
+      "limits": "No actual execution, accelerator equivalence, discarded history, empirical utility, general checker correctness or full tier conformance."
+    },
+    {
+      "path": "src/verifier/domains/contracts/train_data_bridge.py",
+      "sha256": "2db111f2b4b9b698fdca6c8b1d563e6d62f3840342342fba437ee6686e49a19a",
+      "symbols": [
+        "TrainDataBridgeDescriptor",
+        "TrainDataBridgeError",
+        "_BridgeMechanism",
+        "_BridgeMechanism.__init__",
+        "_BridgeMechanism.evaluate",
+        "_build",
+        "_child_bytes",
+        "_child_evidence",
+        "_child_selection",
+        "_evaluate",
+        "_parameters",
+        "_policy",
+        "_request",
+        "build_train_data_bridge_certificate",
+        "mechanism_digest",
+        "recheck_train_data_bridge_certificate",
+        "registration",
+        "train_data_bridge_policy",
+        "train_data_bridge_request"
+      ],
+      "summary": "Replays exact selected TRAIN lineage and DATA inventory children and compares retained batch and shard records.",
+      "limits": "No historical consumption, execution, rights, model-weight derivation or whole-tier conformance."
+    },
+    {
+      "path": "src/verifier/domains/contracts/typed_facets.py",
+      "sha256": "ccf9ed4d4dfa25975cd3eb4694eb8b23dd7906c1fa65adb2645e45220a0267df",
+      "symbols": [
+        "FacetDescriptor",
+        "FacetDescriptor.CERTIFICATE_VERSION",
+        "FacetDescriptor.PROPOSITION_DIGEST",
+        "TypedFacetsError",
+        "_TypedFacetsMechanism",
+        "_TypedFacetsMechanism.__init__",
+        "_TypedFacetsMechanism.evaluate",
+        "_build",
+        "_evaluate",
+        "_hash",
+        "_kind",
+        "_limits",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "build_typed_facets_certificate",
+        "coordinate",
+        "mechanism_digest",
+        "recheck_typed_facets_certificate",
+        "registration",
+        "typed_facets_policy",
+        "typed_facets_request"
+      ],
+      "summary": "Replays exact retained finite typed composition for 26 externally selected kind-specific structural-facet propositions, with subject, collection, policy, dependency and evidence binding.",
+      "limits": "Declared operand structure only; no payload truth, personhood, execution, title, authority or whole-tier/profile conformance."
     },
     {
       "path": "src/verifier/domains/data.py",
-      "sha256": "d2312e2ff936c31cbd17ba8ba74b63ba90dc903a6bbea27662582ff5095fbd07",
+      "sha256": "9c35441dbf74bacfe5434d04e8a2eff01f474c5153e3c70758843687b7ef87fc",
       "symbols": [
+        "distribution",
         "evaluate",
         "inventory"
       ],
-      "summary": "Rehashes retained DATA shards and checks schema, transformation lineage, splits and exact or lexical overlap.",
+      "summary": "Checks retained dataset inventory, schema, lineage and overlap; adds exact canonical-value class counts, rational balances and entropy under an independently selected finite tolerance.",
       "limits": "The checks cover the retained inventory and cannot establish undeclared external data ancestry."
     },
     {
       "path": "src/verifier/domains/env.py",
-      "sha256": "d843a1c57853d14287c4684b08f5094b99451e6c289271e646d2e0442a79f61f",
+      "sha256": "8c837bb8e11f41da13db4deaf2a71394b9e802b7fde1bed51d6a8cdab1264e95",
       "symbols": [
         "collect_configuration",
         "evaluate"
       ],
-      "summary": "Checks retained ENV software inventory, configuration observations, resource counts and execution comparisons.",
+      "summary": "Checks retained ENV software inventory, configuration observations, resource counts and execution comparisons. Refuses unsupported/non-plain selectors before evidence access and preserves exact numeric comparisons for retained time ceilings.",
       "limits": "Caller-retained observations are not hardware identity, physical isolation or independent machine attestation."
     },
     {
@@ -1250,14 +3037,14 @@
     },
     {
       "path": "src/verifier/domains/harness.py",
-      "sha256": "15fd84867d998ca795abf9fb806b0b83aa908bd3dfd16e44ad38e46f2dfea1c3",
+      "sha256": "83a9113e509c0664f6600c23ca1ee68eb9b27443438cf40ae77e03c9c66d4a7a",
       "symbols": [
         "effect_surface",
         "evaluate",
         "surface",
         "transcript"
       ],
-      "summary": "Partitions HARNESS observation channels and checks contiguous messages, tool calls, effects and transcript commitments.",
+      "summary": "Partitions HARNESS observation channels and checks contiguous messages, tool calls, effects and transcript commitments. Refuses unsupported selectors and requires plain integer transcript counts and contiguous indices.",
       "limits": "Declared observation gaps and uninstrumented effects are not converted into witnessed events."
     },
     {
@@ -1279,6 +3066,19 @@
       ],
       "summary": "Binds IDENTITY bearer, role and occupancy records, replays lifecycle events and conditionally rechecks child certificates.",
       "limits": "Bearer authenticity, living personhood, real role authority and occupancy-reference resolution remain unestablished."
+    },
+    {
+      "path": "src/verifier/domains/inventory.py",
+      "sha256": "4d115f501fcc29e97a8088dbf61280d9a4e29323284cb15ed0014595016245d0",
+      "symbols": [
+        "SlotRequirement",
+        "SlotRequirement.to_dict",
+        "build_234_inventory",
+        "get_slot",
+        "slot_inventory"
+      ],
+      "summary": "Inventories all234 required namespace meta-tier slots and exact registered objective bindings; restores25 Independence primary bindings and three TOKEN primary bindings while retaining the receiving snapshot additions.",
+      "limits": "Exact source/definition inventory and bounded local checks are review evidence; complete required mechanisms/certificates, physical truth, authority and release clearance remain separately unestablished."
     },
     {
       "path": "src/verifier/domains/mainstay_certification.py",
@@ -1318,11 +3118,11 @@
     },
     {
       "path": "src/verifier/domains/model.py",
-      "sha256": "be364549af0ce8127c10866b5de24b890a8f7382ec000a64515307a71aba9497",
+      "sha256": "82ed1aaa4825001af5e10aaf9cf4edafce5c6998ae044879b3fb0226043c5d99",
       "symbols": [
         "evaluate"
       ],
-      "summary": "Replays bounded MODEL architecture, tensor, inference, metric and finite challenge evidence.",
+      "summary": "Replays bounded MODEL architecture, tensor, inference, metric and finite challenge evidence. Refuses unsupported native selectors and compares exact parsed metric thresholds without rounding away violations.",
       "limits": "Dense-network and retained evaluation checks do not establish arbitrary model safety or generalization."
     },
     {
@@ -1343,11 +3143,11 @@
     },
     {
       "path": "src/verifier/domains/owner.py",
-      "sha256": "b66208a2ef6da5c2d14c4ee160ceec58bcf8e350305e00c3354514848f4ddcc8",
+      "sha256": "358f5560f0b79554dcb904fdb5af1d568a5f271436dc6da73e95138e240ce22a",
       "symbols": [
         "evaluate"
       ],
-      "summary": "Checks OWNER consequence limbs, lifecycle events, verdict independence and a declared accountability chain.",
+      "summary": "Checks OWNER consequence limbs, lifecycle events, verdict independence and a declared accountability chain. Declared held verdicts and holder labels leave independence and the natural-person floor UNKNOWN; lifecycle events require their declared instruments.",
       "limits": "A human-prefixed terminal string or retained instrument is not independent proof of a natural person or legal title."
     },
     {
@@ -1363,17 +3163,17 @@
     },
     {
       "path": "src/verifier/domains/sim.py",
-      "sha256": "8eaae2e909ce9f249c65a5ea82e23997bdc8364d901811199fae10aa9aa1b156",
+      "sha256": "f47eb43833c249869416e6b6e88456e3b4712bf53e9e17eff7d7ac6b29d8fc70",
       "symbols": [
         "evaluate",
         "transition"
       ],
-      "summary": "Replays finite SIM transitions and checks invariant expressions, refinement projections, channels and shard relations.",
+      "summary": "Replays finite SIM transitions and checks invariant expressions, refinement projections, channels and shard relations. Refuses unsupported or nonplain check selectors before reading evidence.",
       "limits": "Only the declared finite state boundary and retained witnesses are covered, not physical validity or unenumerated states."
     },
     {
       "path": "src/verifier/domains/statics.py",
-      "sha256": "697c2a5ba43dc9fef43cbb6189ad1c7b06aa5f8d566d85c2fd904674faf67c2e",
+      "sha256": "2ccbd77194ade8316ec64d0cf5c41ac94534082cbfa8e5ad54b05352787b03da",
       "symbols": [
         "Static",
         "Static.mechanism",
@@ -1405,7 +3205,7 @@
     },
     {
       "path": "src/verifier/domains/token.py",
-      "sha256": "d7305abb393cce1627ac7be90010a669e4a7d624871772f697fae9c4ecf95f72",
+      "sha256": "b5435e82e844e85eccad28a69f2cee8b3d58bb0dd9d083532f2227b5dae2cdd6",
       "symbols": [
         "_closure",
         "_inventory",
@@ -1424,11 +3224,11 @@
     },
     {
       "path": "src/verifier/domains/train.py",
-      "sha256": "34b2c8d900709b2399ba58b2ea61b03ff7ee12ee5f29c0ffd78a891524ef1e1f",
+      "sha256": "ded2f37a286ad16872efa86647ca5e2456b75ea175f4b411bba74d057e5bb4cd",
       "symbols": [
         "evaluate"
       ],
-      "summary": "Checks TRAIN configuration, checkpoint digests, step lineage, optimizer updates and dense-network training replay.",
+      "summary": "Checks TRAIN configuration, checkpoint digests, step lineage, optimizer updates and dense-network training replay. Refuses unsupported or non-plain native selectors before consuming evidence.",
       "limits": "Only retained batches, gradients and supported optimizer semantics are recomputed, not external training provenance."
     },
     {
@@ -1443,7 +3243,7 @@
     },
     {
       "path": "src/verifier/domains/verifier_bootstrap.py",
-      "sha256": "967bf2c80dc302e27c92f9e182cf09a4d1a86ee122da74a320c3b442eb3544ca",
+      "sha256": "7e58b1b72dee61aa3ffada248b6100b51acf58ffba40b09e02e64d7ed304b338",
       "symbols": [
         "evaluate_bootstrap",
         "oracle_digest"
@@ -1453,10 +3253,12 @@
     },
     {
       "path": "src/verifier/domains/verifier_execution.py",
-      "sha256": "1ad1d22f353d40d10b445fd293f39baa853e66780390d7720d3d04a485af8f96",
+      "sha256": "2ee20ca124891ae5b20490b17e69d41a27fe9b80a8c686e6b2f510db01f9a987",
       "symbols": [
         "_WindowsJob",
         "_WindowsJob.__init__",
+        "_WindowsJob._observe_processes",
+        "_WindowsJob._retain_process",
         "_WindowsJob.assign",
         "_WindowsJob.close",
         "_WindowsJob.resume",
@@ -1469,7 +3271,7 @@
         "_worker",
         "evaluate_resources"
       ],
-      "summary": "Runs checker-owned native proof replay under Windows Job Object memory and time limits and records bounded outcomes.",
+      "summary": "Requires retained native process-handle exit observations rather than accepting empty active-process accounting alone, and preserves explicit cleanup of failed assignments under bounded local execution assumptions.",
       "limits": "Resource enforcement is Windows-specific and does not attest the physical substrate or a submitted arbitrary verifier."
     },
     {
@@ -1790,9 +3592,12 @@
     },
     {
       "path": "src/verifier/interoperability/network.py",
-      "sha256": "3a272858b14c9f0c419207dd7db999de363a1b7d5952fe0a266c3e9c42c7b6eb",
+      "sha256": "4ba8769ec1466bdd03a0243f3c1bed26da6df2c306ff98cb4d1a0103c7227827",
       "symbols": [
-        "silo_composition_mechanism_bytes"
+        "silo_composition_mechanism_bytes",
+        "verify_directory_snapshot",
+        "verify_head",
+        "verify_key_continuity"
       ],
       "summary": "Migrates network object, silo, publisher, and authority wire records to verifier-prefixed schema discriminators.",
       "limits": "The new discriminators are not automatic aliases for old serialized records, and network mechanisms otherwise remain bounded to supplied data."
@@ -1907,8 +3712,26 @@
       "limits": "Only encoded join rules and supplied surfaces are considered, so unknown linkage channels remain outside the result."
     },
     {
+      "path": "src/verifier/privacy/current_certificate_emission.py",
+      "sha256": "9180d16ef168f973056ce0d1c23e7cae150a9222ee83fe20310ab7acd47163d3",
+      "symbols": [
+        "CurrentCertificateEmission",
+        "CurrentCertificateEmissionRefusal",
+        "_bridge_source_digest",
+        "_capture_carried_result",
+        "_capture_selection",
+        "_exact_plain_equal",
+        "_screen_selected_kind_composition",
+        "_sha256_json",
+        "evaluate_current_certificate_emission",
+        "recheck_current_certificate_emission"
+      ],
+      "summary": "Replays intact current SIM/HYPER certificate bytes against external kind, request and policy before and after full-field disclosure assessment. Captures bounded exact selection and carried-result values, requires canonical byte equality and exact recursive type comparison, and preserves native PASS/FAIL/UNKNOWN separately from local replay status.",
+      "limits": "Experimental local eligibility only, not transmission or authority. OBJECT-facets native dispatch is unsupported; objective route and represented kind require distinct binding. Listed-pair composition screening is not general safety. No full privacy, consent, governance, profile or external-execution claim."
+    },
+    {
       "path": "src/verifier/privacy/engine.py",
-      "sha256": "bd4b035ff9f4d239c94fbb61f7d536a34ec58ed7761114a885516a5df8d110b2",
+      "sha256": "e7a86d6e885e55d26ac1bedbe25a92986d8443a409f7b7e6c6f090f128a3b521",
       "symbols": [
         "EmissionEvaluator",
         "EmissionEvaluator.__init__",
@@ -1921,17 +3744,17 @@
         "_mechanism_digest",
         "_snapshot"
       ],
-      "summary": "Adds local emission-time evaluation and recheck binding policy, observer declarations, redaction and decision digests.",
-      "limits": "The engine does not authenticate observers or establish normative privacy certification from caller-supplied declarations."
+      "summary": "Retains bounded disclosure/composition validation and adds Independence/TOKEN certificates to the canonical evidence-preservation guard; refuses redaction that would break their portable replay.",
+      "limits": "Exact source/definition inventory and bounded local checks are review evidence; complete required mechanisms/certificates, physical truth, authority and release clearance remain separately unestablished."
     },
     {
       "path": "src/verifier/privacy/independence.py",
-      "sha256": "5c419d5cacf473a11db6258bc1ff8ace05de790c584e945deaaf7ed6d5338e1e",
+      "sha256": "0251e4eaa93615243e2dd6d2699f9dd2f7e2da8f0a39ba73dc135e5dcc4edbc9",
       "symbols": [
         "MalformedRedactionError",
         "assert_verdict_independence"
       ],
-      "summary": "Checks that redaction leaves the compared computational verdict unchanged.",
+      "summary": "Preserves root, per-check, tier and in-scope legacy obligation verdicts during selected disclosure. Native result evaluation outcomes remain present and equal; malformed redacted result, check, evaluation, tier and obligation containers produce MalformedRedactionError when the original carries the selected verdict. This is local projection preservation, not general malformed-input admission, certificate authentication or a new native6.6 route.",
       "limits": "Verdict equality does not prove that a disclosure meets an observer's privacy bound."
     },
     {
@@ -2082,6 +3905,25 @@
       "limits": "Explanation reads retained records and does not rerun or independently validate underlying evidence."
     },
     {
+      "path": "src/verifier/runtime/artifact_snapshot.py",
+      "sha256": "e0a5b8322df611c82160cfa03a55bcc3f67c3f6ba48bd3c9f97303f5195929d1",
+      "symbols": [
+        "Snapshot",
+        "Snapshot.inventory",
+        "Snapshot.materialize",
+        "capture",
+        "digest",
+        "implementation_digest",
+        "ordinary",
+        "output_outside",
+        "read_bytes",
+        "record",
+        "write_new"
+      ],
+      "summary": "Captures bounded ordinary local artifact bytes and exact digest/inventory records for retained local preparation and replay; no authentic recorder or independent observation is established.",
+      "limits": "Finite retained artifact predicates and exact fixture replay only; actual execution, independent observation, production authority, complete tier coverage and release acceptance remain unestablished."
+    },
+    {
       "path": "src/verifier/runtime/certification_cli.py",
       "sha256": "031b67c44071a15025466478341c3bfd4c52d741b30bebcb0a3e96df630568c6",
       "symbols": [
@@ -2093,6 +3935,30 @@
       ],
       "summary": "Adds CLI catalog, assess, and check routes for grounded, domain, and mainstay certification requests under supplied policy.",
       "limits": "These bounded routes do not establish complete numbered-profile conformance where mechanisms or evidence are absent."
+    },
+    {
+      "path": "src/verifier/runtime/clearance_publish.py",
+      "sha256": "fc49c4f927a41053eca210117e62372f448a303cb734ab6a19617807c2ed1997",
+      "symbols": [
+        "FacetCoverageIncomplete",
+        "FacetCoverageIncomplete.__init__",
+        "handle_clearance_publish",
+        "prepare_clearance_publication"
+      ],
+      "summary": "Constructs a local clearance representation only after exact artifact, policy, native gate and facet dependencies replay; missing dependencies refuse preparation and the function does not itself publish externally.",
+      "limits": "Finite retained artifact predicates and exact fixture replay only; actual execution, independent observation, production authority, complete tier coverage and release acceptance remain unestablished."
+    },
+    {
+      "path": "src/verifier/runtime/current_object_cli.py",
+      "sha256": "6243e59a0c14c496e13661c7b88ee421b7bd52fce518e344033ea6d7d65b40c4",
+      "symbols": [
+        "_read_bounded",
+        "_read_selection",
+        "add_current_object_parsers",
+        "handle_current_object_command"
+      ],
+      "summary": "Exposes explicit current-object catalog and native certificate replay under separately selected semantic version, objective, represented kind, request and policy. Optional inventory output reports required slots without adding replay routes.",
+      "limits": "Only explicitly registered objectives can replay. No whole-tier conformance. Selected paths may be network-backed; no publication client is invoked."
     },
     {
       "path": "src/verifier/runtime/demo.py",
@@ -2165,6 +4031,27 @@
       "limits": "The check route verifies the stored receipt without rerunning original commands, while execution depends on the chosen local environment and allowlisted steps."
     },
     {
+      "path": "src/verifier/runtime/gates.py",
+      "sha256": "a6831ab92d2d65ab92dd82a3fd9f4030e35e8cc1020d9dc1ec1a49103ae71e48",
+      "symbols": [
+        "_documents",
+        "_format",
+        "_native",
+        "_path",
+        "_policy",
+        "_row",
+        "_run",
+        "_status",
+        "add_gates_parser",
+        "handle_gates_command",
+        "run_gates",
+        "shipped_registry",
+        "validate_clearance"
+      ],
+      "summary": "Runs selected local artifact gates with exact policy, preparation and certificate dependency bindings; propagates missing evidence and native outcomes without production approval.",
+      "limits": "Finite retained artifact predicates and exact fixture replay only; actual execution, independent observation, production authority, complete tier coverage and release acceptance remain unestablished."
+    },
+    {
       "path": "src/verifier/runtime/graph_topology_cli.py",
       "sha256": "07f05aa56ca94846f1ad7b7db61522af8bf900648231e301efc856c473ba52dd",
       "symbols": [
@@ -2174,8 +4061,76 @@
       "limits": "This envelope update does not itself validate graph topology or certify a profile."
     },
     {
+      "path": "src/verifier/runtime/polish.py",
+      "sha256": "5ba960f48bb5758f60dccb12d0001f15f10bc38e6704779039daef8659f03911",
+      "symbols": [
+        "_assess",
+        "_digest",
+        "_hash",
+        "_keys",
+        "_load",
+        "_objective",
+        "_text",
+        "add_polish_parsers",
+        "assess_polish",
+        "handle_polish_command",
+        "mechanism_digest",
+        "polish_catalog",
+        "recheck_polish"
+      ],
+      "summary": "Retains exact aggregate checker/specification dependencies for all integrated selected mechanisms and public coverage dispatch. Source changes invalidate affected mechanism bindings; successful selected replay cannot promote incomplete object-profile coverage.",
+      "limits": "Exact source/definition inventory and bounded local checks are review evidence; complete required mechanisms/certificates, physical truth, authority and release clearance remain separately unestablished."
+    },
+    {
+      "path": "src/verifier/runtime/polish_capacity.py",
+      "sha256": "939bc6954b033772027ddd06fc81035ae1b5bd34fb852b211f13d72d7e0d938d",
+      "symbols": [
+        "Budget",
+        "Budget.__init__",
+        "Budget.charge",
+        "CapacityExceeded",
+        "CapacityExceeded.__init__",
+        "_certificates",
+        "_prepare",
+        "assess"
+      ],
+      "summary": "Assesses explicitly selected version 2 inventories with independently bounded resource dimensions and exact reconstruction of shared certificate evidence.",
+      "limits": "Version 1 remains the default; no whole-object closure, authority, public checkability or polished issuance is established."
+    },
+    {
+      "path": "src/verifier/runtime/polish_prepare.py",
+      "sha256": "b4cd6ddc43c6ebe0d68998d1506ecf9f309b1a38ec01a64feeab548abb4c8a63",
+      "symbols": [
+        "add_prepare_parser",
+        "handle_prepare_command",
+        "inspect",
+        "mechanism_digest",
+        "prepare_artifact",
+        "validate_preparation"
+      ],
+      "summary": "Prepares and validates bounded retained artifact records and finite source/format findings without executing model or artifact commands.",
+      "limits": "Finite retained artifact predicates and exact fixture replay only; actual execution, independent observation, production authority, complete tier coverage and release acceptance remain unestablished."
+    },
+    {
+      "path": "src/verifier/runtime/polish_requirements.py",
+      "sha256": "3ad597f00ec36587cb353b1b4739accaf48ab598af373feb427699661f80bd9f",
+      "symbols": [
+        "MechanismBindingUnavailable",
+        "RequirementRefusal",
+        "_indexed_rows",
+        "_preflight",
+        "_require",
+        "assess_polish_inventory",
+        "mechanism_digest",
+        "registered_objective_binding",
+        "requirements_catalog_digest"
+      ],
+      "summary": "Checks coverage against an independently pinned requirements inventory before selected native certificate replay, with exact subject/tier/claim/request/policy/certificate bindings, bounded admission and canonical numeric distinctions. Inventory authority, applicability completeness and positive polished issuance remain unestablished.",
+      "limits": "Exact source/definition inventory and bounded local checks are review evidence; complete required mechanisms/certificates, physical truth, authority and release clearance remain separately unestablished."
+    },
+    {
       "path": "src/verifier/runtime/public_cli.py",
-      "sha256": "8200a86900fcaea131a4816b125fd2bb6d0bc04bb03de4ca68002a41ed0e2ddd",
+      "sha256": "cd92ba8767b5c0d193c8c9b584cd214011be4de7cd80820b03002615d04d0694",
       "symbols": [
         "_handle_receipt_command",
         "_inspect_data_receipt",
@@ -2184,8 +4139,8 @@
         "build_parser",
         "main"
       ],
-      "summary": "Routes public CLI version, accessibility, certification, gate, publishing, account, and bare SIM-artifact commands through the updated command surface.",
-      "limits": "Local routing and preflight do not deploy artifacts or establish server-side review, and external submission still needs credentials."
+      "summary": "Registers the public receipt, artifact, verification, current-object and polish command families with their explicit dispatch and output semantics.",
+      "limits": "Current-object replay and polish assessment do not imply whole-object conformance, polished status or production publication."
     },
     {
       "path": "src/verifier/schemas/artifact-control-1.schema.json",
@@ -2259,16 +4214,16 @@
     },
     {
       "path": "src/verifier/schemas/verifier-domain-certification-1.schema.json",
-      "sha256": "614d4afc7a5f3a7a094c1cedfa7f6165f4b927619c135c230786c5a31fb331fb",
+      "sha256": "f5d2b459dec2ed4c6932326b0010360165e13b21ac76a9e9eac880ca2f8a2ad3",
       "symbols": [],
-      "summary": "Defines native domain certificates binding request, evidence, policy, mechanism/specification coordinates, evaluated result and certificate digest with PASS/FAIL/UNKNOWN.",
+      "summary": "Defines native domain certificates binding request, evidence, policy, mechanism/specification coordinates, evaluated result and certificate digest with PASS/FAIL/UNKNOWN. Removes the unused OWNER accountability_witnesses field from the closed input shape.",
       "limits": "The closed domain set and depth bounds do not establish every catalogued obligation. Replay must bind external expected intent/policy; REJECTED substitution is distinct from the embedded result vocabulary."
     },
     {
       "path": "src/verifier/schemas/verifier-domain-evidence-1.schema.json",
-      "sha256": "2e71d91ab4f8ef0f4764df8ec7889038e8019f42789316c92d838c93d813cec7",
+      "sha256": "b776baf51c34f8ccf79d33fec3ee0b3f3abbc06c48899a4f23524008b71afe2e",
       "symbols": [],
-      "summary": "Defines native domain evidence with domain, subject, artifact digest and retained artifact/input objects for the closed admitted domain set.",
+      "summary": "Defines native domain evidence with domain, subject, artifact digest and retained artifact/input objects for the closed admitted domain set. Removes the unused OWNER accountability_witnesses field from the closed input shape.",
       "limits": "Artifact/input object semantics are checked by domain adapters. Shape acceptance does not establish arithmetic, signatures, independent witnesses or scientific claims."
     },
     {
@@ -2797,6 +4752,181 @@
       "limits": "The reference mechanism covers at most 256 externally grounded members. Budget exhaustion remains UNKNOWN rather than INCOMPLETE; COMPLETE does not cover an unstated universe or prove source truth."
     },
     {
+      "path": "src/verifier/standard/CERTIFICATE_DAG.md",
+      "sha256": "2ae768e58ec72ce7aa22ad3d4dfb7d187a25891bfcf3c0bb120eb7f269201155",
+      "symbols": [],
+      "summary": "Retains the exact packaged normative contract for certificate dag, including externally selected finite evidence and explicit unestablished dimensions.",
+      "limits": "Finite retained artifact predicates and exact fixture replay only; actual execution, independent observation, production authority, complete tier coverage and release acceptance remain unestablished."
+    },
+    {
+      "path": "src/verifier/standard/CONSENT_PUBLIC_ADMISSION.md",
+      "sha256": "5a62401c053d489c4255e0cf3f9fa441e5b248756d6cfce9eccbe9aafb2046dd",
+      "symbols": [],
+      "summary": "Defines separately versioned public-key consent policy, envelopes, receipt binding and unavailable replay.",
+      "limits": "Configured-key statements do not establish human identity, holder authority, global consent or enforcement."
+    },
+    {
+      "path": "src/verifier/standard/CONSENT_STAGES.md",
+      "sha256": "fdeafc0b99287f8fb8a26f46752914907b5dcdd29e9fd05ca37897204f6030d4",
+      "symbols": [],
+      "summary": "Defines separate consent stage predicates, prerequisite handling and reproduction under external selection.",
+      "limits": "Does not register namespace routes, establish holder completeness or issue polished artifacts."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_AGENT_CHECKS.md",
+      "sha256": "7b17f2c42e16a22b2eead25fbe29a88387d9d9e46be2e920a1962b94fcfbab9d",
+      "symbols": [],
+      "summary": "Defines five current agent propositions, exact native child replay, declared context, integer decision positions, unique action association and claim support.",
+      "limits": "No legacy prerequisite waiver, historical verdict promotion, whole tier or polished issuance."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_ARCH_SHAPES.md",
+      "sha256": "264517a3b2f584b6c0826d0f249e615c290ff7bd2e1d6797a2f9f004fa5fa4a6",
+      "symbols": [],
+      "summary": "Defines current ARCH-3.1 retained tensor-shape equations, exact selection, contradiction precedence and bounds.",
+      "limits": "Does not reinterpret legacy architecture coordinates or establish complete architecture statics or polished issuance."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_BENCH_CHECKS.md",
+      "sha256": "f920f7f0a968e3a8c7f51297d018cad1c58606fd2078e8d9059ce9c347b69623",
+      "symbols": [],
+      "summary": "Specifies current benchmark propositions, operand binding, native semantics, exact numeric rules, bounds and exclusions.",
+      "limits": "No historical verdict transfer, waived prerequisite, whole tier, public checkability or polished issuance."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_BOT_CHECKS.md",
+      "sha256": "c01dca475c4dd42a956f608d1c579d8501f7690085571e716c819630b48156ce",
+      "symbols": [],
+      "summary": "Defines versioned retained BOT binding, alignment, observation, action and environment-separation propositions.",
+      "limits": "No legacy prerequisite waiver, physical isolation or whole-tier conformance."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_CONSENT_CHECKS.md",
+      "sha256": "6910c689fdbd379f84eadc78245573bde70447457f4b039aa1d820731b175246",
+      "symbols": [],
+      "summary": "Defines independently selected object, collection, holder, action and historical receipt bindings with distinct native consent predicates.",
+      "limits": "Reproduction does not establish admission; missing signature capability preserves unavailable replay."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_DATA_CHECKS.md",
+      "sha256": "8fd77330056227e969aae1277714cde55aa8a9dfaa498d76bc2a909654e9816f",
+      "symbols": [],
+      "summary": "Specifies five current dataset propositions, their explicit legacy-mechanism mapping, native checking semantics, finite limits and falsifiers.",
+      "limits": "No legacy verdict transfer, waived neighboring obligation, complete tier, public checkability or polished issuance."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_DATA_DISTRIBUTION.md",
+      "sha256": "234be41aaf682706ec13f1df6b4b6172784a3f841ead7f5bfc93d58a5def1f5a",
+      "symbols": [],
+      "summary": "Specifies separately versioned retained DATA distribution, exact class values, explicit numerical bounds and legacy-label ambiguity.",
+      "limits": "Legacy certificates do not automatically migrate; finite retained statistics do not establish population truth."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_ENV_CHECKS.md",
+      "sha256": "92e7819b2d4b8157c41662f240397703d11b09d2958a3fe813a3531d8dfeff03",
+      "symbols": [],
+      "summary": "Specifies four current environment propositions, exact legacy-operation mapping, units, limits, native checking semantics and falsifiers.",
+      "limits": "No historical verdict transfer, waived prerequisite, complete tier, live attestation, public checkability or polished issuance."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_ENV_CONFIGURATION_SURFACE.md",
+      "sha256": "7045c7064892d3ce92c290942fb07fe0307a6b7e8864db5d40c5390ca3e91e5f",
+      "symbols": [],
+      "summary": "Defines current ENV-1.4 selected configuration domains, canonical replay and resource boundaries.",
+      "limits": "Preserves legacy ENV-1.4 and current ENV-1.5 meanings; no secret disclosure authority or polished issuance."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_ENV_EXECUTABLE.md",
+      "sha256": "ddcd0e67ee6605b93069db3cf33186ed1a2e0c68dead851273fede829f5ebad2",
+      "symbols": [],
+      "summary": "Defines current ENV-1.3 selected retained executable coordinates and its inventory prerequisite.",
+      "limits": "Version labels are not observed program identity; complete environment and polished issuance remain separate."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_ENV_PIN_CLOSURE.md",
+      "sha256": "31f40071c165af58f8700b0c926dce66287efeaa82223561ef53fedd40d2326f",
+      "symbols": [],
+      "summary": "Defines current ENV-4.1 selected pins, resolution rows, native inventory child, contradiction precedence and resource bounds.",
+      "limits": "Does not reinterpret legacy environment coordinates or establish exhaustive process observations or polished issuance."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_EVENT_CLOSURE.md",
+      "sha256": "7757692bc645bb0cc84b1f1ea87d6f7521093a52b778670c4e99e87d475ca2dd",
+      "symbols": [],
+      "summary": "Specifies one-head declared log closure, externally selected sequence/log commitments, child certificate ownership and exact UNKNOWN/refutation/boundary semantics; whole required certificate sets remainUNKNOWN.",
+      "limits": "Exact source/definition inventory and bounded local checks are review evidence; complete required mechanisms/certificates, physical truth, authority and release clearance remain separately unestablished."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_EVENT_PREREQUISITES.md",
+      "sha256": "40a614ec198c94d4f271557fd74291c1d97748c477c9c12c2e100b2fb851f7ad",
+      "symbols": [],
+      "summary": "Defines the versioned EVENT-3.1 selected retained prerequisite claim.",
+      "limits": "No actual event truth, global event-log closure or physical causality."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_GRAPH_CLOSURE.md",
+      "sha256": "c870cc820f5b6f0ec99c9d5ac8381bc68421269345162225daedb46ebf333a5a",
+      "symbols": [],
+      "summary": "Specifies a bounded selected finite graph-closure composition with exact child/parent evidence and explicit whole-tier, external completeness and historical-truth exclusions.",
+      "limits": "Exact source/definition inventory and bounded local checks are review evidence; complete required mechanisms/certificates, physical truth, authority and release clearance remain separately unestablished."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_GRAPH_LINEAGE.md",
+      "sha256": "e4b4e85dc548bbc215317f6dec87a3831bb4634f19ae5d29c2e3a941d798af5c",
+      "symbols": [],
+      "summary": "Specifies GRAPH-9.2 finite direct-member relation and exact record-content replay against a separately selected GRAPH-3.1 native child, parent request and policy. Recorded relations do not establish world causality, record-maker authenticity, authority or whole security-tier closure.",
+      "limits": "Finite selected relation/content replay only; physical truth, causal history, authenticity, authority, complete inventory and release remain separately unestablished."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_GRAPH_ORDER.md",
+      "sha256": "a08a8d1a403fb1a4b764523c7a056827cd4e8f34bbf163786aa8bbb64531b392",
+      "symbols": [],
+      "summary": "Specifies current GRAPH2 least topological order, exact retained child-byte refusal, malformed present fields versus absent evidence, node completeness, Unicode code-point ordering and inclusive node/edge bounds; distinguishes legacy Graph2 rating.",
+      "limits": "Exact source/definition inventory and bounded local checks are review evidence; complete required mechanisms/certificates, physical truth, authority and release clearance remain separately unestablished."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_GRAPH_STATICS.md",
+      "sha256": "cc99ab8bbff7fbc251c6f5d900f1aac9f686c2beb1d94a168ac7ed680c827bb1",
+      "symbols": [],
+      "summary": "Defines current object-axis GRAPH-3.1 retained directed-edge consistency and acyclicity with exact selection and replay boundaries.",
+      "limits": "Distinct from legacy Graph-axis GRAPH-3.1 substrate-rating replay; authority, complete statics and polished issuance remain separate."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_HARDWARE_CAPACITY.md",
+      "sha256": "426594d20e7e4a2bab1a7067c2e9249f626194691600e98883e99d5ffaaf3243",
+      "symbols": [],
+      "summary": "Defines current HARDWARE-2.1 selection and finite capacity accounting.",
+      "limits": "No physical or whole-tier conformance; historical semantics require explicit version selection."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_HARDWARE_INVENTORY.md",
+      "sha256": "6026a18ff7f2c0fdb1233347ab328108843e62cb8e485ffbc2295f171fdf90f5",
+      "symbols": [],
+      "summary": "Defines the supplementary versioned HARDWARE-1.3 retained-inventory proposition and replay boundaries.",
+      "limits": "Does not replace current typed facets or legacy inventory/topology meanings."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_HARDWARE_MEASUREMENTS.md",
+      "sha256": "a15ea9f2b8bdd3ccc44a9d07173d4746ddea48e1a4540341a5746a9f2049026b",
+      "symbols": [],
+      "summary": "Defines current HARDWARE-2.2 selected measurement-envelope evidence and replay obligations.",
+      "limits": "Declared finite observations only; physical truth and authority require independent mechanisms."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_HARDWARE_TOPOLOGY.md",
+      "sha256": "eb212f5e56461d591064be10d10f5b3fc70a24990fd9448e5caca00cb1e46da8",
+      "symbols": [],
+      "summary": "Defines the separately versioned HARDWARE-1.2 retained containment proposition, bindings, limits and falsifiers.",
+      "limits": "Finite containment evidence only; communication links and physical attestation are excluded."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_HARNESS_CHECKS.md",
+      "sha256": "9bf7ff2d6dee72b394abe26bd2202672ccbb3c333072c50ae03955a00d1d6009",
+      "symbols": [],
+      "summary": "Defines five current harness propositions, integer transcript positions, complete retained tool pairing, exact effect inventory and transcript tree semantics.",
+      "limits": "No legacy prerequisite waiver, historical verdict promotion, whole tier or polished issuance."
+    },
+    {
       "path": "src/verifier/standard/CURRENT_HYPER_CLOSURE.md",
       "sha256": "7f5d987c2fa38ab67d9ad394169e21b50977382f7cc771174edd3ecaf751dcf9",
       "symbols": [],
@@ -2804,11 +4934,249 @@
       "limits": "One bounded objective. No full closure tier/profile, mathematical or physical closure, privacy proof or emission authority. Legacy Saturation is explicitly separate and unsupported migration remains open."
     },
     {
-      "path": "src/verifier/standard/CURRENT_OBJECT_GROUNDING.md",
-      "sha256": "ac75f2f82c87419c40a570de149061d1ca97942e95969283014aa212d32b8b40",
+      "path": "src/verifier/standard/CURRENT_IDENTITY_SCOPE.md",
+      "sha256": "39dbc8815f3aa8ec1c65fba402f9243fa0cf2a179e1837684138f3e0358eba9d",
       "symbols": [],
-      "summary": "Specifies current SIM-5.1 finite confinement, separate semantic version, exact canonical evidence and replay. Defines exact primitive-field snapshot and pre-serialization reference-byte/operation charging, negative verdicts, unsupported evidence and exhaustion boundaries.",
-      "limits": "Distinct from legacy mainstay binding; no full independence tier/profile, real-world completeness, arbitrary Python callback sandboxing, concurrent runtime isolation or external authority."
+      "summary": "Specifies current IDENTITY-3.1 role/scope proposition, selection, native mechanism, replay, independently refutable bounds and exclusions.",
+      "limits": "Does not migrate legacy identity profiles or establish complete objective inventory, public checkability or polished issuance."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_INDEPENDENCE_CHECKS.md",
+      "sha256": "694c08c605b04bebbe90059fbfda162d1dcf0abb3bed948881bdf17475045395",
+      "symbols": [],
+      "summary": "Retains the exact packaged normative contract for current independence checks, including externally selected finite evidence and explicit unestablished dimensions.",
+      "limits": "Finite retained artifact predicates and exact fixture replay only; actual execution, independent observation, production authority, complete tier coverage and release acceptance remain unestablished."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_MODEL_ARTIFACT_BYTES.md",
+      "sha256": "cdcf1f46823d844903186d20e079146a9191f987036c83baf8a8185eaa38f436",
+      "symbols": [],
+      "summary": "Specifies separately versioned MODEL-3.1 retained byte agreement and full canonical evidence disclosure.",
+      "limits": "Raw artifacts remain readable; no confidential-witness mechanism or permission to publish private weights."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_MODEL_CHECKS.md",
+      "sha256": "76429f9d215fcf0c57861cf0a487fe129597ded9b7ddd8b735908ce5ff0e18ac",
+      "symbols": [],
+      "summary": "Defines the five current model propositions, retained operand relationships, native numerical checks and version mapping.",
+      "limits": "No legacy prerequisite waiver, historical verdict promotion, whole tier or polished issuance."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_MODEL_DATA_CITATION.md",
+      "sha256": "67b2f7edc76ef42342dceca04a089ddf2f65ca907f23126a0ecd09ed8b9570cd",
+      "symbols": [],
+      "summary": "Defines the exact retained MODEL-3.4 citation and independently selected child replay.",
+      "limits": "Public replay retains raw DATA records; disclosure needs separate authority."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_MODEL_DATA_LINEAGE.md",
+      "sha256": "3e06d53e0f9b968be40920faf7b7330e8fd6d9d71e6cfdfa03b837e09a1d8cfa",
+      "symbols": [],
+      "summary": "Defines additive current MODEL-3.7 retained mediated lineage, exact independent selections, child replay and resource limits.",
+      "limits": "Does not migrate legacy MODEL statics or change existing child versions; authority, public disclosure and polished issuance require separate mechanisms."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_MODEL_HARDWARE_OBSERVATION.md",
+      "sha256": "c1d42f4befb405a26a33a6fc7548a92157f1a74eb401b9084ebb15563be2d4ef",
+      "symbols": [],
+      "summary": "Defines the exact selected MODEL-3.2 execution observation, resource bounds, native prerequisite replay and failure semantics.",
+      "limits": "Retains raw model bytes; disclosure authority, other platforms, cross-runtime hardware requirements and complete statics remain unestablished."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_MODEL_QUANTIZATION.md",
+      "sha256": "a0358bcdfbd5af4b4f7ca79471102b3deadac71d6f036c2d6d8fe3f456730680",
+      "symbols": [],
+      "summary": "Specifies bounded MODEL-3.3 configuration validation, rational scale and storage-range conditions.",
+      "limits": "Does not verify raw weights, prerequisite certificate, execution, prediction quality or whole-tier conformance."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_MODEL_TRAIN_CITATION.md",
+      "sha256": "c648e740ed7b452f1c1827c2d00f19246bb11fdac63b01bf7e04fdab384a160b",
+      "symbols": [],
+      "summary": "Defines bounded MODEL-3.5 nested citation semantics, resource limits and exclusions.",
+      "limits": "Historical training, artifact authenticity and complete statics remain unestablished."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_OBJECT_FACETS.md",
+      "sha256": "82ebab677b5db26f372e33eb7ad418f16acddd4062edda30229bb58cfe94194e",
+      "symbols": [],
+      "summary": "Defines current OBJECT-1.1 exact generic representation/address proposition, independently selected commitments and limits, canonical retained record and replay semantics. Distinguishes the generic objective from the represented subject kind, receipt issuance and kind-specific certification.",
+      "limits": "Missing evidence or exhausted finite mechanism bounds is UNKNOWN; contradiction is FAIL, malformed external selection refuses. A future citation address establishes no receipt, execution, authority, full tier or object profile. Complete evidence remains private absent separate authorized disclosure."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_OBJECT_GOVERNANCE.md",
+      "sha256": "88dc4a376b135fafec3c6ad06a11afad3cac12aed54d591b412634d27a15475b",
+      "symbols": [],
+      "summary": "Specifies selected signed namespace-admission quorum for all26 exact subject kinds, canonical carried-value binding and independently selected decision/status/header predicates. Known predicate failures remain failures when the signature backend is unavailable; valid-but-unverifiable evidence remains UNKNOWN. Legal authority and whole governance-tier conformance are excluded.",
+      "limits": "Exact source/definition inventory and bounded local checks are review evidence; complete required mechanisms/certificates, physical truth, authority and release clearance remain separately unestablished."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_OBJECT_GROUNDING.md",
+      "sha256": "05628614fb7e662fa767174a4a98afe1d986c3cd2d9cb3be929601dc54330149",
+      "symbols": [],
+      "summary": "Defines the versioned current SIM5 finite confinement certificate, selected dependencies, native/public replay and nonpromotion boundaries, including reached-refutation versus unsupported-effect/admission precedence.",
+      "limits": "Exact source/definition inventory and bounded local checks are review evidence; complete required mechanisms/certificates, physical truth, authority and release clearance remain separately unestablished."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_PRIVACY_CHECKS.md",
+      "sha256": "4d67b06405f4f4383306b4073f6e7727f307c1f7e634b9db2133f899fc510e36",
+      "symbols": [],
+      "summary": "Defines current kind-6.7 full-record admission, external selection, typed refusal rules and resource bounds.",
+      "limits": "No legacy6.1-6.6 migration, witness publication permission or full privacy conformance."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_RECEIPT_AUTHENTICITY.md",
+      "sha256": "9d87ae114437b58dd8dd7a197694ba4b9a9cfd6caa60f2a2ae09878293b738ed",
+      "symbols": [],
+      "summary": "Specifies selected RECEIPT-9.2 issuer-key authentication, prerequisite replay, signed intent and unavailable-backend semantics.",
+      "limits": "Retained evidence is readable; no confidential witness or authorization to publish retained bytes."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_RECEIPT_CHAIN.md",
+      "sha256": "6a8e1c5f54e1c880d7e3dd330d36e8e1c8dc1604893db58c0ded45262f59cdca",
+      "symbols": [],
+      "summary": "Defines current RECEIPT-9.1 exact record reconstruction and selected finite hash-chain replay, external anchors, limits and refusal semantics.",
+      "limits": "One separately versioned security objective; does not complete tier nine or migrate legacy coordinates."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_SIM_CHECKER.md",
+      "sha256": "6237a92b99cf1a48f787dfacc32546874ccc41e6b8ad3938ea596398a9258982",
+      "symbols": [],
+      "summary": "Defines current VERIFIER-2.1 finite native simulation-checker dynamics with exact subject binding, selected positive and negative oracles, limits and certificate replay.",
+      "limits": "One separately versioned objective; does not close the whole dynamics tier, full checker soundness or legacy migration."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_SIM_DYNAMICS.md",
+      "sha256": "e0b7eb03f39251787b4908a53edaad09c46c8109fe0320ba0155051d34370238",
+      "symbols": [],
+      "summary": "Defines current simulation dynamics selection, exact evidence binding, native replay, contradiction precedence and bounded outcomes.",
+      "limits": "Current object obligation is distinct from the legacy coordinate and does not establish whole-tier or real-world dynamics."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_SIM_EXTERNAL_LAW.md",
+      "sha256": "a6f720bd7b490eb97f30c602a1be897fa712ca3626defaf58bbc5af810f3c245",
+      "symbols": [],
+      "summary": "Specifies the bounded contract: Registers SIM-3.4 for the exact externally selected statement, applicability declaration and source reference of a distinct law OBJECT linked to the selected SIM.",
+      "limits": "Checks represented records and text; it does not retrieve or authenticate the source, establish law truth, independence, physical applicability or whole statics-tier conformance."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_SIM_INTERNAL_STATE.md",
+      "sha256": "b1da3f7ae828489300756eb1269f711a2a0dd7dbc014ea2e3b7feb9aaad98711",
+      "symbols": [],
+      "summary": "Defines selected simulation internal-state enumeration, full endpoint-hybrid sensitivity, resource limits and invalid-versus-unavailable outcomes.",
+      "limits": "Current selected object obligation; no automatic legacy transfer, physical-observer claim, privacy guarantee or whole-tier conformance."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_SIM_PERSPECTIVE.md",
+      "sha256": "49e5eed5a4b750ea04d139d71e42b2e3a719e4f5339052a74f07878552248842",
+      "symbols": [],
+      "summary": "Specifies the bounded contract: Registers SIM-2.5 and replays the selected SIM-2.3 child and embedded SIM-2.1 trajectory before comparing every projected macro state under its declared unit and tolerance.",
+      "limits": "Selected finite numerical alignment only; no dimensional proof, physical correspondence, independent macro source or whole dynamics-tier conformance."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_SIM_RESPONSE.md",
+      "sha256": "536096af5a7cb7d9b7214874d2c2442efffbae242bba79daae675022bd6878d2",
+      "symbols": [],
+      "summary": "Defines exact simulation response selection, prerequisite replay, numerical effect, action bounds and model-time delay.",
+      "limits": "Current selected object obligation; no automatic legacy transfer, real-world causality or whole simulation dynamics conformance."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_SIM_SHARD_COVERAGE.md",
+      "sha256": "3fde3dcf19cd58dac207ca6c22904bc9c1d7e6357fb7351d53b65a4f3a8e820d",
+      "symbols": [],
+      "summary": "Specifies the bounded contract: Registers SIM-4.1 and replays the exact SIM-2.1 child before checking declared shard identifiers and complete retained per-shard state/time alignment.",
+      "limits": "Finite retained shard coverage only; no undeclared shard completeness, cross-shard relation truth, historical execution or whole closure-tier conformance."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_SIM_SHARD_RELATIONS.md",
+      "sha256": "34deb4bae1fdc571f62eaf74c4d944691961c30f270833a15652021ea02b557a",
+      "symbols": [],
+      "summary": "Defines the bounded externally selected sim shard relations proposition, replay inputs, falsification conditions and exclusions.",
+      "limits": "Selected finite computational evidence only; no historical execution, independent authority, physical validation, complete tier conformance, positive polished issuance or release clearance."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_SIM_SHARD_SIGNATURES.md",
+      "sha256": "d81c5a44e5101991b38c744bc9d2b517dbdb4719005cf728652fc7433e844f66",
+      "symbols": [],
+      "summary": "Defines the bounded externally selected sim shard signatures proposition, replay inputs, falsification conditions and exclusions.",
+      "limits": "Selected finite computational evidence only; no historical execution, independent authority, physical validation, complete tier conformance, positive polished issuance or release clearance."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_SIM_SURFACE_PARTITION.md",
+      "sha256": "39c7c795dc53ef2d7efe63774834df4b26b72f4cfe03bd3904184ea33e0298e0",
+      "symbols": [],
+      "summary": "Defines the bounded externally selected sim surface partition proposition, replay inputs, falsification conditions and exclusions.",
+      "limits": "Selected finite computational evidence only; no historical execution, independent authority, physical validation, complete tier conformance, positive polished issuance or release clearance."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_SPACE_CLOSURE.md",
+      "sha256": "d95b72f8e87373d2def480403a129d0336075d9f562cc5ed1d0cabbaf7e7832c",
+      "symbols": [],
+      "summary": "Specifies the bounded contract: Registers SPACE-4.1 and replays the selected SPACE-3.1 child before checking gapless half-open logical byte partitions across the complete declared extent.",
+      "limits": "Logical retained byte coverage only; no actual allocation, physical isolation, access control or whole SPACE closure-tier conformance."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_SPACE_LAYOUT.md",
+      "sha256": "20cf5fdd3b7c6a8a697bc256ecbaca4967ae461ad7a78e018fcc7fa3a2cf0090",
+      "symbols": [],
+      "summary": "Defines the versioned SPACE-3.1 finite logical layout claim.",
+      "limits": "Declared byte partitions only; no physical allocation or isolation."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_SUBJECT_SECURITY.md",
+      "sha256": "444fd015adee22fd8213112fd633dbf8e8e52e894df766cddd90227a288dc4b8",
+      "symbols": [],
+      "summary": "Specifies externally anchored finite receipt-chain association for an exact typed subject, independently selected retained child bytes and refusal semantics, without issuer-authenticity, execution or full security claims.",
+      "limits": "Exact source/definition inventory and bounded local checks are review evidence; complete required mechanisms/certificates, physical truth, authority and release clearance remain separately unestablished."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_TIME_ORDER.md",
+      "sha256": "d24fac72c67297b447732fe919fbe485edb8e6c5df8b3b741ce412e2b371db87",
+      "symbols": [],
+      "summary": "Defines the versioned TIME-2.1 retained-order claim and evidence boundaries.",
+      "limits": "Retained declared ordering only; no physical clock or causal truth."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_TIME_STRICT.md",
+      "sha256": "feb8a83c71e6fd95da91360cfabee59c5f8484476e3460b985d5bc26efc3512b",
+      "symbols": [],
+      "summary": "Specifies strict retained order in integer microseconds on one declared clock, child/parent certificate ownership, selected capacity precedence and explicit causality/calibration/skew/whole-tier exclusions.",
+      "limits": "Exact source/definition inventory and bounded local checks are review evidence; complete required mechanisms/certificates, physical truth, authority and release clearance remain separately unestablished."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_TOKEN_CHECKS.md",
+      "sha256": "0ed6583a2f8f3174d9576d47141036f7963ce7d71b0b391da6ae94b619f2f398",
+      "symbols": [],
+      "summary": "Retains the exact packaged normative contract for current token checks, including externally selected finite evidence and explicit unestablished dimensions.",
+      "limits": "Finite retained artifact predicates and exact fixture replay only; actual execution, independent observation, production authority, complete tier coverage and release acceptance remain unestablished."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_TOKEN_FACET_MAPPING.md",
+      "sha256": "90c5edf88f44ce4fb0587f41f198d71381831a42c9d05900cb91ffccc2f197ce",
+      "symbols": [],
+      "summary": "Retains the exact packaged normative contract for current token facet mapping, including externally selected finite evidence and explicit unestablished dimensions.",
+      "limits": "Finite retained artifact predicates and exact fixture replay only; actual execution, independent observation, production authority, complete tier coverage and release acceptance remain unestablished."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_TRAIN_CHECKS.md",
+      "sha256": "9ae29543b7922de221a6cfe03a9c752f7e78ec440a0d99251237b115eefb46aa",
+      "symbols": [],
+      "summary": "Defines the five current training propositions, native operand bridge, version mapping and exact replay contract.",
+      "limits": "No legacy prerequisite waiver, historical verdict promotion, whole tier or polished issuance."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_TRAIN_DATA_BRIDGE.md",
+      "sha256": "451802a9f5dfc9f23382bca972e7e746876e65b9bd6941a024d98ea690f0832d",
+      "symbols": [],
+      "summary": "Defines TRAIN-1.5 retained two-view relation, independent selections, native replay and limits.",
+      "limits": "Existing child versions remain unchanged; complete MODEL lineage and polished issuance require separate mechanisms."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_TYPED_FACETS.md",
+      "sha256": "d23990c62e75cb723684f9998e4cb959b01664f20f42c568385f3cfb8f251cdd",
+      "symbols": [],
+      "summary": "Defines 26 versioned native declared structural-facet objectives, exact replay bindings, limits, falsifiers and semantic exclusions.",
+      "limits": "These objectives do not exhaust the facets tiers or establish public checkability and polished issuance."
     },
     {
       "path": "src/verifier/standard/DERIVER_SELF_STATUS.md",
@@ -2819,17 +5187,24 @@
     },
     {
       "path": "src/verifier/standard/DOMAIN_GROUNDING.md",
-      "sha256": "1c918067d7dddc3190768eb93800b3945b21ea18c9e70d4e6a343fd57b339994",
+      "sha256": "796f69ce21405bc9514b2547b88583ba1f0f9f1c04faefab8765ef992d0f4e4b",
       "symbols": [],
       "summary": "Introduces native bounded domain request, evidence, policy, certificate and replay contracts with full mechanism/specification binding and externally supplied expected intent.",
       "limits": "PASS/FAIL/UNKNOWN are retained and substituted contracts rejected. Adapters do not execute arbitrary artifact code or prove whole domain sciences; operation/byte bounds are not operating-system isolation, and accountable-record checks do not establish every numbered obligation."
     },
     {
       "path": "src/verifier/standard/DOMAIN_OBLIGATIONS.md",
-      "sha256": "ee7b6e817d3f87121f4229da16cd74fa28aeb25074837b427ecb27f59932a6dd",
+      "sha256": "b2e03f39b71644f878defae1ed59ecd31c045050244fe20e53cd0d8f441d4c5e",
       "symbols": [],
-      "summary": "Retains the 19-domain numbered-profile catalogue under its original propositions while identifying the current 26-object/eight-tier contract, superseded ACTOR interpretation and required explicit semantic mapping for reused coordinate spellings.",
+      "summary": "Retains the 19-domain numbered-profile catalogue under its original propositions while identifying the current 26-object/nine-tier contract, superseded ACTOR interpretation and required explicit semantic mapping for reused coordinate spellings. Current hierarchy references include the distinct ninth SECURITY tier.",
       "limits": "Legacy adaptation/disclosure are not current independence/privacy certificates. The specification does not mechanize every new objective; unsupported current assessments remain UNKNOWN."
+    },
+    {
+      "path": "src/verifier/standard/FACET_OBLIGATION_DERIVATION.md",
+      "sha256": "08c2644cb3300b56099ec9fc820a00470888e105c310447b3070adaa0b0d468b",
+      "symbols": [],
+      "summary": "Retains the exact packaged normative contract for facet obligation derivation, including externally selected finite evidence and explicit unestablished dimensions.",
+      "limits": "Finite retained artifact predicates and exact fixture replay only; actual execution, independent observation, production authority, complete tier coverage and release acceptance remain unestablished."
     },
     {
       "path": "src/verifier/standard/FINITE_AUTHORITY_COMPOSITION.md",
@@ -2903,9 +5278,9 @@
     },
     {
       "path": "src/verifier/standard/IDENTITY_OCCUPANCY.md",
-      "sha256": "20ad802868b66c004f1079096eb0b72522a2c3f6ae22c1ac9a2437e76aa307fb",
+      "sha256": "67ab75a2114f559761a83d5179ca88bf5b40654121f60e55fa605fa723c6059e",
       "symbols": [],
-      "summary": "Defines separate current identity evidence and assessment versions, exact actor/role/collective and scope bindings, BOT simulation scope, bounded field shapes, replay and PASS/FAIL/UNKNOWN behavior. Evidence strings and every admitted scope must be nonblank.",
+      "summary": "Defines separate current identity evidence and assessment versions, exact actor/role/collective and scope bindings, BOT simulation scope, bounded field shapes, replay and PASS/FAIL/UNKNOWN behavior. Evidence strings and every admitted scope must be nonblank. Current hierarchy references include the distinct ninth SECURITY tier.",
       "limits": "Declaration consistency does not authenticate sources or establish actual role occupancy. No automatic mapping of historical identity receipts or current meta-tier certification is specified."
     },
     {
@@ -2917,17 +5292,31 @@
     },
     {
       "path": "src/verifier/standard/META_TIERS.md",
-      "sha256": "3ade27acb8892ddac65255cc96e75ee3835d75bc83ab9269b529fa3981af4876",
+      "sha256": "f6d338f3ee17b3358a1f4b76b4e0caa7a1b59e63d44f3b8997872a5baf9d529c",
       "symbols": [],
-      "summary": "Defines current 26-object admission and eight general meanings, including facets/category independence and governance of laws/rules/ethical boundaries, the HUMAN-rooted ACTOR relation, and positive internal-objective indexing. Scopes the earlier measured lattice as legacy evidence with explicit non-migration of tier5/6 propositions.",
-      "limits": "The 208 object-tier slots are not implemented objectives or certificates. Parsed names, declarations and historical PASS results do not supply current mechanisms, human authenticity, authority or full conformance."
+      "summary": "Preserves governance8 and security9 as distinct current namespace obligations and documents selected exact-kind mechanisms without treating one mechanism as whole-tier conformance.",
+      "limits": "Exact source/definition inventory and bounded local checks are review evidence; complete required mechanisms/certificates, physical truth, authority and release clearance remain separately unestablished."
     },
     {
       "path": "src/verifier/standard/NAMESPACE_OBJECTS.md",
-      "sha256": "7272f6446489c01648f352dcd73494d8a44f1a0024018b0aab71aae004e47653",
+      "sha256": "708d9e271af17fdc9607a2d2492f409a03c4bb8242234c9dfeb46590eb8a6798",
       "symbols": [],
-      "summary": "Specifies the 26-object/eight-tier structure, typed composition, ownership eligibility, identity declaration, current SIM confinement and current HYPER exact operand-cone certificates. Separates externally bound current propositions from retained legacy numbered meanings.",
-      "limits": "Structural and finite declared-model propositions do not fill the complete hierarchy, authenticate humans, confer hardware ownership permission, establish physical or mathematical closure, or qualify privacy/consent/governance."
+      "summary": "Preserves current26-kind/nine-tier structural vocabulary and bounded selected graph, simulator, governance and security routes with exact kind/semantic distinctions; namespace entries and replayable objectives do not establish complete tier coverage.",
+      "limits": "Exact source/definition inventory and bounded local checks are review evidence; complete required mechanisms/certificates, physical truth, authority and release clearance remain separately unestablished."
+    },
+    {
+      "path": "src/verifier/standard/POLISHED_ARTIFACTS.md",
+      "sha256": "d29aef2e55e7cb33ea19e57dba2337717c05e8511e575cc746b900fc0c8eea11",
+      "symbols": [],
+      "summary": "Defines polished-artifact meaning and the implemented versioned assessment, retained-bundle/request and replay contracts, with exact public-checkability and lifecycle distinctions. Specifies additive plural objective inventory and explicit placeholder/rationale classifications.",
+      "limits": "Normative input/output meaning does not implement exhaustive objective closure or issue polished status; all current assessments remain non-admitting."
+    },
+    {
+      "path": "src/verifier/standard/POLISH_REQUIREMENTS.md",
+      "sha256": "3b5f00f704c0b3d725abc3dfba79f998eed6c85fc24a9e4fec0e503eb91b5697",
+      "symbols": [],
+      "summary": "Defines externally pinned selected requirements coverage, exact subject/tier/mechanism/evidence matching and bounded native replay while preservingUNKNOWN/FAIL and unestablished inventory authority, complete applicability and polished issuance.",
+      "limits": "Exact source/definition inventory and bounded local checks are review evidence; complete required mechanisms/certificates, physical truth, authority and release clearance remain separately unestablished."
     },
     {
       "path": "src/verifier/standard/PROPOSITION_TRANSFER.md",
@@ -2952,10 +5341,10 @@
     },
     {
       "path": "src/verifier/standard/SIM_ISOLATION.md",
-      "sha256": "2fd11afdb67cf6a2a4dffa5f209a50125ddc07c0828ac2c51b29b8d2c86a7ec4",
+      "sha256": "79250c23b965ffff7f6fe295e9c2cb8fd1efa96c8525db5b8e65b7eec802c045",
       "symbols": [],
-      "summary": "Defines the finite transition-model isolation proposition, expected evidence/policy binding, supported virtual resources and effects, snapshot/replay semantics, counterexamples and checking limits.",
-      "limits": "A model-relative PASS does not prove physical containment, virtuality of real resources, ownership authority, consent, governance or full SIM-tier conformance."
+      "summary": "Defines finite-model confinement and distinguishes a reached explicit refutation from unsupported-effect uncertainty or unavailable prior admission; documents that uncertainty fallback counters do not establish no work or complete traversal.",
+      "limits": "Exact source/definition inventory and bounded local checks are review evidence; complete required mechanisms/certificates, physical truth, authority and release clearance remain separately unestablished."
     },
     {
       "path": "src/verifier/standard/SOURCE_GROUNDING.md",

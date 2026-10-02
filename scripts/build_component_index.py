@@ -26,6 +26,10 @@ SOURCE = ROOT / "src"
 DEFAULT_BASE_URL = "https://timelordraps.github.io/verifier/"
 FULL_COMMIT = re.compile(r"[0-9a-fA-F]{40}")
 REVIEWED_CANDIDATE_SOURCE_PATHS = (
+    "src/verifier/domains/contracts/subject_security.py",
+    "src/verifier/runtime/polish_requirements.py",
+    "src/verifier/standard/CURRENT_SUBJECT_SECURITY.md",
+    "src/verifier/standard/POLISH_REQUIREMENTS.md",
     "src/verifier/domains/hardware.py",
     "src/verifier/interoperability/authority_composition.py",
     "src/verifier/interoperability/bounded_completeness.py",
@@ -259,9 +263,12 @@ def build(
     source_ref: str,
     base_url: str = DEFAULT_BASE_URL,
     include_untracked: Sequence[str] | None = None,
+    archive_compression: str = "stored",
 ) -> tuple[Path, ...]:
     """Build the static surface into an absent directory and return its files."""
 
+    if type(archive_compression) is not str or archive_compression not in ("stored", "deflate"):
+        raise ComponentIndexBuildError("archive_compression must be plain 'stored' or 'deflate' text")
     _bind_checkout_source()
     from verifier.interoperability.component_index import (
         IndexedComponentPackage,
@@ -295,14 +302,12 @@ def build(
         if source_ref == "WORKTREE" and include_untracked is None
         else tuple(include_untracked or ())
     )
+    options = {}
     if reviewed_untracked:
-        package = exporter.build_package(
-            ROOT,
-            _package_version(source_ref),
-            include_untracked=reviewed_untracked,
-        )
-    else:
-        package = exporter.build_package(ROOT, _package_version(source_ref))
+        options["include_untracked"] = reviewed_untracked
+    if archive_compression != "stored":
+        options["archive_compression"] = archive_compression
+    package = exporter.build_package(ROOT, _package_version(source_ref), **options)
     entry = IndexedComponentPackage.from_package(package)
     index = StoredComponentIndex(
         index_id="timelordraps/verifier-reference-components",
@@ -359,12 +364,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--source-ref", required=True)
     parser.add_argument("--base-url", default=DEFAULT_BASE_URL)
+    parser.add_argument("--archive-compression", choices=("stored", "deflate"), default="stored")
     arguments = parser.parse_args(argv)
     try:
         written = build(
             arguments.output,
             source_ref=arguments.source_ref,
             base_url=arguments.base_url,
+            archive_compression=arguments.archive_compression,
         )
     except (ComponentIndexBuildError, OSError, ValueError) as exc:
         parser.exit(2, f"Component index build refused: {exc}\n")

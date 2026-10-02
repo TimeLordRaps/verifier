@@ -12,6 +12,7 @@ from __future__ import annotations
 from html.parser import HTMLParser
 import importlib.util
 import json
+import os
 from pathlib import Path
 import re
 import struct
@@ -182,13 +183,14 @@ class LinkCollector(HTMLParser):
 
 
 def _public_files() -> list[Path]:
-    return sorted(
-        path
-        for path in ROOT.rglob("*")
-        if path.is_file()
-        and not any(part in IGNORED_PARTS for part in path.relative_to(ROOT).parts)
-        and path.suffix.lower() in TEXT_SUFFIXES
-    )
+    files: list[Path] = []
+    for directory, subdirectories, names in os.walk(ROOT):
+        subdirectories[:] = [name for name in subdirectories if name not in IGNORED_PARTS]
+        for name in names:
+            path = Path(directory) / name
+            if name not in IGNORED_PARTS and path.suffix.lower() in TEXT_SUFFIXES and path.is_file():
+                files.append(path)
+    return sorted(files)
 
 
 def _local_target(source: Path, raw: str) -> Path | None:
@@ -515,10 +517,51 @@ def public_boundary_violations(text: str) -> list[str]:
     ]
 
 
+def _lineage_causality_match(pattern: re.Pattern[str], text: str) -> re.Match[str] | None:
+    """Find an affirmative match after recognizing only explicit denial forms.
+
+    This bounded lexical guard is not a general natural-language classifier.
+    Sentence/contrast boundaries prevent unrelated negative words from
+    suppressing an affirmation; every occurrence is examined independently.
+    """
+    denials = (
+        r"\bno\s+(?:(?:physical protection|record-maker authenticity|historical)\s*(?:,|or|/)\s*)*$",
+        r"\bnot\s+$",
+        r"\b(?:do|does)\s+not\s+(?:establish|verify|prove|claim|assert|demonstrate)\s+$",
+        r"\bnot\s+(?:a|an)\s+(?:proof|theorem)\s+(?:of|about|for)(?:\s+arbitrary\s+graphs,)?\s+$",
+    )
+    for match in pattern.finditer(text):
+        prefix = text[max(0, match.start() - 512):match.start()]
+        prefix = re.split(r"[.!?;]|\b(?:but|however|yet|nevertheless)\b", prefix,
+                          flags=re.IGNORECASE)[-1]
+        prefix = re.sub(r"\s+", " ", prefix)
+        suffix = text[match.end():match.end() + 128]
+        # Evaluate repeated negation at the actual denial anchor, including
+        # supported intervening exclusion lists. An unrelated negative word
+        # outside this anchor still cannot suppress an affirmative occurrence.
+        denied = False
+        for denial in denials:
+            denial_match = re.search(denial, prefix, flags=re.IGNORECASE)
+            if denial_match is None:
+                continue
+            anchor_prefix = prefix[:denial_match.start()]
+            if re.search(r"\b(?:not|no)\s+$", anchor_prefix, flags=re.IGNORECASE):
+                return match
+            denied = True
+            break
+        if denied:
+            continue
+        if re.match(r"\s+(?:is|was|remains)\s+(?:NOT_ESTABLISHED|not\s+(?:established|verified|proved|demonstrated))\b",
+                    suffix, flags=re.IGNORECASE):
+            continue
+        return match
+    return None
+
+
 def lineage_causality_violations(text: str) -> list[str]:
     """Reject phrases that silently upgrade recorded ancestry into causality."""
 
-    return [label for label, pattern in LINEAGE_CAUSALITY_PATTERNS if pattern.search(text)]
+    return [label for label, pattern in LINEAGE_CAUSALITY_PATTERNS if _lineage_causality_match(pattern, text)]
 
 
 def check_public_paths(errors: list[str]) -> None:
@@ -543,7 +586,7 @@ def check_lineage_claims(errors: list[str]) -> None:
             continue
         text = path.read_text(encoding="utf-8")
         for label, pattern in LINEAGE_CAUSALITY_PATTERNS:
-            match = pattern.search(text)
+            match = _lineage_causality_match(pattern, text)
             if match:
                 line = text.count("\n", 0, match.start()) + 1
                 errors.append(f"{label} in {path.relative_to(ROOT)}:{line}")

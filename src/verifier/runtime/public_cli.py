@@ -251,6 +251,11 @@ def build_parser() -> argparse.ArgumentParser:
     from verifier.runtime.gate import add_gate_parsers
     add_gate_parsers(subparsers)
 
+    from verifier.runtime.current_object_cli import add_current_object_parsers
+    add_current_object_parsers(subparsers)
+    from verifier.runtime.polish import add_polish_parsers
+    add_polish_parsers(subparsers)
+
     demo_parser = subparsers.add_parser(
         "demo",
         help="Run the side-effect-free VSTD adversarial flagship demonstration.",
@@ -901,6 +906,12 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "gate":
             from verifier.runtime.gate import handle_gate_command
             return handle_gate_command(args)
+        if args.command == "current-object":
+            from verifier.runtime.current_object_cli import handle_current_object_command
+            return handle_current_object_command(args)
+        if args.command == "polish":
+            from verifier.runtime.polish import handle_polish_command
+            return handle_polish_command(args)
         if args.command == "demo":
             results = run_demo(args.scenario)
             report = demo_report(results)

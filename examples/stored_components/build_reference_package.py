@@ -7,6 +7,7 @@ Capture explicitly scoped public source bytes in a nonexecuting component packag
 from __future__ import annotations
 
 import argparse
+from dataclasses import replace
 import hashlib
 from io import BytesIO
 import json
@@ -15,7 +16,7 @@ from pathlib import Path, PurePosixPath
 import stat
 import subprocess
 from typing import Sequence
-from zipfile import ZIP_STORED, ZipFile, ZipInfo
+from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
 
 from verifier.interoperability import catalog as catalog_module
 from verifier.interoperability import reference_catalog as reference_module
@@ -39,8 +40,17 @@ PUBLIC_REMOTES = {
 SOURCE_ARCHIVE_PATH = "source-archive/exact-public-source.zip"
 
 
-def _source_archive(captured: dict[str, bytes], archived_paths: set[str]) -> bytes:
+def _archive_compression(value: str) -> int:
+    if type(value) is not str or value not in ("stored", "deflate"):
+        raise ValueError("archive_compression must be plain 'stored' or 'deflate' text")
+    return ZIP_STORED if value == "stored" else ZIP_DEFLATED
+
+
+def _source_archive(
+    captured: dict[str, bytes], archived_paths: set[str], *, archive_compression: str = "stored"
+) -> bytes:
     """Bind the full inventory while retaining non-direct bytes in an inert ZIP."""
+    compression = _archive_compression(archive_compression)
     output = BytesIO()
     seen_casefold: set[str] = set()
     manifest: list[dict[str, str | int]] = []
@@ -60,14 +70,17 @@ def _source_archive(captured: dict[str, bytes], archived_paths: set[str]) -> byt
         {"schema_version": "verifier-reference-source-archive-1", "files": manifest},
         sort_keys=True, separators=(",", ":"), ensure_ascii=True,
     ).encode("ascii")
-    with ZipFile(output, "w", compression=ZIP_STORED, allowZip64=False) as archive:
+    with ZipFile(output, "w", compression=compression, allowZip64=False) as archive:
         for name, content in [("source-inventory.json", manifest_bytes),
                               *((path, captured[path]) for path in sorted(archived_paths))]:
             entry = ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
-            entry.compress_type = ZIP_STORED
+            entry.compress_type = compression
             entry.create_system = 3
             entry.external_attr = 0o100644 << 16
-            archive.writestr(entry, content)
+            if compression == ZIP_DEFLATED:
+                archive.writestr(entry, content, compresslevel=6)
+            else:
+                archive.writestr(entry, content)
     return output.getvalue()
 
 
@@ -182,9 +195,11 @@ def _capture_snapshot(
 
 
 def build_package(
-    source_root: Path, package_version: str, include_untracked: Sequence[str] = ()
+    source_root: Path, package_version: str, include_untracked: Sequence[str] = (),
+    *, archive_compression: str = "stored",
 ) -> StoredComponentPackage:
     """Retain bytes, not an installed runtime or independently qualified verifier."""
+    _archive_compression(archive_compression)
     captured, head, dirty = _capture_snapshot(source_root, include_untracked)
     for module in (catalog_module, reference_module):
         expected_path = "src/" + module.__name__.replace(".", "/") + ".py"
@@ -221,7 +236,7 @@ def build_package(
             ("pyproject.toml",),
         ),
     )
-    return StoredComponentPackage(
+    package = StoredComponentPackage(
         package_id="timelordraps/verifier-reference-components",
         package_version=package_version,
         publisher="TimeLordRaps (unsigned declaration)",
@@ -248,6 +263,24 @@ def build_package(
         ),
         dependencies=dependencies,
     )
+    if archived and archive_compression == "deflate":
+        # Admit the complete original stored package before transforming transport.
+        compressed = _source_archive(
+            captured, set(captured) - direct_paths, archive_compression="deflate"
+        )
+        package = replace(
+            package,
+            artifacts=tuple(
+                replace(artifact, content=compressed)
+                if artifact.path == SOURCE_ARCHIVE_PATH else artifact
+                for artifact in package.artifacts
+            ),
+            description=package.description + (
+                " Opt-in lossless deflate transport; original stored-package admission retained."
+                " Compressed-byte replay requires the exact Python/compression-library environment."
+            ),
+        )
+    return package
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -256,9 +289,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--source-root", type=Path, default=ROOT)
     parser.add_argument("--package-version", required=True)
     parser.add_argument("--include-untracked", action="append", default=[])
+    parser.add_argument("--archive-compression", choices=("stored", "deflate"), default="stored")
     arguments = parser.parse_args(argv)
     try:
-        package = build_package(arguments.source_root, arguments.package_version, arguments.include_untracked)
+        package = build_package(
+            arguments.source_root, arguments.package_version, arguments.include_untracked,
+            archive_compression=arguments.archive_compression,
+        )
         save_component_package(package, arguments.output)
     except (OSError, ValueError) as exc:
         parser.exit(2, f"Package export refused: {exc}\n")

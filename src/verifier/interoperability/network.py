@@ -17,6 +17,8 @@ paths; dispensable artifacts may participate when derived from admitted ground.
 
 from __future__ import annotations
 
+from verifier.core.signature_keys import admit_ed25519_public_key
+
 import base64
 from dataclasses import dataclass
 import hashlib
@@ -1043,8 +1045,8 @@ def verify_head(head: SignedHead, publisher: PublisherRecord) -> None:
     if head.publisher_id != publisher.publisher_id or head.key_id not in publisher.active_key_ids:
         raise NetworkError("head key is not active for its publisher")
     try:
-        PublicKey.from_public_bytes(_canonical_b64(head.public_key_base64url, 32, "public_key_base64url")).verify(_canonical_b64(head.signature_base64url, 64, "signature_base64url"), canonical_bytes(head.signing_dict()))
-    except InvalidSignature as exc:
+        PublicKey.from_public_bytes(admit_ed25519_public_key(_canonical_b64(head.public_key_base64url, 32, "public_key_base64url"))).verify(_canonical_b64(head.signature_base64url, 64, "signature_base64url"), canonical_bytes(head.signing_dict()))
+    except (InvalidSignature, ValueError) as exc:
         raise NetworkError("signed head signature did not verify") from exc
 
 
@@ -1080,9 +1082,9 @@ def verify_key_continuity(record: KeyContinuityRecord, expected_previous_key_id:
         raise NetworkError("continuity record does not start from the expected active key")
     payload = canonical_bytes(record.signing_dict())
     try:
-        PublicKey.from_public_bytes(old_raw).verify(_canonical_b64(record.old_signature_base64url, 64, "old_signature_base64url"), payload)
-        PublicKey.from_public_bytes(new_raw).verify(_canonical_b64(record.new_signature_base64url, 64, "new_signature_base64url"), payload)
-    except InvalidSignature as exc:
+        PublicKey.from_public_bytes(admit_ed25519_public_key(old_raw)).verify(_canonical_b64(record.old_signature_base64url, 64, "old_signature_base64url"), payload)
+        PublicKey.from_public_bytes(admit_ed25519_public_key(new_raw)).verify(_canonical_b64(record.new_signature_base64url, 64, "new_signature_base64url"), payload)
+    except (InvalidSignature, ValueError) as exc:
         raise NetworkError("key continuity requires valid old-key and new-key signatures") from exc
     return digest_bytes(new_raw)
 
@@ -1120,8 +1122,8 @@ def sign_directory_snapshot(entries: Sequence[DirectoryEntry], private_key_path:
 def verify_directory_snapshot(snapshot: SignedDirectorySnapshot) -> None:
     InvalidSignature, _, (_, PublicKey) = _crypto()
     try:
-        PublicKey.from_public_bytes(_canonical_b64(snapshot.public_key_base64url, 32, "public_key_base64url")).verify(_canonical_b64(snapshot.signature_base64url, 64, "signature_base64url"), canonical_bytes(snapshot.signing_dict()))
-    except InvalidSignature as exc:
+        PublicKey.from_public_bytes(admit_ed25519_public_key(_canonical_b64(snapshot.public_key_base64url, 32, "public_key_base64url"))).verify(_canonical_b64(snapshot.signature_base64url, 64, "signature_base64url"), canonical_bytes(snapshot.signing_dict()))
+    except (InvalidSignature, ValueError) as exc:
         raise NetworkError("directory snapshot signature did not verify") from exc
 
 

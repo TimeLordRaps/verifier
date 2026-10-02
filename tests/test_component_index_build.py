@@ -261,7 +261,7 @@ def test_worktree_index_retains_reviewed_hardware_and_proposition_transfer_sourc
 def test_worktree_package_archive_retains_every_public_source_byte(tmp_path: Path) -> None:
     module = _builder()
     output = tmp_path / "components"
-    module.build(output, source_ref="WORKTREE")
+    module.build(output, source_ref="WORKTREE", archive_compression="deflate")
     index = load_component_index(output / "index.json")
     entry = index.packages[0]
     package = load_component_package(output / entry.package_path, expected_digest=entry.package_sha256)
@@ -270,7 +270,7 @@ def test_worktree_package_archive_retains_every_public_source_byte(tmp_path: Pat
     assert archive.media_type == "application/zip"
     assert len(package.artifacts) <= 256
 
-    tracked = subprocess.check_output(["git", "-C", str(ROOT), "ls-files", "-z"])
+    tracked = subprocess.check_output(["git", "-C", str(ROOT), "ls-files", "--cached", "--others", "--exclude-standard", "-z"])
     expected = {
         raw.decode("utf-8") for raw in tracked.split(b"\0") if raw
         and (raw.decode("utf-8") in {"pyproject.toml", "LICENSE", "NOTICE", "README.md"}
@@ -305,7 +305,7 @@ def test_worktree_package_archive_retains_every_public_source_byte(tmp_path: Pat
             ],
         }
         for item in bundled.infolist():
-            assert item.compress_type == zipfile.ZIP_STORED
+            assert item.compress_type == zipfile.ZIP_DEFLATED
             assert item.date_time == (1980, 1, 1, 0, 0, 0)
             assert ".." not in Path(item.filename).parts
             if item.filename != "source-inventory.json":

@@ -1,6 +1,6 @@
 """Verifier Standard (VSTD) object identity and finite typed composition.
 
-This foundation uses the maintainer's 26-object hierarchy and eight meta-tiers.
+This foundation uses the maintainer's 26-object hierarchy and nine meta-tiers.
 JavaScript Object Notation (JSON) payloads are immutable canonical bytes. A
 collection commitment binds both records and references; a local object digest
 alone does not bind the objects its operands name. Counts are dimensionless.
@@ -63,6 +63,7 @@ class MetaTier(IntEnum):
     PRIVACY = 6
     CONSENT = 7
     GOVERNANCE = 8
+    SECURITY = 9
 
 
 @dataclass(frozen=True)
@@ -81,7 +82,7 @@ class ObjectCoordinate:
 
     @classmethod
     def parse(cls, value: str) -> ObjectCoordinate:
-        match = re.fullmatch(r"([A-Z]+)-([1-8])\.([1-9][0-9]{0,8})", value)
+        match = re.fullmatch(r"([A-Z]+)-([1-9])\.([1-9][0-9]{0,8})", value)
         if match is None:
             raise ValueError("expected an object, meta-tier and positive objective index")
         return cls(ObjectKind(match[1]), MetaTier(int(match[2])), int(match[3]))

@@ -45,6 +45,16 @@ symbolic links and Windows reparse points, including source parent directories. 
 not search other repositories, capture arbitrary working directories, extract archives,
 install dependencies or invoke an implementation entrypoint.
 
+The default source ZIP archive format (ZIP) uses stored entries. The exporter and
+component-index builder accept explicit `--archive-compression deflate`; Pages selects
+that lossless transport to fit its unchanged file limit. Both modes first admit the
+complete original stored package under the same raw-content and encoded-package bounds.
+Compression retains the exact raw inventory, source bytes, direct artifacts, and
+implementation bindings; it cannot admit an oversized original package. The loader
+does not extract or execute either archive. Repeated compressed bytes are reproducible
+within the exact Python and compression-library environment; cross-version byte equality
+is not established. The raw source-inventory format remains unchanged.
+
 All **43 first-party entrypoints across 19 grouping labels** bind to the retained package
 source snapshot. This is not a count of independent native integrations. The snapshot
 includes distinct proof-producer and proof-checker entries, bounded platform comparison,

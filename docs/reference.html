@@ -64,6 +64,9 @@
         <p class="section-lead">Each entry point below is imported while this page is built. A
         rename, move, or deletion fails the build instead of publishing a stale map.</p>
         <div class="ref-table"><table><thead><tr><th>Command</th><th>What it does</th><th>Implementation entry points</th></tr></thead><tbody>
+<tr><td><code>vstd current-object check</code></td><td>Replays one externally selected current-object certificate without whole-profile promotion.</td><td><a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/domains/contracts/current_object_routes.py"><code>verifier.domains.contracts.current_object_routes:replay_current_object_certificate</code></a></td></tr>
+<tr><td><code>vstd polish assess / check</code></td><td>Assesses declared wiring and registered objective evidence, or recomputes a stored assessment; complete polished-artifact closure remains unestablished.</td><td><a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/runtime/polish.py"><code>verifier.runtime.polish:assess_polish</code></a><br><a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/runtime/polish.py"><code>verifier.runtime.polish:recheck_polish</code></a></td></tr>
+<tr><td><code>vstd polish coverage</code></td><td>Compares a separately pinned finite numbered requirements inventory and replays selected native evidence; exhaustive closure and polished issuance remain unestablished.</td><td><a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/runtime/polish_requirements.py"><code>verifier.runtime.polish_requirements:assess_polish_inventory</code></a></td></tr>
 <tr><td><code>vstd start</code></td><td>Prints the ordered, copy-pasteable path from an installed package to a checked result; runs nothing and writes nothing.</td><td><a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/runtime/accessibility_cli.py"><code>verifier.runtime.accessibility_cli:start_report</code></a></td></tr>
 <tr><td><code>vstd explain</code></td><td>Restates a stored receipt or certificate in plain language, naming what was established, what was not and why; never re-evaluates evidence.</td><td><a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/runtime/accessibility_cli.py"><code>verifier.runtime.accessibility_cli:explain_report</code></a></td></tr>
 <tr><td><code>vstd certification catalog</code></td><td>Lists the object-profile obligation catalogue and bounded native checker coverage.</td><td><a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/core/profile_obligations.py"><code>verifier.core.profile_obligations:obligation_catalog</code></a></td></tr>
@@ -310,6 +313,78 @@
 <tr><td><code>--verify</code></td><td>optional</td><td>Verify an existing continuous integration (CI) attestation receipt file.</td></tr>
 <tr><td><code>--output, -o</code></td><td>optional</td><td>File path to write receipt JSON.</td></tr>
 <tr><td><code>--json</code></td><td>optional</td><td>Emit JSON output to stdout.</td></tr>
+</tbody></table>
+</article>
+<article class="ref-item" id="cli-vstd-current-object">
+<h3><code>vstd current-object</code></h3>
+<p class="ref-help">Replay an explicitly selected current OBJECT objective.</p>
+<p class="ref-none">No arguments; this command only groups subcommands.</p>
+</article>
+<article class="ref-item" id="cli-vstd-current-object-catalog">
+<h3><code>vstd current-object catalog</code></h3>
+<p class="ref-help">List registered native current-object objectives; no profile claim.</p>
+<table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>--json</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--inventory</code></td><td>optional</td><td>Include the complete 234-slot applicability and objective inventory.</td></tr>
+</tbody></table>
+</article>
+<article class="ref-item" id="cli-vstd-current-object-check">
+<h3><code>vstd current-object check</code></h3>
+<p class="ref-help">Read-only native replay under an external route and policy.</p>
+<table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>certificate</code></td><td>positional</td><td>Local complete canonical certificate file.</td></tr>
+<tr><td><code>--semantic-version</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--objective</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--represented-kind</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--request</code></td><td>required option</td><td>Independently selected expected request JSON file.</td></tr>
+<tr><td><code>--policy</code></td><td>required option</td><td>Independently selected policy JSON file.</td></tr>
+<tr><td><code>--json</code></td><td>optional</td><td></td></tr>
+</tbody></table>
+</article>
+<article class="ref-item" id="cli-vstd-polish">
+<h3><code>vstd polish</code></h3>
+<p class="ref-help">Assess declared object wiring and polishing gaps.</p>
+<p class="ref-none">No arguments; this command only groups subcommands.</p>
+</article>
+<article class="ref-item" id="cli-vstd-polish-catalog">
+<h3><code>vstd polish catalog</code></h3>
+<p class="ref-help">Show installed routes and outstanding closure gates.</p>
+<table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>--json</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--inventory</code></td><td>optional</td><td>Include the complete 234-slot applicability and objective inventory.</td></tr>
+</tbody></table>
+</article>
+<article class="ref-item" id="cli-vstd-polish-assess">
+<h3><code>vstd polish assess</code></h3>
+<p class="ref-help">Replay a retained bundle against an external request.</p>
+<table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>bundle</code></td><td>positional</td><td></td></tr>
+<tr><td><code>--request</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--json</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--contract-version</code></td><td>optional</td><td>Select the exact bundle/request contract; version 2 has explicit resource limits. (one of: 1, 2) [default: 1]</td></tr>
+</tbody></table>
+</article>
+<article class="ref-item" id="cli-vstd-polish-coverage">
+<h3><code>vstd polish coverage</code></h3>
+<p class="ref-help">Replay obligations against a separately pinned requirements inventory.</p>
+<table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>bundle</code></td><td>positional</td><td></td></tr>
+<tr><td><code>--request</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--requirements</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--requirements-digest</code></td><td>required option</td><td>Independently selected exact inventory byte digest (sha256:...).</td></tr>
+<tr><td><code>--json</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--contract-version</code></td><td>optional</td><td>(one of: 1, 2) [default: 1]</td></tr>
+</tbody></table>
+</article>
+<article class="ref-item" id="cli-vstd-polish-check">
+<h3><code>vstd polish check</code></h3>
+<p class="ref-help">Recompute a stored assessment against exact inputs.</p>
+<table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>assessment</code></td><td>positional</td><td></td></tr>
+<tr><td><code>--bundle</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--request</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--json</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--contract-version</code></td><td>optional</td><td>Select the exact assessment and retained input contract. (one of: 1, 2) [default: 1]</td></tr>
 </tbody></table>
 </article>
 <article class="ref-item" id="cli-vstd-demo">

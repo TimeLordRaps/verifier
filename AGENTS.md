@@ -204,7 +204,8 @@ If that path is not inside this repository, prefix commands with `PYTHONPATH=src
 
 ## 4. Layout
 
-- `standard/` — normative numbered-profile documents plus `WIRE_IDENTIFIERS.md`.
+- `src/verifier/standard/` — authoritative specification source files, including
+  normative numbered-profile documents and `WIRE_IDENTIFIERS.md`; packaged directly.
 - `src/verifier/core/` — receipt, checker, certificate, grounding, kernel, evidence-bound
   mechanism execution, witness corroboration, and the
   generic-run capture/facade with planning, validation, inspection, reproduction, and
@@ -212,9 +213,8 @@ If that path is not inside this repository, prefix commands with `PYTHONPATH=src
 - `src/verifier/constraints/`, `hardware/`, `layer4/`, `data/` — profile-specific runtime
   surfaces, including additive Graph assurance propagation; `layer4/` is a retained module path.
 - `src/verifier/runtime/` — `public_cli.py` (every CLI entry point) and `demo.py`.
-- `src/verifier/standard/` — byte-identical copies of normative spec files.
-- `receipts/schema/` — receipt JSON Schemas. `standard/schemas/` — strict non-receipt
-  mechanism schemas. `examples/` — supported runnable specimens.
+- `receipts/schema/` — receipt JSON Schemas. `src/verifier/schemas/` — installed
+  strict mechanism schemas. `examples/` — supported runnable specimens.
 - `experiments/` — non-normative roadmap-steering studies with profile manifests, explicit horizons,
   and blockers.
 - `src/verifier/experimental_workflow/` — optional workflow/profile interchange; it
@@ -257,12 +257,15 @@ do not restore retired partial-profile object identifiers or compatibility reads
 release bytes remain historical facts in their tags and Git history, not active current
 profiles.
 
-**Packaged specification bytes.** Every `standard/*.md` file has a byte-identical
-installed copy under `src/verifier/standard/` so verifier descriptors do not depend
-on a source checkout. `tests/test_packaged_specifications.py` enforces the complete set.
+**Packaged specification bytes.** Authoritative specification files live once under
+`src/verifier/standard/` and are packaged directly so descriptors do not depend on a
+source checkout. `tests/test_packaged_specifications.py` checks normative contents;
+release-artifact verification binds the complete packaged set and exact bytes to the
+selected source. The maintainer removed the duplicate root tree in commit
+`6bebabe50a39375adae7d4395a33b46f34db91f0`; published `/standard/` routes remain unchanged.
 
 **Schema `$id` is a live route.** Every `receipts/schema/*.json` and
-`standard/schemas/*.json` file must carry
+`src/verifier/schemas/*.json` file must carry
 `"$id": "https://timelordraps.github.io/verifier/schemas/<filename>"`. `scripts/build_pages.py`
 refuses to assemble the site otherwise, and `tests/test_presentation_surface.py` checks that
 each schema deploys byte-identical under that route. Renaming a schema file means updating
