@@ -186,6 +186,13 @@ finite endpoint hybrid of the other changed keys. The channel inventory is a
 model declaration; physical observation, privacy, and whole-tier conformance
 remain unestablished.
 
+The [current SIM perspective route](CURRENT_SIM_PERSPECTIVE.md) separately
+selects `SIM-2.5`. It rechecks an exact passing `SIM-2.3` child and executes
+its embedded finite micro-to-macro projection against every aligned retained
+macro state under the externally selected absolute tolerance and common unit.
+Macro-source authority, physical correspondence and whole-tier conformance
+remain unestablished.
+
 The [current HYPER closure route](CURRENT_HYPER_CLOSURE.md) selects versioned
 `HYPER-4.1`: exact finite declared operand-cone closure. The selected HYPER root
 and external collection commitment determine all reachable operands; unresolved
