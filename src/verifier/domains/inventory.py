@@ -25,7 +25,7 @@ from typing import Any, Mapping
 
 from verifier.core.namespace import MetaTier, ObjectCoordinate, ObjectKind
 from verifier.domains.contracts import typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites
-from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology
+from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements
 
 SCHEMA_VERSION = "verifier-current-object-inventory-1"
 
@@ -423,6 +423,32 @@ MECHANIZED_12_POINT_BINDINGS[hardware_capacity.COORDINATE] = {
     },
     "public_route_and_tests": "tests/test_current_hardware_capacity.py::test_half_open_capacity_boundary_replays_without_physical_promotion",
 }
+
+MECHANIZED_12_POINT_BINDINGS[hardware_measurements.COORDINATE] = {
+    "exact_claim": hardware_measurements.registration()["proposition"],
+    "artifact_coordinate": hardware_measurements.COORDINATE,
+    "facet_examined": "Exact HARDWARE subject, retained integer observations and declared per-device/unit capacity envelope.",
+    "translation": "Canonical namespace record and selected retained samples to bounded native measurement-envelope replay.",
+    "checking_mechanism": "verifier.domains.contracts.hardware_measurements.recheck_hardware_measurements_certificate",
+    "resulting_evidence": hardware_measurements.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "Declared devices, observations and one clock only; no sensor authenticity, calibration, live availability, credit authority or whole tier.",
+    "reproduction_instructions": (
+        "vstd current-object check <cert> --semantic-version "
+        + hardware_measurements.SEMANTIC_VERSION + " --objective "
+        + hardware_measurements.COORDINATE
+        + " --represented-kind HARDWARE --request <req> --policy <pol>"
+    ),
+    "invalidating_dependencies": "Subject, collection, retained devices and samples, policy, native envelope or bound specifications change.",
+    "resource_limits": {
+        "max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576,
+        "max_objects": 256, "max_operations": 100000,
+        "max_composition_operations": 100000, "max_items": 4096,
+        "max_evidence_bytes": 4194304,
+    },
+    "public_route_and_tests": "tests/test_current_hardware_measurements.py::test_exact_retained_measurement_envelope_replays_without_sensor_promotion",
+}
+
 
 MECHANIZED_12_POINT_BINDINGS[hardware_inventory.COORDINATE] = {
     "exact_claim": hardware_inventory.registration()["proposition"],

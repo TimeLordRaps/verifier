@@ -71,6 +71,8 @@ def mechanism_digest() -> str:
              "domains/contracts/event_prerequisites.py", "standard/CURRENT_EVENT_PREREQUISITES.md",
              "domains/contracts/object_governance.py", "standard/CURRENT_OBJECT_GOVERNANCE.md",
              "domains/contracts/hardware_capacity.py", "standard/CURRENT_HARDWARE_CAPACITY.md",
+             "domains/contracts/hardware_measurements.py",
+             "standard/CURRENT_HARDWARE_MEASUREMENTS.md",
              "domains/contracts/retained_selection.py",
              "privacy/engine.py", "privacy/models.py", "privacy/composition.py",
              "privacy/independence.py", "privacy/adapters.py",

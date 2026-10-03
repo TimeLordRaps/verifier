@@ -1341,7 +1341,7 @@
     },
     {
       "path": "src/verifier/domains/contracts/current_object_routes.py",
-      "sha256": "b522fc5406f3864239a095e28d814254d63386cce707eb4ac325e9309a67cb40",
+      "sha256": "68ccc7e7336b8dd1e8ca5bc97f3c8bf7eace69b8a305ee4a724056ba991c8fa7",
       "symbols": [
         "CurrentObjectRouteRefusal",
         "_Route",
@@ -1498,6 +1498,60 @@
       ],
       "summary": "Replays current HARDWARE-1.3 retained device inventory under exact external subject, collection, evidence and policy binding.",
       "limits": "Per-device retained declarations; no physical authenticity, live availability, compute equivalence, credit authority or complete tier."
+    },
+    {
+      "path": "src/verifier/domains/contracts/hardware_measurements.py",
+      "sha256": "fd7690e4114314c024c5fbe2d9623eb49695e1012ded559d77411ef4237d6c89",
+      "symbols": [
+        "HardwareMeasurementsDescriptor",
+        "HardwareMeasurementsError",
+        "_HardwareMeasurementsMechanism",
+        "_HardwareMeasurementsMechanism.__init__",
+        "_HardwareMeasurementsMechanism.evaluate",
+        "_build",
+        "_evaluate",
+        "_hash",
+        "_limits",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "build_hardware_measurements_certificate",
+        "hardware_measurements_policy",
+        "hardware_measurements_request",
+        "mechanism_digest",
+        "recheck_hardware_measurements_certificate",
+        "registration"
+      ],
+      "summary": "Replays exact retained observations against declared per-device and per-unit capacity envelopes.",
+      "limits": "No sensor authentication, calibration, work delivery, credit authority or whole-tier promotion."
+    },
+    {
+      "path": "src/verifier/domains/contracts/hardware_topology.py",
+      "sha256": "02764573712dfdd78dda56f668cb0bae999429f4c19582cd06f1559048716cd0",
+      "symbols": [
+        "HardwareTopologyDescriptor",
+        "HardwareTopologyError",
+        "_HardwareTopologyMechanism",
+        "_HardwareTopologyMechanism.__init__",
+        "_HardwareTopologyMechanism.evaluate",
+        "_build",
+        "_evaluate",
+        "_hash",
+        "_limits",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "build_hardware_topology_certificate",
+        "hardware_topology_policy",
+        "hardware_topology_request",
+        "mechanism_digest",
+        "recheck_hardware_topology_certificate",
+        "registration"
+      ],
+      "summary": "Replays exact selected retained containment edges with native finite acyclicity and device resolution checks.",
+      "limits": "No physical wiring, live availability, credit authority, complete facets tier or polished issuance."
     },
     {
       "path": "src/verifier/domains/contracts/harness_checks.py",
@@ -2015,7 +2069,7 @@
     },
     {
       "path": "src/verifier/domains/inventory.py",
-      "sha256": "7b6afe3bb64ac5b545eae4ccd85325456f6253150949f149ae8f2c72d756a62a",
+      "sha256": "0132191fafb2317d33d4d809baf681c56b8d871a01e04cbc75aecbb319da72cb",
       "symbols": [
         "SlotRequirement",
         "SlotRequirement.to_dict",
@@ -2675,7 +2729,7 @@
     },
     {
       "path": "src/verifier/privacy/engine.py",
-      "sha256": "1686bc5f626f4986937348314b1bf0252ab07aa38343c81d6858963ae20da201",
+      "sha256": "13a13929061d5a1455e184a836fc9ed8a3e473002f7ee093aea990668ab1a48a",
       "symbols": [
         "EmissionEvaluator",
         "EmissionEvaluator.__init__",
@@ -2954,7 +3008,7 @@
     },
     {
       "path": "src/verifier/runtime/polish.py",
-      "sha256": "ddcd87759d313f4416200a95d463f0b0300dae7270969ceb737bb17700008c56",
+      "sha256": "9d0ec34c2dc15e3d254039ce742546bfb2b36877d7ea826c4a03196099456996",
       "symbols": [
         "_assess",
         "_digest",
@@ -3688,6 +3742,20 @@
       "symbols": [],
       "summary": "Defines the supplementary versioned HARDWARE-1.3 retained-inventory proposition and replay boundaries.",
       "limits": "Does not replace current typed facets or legacy inventory/topology meanings."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_HARDWARE_MEASUREMENTS.md",
+      "sha256": "a15ea9f2b8bdd3ccc44a9d07173d4746ddea48e1a4540341a5746a9f2049026b",
+      "symbols": [],
+      "summary": "Defines current HARDWARE-2.2 selected measurement-envelope evidence and replay obligations.",
+      "limits": "Declared finite observations only; physical truth and authority require independent mechanisms."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_HARDWARE_TOPOLOGY.md",
+      "sha256": "eb212f5e56461d591064be10d10f5b3fc70a24990fd9448e5caca00cb1e46da8",
+      "symbols": [],
+      "summary": "Defines the separately versioned HARDWARE-1.2 retained containment proposition, bindings, limits and falsifiers.",
+      "limits": "Finite containment evidence only; communication links and physical attestation are excluded."
     },
     {
       "path": "src/verifier/standard/CURRENT_HARNESS_CHECKS.md",
