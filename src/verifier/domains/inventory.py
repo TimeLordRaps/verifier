@@ -25,7 +25,7 @@ from typing import Any, Mapping
 
 from verifier.core.namespace import MetaTier, ObjectCoordinate, ObjectKind
 from verifier.domains.contracts import typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites
-from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, data_distribution, model_artifact_bytes, model_quantization, model_hardware_observation, model_data_citation, model_train_citation, model_data_lineage, train_data_bridge, env_executable, env_configuration_surface
+from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, data_distribution, model_artifact_bytes, model_quantization, model_hardware_observation, model_data_citation, model_train_citation, model_data_lineage, train_data_bridge, env_executable, env_configuration_surface, env_pin_closure, arch_shapes
 
 SCHEMA_VERSION = "verifier-current-object-inventory-1"
 
@@ -95,6 +95,20 @@ OBJECT_DESCRIPTIONS: dict[ObjectKind, str] = {
 }
 
 MECHANIZED_12_POINT_BINDINGS: dict[str, dict[str, Any]] = {
+    "ARCH-3.1": {
+        "exact_claim": arch_shapes.registration()["proposition"],
+        "artifact_coordinate": arch_shapes.COORDINATE,
+        "facet_examined": "Exact ARCH record, finite typed collection and retained ordered tensor graph.",
+        "translation": "Retained canonical graph bytes to bounded operator arity, ancestry and shape equations.",
+        "checking_mechanism": "verifier.domains.contracts.arch_shapes.recheck_arch_shapes_certificate",
+        "resulting_evidence": arch_shapes.CERTIFICATE_VERSION,
+        "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+        "assumptions_and_exclusions": "Four static operators only; no values, execution equivalence, source authenticity, whole ARCH statics tier or backend portability.",
+        "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective ARCH-3.1 --represented-kind ARCH --request <req> --policy <pol>",
+        "invalidating_dependencies": "Selected ARCH record, collection, retained graph, policy, native source or current ARCH specification.",
+        "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576, "max_objects": 256, "max_operations": 100000, "max_evidence_bytes": 4194304},
+        "public_route_and_tests": "tests/test_current_arch_shapes.py::test_public_route_and_polish_preserve_unknown_aggregate",
+    },
     "EVENT-3.1": {
         "exact_claim": event_prerequisites.registration()["proposition"],
         "artifact_coordinate": "EVENT-3.1",
@@ -308,6 +322,25 @@ MECHANIZED_12_POINT_BINDINGS[env_configuration_surface.COORDINATE] = {
                         "max_items": 4096, "max_evidence_bytes": 6291456,
                         "max_child_certificate_bytes": 4194304},
     "public_route_and_tests": "tests/test_current_env_configuration_surface.py::test_public_route_replays_selected_configuration_surface",
+}
+
+MECHANIZED_12_POINT_BINDINGS[env_pin_closure.COORDINATE] = {
+    "exact_claim": env_pin_closure.registration()["proposition"],
+    "artifact_coordinate": env_pin_closure.COORDINATE,
+    "facet_examined": "Selected finite ENV resolver trace, retained target/digest observations and rehashed pinned ENV-1.2 inventory.",
+    "translation": "Replay the selected ENV-1.2 child, then compare each externally required resolution with its retained target and exact pinned inventory digest.",
+    "checking_mechanism": "verifier.domains.contracts.env_pin_closure.recheck_env_pin_closure_certificate",
+    "resulting_evidence": env_pin_closure.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "Closure is relative to externally selected trace; no complete real-host resolver capture, collector authenticity, host or network closure, isolation, authority or whole tier.",
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective ENV-4.1 --represented-kind ENV --request <req> --policy <pol>",
+    "invalidating_dependencies": "Selected pins or trace, ENV record or collection, child certificate/request/policy, retained observations, installed checkers or current specification changes.",
+    "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576,
+                        "max_pins": 256, "max_resolutions": 256,
+                        "max_selection_bytes": 131072, "max_operations": 200000,
+                        "max_items": 4096, "max_evidence_bytes": 6291456,
+                        "max_child_certificate_bytes": 4194304},
+    "public_route_and_tests": "tests/test_current_env_pin_closure.py::test_public_route_replays_pin_closure",
 }
 
 for _check, _coordinate in bench_checks.CHECKS.items():
@@ -1086,6 +1119,8 @@ def build_234_inventory() -> list[SlotRequirement]:
                 mechanized_coord = "TIME-2.1"
             elif kind == ObjectKind.SPACE and tier == MetaTier.STATICS:
                 mechanized_coord = "SPACE-3.1"
+            elif kind == ObjectKind.ARCH and tier == MetaTier.STATICS:
+                mechanized_coord = arch_shapes.COORDINATE
             elif kind == ObjectKind.EVENT and tier == MetaTier.STATICS:
                 mechanized_coord = "EVENT-3.1"
             elif kind == ObjectKind.BOT and tier == MetaTier.DYNAMICS:
@@ -1118,6 +1153,8 @@ def build_234_inventory() -> list[SlotRequirement]:
                 mechanized_coord = "ENV-2.3"
             elif kind == ObjectKind.ENV and tier == MetaTier.STATICS:
                 mechanized_coord = "ENV-3.3"
+            elif kind == ObjectKind.ENV and tier == MetaTier.CLOSURE:
+                mechanized_coord = env_pin_closure.COORDINATE
             elif kind == ObjectKind.DATA and tier == MetaTier.STATICS:
                 mechanized_coord = "DATA-3.4"
             elif kind == ObjectKind.DATA and tier == MetaTier.DYNAMICS:
