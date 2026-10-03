@@ -25,7 +25,8 @@ from typing import Any, Mapping
 
 from verifier.core.namespace import MetaTier, ObjectCoordinate, ObjectKind
 from verifier.domains.contracts import typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites
-from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, model_artifact_bytes, model_quantization
+from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, data_distribution, model_artifact_bytes, model_quantization
+from verifier.domains.contracts import receipt_authenticity, model_hardware_observation, model_data_citation, model_train_citation, graph_statics
 
 SCHEMA_VERSION = "verifier-current-object-inventory-1"
 
@@ -122,6 +123,20 @@ MECHANIZED_12_POINT_BINDINGS: dict[str, dict[str, Any]] = {
         "invalidating_dependencies": "Changed selected SPACE record, collection, retained partitions, policy, source or current SPACE specification.",
         "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576, "max_objects": 256, "max_operations": 100000, "max_evidence_bytes": 4194304},
         "public_route_and_tests": "tests/test_current_space_layout.py::test_public_command_and_polish_keep_boundary",
+    },
+    "DATA-3.4": {
+        "exact_claim": data_distribution.registration()["proposition"],
+        "artifact_coordinate": "DATA-3.4",
+        "facet_examined": "Exact DATA record, complete retained shards and selected distribution fields.",
+        "translation": "Exact retained canonical values to class counts, rational balances and bounded entropy comparison.",
+        "checking_mechanism": "verifier.domains.contracts.data_distribution.recheck_data_distribution_certificate",
+        "resulting_evidence": data_distribution.CERTIFICATE_VERSION,
+        "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+        "assumptions_and_exclusions": "No population representativeness, external origin, rights, authenticated authority or whole DATA statics tier.",
+        "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective DATA-3.4 --represented-kind DATA --request <req> --policy <pol>",
+        "invalidating_dependencies": "Changed DATA record, collection, retained shards, entropy policy, native source or selected specification.",
+        "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576, "max_objects": 256, "max_operations": 100000, "max_evidence_bytes": 4194304},
+        "public_route_and_tests": "tests/test_current_data_distribution.py::test_public_command_and_polish_keep_boundary",
     },
     "TIME-2.1": {
         "exact_claim": time_order.registration()["proposition"],
@@ -384,6 +399,21 @@ for _kind in ObjectKind:
         "public_route_and_tests": "tests/test_current_typed_facets.py::test_public_native_facets_command_replays_selected_certificate",
     }
 
+MECHANIZED_12_POINT_BINDINGS[receipt_authenticity.COORDINATE] = {
+    "exact_claim": receipt_authenticity.registration()["proposition"],
+    "artifact_coordinate": receipt_authenticity.COORDINATE,
+    "facet_examined": "Exact RECEIPT subject, native chain prerequisite, externally selected issuer key, challenge and finite interval.",
+    "translation": "Canonical retained chain certificate plus domain-separated signed intent under independently selected request and policy.",
+    "checking_mechanism": "verifier.domains.contracts.receipt_authenticity.recheck_receipt_authenticity_certificate",
+    "resulting_evidence": receipt_authenticity.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "Externally admitted key, chain anchor and clock; no real-world identity, key custody, governance authority, live revocation, challenge consumption, disclosure authority or complete security tier.",
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective RECEIPT-9.2 --represented-kind RECEIPT --request <req> --policy <pol>",
+    "invalidating_dependencies": "Changed subject, chain, signed intent, key, policy, signature implementation or transitive checker source; unavailable signature implementation preserves UNKNOWN.",
+    "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576, "max_evidence_bytes": 4194304, "max_signed_payload_bytes": 8192},
+    "public_route_and_tests": "tests/test_current_receipt_authenticity.py::test_integration_public_route_preserves_native_result",
+}
+
 MECHANIZED_12_POINT_BINDINGS[object_governance.COORDINATE] = {
     "exact_claim": object_governance.registration()["proposition"],
     "artifact_coordinate": object_governance.COORDINATE,
@@ -500,6 +530,32 @@ MECHANIZED_12_POINT_BINDINGS[hardware_topology.COORDINATE] = {
     "public_route_and_tests": "tests/test_current_hardware_topology.py::test_exact_retained_containment_replays_without_physical_promotion",
 }
 
+MECHANIZED_12_POINT_BINDINGS[graph_statics.COORDINATE] = {
+    "exact_claim": graph_statics.registration()["proposition"],
+    "artifact_coordinate": graph_statics.COORDINATE,
+    "facet_examined": "Exact GRAPH subject, selected direct members, retained nodes and directed edges.",
+    "translation": "Canonical member identifiers and edge bytes to bounded endpoint and cycle replay.",
+    "checking_mechanism": "verifier.domains.contracts.graph_statics.recheck_graph_statics_certificate",
+    "resulting_evidence": graph_statics.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "Declared finite directed edges only; no undeclared relationships, graph meaning, connectedness, lineage truth or whole tier.",
+    "reproduction_instructions": (
+        "vstd current-object check <cert> --semantic-version "
+        + graph_statics.SEMANTIC_VERSION + " --objective "
+        + graph_statics.COORDINATE
+        + " --represented-kind GRAPH --request <req> --policy <pol>"
+    ),
+    "invalidating_dependencies": "Selected GRAPH record, collection, retained nodes and edges, policy, native checker or current GRAPH statics specification changes.",
+    "resource_limits": {
+        "max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576,
+        "max_objects": 256, "max_operations": 100000,
+        "max_composition_operations": 100000, "max_items": 4096,
+        "max_evidence_bytes": 4194304,
+    },
+    "public_route_and_tests": "tests/test_current_graph_statics.py::test_selected_acyclic_edges_pass_with_bounded_meaning",
+}
+
+
 MECHANIZED_12_POINT_BINDINGS[model_artifact_bytes.COORDINATE] = {
     "exact_claim": model_artifact_bytes.registration()["proposition"],
     "artifact_coordinate": model_artifact_bytes.COORDINATE,
@@ -515,6 +571,61 @@ MECHANIZED_12_POINT_BINDINGS[model_artifact_bytes.COORDINATE] = {
                         "max_objects": 256, "max_operations": 100000,
                         "max_evidence_bytes": 4194304, "max_artifact_bytes": 2097152},
     "public_route_and_tests": "tests/test_current_model_artifact_bytes.py::test_public_command_replays_exact_bytes",
+}
+
+MECHANIZED_12_POINT_BINDINGS[model_hardware_observation.COORDINATE] = {
+    "exact_claim": model_hardware_observation.registration()["proposition"],
+    "artifact_coordinate": model_hardware_observation.COORDINATE,
+    "facet_examined": "Exact MODEL, one typed HARDWARE operand, selected open raw model bytes, input/output and two enforced committed-memory caps.",
+    "translation": "Replayed MODEL-3.1 raw bytes to fixed installed Windows CPU execution under queried Job Object limits and observed finite trial bracket.",
+    "checking_mechanism": "verifier.domains.contracts.model_hardware_observation.recheck_model_hardware_certificate",
+    "resulting_evidence": model_hardware_observation.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "Openly disclosable bytes and trusted local Windows CPython/operating system (OS); no intrinsic minimum, authenticated physical device, other runtime, GPU, storage or whole tier.",
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective MODEL-3.2 --represented-kind MODEL --request <req> --policy <pol>",
+    "invalidating_dependencies": "Selected MODEL/HARDWARE, raw bytes, workload, caps, source, runtime, OS enforcement or current MODEL-3.2 specification changes.",
+    "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576,
+                        "max_objects": 256, "max_operations": 100000,
+                        "max_evidence_bytes": 4194304, "max_job_memory_bytes": 67108864,
+                        "max_wall_seconds": 5, "max_trials": 3},
+    "public_route_and_tests": "tests/test_current_model_hardware_observation.py::test_integrated_public_route_and_command",
+}
+
+
+MECHANIZED_12_POINT_BINDINGS[model_data_citation.COORDINATE] = {
+    "exact_claim": model_data_citation.registration()["proposition"],
+    "artifact_coordinate": model_data_citation.COORDINATE,
+    "facet_examined": "Exact MODEL and one typed DATA operand, retained DATA-1.2 inventory certificate and externally selected child request and policy.",
+    "translation": "The MODEL data operand's exact DATA record is matched to a separately selected retained-inventory certificate and that certificate is natively replayed.",
+    "checking_mechanism": "verifier.domains.contracts.model_data_citation.recheck_model_data_certificate",
+    "resulting_evidence": model_data_citation.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "Retained and disclosable DATA records only; no actual training use, origin rights, complete corpus, authority, MODEL provenance or whole tier.",
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective MODEL-3.4 --represented-kind MODEL --request <req> --policy <pol>",
+    "invalidating_dependencies": "Selected MODEL/DATA, child certificate/request/policy, retained bytes, installed DATA checker, current MODEL-3.4 source or specification changes.",
+    "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576,
+                        "max_objects": 256, "max_operations": 100000,
+                        "max_evidence_bytes": 4194304,
+                        "max_child_certificate_bytes": 2097152},
+    "public_route_and_tests": "tests/test_current_model_data_citation.py::test_public_route_and_command_replay_exact_selected_citation",
+}
+
+MECHANIZED_12_POINT_BINDINGS[model_train_citation.COORDINATE] = {
+    "exact_claim": model_train_citation.registration()["proposition"],
+    "artifact_coordinate": model_train_citation.COORDINATE,
+    "facet_examined": "Exact MODEL, TRAIN and DATA operands in one composition, retained MODEL-3.4 certificate and externally selected child request and policy.",
+    "translation": "The MODEL train operand's exact TRAIN record cites the same DATA as MODEL; the separately selected MODEL-3.4 certificate is natively replayed.",
+    "checking_mechanism": "verifier.domains.contracts.model_train_citation.recheck_model_train_certificate",
+    "resulting_evidence": model_train_citation.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "Retained and disclosable exact records only; no actual training execution, checkpoint validity, DATA use, MODEL weight derivation, authority or whole tier.",
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective MODEL-3.5 --represented-kind MODEL --request <req> --policy <pol>",
+    "invalidating_dependencies": "Selected MODEL/TRAIN/DATA or collection, child MODEL-3.4 certificate/request/policy, retained bytes, installed checkers or current specifications change.",
+    "resource_limits": {"max_certificate_bytes": 10485760, "max_selection_text_bytes": 1048576,
+                        "max_objects": 256, "max_operations": 100000,
+                        "max_evidence_bytes": 8388608,
+                        "max_child_certificate_bytes": 4194304},
+    "public_route_and_tests": "tests/test_current_model_train_citation.py::test_public_route_replays_exact_model_train_citation",
 }
 
 MECHANIZED_12_POINT_BINDINGS[model_quantization.COORDINATE] = {
@@ -533,8 +644,6 @@ MECHANIZED_12_POINT_BINDINGS[model_quantization.COORDINATE] = {
                         "max_evidence_bytes": 4194304, "max_spec_bytes": 1048576},
     "public_route_and_tests": "tests/test_current_model_quantization.py::test_integrated_public_route_and_command",
 }
-
-
 
 for _kind in ObjectKind:
     _coordinate = privacy_checks.coordinate(_kind.value)
@@ -943,6 +1052,8 @@ def build_234_inventory() -> list[SlotRequirement]:
                 mechanized_coord = "TIME-2.1"
             elif kind == ObjectKind.SPACE and tier == MetaTier.STATICS:
                 mechanized_coord = "SPACE-3.1"
+            elif kind == ObjectKind.GRAPH and tier == MetaTier.STATICS:
+                mechanized_coord = graph_statics.COORDINATE
             elif kind == ObjectKind.EVENT and tier == MetaTier.STATICS:
                 mechanized_coord = "EVENT-3.1"
             elif kind == ObjectKind.BOT and tier == MetaTier.DYNAMICS:
@@ -960,7 +1071,7 @@ def build_234_inventory() -> list[SlotRequirement]:
             elif kind == ObjectKind.MODEL and tier == MetaTier.DYNAMICS:
                 mechanized_coord = "MODEL-2.1"
             elif kind == ObjectKind.MODEL and tier == MetaTier.STATICS:
-                mechanized_coord = model_artifact_bytes.COORDINATE
+                mechanized_coord = "MODEL-3.1"
             elif kind == ObjectKind.MODEL and tier == MetaTier.CLOSURE:
                 mechanized_coord = "MODEL-4.2"
             elif kind == ObjectKind.TRAIN and tier == MetaTier.DYNAMICS:
@@ -975,6 +1086,8 @@ def build_234_inventory() -> list[SlotRequirement]:
                 mechanized_coord = "ENV-2.3"
             elif kind == ObjectKind.ENV and tier == MetaTier.STATICS:
                 mechanized_coord = "ENV-3.3"
+            elif kind == ObjectKind.DATA and tier == MetaTier.STATICS:
+                mechanized_coord = "DATA-3.4"
             elif kind == ObjectKind.DATA and tier == MetaTier.DYNAMICS:
                 mechanized_coord = "DATA-2.1"
             elif kind == ObjectKind.DATA and tier == MetaTier.CLOSURE:

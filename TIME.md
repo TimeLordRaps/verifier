@@ -122,7 +122,7 @@ records under externally selected field bounds and observer facts; they do not
 replace legacy 6.1 through 6.6 or establish full privacy-tier conformance. Observer
 authentication, actual emission and certificate-witness disclosure remain separate.
 
-The `current-object` command now selects 256 registered objectives by
+The `current-object` command selects its registered objectives by
 explicit semantic version, objective and represented kind. The `polish` command
 replays declared wiring and these objectives, but complete applicable objective
 closure, authority and public checkability remain unestablished. Its assessment

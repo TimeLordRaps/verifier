@@ -48,10 +48,12 @@ def mechanism_digest() -> str:
              "domains/contracts/sim_checker.py", "domains/sim.py", "core/evidence.py",
              "standard/CURRENT_SIM_CHECKER.md",
              "domains/contracts/receipt_chain.py", "standard/CURRENT_RECEIPT_CHAIN.md",
+             "domains/contracts/receipt_authenticity.py", "standard/CURRENT_RECEIPT_AUTHENTICITY.md",
              "domains/contracts/typed_facets.py", "standard/CURRENT_TYPED_FACETS.md",
              "domains/contracts/hardware_inventory.py", "domains/hardware.py",
              "standard/CURRENT_HARDWARE_INVENTORY.md",
              "domains/contracts/hardware_topology.py", "standard/CURRENT_HARDWARE_TOPOLOGY.md",
+             "domains/contracts/graph_statics.py", "standard/CURRENT_GRAPH_STATICS.md",
              "domains/contracts/identity_scope.py", "domains/contracts/identity_occupancy.py",
              "standard/CURRENT_IDENTITY_SCOPE.md", "standard/IDENTITY_OCCUPANCY.md",
              "domains/contracts/data_checks.py", "domains/data.py", "standard/CURRENT_DATA_CHECKS.md",
@@ -61,6 +63,10 @@ def mechanism_digest() -> str:
              "domains/contracts/model_checks.py", "domains/model.py", "standard/CURRENT_MODEL_CHECKS.md",
              "domains/contracts/model_artifact_bytes.py", "standard/CURRENT_MODEL_ARTIFACT_BYTES.md",
              "domains/contracts/model_quantization.py", "standard/CURRENT_MODEL_QUANTIZATION.md",
+             "domains/contracts/model_hardware_observation.py", "standard/CURRENT_MODEL_HARDWARE_OBSERVATION.md",
+             "domains/contracts/model_data_citation.py", "standard/CURRENT_MODEL_DATA_CITATION.md",
+             "domains/contracts/model_train_citation.py", "standard/CURRENT_MODEL_TRAIN_CITATION.md",
+             "domains/verifier_execution.py", "domains/numerical.py",
              "domains/contracts/harness_checks.py", "domains/harness.py", "standard/CURRENT_HARNESS_CHECKS.md",
              "domains/contracts/agent_checks.py", "domains/agent.py", "standard/CURRENT_AGENT_CHECKS.md",
              "domains/contracts/bot_checks.py", "domains/bot.py", "standard/CURRENT_BOT_CHECKS.md",
@@ -69,6 +75,8 @@ def mechanism_digest() -> str:
              "consent/stages.py", "consent/public.py", "consent/engine.py", "core/signature_keys.py",
              "standard/CONSENT_STAGES.md", "standard/CONSENT_PUBLIC_ADMISSION.md",
              "domains/contracts/time_order.py", "standard/CURRENT_TIME_ORDER.md",
+             "domains/contracts/data_distribution.py",
+             "standard/CURRENT_DATA_DISTRIBUTION.md",
              "domains/contracts/space_layout.py", "standard/CURRENT_SPACE_LAYOUT.md",
              "domains/contracts/event_prerequisites.py", "standard/CURRENT_EVENT_PREREQUISITES.md",
              "domains/contracts/object_governance.py", "standard/CURRENT_OBJECT_GOVERNANCE.md",
@@ -149,7 +157,7 @@ def _objective(selection: dict[str, Any], item: NamespaceObject,
     elif coordinate == "VERIFIER-2.1":
         bound = (request.get("object_id") == item.object_id and
                  request.get("object_digest") == item.digest)
-    elif coordinate == "RECEIPT-9.1":
+    elif coordinate in ("RECEIPT-9.1", "RECEIPT-9.2"):
         bound = (request.get("receipt_object_id") == item.object_id and
                  request.get("receipt_object_digest") == item.digest)
     else:

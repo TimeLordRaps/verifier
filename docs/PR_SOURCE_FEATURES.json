@@ -1341,7 +1341,7 @@
     },
     {
       "path": "src/verifier/domains/contracts/current_object_routes.py",
-      "sha256": "68ccc7e7336b8dd1e8ca5bc97f3c8bf7eace69b8a305ee4a724056ba991c8fa7",
+      "sha256": "43c4e1cf609920592d013037ab4ce9574592db80a033240e6b5fdc32fea59a46",
       "symbols": [
         "CurrentObjectRouteRefusal",
         "_Route",
@@ -1384,6 +1384,33 @@
       ],
       "summary": "Replays five independently selected current DATA native checks with exact subject, collection, evidence, policy, implementation and resource bindings.",
       "limits": "Retained inventory, schema, transformations, split separation and text overlap only; no external origin, rights or complete objective coverage."
+    },
+    {
+      "path": "src/verifier/domains/contracts/data_distribution.py",
+      "sha256": "664ce5e47f0ced5dd0f88fa72f219cf945df97505ba528a9f8ddee8670e54ebb",
+      "symbols": [
+        "DataDistributionDescriptor",
+        "DataDistributionError",
+        "_DataDistributionMechanism",
+        "_DataDistributionMechanism.__init__",
+        "_DataDistributionMechanism.evaluate",
+        "_build",
+        "_evaluate",
+        "_hash",
+        "_limits",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "build_data_distribution_certificate",
+        "data_distribution_policy",
+        "data_distribution_request",
+        "mechanism_digest",
+        "recheck_data_distribution_certificate",
+        "registration"
+      ],
+      "summary": "Binds current DATA-3.4 distribution replay to exact subject, collection, evidence, independently selected numerical policy and native implementation.",
+      "limits": "No whole statics tier, sampling completeness, rights, external authority or polished issuance."
     },
     {
       "path": "src/verifier/domains/contracts/env_checks.py",
@@ -1651,6 +1678,30 @@
       "limits": "Declared relation only; no actual personhood, live occupancy, role authority, locator resolution or complete statics tier."
     },
     {
+      "path": "src/verifier/domains/contracts/model_artifact_bytes.py",
+      "sha256": "aae4dfc64fc34055320127ecbffbfe6a995e20dfac1db2adb5758853d1e5a4c3",
+      "symbols": [
+        "ModelArtifactBytesDescriptor",
+        "ModelArtifactBytesError",
+        "_ModelArtifactBytesMechanism",
+        "_ModelArtifactBytesMechanism.__init__",
+        "_ModelArtifactBytesMechanism.evaluate",
+        "_build",
+        "_evaluate",
+        "_policy",
+        "_raw_artifact",
+        "_request",
+        "build_model_artifact_bytes_certificate",
+        "mechanism_digest",
+        "model_artifact_bytes_policy",
+        "model_artifact_bytes_request",
+        "recheck_model_artifact_bytes_certificate",
+        "registration"
+      ],
+      "summary": "Rechecks selected MODEL architecture and weight artifact bytes against exact retained commitments and typed architecture operand.",
+      "limits": "Retained byte agreement only; no format validity, execution, training, origin, disclosure authority or whole-tier conformance."
+    },
+    {
       "path": "src/verifier/domains/contracts/model_checks.py",
       "sha256": "832c411794f580e69626c88a71c0c1b4a451ea87c0429a3ffcad6ca1616c8e03",
       "symbols": [
@@ -1681,6 +1732,108 @@
       ],
       "summary": "Five retained model predicates with exact architecture, weights, final training checkpoint, data, benchmark, event and installed dependency bindings.",
       "limits": "No actual execution, hardware authenticity, training-gradient correctness, empirical generalization or full tier conformance."
+    },
+    {
+      "path": "src/verifier/domains/contracts/model_data_citation.py",
+      "sha256": "062b90e5764905e745e996012574631b413cefc96622e33ab1edf2f6f5c18bb2",
+      "symbols": [
+        "ModelDataDescriptor",
+        "ModelDataError",
+        "_ModelDataMechanism",
+        "_ModelDataMechanism.__init__",
+        "_ModelDataMechanism.evaluate",
+        "_build",
+        "_child_certificate",
+        "_child_selection",
+        "_evaluate",
+        "_parameters",
+        "_policy",
+        "_request",
+        "build_model_data_certificate",
+        "mechanism_digest",
+        "model_data_policy",
+        "model_data_request",
+        "recheck_model_data_certificate",
+        "registration"
+      ],
+      "summary": "Replays a selected native DATA inventory certificate for an exact MODEL-to-DATA operand citation.",
+      "limits": "No actual training use, origin rights, complete dataset, disclosure authority or whole-tier claim."
+    },
+    {
+      "path": "src/verifier/domains/contracts/model_hardware_observation.py",
+      "sha256": "10b569f2098caf2d89abe2b882b6243275b89ec587630f2f73e583e293e0f97b",
+      "symbols": [
+        "ModelHardwareDescriptor",
+        "ModelHardwareError",
+        "_ModelHardwareMechanism",
+        "_ModelHardwareMechanism.__init__",
+        "_ModelHardwareMechanism.evaluate",
+        "_build",
+        "_evaluate",
+        "_native_observation",
+        "_policy",
+        "_request",
+        "_supported_platform",
+        "build_model_hardware_certificate",
+        "mechanism_digest",
+        "model_hardware_policy",
+        "model_hardware_request",
+        "recheck_model_hardware_certificate",
+        "registration"
+      ],
+      "summary": "Replays selected MODEL artifact bytes and executes a fixed workload under queried local committed-memory and wall bounds.",
+      "limits": "Finite Windows CPython execution bracket only; no intrinsic minimum memory, physical hardware authenticity, historical training provenance or whole-tier conformance."
+    },
+    {
+      "path": "src/verifier/domains/contracts/model_quantization.py",
+      "sha256": "da17938ca763368bb31046c3d97272fb1ccc3f592804b7f3265f5bbf5080925a",
+      "symbols": [
+        "ModelQuantizationDescriptor",
+        "ModelQuantizationError",
+        "_ModelQuantizationMechanism",
+        "_ModelQuantizationMechanism.__init__",
+        "_ModelQuantizationMechanism.evaluate",
+        "_build",
+        "_evaluate",
+        "_policy",
+        "_raw_spec",
+        "_request",
+        "_validate_spec",
+        "build_model_quantization_certificate",
+        "mechanism_digest",
+        "model_quantization_policy",
+        "model_quantization_request",
+        "recheck_model_quantization_certificate",
+        "registration"
+      ],
+      "summary": "Binds selected MODEL quantization specification bytes to a weight commitment and validates finite affine-per-tensor configuration.",
+      "limits": "MODEL-3.1 prerequisite, actual weight encoding and quantized execution remain not established."
+    },
+    {
+      "path": "src/verifier/domains/contracts/model_train_citation.py",
+      "sha256": "14c25e1ded33ac0a481f02a91478f4402196296f02ac408f1adfad2962c60796",
+      "symbols": [
+        "ModelTrainDescriptor",
+        "ModelTrainError",
+        "_ModelTrainMechanism",
+        "_ModelTrainMechanism.__init__",
+        "_ModelTrainMechanism.evaluate",
+        "_build",
+        "_child_certificate",
+        "_child_selection",
+        "_evaluate",
+        "_parameters",
+        "_policy",
+        "_request",
+        "build_model_train_certificate",
+        "mechanism_digest",
+        "model_train_policy",
+        "model_train_request",
+        "recheck_model_train_certificate",
+        "registration"
+      ],
+      "summary": "Checks an exact MODEL-to-TRAIN citation with shared DATA selection and native MODEL-3.4 replay.",
+      "limits": "No actual training execution, checkpoint validity, weight derivation or implicit TRAIN/DATA bridge."
     },
     {
       "path": "src/verifier/domains/contracts/object_facets.py",
@@ -1805,6 +1958,38 @@
       ],
       "summary": "Checks full canonical namespace records under independently selected native disclosure bounds for all26kinds.",
       "limits": "No observer authentication, actual emission, underlying certificate validity or complete privacy-tier coverage."
+    },
+    {
+      "path": "src/verifier/domains/contracts/receipt_authenticity.py",
+      "sha256": "e2edec1d13aca987ba0b59a3d7ecdb5550a0006a3ffbf74d09fa222b4a6fdc69",
+      "symbols": [
+        "ReceiptAuthenticityDescriptor",
+        "ReceiptAuthenticityError",
+        "_Mechanism",
+        "_Mechanism.__init__",
+        "_Mechanism.evaluate",
+        "_SignatureBackendUnavailable",
+        "_build",
+        "_digest",
+        "_evaluate",
+        "_policy",
+        "_positive_observations",
+        "_record",
+        "_request",
+        "_text",
+        "_time",
+        "_verify_signature",
+        "build_receipt_authenticity_certificate",
+        "mechanism_digest",
+        "receipt_authenticity_payload",
+        "receipt_authenticity_policy",
+        "receipt_authenticity_request",
+        "receipt_authenticity_signing_bytes",
+        "recheck_receipt_authenticity_certificate",
+        "registration"
+      ],
+      "summary": "Replays the exact selected receipt-chain prerequisite and verifies issuer-key signature binding receipt, chain, policy, challenge and finite interval.",
+      "limits": "Configured key and clock only; no real-world identity, governance authority, live revocation, challenge consumption, complete security tier or disclosure permission."
     },
     {
       "path": "src/verifier/domains/contracts/receipt_chain.py",
@@ -2007,12 +2192,13 @@
     },
     {
       "path": "src/verifier/domains/data.py",
-      "sha256": "8a20ca6a15598c83197713e05181da65432bbf4b4b5356bd8ad36cea4abaf93d",
+      "sha256": "9c35441dbf74bacfe5434d04e8a2eff01f474c5153e3c70758843687b7ef87fc",
       "symbols": [
+        "distribution",
         "evaluate",
         "inventory"
       ],
-      "summary": "Rehashes retained DATA shards and checks schema, transformation lineage, splits and exact or lexical overlap. Rejects unsupported or non-plain check selectors before consuming evidence.",
+      "summary": "Checks retained dataset inventory, schema, lineage and overlap; adds exact canonical-value class counts, rational balances and entropy under an independently selected finite tolerance.",
       "limits": "The checks cover the retained inventory and cannot establish undeclared external data ancestry."
     },
     {
@@ -2069,7 +2255,7 @@
     },
     {
       "path": "src/verifier/domains/inventory.py",
-      "sha256": "0132191fafb2317d33d4d809baf681c56b8d871a01e04cbc75aecbb319da72cb",
+      "sha256": "cfad8f8de418564416e240b7a5698085598c89865d21a2a273789b5701277ceb",
       "symbols": [
         "SlotRequirement",
         "SlotRequirement.to_dict",
@@ -2173,7 +2359,7 @@
     },
     {
       "path": "src/verifier/domains/statics.py",
-      "sha256": "697c2a5ba43dc9fef43cbb6189ad1c7b06aa5f8d566d85c2fd904674faf67c2e",
+      "sha256": "2ccbd77194ade8316ec64d0cf5c41ac94534082cbfa8e5ad54b05352787b03da",
       "symbols": [
         "Static",
         "Static.mechanism",
@@ -2729,7 +2915,7 @@
     },
     {
       "path": "src/verifier/privacy/engine.py",
-      "sha256": "13a13929061d5a1455e184a836fc9ed8a3e473002f7ee093aea990668ab1a48a",
+      "sha256": "6b2659e70e8b1d0dd5a896cfa278b0f6c285924d8fdecf5702dae062a727791c",
       "symbols": [
         "EmissionEvaluator",
         "EmissionEvaluator.__init__",
@@ -3008,7 +3194,7 @@
     },
     {
       "path": "src/verifier/runtime/polish.py",
-      "sha256": "9d0ec34c2dc15e3d254039ce742546bfb2b36877d7ea826c4a03196099456996",
+      "sha256": "bef6f6597ac809fa1f6af7dc3be0d52f72eef31b024154d76ddb675b728ad61e",
       "symbols": [
         "_assess",
         "_digest",
@@ -3716,6 +3902,13 @@
       "limits": "No legacy verdict transfer, waived neighboring obligation, complete tier, public checkability or polished issuance."
     },
     {
+      "path": "src/verifier/standard/CURRENT_DATA_DISTRIBUTION.md",
+      "sha256": "234be41aaf682706ec13f1df6b4b6172784a3f841ead7f5bfc93d58a5def1f5a",
+      "symbols": [],
+      "summary": "Specifies separately versioned retained DATA distribution, exact class values, explicit numerical bounds and legacy-label ambiguity.",
+      "limits": "Legacy certificates do not automatically migrate; finite retained statistics do not establish population truth."
+    },
+    {
       "path": "src/verifier/standard/CURRENT_ENV_CHECKS.md",
       "sha256": "92e7819b2d4b8157c41662f240397703d11b09d2958a3fe813a3531d8dfeff03",
       "symbols": [],
@@ -3779,11 +3972,46 @@
       "limits": "Does not migrate legacy identity profiles or establish complete objective inventory, public checkability or polished issuance."
     },
     {
+      "path": "src/verifier/standard/CURRENT_MODEL_ARTIFACT_BYTES.md",
+      "sha256": "cdcf1f46823d844903186d20e079146a9191f987036c83baf8a8185eaa38f436",
+      "symbols": [],
+      "summary": "Specifies separately versioned MODEL-3.1 retained byte agreement and full canonical evidence disclosure.",
+      "limits": "Raw artifacts remain readable; no confidential-witness mechanism or permission to publish private weights."
+    },
+    {
       "path": "src/verifier/standard/CURRENT_MODEL_CHECKS.md",
       "sha256": "76429f9d215fcf0c57861cf0a487fe129597ded9b7ddd8b735908ce5ff0e18ac",
       "symbols": [],
       "summary": "Defines the five current model propositions, retained operand relationships, native numerical checks and version mapping.",
       "limits": "No legacy prerequisite waiver, historical verdict promotion, whole tier or polished issuance."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_MODEL_DATA_CITATION.md",
+      "sha256": "67b2f7edc76ef42342dceca04a089ddf2f65ca907f23126a0ecd09ed8b9570cd",
+      "symbols": [],
+      "summary": "Defines the exact retained MODEL-3.4 citation and independently selected child replay.",
+      "limits": "Public replay retains raw DATA records; disclosure needs separate authority."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_MODEL_HARDWARE_OBSERVATION.md",
+      "sha256": "c1d42f4befb405a26a33a6fc7548a92157f1a74eb401b9084ebb15563be2d4ef",
+      "symbols": [],
+      "summary": "Defines the exact selected MODEL-3.2 execution observation, resource bounds, native prerequisite replay and failure semantics.",
+      "limits": "Retains raw model bytes; disclosure authority, other platforms, cross-runtime hardware requirements and complete statics remain unestablished."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_MODEL_QUANTIZATION.md",
+      "sha256": "a0358bcdfbd5af4b4f7ca79471102b3deadac71d6f036c2d6d8fe3f456730680",
+      "symbols": [],
+      "summary": "Specifies bounded MODEL-3.3 configuration validation, rational scale and storage-range conditions.",
+      "limits": "Does not verify raw weights, prerequisite certificate, execution, prediction quality or whole-tier conformance."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_MODEL_TRAIN_CITATION.md",
+      "sha256": "c648e740ed7b452f1c1827c2d00f19246bb11fdac63b01bf7e04fdab384a160b",
+      "symbols": [],
+      "summary": "Defines bounded MODEL-3.5 nested citation semantics, resource limits and exclusions.",
+      "limits": "Historical training, artifact authenticity and complete statics remain unestablished."
     },
     {
       "path": "src/verifier/standard/CURRENT_OBJECT_FACETS.md",
@@ -3812,6 +4040,13 @@
       "symbols": [],
       "summary": "Defines current kind-6.7 full-record admission, external selection, typed refusal rules and resource bounds.",
       "limits": "No legacy6.1-6.6 migration, witness publication permission or full privacy conformance."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_RECEIPT_AUTHENTICITY.md",
+      "sha256": "9d87ae114437b58dd8dd7a197694ba4b9a9cfd6caa60f2a2ae09878293b738ed",
+      "symbols": [],
+      "summary": "Specifies selected RECEIPT-9.2 issuer-key authentication, prerequisite replay, signed intent and unavailable-backend semantics.",
+      "limits": "Retained evidence is readable; no confidential witness or authorization to publish retained bytes."
     },
     {
       "path": "src/verifier/standard/CURRENT_RECEIPT_CHAIN.md",

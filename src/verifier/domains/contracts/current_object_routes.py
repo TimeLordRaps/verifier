@@ -14,7 +14,8 @@ from typing import Any, Callable
 from verifier.core.certificate import canonical_bytes
 from verifier.core.namespace import ObjectKind
 from verifier.domains.contracts import hyper_closure, object_facets, object_grounding, sim_checker, receipt_chain, typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites
-from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, model_artifact_bytes, model_quantization
+from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, data_distribution, model_artifact_bytes, model_quantization
+from verifier.domains.contracts import receipt_authenticity, model_hardware_observation, model_data_citation, model_train_citation, graph_statics
 
 
 class CurrentObjectRouteRefusal(ValueError):
@@ -54,6 +55,9 @@ _ROUTES: dict[tuple[str, str], _Route] = {
     (receipt_chain.SEMANTIC_VERSION, receipt_chain.COORDINATE): _Route(
         receipt_chain, receipt_chain.recheck_receipt_chain_certificate,
         "RECEIPT", "externally_selected_finite_receipt_hash_chain"),
+    (receipt_authenticity.SEMANTIC_VERSION, receipt_authenticity.COORDINATE): _Route(
+        receipt_authenticity.ReceiptAuthenticityDescriptor(), receipt_authenticity.recheck_receipt_authenticity_certificate,
+        "RECEIPT", receipt_authenticity.SCOPE),
     (identity_scope.SEMANTIC_VERSION, identity_scope.COORDINATE): _Route(
         identity_scope, identity_scope.recheck_identity_scope_certificate,
         "IDENTITY", identity_scope.SCOPE),
@@ -65,10 +69,18 @@ _ROUTES: dict[tuple[str, str], _Route] = {
         hardware_topology.HardwareTopologyDescriptor(),
         hardware_topology.recheck_hardware_topology_certificate,
         "HARDWARE", hardware_topology.SCOPE),
+    (graph_statics.SEMANTIC_VERSION, graph_statics.COORDINATE): _Route(
+        graph_statics.GraphStaticsDescriptor(),
+        graph_statics.recheck_graph_statics_certificate,
+        "GRAPH", graph_statics.SCOPE),
     (hardware_measurements.SEMANTIC_VERSION, hardware_measurements.COORDINATE): _Route(
         hardware_measurements.HardwareMeasurementsDescriptor(),
         hardware_measurements.recheck_hardware_measurements_certificate,
         "HARDWARE", hardware_measurements.SCOPE),
+    (data_distribution.SEMANTIC_VERSION, data_distribution.COORDINATE): _Route(
+        data_distribution.DataDistributionDescriptor(),
+        data_distribution.recheck_data_distribution_certificate,
+        "DATA", data_distribution.SCOPE),
     (time_order.SEMANTIC_VERSION, time_order.COORDINATE): _Route(
         time_order.TimeOrderDescriptor(), time_order.recheck_time_order_certificate,
         "TIME", time_order.SCOPE),
@@ -89,6 +101,18 @@ _ROUTES: dict[tuple[str, str], _Route] = {
         model_artifact_bytes.ModelArtifactBytesDescriptor(),
         model_artifact_bytes.recheck_model_artifact_bytes_certificate,
         "MODEL", model_artifact_bytes.SCOPE),
+    (model_hardware_observation.SEMANTIC_VERSION, model_hardware_observation.COORDINATE): _Route(
+        model_hardware_observation.ModelHardwareDescriptor(),
+        model_hardware_observation.recheck_model_hardware_certificate,
+        "MODEL", model_hardware_observation.SCOPE),
+    (model_data_citation.SEMANTIC_VERSION, model_data_citation.COORDINATE): _Route(
+        model_data_citation.ModelDataDescriptor(),
+        model_data_citation.recheck_model_data_certificate,
+        "MODEL", model_data_citation.SCOPE),
+    (model_train_citation.SEMANTIC_VERSION, model_train_citation.COORDINATE): _Route(
+        model_train_citation.ModelTrainDescriptor(),
+        model_train_citation.recheck_model_train_certificate,
+        "MODEL", model_train_citation.SCOPE),
     (model_quantization.SEMANTIC_VERSION, model_quantization.COORDINATE): _Route(
         model_quantization.ModelQuantizationDescriptor(),
         model_quantization.recheck_model_quantization_certificate,
@@ -287,19 +311,24 @@ def replay_current_object_certificate(
             raise CurrentObjectRouteRefusal("native replay returned unsupported result")
         consent = isinstance(route.module, consent_checks.ConsentDescriptor)
         governance = isinstance(route.module, object_governance.GovernanceDescriptor)
+        authenticity = isinstance(route.module, receipt_authenticity.ReceiptAuthenticityDescriptor)
         replay_status = (native_result.get("certificate_replay_status") if consent
-                         else native_result.get("replay_status", "REPRODUCED") if governance
+                         else native_result.get("replay_status", "REPRODUCED") if governance or authenticity
                          else "REPRODUCED")
         if governance and (replay_status not in ("REPRODUCED", "UNAVAILABLE")
                 or native_result.get("object_kind") != represented_kind
                 or replay_status == "UNAVAILABLE" and native_result["status"] != "UNKNOWN"):
             raise CurrentObjectRouteRefusal("native governance replay availability is inconsistent")
+        if authenticity and (replay_status not in ("REPRODUCED", "UNAVAILABLE")
+                or native_result.get("object_kind") != represented_kind
+                or replay_status == "UNAVAILABLE" and native_result["status"] != "UNKNOWN"):
+            raise CurrentObjectRouteRefusal("native receipt authenticity replay availability is inconsistent")
         if consent and (replay_status not in ("REPRODUCED", "UNAVAILABLE")
                 or native_result.get("object_kind") != represented_kind
                 or replay_status == "UNAVAILABLE" and native_result["status"] != "UNKNOWN"):
             raise CurrentObjectRouteRefusal("native consent replay availability is inconsistent")
         return {
-            "schema_version": "verifier-current-object-route-replay-2" if consent or governance else "verifier-current-object-route-replay-1",
+            "schema_version": "verifier-current-object-route-replay-2" if consent or governance or authenticity else "verifier-current-object-route-replay-1",
             "selection": {"semantic_version": semantic_version,
                           "objective": objective,
                           "represented_kind": represented_kind},
@@ -318,6 +347,10 @@ def replay_current_object_certificate(
                 "no legal compliance, real-world authority, actual admission, enforcement, "
                 "whole governance tier, object profile, privacy, consent or security conclusion"
                 if governance else
+                "selected issuer key and exact retained receipt-chain prerequisite under external policy, challenge and clock only; "
+                "no real-world identity, governance authority, trusted time, live revocation, "
+                "one-time challenge consumption, disclosure authority or whole security tier"
+                if authenticity else
                 "selected RECEIPT object and finite receipt chain under an externally trusted tip only; "
                 "no issuer authenticity, signature validity, whole tier, object profile, "
                 "privacy, consent, governance or other security conclusion"
