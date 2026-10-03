@@ -71,6 +71,8 @@ def mechanism_digest() -> str:
              "consent/stages.py", "consent/public.py", "consent/engine.py", "core/signature_keys.py",
              "standard/CONSENT_STAGES.md", "standard/CONSENT_PUBLIC_ADMISSION.md",
              "domains/contracts/time_order.py", "standard/CURRENT_TIME_ORDER.md",
+             "domains/contracts/data_distribution.py",
+             "standard/CURRENT_DATA_DISTRIBUTION.md",
              "domains/contracts/space_layout.py", "standard/CURRENT_SPACE_LAYOUT.md",
              "domains/contracts/event_prerequisites.py", "standard/CURRENT_EVENT_PREREQUISITES.md",
              "domains/contracts/object_governance.py", "standard/CURRENT_OBJECT_GOVERNANCE.md",

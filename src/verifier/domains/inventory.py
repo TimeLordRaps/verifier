@@ -25,7 +25,7 @@ from typing import Any, Mapping
 
 from verifier.core.namespace import MetaTier, ObjectCoordinate, ObjectKind
 from verifier.domains.contracts import typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites
-from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, model_artifact_bytes, model_quantization, model_hardware_observation
+from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, data_distribution, model_artifact_bytes, model_quantization, model_hardware_observation
 
 SCHEMA_VERSION = "verifier-current-object-inventory-1"
 
@@ -122,6 +122,20 @@ MECHANIZED_12_POINT_BINDINGS: dict[str, dict[str, Any]] = {
         "invalidating_dependencies": "Changed selected SPACE record, collection, retained partitions, policy, source or current SPACE specification.",
         "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576, "max_objects": 256, "max_operations": 100000, "max_evidence_bytes": 4194304},
         "public_route_and_tests": "tests/test_current_space_layout.py::test_public_command_and_polish_keep_boundary",
+    },
+    "DATA-3.4": {
+        "exact_claim": data_distribution.registration()["proposition"],
+        "artifact_coordinate": "DATA-3.4",
+        "facet_examined": "Exact DATA record, complete retained shards and selected distribution fields.",
+        "translation": "Exact retained canonical values to class counts, rational balances and bounded entropy comparison.",
+        "checking_mechanism": "verifier.domains.contracts.data_distribution.recheck_data_distribution_certificate",
+        "resulting_evidence": data_distribution.CERTIFICATE_VERSION,
+        "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+        "assumptions_and_exclusions": "No population representativeness, external origin, rights, authenticated authority or whole DATA statics tier.",
+        "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective DATA-3.4 --represented-kind DATA --request <req> --policy <pol>",
+        "invalidating_dependencies": "Changed DATA record, collection, retained shards, entropy policy, native source or selected specification.",
+        "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576, "max_objects": 256, "max_operations": 100000, "max_evidence_bytes": 4194304},
+        "public_route_and_tests": "tests/test_current_data_distribution.py::test_public_command_and_polish_keep_boundary",
     },
     "TIME-2.1": {
         "exact_claim": time_order.registration()["proposition"],
@@ -500,6 +514,7 @@ MECHANIZED_12_POINT_BINDINGS[hardware_topology.COORDINATE] = {
     "public_route_and_tests": "tests/test_current_hardware_topology.py::test_exact_retained_containment_replays_without_physical_promotion",
 }
 
+
 MECHANIZED_12_POINT_BINDINGS[model_artifact_bytes.COORDINATE] = {
     "exact_claim": model_artifact_bytes.registration()["proposition"],
     "artifact_coordinate": model_artifact_bytes.COORDINATE,
@@ -552,8 +567,6 @@ MECHANIZED_12_POINT_BINDINGS[model_quantization.COORDINATE] = {
                         "max_evidence_bytes": 4194304, "max_spec_bytes": 1048576},
     "public_route_and_tests": "tests/test_current_model_quantization.py::test_integrated_public_route_and_command",
 }
-
-
 
 for _kind in ObjectKind:
     _coordinate = privacy_checks.coordinate(_kind.value)
@@ -979,7 +992,7 @@ def build_234_inventory() -> list[SlotRequirement]:
             elif kind == ObjectKind.MODEL and tier == MetaTier.DYNAMICS:
                 mechanized_coord = "MODEL-2.1"
             elif kind == ObjectKind.MODEL and tier == MetaTier.STATICS:
-                mechanized_coord = model_artifact_bytes.COORDINATE
+                mechanized_coord = "MODEL-3.1"
             elif kind == ObjectKind.MODEL and tier == MetaTier.CLOSURE:
                 mechanized_coord = "MODEL-4.2"
             elif kind == ObjectKind.TRAIN and tier == MetaTier.DYNAMICS:
@@ -994,6 +1007,8 @@ def build_234_inventory() -> list[SlotRequirement]:
                 mechanized_coord = "ENV-2.3"
             elif kind == ObjectKind.ENV and tier == MetaTier.STATICS:
                 mechanized_coord = "ENV-3.3"
+            elif kind == ObjectKind.DATA and tier == MetaTier.STATICS:
+                mechanized_coord = "DATA-3.4"
             elif kind == ObjectKind.DATA and tier == MetaTier.DYNAMICS:
                 mechanized_coord = "DATA-2.1"
             elif kind == ObjectKind.DATA and tier == MetaTier.CLOSURE:
