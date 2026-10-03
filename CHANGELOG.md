@@ -27,6 +27,9 @@
   completeness requires an exact typed denominator across every declared
   category. Authority axiom agency requires exact alpha identity, while local
   extensions and unsupported bindings remain `UNKNOWN`.
+  The standalone schema, combined schema, and Python decoder now share one
+  exact narrow result vocabulary, and duplicate canonical typed-relation
+  records are rejected by both the decoder and schema.
   Silo grounding separately checks that the exact authority coordinate and its
   closed finite model are necessary and ground-reachable; it does not imply
   that reachable states preserve the agency floor. Compositions require their

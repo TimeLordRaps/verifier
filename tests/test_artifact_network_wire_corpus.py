@@ -117,6 +117,7 @@ def test_public_decoders_and_materializer_reject_every_negative_case(
         materialize_silo_transfer(record, destination)
 
     dispatch: dict[str, Callable[[dict[str, Any], Path], object]] = {
+        "ASSESSMENT": lambda record, _destination: network.SiloAssessment.from_dict(record),
         "AUTHORITY_MODEL": lambda record, _destination: AuthorityModel.from_dict(record),
         "COMMIT": lambda record, _destination: SiloCommit.from_dict(record),
         "OBJECT": lambda record, _destination: ObjectRecord.from_dict(record),
