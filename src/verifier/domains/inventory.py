@@ -27,7 +27,7 @@ from verifier.core.namespace import MetaTier, ObjectCoordinate, ObjectKind
 from verifier.domains.contracts import typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites
 from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, data_distribution, model_artifact_bytes, model_quantization
 from verifier.domains.contracts import receipt_authenticity, model_hardware_observation, model_data_citation, model_train_citation, train_data_bridge, model_data_lineage, graph_statics
-from verifier.domains.contracts import env_executable, env_configuration_surface, arch_shapes
+from verifier.domains.contracts import env_executable, env_configuration_surface, arch_shapes, sim_dynamics
 
 SCHEMA_VERSION = "verifier-current-object-inventory-1"
 
@@ -97,6 +97,20 @@ OBJECT_DESCRIPTIONS: dict[ObjectKind, str] = {
 }
 
 MECHANIZED_12_POINT_BINDINGS: dict[str, dict[str, Any]] = {
+    "SIM-2.1": {
+        "exact_claim": sim_dynamics.registration()["proposition"],
+        "artifact_coordinate": sim_dynamics.COORDINATE,
+        "facet_examined": "Exact SIM record, finite typed collection, native transition program and retained state, entropy and time arrays.",
+        "translation": "Canonical selected program and trajectory bytes to bounded native transition-expression replay.",
+        "checking_mechanism": "verifier.domains.contracts.sim_dynamics.recheck_sim_dynamics_certificate",
+        "resulting_evidence": sim_dynamics.CERTIFICATE_VERSION,
+        "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+        "assumptions_and_exclusions": "Trusted installed interpreter and externally selected finite trace; no historical execution, action/observation response, hidden state, resource usage, perspective, whole dynamics tier or authority.",
+        "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective SIM-2.1 --represented-kind SIM --request <req> --policy <pol>",
+        "invalidating_dependencies": "Changed selected SIM, collection, artifact, inputs, expected counts, policy, native interpreter or current SIM specification.",
+        "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576, "max_evidence_bytes": 4194304, "max_operations": 100000, "max_items": 4096},
+        "public_route_and_tests": "tests/test_current_sim_dynamics.py::test_selected_trajectory_reexecutes_without_tier_promotion",
+    },
     "ARCH-3.1": {
         "exact_claim": arch_shapes.registration()["proposition"],
         "artifact_coordinate": arch_shapes.COORDINATE,
@@ -1126,6 +1140,8 @@ def build_234_inventory() -> list[SlotRequirement]:
                 mechanized_coord = consent_checks.coordinate(kind.value, 1)
             elif kind == ObjectKind.SIM and tier == MetaTier.INDEPENDENCE:
                 mechanized_coord = "SIM-5.1"
+            elif kind == ObjectKind.SIM and tier == MetaTier.DYNAMICS:
+                mechanized_coord = sim_dynamics.COORDINATE
             elif kind == ObjectKind.HYPER and tier == MetaTier.CLOSURE:
                 mechanized_coord = "HYPER-4.1"
             elif kind == ObjectKind.VERIFIER and tier == MetaTier.DYNAMICS:

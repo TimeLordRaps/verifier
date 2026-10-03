@@ -165,6 +165,13 @@ evidence and external policy. Its semantic version distinguishes it from legacy
 `SIM-5.1` mainstay binding. This is one model-relative independence objective;
 full independence-tier conformance and physical containment remain unestablished.
 
+The [current SIM dynamics route](CURRENT_SIM_DYNAMICS.md) separately selects
+`SIM-2.1`: the installed interpreter replays one exact retained transition
+program and trajectory bound to a SIM record. Action responsiveness,
+observation projection, hidden state, resources, perspective, historical
+execution and whole dynamics-tier conformance remain unestablished. The
+versioned route does not reinterpret legacy `SIM-2.1` receipts.
+
 The [current HYPER closure route](CURRENT_HYPER_CLOSURE.md) selects versioned
 `HYPER-4.1`: exact finite declared operand-cone closure. The selected HYPER root
 and external collection commitment determine all reachable operands; unresolved

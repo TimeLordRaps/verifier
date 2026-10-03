@@ -1246,6 +1246,35 @@
       "limits": "No actual execution, internal deliberation, statement truth, historical child-policy reproduction or full tier conformance."
     },
     {
+      "path": "src/verifier/domains/contracts/arch_shapes.py",
+      "sha256": "9c47e5d33d7c3934460e268fb52f7150cc30e603cdc4600672db575fe712b391",
+      "symbols": [
+        "ArchShapesDescriptor",
+        "ArchShapesError",
+        "_ArchShapesMechanism",
+        "_ArchShapesMechanism.__init__",
+        "_ArchShapesMechanism.evaluate",
+        "_build",
+        "_evaluate",
+        "_graph",
+        "_hash",
+        "_limits",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "_shape",
+        "arch_shapes_policy",
+        "arch_shapes_request",
+        "build_arch_shapes_certificate",
+        "mechanism_digest",
+        "recheck_arch_shapes_certificate",
+        "registration"
+      ],
+      "summary": "Replays selected retained architecture graph ancestry and exact static tensor-shape equations for INPUT, MATMUL, ADD and RELU.",
+      "limits": "Four-operator finite shape consistency only; no numerical execution, backend equivalence, provenance, authority or whole-tier closure."
+    },
+    {
       "path": "src/verifier/domains/contracts/bench_checks.py",
       "sha256": "3826e27fba32889349b989be5e6362bcc5a04ddce8aa897e1243b31bc13a4e5a",
       "symbols": [
@@ -1341,7 +1370,7 @@
     },
     {
       "path": "src/verifier/domains/contracts/current_object_routes.py",
-      "sha256": "7a283ed03586c79d18ce6fcf8c25a973b3f90df361d0c6bf292327ac1e0a2719",
+      "sha256": "eeb4ae0e4bad497f6b6e24c1f4a0a51ac736bd5ce88a28d4c586e1adeb210af8",
       "symbols": [
         "CurrentObjectRouteRefusal",
         "_Route",
@@ -2400,7 +2429,7 @@
     },
     {
       "path": "src/verifier/domains/inventory.py",
-      "sha256": "001a8a85c9c86abfbd335894afa75bc0ddc4c7db61b88960d578e6da8b44601f",
+      "sha256": "67d5f5ccd3c28d4fb1e4ac7488670291b4c482ed36f6ed488610f831a12213c1",
       "symbols": [
         "SlotRequirement",
         "SlotRequirement.to_dict",
@@ -3060,7 +3089,7 @@
     },
     {
       "path": "src/verifier/privacy/engine.py",
-      "sha256": "feca3236966e7b80a03fb3c8801092ef4012fdc6806e178089fd2d6054a82a42",
+      "sha256": "6468ec26b4b597569790ba4ec316d01f2700b661b9b369a11db5bb85489a6f61",
       "symbols": [
         "EmissionEvaluator",
         "EmissionEvaluator.__init__",
@@ -3339,7 +3368,7 @@
     },
     {
       "path": "src/verifier/runtime/polish.py",
-      "sha256": "75ef0c5b77a11064c6052912ff43cbffb494f38270521e07c5920ce629501efe",
+      "sha256": "7565e37d2be9888272cddd5191490790323a44a46991bb671a8c851c4c7828d8",
       "symbols": [
         "_assess",
         "_digest",
@@ -4017,6 +4046,13 @@
       "symbols": [],
       "summary": "Defines five current agent propositions, exact native child replay, declared context, integer decision positions, unique action association and claim support.",
       "limits": "No legacy prerequisite waiver, historical verdict promotion, whole tier or polished issuance."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_ARCH_SHAPES.md",
+      "sha256": "264517a3b2f584b6c0826d0f249e615c290ff7bd2e1d6797a2f9f004fa5fa4a6",
+      "symbols": [],
+      "summary": "Defines current ARCH-3.1 retained tensor-shape equations, exact selection, contradiction precedence and bounds.",
+      "limits": "Does not reinterpret legacy architecture coordinates or establish complete architecture statics or polished issuance."
     },
     {
       "path": "src/verifier/standard/CURRENT_BENCH_CHECKS.md",

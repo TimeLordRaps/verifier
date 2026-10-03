@@ -16,7 +16,7 @@ from verifier.core.namespace import ObjectKind
 from verifier.domains.contracts import hyper_closure, object_facets, object_grounding, sim_checker, receipt_chain, typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites
 from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, data_distribution, model_artifact_bytes, model_quantization
 from verifier.domains.contracts import receipt_authenticity, model_hardware_observation, model_data_citation, model_train_citation, train_data_bridge, model_data_lineage, graph_statics
-from verifier.domains.contracts import env_executable, env_configuration_surface, arch_shapes
+from verifier.domains.contracts import env_executable, env_configuration_surface, arch_shapes, sim_dynamics
 
 
 class CurrentObjectRouteRefusal(ValueError):
@@ -53,6 +53,9 @@ _ROUTES: dict[tuple[str, str], _Route] = {
     (sim_checker.SEMANTIC_VERSION, sim_checker.COORDINATE): _Route(
         sim_checker, sim_checker.recheck_sim_checker_certificate,
         "VERIFIER", "finite_native_sim_checker_outcome_correspondence"),
+    (sim_dynamics.SEMANTIC_VERSION, sim_dynamics.COORDINATE): _Route(
+        sim_dynamics.SimDynamicsDescriptor(), sim_dynamics.recheck_sim_dynamics_certificate,
+        "SIM", sim_dynamics.SCOPE),
     (receipt_chain.SEMANTIC_VERSION, receipt_chain.COORDINATE): _Route(
         receipt_chain, receipt_chain.recheck_receipt_chain_certificate,
         "RECEIPT", "externally_selected_finite_receipt_hash_chain"),
