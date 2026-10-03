@@ -25,7 +25,7 @@ from typing import Any, Mapping
 
 from verifier.core.namespace import MetaTier, ObjectCoordinate, ObjectKind
 from verifier.domains.contracts import typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites
-from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, data_distribution, model_artifact_bytes, model_quantization, model_hardware_observation, model_data_citation, model_train_citation, train_data_bridge
+from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, data_distribution, model_artifact_bytes, model_quantization, model_hardware_observation, model_data_citation, model_train_citation, model_data_lineage, train_data_bridge
 
 SCHEMA_VERSION = "verifier-current-object-inventory-1"
 
@@ -604,6 +604,25 @@ MECHANIZED_12_POINT_BINDINGS[model_train_citation.COORDINATE] = {
                         "max_evidence_bytes": 8388608,
                         "max_child_certificate_bytes": 4194304},
     "public_route_and_tests": "tests/test_current_model_train_citation.py::test_public_route_replays_exact_model_train_citation",
+}
+
+MECHANIZED_12_POINT_BINDINGS[model_data_lineage.COORDINATE] = {
+    "exact_claim": model_data_lineage.registration()["proposition"],
+    "artifact_coordinate": model_data_lineage.COORDINATE,
+    "facet_examined": "Exact MODEL, TRAIN, distinct DATA inventory and batch-view operands, retained MODEL-3.4 and TRAIN-1.5 children.",
+    "translation": "Recheck both externally selected children, their identical DATA-1.2 child and retained collection bytes; assess finite composition and selected operands.",
+    "checking_mechanism": "verifier.domains.contracts.model_data_lineage.recheck_model_data_lineage_certificate",
+    "resulting_evidence": model_data_lineage.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "Retained and disclosable exact records only; no historical execution, actual DATA consumption, weight derivation, rights, authority, whole tier or polished issuance.",
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective MODEL-3.7 --represented-kind MODEL --request <req> --policy <pol>",
+    "invalidating_dependencies": "Selected MODEL, TRAIN, DATA views, child certificates, requests and policies, collection bytes, installed checkers or current specifications change.",
+    "resource_limits": {"max_certificate_bytes": 16777216, "max_selection_text_bytes": 1048576,
+                        "max_objects": 256, "max_operations": 100000,
+                        "max_evidence_bytes": 12582912,
+                        "max_model_data_certificate_bytes": 3145728,
+                        "max_bridge_certificate_bytes": 5242880},
+    "public_route_and_tests": "tests/test_current_model_data_lineage.py::test_public_route_replays_selected_lineage",
 }
 
 MECHANIZED_12_POINT_BINDINGS[model_quantization.COORDINATE] = {

@@ -66,13 +66,13 @@ def test_tier_numbers_and_names_agree_with_meta_tier_enum() -> None:
         assert slot.tier.value == 9 and slot.tier.name == "SECURITY" or slot.tier.value != 9
 
 
-def test_106_mechanized_slots_preserve_267_exact_objectives() -> None:
+def test_106_mechanized_slots_preserve_268_exact_objectives() -> None:
     slots = build_234_inventory()
     mechanized = [slot for slot in slots if slot.mechanized]
     assert len(mechanized) == 106
     mechanized_coords = {slot.coordinate for slot in mechanized}
     assert mechanized_coords == {"OBJECT-8.1", "HARDWARE-2.1", "DATA-3.4"} | {kind.value + "-7.1" for kind in ObjectKind} | {"EVENT-3.1"} | {"TIME-2.1", "SPACE-3.1"} | {"SIM-5.1", "HYPER-4.1", "VERIFIER-2.1", "RECEIPT-9.1", "IDENTITY-3.1", "DATA-2.1", "DATA-4.1", "ENV-2.3", "ENV-3.3", "BENCH-3.6", "BENCH-4.4", "TRAIN-2.1", "TRAIN-4.1", "MODEL-2.1", "MODEL-3.1", "MODEL-4.2", "HARNESS-2.1", "HARNESS-4.1", "AGENT-2.1", "AGENT-4.1", "BOT-2.1", "BOT-4.1"} | {kind + "-1.1" for kind in "HUMAN ACTOR COLLECTIVE ROLE IDENTITY OWNER HARDWARE RECEIPT OBJECT GRAPH SPACE TIME EVENT ENV DATA VERIFIER BENCH ARCH TRAIN HYPER MODEL HARNESS AGENT SIM BOT TOKEN".split()} | {kind + "-6.7" for kind in "HUMAN ACTOR COLLECTIVE ROLE IDENTITY OWNER HARDWARE RECEIPT OBJECT GRAPH SPACE TIME EVENT ENV DATA VERIFIER BENCH ARCH TRAIN HYPER MODEL HARNESS AGENT SIM BOT TOKEN".split()}
-    assert set(MECHANIZED_12_POINT_BINDINGS) == mechanized_coords | {kind.value + "-7." + str(stage) for kind in ObjectKind for stage in range(2,7)} | {"OBJECT-1.2", "HARDWARE-2.2", "HARDWARE-1.2", "HARDWARE-1.3", "DATA-1.2", "DATA-1.4", "DATA-4.4", "ENV-1.2", "ENV-1.5", "BENCH-1.2", "BENCH-1.4", "TRAIN-1.2", "TRAIN-1.3", "TRAIN-1.5", "TRAIN-2.3", "MODEL-1.5", "MODEL-1.2", "MODEL-3.2", "MODEL-3.3", "MODEL-3.4", "MODEL-3.5", "MODEL-4.4", "HARNESS-1.6", "HARNESS-2.2", "HARNESS-2.3", "AGENT-1.8", "AGENT-2.3", "AGENT-4.3", "BOT-1.6", "BOT-2.2", "BOT-2.3"}
+    assert set(MECHANIZED_12_POINT_BINDINGS) == mechanized_coords | {kind.value + "-7." + str(stage) for kind in ObjectKind for stage in range(2,7)} | {"OBJECT-1.2", "HARDWARE-2.2", "HARDWARE-1.2", "HARDWARE-1.3", "DATA-1.2", "DATA-1.4", "DATA-4.4", "ENV-1.2", "ENV-1.5", "BENCH-1.2", "BENCH-1.4", "TRAIN-1.2", "TRAIN-1.3", "TRAIN-1.5", "TRAIN-2.3", "MODEL-1.5", "MODEL-1.2", "MODEL-3.2", "MODEL-3.3", "MODEL-3.4", "MODEL-3.5", "MODEL-3.7", "MODEL-4.4", "HARNESS-1.6", "HARNESS-2.2", "HARNESS-2.3", "AGENT-1.8", "AGENT-2.3", "AGENT-4.3", "BOT-1.6", "BOT-2.2", "BOT-2.3"}
 
     required_12_points = {
         "exact_claim",
@@ -104,7 +104,7 @@ def test_106_mechanized_slots_preserve_267_exact_objectives() -> None:
     for binding in MECHANIZED_12_POINT_BINDINGS.values():
         assert set(binding) == required_12_points
     serialized = slot_inventory()
-    assert sum(len(slot["registered_objectives"]) for slot in serialized) == 267
+    assert sum(len(slot["registered_objectives"]) for slot in serialized) == 268
     assert all(slot["objective_inventory_closure"] == "NOT_ESTABLISHED" for slot in serialized)
 
 
@@ -148,7 +148,7 @@ def test_cli_current_object_catalog_inventory(capsys: Any) -> None:
     assert report["schema_version"] == "verifier-current-object-inventory-1"
     assert report["slot_count"] == 234
     assert len(report["inventory"]) == 234
-    assert len(report["routes"]) == 267
+    assert len(report["routes"]) == 268
 
     # Plain text mode
     exit_code_txt = main(["current-object", "catalog", "--inventory"])
