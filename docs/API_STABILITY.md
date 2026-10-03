@@ -101,6 +101,7 @@ to every name under `verifier.interoperability`:
 | Component descriptors, kinds, catalog matching, stored packages, planning, execution-readiness preflight | Experimental; declarations and byte bindings do not supply execution, qualification, or authority. |
 | Graph topology | Experimental direct submodule only; separate from supported analysis and from a general geometry satisfiability checker. |
 | Composed untraversability | Experimental direct submodule only; observer-relative bounded knowledge closure, not universal confidentiality or runtime enforcement. |
+| Computational environments | Experimental `verifier.environments` namespace; exact definitions, instances, run bindings, nonexecuting projections, and explicitly selected checks. See [environment foundations](ENVIRONMENTS.md). No supported top-level exports or receipt formats change. |
 
 `verifier.interoperability` contains both the supported analyzer names exported by
 `verifier.__all__` and an experimental planning surface. Its complete characterized names

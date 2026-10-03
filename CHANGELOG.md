@@ -14,6 +14,26 @@
 
 ## Unreleased
 
+## 1.4.0a1 - UNRELEASED
+
+### Experimental 1.4.0 alpha foundation
+
+- Add content-addressed publisher silos, signed heads, key continuity, signed
+  directories, deterministic export/rebuild, and a host-neutral push request.
+  Reconstructibility, derivation closure, self-derivation, explicit-kind
+  completeness, silo grounding, and authority axiom agency remain independent
+  result axes.
+  Self-derivation uses a fixed interpreted structural mechanism; census
+  completeness requires an exact typed denominator across every declared
+  category. Authority axiom agency requires exact alpha identity, while local
+  extensions and unsupported bindings remain `UNKNOWN`.
+  Silo grounding separately checks that the exact authority coordinate and its
+  closed finite model are necessary and ground-reachable; it does not imply
+  that reachable states preserve the agency floor. Compositions require their
+  own full census and six-axis assessment; schema
+  validity, discoverability, and signatures do not establish artifact
+  correctness, real-world identity, authority, or deployed interoperability.
+
 ### Post-release clarification
 
 - Clarify that `current-candidate evidence`, `final-main publication evidence`, and
