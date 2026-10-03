@@ -47,6 +47,7 @@ _CANONICAL_CERTIFICATE_SCHEMAS = (
     "verifier-current-sim-external-law-certificate-1",
     "verifier-current-sim-shard-coverage-certificate-1",
     "verifier-current-receipt-chain-certificate-1",
+    "verifier-current-subject-security-certificate-1",
     "verifier-current-receipt-authenticity-certificate-1",
     "verifier-current-typed-facets-certificate-1",
     "verifier-current-identity-scope-certificate-1",

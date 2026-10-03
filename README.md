@@ -276,12 +276,27 @@ or structural PASS does not establish a certificate. Computational claims and
 accountability contracts each require their own bound evidence and mechanism;
 missing evidence or mechanisms remain UNKNOWN.
 
-`vstd current-object catalog --json` lists 96 explicitly versioned native
-objectives; `vstd current-object check` replays one under a consumer-selected request
-and policy. `vstd polish assess` checks declared wiring and available certificates,
-and `vstd polish check` recomputes a retained assessment. The
+`vstd current-object catalog --json` lists the installed explicitly versioned
+native objectives; `vstd current-object check` replays one under a consumer-selected
+request and policy. Objective entries, the 234 kind/tier planning slots and actual
+certificate instances are different counts. A primary registered objective does
+not complete its tier. `vstd polish assess` checks declared wiring and available
+certificates, and `vstd polish check` recomputes a retained assessment. The
 [polished-artifact contract](src/verifier/standard/POLISHED_ARTIFACTS.md) defines the
 remaining closure gates: this implementation does not yet issue polished artifacts.
+
+[Signed namespace admission](src/verifier/standard/CURRENT_OBJECT_GOVERNANCE.md)
+selects `<kind>-8.1` for every admitted kind under external public-key, quorum and
+revocation policies. [Typed-subject receipt association](src/verifier/standard/CURRENT_SUBJECT_SECURITY.md)
+selects `<kind>-9.1`, except `RECEIPT-9.3`, for one exact retained subject and
+finite chain entry. These propositions do not establish legal authority, actual
+enforcement, issuer authenticity or complete governance and security tiers.
+
+`vstd polish coverage` compares a separately pinned
+[finite numbered inventory](src/verifier/standard/POLISH_REQUIREMENTS.md) and
+replays its selected evidence. The caller supplies the expected inventory digest
+independently. Declared coverage PASS remains separate from aggregate UNKNOWN,
+unestablished inventory authority, open required slots and polished issuance.
 
 The [declared structural-facet certificates](src/verifier/standard/CURRENT_TYPED_FACETS.md)
 check the kind-specific operand contracts of all 26 kinds against exact retained

@@ -25,7 +25,7 @@ from typing import Any, Mapping
 
 from verifier.core.namespace import MetaTier, ObjectCoordinate, ObjectKind
 from verifier.domains.contracts import typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites, space_closure
-from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, data_distribution, model_artifact_bytes, model_quantization
+from verifier.domains.contracts import subject_security, consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, data_distribution, model_artifact_bytes, model_quantization
 from verifier.domains.contracts import receipt_authenticity, model_hardware_observation, model_data_citation, model_train_citation, train_data_bridge, model_data_lineage, graph_statics, graph_closure, graph_order
 from verifier.domains.contracts import env_executable, env_configuration_surface, arch_shapes, env_pin_closure, sim_dynamics, sim_response, sim_internal_state, sim_perspective, sim_external_law, sim_shard_coverage
 
@@ -805,6 +805,32 @@ MECHANIZED_12_POINT_BINDINGS[graph_order.COORDINATE] = {
 }
 
 
+MECHANIZED_12_POINT_BINDINGS[graph_closure.COORDINATE] = {
+    "exact_claim": graph_closure.registration()["proposition"],
+    "artifact_coordinate": graph_closure.COORDINATE,
+    "facet_examined": "Selected GRAPH-3.1 child, retained nodes and directed edges, and the declared per-node reachability closure.",
+    "translation": "Replayed exact child certificate and retained edges to bounded per-node traversal compared with the selected closure rows.",
+    "checking_mechanism": "verifier.domains.contracts.graph_closure.recheck_graph_closure_certificate",
+    "resulting_evidence": graph_closure.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "Declared finite directed edges only; no undeclared edges, lineage truth, submitted path witnesses, legacy GRAPH-4 profile or whole tier.",
+    "reproduction_instructions": (
+        "vstd current-object check <cert> --semantic-version "
+        + graph_closure.SEMANTIC_VERSION + " --objective "
+        + graph_closure.COORDINATE
+        + " --represented-kind GRAPH --request <req> --policy <pol>"
+    ),
+    "invalidating_dependencies": "Changed selected child request, policy, certificate, retained edges, declared closure, policy, native checkers or current GRAPH specifications.",
+    "resource_limits": {
+        "max_certificate_bytes": 16777216, "max_selection_text_bytes": 1048576,
+        "max_operations": 2000000, "max_items": 4096, "max_nodes": 256,
+        "max_edges": 4096, "max_closure_pairs": 32640,
+        "max_evidence_bytes": 8388608,
+    },
+    "public_route_and_tests": "tests/test_current_graph_closure.py::test_public_route_and_inventory_select_only_this_closure_objective",
+}
+
+
 MECHANIZED_12_POINT_BINDINGS[model_artifact_bytes.COORDINATE] = {
     "exact_claim": model_artifact_bytes.registration()["proposition"],
     "artifact_coordinate": model_artifact_bytes.COORDINATE,
@@ -1281,6 +1307,47 @@ for _consent_kind in ObjectKind:
         }
 
 
+for _kind in ObjectKind:
+    if _kind is ObjectKind.OBJECT:
+        continue
+    _coordinate = object_governance.coordinate(_kind.value)
+    MECHANIZED_12_POINT_BINDINGS[_coordinate] = {
+        **MECHANIZED_12_POINT_BINDINGS[object_governance.COORDINATE],
+        "exact_claim": object_governance.registration(_kind.value)["proposition"],
+        "artifact_coordinate": _coordinate,
+        "facet_examined": (
+            "Selected exact " + _kind.value + " namespace record and signed admission action; "
+            "revisioned policy, distinct signed decisions and fresh signed revocation view."),
+        "reproduction_instructions": (
+            "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 "
+            "--objective " + _coordinate + " --represented-kind " + _kind.value +
+            " --request <req> --policy <pol>"),
+        "invalidating_dependencies": (
+            "Selected kind, record, namespace, policy, clock, signatures, revocation view, "
+            "installed code or current governance specification changes."),
+        "public_route_and_tests": (
+            "tests/test_current_kind_governance_routes.py::"
+            "test_each_kind_public_route_binds_selected_governance"),
+    }
+
+for _security_kind in ObjectKind:
+    _security_coordinate = subject_security.coordinate(_security_kind.value)
+    MECHANIZED_12_POINT_BINDINGS[_security_coordinate] = {
+        "exact_claim": subject_security.registration(_security_kind.value)["proposition"],
+        "artifact_coordinate": _security_coordinate,
+        "facet_examined": "Exact selected typed namespace record, direct RECEIPT subject operand, selected native chain and exact selected sequence entry.",
+        "translation": "Canonical retained record and entry bytes to exact typed association under independently selected anchors, context and policy.",
+        "checking_mechanism": "verifier.domains.contracts.subject_security.recheck_subject_security_certificate",
+        "resulting_evidence": subject_security.CERTIFICATE_VERSION,
+        "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN"],
+        "assumptions_and_exclusions": "External anchors and context; no issuer authenticity, signature validity, actual execution, enforcement, hardware authenticity, one-time context consumption, disclosure authority or complete security tier.",
+        "reproduction_instructions": f"vstd current-object check <cert> --semantic-version {subject_security.SEMANTIC_VERSION} --objective {_security_coordinate} --represented-kind {_security_kind.value} --request <req> --policy <pol>",
+        "invalidating_dependencies": "Changed selected kind, subject record, RECEIPT record, domain, genesis, interval, tip, selected position, context, child certificate, policy, installed checker or specification.",
+        "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576, "max_evidence_bytes": 4194304,
+                            "child_max_entries": 64, "child_max_certificate_bytes": 2097152},
+        "public_route_and_tests": "tests/test_current_subject_security.py::test_every_exact_kind_replays_selected_entry_with_bounded_claim",
+    }
+
 def build_234_inventory() -> list[SlotRequirement]:
     """Construct the complete 234-slot applicability and objective inventory."""
     slots: list[SlotRequirement] = []
@@ -1316,10 +1383,12 @@ def build_234_inventory() -> list[SlotRequirement]:
                 mechanized_coord = "VERIFIER-2.1"
             elif kind == ObjectKind.RECEIPT and tier == MetaTier.SECURITY:
                 mechanized_coord = "RECEIPT-9.1"
+            elif tier == MetaTier.SECURITY:
+                mechanized_coord = subject_security.coordinate(kind.value)
             elif kind == ObjectKind.IDENTITY and tier == MetaTier.STATICS:
                 mechanized_coord = "IDENTITY-3.1"
-            elif kind == ObjectKind.OBJECT and tier == MetaTier.GOVERNANCE:
-                mechanized_coord = object_governance.COORDINATE
+            elif tier == MetaTier.GOVERNANCE:
+                mechanized_coord = object_governance.coordinate(kind.value)
             elif kind == ObjectKind.HARDWARE and tier == MetaTier.DYNAMICS:
                 mechanized_coord = hardware_capacity.COORDINATE
             elif kind == ObjectKind.TIME and tier == MetaTier.DYNAMICS:

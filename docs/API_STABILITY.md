@@ -445,6 +445,32 @@ do not replace version 1 defaults, limits or wire meanings. No positive polished
 issuance is added. The aggregate installed mechanism digest binds the new helper;
 historical assessments must be requalified against the intended implementation.
 
+The experimental `verifier.domains.contracts.object_governance` module now
+selects configured signed namespace admission at `<kind>-8.1` for all 26 admitted
+kinds. `registration()` keeps its default OBJECT descriptor and historical wire
+identifiers; explicit kind selection binds the actual record kind and proposition.
+Exact canonical-value comparison preserves numeric types in replayed selection
+and result fields. Signed admission and fresh revocation evidence do not establish
+distinct humans, legal authority, actual enforcement or complete governance tiers.
+
+The experimental `verifier.domains.contracts.subject_security` module adds
+`<kind>-9.1`, except `RECEIPT-9.3`, for exact retained subject association to one
+externally selected finite receipt-chain entry. Existing `RECEIPT-9.1` chain and
+`RECEIPT-9.2` issuer-key signature meanings are unchanged. Its
+[typed-subject contract](../src/verifier/standard/CURRENT_SUBJECT_SECURITY.md)
+does not authenticate an issuer, prove execution or establish complete security.
+
+The experimental `verifier.runtime.polish_requirements` module exposes
+`assess_polish_inventory` and `vstd polish coverage` for a separately pinned finite
+numbered inventory. The [coverage contract](../src/verifier/standard/POLISH_REQUIREMENTS.md)
+requires an independently supplied expected inventory digest and binds the selected
+subjects, objectives, installed mechanisms and native evidence. Selected coverage
+may be PASS while aggregate status remains UNKNOWN; empty required slots remain
+explicit gaps. Inventory authority and exhaustive applicability remain
+NOT_ESTABLISHED, and polished issuance is not supported. These direct modules add
+no top-level supported exports. Installed source/specification changes require
+explicit policy and evidence requalification; historical meanings are preserved.
+
 ## Version and deprecation rules
 
 - Patch releases preserve supported signatures and behavior while correcting defects.

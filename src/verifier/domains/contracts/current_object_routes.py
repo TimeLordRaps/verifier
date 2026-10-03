@@ -15,7 +15,7 @@ from verifier.core.certificate import canonical_bytes
 from verifier.core.namespace import ObjectKind
 from verifier.domains.contracts import hyper_closure, object_facets, object_grounding, sim_checker, receipt_chain, typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites, space_closure
 from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, data_distribution, model_artifact_bytes, model_quantization
-from verifier.domains.contracts import receipt_authenticity, model_hardware_observation, model_data_citation, model_train_citation, train_data_bridge, model_data_lineage, graph_statics, graph_closure, graph_order
+from verifier.domains.contracts import subject_security, receipt_authenticity, model_hardware_observation, model_data_citation, model_train_citation, train_data_bridge, model_data_lineage, graph_statics, graph_closure, graph_order
 from verifier.domains.contracts import env_executable, env_configuration_surface, arch_shapes, env_pin_closure, sim_dynamics, sim_response, sim_internal_state, sim_perspective, sim_external_law, sim_shard_coverage
 
 
@@ -242,6 +242,16 @@ for _kind in ObjectKind:
             _kind.value, consent_checks.registration(_kind.value, _stage)["scope"])
 
 
+for _kind in ObjectKind:
+    if _kind is not ObjectKind.OBJECT:
+        _ROUTES[(object_governance.SEMANTIC_VERSION, object_governance.coordinate(_kind.value))] = _Route(
+            object_governance.KindGovernanceDescriptor(_kind.value),
+            object_governance.recheck_governance_certificate, _kind.value, object_governance.SCOPE)
+    _ROUTES[(subject_security.SEMANTIC_VERSION, subject_security.coordinate(_kind.value))] = _Route(
+        subject_security.SubjectSecurityDescriptor(_kind.value),
+        subject_security.recheck_subject_security_certificate, _kind.value, subject_security.SCOPE)
+
+
 def select_current_object_route(*, semantic_version: str, objective: str,
                                 represented_kind: str) -> _Route:
     """Select installed native code from exact external coordinates only."""
@@ -348,6 +358,9 @@ def replay_current_object_certificate(
             or type(request.get("coordinate")) is not str
             or request["coordinate"] != objective):
         raise CurrentObjectRouteRefusal("external request differs from selected objective")
+    association = isinstance(route.module, subject_security.SubjectSecurityDescriptor)
+    if association and request.get("object_kind") != represented_kind:
+        raise CurrentObjectRouteRefusal("external request differs from selected security kind")
     if objective == "OBJECT-1.1" and (
             type(request.get("object_kind")) is not str
             or request["object_kind"] != represented_kind):
@@ -367,6 +380,9 @@ def replay_current_object_certificate(
                     (type(native_result.get("object_kind")) is not str or
                      native_result["object_kind"] != represented_kind))):
             raise CurrentObjectRouteRefusal("native replay returned unsupported result")
+        if association and (type(native_result.get("object_kind")) is not str
+                            or native_result["object_kind"] != represented_kind):
+            raise CurrentObjectRouteRefusal("native security replay returned a different kind")
         consent = isinstance(route.module, consent_checks.ConsentDescriptor)
         governance = isinstance(route.module, object_governance.GovernanceDescriptor)
         authenticity = isinstance(route.module, receipt_authenticity.ReceiptAuthenticityDescriptor)
@@ -413,6 +429,10 @@ def replay_current_object_certificate(
                 "no issuer authenticity, signature validity, whole tier, object profile, "
                 "privacy, consent, governance or other security conclusion"
                 if objective == receipt_chain.COORDINATE else
+                "exact retained typed-subject association to a selected finite chain entry only; "
+                "no issuer authenticity, signature validity, payload truth, actual execution, "
+                "enforcement, hardware authenticity, context consumption or complete security tier"
+                if association else
                 "one selected computational objective only; no whole tier, object profile, "
                 "authority, privacy, consent, governance, security or physical-world conclusion"),
         }

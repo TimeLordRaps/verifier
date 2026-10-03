@@ -68,6 +68,28 @@ and evidence-bound assessment. It does not establish conformance for an artifact
 declare the experimental mechanisms complete. See the
 [release framing and profile distinctions](docs/V2_CANDIDATE.md#release-name-and-grounded-certification).
 
+### Current kind-specific governance, security and pinned coverage
+
+- Extend the configured signed namespace-admission objective from `OBJECT-8.1`
+  to exact `<kind>-8.1` selection across all 26 admitted kinds. Preserve default
+  OBJECT registration and wire meanings; replay compares canonical values so
+  numeric aliases cannot substitute for selected wire fields. Public keys,
+  quorum policy and evaluation time remain external selections.
+- Add one typed-subject receipt-association objective per kind at `<kind>-9.1`,
+  except `RECEIPT-9.3`. Bind the exact retained subject, sole receipt subject
+  operand and selected native finite-chain entry. Existing receipt-chain and
+  issuer-signature objectives retain their separate meanings.
+- Add `vstd polish coverage` and experimental `assess_polish_inventory` for a
+  separately pinned finite numbered requirements inventory. Match exact subject,
+  applicability, objective, mechanism and evidence selections before deriving
+  declared coverage from native results. Aggregate status remains FAIL or UNKNOWN;
+  inventory authority, exhaustive applicability and polished issuance remain
+  unestablished. Planning slots are not completed tiers.
+- These source and specification changes invalidate selected installed-mechanism
+  bindings; consumers must requalify policies and evidence against the intended
+  artifact. No legal authority, actual enforcement, issuer authenticity from
+  unsigned association or complete tier conformance is implied.
+
 ### Grounded certification across object profiles
 
 - Define 47 obligation coordinates across all five object numbered profiles,

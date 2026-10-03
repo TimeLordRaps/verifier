@@ -270,7 +270,7 @@ def test_worktree_package_archive_retains_every_public_source_byte(tmp_path: Pat
     assert archive.media_type == "application/zip"
     assert len(package.artifacts) <= 256
 
-    tracked = subprocess.check_output(["git", "-C", str(ROOT), "ls-files", "-z"])
+    tracked = subprocess.check_output(["git", "-C", str(ROOT), "ls-files", "--cached", "--others", "--exclude-standard", "-z"])
     expected = {
         raw.decode("utf-8") for raw in tracked.split(b"\0") if raw
         and (raw.decode("utf-8") in {"pyproject.toml", "LICENSE", "NOTICE", "README.md"}

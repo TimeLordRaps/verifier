@@ -147,8 +147,16 @@ open. The owner-dispatched publication workflow checks the exact tagged checkout
 unless this file contains exactly one `Status: CLEAR` line.
 
 The [selected governance decision](src/verifier/standard/CURRENT_OBJECT_GOVERNANCE.md)
-adds current `OBJECT-8.1` for a configured signed namespace-admission quorum and
-fresh revocation view. The [retained capacity certificate](src/verifier/standard/CURRENT_HARDWARE_CAPACITY.md)
+now selects current `<kind>-8.1` for every admitted kind under a configured signed
+namespace-admission quorum and fresh revocation view; default OBJECT selection
+and historical wire meanings remain unchanged. The
+[typed-subject receipt association](src/verifier/standard/CURRENT_SUBJECT_SECURITY.md)
+adds `<kind>-9.1`, except `RECEIPT-9.3`, for one exact retained subject and selected
+finite chain entry. Existing receipt-chain and issuer-signature objectives remain
+distinct. The [pinned inventory assessment](src/verifier/standard/POLISH_REQUIREMENTS.md)
+compares a separately selected finite objective set and replays native evidence;
+it leaves inventory authority and exhaustive applicability NOT_ESTABLISHED.
+The [retained capacity certificate](src/verifier/standard/CURRENT_HARDWARE_CAPACITY.md)
 adds current `HARDWARE-2.1` for per-device and per-unit reservation accounting.
-Neither resolves the legacy/current selection seam, establishes real-world
-authority or enforcement, or completes its object and tier.
+None resolves the legacy/current selection seam, establishes real-world authority
+or enforcement, issues polished status or completes its object and tier.

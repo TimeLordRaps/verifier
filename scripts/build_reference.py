@@ -49,6 +49,12 @@ PIPELINE: tuple[tuple[str, str, tuple[str, ...]], ...] = (
         ("verifier.runtime.polish:assess_polish", "verifier.runtime.polish:recheck_polish"),
     ),
     (
+        "vstd polish coverage",
+        "Compares a separately pinned finite numbered requirements inventory and replays "
+        "selected native evidence; exhaustive closure and polished issuance remain unestablished.",
+        ("verifier.runtime.polish_requirements:assess_polish_inventory",),
+    ),
+    (
         "vstd start",
         "Prints the ordered, copy-pasteable path from an installed package to a "
         "checked result; runs nothing and writes nothing.",
