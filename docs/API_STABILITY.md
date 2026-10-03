@@ -203,6 +203,50 @@ finite Boolean equations and temporal offsets over an exact graph-bound interpre
 it is not the general VSTD-2 geometry satisfiability analyzer excluded above. No new
 numbered-profile result or receipt identifier is introduced. See [graph topology](GRAPH_TOPOLOGY.md).
 
+The follow-on experimental `verifier.interoperability.selected_execution` module
+provides `prepare_digest_validation`, `DigestHostPolicy`, `execute_selected_validation`,
+`replay_selected_validation`, `SelectedExecutionError`, and `DIGEST_FACET_DESCRIPTION`.
+These are direct-module imports, not top-level or interoperability-facade exports, and
+are not part of the current v1.3.0 release candidate. One explicitly host-approved builtin
+byte-digest candidate can update its exact coordinate and reassess the complete supplied
+geometry. Other holes remain unresolved. Registry-only records use experimental
+`VSTD-SELECTED-DIGEST-EXECUTION-1`; the distinct `VSTD-SELECTED-DIGEST-EXECUTION-2` retains
+a full component package and its package-bound plan, with selected primary-source bytes
+matched to the host builtin. Unresolved selected package dependencies are rejected;
+no package-supplied code is loaded. Neither record is a receipt, conformance result,
+portable authorization, general executor, or runtime/dependency qualification.
+No existing wire identifier or supported interface changes. See the runnable
+[selected-validation example](../examples/selected_validation/README.md) for evidence,
+replay, and host-boundary limits.
+
+The separate follow-on experimental `verifier.interoperability.validation_loop` module
+adds `DigestValidationTarget`, `DigestLoopBounds`, `DigestLoopPolicy`,
+`prepare_digest_validation_loop`, `execute_digest_validation_loop`, and
+`replay_digest_validation_loop`, and `DigestLoopError` as direct imports only.
+The distinct experimental formats are `VSTD-DIGEST-LOOP-REQUEST-1` and
+`VSTD-DIGEST-LOOP-EXECUTION-1`. An exact host-approved ordered
+target list drives bounded selected checks, with complete geometry analysis and planning
+after each attempt. Declared per-step byte ceilings are reserved before admission; they
+are not measured runtime usage. Explicit target, budget, negative, and uncertain stops
+preserve unattempted targets and unresolved holes. Neither finishing the target list nor
+replaying the chain grants whole-geometry closure, independent correctness, authorization
+freshness, or a numbered-profile result. Single-step formats and both facades remain
+unchanged. See the [bounded-loop example](../examples/selected_validation/README.md#bounded-multi-step-loop).
+
+The separate follow-on `verifier.interoperability.geometry_constraints` module
+provides experimental direct imports for `SignedProposition`, `GeometryClause`,
+`GeometryConstraintBounds`, `prepare_geometry_constraints`,
+`solve_geometry_constraints`, and `recheck_geometry_constraints`. It binds explicit
+Boolean clauses to exact geometry snapshots and declared coordinate identities,
+then checks an assignment or the existing refutation certificate. It is not part
+of the current v1.3.0 candidate or either facade. No judgment, seam, or missing
+evidence is automatically translated into a Boolean premise; the caller's
+interpretation and its checked consistency remain separate from geometry closure.
+Rechecking takes a separately selected expected problem digest and does not invoke
+the producer. An uncertain result remains uncertain, not a checked historical
+search transcript. No new receipt identifier or normative schema is introduced.
+See the [explicit-constraints example](../examples/geometry_constraints/README.md).
+
 ## Version and deprecation rules
 
 - Patch releases preserve supported signatures and behavior while correcting defects.
