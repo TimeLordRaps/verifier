@@ -94,6 +94,31 @@ TEXT_SUFFIXES = frozenset({
     ".conf",
     ".properties",
     ".log",
+    ".js",
+    ".jsx",
+    ".ts",
+    ".tsx",
+    ".mjs",
+    ".cjs",
+    ".mts",
+    ".cts",
+    ".ps1",
+    ".psm1",
+    ".psd1",
+    ".bat",
+    ".cmd",
+    ".tex",
+    ".json5",
+    ".jsonc",
+})
+
+TEXT_BASENAMES = frozenset({
+    "authors",
+    "copying",
+    "dockerfile",
+    "license",
+    "makefile",
+    "notice",
 })
 
 
@@ -119,8 +144,11 @@ ARCHIVE_SUFFIXES = (".zip", ".whl", ".tar.gz", ".tgz", ".tar", ".tar.bz2", ".tar
 
 
 def _text_candidate(path: PurePath) -> bool:
-    return (path.suffix.lower() in TEXT_SUFFIXES or path.name.lower() == ".env"
-            or path.name.lower().startswith(".env."))
+    name_lower = path.name.lower()
+    return (path.suffix.lower() in TEXT_SUFFIXES
+            or name_lower in TEXT_BASENAMES
+            or name_lower == ".env"
+            or name_lower.startswith(".env."))
 
 
 def _link_like(path: Path) -> bool:
@@ -185,13 +213,15 @@ def _scan_candidates(target: Path, ignored: frozenset[str], errors: list[dict[st
 def _read_scan_stream(stream: Any, used: list[int]) -> str:
     if used[1] >= MAX_SCAN_FILES:
         raise ValueError("scan file count bound exceeded")
-    limit = min(MAX_SCAN_FILE_BYTES, MAX_SCAN_TOTAL_BYTES - used[0])
-    if limit < 0:
+    if used[0] > MAX_SCAN_TOTAL_BYTES:
         raise ValueError("scan total byte bound exceeded")
-    data = stream.read(limit + 1)
-    if len(data) > limit:
-        raise ValueError("scan byte bound exceeded")
+    read_limit = min(MAX_SCAN_FILE_BYTES + 1, (MAX_SCAN_TOTAL_BYTES + 1) - used[0])
+    data = stream.read(read_limit)
     used[0] += len(data)
+    if len(data) > MAX_SCAN_FILE_BYTES:
+        raise ValueError("scan byte bound exceeded")
+    if used[0] > MAX_SCAN_TOTAL_BYTES:
+        raise ValueError("scan total byte bound exceeded")
     used[1] += 1
     return data.decode("utf-8")
 
@@ -717,19 +747,52 @@ def handle_gate_command(args: argparse.Namespace) -> int:
         return 0 if not findings else 1
 
     elif sub == "paths":
+        # Preserve the selected link/reparse point for the scanner's refusal.
         target = Path(args.target).absolute()
         scanned, violations = run_paths_gate(target, additional_excludes=args.exclude)
+        safe_violations = []
+        target_is_file = target.is_file()
+        for v in violations:
+            raw_file = str(v.get("file", ""))
+            if target_is_file:
+                locator = target.name
+            else:
+                try:
+                    locator = Path(raw_file).absolute().relative_to(target).as_posix()
+                except (OSError, ValueError):
+                    locator = Path(raw_file).name or "target"
+            if not locator or locator == ".":
+                locator = target.name or "target"
+            if any(pattern.search(locator) for _label, pattern in SECRET_PATTERNS) or any(
+                pattern.search(locator) for _label, pattern in PATH_PATTERNS
+            ):
+                safe_file = "<redacted>"
+            else:
+                safe_file = locator
+            label = v.get("label", "")
+            if label not in {
+                "Windows drive path",
+                "UNC share path",
+                "POSIX user home",
+                "Absolute file URI",
+            }:
+                label = "incomplete scan"
+            safe_violations.append({
+                "file": safe_file,
+                "line": int(v.get("line", 0)),
+                "label": label,
+            })
         if args.json:
             print(json.dumps({
                 "status": "PASS" if not violations else "FAIL",
                 "scanned_files": scanned,
-                "violations": violations,
+                "violations": safe_violations,
             }, indent=2))
         else:
             if violations:
                 print(f"[FAIL] Absolute paths detected in {len(violations)} locations:")
-                for v in violations:
-                    print(f"  - {v['file']}:{v['line']} [{v['label']}] {v['match']}")
+                for v in safe_violations:
+                    print(f"  - {v['file']}:{v['line']} [{v['label']}]")
             else:
                 print(f"[PASS] Paths gate clean ({scanned} files scanned).")
         return 0 if not violations else 1
