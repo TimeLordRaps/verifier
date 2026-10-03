@@ -107,9 +107,12 @@ The experimental [cooperative corrigibility gate](CORRIGIBILITY_CONTROL.md)
 rechecks computational evidence, consent, governance, privacy and transparency
 before calling a host-supplied local effect. It latches a stop request, refuses
 new local admissions, records in-flight callbacks and refuses reuse of an
-invocation identifier within one session. It does not authenticate an operator,
-interrupt an active callback, atomically consume an invocation across processes,
-observe remote effects or establish actual post-stop child quiescence. The older
+invocation identifier within one session. An opt-in configured-public-key path
+authenticates an exact signed stop request to this session, process, action,
+policy and bounded time. That does not establish the key holder's human identity
+or actual authority, interrupt an active callback, atomically consume an
+invocation across processes, observe remote effects or establish actual
+post-stop child quiescence. The older
 `ShutdownIndifferenceContract`, `InterruptibilityProtocol`,
 `OracleImmutabilityAttestation`, and `HarnessImmutabilityGuard` validate bounded
 declarations; none proves the physical or mathematical property it names.
