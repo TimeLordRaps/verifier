@@ -1,4 +1,4 @@
-"""Command-line interface (CLI) gates for independently pinned requirements."""
+"""Gates in the command-line interface (CLI) for independently pinned requirements."""
 from __future__ import annotations
 
 import json

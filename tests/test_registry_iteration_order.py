@@ -7,6 +7,10 @@ imported interpreter such as an installed wheel. The first test below performs
 that deletion; the second runs after it and requires the import-time order.
 """
 
+from __future__ import annotations
+
+import pytest
+
 from verifier.domains import inventory
 from verifier.domains.contracts import current_object_routes as routes
 
@@ -14,7 +18,7 @@ _ROUTE_ORDER = list(routes._ROUTES)
 _BINDING_ORDER = list(inventory.MECHANIZED_12_POINT_BINDINGS)
 
 
-def test_first_deletion_through_monkeypatch_is_undone(monkeypatch):
+def test_first_deletion_through_monkeypatch_is_undone(monkeypatch: pytest.MonkeyPatch) -> None:
     route_key = _ROUTE_ORDER[0]
     binding_key = _BINDING_ORDER[0]
     monkeypatch.delitem(routes._ROUTES, route_key)
@@ -23,6 +27,6 @@ def test_first_deletion_through_monkeypatch_is_undone(monkeypatch):
     assert binding_key not in inventory.MECHANIZED_12_POINT_BINDINGS
 
 
-def test_second_registries_iterate_in_import_order_again():
+def test_second_registries_iterate_in_import_order_again() -> None:
     assert list(routes._ROUTES) == _ROUTE_ORDER
     assert list(inventory.MECHANIZED_12_POINT_BINDINGS) == _BINDING_ORDER

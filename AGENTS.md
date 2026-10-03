@@ -222,7 +222,8 @@ If that path is not inside this repository, prefix commands with `PYTHONPATH=src
 - `scripts/` — presentation, release-state, artifact, Pages, reference, and experiment-index
   gates, including `check_presentation.py`, `check_time_status.py`,
   `check_terminology.py`, `check_release_metadata.py`, and `release_artifacts.py`.
-- `tests/` — flat `tests/test_*.py`, no `conftest.py`.
+- `tests/` — flat `tests/test_*.py`; the single `conftest.py` restores registry iteration order
+  after `monkeypatch.delitem`.
 
 ## 5. Invariants that must not be refactored away
 

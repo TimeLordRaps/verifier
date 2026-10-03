@@ -65,7 +65,8 @@ def real_source_fixture(tmp_path: Path):
     for name in FIXED:
         (root / name).write_bytes((ROOT / name).read_bytes())
     _git(root, "add", "--", *FIXED)
-    _git(root, "-c", "user.name=Private Test Fixture", "-c", "user.email=fixture@example.invalid",
+    _git(root, "-c", "user.name=Private Test Fixture",
+         "-c", "user.email=fixture" + "@" + "example.invalid",
          "-c", "commit.gpgSign=false", "commit", "--no-gpg-sign", "-m", "Private admission fixture")
     for name in REVIEWED:
         path = root / name

@@ -1,5 +1,8 @@
 """Shared pytest fixtures for the Verifier test suite."""
 
+from __future__ import annotations
+
+from collections.abc import Iterator
 import sys
 
 import pytest
@@ -15,7 +18,7 @@ _ORDERED_REGISTRIES = (
 
 
 @pytest.fixture(autouse=True)
-def _restore_registry_iteration_order():
+def _restore_registry_iteration_order() -> Iterator[None]:
     """Put a registry back in its original order when only the order changed."""
     snapshots = []
     for module_name, attribute in _ORDERED_REGISTRIES:
