@@ -17,6 +17,8 @@ escalation, see [`HUMANS.md`](HUMANS.md).
 DO NOT REMOVE in [pull request #53](https://github.com/TimeLordRaps/verifier/pull/53),
 defines ACTOR as HUMAN, AGENT or BOT rooted in a responsible HUMAN; eight general
 meta-tiers place independence at 5, privacy at 6, consent at 7 and governance at 8.
+The subsequent maintainer requirement adds distinct SECURITY at tier 9. Runtime
+namespace admission now includes that ninth tier without registering security objectives.
 The new [finite composition foundation](src/verifier/standard/NAMESPACE_OBJECTS.md)
 implements that structural vocabulary without asserting full certification.
 
@@ -40,13 +42,24 @@ The new [current-object certificate](src/verifier/standard/CURRENT_OBJECT_GROUND
 binds one simulation confinement proposition to a separate semantic version.
 Current `SIM-5.1` denotes this bounded model-relative independence objective;
 legacy `SIM-5.1` still denotes mainstay binding. This explicit selection does not
-resolve all remaining coordinate collisions or complete the eight-tier hierarchy.
+resolve all remaining coordinate collisions or complete the nine-tier hierarchy.
 
 The [current HYPER closure certificate](src/verifier/standard/CURRENT_HYPER_CLOSURE.md)
 also binds one separately versioned proposition: current `HYPER-4.1` means exact
 finite declared operand-cone closure; legacy `HYPER-4.1` retains Saturation.
 This direct experimental route does not migrate legacy selection or close the
 remaining objective-registration and runtime-selection seam.
+
+The [generic OBJECT facets certificate](src/verifier/standard/CURRENT_OBJECT_FACETS.md)
+adds current `OBJECT-1.1` under that explicit semantic version. It reconstructs
+one selected record and its address; it does not migrate native kind-specific
+selection, issue a RECEIPT or complete the remaining objective catalogue.
+
+The `current-object` command now selects those three registered objectives by
+explicit semantic version, objective and represented kind. The `polish` command
+replays declared wiring and these objectives, but complete applicable objective
+closure, authority and public checkability remain unestablished. Its assessment
+does not issue polished status or resolve the remaining legacy migration seam.
 
 Existing numbered-profile results cannot be reinterpreted under new coordinates.
 Release remains blocked until the exact obligations, runtime contracts, schemas,

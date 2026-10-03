@@ -34,6 +34,14 @@ class EmissionRefusalError(ValueError):
     """Raised when an emission violates disclosure bounds or composition limits."""
 
 
+_CANONICAL_CERTIFICATE_SCHEMAS = (
+    "verifier-domain-certification-1",
+    "verifier-current-object-certificate-1",
+    "verifier-current-hyper-closure-certificate-1",
+    "verifier-current-object-facets-certificate-1",
+)
+
+
 def _snapshot(value: Any) -> Any:
     """Copy exact plain values and bundled records without user copy hooks."""
     record_types = (DisclosureBound, DisclosureSurface, EmissionContext,
@@ -252,7 +260,7 @@ class EmissionEvaluator:
                 commitment_digest=SelectiveMerkleDisclosure._leaf_hash(key, val),
             ))
 
-        if certificate.get("schema_version") == "verifier-domain-certification-1" and redacted_fields:
+        if certificate.get("schema_version") in _CANONICAL_CERTIFICATE_SCHEMAS and redacted_fields:
             raise EmissionRefusalError(
                 "Disclosure would invalidate the canonical certificate; no selective-proof mechanism is available"
             )

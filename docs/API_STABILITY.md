@@ -15,7 +15,7 @@ The current hierarchy foundation uses experimental direct submodules
 `verifier.core.namespace` and `verifier.domains.contracts`. Immutable objects,
 typed composition, finite simulation isolation, and hardware-ownership eligibility
 have the boundaries in [the object contract](../src/verifier/standard/NAMESPACE_OBJECTS.md).
-They are not top-level supported exports or complete eight-tier certifications.
+They are not top-level supported exports or complete nine-tier certifications.
 Consumers must bind the exact source or package revision and replay their evidence
 when it changes; historical numbered-profile receipts retain their own semantics.
 The versioned [declared identity binding](../src/verifier/standard/IDENTITY_OCCUPANCY.md)
@@ -27,13 +27,36 @@ does not migrate them or add a numbered-profile certification route.
 The experimental [current-object grounding route](../src/verifier/standard/CURRENT_OBJECT_GROUNDING.md)
 adds an independently versioned certificate and replay for one finite simulation
 confinement objective. Its request and policy must be selected outside the carried
-certificate. It has no top-level export or command-line route and does not establish
+certificate. It has no top-level export and does not establish
 an entire meta-tier, physical isolation or external authority.
 The adjacent [HYPER closure route](../src/verifier/standard/CURRENT_HYPER_CLOSURE.md)
 binds one exact finite declared operand-cone proposition under the same current
 semantic version. It is also a direct experimental import with externally selected
 request and policy, full retained evidence and complete certificate replay. Neither
 route establishes privacy, publication permission or full object-profile conformance.
+
+The experimental [generic OBJECT facets route](../src/verifier/standard/CURRENT_OBJECT_FACETS.md)
+adds current `OBJECT-1.1`: exact canonical representation and a deterministic
+record address. Any admitted kind can be its subject; the result does not
+establish that kind's own structural facets, an issued receipt or execution.
+It retains one complete record and requires external request/policy selection
+and exact certificate replay. It is a direct submodule import with the same
+revision-binding requirement as the other current-object routes.
+
+`vstd current-object catalog` and `vstd current-object check` expose these three
+experimental routes with explicit semantic version, objective and represented-kind
+selection. `vstd polish catalog`, `assess` and `check` expose the versioned
+[polished-artifact assessment contract](../src/verifier/standard/POLISHED_ARTIFACTS.md).
+The direct `verifier.runtime.polish` module remains experimental and requires an
+exact installed-revision binding. Assessment and replay are not polished-artifact
+issuance; missing closure and public proof mechanisms remain unestablished.
+
+The experimental [current-certificate emission bridge](CURRENT_CERTIFICATE_EMISSION.md)
+replays full current SIM and HYPER certificates before and after local disclosure
+assessment. Reproducing a native FAIL or UNKNOWN does not promote its computational
+result. Generic disclosure refuses partial projections of those canonical formats
+and current OBJECT-facets certificates. The bridge does not provide an OBJECT-facets
+route, consent, governance, transmission or publication authority.
 
 ## Supported boundary
 

@@ -235,7 +235,7 @@ Three rules prevent most misreadings:
 ### How VSTD identifiers are named
 
 The current object hierarchy uses `<OBJECT>-<tier>.<m>`: an admitted object,
-a positive meta-tier from 1 through 8, and an objective index starting at 1.
+a positive meta-tier from 1 through 9, and an objective index starting at 1.
 For example, `SIM-3.6` names objective six within simulation meta-tier three.
 Neither index is a software version, dependency depth, or a count of adapters.
 Indices are dimensionless.
@@ -256,6 +256,7 @@ Verifier Standard (VSTD) remains the standard's name.
 | 6 | Privacy |
 | 7 | Consent |
 | 8 | Governance |
+| 9 | Security |
 
 An ACTOR represents HUMAN, AGENT or BOT with an explicit responsible HUMAN root.
 IDENTITY binds ACTOR to ROLE. The [finite object contract](src/verifier/standard/NAMESPACE_OBJECTS.md)
@@ -267,13 +268,20 @@ The numbered object and Graph profiles described above retain their original
 propositions. The [legacy domain catalogue](src/verifier/standard/DOMAIN_OBLIGATIONS.md)
 also retains its adaptation tier 5 and disclosure tier 6. Those results do not
 become current independence or privacy certificates by matching a number.
-The [eight-tier architecture](src/verifier/standard/META_TIERS.md) records the
+The [nine-tier architecture](src/verifier/standard/META_TIERS.md) records the
 remaining semantic migration and unimplemented objectives explicitly.
 
 A coordinate names a proposition, not a verdict. A parsed address, catalogue row,
 or structural PASS does not establish a certificate. Computational claims and
 accountability contracts each require their own bound evidence and mechanism;
 missing evidence or mechanisms remain UNKNOWN.
+
+`vstd current-object catalog --json` lists the three explicitly versioned native
+objectives; `vstd current-object check` replays one under a consumer-selected request
+and policy. `vstd polish assess` checks declared wiring and available certificates,
+and `vstd polish check` recomputes a retained assessment. The
+[polished-artifact contract](src/verifier/standard/POLISHED_ARTIFACTS.md) defines the
+remaining closure gates: this implementation does not yet issue polished artifacts.
 
 Serialized receipt identifiers select a reader and schema under
 [WIRE_IDENTIFIERS.md](src/verifier/standard/WIRE_IDENTIFIERS.md). For example,

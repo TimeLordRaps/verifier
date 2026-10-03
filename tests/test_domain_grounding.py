@@ -499,6 +499,29 @@ def test_declared_dependencies_match_established_blocking(bundles: dict, policy:
             assert coordinate not in declared[coordinate], "check cannot depend on itself"
 
 
+def test_a_loop_that_attributes_no_transition_to_the_agent_is_not_established(bundles: dict, policy: dict) -> None:
+    """Every transition declared exogenous leaves the agent answerable for nothing in the loop."""
+    bundle = deepcopy(bundles["BOT"])
+    bundle["artifact"].update(exogenous_transitions=[0, 1], step_map=[])
+    result = assess(bundle, policy)["result"]
+    for coordinate in ("BOT-2.1", "BOT-2.2", "BOT-2.3"):
+        evaluation = result["checks"][coordinate]["evaluation"]
+        assert evaluation["outcome"] == "UNKNOWN", evaluation
+        assert "no simulation transition is attributed to the agent" in evaluation["details"]
+    assert result["status"] == "UNKNOWN"
+    assert result["domain_depth"] == 1
+    # A step map naming records when nothing is attributed contradicts the declaration.
+    bundle["artifact"].update(step_map=[1])
+    assert assess(bundle, policy)["result"]["checks"]["BOT-2.1"]["evaluation"]["outcome"] == "FAIL"
+    # Declaring one transition exogenous stays admissible: the agent answers for the other.
+    bundle["artifact"].update(exogenous_transitions=[0], step_map=[2])
+    result = assess(bundle, policy)["result"]
+    assert result["status"] == "PASS", result
+    observations = result["checks"]["BOT-2.1"]["evaluation"]["observations"]
+    assert observations["attributed_transitions"] == 1
+    assert observations["exogenous_transitions"] == [0]
+
+
 def _resign(example: ModuleType, bundle: dict) -> dict:
     """Re-sign every token under the example key and rebind all three retained digests.
 

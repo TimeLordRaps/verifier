@@ -126,13 +126,13 @@
     },
     {
       "path": "scripts/build_reference.py",
-      "sha256": "c49dc9eae7211ad8aa8db4c559c38a077549b0eaf3e78e0edf5a1d8d6ec242e6",
+      "sha256": "194d171f6ebbf35f469418dea33c059cfb038441e2c62256692afbf967145185",
       "symbols": [
         "_cli_section",
         "render"
       ],
-      "summary": "Adds start, explain, certification, and publish command entries to the generated reference pipeline, renames Graph terminology, and renders parser fallback defaults without GitHub runner metadata.",
-      "limits": "The generated reference describes registered calls and environment-free fallback defaults; it does not run the commands, override runtime GitHub defaults, or prove a submission was accepted."
+      "summary": "Generates command, argument, supported export and declared pipeline reference from the implementation, including current-object replay and polish assessment/recheck.",
+      "limits": "Generated reference describes reachable commands, not complete objective implementation, conformance or public deployment."
     },
     {
       "path": "scripts/build_silo_composition_fixture.py",
@@ -156,7 +156,7 @@
     },
     {
       "path": "scripts/check_namespace_closure.py",
-      "sha256": "fa2c6edfabf57cb7497dc133b96986e626adfa38861192fe78a0754ca8056f7f",
+      "sha256": "17647aba73635e9138cbb99fb19f362fabf43c2925bb9571773c25c2f156a2a2",
       "symbols": [
         "admissible",
         "catalogue_missing",
@@ -166,8 +166,8 @@
         "main",
         "residue_offenders"
       ],
-      "summary": "Compares an independent current 26-kind/eight-tier inventory with runtime ObjectKind/MetaTier, checks retained legacy domain membership separately, and preserves lexical checks for historical VSTD identifiers. Reports structural admission only and objective certification NOT_ESTABLISHED.",
-      "limits": "This is a namespace/notation consistency gate, not verification of object behavior, evidence, full objective coverage or migration correctness."
+      "summary": "Checks exact current 26-object and nine-tier runtime/specification admission, preserving legacy catalogue spellings and meanings.",
+      "limits": "Structural namespace closure alone supplies no objective evidence or certificate."
     },
     {
       "path": "scripts/check_pages_deployment.py",
@@ -378,12 +378,16 @@
     },
     {
       "path": "src/verifier/controlled_emission.py",
-      "sha256": "9d1c4c52d2de98541c00e8f875344b4f083e77d61807b2846901a7c41ff1159a",
+      "sha256": "47163cc428f5631c34e2ceb6f560cd60aae1fac5b170398961904c2f0178239b",
       "symbols": [
+        "_CaptureBudget",
+        "_CaptureBudget.__init__",
+        "_InputCaptureRefused",
+        "_capture_inputs",
         "evaluate_controlled_emission"
       ],
-      "summary": "Composes computational recheck with privacy, consent and governance admission into one bounded emission decision and audit receipt, including exact integral-second normalization of zero-only timestamp fractions across supported Python versions.",
-      "limits": "The composition rejects nonzero fractional instants and does not publish artifacts, contact a network service, establish underlying evidence authenticity, or make invocation consumption atomic."
+      "summary": "Composes native domain replay, disclosure, consent and governance for one exact certificate and action. Captures all plain action, clock, policy and evidence inputs before calling gates; all gates and the final receipt use that capture. Shared structural and text/binary budgets reject unsupported or oversized inputs, preventing caller edits from relabeling an admitted receipt or changing later gate selections.",
+      "limits": "Local admission only: no publication, network action, atomic invocation consumption, host-atomic snapshot or arbitrary callback sandbox. The 64 mebibyte text/binary budget is not a total heap bound. Missing trusted time or authority remains UNKNOWN. No full privacy, consent or governance tier conformance; operator audit receipts need separate disclosure review."
     },
     {
       "path": "src/verifier/core/certification_mechanisms.py",
@@ -460,7 +464,7 @@
     },
     {
       "path": "src/verifier/core/namespace.py",
-      "sha256": "73e537f96d74051b9e76da2745e5dcb389f6bc8a153d4f628e9dbee10fbbe0aa",
+      "sha256": "9564901a1fd06b2a6ad9df90aaa4f6acdb2eeb65805a430c66870b61fb722f96",
       "symbols": [
         "CompositionAssessment",
         "MetaTier",
@@ -482,8 +486,8 @@
         "assess_composition",
         "composition_digest"
       ],
-      "summary": "Defines immutable records for the 26-object hierarchy, eight general meta-tier names and objective-coordinate parsing; snapshots the finite collection before hashing and traversal, checks exact commitments, named operands, HUMAN roots, typed nested GRAPH replacement and input/operation bounds.",
-      "limits": "PASS covers finite typed composition only, not arbitrary payload semantics, all objective mechanisms, personhood, authority or execution. Historical receipt identifiers and numbered-obligation meanings are unchanged; arbitrary Python hooks are not sandboxed."
+      "summary": "Defines the 26-object namespace, immutable typed composition, positive object coordinates and nine distinct meta-tiers including SECURITY=9 while preserving GOVERNANCE=8.",
+      "limits": "Structural admission and bounded composition do not register objectives, establish authority, or complete object-tier certification."
     },
     {
       "path": "src/verifier/core/platform_comparison.py",
@@ -524,7 +528,7 @@
         "tier_depth"
       ],
       "summary": "Maintains the numbered computational and accountability obligation catalogue and its mechanism metadata; corrects tier_depth documentation to distinguish prerequisite-chain length from the maintainer's individual objective index.",
-      "limits": "The retained catalogue still has older six-tier semantics and does not establish the new full 26-object/eight-tier hierarchy; TIME records the open migration conflict. Named routes and depth counts are not evidence of conformance."
+      "limits": "The retained catalogue still has older six-tier semantics and does not establish the new full 26-object/nine-tier hierarchy; TIME records the open migration conflict. Named routes and depth counts are not evidence of conformance."
     },
     {
       "path": "src/verifier/core/run.py",
@@ -1138,6 +1142,20 @@
       "limits": "PASS establishes declared ownership-kind eligibility only. Human authenticity, legal title, authority, physical containment and full object-profile conformance remain unestablished. Caller-selected checking budgets do not become runtime policy."
     },
     {
+      "path": "src/verifier/domains/contracts/current_object_routes.py",
+      "sha256": "7d6f3e6a7c02914786535a47054d8eab8f3a2cc812ffd6fd8418c655fb71e897",
+      "symbols": [
+        "CurrentObjectRouteRefusal",
+        "_Route",
+        "_capture_plain",
+        "current_object_route_catalog",
+        "replay_current_object_certificate",
+        "select_current_object_route"
+      ],
+      "summary": "Selects and replays three installed current-object objectives using bounded captured external intent and unchanged native verdicts.",
+      "limits": "Generic OBJECT representation, finite simulation confinement and finite hyper-object closure only; authority and complete object profiles remain unestablished."
+    },
+    {
       "path": "src/verifier/domains/contracts/hyper_closure.py",
       "sha256": "90dd531363322e219ca087998c6dac75a5f9793ed87902b66fa2719fba023053",
       "symbols": [
@@ -1176,6 +1194,35 @@
       ],
       "summary": "Replays an exact finite namespace collection and versioned evidence to check one current IDENTITY ACTOR-to-ROLE relation, responsible HUMAN root, selected COLLECTIVE membership and declared scope; BOT scope selects one bound simulation. Captures caller collections and flat string evidence before use, rejects contradictory commitments and rehashed forged assessments. Whitespace-only evidence fields and any blank ROLE scope entry fail closed.",
       "limits": "PASS covers a declared relation only; human authenticity, authority, evidence-reference resolution, liveness, privacy, consent, governance and full object-profile conformance remain unestablished. Direct experimental import only; legacy native IDENTITY and command-line routes retain their original meanings."
+    },
+    {
+      "path": "src/verifier/domains/contracts/object_facets.py",
+      "sha256": "ee31efbeceb35b756957a56e4b24d357263a575fc7b3c76a6bb7332c81884a1c",
+      "symbols": [
+        "ObjectFacetsError",
+        "_ObjectFacetsMechanism",
+        "_ObjectFacetsMechanism.__init__",
+        "_ObjectFacetsMechanism.evaluate",
+        "_address",
+        "_build",
+        "_capture_record",
+        "_digest",
+        "_limits",
+        "_name",
+        "_parameters",
+        "_parse_record",
+        "_policy",
+        "_record",
+        "_request",
+        "_retained_record_bounds",
+        "build_object_facets_certificate",
+        "mechanism_digest",
+        "object_facets_policy",
+        "object_facets_request",
+        "recheck_object_facets_certificate"
+      ],
+      "summary": "Builds and exactly replays current OBJECT-1.1 generic canonical record facets and a deterministic address. Binds independently selected identifier, represented kind, record/payload/operand/address digests, policy, proposition and installed mechanism; retains full record evidence. Charges selected operation and canonical reference-byte limits in the actual retained-evidence mechanism, not only the request formatter.",
+      "limits": "One generic representation objective only. No represented-kind tier-1 conformance, full OBJECT tier, resolved operands, issued receipt, hardware execution, authenticated identity, privacy or publication permission. Experimental direct import; finite parser and input snapshot do not sandbox arbitrary Python callbacks or concurrent host mutation."
     },
     {
       "path": "src/verifier/domains/contracts/object_grounding.py",
@@ -1907,8 +1954,26 @@
       "limits": "Only encoded join rules and supplied surfaces are considered, so unknown linkage channels remain outside the result."
     },
     {
+      "path": "src/verifier/privacy/current_certificate_emission.py",
+      "sha256": "9180d16ef168f973056ce0d1c23e7cae150a9222ee83fe20310ab7acd47163d3",
+      "symbols": [
+        "CurrentCertificateEmission",
+        "CurrentCertificateEmissionRefusal",
+        "_bridge_source_digest",
+        "_capture_carried_result",
+        "_capture_selection",
+        "_exact_plain_equal",
+        "_screen_selected_kind_composition",
+        "_sha256_json",
+        "evaluate_current_certificate_emission",
+        "recheck_current_certificate_emission"
+      ],
+      "summary": "Replays intact current SIM/HYPER certificate bytes against external kind, request and policy before and after full-field disclosure assessment. Captures bounded exact selection and carried-result values, requires canonical byte equality and exact recursive type comparison, and preserves native PASS/FAIL/UNKNOWN separately from local replay status.",
+      "limits": "Experimental local eligibility only, not transmission or authority. OBJECT-facets native dispatch is unsupported; objective route and represented kind require distinct binding. Listed-pair composition screening is not general safety. No full privacy, consent, governance, profile or external-execution claim."
+    },
+    {
       "path": "src/verifier/privacy/engine.py",
-      "sha256": "bd4b035ff9f4d239c94fbb61f7d536a34ec58ed7761114a885516a5df8d110b2",
+      "sha256": "315eda93cb04912c282308b027c76890fac0c97f0a732f49e8e64ad1188b8496",
       "symbols": [
         "EmissionEvaluator",
         "EmissionEvaluator.__init__",
@@ -1921,8 +1986,8 @@
         "_mechanism_digest",
         "_snapshot"
       ],
-      "summary": "Adds local emission-time evaluation and recheck binding policy, observer declarations, redaction and decision digests.",
-      "limits": "The engine does not authenticate observers or establish normative privacy certification from caller-supplied declarations."
+      "summary": "Evaluates bounded local disclosure and listed composition checks. Preserves canonical legacy domain, current SIM, current HYPER and current OBJECT-facets certificates by refusing field redaction without a selective-proof mechanism; ordinary noncanonical selective disclosure remains available.",
+      "limits": "Generic disclosure reports native certificate validation and observer authentication NOT_CHECKED. Declared labels and local composition screening do not establish general safety, privacy conformance, consent, governance or transmission authority."
     },
     {
       "path": "src/verifier/privacy/independence.py",
@@ -2095,6 +2160,18 @@
       "limits": "These bounded routes do not establish complete numbered-profile conformance where mechanisms or evidence are absent."
     },
     {
+      "path": "src/verifier/runtime/current_object_cli.py",
+      "sha256": "cd0f379816d2a461b9933fca4a2478945990675497dd2a3ecb6a544304df4482",
+      "symbols": [
+        "_read_bounded",
+        "_read_selection",
+        "add_current_object_parsers",
+        "handle_current_object_command"
+      ],
+      "summary": "Exposes explicit current-object catalog and native certificate replay under separately selected semantic version, objective, represented kind, request and policy.",
+      "limits": "Only three registered objectives; no whole-tier conformance. File paths may refer to network-backed storage; no publication client is invoked."
+    },
+    {
       "path": "src/verifier/runtime/demo.py",
       "sha256": "16c30ae9c8e62fc12b69f02216396ca394accb46252f0e8fc70952dac21b4756",
       "symbols": [
@@ -2174,8 +2251,29 @@
       "limits": "This envelope update does not itself validate graph topology or certify a profile."
     },
     {
+      "path": "src/verifier/runtime/polish.py",
+      "sha256": "25c86cd72df95a591e37217ea692425544ac81f42de8ea17a5f2b492be4dcf71",
+      "symbols": [
+        "_assess",
+        "_digest",
+        "_hash",
+        "_keys",
+        "_load",
+        "_objective",
+        "_text",
+        "add_polish_parsers",
+        "assess_polish",
+        "handle_polish_command",
+        "mechanism_digest",
+        "polish_catalog",
+        "recheck_polish"
+      ],
+      "summary": "Adds bounded object wiring and nine-tier applicability assessment, native objective replay, exact retained-input and installed-mechanism binding, and whole-assessment recomputation.",
+      "limits": "Experimental assessment only; no positive polished-artifact issuance, complete objective closure, authenticated inapplicability, public proof, freeze, seal or publication."
+    },
+    {
       "path": "src/verifier/runtime/public_cli.py",
-      "sha256": "8200a86900fcaea131a4816b125fd2bb6d0bc04bb03de4ca68002a41ed0e2ddd",
+      "sha256": "cd92ba8767b5c0d193c8c9b584cd214011be4de7cd80820b03002615d04d0694",
       "symbols": [
         "_handle_receipt_command",
         "_inspect_data_receipt",
@@ -2184,8 +2282,8 @@
         "build_parser",
         "main"
       ],
-      "summary": "Routes public CLI version, accessibility, certification, gate, publishing, account, and bare SIM-artifact commands through the updated command surface.",
-      "limits": "Local routing and preflight do not deploy artifacts or establish server-side review, and external submission still needs credentials."
+      "summary": "Registers the public receipt, artifact, verification, current-object and polish command families with their explicit dispatch and output semantics.",
+      "limits": "Current-object replay and polish assessment do not imply whole-object conformance, polished status or production publication."
     },
     {
       "path": "src/verifier/schemas/artifact-control-1.schema.json",
@@ -2804,6 +2902,13 @@
       "limits": "One bounded objective. No full closure tier/profile, mathematical or physical closure, privacy proof or emission authority. Legacy Saturation is explicitly separate and unsupported migration remains open."
     },
     {
+      "path": "src/verifier/standard/CURRENT_OBJECT_FACETS.md",
+      "sha256": "82ebab677b5db26f372e33eb7ad418f16acddd4062edda30229bb58cfe94194e",
+      "symbols": [],
+      "summary": "Defines current OBJECT-1.1 exact generic representation/address proposition, independently selected commitments and limits, canonical retained record and replay semantics. Distinguishes the generic objective from the represented subject kind, receipt issuance and kind-specific certification.",
+      "limits": "Missing evidence or exhausted finite mechanism bounds is UNKNOWN; contradiction is FAIL, malformed external selection refuses. A future citation address establishes no receipt, execution, authority, full tier or object profile. Complete evidence remains private absent separate authorized disclosure."
+    },
+    {
       "path": "src/verifier/standard/CURRENT_OBJECT_GROUNDING.md",
       "sha256": "ac75f2f82c87419c40a570de149061d1ca97942e95969283014aa212d32b8b40",
       "symbols": [],
@@ -2826,9 +2931,9 @@
     },
     {
       "path": "src/verifier/standard/DOMAIN_OBLIGATIONS.md",
-      "sha256": "ee7b6e817d3f87121f4229da16cd74fa28aeb25074837b427ecb27f59932a6dd",
+      "sha256": "3e63f347bb725e67bf5fbd5fb73d3e5fe62176815b164f337625192797ed4a7a",
       "symbols": [],
-      "summary": "Retains the 19-domain numbered-profile catalogue under its original propositions while identifying the current 26-object/eight-tier contract, superseded ACTOR interpretation and required explicit semantic mapping for reused coordinate spellings.",
+      "summary": "Retains the 19-domain numbered-profile catalogue under its original propositions while identifying the current 26-object/nine-tier contract, superseded ACTOR interpretation and required explicit semantic mapping for reused coordinate spellings. Current hierarchy references include the distinct ninth SECURITY tier.",
       "limits": "Legacy adaptation/disclosure are not current independence/privacy certificates. The specification does not mechanize every new objective; unsupported current assessments remain UNKNOWN."
     },
     {
@@ -2903,9 +3008,9 @@
     },
     {
       "path": "src/verifier/standard/IDENTITY_OCCUPANCY.md",
-      "sha256": "20ad802868b66c004f1079096eb0b72522a2c3f6ae22c1ac9a2437e76aa307fb",
+      "sha256": "de034fc1ed93c1478208ecc12379ce1bcfb4194f0705afe6bbe7c517dccb66aa",
       "symbols": [],
-      "summary": "Defines separate current identity evidence and assessment versions, exact actor/role/collective and scope bindings, BOT simulation scope, bounded field shapes, replay and PASS/FAIL/UNKNOWN behavior. Evidence strings and every admitted scope must be nonblank.",
+      "summary": "Defines separate current identity evidence and assessment versions, exact actor/role/collective and scope bindings, BOT simulation scope, bounded field shapes, replay and PASS/FAIL/UNKNOWN behavior. Evidence strings and every admitted scope must be nonblank. Current hierarchy references include the distinct ninth SECURITY tier.",
       "limits": "Declaration consistency does not authenticate sources or establish actual role occupancy. No automatic mapping of historical identity receipts or current meta-tier certification is specified."
     },
     {
@@ -2917,17 +3022,24 @@
     },
     {
       "path": "src/verifier/standard/META_TIERS.md",
-      "sha256": "3ade27acb8892ddac65255cc96e75ee3835d75bc83ab9269b529fa3981af4876",
+      "sha256": "9921e51fd32693e3762f4e6b454c2a26b614d85cb1aaf5a5b5838b29edb2fbd0",
       "symbols": [],
-      "summary": "Defines current 26-object admission and eight general meanings, including facets/category independence and governance of laws/rules/ethical boundaries, the HUMAN-rooted ACTOR relation, and positive internal-objective indexing. Scopes the earlier measured lattice as legacy evidence with explicit non-migration of tier5/6 propositions.",
-      "limits": "The 208 object-tier slots are not implemented objectives or certificates. Parsed names, declarations and historical PASS results do not supply current mechanisms, human authenticity, authority or full conformance."
+      "summary": "Defines the current 26-object, nine-tier architecture with distinct SECURITY=9 and preserves the historical corroboration subgrid.",
+      "limits": "234 object-tier slots are not 234 implemented objectives; security conformance and unregistered objectives remain unestablished."
     },
     {
       "path": "src/verifier/standard/NAMESPACE_OBJECTS.md",
-      "sha256": "7272f6446489c01648f352dcd73494d8a44f1a0024018b0aab71aae004e47653",
+      "sha256": "cfa0fe4602cb68679b113148be6030174cb94be7d0bcedd3cf998edcf23ed6b3",
       "symbols": [],
-      "summary": "Specifies the 26-object/eight-tier structure, typed composition, ownership eligibility, identity declaration, current SIM confinement and current HYPER exact operand-cone certificates. Separates externally bound current propositions from retained legacy numbered meanings.",
-      "limits": "Structural and finite declared-model propositions do not fill the complete hierarchy, authenticate humans, confer hardware ownership permission, establish physical or mathematical closure, or qualify privacy/consent/governance."
+      "summary": "Specifies 26-object/nine-tier structure, typed composition, ownership eligibility, declared identity binding, current SIM confinement, current HYPER operand-cone closure and current generic OBJECT facets/address. Separates externally bound current propositions from retained legacy numbered meanings. Current hierarchy references include the distinct ninth SECURITY tier.",
+      "limits": "Structural and finite declared-model objectives do not fill the hierarchy, authenticate humans, confer ownership authority, issue receipts, establish physical or mathematical closure, or qualify privacy, consent or governance."
+    },
+    {
+      "path": "src/verifier/standard/POLISHED_ARTIFACTS.md",
+      "sha256": "bd0bbb80bcf6290de9d876c856b47188206bee7bd863379ee5327dd7a2609328",
+      "symbols": [],
+      "summary": "Defines polished-artifact meaning and the implemented versioned assessment, retained-bundle/request and replay contracts, with exact public-checkability and lifecycle distinctions.",
+      "limits": "Normative input/output meaning does not implement exhaustive objective closure or issue polished status; all current assessments remain non-admitting."
     },
     {
       "path": "src/verifier/standard/PROPOSITION_TRANSFER.md",
@@ -2952,9 +3064,9 @@
     },
     {
       "path": "src/verifier/standard/SIM_ISOLATION.md",
-      "sha256": "2fd11afdb67cf6a2a4dffa5f209a50125ddc07c0828ac2c51b29b8d2c86a7ec4",
+      "sha256": "9139593a1f2c0856607ee688ffac41baa333d868bab7a61d682ba8771305da50",
       "symbols": [],
-      "summary": "Defines the finite transition-model isolation proposition, expected evidence/policy binding, supported virtual resources and effects, snapshot/replay semantics, counterexamples and checking limits.",
+      "summary": "Defines the finite transition-model isolation proposition, expected evidence/policy binding, supported virtual resources and effects, snapshot/replay semantics, counterexamples and checking limits. Current hierarchy references include the distinct ninth SECURITY tier.",
       "limits": "A model-relative PASS does not prove physical containment, virtuality of real resources, ownership authority, consent, governance or full SIM-tier conformance."
     },
     {

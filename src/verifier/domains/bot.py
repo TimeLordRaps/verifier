@@ -37,7 +37,12 @@ def parts(artifact: dict, inputs: dict, mechanism_digest: str, *, policy: dict,
 
 
 def alignment(artifact: dict, bound: dict, budget: Budget) -> dict:
-    """Bind each simulation transition to one retained record; an unattributed one is declared."""
+    """Bind each simulation transition to one retained record; an unattributed one is declared.
+
+    A loop in which no transition is attributed to the agent is `Unavailable`: declaring
+    every transition exogenous, like retaining none, leaves no evidence that the agent
+    drove the simulation at all.
+    """
     entropy = seq(need(bound["world"]["inputs"], "entropy"), budget, nonempty=False)
     records = seq(need(bound["harness"]["inputs"], "records"), budget)
     step_map = seq(need(artifact, "step_map"), budget, nonempty=False)
@@ -51,6 +56,8 @@ def alignment(artifact: dict, bound: dict, budget: Budget) -> dict:
     attributed = [i for i in range(len(entropy)) if i not in named]
     if len(step_map) != len(attributed):
         raise Refuted("step map does not cover every transition the agent is answerable for")
+    if not attributed:
+        raise Unavailable("no simulation transition is attributed to the agent; the loop is not established")
     previous = -1
     for index in step_map:
         if type(index) is not int or not 0 <= index < len(records):

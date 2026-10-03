@@ -1,0 +1,536 @@
+"""Verifier Standard (VSTD) 234-slot applicability and objective inventory.
+
+Acronyms: application programming interface (API); artificial intelligence (AI);
+central processing unit (CPU); command-line interface (CLI);
+Coordinated Universal Time (UTC); graphics processing unit (GPU);
+identifier (ID); JavaScript Object Notation (JSON);
+National Institute of Standards and Technology (NIST);
+Secure Hash Algorithm 256-bit (SHA-256); Simulation (SIM);
+Software Bill of Materials (SBOM);
+Supply Chain Integrity, Transparency, and Trust (SCITT);
+Supply-chain Levels for Software Artifacts (SLSA);
+Unicode Transformation Format, 8-bit (UTF-8); Verifier Standard (VSTD).
+
+This module defines the complete 26-object by nine-tier inventory (234 slots)
+governed by META_TIERS.md, DOMAIN_OBLIGATIONS.md, and POLISHED_ARTIFACTS.md.
+Under the Verifier Standard, every admitted object requires explicit assessment
+across all nine positive meta-tiers. Security is tier 9; Governance is tier 8.
+No slot may be waived without independent admissible evidence. Missing mechanisms
+and certificates remain explicit UNKNOWN gaps.
+"""
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+from typing import Any, Mapping
+
+from verifier.core.namespace import MetaTier, ObjectCoordinate, ObjectKind
+
+SCHEMA_VERSION = "verifier-current-object-inventory-1"
+
+GOVERNING_QUESTIONS: dict[MetaTier, str] = {
+    MetaTier.FACETS: (
+        "Which fundamental structural facets constitute this object?"
+    ),
+    MetaTier.DYNAMICS: (
+        "Which transitions and interactions can its facets undergo?"
+    ),
+    MetaTier.STATICS: (
+        "Which external constraints and invariants must hold?"
+    ),
+    MetaTier.CLOSURE: (
+        "What exact evidence closes a bounded claim about it?"
+    ),
+    MetaTier.INDEPENDENCE: (
+        "Which facets and categories must remain separate, and where does "
+        "the proposition require a non-self-witnessing or independent check?"
+    ),
+    MetaTier.PRIVACY: (
+        "What information may be observed or emitted, by whom, and under which bound?"
+    ),
+    MetaTier.CONSENT: (
+        "Whose consent is required, to what action, in what scope and interval, "
+        "and how is revocation checked?"
+    ),
+    MetaTier.GOVERNANCE: (
+        "Which applicable governance decisions, laws or rules, and ethical or moral "
+        "boundaries constrain this object; who has authority to select them; "
+        "and how are they enforced and contested?"
+    ),
+    MetaTier.SECURITY: (
+        "Against which explicitly bounded adversarial or failure conditions must "
+        "this object's execution, evidence, information, availability or enforcement "
+        "remain protected, and which trusted mechanism detects or refuses a violation?"
+    ),
+}
+
+OBJECT_DESCRIPTIONS: dict[ObjectKind, str] = {
+    ObjectKind.HUMAN: "Living person and human accountability termination root.",
+    ObjectKind.ACTOR: "Accountable decision maker (HUMAN, AGENT, BOT) rooted in a responsible HUMAN.",
+    ObjectKind.COLLECTIVE: "Organized group, graph of roles and member relations.",
+    ObjectKind.ROLE: "Authority-bearing role class and occupancy boundary.",
+    ObjectKind.IDENTITY: "Binding of a bearer ACTOR into an admitted ROLE class.",
+    ObjectKind.OWNER: "Ownership relation linking an ACTOR to held OBJECTs and rights.",
+    ObjectKind.HARDWARE: "Execution substrate, platform architecture, and devices.",
+    ObjectKind.RECEIPT: "Portable bounded refutable evidence record linking subject and execution.",
+    ObjectKind.OBJECT: "Foundational generic admitted computational or relational entity.",
+    ObjectKind.GRAPH: "Collection of artifacts, vertices, edges, and lineage relations.",
+    ObjectKind.SPACE: "Spatial execution, network coordinate, or storage domain.",
+    ObjectKind.TIME: "Temporal interval, sequence, clock source, or epoch coordinate.",
+    ObjectKind.EVENT: "Spatiotemporal occurrence binding TIME, SPACE, action, and payload.",
+    ObjectKind.ENV: "Verifiable execution environment, dependencies, toolchain, and variables.",
+    ObjectKind.DATA: "Dataset integrity, content bytes, partition, schema, and immutability.",
+    ObjectKind.VERIFIER: "Independent checking program, mechanism identity, and execution rules.",
+    ObjectKind.BENCH: "Evaluation benchmark binding VERIFIER and DATA for scoring.",
+    ObjectKind.ARCH: "Computational model architecture, layer graph, and tensor shapes.",
+    ObjectKind.TRAIN: "Training run combining DATA, EVENT, BENCH, ARCH, and optimization.",
+    ObjectKind.HYPER: "Composite entity with directed operand dependencies and cone closure.",
+    ObjectKind.MODEL: "Trained parameter weights, forward execution, and evaluation probes.",
+    ObjectKind.HARNESS: "Execution scaffold, test harness wrapper, and instrumentation.",
+    ObjectKind.AGENT: "Autonomous software execution entity with goals, memory, and tools.",
+    ObjectKind.SIM: "Generative simulation environment with state partitions and virtual hardware.",
+    ObjectKind.BOT: "Automated task executor confined within isolated SIM or designated envelope.",
+    ObjectKind.TOKEN: "Cryptographic or computational token representing access, unit, or marker.",
+}
+
+MECHANIZED_12_POINT_BINDINGS: dict[str, dict[str, Any]] = {
+    "OBJECT-1.1": {
+        "exact_claim": "Generic canonical representation and address binding for admitted namespace object.",
+        "artifact_coordinate": "OBJECT-1.1",
+        "facet_examined": "ObjectKind, object_id, payload, operands, canonical bytes.",
+        "translation": "NamespaceObject to canonical JSON bytes and SHA-256 digest.",
+        "checking_mechanism": "verifier.domains.contracts.object_facets.recheck_object_facets_certificate",
+        "resulting_evidence": "verifier-current-object-facets-certificate-1",
+        "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+        "assumptions_and_exclusions": "Finite typed composition; does not authenticate human identity or physical existence.",
+        "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective OBJECT-1.1 --represented-kind <kind> --request <req> --policy <pol>",
+        "invalidating_dependencies": "Changes to object payload, kind, operands, or policy trust roots.",
+        "resource_limits": {"max_certificate_bytes": 16777216, "max_selection_text_bytes": 1048576},
+        "public_route_and_tests": "tests/test_current_object_routes.py::test_public_cli_reads_local_files_and_leaves_them_unchanged",
+    },
+    "SIM-5.1": {
+        "exact_claim": "Finite declared capability effect confinement and isolation of simulation states.",
+        "artifact_coordinate": "SIM-5.1",
+        "facet_examined": "SIM object, virtual hardware, state partitions, transitions, effects.",
+        "translation": "State transition model and isolation evidence bytes.",
+        "checking_mechanism": "verifier.domains.contracts.object_grounding.recheck_current_object_certificate",
+        "resulting_evidence": "verifier-current-object-certificate-1",
+        "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+        "assumptions_and_exclusions": "Declared state model and partition tags; does not prove kernel/OS-level process containment.",
+        "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective SIM-5.1 --represented-kind SIM --request <req> --policy <pol>",
+        "invalidating_dependencies": "State partition violation, illegal capability access, missing transition.",
+        "resource_limits": {"max_certificate_bytes": 16777216, "max_selection_text_bytes": 1048576},
+        "public_route_and_tests": "tests/test_current_object_routes.py::test_replay_sim_isolation_escape_fails",
+    },
+    "HYPER-4.1": {
+        "exact_claim": "Finite declared HYPER operand cone closure and acyclic composition.",
+        "artifact_coordinate": "HYPER-4.1",
+        "facet_examined": "HYPER composite object and reachable operand dependency tree.",
+        "translation": "Namespace operand map and collection-wide references.",
+        "checking_mechanism": "verifier.domains.contracts.hyper_closure.recheck_hyper_closure_certificate",
+        "resulting_evidence": "verifier-current-hyper-closure-certificate-1",
+        "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+        "assumptions_and_exclusions": "Declared collection records; does not prove semantic correctness of composite operands.",
+        "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective HYPER-4.1 --represented-kind HYPER --request <req> --policy <pol>",
+        "invalidating_dependencies": "Missing operand in collection, cyclic reference, dangling ID.",
+        "resource_limits": {"max_certificate_bytes": 16777216, "max_selection_text_bytes": 1048576},
+        "public_route_and_tests": "tests/test_current_object_routes.py::test_hyper_operand_closure_route",
+    },
+}
+
+_SLOT_RATIONALES: dict[tuple[ObjectKind, MetaTier], str] = {
+    # HUMAN (1..9)
+    (ObjectKind.HUMAN, MetaTier.FACETS): "Structural attributes, biological identifiers, and legal personality attributes constituting a living human.",
+    (ObjectKind.HUMAN, MetaTier.DYNAMICS): "Cognitive agency transitions, delegation grants, and authorization state changes performed by a human.",
+    (ObjectKind.HUMAN, MetaTier.STATICS): "Non-delegable living personhood, biological mortality, and physical accountability grounding invariants.",
+    (ObjectKind.HUMAN, MetaTier.CLOSURE): "Verification of authentic human attribution, non-repudiation evidence, and identity termination closure.",
+    (ObjectKind.HUMAN, MetaTier.INDEPENDENCE): "Separation of human principal from automated decision systems and non-self-witnessing verification.",
+    (ObjectKind.HUMAN, MetaTier.PRIVACY): "Protection of personal data, biometric identifiers, and private behavioral boundaries against disclosure.",
+    (ObjectKind.HUMAN, MetaTier.CONSENT): "Explicit, informed, uncoerced human consent, scope definition, interval validity, and revocation checking.",
+    (ObjectKind.HUMAN, MetaTier.GOVERNANCE): "Applicable jurisdictional laws, human rights frameworks, fiduciary duties, and ethical governance constraints.",
+    (ObjectKind.HUMAN, MetaTier.SECURITY): "Mitigations against physical coercion, credential theft, biometric spoofing, and social engineering attacks.",
+
+    # ACTOR (1..9)
+    (ObjectKind.ACTOR, MetaTier.FACETS): "Decision-maker classification (HUMAN, AGENT, BOT) and human-rooted responsibility attribution structures.",
+    (ObjectKind.ACTOR, MetaTier.DYNAMICS): "Decision dispatch, action execution, delegation chains, and accountability flow across systems.",
+    (ObjectKind.ACTOR, MetaTier.STATICS): "Strict non-circularity of delegation chains and mandatory responsible human root invariants.",
+    (ObjectKind.ACTOR, MetaTier.CLOSURE): "Complete attribution closure, verifiable decision trace, and human responsibility lineage evidence.",
+    (ObjectKind.ACTOR, MetaTier.INDEPENDENCE): "Separation of decision execution from auditing and logging witnesses to prevent self-witnessing.",
+    (ObjectKind.ACTOR, MetaTier.PRIVACY): "Zero-knowledge presentation of actor qualifications and masking of actor metadata where authorized.",
+    (ObjectKind.ACTOR, MetaTier.CONSENT): "Consent scopes for delegated actor decision-making, duration bounds, and revocability enforcement.",
+    (ObjectKind.ACTOR, MetaTier.GOVERNANCE): "Organizational policies, corporate governance bylaws, and legal responsibility attribution rules.",
+    (ObjectKind.ACTOR, MetaTier.SECURITY): "Protection against unauthorized delegation, session hijacking, compromised keys, and rogue decision loops.",
+
+    # COLLECTIVE (1..9)
+    (ObjectKind.COLLECTIVE, MetaTier.FACETS): "Organized group composition, role membership graph, governance charter, and quorum rules.",
+    (ObjectKind.COLLECTIVE, MetaTier.DYNAMICS): "Member admission, departure, voting rounds, consensus formation, and charter amendments.",
+    (ObjectKind.COLLECTIVE, MetaTier.STATICS): "Quorum thresholds, non-empty charter invariants, and member non-duplication invariants.",
+    (ObjectKind.COLLECTIVE, MetaTier.CLOSURE): "Ratified consensus closure, complete voting receipts, and recorded minute proofs.",
+    (ObjectKind.COLLECTIVE, MetaTier.INDEPENDENCE): "Independence of voting members, Sybil resistance, and absence of single-point coercion.",
+    (ObjectKind.COLLECTIVE, MetaTier.PRIVACY): "Secret ballot protections, blinded membership rosters, and confidential deliberation bounds.",
+    (ObjectKind.COLLECTIVE, MetaTier.CONSENT): "Collective consent ratification, supermajority approval rules, and member opt-in/opt-out terms.",
+    (ObjectKind.COLLECTIVE, MetaTier.GOVERNANCE): "Distributed Aggregated Governance, bylaws, legal entity governance, and dispute resolution rules.",
+    (ObjectKind.COLLECTIVE, MetaTier.SECURITY): "Protection against 51% attacks, bribery, collusion, censorship, and voter impersonation.",
+
+    # ROLE (1..9)
+    (ObjectKind.ROLE, MetaTier.FACETS): "Authority class specification, permissible action sets, privilege bounds, and occupancy requirements.",
+    (ObjectKind.ROLE, MetaTier.DYNAMICS): "Role activation, suspension, privilege delegation, scope expansion, and de-provisioning.",
+    (ObjectKind.ROLE, MetaTier.STATICS): "Separation-of-duties invariants, mutually exclusive role constraints, and least-privilege bounds.",
+    (ObjectKind.ROLE, MetaTier.CLOSURE): "Complete authorization matrix closure and non-vacant operational occupancy proof.",
+    (ObjectKind.ROLE, MetaTier.INDEPENDENCE): "Separation of conflicting authority classes and independent role-granting authorization.",
+    (ObjectKind.ROLE, MetaTier.PRIVACY): "Concealment of internal authority mappings and selective disclosure of role privileges.",
+    (ObjectKind.ROLE, MetaTier.CONSENT): "Role assumption consent, duty acceptance agreement, and voluntary resignation rights.",
+    (ObjectKind.ROLE, MetaTier.GOVERNANCE): "Institutional policies governing role assignment, authority hierarchy, and statutory requirements.",
+    (ObjectKind.ROLE, MetaTier.SECURITY): "Mitigations against privilege escalation, unauthorized role assumption, and credential forging.",
+
+    # IDENTITY (1..9)
+    (ObjectKind.IDENTITY, MetaTier.FACETS): "Association binding between a bearer ACTOR, an admitted ROLE, and cryptographic credentials.",
+    (ObjectKind.IDENTITY, MetaTier.DYNAMICS): "Identity issuance, credential rotation, renewal, suspension, and identity revocation.",
+    (ObjectKind.IDENTITY, MetaTier.STATICS): "Cryptographic binding invariants, credential format validity, and single-active-binding rules.",
+    (ObjectKind.IDENTITY, MetaTier.CLOSURE): "Closed credential chain verification, non-revocation proofs, and root trust validation.",
+    (ObjectKind.IDENTITY, MetaTier.INDEPENDENCE): "Separation of identity issuer, credential bearer, and relying party verifier.",
+    (ObjectKind.IDENTITY, MetaTier.PRIVACY): "Pseudonymous identifiers, unlinkable credentials, and zero-knowledge attribute presentation.",
+    (ObjectKind.IDENTITY, MetaTier.CONSENT): "Subject consent for identity verification, claims presentation, and attribute sharing.",
+    (ObjectKind.IDENTITY, MetaTier.GOVERNANCE): "Trust framework compliance, identity assurance standards, and public-key infrastructure policies.",
+    (ObjectKind.IDENTITY, MetaTier.SECURITY): "Resistance against identity impersonation, credential theft, replay attacks, and key compromise.",
+
+    # OWNER (1..9)
+    (ObjectKind.OWNER, MetaTier.FACETS): "Property relation linking an ACTOR to held OBJECTs, rights bundles, and legal instruments.",
+    (ObjectKind.OWNER, MetaTier.DYNAMICS): "Transfer of ownership, rights licensing, encumbrance assignment, and abandonment.",
+    (ObjectKind.OWNER, MetaTier.STATICS): "Conservation of ownership title, no double-ownership without joint tenure, and eligibility invariants.",
+    (ObjectKind.OWNER, MetaTier.CLOSURE): "Clear title chain closure, transfer receipt verification, and absence of outstanding liens.",
+    (ObjectKind.OWNER, MetaTier.INDEPENDENCE): "Independence of ownership registrar and transfer witness from owner and transferee.",
+    (ObjectKind.OWNER, MetaTier.PRIVACY): "Confidential ownership registries, blinded holdings balances, and private title transfers.",
+    (ObjectKind.OWNER, MetaTier.CONSENT): "Explicit owner transfer consent, asset usage permission grant, and revocable license terms.",
+    (ObjectKind.OWNER, MetaTier.GOVERNANCE): "Property law compliance, statutory forfeiture rules, and legal dispute adjudication protocols.",
+    (ObjectKind.OWNER, MetaTier.SECURITY): "Mitigations against asset theft, double-transfer fraud, unauthorized encumbrance, and signature forgery.",
+
+    # HARDWARE (1..9)
+    (ObjectKind.HARDWARE, MetaTier.FACETS): "Substrate architecture, CPU/GPU compute units, volatile/persistent memory, and peripheral buses.",
+    (ObjectKind.HARDWARE, MetaTier.DYNAMICS): "Execution cycles, power state transitions, clock frequency adjustments, and thermal state changes.",
+    (ObjectKind.HARDWARE, MetaTier.STATICS): "Physical silicon bounds, measured boot constants, fuse configurations, and hardware serial numbers.",
+    (ObjectKind.HARDWARE, MetaTier.CLOSURE): "Complete measured boot attestation closure and hardware security module verification.",
+    (ObjectKind.HARDWARE, MetaTier.INDEPENDENCE): "Hardware root of trust independence from executed software and out-of-band verifier channels.",
+    (ObjectKind.HARDWARE, MetaTier.PRIVACY): "Side-channel emissions limits, memory bus encryption, and secure enclave isolation boundaries.",
+    (ObjectKind.HARDWARE, MetaTier.CONSENT): "Operator consent for remote hardware lease, execution provisioning, and diagnostic telemetry.",
+    (ObjectKind.HARDWARE, MetaTier.GOVERNANCE): "Hardware export regulations, regulatory emission certifications, and environmental compliance.",
+    (ObjectKind.HARDWARE, MetaTier.SECURITY): "Protection against physical tampering, fault injection, Spectre/Meltdown side channels, and supply chain interdiction.",
+
+    # RECEIPT (1..9)
+    (ObjectKind.RECEIPT, MetaTier.FACETS): "Evidence record structure, subject reference, hardware execution linkage, and claim coordinates.",
+    (ObjectKind.RECEIPT, MetaTier.DYNAMICS): "Receipt generation, validation replay, revocation event logging, and ledger registration.",
+    (ObjectKind.RECEIPT, MetaTier.STATICS): "Canonical serialization byte invariants, immutable SHA-256 digest bindings, and schema validity.",
+    (ObjectKind.RECEIPT, MetaTier.CLOSURE): "Refutable transformation closure, prerequisite receipt chain validation, and complete proof bounds.",
+    (ObjectKind.RECEIPT, MetaTier.INDEPENDENCE): "Independent notary corroboration, transparency log inclusion, and SCITT witness checks.",
+    (ObjectKind.RECEIPT, MetaTier.PRIVACY): "Selective redaction of confidential evidence fields while preserving cryptographic verification.",
+    (ObjectKind.RECEIPT, MetaTier.CONSENT): "Declarant consent to evidence publication and consumer acceptance of receipt boundaries.",
+    (ObjectKind.RECEIPT, MetaTier.GOVERNANCE): "Audit standard compliance, evidence retention mandates, and regulatory evidence admissibility.",
+    (ObjectKind.RECEIPT, MetaTier.SECURITY): "Tamper-evident hash chaining, digital signature non-repudiation, and digest collision resistance.",
+
+    # OBJECT (1..9)
+    (ObjectKind.OBJECT, MetaTier.FACETS): "Canonical JSON representation, object_id, ObjectKind, payload dictionary, and operand references.",
+    (ObjectKind.OBJECT, MetaTier.DYNAMICS): "Representation serialization, versioned lineage progression, and referenced operand binding.",
+    (ObjectKind.OBJECT, MetaTier.STATICS): "Canonical UTF-8 byte serialization, SHA-256 digest uniqueness, and finite structural invariants.",
+    (ObjectKind.OBJECT, MetaTier.CLOSURE): "Canonical representation and address closure under admitted VSTD-NAMESPACE.",
+    (ObjectKind.OBJECT, MetaTier.INDEPENDENCE): "Separation of object identity from reference pointers and independent address reproduction.",
+    (ObjectKind.OBJECT, MetaTier.PRIVACY): "Minimal disclosure of payload attributes and confidential property masking.",
+    (ObjectKind.OBJECT, MetaTier.CONSENT): "Data subject consent for object inclusion, transformation, and distribution.",
+    (ObjectKind.OBJECT, MetaTier.GOVERNANCE): "Namespace admission governance, schema authority rules, and taxonomy maintenance.",
+    (ObjectKind.OBJECT, MetaTier.SECURITY): "Prevention of canonical byte tampering, injection vulnerabilities, and payload forgery.",
+
+    # GRAPH (1..9)
+    (ObjectKind.GRAPH, MetaTier.FACETS): "Node inventories, directed edge sets, edge relation typings, and collection boundaries.",
+    (ObjectKind.GRAPH, MetaTier.DYNAMICS): "Node addition, edge insertion, subgraph extraction, topological traversal, and mutation logging.",
+    (ObjectKind.GRAPH, MetaTier.STATICS): "Directed acyclic graph invariants, connectivity constraints, and unique node identifier rules.",
+    (ObjectKind.GRAPH, MetaTier.CLOSURE): "Complete reachability closure, transitive edge traversal proofs, and boundary integrity.",
+    (ObjectKind.GRAPH, MetaTier.INDEPENDENCE): "Independent graph notary validation and cross-repository edge corroboration.",
+    (ObjectKind.GRAPH, MetaTier.PRIVACY): "Graph topology anonymization, edge sanitization, and k-anonymity over relationship graphs.",
+    (ObjectKind.GRAPH, MetaTier.CONSENT): "Participant consent for relationship linking, graph publishing, and node inclusion.",
+    (ObjectKind.GRAPH, MetaTier.GOVERNANCE): "Graph schema standards, federation policies, and cross-organization lineage governance.",
+    (ObjectKind.GRAPH, MetaTier.SECURITY): "Mitigations against edge injection attacks, graph poisoning, cyclic denial-of-service, and false lineage claims.",
+
+    # SPACE (1..9)
+    (ObjectKind.SPACE, MetaTier.FACETS): "Spatial coordinate systems, network namespaces, memory address ranges, and storage partitions.",
+    (ObjectKind.SPACE, MetaTier.DYNAMICS): "Coordinate remapping, routing table updates, memory allocation/deallocation, and spatial migration.",
+    (ObjectKind.SPACE, MetaTier.STATICS): "Spatial coordinate non-overlap invariants, memory alignment bounds, and partition isolation bounds.",
+    (ObjectKind.SPACE, MetaTier.CLOSURE): "Spatial boundary containment closure and complete non-leakage verification.",
+    (ObjectKind.SPACE, MetaTier.INDEPENDENCE): "Spatial isolation verification and physical/virtual channel non-interference proofs.",
+    (ObjectKind.SPACE, MetaTier.PRIVACY): "Network address obfuscation, geolocation privacy, and physical address protection.",
+    (ObjectKind.SPACE, MetaTier.CONSENT): "Consent for spatial tracking, geolocation monitoring, and memory space inspection.",
+    (ObjectKind.SPACE, MetaTier.GOVERNANCE): "Jurisdictional territorial governance, frequency band regulations, and storage sovereignty rules.",
+    (ObjectKind.SPACE, MetaTier.SECURITY): "Memory safety mitigations (ASLR, DEP), network intrusion defense, and spatial breakout prevention.",
+
+    # TIME (1..9)
+    (ObjectKind.TIME, MetaTier.FACETS): "Time coordinates, timestamp formats, interval specifications, and clock reference metadata.",
+    (ObjectKind.TIME, MetaTier.DYNAMICS): "Clock ticks, temporal progression, interval expiration, timeout triggering, and epoch transitions.",
+    (ObjectKind.TIME, MetaTier.STATICS): "Strict temporal monotonicity, causal arrow preservation, and physical clock skew bounds.",
+    (ObjectKind.TIME, MetaTier.CLOSURE): "Closed interval bounds, synchronized timestamp proofs, and causal sequence verification.",
+    (ObjectKind.TIME, MetaTier.INDEPENDENCE): "Multi-source clock corroboration and independent time server consensus.",
+    (ObjectKind.TIME, MetaTier.PRIVACY): "Timestamp coarsening and differential privacy noise applied to temporal logs.",
+    (ObjectKind.TIME, MetaTier.CONSENT): "Consent duration validity windows, temporal authorization limits, and expiration enforcement.",
+    (ObjectKind.TIME, MetaTier.GOVERNANCE): "UTC standardization compliance, statutory timestamping standards, and leap second handling.",
+    (ObjectKind.TIME, MetaTier.SECURITY): "Protection against clock skew attacks, time replay attacks, timestamp manipulation, and NTP poisoning.",
+
+    # EVENT (1..9)
+    (ObjectKind.EVENT, MetaTier.FACETS): "Spatiotemporal occurrence binding TIME, SPACE, acting entities, and action payload.",
+    (ObjectKind.EVENT, MetaTier.DYNAMICS): "Event emission, bus routing, handler dispatch, state mutation, and acknowledgment.",
+    (ObjectKind.EVENT, MetaTier.STATICS): "Immutable historical occurrence invariant, causal prerequisite satisfaction, and payload integrity.",
+    (ObjectKind.EVENT, MetaTier.CLOSURE): "Complete event log closure, sequence gap absence, and verified causality chains.",
+    (ObjectKind.EVENT, MetaTier.INDEPENDENCE): "Independent event witnessing and third-party append-only audit trail logging.",
+    (ObjectKind.EVENT, MetaTier.PRIVACY): "Payload attribute redaction, confidential event logging, and encrypted transit bounds.",
+    (ObjectKind.EVENT, MetaTier.CONSENT): "Subject consent for event capture, activity monitoring, and event log distribution.",
+    (ObjectKind.EVENT, MetaTier.GOVERNANCE): "Audit trail compliance mandates, legal event retention schedules, and evidence admissibility.",
+    (ObjectKind.EVENT, MetaTier.SECURITY): "Mitigations against event spoofing, event replay, log truncation, and unauthorized message injection.",
+
+    # ENV (1..9)
+    (ObjectKind.ENV, MetaTier.FACETS): "Environment variable definitions, toolchain versions, operating system configuration, and library dependencies.",
+    (ObjectKind.ENV, MetaTier.DYNAMICS): "Container provisioning, environment variable setting, process initialization, and teardown.",
+    (ObjectKind.ENV, MetaTier.STATICS): "Pinned dependency digests, deterministic toolchain hashes, and immutable container image layers.",
+    (ObjectKind.ENV, MetaTier.CLOSURE): "Hermetic environment closure, complete software bill of materials (SBOM), and dependency resolution proofs.",
+    (ObjectKind.ENV, MetaTier.INDEPENDENCE): "Clean-room execution isolation and decoupling from host environment state.",
+    (ObjectKind.ENV, MetaTier.PRIVACY): "Environment secret scrubbing, credential exclusion, and sanitized environment exports.",
+    (ObjectKind.ENV, MetaTier.CONSENT): "Administrator consent for environment instrumentation, inspection, and software installation.",
+    (ObjectKind.ENV, MetaTier.GOVERNANCE): "Software supply chain security standards (SLSA, NIST), and organizational configuration baselines.",
+    (ObjectKind.ENV, MetaTier.SECURITY): "Protection against malicious dependency injection, container breakout, and environment tampering.",
+
+    # DATA (1..9)
+    (ObjectKind.DATA, MetaTier.FACETS): "Raw payload bytes, schema specifications, row/column layouts, partition bounds, and metadata.",
+    (ObjectKind.DATA, MetaTier.DYNAMICS): "Data ingestion, append operations, schema transformations, and pipeline processing.",
+    (ObjectKind.DATA, MetaTier.STATICS): "Content hash integrity, schema validity invariants, and snapshot immutability.",
+    (ObjectKind.DATA, MetaTier.CLOSURE): "Lineage graph closure, provenance trace verification, and complete origin-to-current proof.",
+    (ObjectKind.DATA, MetaTier.INDEPENDENCE): "Independent data validation and segregation of training, validation, and test datasets.",
+    (ObjectKind.DATA, MetaTier.PRIVACY): "Differential privacy bounds, anonymization, pseudonymization, and sensitive field masking.",
+    (ObjectKind.DATA, MetaTier.CONSENT): "Data subject consent, purpose limitation compliance, and right-to-be-forgotten deletion workflows.",
+    (ObjectKind.DATA, MetaTier.GOVERNANCE): "Data protection regulations (GDPR, CCPA, HIPAA), and data stewardship policies.",
+    (ObjectKind.DATA, MetaTier.SECURITY): "Mitigations against data poisoning, tampering, unauthorized exfiltration, and bitrot corruption.",
+
+    # VERIFIER (1..9)
+    (ObjectKind.VERIFIER, MetaTier.FACETS): "Verification rule definitions, checking algorithm code, trusted computing base, and execution contract.",
+    (ObjectKind.VERIFIER, MetaTier.DYNAMICS): "Proof verification execution, constraint satisfaction cycles, and verdict emission.",
+    (ObjectKind.VERIFIER, MetaTier.STATICS): "Verifier determinism, termination guarantees, and algorithmic soundness invariants.",
+    (ObjectKind.VERIFIER, MetaTier.CLOSURE): "Formal proof closure, exhaustive rule evaluation, and zero unresolved proof obligations.",
+    (ObjectKind.VERIFIER, MetaTier.INDEPENDENCE): "Independence of verifier implementation from proof producer to avoid shared bugs.",
+    (ObjectKind.VERIFIER, MetaTier.PRIVACY): "Zero-knowledge claim verification without leaking confidential witness or proof inputs.",
+    (ObjectKind.VERIFIER, MetaTier.CONSENT): "Mutual consent on verification protocols, proof standards, and inspection permissions.",
+    (ObjectKind.VERIFIER, MetaTier.GOVERNANCE): "Verifier accreditation standards, peer review, and formal specification governance.",
+    (ObjectKind.VERIFIER, MetaTier.SECURITY): "Protection against verifier exploit payloads, memory corruption, soundness attacks, and resource exhaustion.",
+
+    # BENCH (1..9)
+    (ObjectKind.BENCH, MetaTier.FACETS): "Problem set specifications, evaluation tasks, scoring functions, and reference oracle bindings.",
+    (ObjectKind.BENCH, MetaTier.DYNAMICS): "Candidate attempt execution, score computation, adaptive query sequencing, and metric aggregation.",
+    (ObjectKind.BENCH, MetaTier.STATICS): "Fixed test problem splits, invariant oracle answers, and deterministic scoring metrics.",
+    (ObjectKind.BENCH, MetaTier.CLOSURE): "Evaluation closure across the complete problem set with no missing or substituted runs.",
+    (ObjectKind.BENCH, MetaTier.INDEPENDENCE): "Separation of benchmark evaluation set from model training data to detect contamination.",
+    (ObjectKind.BENCH, MetaTier.PRIVACY): "Confidential benchmark test questions and blinded evaluation queries to prevent overfitting.",
+    (ObjectKind.BENCH, MetaTier.CONSENT): "Model owner consent for benchmark evaluation, leaderboard listing, and score publication.",
+    (ObjectKind.BENCH, MetaTier.GOVERNANCE): "Standardized benchmark committee rules, transparent metric definitions, and dispute protocols.",
+    (ObjectKind.BENCH, MetaTier.SECURITY): "Mitigations against benchmark gaming, prompt injection attacks, test set exfiltration, and answer leakages.",
+
+    # ARCH (1..9)
+    (ObjectKind.ARCH, MetaTier.FACETS): "Layer graph topology, operator specifications, tensor shapes, and activation definitions.",
+    (ObjectKind.ARCH, MetaTier.DYNAMICS): "Forward graph compilation, layer fusion, dynamic routing, and execution scheduling.",
+    (ObjectKind.ARCH, MetaTier.STATICS): "Tensor dimension compatibility, acyclic computation flow, and invariant layer dimensions.",
+    (ObjectKind.ARCH, MetaTier.CLOSURE): "Complete architecture definition closure with all submodules and operators resolved.",
+    (ObjectKind.ARCH, MetaTier.INDEPENDENCE): "Framework-independent architecture representation decoupled from proprietary runtimes.",
+    (ObjectKind.ARCH, MetaTier.PRIVACY): "Architecture IP protection, confidential layer topology, and obfuscated operator graph.",
+    (ObjectKind.ARCH, MetaTier.CONSENT): "Architecture licensing terms, open-source patent covenants, and derivative work consent.",
+    (ObjectKind.ARCH, MetaTier.GOVERNANCE): "Open neural network exchange standards, model architecture registries, and safety guidelines.",
+    (ObjectKind.ARCH, MetaTier.SECURITY): "Detection of architectural backdoors, Trojan trigger circuits, and malformed operator exploits.",
+
+    # TRAIN (1..9)
+    (ObjectKind.TRAIN, MetaTier.FACETS): "Training recipe, hyperparameter configuration, optimizer specifications, loss functions, and dataset bindings.",
+    (ObjectKind.TRAIN, MetaTier.DYNAMICS): "Gradient computation, weight update steps, learning rate schedules, and checkpoint saves.",
+    (ObjectKind.TRAIN, MetaTier.STATICS): "Deterministic seed initialization, reproducible batching, and invariant loss definitions.",
+    (ObjectKind.TRAIN, MetaTier.CLOSURE): "Complete training run closure, verified step count, and rehashed checkpoint inventories.",
+    (ObjectKind.TRAIN, MetaTier.INDEPENDENCE): "Independent training run reproduction and non-colluding compute provider audits.",
+    (ObjectKind.TRAIN, MetaTier.PRIVACY): "Differential privacy in training (DP-SGD), secure aggregation, and training data privacy.",
+    (ObjectKind.TRAIN, MetaTier.CONSENT): "Data copyright owner consent for training ingestion and intellectual property licensing.",
+    (ObjectKind.TRAIN, MetaTier.GOVERNANCE): "AI training transparency regulations, environmental compute reporting, and safety mandates.",
+    (ObjectKind.TRAIN, MetaTier.SECURITY): "Mitigations against training data poisoning, Byzantine worker nodes, and gradient leakage.",
+
+    # HYPER (1..9)
+    (ObjectKind.HYPER, MetaTier.FACETS): "Composite structure, constituent operand roles, sub-object pointers, and assembly configuration.",
+    (ObjectKind.HYPER, MetaTier.DYNAMICS): "Operand resolution, sub-object dynamic binding, composition evaluation, and lifecycle cascade.",
+    (ObjectKind.HYPER, MetaTier.STATICS): "Operand cone acyclicity, well-founded dependency hierarchy, and sub-object type compatibility.",
+    (ObjectKind.HYPER, MetaTier.CLOSURE): "Finite declared HYPER operand cone closure and complete dependency tree admission.",
+    (ObjectKind.HYPER, MetaTier.INDEPENDENCE): "Decoupling of composite hyper-structure from operand implementation details.",
+    (ObjectKind.HYPER, MetaTier.PRIVACY): "Confidential sub-component masking and selective disclosure of composite operands.",
+    (ObjectKind.HYPER, MetaTier.CONSENT): "Composite author and constituent sub-object owners' mutual integration consent.",
+    (ObjectKind.HYPER, MetaTier.GOVERNANCE): "Package composition policies, upstream dependency licensing, and component governance.",
+    (ObjectKind.HYPER, MetaTier.SECURITY): "Mitigations against cyclic dependency denial-of-service, operand confusion, and dependency hijacking.",
+
+    # MODEL (1..9)
+    (ObjectKind.MODEL, MetaTier.FACETS): "Model weights tensors, quantization format, inference entry points, and tokenizer metadata.",
+    (ObjectKind.MODEL, MetaTier.DYNAMICS): "Forward inference passes, attention computation, token generation, and output sampling.",
+    (ObjectKind.MODEL, MetaTier.STATICS): "Parameter tensor SHA-256 digests, numerical precision constraints, and immutable weight bytes.",
+    (ObjectKind.MODEL, MetaTier.CLOSURE): "Inference metric recomputation closure and evaluation probe inventory verification.",
+    (ObjectKind.MODEL, MetaTier.INDEPENDENCE): "Third-party model evaluation on independent test sets without developer intervention.",
+    (ObjectKind.MODEL, MetaTier.PRIVACY): "Mitigations against weight inversion, training data extraction, and membership inference.",
+    (ObjectKind.MODEL, MetaTier.CONSENT): "Model deployment terms of service, end-user license agreements, and output usage consent.",
+    (ObjectKind.MODEL, MetaTier.GOVERNANCE): "Responsible AI release governance, safety evaluations, and regulatory risk categorizations.",
+    (ObjectKind.MODEL, MetaTier.SECURITY): "Hardening against adversarial perturbation, jailbreaking, prompt injection, and weight tampering.",
+
+    # HARNESS (1..9)
+    (ObjectKind.HARNESS, MetaTier.FACETS): "Execution scaffold, test fixture setup, interception hooks, and measurement assertions.",
+    (ObjectKind.HARNESS, MetaTier.DYNAMICS): "Test case execution, observation capture, exception handling, and teardown execution.",
+    (ObjectKind.HARNESS, MetaTier.STATICS): "Harness isolation invariants, deterministic interceptor behavior, and immutable test logic.",
+    (ObjectKind.HARNESS, MetaTier.CLOSURE): "Exhaustive test suite execution closure with all assertions evaluated and recorded.",
+    (ObjectKind.HARNESS, MetaTier.INDEPENDENCE): "Separation of test harness logic from the target artifact under evaluation.",
+    (ObjectKind.HARNESS, MetaTier.PRIVACY): "Sanitization of sensitive test inputs and masking of proprietary traces in test reports.",
+    (ObjectKind.HARNESS, MetaTier.CONSENT): "Authorized testing agreement and scope consent for testing against target systems.",
+    (ObjectKind.HARNESS, MetaTier.GOVERNANCE): "Quality assurance testing standards, safety verification policies, and compliance testing rules.",
+    (ObjectKind.HARNESS, MetaTier.SECURITY): "Protection against harness escape, assertion mocking attacks, and test bypass exploits.",
+
+    # AGENT (1..9)
+    (ObjectKind.AGENT, MetaTier.FACETS): "Agent goal representation, tool inventory, memory buffers, and action planning structures.",
+    (ObjectKind.AGENT, MetaTier.DYNAMICS): "Perception-planning-action loops, tool invocation, memory updates, and goal completion.",
+    (ObjectKind.AGENT, MetaTier.STATICS): "Bounded memory consumption, immutable safety guardrails, and non-escalation invariants.",
+    (ObjectKind.AGENT, MetaTier.CLOSURE): "Closed execution trajectory log, complete tool call verification, and goal termination proof.",
+    (ObjectKind.AGENT, MetaTier.INDEPENDENCE): "Multi-agent check-and-balance, independent supervisor monitoring, and external verification.",
+    (ObjectKind.AGENT, MetaTier.PRIVACY): "Private deliberation traces, confidential user interactions, and masked internal memory.",
+    (ObjectKind.AGENT, MetaTier.CONSENT): "User authorization for autonomous agent actions and human-in-the-loop confirmation gates.",
+    (ObjectKind.AGENT, MetaTier.GOVERNANCE): "Autonomous systems safety governance, ethical alignment policies, and agent accountability standards.",
+    (ObjectKind.AGENT, MetaTier.SECURITY): "Mitigations against prompt injection, unauthorized tool execution, memory corruption, and goal hijacking.",
+
+    # SIM (1..9)
+    (ObjectKind.SIM, MetaTier.FACETS): "Simulation state spaces, state partition tags, virtual hardware devices, and transition tables.",
+    (ObjectKind.SIM, MetaTier.DYNAMICS): "Simulation ticks, state transitions, action effects on virtual hardware, and observation output.",
+    (ObjectKind.SIM, MetaTier.STATICS): "Total state partition conservation and strict virtual hardware boundary invariants.",
+    (ObjectKind.SIM, MetaTier.CLOSURE): "Complete simulation trace verification with every transition validated against declared rules.",
+    (ObjectKind.SIM, MetaTier.INDEPENDENCE): "Finite declared capability effect confinement and isolation of simulation states.",
+    (ObjectKind.SIM, MetaTier.PRIVACY): "Simulation state privacy, player data confidentiality, and hidden-information game boundaries.",
+    (ObjectKind.SIM, MetaTier.CONSENT): "Participant consent for virtual world simulation, avatar interaction, and data logging.",
+    (ObjectKind.SIM, MetaTier.GOVERNANCE): "Virtual environment rules, content standards, and simulation platform policies.",
+    (ObjectKind.SIM, MetaTier.SECURITY): "Hypervisor and state escape prevention, resource starvation mitigation, and deterministic sandbox confinement.",
+
+    # BOT (1..9)
+    (ObjectKind.BOT, MetaTier.FACETS): "Automated task script, execution profile, virtual hardware confinement, and trigger schedule.",
+    (ObjectKind.BOT, MetaTier.DYNAMICS): "Task execution, API polling, scheduled command dispatch, and error handling loops.",
+    (ObjectKind.BOT, MetaTier.STATICS): "Execution quota limits, strict capability whitelists, and bounded operation budgets.",
+    (ObjectKind.BOT, MetaTier.CLOSURE): "Verified task completion receipt, execution log closure, and resource accounting proof.",
+    (ObjectKind.BOT, MetaTier.INDEPENDENCE): "Bot execution sandboxing and complete isolation from host operating system processes.",
+    (ObjectKind.BOT, MetaTier.PRIVACY): "Task parameter encryption, output masking, and confidential credential storage.",
+    (ObjectKind.BOT, MetaTier.CONSENT): "Explicit operator consent for bot automation tasks and rate-limited delegation permissions.",
+    (ObjectKind.BOT, MetaTier.GOVERNANCE): "Automated bot identification disclosure regulations and API terms of service compliance.",
+    (ObjectKind.BOT, MetaTier.SECURITY): "Botnet compromise defense, credential theft prevention, and unauthorized API invocation blocking.",
+
+    # TOKEN (1..9)
+    (ObjectKind.TOKEN, MetaTier.FACETS): "Token identifier, token type, denomination, issuance record, and owner attribution.",
+    (ObjectKind.TOKEN, MetaTier.DYNAMICS): "Token transfer, balance deduction/credit, minting, burning, and allowance approval.",
+    (ObjectKind.TOKEN, MetaTier.STATICS): "Conservation of total supply, non-counterfeiting invariants, and balance non-negativity.",
+    (ObjectKind.TOKEN, MetaTier.CLOSURE): "Complete transaction history closure and verifiable double-spending exclusion.",
+    (ObjectKind.TOKEN, MetaTier.INDEPENDENCE): "Independent settlement verifier consensus and non-custodial cryptographic verification.",
+    (ObjectKind.TOKEN, MetaTier.PRIVACY): "Zero-knowledge transaction amounts, stealth destination addresses, and transaction unlinkability.",
+    (ObjectKind.TOKEN, MetaTier.CONSENT): "Owner cryptographic signature authorization for transfer and allowance approval consent.",
+    (ObjectKind.TOKEN, MetaTier.GOVERNANCE): "Monetary/economic policies, smart contract rule enforcement, and regulatory compliance.",
+    (ObjectKind.TOKEN, MetaTier.SECURITY): "Reentrancy attack defenses, arithmetic overflow protections, and front-running mitigations.",
+}
+
+
+@dataclass(frozen=True)
+class SlotRequirement:
+    """An exact applicability and objective requirement slot for one object-tier intersection."""
+
+    object_kind: ObjectKind
+    tier: MetaTier
+    governing_question: str
+    applicability: str
+    rationale: str
+    mechanized: bool
+    status: str
+    coordinate: str
+    mechanized_route: dict[str, Any] | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        data: dict[str, Any] = {
+            "coordinate": self.coordinate,
+            "object_kind": self.object_kind.value,
+            "tier": self.tier.value,
+            "tier_name": self.tier.name,
+            "governing_question": self.governing_question,
+            "applicability": self.applicability,
+            "rationale": self.rationale,
+            "mechanized": self.mechanized,
+            "status": self.status,
+        }
+        if self.mechanized_route is not None:
+            data["mechanized_route"] = self.mechanized_route
+        return data
+
+
+def build_234_inventory() -> list[SlotRequirement]:
+    """Construct the complete 234-slot applicability and objective inventory."""
+    slots: list[SlotRequirement] = []
+    for kind in ObjectKind:
+        for tier in MetaTier:
+            coordinate_base = f"{kind.value}-{tier.value}"
+            question = GOVERNING_QUESTIONS[tier]
+            rationale = _SLOT_RATIONALES.get(
+                (kind, tier),
+                f"Applicable {tier.name} requirement for {kind.value}.",
+            )
+            # Check if this slot corresponds to one of the three mechanized routes
+            mechanized_coord = None
+            if kind == ObjectKind.OBJECT and tier == MetaTier.FACETS:
+                mechanized_coord = "OBJECT-1.1"
+            elif kind == ObjectKind.SIM and tier == MetaTier.INDEPENDENCE:
+                mechanized_coord = "SIM-5.1"
+            elif kind == ObjectKind.HYPER and tier == MetaTier.CLOSURE:
+                mechanized_coord = "HYPER-4.1"
+
+            if mechanized_coord is not None and mechanized_coord in MECHANIZED_12_POINT_BINDINGS:
+                binding = MECHANIZED_12_POINT_BINDINGS[mechanized_coord]
+                slots.append(
+                    SlotRequirement(
+                        object_kind=kind,
+                        tier=tier,
+                        governing_question=question,
+                        applicability="REQUIRED",
+                        rationale=rationale,
+                        mechanized=True,
+                        status="REPLAYABLE",
+                        coordinate=mechanized_coord,
+                        mechanized_route=binding,
+                    )
+                )
+            else:
+                slots.append(
+                    SlotRequirement(
+                        object_kind=kind,
+                        tier=tier,
+                        governing_question=question,
+                        applicability="REQUIRED",
+                        rationale=rationale,
+                        mechanized=False,
+                        status="UNKNOWN",
+                        coordinate=f"{coordinate_base}.1",
+                        mechanized_route=None,
+                    )
+                )
+    return slots
+
+
+def slot_inventory() -> list[dict[str, Any]]:
+    """Return the serialized 234-slot inventory records."""
+    return [slot.to_dict() for slot in build_234_inventory()]
+
+
+def get_slot(object_kind: str | ObjectKind, tier: int | MetaTier) -> SlotRequirement:
+    """Look up a single slot by object kind and meta-tier."""
+    target_kind = ObjectKind(object_kind) if isinstance(object_kind, str) else object_kind
+    target_tier = MetaTier(tier) if isinstance(tier, int) else tier
+    for slot in build_234_inventory():
+        if slot.object_kind == target_kind and slot.tier == target_tier:
+            return slot
+    raise KeyError(f"No slot found for {target_kind.value}-{target_tier.value}")
+
+
+__all__ = [
+    "GOVERNING_QUESTIONS",
+    "MECHANIZED_12_POINT_BINDINGS",
+    "OBJECT_DESCRIPTIONS",
+    "SCHEMA_VERSION",
+    "SlotRequirement",
+    "build_234_inventory",
+    "get_slot",
+    "slot_inventory",
+]
