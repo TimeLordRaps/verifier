@@ -1,10 +1,58 @@
 # VSTD/SCITT integration sprint compliance audit
 
 > **Status:** experimental, non-normative audit of the isolated SCITT branch.
-> **Audit date:** 2026-08-23.
+> **Original audit date:** 2026-08-23. **Follow-up audit/remediation:** 2026-08-24.
 > **Immutable comparison base:** `598c545be3833d6d81bb7e252ca5837f3bb2a449`.
 > This report does not imply IETF or SCITT Working Group review, interest,
 > adoption, or endorsement.
+
+## 2026-08-24 follow-up audit and remediation result
+
+The historical 248-item audit below was re-opened rather than trusted as a
+completion summary. Its original validation counts remain as dated evidence, but
+its `99.60%` score is **superseded for the current request**. A final live-reference
+pass found that the earlier correction had reversed two revision facts. The
+2026-08-18 reviewer solicitation historically names
+`draft-noa-scitt-ai-agent-receipt-00`, while the current Datatracker revision is
+`draft-noa-scitt-ai-agent-receipt-01`. The current Attestation Reconciliation
+Protocol revision is `draft-hillier-scitt-arp-03`, not `-00`. The current crosswalk
+now records those distinctions and separates each document's actual process standing
+from the intended status written in the draft header.
+
+| Current requirement surface | Audit finding before remediation | Remediation | Final status |
+|---|---|---|---|
+| Public-repository safety | Main worktree contained unrelated staged/unstaged/untracked user work | Continued only in the existing clean isolated `codex/scitt-interop` worktree | COMPLETE |
+| Current primary sources | Prior crosswalk had two nonexistent revision suffixes and no exact author/date ledger | Rechecked RFC Editor, Datatracker, draft text, WG document list, and public mail archive; added exact metadata/status/relevance ledger | COMPLETE |
+| VSTD -> SCITT | Already substantive | Retained strict deterministic payload, native receipt, exact coordinate/bounds/artifact binding | COMPLETE |
+| SCITT -> VSTD | Already substantive | Added composite/disclosure adapters that always retain `NOT_EVALUATED` for computational truth | COMPLETE |
+| Derived Subjects | MISSING | Implemented pinned `Value -> BindingBytes -> sub`, JSON/CBOR parsing, three-valued comparison, VSTD mapping, and A.1–A.7 vectors | COMPLETE |
+| Full VSTD coordinate under Derived Subjects | MISSING | Added separate claim-coordinate and bounds digests; executable same-subject/different-parameters counterexample | COMPLETE with documented non-equivalence |
+| Composite Evidence comparison | PARTIAL prose | Added executable code/result taxonomy and full statements/bundles/relations/profile/dependency/lifecycle/completeness comparison | COMPLETE |
+| Transformation/coverage reconciliation | MISSING | Added strict `transformation-evidence/1` and `coverage-reconciliation/2` boundary adapter, `/1` rejection, item/count checks, and adversarial fixture | COMPLETE |
+| Reviewer candidacy package | MISSING | Added short application, evidence attachment, exact execution checklist, and pending-material list | COMPLETE; sending externally prohibited |
+| Reusable review harness | MISSING | Added RFC 8785/SHA-256/Ed25519 exact-byte and vector-report utility using pinned established libraries | COMPLETE for public requirements; assignment envelope pending organizer material |
+| Strong external demonstration | PARTIAL | Added deterministic authentic-receipt/unsupported-proposition boundary command and checked-in report | COMPLETE |
+| Positioning and overlap | PARTIAL | Replaced broad slogan; explicitly recommends reuse of SCITT/COSE/SCRAPI/subject/payload/graph work | COMPLETE |
+| Engagement package | PARTIAL | Added exact claim, five design questions, contribution offer, unsent list draft, and A–F maturity decision | COMPLETE; external action prohibited |
+| Evidence ledger | MISSING | Added demonstrated/spec-derived/inferred/proposed/unknown claims, hashes, commands, counts, runtime, and failures | COMPLETE |
+| Full validation | Needed rerun | 91 focused passed; 334 full passed, 4 skipped; presentation, compile, dependency, isolated import, and package build checks passed | COMPLETE |
+| Normative VSTD semantics | Must remain unchanged | Normative/core diff is empty; all new surfaces are under experimental interoperability/docs/examples/tests | COMPLETE |
+| NIST reuse | Deferred until SCITT strong | Added bounded reuse notes only after SCITT implementation, review package, demo, docs, and validation | COMPLETE as notes only |
+| Local commits | Clean isolated worktree permits logical commits, but repository policy requires GPG signatures | `git commit -S` reached `pinentry`; no autonomous passphrase was available and no unsigned workaround was used | CURRENT-STATE AUTHENTICATION BLOCKED; changes left unstaged/uncommitted |
+
+### Follow-up result
+
+- Every safely fixable PARTIAL/MISSING surface listed in the follow-up table was
+  completed; no percentage is assigned to this differently scoped follow-up.
+- Remaining code/test/document gaps from this request: **0**.
+- Remaining external/non-public blockers: assignment availability and materials;
+  independent/native implementation; production TS/public anchoring; human approval
+  to send, push, publish, apply, or engage; and human GPG authentication for signed
+  local commits.
+- Final validation evidence: `docs/standards/SCITT_EVIDENCE_LEDGER.md`.
+
+The current standards-maturity verdict is implementation report plus test vectors,
+then discussion. A VSTD-related Internet-Draft is not yet warranted.
 
 ## Audit method
 
