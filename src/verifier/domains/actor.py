@@ -9,6 +9,8 @@ self-attribution alone cannot establish accountability. Non-transferable account
 """
 from __future__ import annotations
 
+from verifier.core.signature_keys import admit_ed25519_public_key
+
 import base64
 from typing import Any
 
@@ -100,6 +102,10 @@ def evaluate(check: str, artifact: dict, inputs: dict, budget: Budget, *,
                 pending.append((w, key))
         if pending:
             try:
+                pending = [(w, admit_ed25519_public_key(bytes.fromhex(key))) for w, key in pending]
+            except (ValueError, TypeError) as exc:
+                raise Refuted("witness signing key is inadmissible") from exc
+            try:
                 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
                 from cryptography.exceptions import InvalidSignature
             except ImportError as exc:
@@ -109,7 +115,7 @@ def evaluate(check: str, artifact: dict, inputs: dict, budget: Budget, *,
                 statement = {"attests": "ACTOR-3.4", "actor_id": actor_id, "decision_id": w["decision_id"],
                              "decisions_digest": traced, "witness_id": w["witness_id"]}
                 try:
-                    Ed25519PublicKey.from_public_bytes(bytes.fromhex(key)).verify(
+                    Ed25519PublicKey.from_public_bytes(key).verify(
                         base64.b64decode(text(w["signature"]), validate=True), canonical_bytes(statement))
                 except (ValueError, TypeError, InvalidSignature) as exc:
                     raise Refuted("witness signature does not verify over the attested decision") from exc

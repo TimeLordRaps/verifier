@@ -95,7 +95,7 @@ def _hash(value: Any) -> str:
 def implementation_digest() -> str:
     dependencies = {}
     for package, names in (("verifier.domains", ("__init__", "catalog", "common", "certification", "hardware", "data", "env", "bench", "numerical", "train", "model", "sim", "harness", "agent", "bot", "token", "actor", "owner", "human", "identity", "role", "collective", "verifier", "verifier_bootstrap", "verifier_execution")),
-                           ("verifier.core", ("certificate", "evidence", "receipt", "kernel", "grounding", "depth"))):
+                           ("verifier.core", ("certificate", "evidence", "receipt", "kernel", "grounding", "depth", "signature_keys"))):
         for name in names:
             dependencies[package+"."+name] = hashlib.sha256(resources.files(package).joinpath(name+".py").read_bytes()).hexdigest()
     try:

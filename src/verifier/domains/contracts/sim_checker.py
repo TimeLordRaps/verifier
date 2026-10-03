@@ -14,6 +14,7 @@ import re
 import sys
 from typing import Any, Sequence
 
+from verifier.core import signature_keys
 from verifier.core import certificate as certificate_module, evidence as evidence_module, receipt as receipt_module, namespace as namespace_module
 from verifier.core.certificate import canonical_bytes, canonical_digest
 from verifier.core.evidence import BoundProposition, EvidenceBounds, EvidenceStore, MechanismDecision, MechanismOutcome, VerificationSession
@@ -127,7 +128,7 @@ def _integer(value: Any, ceiling: int) -> int:
 
 def mechanism_digest() -> str:
     """Bind installed code, specification and the selected interpreter version."""
-    modules = (common, sim, certificate_module, evidence_module, receipt_module, namespace_module)
+    modules = (common, sim, certificate_module, evidence_module, receipt_module, namespace_module, signature_keys)
     files = {module.__name__: Path(module.__file__) for module in modules}
     files[__name__] = Path(__file__)
     files["CURRENT_SIM_CHECKER.md"] = Path(__file__).parents[2]/"standard/CURRENT_SIM_CHECKER.md"

@@ -5,6 +5,19 @@
 This policy applies beginning with the first release that contains it. It does not
 retroactively change frozen receipts or earlier release bytes.
 
+Signature consumers reject noncanonical and small-order Ed25519 public keys through
+the internal `verifier.core.signature_keys` admission screen. Ed25519 is the
+Edwards-curve digital signature algorithm with a 255-bit field. Signature checking
+still uses the existing optional backend. This correction preserves wire shapes;
+affected mechanism digests change, requiring policy selection and evidence replay.
+Key admission does not establish full subgroup membership, custody or authority.
+
+The experimental [retained hardware inventory](../src/verifier/standard/CURRENT_HARDWARE_INVENTORY.md)
+adds current `HARDWARE-1.3` through `vstd current-object`. It checks retained device
+records and per-device integer capacities. Physical authenticity, live availability,
+cross-device equivalence and credit authority remain unestablished. Current typed
+facets `HARDWARE-1.1` and legacy inventory/topology meanings remain separate.
+
 The unreleased 2.0.0 domain path adds `NativeDomainAdapter`, `domain_catalog`,
 `domain_policy`, `domain_request`, `build_domain_certificate`, and
 `recheck_domain_certificate` to the supported exports. These functions consume
@@ -128,6 +141,13 @@ admitted kind. They check whole-record preservation under declared field bounds,
 observer facts and typed co-disclosure refusal rules. Legacy 6.1 through 6.6 remain
 distinct. Observer authentication, underlying payload validity and actual emission
 remain unestablished. Portable certificates retain disclosure-sensitive witnesses.
+
+The experimental `verifier.consent.public` module admits and rechecks one exact
+action using independently configured public keys, authority terms and trusted time.
+Its separately versioned signatures preserve shared-secret consent wire meanings.
+Reproduction and current admission remain distinct; missing verification cannot
+erase a detectable receipt-binding mismatch. See [public consent](../src/verifier/standard/CONSENT_PUBLIC_ADMISSION.md).
+This helper does not register the six proposed consent objectives or issue polished artifacts.
 
 `vstd current-object catalog` and `vstd current-object check` expose these 96
 experimental routes with explicit semantic version, objective and represented-kind
@@ -363,6 +383,26 @@ runtime mediation or universal confidentiality. Its version 1.3.0 experimental c
 requires exact interface source-artifact coverage and exact graph-transformation incidence
 for graph-backed knowledge rules; incompatible future layouts require a new experimental
 schema identifier.
+
+The experimental current-object modules `time_order` and `space_layout` add
+separately versioned `TIME-2.1` retained microsecond ordering and `SPACE-3.1`
+retained logical byte-layout checks. They preserve existing typed-facet and
+legacy coordinate meanings through explicit semantic selection. Neither
+authenticates physical clocks, establishes causality, allocates host resources
+nor proves physical isolation. The added routes and specification bytes change
+the installed mechanism descriptors; old selected policies require explicit
+requalification against their intended source, not automatic digest rewriting.
+
+The experimental `event_prerequisites` module registers current `EVENT-3.1`
+for exact retained payload commitments and strictly ordered declared
+prerequisites. It preserves explicit semantic selection and does not establish
+historical occurrence, physical causality, operand truth or the whole tier.
+
+TIME, SPACE and EVENT retained routes share internal plain-value selection
+capture in `retained_selection`. Their native evaluators, exception classes,
+wire versions, selected limits and verdict meanings remain distinct and
+unchanged. This source refactor changes each installed mechanism digest;
+selected policies bind the helper and must be requalified explicitly.
 
 ## Version and deprecation rules
 

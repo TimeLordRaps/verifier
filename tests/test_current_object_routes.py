@@ -106,6 +106,7 @@ def test_catalog_has_registered_objectives_without_profile_stamps():
         (SEMANTIC, "OBJECT-1.1"), (SEMANTIC, "SIM-5.1"),
         (SEMANTIC, "HYPER-4.1"), (SEMANTIC, "VERIFIER-2.1"), (SEMANTIC, "RECEIPT-9.1"),
         (SEMANTIC, "OBJECT-1.2"), (SEMANTIC, "HARDWARE-1.3"), (SEMANTIC, "IDENTITY-3.1"),
+        (SEMANTIC, "TIME-2.1"), (SEMANTIC, "SPACE-3.1"), (SEMANTIC, "EVENT-3.1"),
         (SEMANTIC, "DATA-1.2"), (SEMANTIC, "DATA-1.4"), (SEMANTIC, "DATA-2.1"),
         (SEMANTIC, "DATA-4.1"), (SEMANTIC, "DATA-4.4"),
         (SEMANTIC, "ENV-1.2"), (SEMANTIC, "ENV-1.5"), (SEMANTIC, "ENV-2.3"), (SEMANTIC, "ENV-3.3"),
@@ -117,7 +118,7 @@ def test_catalog_has_registered_objectives_without_profile_stamps():
         (SEMANTIC, "BOT-1.6"), (SEMANTIC, "BOT-2.1"), (SEMANTIC, "BOT-2.2"), (SEMANTIC, "BOT-2.3"), (SEMANTIC, "BOT-4.1"),
         *((SEMANTIC, kind + "-6.7") for kind in "HUMAN ACTOR COLLECTIVE ROLE IDENTITY OWNER HARDWARE RECEIPT OBJECT GRAPH SPACE TIME EVENT ENV DATA VERIFIER BENCH ARCH TRAIN HYPER MODEL HARNESS AGENT SIM BOT TOKEN".split()),
         *((SEMANTIC, kind + "-1.1") for kind in "HUMAN ACTOR COLLECTIVE ROLE IDENTITY OWNER HARDWARE RECEIPT GRAPH SPACE TIME EVENT ENV DATA VERIFIER BENCH ARCH TRAIN HYPER MODEL HARNESS AGENT SIM BOT TOKEN".split())}
-    assert len(rows) == 97
+    assert len(rows) == 100
     assert all(row["object_profile_conformance"] == "NOT_ESTABLISHED" for row in rows)
 
 
@@ -307,7 +308,7 @@ def test_public_cli_main_catalog_and_json(capsys):
     assert exit_code_json == 0
     json_out = json.loads(capsys.readouterr().out)
     assert json_out["schema_version"] == "verifier-current-object-route-catalog-1"
-    assert len(json_out["routes"]) == 97
+    assert len(json_out["routes"]) == 100
 
 
 @pytest.mark.parametrize("objective", ["OBJECT-1.1", "SIM-5.1", "HYPER-4.1"])
@@ -494,7 +495,7 @@ def test_installed_wheel_current_object_qualification(tmp_path):
     )
     catalog_report = json.loads(proc_catalog.stdout)
     assert catalog_report["schema_version"] == "verifier-current-object-route-catalog-1"
-    assert len(catalog_report["routes"]) == 97
+    assert len(catalog_report["routes"]) == 100
 
     # 2. Test check in isolated process
     proc_check = subprocess.run(

@@ -183,6 +183,21 @@ operand names can remain representable without being resolved or authorized.
 The address is a future citation target, not an issued RECEIPT or evidence that
 an artifact ran on HARDWARE. Whole OBJECT tier 1 remains unestablished.
 
+The [current TIME retained-order route](CURRENT_TIME_ORDER.md) selects versioned
+`TIME-2.1`: exact retained sample order and span membership on one declared
+microsecond clock. It does not authenticate that clock, synchronize distinct
+clocks, establish event causality or complete the TIME dynamics tier.
+
+The [current SPACE logical layout route](CURRENT_SPACE_LAYOUT.md) selects
+versioned `SPACE-3.1`: retained, aligned, nonoverlapping half-open byte
+partitions within one declared finite extent. It does not prove host allocation,
+physical containment, access-control isolation or the whole SPACE statics tier.
+
+The [current EVENT prerequisite route](CURRENT_EVENT_PREREQUISITES.md) selects
+versioned `EVENT-3.1`: exact retained payload commitments and strictly ordered
+declared prerequisites within one selected finite EVENT cone. It does not prove
+an actual occurrence, physical causality or the whole EVENT statics tier.
+
 This increment does not authenticate an accountability chain, execute ARCH, prove MODEL behavior,
 establish runtime SIM containment, or fill the nine-tier objective catalogue.
 Its OWNER structural result is not permission to acquire hardware. Missing

@@ -327,8 +327,10 @@
     },
     {
       "path": "src/verifier/artifact_control/__init__.py",
-      "sha256": "0f55faa3d0f1f7ec51531916c9d65cd2b8e4dd2f9d5ec71dcc46360c1fad2354",
-      "symbols": [],
+      "sha256": "a1fc59a79a15254a80bb42ebec33062eaec9cffb737e3983d445e7860b04e2e6",
+      "symbols": [
+        "_verify_seal"
+      ],
       "summary": "Changes freeze, seal, closure-payload, thaw and canonicalization identifiers emitted by artifact-control records to verifier-prefixed wire names.",
       "limits": "Existing records using the former VSTD-ARTIFACT identifiers are not automatically migrated or revalidated."
     },
@@ -348,7 +350,7 @@
     },
     {
       "path": "src/verifier/consent/engine.py",
-      "sha256": "6aa6a379ea8bdec8a2891305c5aee49a9d1fa6031cd632dac5488a294817b469",
+      "sha256": "b2028bfb4238c64b3e4202d3f51f8b15947e5efb8fb9da09f20347320d929573",
       "symbols": [
         "ConsentContext",
         "ConsentEvaluation",
@@ -357,6 +359,7 @@
         "ConsentPolicy",
         "ConsentPolicy.__post_init__",
         "ConsentVerdict",
+        "_ConsentTerms",
         "_Rejected",
         "_Unknown",
         "_authenticate",
@@ -366,6 +369,7 @@
         "_capture_policy",
         "_digest",
         "_evaluate",
+        "_evaluate_authenticated",
         "_fields",
         "_names",
         "_policy_descriptor",
@@ -375,8 +379,29 @@
         "evaluate_consent",
         "recheck_consent"
       ],
-      "summary": "Evaluates authenticated exact-scope consent against externally configured roots, revocation status, caller context, policy and time. Captures bounded plain evidence and trusted inputs before authentication, interpretation or receipt emission; rejects subtype membership/length deception, malformed clocks, oversized fields and deep candidate data without uncaptured receipt serialization.",
+      "summary": "Evaluates authenticated exact-scope consent against externally configured roots, revocation status, caller context, policy and time. Captures bounded plain evidence and trusted inputs before authentication, interpretation or receipt emission; rejects subtype membership/length deception, malformed clocks, oversized fields and deep candidate data without uncaptured receipt serialization. Shares captured native admission rules through an internal fixed-authenticator seam; preserves shared-secret versions.",
       "limits": "Local admission under caller-selected symmetric roots only; no legal authority, execution permission, person authentication or computational correctness. Capture is not atomic against arbitrary concurrent runtime mutation. Trusted secret length has a minimum, not a finite upper operator-resource budget."
+    },
+    {
+      "path": "src/verifier/consent/public.py",
+      "sha256": "b945387807db37e66b90cefc9786e3c91c26d2749d5b34bb640075a22f16e46f",
+      "symbols": [
+        "_Key",
+        "_Policy",
+        "_authenticate",
+        "_capture_policy",
+        "_hex",
+        "_names",
+        "_public_key",
+        "_verify_signature",
+        "consent_signing_bytes",
+        "evaluate_public_consent",
+        "mechanism_digest",
+        "public_consent_policy",
+        "recheck_public_consent"
+      ],
+      "summary": "Admits and exactly rechecks public-key consent under separately selected artifact authority, scope, clock, revocation and delegation bounds. Rejects noncanonical and small-order public keys before authentication.",
+      "limits": "No six-objective registration, all-holder consent, actual operation, durable redemption or polished issuance. Missing signature verification remains UNKNOWN; known binding mismatches reject."
     },
     {
       "path": "src/verifier/controlled_emission.py",
@@ -559,6 +584,15 @@
       "symbols": [],
       "summary": "Renames the emitted platform-comparison environment schema discriminator.",
       "limits": "The identifier update adds no new observation of the execution environment."
+    },
+    {
+      "path": "src/verifier/core/signature_keys.py",
+      "sha256": "2de890a03971c2b916aed603a159abe76ed54acfb6b8be9a1a3e0e302b757186",
+      "symbols": [
+        "admit_ed25519_public_key"
+      ],
+      "summary": "Rejects noncanonical and small-order Ed25519 public keys before native signature admission.",
+      "limits": "Public-data screening only; not signature verification, full subgroup membership, private-key custody or authority."
     },
     {
       "path": "src/verifier/corrigibility/__init__.py",
@@ -1010,7 +1044,7 @@
     },
     {
       "path": "src/verifier/domains/actor.py",
-      "sha256": "fda692f05a408b64fc93af0816f407fc47647be09decf62c6a4bd9ab740da615",
+      "sha256": "7b9fea8d1006bd4a16ab9beddc63ee03d0b421b3486edf4a7838b5278e313185",
       "symbols": [
         "evaluate"
       ],
@@ -1082,7 +1116,7 @@
     },
     {
       "path": "src/verifier/domains/certification.py",
-      "sha256": "250074d14e65324494c96a4c8651028145da486c45c90d1a5009e69202db9a27",
+      "sha256": "38d98c0fe933aaaa9e82ef41e048fae8cca2500178ddde5c1ebbf6f42f6af49e",
       "symbols": [
         "NativeDomainAdapter",
         "NativeDomainAdapter.__init__",
@@ -1259,7 +1293,7 @@
     },
     {
       "path": "src/verifier/domains/contracts/current_object_routes.py",
-      "sha256": "317cc7bbbcafc82145b6740f4705f73e191662e2ce56f3eaed56e3f374201829",
+      "sha256": "f29407f292d9c2f487a52295378932519b677810589d655901e994c8d1fe876a",
       "symbols": [
         "CurrentObjectRouteRefusal",
         "_Route",
@@ -1334,6 +1368,61 @@
       ],
       "summary": "Replays four independently selected current ENV native checks with exact subject, collection, evidence, policy, implementation and resource bindings.",
       "limits": "Retained software, configuration, resource observations and execution-record agreement only; no live attestation, actual rerun, physical isolation or complete coverage."
+    },
+    {
+      "path": "src/verifier/domains/contracts/event_prerequisites.py",
+      "sha256": "9225d0d289c1eb39bf725d7ad74ac6b7fc39ab92576cba1426135a1c9a633d35",
+      "symbols": [
+        "EventPrerequisitesDescriptor",
+        "EventPrerequisitesError",
+        "_EventPrerequisitesMechanism",
+        "_EventPrerequisitesMechanism.__init__",
+        "_EventPrerequisitesMechanism.evaluate",
+        "_build",
+        "_evaluate",
+        "_hash",
+        "_integer",
+        "_limits",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "build_event_prerequisites_certificate",
+        "event_prerequisites_policy",
+        "event_prerequisites_request",
+        "mechanism_digest",
+        "recheck_event_prerequisites_certificate",
+        "registration"
+      ],
+      "summary": "Replays EVENT-3.1 retained prerequisite cone and exact payload commitments under external selection.",
+      "limits": "Declared sequence only; no occurrence authenticity, physical causality, operand truth or whole tier."
+    },
+    {
+      "path": "src/verifier/domains/contracts/hardware_inventory.py",
+      "sha256": "0a36860b57eeeed7e54466160bc2ad66f445d432e540723f15fabc948ad2b5cf",
+      "symbols": [
+        "HardwareInventoryDescriptor",
+        "HardwareInventoryError",
+        "_HardwareInventoryMechanism",
+        "_HardwareInventoryMechanism.__init__",
+        "_HardwareInventoryMechanism.evaluate",
+        "_build",
+        "_evaluate",
+        "_hash",
+        "_limits",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "build_hardware_inventory_certificate",
+        "hardware_inventory_policy",
+        "hardware_inventory_request",
+        "mechanism_digest",
+        "recheck_hardware_inventory_certificate",
+        "registration"
+      ],
+      "summary": "Replays current HARDWARE-1.3 retained device inventory under exact external subject, collection, evidence and policy binding.",
+      "limits": "Per-device retained declarations; no physical authenticity, live availability, compute equivalence, credit authority or complete tier."
     },
     {
       "path": "src/verifier/domains/contracts/harness_checks.py",
@@ -1582,8 +1671,21 @@
       "limits": "One current SECURITY objective; no issuer authenticity, signature verification, complete history, typed-composition closure or whole-profile conformance."
     },
     {
+      "path": "src/verifier/domains/contracts/retained_selection.py",
+      "sha256": "a6d4fbbebe7dec3d69b3eab0cc9a8110661fea0087ee20edbe285075608cd77a",
+      "symbols": [
+        "commitment",
+        "limits",
+        "parameters",
+        "policy",
+        "record"
+      ],
+      "summary": "Shares plain-value capture, finite limits and selected policy binding across TIME, SPACE and EVENT routes.",
+      "limits": "Selection infrastructure only; native domain evaluators and their bounded claims remain separate."
+    },
+    {
       "path": "src/verifier/domains/contracts/sim_checker.py",
-      "sha256": "c8b6303a0c736449346a278f76708113ee231b158367508289a6e079d1e332ee",
+      "sha256": "8500764157b9af0ebf2643a09a41f0a2755fcb91a30fb525ad6724fefc7da2aa",
       "symbols": [
         "SimCheckerError",
         "_SimCheckerMechanism",
@@ -1621,6 +1723,62 @@
       ],
       "summary": "Snapshots expected binding and canonical evidence, exhaustively traverses reachable finite state/action outcomes, rejects represented escapes or new capabilities, reports missing transition coverage UNKNOWN, and returns only the replayed virtual-resource inventory on PASS. Recheck reproduces every carried field.",
       "limits": "Isolation is relative to the complete declared finite model, not physical host containment or completeness of real channels. Input, operation and diagnostic bounds limit supported evidence; budget exhaustion never produces PASS."
+    },
+    {
+      "path": "src/verifier/domains/contracts/space_layout.py",
+      "sha256": "b18a5237d8ff18ba5ac11ddd387409d868dc73b5a472c97387f9b919830d6094",
+      "symbols": [
+        "SpaceLayoutDescriptor",
+        "SpaceLayoutError",
+        "_SpaceLayoutMechanism",
+        "_SpaceLayoutMechanism.__init__",
+        "_SpaceLayoutMechanism.evaluate",
+        "_build",
+        "_evaluate",
+        "_hash",
+        "_integer",
+        "_limits",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "build_space_layout_certificate",
+        "mechanism_digest",
+        "recheck_space_layout_certificate",
+        "registration",
+        "space_layout_policy",
+        "space_layout_request"
+      ],
+      "summary": "Replays SPACE-3.1 retained logical byte partitions with alignment, bounds and nonoverlap.",
+      "limits": "No host allocation, physical containment, access-control isolation or complete tier."
+    },
+    {
+      "path": "src/verifier/domains/contracts/time_order.py",
+      "sha256": "1cf82b24cc5e153fac8c65660c40fdc8c00b9de4a3b09c430eeadca4a20e3f33",
+      "symbols": [
+        "TimeOrderDescriptor",
+        "TimeOrderError",
+        "_TimeOrderMechanism",
+        "_TimeOrderMechanism.__init__",
+        "_TimeOrderMechanism.evaluate",
+        "_build",
+        "_evaluate",
+        "_hash",
+        "_integer",
+        "_limits",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "build_time_order_certificate",
+        "mechanism_digest",
+        "recheck_time_order_certificate",
+        "registration",
+        "time_order_policy",
+        "time_order_request"
+      ],
+      "summary": "Replays TIME-2.1 retained sample ordering and half-open microsecond span under independent selection.",
+      "limits": "One declared clock; no clock authenticity, synchronization, causality or complete tier."
     },
     {
       "path": "src/verifier/domains/contracts/train_checks.py",
@@ -1749,7 +1907,7 @@
     },
     {
       "path": "src/verifier/domains/inventory.py",
-      "sha256": "1f51fa8ce95393a309188dbbd7b2b1b5d2be8ad97600561c8a3fc1343a374499",
+      "sha256": "84d9af1a1dcf5bffd4fcfa6a172871ce5dd61b641025dab61f8c6c402a085693",
       "symbols": [
         "SlotRequirement",
         "SlotRequirement.to_dict",
@@ -1843,7 +2001,7 @@
     },
     {
       "path": "src/verifier/domains/sim.py",
-      "sha256": "f95a00741f639e19952286a0079fa56899eabeaebc0d7a2c7be515547d7293b0",
+      "sha256": "f47eb43833c249869416e6b6e88456e3b4712bf53e9e17eff7d7ac6b29d8fc70",
       "symbols": [
         "evaluate",
         "transition"
@@ -1885,7 +2043,7 @@
     },
     {
       "path": "src/verifier/domains/token.py",
-      "sha256": "d7305abb393cce1627ac7be90010a669e4a7d624871772f697fae9c4ecf95f72",
+      "sha256": "b5435e82e844e85eccad28a69f2cee8b3d58bb0dd9d083532f2227b5dae2cdd6",
       "symbols": [
         "_closure",
         "_inventory",
@@ -1923,7 +2081,7 @@
     },
     {
       "path": "src/verifier/domains/verifier_bootstrap.py",
-      "sha256": "967bf2c80dc302e27c92f9e182cf09a4d1a86ee122da74a320c3b442eb3544ca",
+      "sha256": "7e58b1b72dee61aa3ffada248b6100b51acf58ffba40b09e02e64d7ed304b338",
       "symbols": [
         "evaluate_bootstrap",
         "oracle_digest"
@@ -2270,9 +2428,12 @@
     },
     {
       "path": "src/verifier/interoperability/network.py",
-      "sha256": "3a272858b14c9f0c419207dd7db999de363a1b7d5952fe0a266c3e9c42c7b6eb",
+      "sha256": "4ba8769ec1466bdd03a0243f3c1bed26da6df2c306ff98cb4d1a0103c7227827",
       "symbols": [
-        "silo_composition_mechanism_bytes"
+        "silo_composition_mechanism_bytes",
+        "verify_directory_snapshot",
+        "verify_head",
+        "verify_key_continuity"
       ],
       "summary": "Migrates network object, silo, publisher, and authority wire records to verifier-prefixed schema discriminators.",
       "limits": "The new discriminators are not automatic aliases for old serialized records, and network mechanisms otherwise remain bounded to supplied data."
@@ -2685,7 +2846,7 @@
     },
     {
       "path": "src/verifier/runtime/polish.py",
-      "sha256": "718ec1c980935df4326a34f8cb6978c00be61cb5d01d0932a0304f7b42e2e1b3",
+      "sha256": "6a27dc378cdc3df7f0d6f536d4f68ea9206385a71a836c34f0e407ee65e80d88",
       "symbols": [
         "_assess",
         "_digest",
@@ -3328,6 +3489,13 @@
       "limits": "The reference mechanism covers at most 256 externally grounded members. Budget exhaustion remains UNKNOWN rather than INCOMPLETE; COMPLETE does not cover an unstated universe or prove source truth."
     },
     {
+      "path": "src/verifier/standard/CONSENT_PUBLIC_ADMISSION.md",
+      "sha256": "5a62401c053d489c4255e0cf3f9fa441e5b248756d6cfce9eccbe9aafb2046dd",
+      "symbols": [],
+      "summary": "Defines separately versioned public-key consent policy, envelopes, receipt binding and unavailable replay.",
+      "limits": "Configured-key statements do not establish human identity, holder authority, global consent or enforcement."
+    },
+    {
       "path": "src/verifier/standard/CURRENT_AGENT_CHECKS.md",
       "sha256": "7b17f2c42e16a22b2eead25fbe29a88387d9d9e46be2e920a1962b94fcfbab9d",
       "symbols": [],
@@ -3361,6 +3529,20 @@
       "symbols": [],
       "summary": "Specifies four current environment propositions, exact legacy-operation mapping, units, limits, native checking semantics and falsifiers.",
       "limits": "No historical verdict transfer, waived prerequisite, complete tier, live attestation, public checkability or polished issuance."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_EVENT_PREREQUISITES.md",
+      "sha256": "40a614ec198c94d4f271557fd74291c1d97748c477c9c12c2e100b2fb851f7ad",
+      "symbols": [],
+      "summary": "Defines the versioned EVENT-3.1 selected retained prerequisite claim.",
+      "limits": "No actual event truth, global event-log closure or physical causality."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_HARDWARE_INVENTORY.md",
+      "sha256": "6026a18ff7f2c0fdb1233347ab328108843e62cb8e485ffbc2295f171fdf90f5",
+      "symbols": [],
+      "summary": "Defines the supplementary versioned HARDWARE-1.3 retained-inventory proposition and replay boundaries.",
+      "limits": "Does not replace current typed facets or legacy inventory/topology meanings."
     },
     {
       "path": "src/verifier/standard/CURRENT_HARNESS_CHECKS.md",
@@ -3426,6 +3608,20 @@
       "limits": "One separately versioned objective; does not close the whole dynamics tier, full checker soundness or legacy migration."
     },
     {
+      "path": "src/verifier/standard/CURRENT_SPACE_LAYOUT.md",
+      "sha256": "20cf5fdd3b7c6a8a697bc256ecbaca4967ae461ad7a78e018fcc7fa3a2cf0090",
+      "symbols": [],
+      "summary": "Defines the versioned SPACE-3.1 finite logical layout claim.",
+      "limits": "Declared byte partitions only; no physical allocation or isolation."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_TIME_ORDER.md",
+      "sha256": "d24fac72c67297b447732fe919fbe485edb8e6c5df8b3b741ce412e2b371db87",
+      "symbols": [],
+      "summary": "Defines the versioned TIME-2.1 retained-order claim and evidence boundaries.",
+      "limits": "Retained declared ordering only; no physical clock or causal truth."
+    },
+    {
       "path": "src/verifier/standard/CURRENT_TRAIN_CHECKS.md",
       "sha256": "9ae29543b7922de221a6cfe03a9c752f7e78ec440a0d99251237b115eefb46aa",
       "symbols": [],
@@ -3455,7 +3651,7 @@
     },
     {
       "path": "src/verifier/standard/DOMAIN_OBLIGATIONS.md",
-      "sha256": "e9ca542fdad3be7317aaa7c8825790af17660e5d71426676f8bda979448d588b",
+      "sha256": "b2e03f39b71644f878defae1ed59ecd31c045050244fe20e53cd0d8f441d4c5e",
       "symbols": [],
       "summary": "Retains the 19-domain numbered-profile catalogue under its original propositions while identifying the current 26-object/nine-tier contract, superseded ACTOR interpretation and required explicit semantic mapping for reused coordinate spellings. Current hierarchy references include the distinct ninth SECURITY tier.",
       "limits": "Legacy adaptation/disclosure are not current independence/privacy certificates. The specification does not mechanize every new objective; unsupported current assessments remain UNKNOWN."
@@ -3546,14 +3742,14 @@
     },
     {
       "path": "src/verifier/standard/META_TIERS.md",
-      "sha256": "8bc8f397c284b0cb6a54c9212af398519686d83bfbc1509e9cd847591845b12d",
+      "sha256": "948692d226f42bc2cc7210a8d9b3f28c971094fda5364648fb74c82fbe7e9a69",
       "symbols": [],
       "summary": "Defines the current 26-object, nine-tier architecture with distinct SECURITY=9 and preserves the historical corroboration subgrid.",
       "limits": "234 object-tier slots are not 234 implemented objectives; security conformance and unregistered objectives remain unestablished."
     },
     {
       "path": "src/verifier/standard/NAMESPACE_OBJECTS.md",
-      "sha256": "cfa0fe4602cb68679b113148be6030174cb94be7d0bcedd3cf998edcf23ed6b3",
+      "sha256": "6cbb675a8e80583fc4814769ebda27a3c0af679fb11326aa867f664c24ea2104",
       "symbols": [],
       "summary": "Specifies 26-object/nine-tier structure, typed composition, ownership eligibility, declared identity binding, current SIM confinement, current HYPER operand-cone closure and current generic OBJECT facets/address. Separates externally bound current propositions from retained legacy numbered meanings. Current hierarchy references include the distinct ninth SECURITY tier.",
       "limits": "Structural and finite declared-model objectives do not fill the hierarchy, authenticate humans, confer ownership authority, issue receipts, establish physical or mathematical closure, or qualify privacy, consent or governance."

@@ -131,7 +131,12 @@ supplied historical clock proves only that historical evaluation, never current
 permission. The supplied computational verdict remains caller input, not a
 computation independently rerun by consent evaluation.
 
-All runtime imports use the standard library. Candidate evidence capture is
+The shared-secret mechanism described here uses only standard-library runtime imports.
+The separate [public-key mechanism](../src/verifier/standard/CONSENT_PUBLIC_ADMISSION.md)
+lazily uses the existing optional cryptography dependency for signature checking;
+its base import remains standard-library-only. Its versioned envelopes cannot be
+substituted for this shared-secret format. Neither helper alone registers the
+six proposed current object objectives. Candidate evidence capture is
 limited to depth 64, 50,000 traversed values, one mebibyte of encoded text,
 10,000 entries per candidate collection and at most 4,096 bits per integer.
 The trusted policy capture admits at most 50,000 combined key, role and
