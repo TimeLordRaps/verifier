@@ -53,6 +53,7 @@ The optional extra is pinned in `pyproject.toml`:
 - `scitt-cose==0.2.2`
 - `cbor2==6.1.4`
 - `cryptography==50.0.0`
+- `rfc8785==0.1.4`
 
 `scitt-cose` is an independent implementation, not an IETF publication or
 endorsement. The normative wire references are [RFC 9943](https://datatracker.ietf.org/doc/html/rfc9943), [RFC 9942](https://datatracker.ietf.org/doc/html/rfc9942), RFC 9052/9053, and RFC 9162.
@@ -62,6 +63,7 @@ endorsement. The normative wire references are [RFC 9943](https://datatracker.ie
 ```bash
 python examples/scitt_interop/demo.py produce
 python examples/scitt_interop/demo.py verify
+python examples/scitt_interop/demo.py boundary
 ```
 
 The producer writes a deterministic canonical VSTD payload plus real COSE artifacts
@@ -86,10 +88,32 @@ no authority outside this example.
 | `issuer_public.pem` | Public key for independent statement verification. |
 | `log_public.pem` | Public key for independent receipt verification. |
 | `verification_result.json` | Native VSTD result, native SCITT observation, composition, and hashes. |
+| `boundary_demo_result.json` | Deterministic evidence that the same authentic statement/receipt cannot establish a claim about mutated artifact bytes. |
+
+## Authentic receipt, unsupported proposition demonstration
+
+```bash
+python examples/scitt_interop/demo.py boundary \
+  --output examples/scitt_interop/generated
+```
+
+The command verifies the checked-in Signed Statement and inclusion Receipt twice.
+The second attempt changes only the separately observed artifact bytes; all SCITT
+evidence bytes and native SCITT results remain identical. The exact outcomes are:
+
+| Check | Original artifact | Mutated external artifact |
+|---|---:|---:|
+| Signed Statement signature | PASS | PASS (same original statement) |
+| Inclusion Receipt | PASS | PASS (same original statement) |
+| VSTD exact artifact composition | PASS | **FAIL — artifact binding mismatch** |
+
+Runtime on the recorded 2026-08-24 Windows/Python 3.12 environment was 0.179 seconds.
+The receipt remains authentic for what it actually binds; it cannot be transplanted
+to a different artifact while retaining the computational conclusion.
 
 ## Adversarial coverage
 
-`tests/test_scitt_interop.py` and `tests/test_scitt_crypto_example.py` cover:
+The SCITT-focused tests cover:
 
 - deterministic serialization and round trips;
 - identity, claim-coordinate, artifact, and payload binding;
@@ -104,9 +128,22 @@ no authority outside this example.
   the exact embedded receipt;
 - the invariant that the native VSTD payload contains no SCITT issuer, transparency
   service, registration policy, or registration time.
+- all public `draft-le-scitt-derived-subjects-00` A.1–A.7 JSON vectors and
+  supplied deterministic-CBOR vectors;
+- distinct composite `pass`, `warning`, `unknown`, `missing`, `stale`, and
+  `conflict` conditions without conversion to a VSTD verdict;
+- `coverage-reconciliation/2` outcome accounting, `/1` rejection, pinned exclusion,
+  and indeterminate preservation;
+- RFC 8785 canonicalization, SHA-256 mutation vectors, and exact-byte Ed25519
+  signing/verification through established optional dependencies.
 
 Run:
 
 ```bash
-python -m pytest -q tests/test_scitt_interop.py tests/test_scitt_crypto_example.py
+python -m pytest -q \
+  tests/test_scitt_interop.py \
+  tests/test_scitt_crypto_example.py \
+  tests/test_scitt_derived_subjects.py \
+  tests/test_scitt_evidence_profiles.py \
+  tests/test_scitt_review.py
 ```

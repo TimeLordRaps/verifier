@@ -1,150 +1,175 @@
 # Proposed IETF SCITT engagement package
 
-> **Do not send automatically.** Human review is required before any mailing-list,
-> repository, author, meeting, or standards-body contact. This text does not claim
-> WG interest, adoption, or endorsement.
+> **DRAFT — DO NOT SEND.** Human review and explicit authorization are required
+> before mailing-list, repository, author, meeting, or standards-body contact. This
+> text claims no WG interest, adoption, endorsement, or assignment allocation.
 
-## One-paragraph introduction
+## One-sentence introduction
 
-VSTD is an alpha, implementation-backed specification for bounded computational
-verification receipts. A VSTD result names a computational claim coordinate,
-evidence and policy roots, verifier implementation/fragment, resource bounds, and a
-checkable PASS, FAIL, or UNKNOWN artifact. We have implemented an experimental
-and optional SCITT profile in which a complete VSTD receipt is carried as the
-payload of an RFC 9943 Signed Statement, while verified SCITT
-registration/inclusion can be consumed as narrowly typed VSTD transparency
-evidence. VSTD verification does not require a natural-person or persistent actor
-identity merely to decide an artifact claim. Selecting SCITT adds an authenticated,
-potentially linkable issuer and a transparency proposition. The adapter deliberately
-prevents either property from being interpreted as proof that the VSTD computational
-proposition passed.
+I maintain VSTD, an implementation-backed bounded computational-verification layer,
+and have built an experimental SCITT composition that keeps authentic registration
+separate from the computational conclusion permitted by the exact evidence.
 
-## Technical relationship
+## One-paragraph technical introduction
 
-SCITT already supplies an appropriate **optional accountability substrate** for
-issuer authentication, statement registration, auditable registration policy,
-append-only/non-equivocating VDSs, and portable COSE Receipts. VSTD does not propose
-replacements for those functions or require them for every VSTD receipt. VSTD's
-distinct role is a standard domain language for verification: an operator/result
-interlingua that maps and preserves the claim boundary and portable result semantics
-of native verifiers and proof engines, including explicit resource exhaustion and
-refutation semantics, while leaving each domain engine's native semantics visible.
+VSTD names an exact computational claim coordinate, artifact/evidence and policy
+roots, verifier implementation/fragment, resource bounds, and a checkable PASS,
+FAIL, or bounded UNKNOWN artifact. The experimental, optional SCITT composition
+carries a complete VSTD receipt in an RFC 9943 Signed Statement and consumes a
+verified COSE Receipt as narrowly typed transparency evidence. The implementation
+also reproduces the current Derived Subjects `-00` vectors, preserves the current
+composite-evidence and disclosure-reconciliation result distinctions, and has
+negative tests for artifact/coordinate substitution, malformed input, tampering,
+revocation, supersession, conflict, missing/stale evidence, resource exhaustion, and
+SCITT-valid/VSTD-invalid cases. SCITT remains the issuer/registration/transparency
+layer; a native VSTD checker remains necessary for the computational proposition.
 
-This experiment is deliberately full disclosure. It does not claim zero knowledge,
-zero identity, anonymity, unlinkability, or absolute trustlessness. An experimental
-witness-private VSTD proof profile would need its own real proof-system guarantees
-and privacy analysis; routing that profile through SCITT would require an explicit
-decision about issuer correlation and public registration metadata.
+## Exact interoperability claim
 
-The implemented experiment demonstrates:
+> For one pinned experimental payload profile, the repository can (1) serialize a
+> complete VSTD receipt deterministically, (2) bind it into and independently verify
+> a real EdDSA COSE Signed Statement and RFC 9162 SHA-256 inclusion receipt from a
+> local one-entry log, and (3) compose the two native verifier results only when
+> payload, issuer, subject, artifact, claim coordinate, bounds, and lifecycle state
+> match. A valid SCITT signature/receipt by itself always maps to
+> `computational_verdict = NOT_EVALUATED`.
 
-- an actual VSTD-4 grounded PASS certificate checked by the reference kernel;
-- deterministic VSTD application-payload serialization;
-- a real EdDSA COSE Signed Statement carrying that payload;
-- a real RFC9162 SHA-256 COSE inclusion receipt from a local one-entry test log;
-- independent statement and receipt verification;
-- adversarial cases for artifact substitution, valid-registration/invalid-claim,
-  missing/stale/revoked/superseded evidence, resource-bounded UNKNOWN, conflict,
-  tampering, unsupported versions, and wrong issuer/subject;
-- explicit preservation of both native VSTD and native SCITT results;
-- a separately digest-bound native VSTD checker observation, preventing an embedded
-  receipt's declared `PASS` from being treated as proof that checking occurred.
+This is an implementation claim, not a production Transparency Service claim. The
+local log is not publicly anchored; the experimental identifiers are not registered;
+no independent SCITT implementation has yet consumed the fixture.
 
-The local test log is not a production TS or public anchor. The experiment is about
-the wire/semantic boundary, not deployment assurance.
+## Strongest supported positioning
 
-## Three questions for SCITT participants
+> **SCITT supplies authenticated, transparently registered statements and receipts;
+> VSTD constrains the bounded computational conclusion a relying party may draw from
+> exact evidence.**
 
-1. **Optional payload profile boundary:** Is an application payload profile that
-   defines bounded computational-verification semantics, while leaving Signed
-   Statement, Registration, VDS, and COSE Receipt processing unchanged, consistent
-   with the intended SCITT extension model? Is it also consistent to treat SCITT as
-   an optional accountability publication path rather than a prerequisite for the
-   domain verifier? If so, should the profile identifier live only in the payload
-   media type, or also in a protected header/type coordinate?
-2. **Composite-verification alignment:** For work resembling the individual
-   Composite Evidence Verification draft, should a domain verifier return its
-   native result as a separate typed statement/report, or should the composite
-   profile directly incorporate domain-result semantics? We want to prevent a graph
-   `pass` from being read as arbitrary payload truth.
-3. **Historical inclusion vs current usability:** What representation pattern is
-   preferred when a COSE Receipt remains valid historical inclusion evidence but a
-   relying-party policy now considers a dependency stale, superseded, conflicted,
-   or revoked? The experiment preserves both states instead of invalidating history.
+The alternative slogans are weaker:
 
-## Concrete contribution to offer
+- “SCITT gives evidence accountability; VSTD gives bounded computational claim
+  semantics” is directionally correct but understates SCITT's cryptographic and
+  registration-policy machinery.
+- “SCITT can carry the evidence and receipt; VSTD specifies what computational
+  conclusion that evidence permits” risks calling SCITT transport-only.
+- “SCITT standardizes transparent statements; VSTD bounds what a verifier may
+  conclude” is concise but omits receipts and exact-evidence composition.
 
-Offer the working implementation experiment first:
+## Substantive questions for SCITT participants
 
-1. a short VSTD/SCITT crosswalk;
-2. a payload-profile specimen with COSE Signed Statement and Receipt bytes;
-3. negative tests proving that SCITT integrity cannot be laundered into
-   computational truth; and
-4. three focused design questions above.
+1. **Derived Subject versus full claim coordinate:** Is it consistent with the
+   intended Derived Subjects architecture to keep `sub` stable across two claims
+   about the same artifact while binding predicate, parameters, and evaluation
+   bounds in the application payload/profile? The counterexample is
+   `mode=exact` versus `mode=prefix`: same subject, different VSTD proposition.
+2. **Composite result layering:** Should a domain computational result appear as a
+   separately typed statement/result inside a composite evidence graph, rather than
+   extending graph `pass` to mean application payload truth? What field should bind
+   the exact domain-verifier profile and result artifact?
+3. **Historical inclusion versus current admissibility:** What representation is
+   preferred when a COSE Receipt remains valid historical inclusion evidence while
+   a dependency is now stale, superseded, conflicted, or revoked? The prototype
+   preserves both states rather than invalidating history.
+4. **Closed-world declaration:** Where should a relying party declare that a supplied
+   bundle is a permitted closed world? Without that declaration, the prototype
+   refuses to treat absence of a revocation/conflict as evidence of completeness.
+5. **Payload-profile binding:** For an experimental computational-verification
+   profile, is a media type plus protected `sub` and exact payload digest sufficient,
+   or should the verifier/profile identifier also be protected independently? The
+   implementation keeps the full profile and coordinate in the signed payload and
+   does not invent a new protected-header parameter.
 
-Ask participants whether the useful next artifact is:
+## Concrete contribution offer
 
-- an examples-repository contribution;
-- a short implementation report;
-- an application payload/profile document;
-- alignment with composite-evidence/statement-graph exploration; or
-- no standards document until more implementations exist.
+Offer a bounded implementation package, not a new standard demand:
 
-Do not arrive assuming the WG wants a VSTD statement type, registry entry, or draft.
+1. implementation report with environment, commands, hashes, and known limitations;
+2. VSTD/SCITT semantic crosswalk;
+3. current Derived Subjects JSON/CBOR positive and negative vectors in pytest form;
+4. real COSE Signed Statement/inclusion-receipt specimen and independent checks;
+5. adversarial “authentic receipt, unsupported proposition” demonstration;
+6. loss-preserving composite/disclosure result adapter and negative fixtures; and
+7. if useful after review, a narrow experimental VSTD application payload profile.
 
-## Recommended first message shape
+## Mailing-list draft
 
-Subject suggestion:
+**Subject:** Implementation report: bounded computational results composed with SCITT
 
-> Experimental VSTD payload profile for SCITT: bounded computational results without registration-to-truth upgrade
+Hello SCITT participants,
 
-Body outline:
+I maintain VSTD, an implementation-backed bounded computational-verification layer,
+and have built an experimental SCITT composition that I would like to check against
+the WG's intended architecture. The prototype carries a complete VSTD receipt in an
+RFC 9943 Signed Statement, verifies a real COSE signature and RFC 9162 SHA-256
+inclusion receipt, and separately runs the native VSTD checker. Its central rule is
+that verified signature/registration remains `NOT_EVALUATED` for the computational
+predicate; only exact composition of both native results can produce the bounded
+VSTD conclusion.
 
-1. One paragraph from the introduction above.
-2. One sentence stating RFC 9943's accuracy boundary: registration proves an
-   issuer produced a statement, not that the payload is true.
-3. Links to the crosswalk, semantic boundary, implementation, and adversarial tests.
-4. State exactly what is cryptographically demonstrated and that the log is local.
-5. Ask the three questions.
-6. Invite correction of the decomposition before proposing any Internet-Draft.
+The repository includes an implementation report, a crosswalk, current Derived
+Subjects vectors, composite/disclosure semantic adapters, and negative cases for
+artifact substitution, malformed/tampered evidence, missing/stale/conflicted or
+revoked dependencies, resource exhaustion, and SCITT-valid/VSTD-invalid payloads.
+The clearest demonstration keeps the same authentic Signed Statement and inclusion
+receipt verified while attempting to reuse them for mutated artifact bytes; SCITT
+integrity remains valid for the original statement and VSTD rejects the stronger
+attempted conclusion.
 
-No adoption claims, deadline pressure, marketing language, or private plans belong
-in the message.
+I would value correction on three design points: (1) whether `sub` should remain a
+subject-grouping identifier while predicate/parameters/bounds stay in the
+application profile; (2) whether domain-verifier results should remain separate
+typed results inside composite verification rather than extending graph `pass`; and
+(3) how best to represent valid historical inclusion alongside stale, superseded,
+conflicted, or revoked current evidence.
 
-## Internet-Draft maturity decision
+The specimen uses a local one-entry log, is experimental/non-normative, and has not
+yet been consumed by an independent implementation. I am offering test vectors,
+code, and an implementation report for architectural feedback—not requesting
+adoption or a new WG item.
 
-**Recommendation: Option E now — implementation report and discussion first.**
+Links: [insert only after human review and publication]
 
-VSTD has enough executable substance to justify a technical conversation, but not
-yet enough community input to choose among an application media-type profile, a
-statement type, or a broader bounded-verification profile. The closest overlapping
-work is an active **individual** draft, not adopted WG architecture, and its result
-model still contains open design questions. Writing a draft now would prematurely
-freeze vocabulary and could duplicate work the WG prefers elsewhere.
+Best,
 
-Reassess **Option B, an informational VSTD/SCITT payload profile**, after:
+Tyler
 
-- SCITT participants confirm the layer boundary;
-- at least one native TS or independent implementation verifies the VSTD specimen;
-- the payload media type/profile identifier and protected-header strategy are
-  agreed;
-- status/freshness/revocation behavior is reviewed;
-- a second implementation can consume the profile without repository-specific
-  knowledge.
+## Standards-maturity decision
 
-Option C (new statement type) and Option D (general bounded-computational profile)
-are premature. Option A (no engagement) is too conservative now that code and
-negative tests exist.
+The next step is **B — implementation report**, followed by **A — discussion** on
+the questions above. These are sequencing labels, not prestige ranks.
+
+| Candidate | Verdict now | Reason |
+|---|---|---|
+| A. Discussion only | Useful after the implementation report is linkable | Questions now have executable counterexamples rather than abstract prose. |
+| B. Implementation report | **Recommended immediate contribution** | It is fully supported by local code/tests and asks the community to validate the layer boundary. |
+| C. Interoperability profile | Premature | No independent implementation or agreed field/profile placement yet. |
+| D. SCITT payload/statement profile | Premature | Media type/protected profile identifier and relationship to current payload-binding work need feedback. |
+| E. Bounded computational-verification Internet-Draft | Not warranted yet | A draft now could duplicate current individual work and freeze VSTD-specific vocabulary before interop feedback. |
+| F. Other: test-vector contribution | Ready in parallel | Derived Subjects and negative boundary vectors are the lowest-cost technically useful artifact. |
+
+### Internet-Draft threshold
+
+Reconsider an outline only after:
+
+1. at least one independent/native SCITT implementation consumes the fixture;
+2. SCITT participants validate the layer split and subject/claim-coordinate model;
+3. the payload media type/profile/protected binding is agreed;
+4. graph completeness, lifecycle, and result-code mappings have reviewed semantics;
+5. a second implementation can reproduce the vectors without repository-specific
+   knowledge.
+
+Until then, the best standards artifact is an implementation report plus test
+vectors. VSTD should become smaller by reusing RFC 9943/9942, SCRAPI, COSE/JCS, and
+any accepted subject/payload/graph profiles instead of recreating them.
 
 ## Human pre-send checklist
 
-- Recheck all Datatracker statuses on the send date.
-- Run the base and optional cryptographic test suites from a clean checkout.
-- Confirm generated binary hashes match the checked-in report.
-- Make public links resolve to the intended branch or merged commit.
-- Confirm no private paths, identities, credentials, or operational plans appear.
-- Ask one technical question per paragraph; do not ask for adoption.
-- Describe individual Internet-Drafts as individual work in progress.
-- State that the VSTD SCITT profile is experimental and non-normative.
-- Do not imply that SCITT is required for VSTD or that either layer supplies zero
-  knowledge, zero identity, anonymity, unlinkability, or absolute trustlessness.
+- Recheck the Datatracker and reviewer-call status on the send date.
+- Review every public link against the exact branch/commit that will be published.
+- Run the evidence-ledger commands from a clean checkout with the `scitt` extra.
+- Confirm the checked-in hashes and boundary demo output.
+- Confirm no private paths, credentials, private keys, emails, or operational plans.
+- Describe every individual I-D as work in progress without WG adoption.
+- State local-log, experimental-identifier, and no-independent-implementation limits.
+- Do not imply SCITT is required for VSTD or that either layer supplies arbitrary
+  truth, zero knowledge, anonymity, authorization, safety, or compliance.
+- Do not send until explicitly authorized.

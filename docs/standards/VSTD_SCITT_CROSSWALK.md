@@ -1,19 +1,16 @@
 # VSTD and IETF SCITT: experimental interoperability crosswalk
 
 > **Status:** experimental, non-normative, reviewed against public specifications on
-> 2026-08-23. This document does not alter VSTD semantics and does not imply IETF,
+> 2026-08-24. This document does not alter VSTD semantics and does not imply IETF,
 > SCITT Working Group, or implementation-provider endorsement.
 
 ## Result
 
 The working thesis survives with one important correction:
 
-> **SCITT authenticates statements and makes their policy-governed registration in a
-> verifiable data structure transparent and portable. VSTD is a standard domain
-> language for verification: an interlingua that standardizes the claim boundary and
-> portable result semantics by which a domain verifier or proof engine's bounded
-> result is represented, binding-checked, refuted, mapped, and composed with adjacent
-> evidence.**
+> **SCITT supplies authenticated, transparently registered statements and receipts;
+> VSTD constrains the bounded computational conclusion a relying party may draw from
+> exact evidence.**
 
 SCITT is not merely transport. It already specifies issuer/subject binding, signed
 statements, registration-policy evaluation, append-only and non-equivocating
@@ -28,28 +25,54 @@ reviewable. That is the clean VSTD-shaped boundary.
 
 ## Sources and exact status
 
-| Document | Status on 2026-08-23 | Relevance |
-|---|---|---|
-| [RFC 9943: SCITT Architecture](https://datatracker.ietf.org/doc/html/rfc9943) | IETF Standards Track RFC, **Proposed Standard**, June 2026 | Normative SCITT architecture, Signed Statements, Registration, Receipts, Transparent Statements, and security boundary. |
-| [RFC 9942: COSE Receipts](https://datatracker.ietf.org/doc/html/rfc9942) | IETF Standards Track RFC, **Proposed Standard**, June 2026 | COSE Receipt wrapper, VDS/VDP registries, RFC9162 inclusion and consistency proof encodings. |
-| [draft-ietf-scitt-scrapi-11](https://datatracker.ietf.org/doc/html/draft-ietf-scitt-scrapi-11) | **Active SCITT WG Internet-Draft**, intended Proposed Standard, in the RFC Editor Queue; not yet an RFC | HTTP registration, asynchronous completion, receipt resolution, and TS key discovery. |
-| [draft-ietf-scitt-receipts-ccf-profile-04](https://datatracker.ietf.org/doc/html/draft-ietf-scitt-receipts-ccf-profile-04) | **Active SCITT WG Internet-Draft**, intended Proposed Standard, publication requested; not an RFC | CCF ledger VDS and inclusion-proof profile for COSE Receipts. |
-| [draft-nobuo-scitt-composite-evidence-verification-00](https://datatracker.ietf.org/doc/draft-nobuo-scitt-composite-evidence-verification/) | **Active individual Internet-Draft**, no WG adoption or formal standing | Closest work: composite verification of statements, receipts, bindings, relationships, freshness, conflicts, and bundles under a named profile. |
-| [draft-nobuo-scitt-protected-object-binding-00](https://datatracker.ietf.org/doc/draft-nobuo-scitt-protected-object-binding/) | **Active individual Internet-Draft**, no WG adoption or formal standing | Proposed object bindings and statement-graph relationships; explicitly does not establish payload truth. |
-| [draft-emirdag-scitt-ai-agent-execution-00](https://datatracker.ietf.org/doc/html/draft-emirdag-scitt-ai-agent-execution-00) | **Active individual Internet-Draft**, no stream or WG adoption; its draft header says intended Informational | Agent-execution records, sequence completeness, evidence custody, and redaction receipts. |
-| [draft-noa-scitt-ai-agent-receipt-01](https://datatracker.ietf.org/doc/html/draft-noa-scitt-ai-agent-receipt-01) | **Active individual Internet-Draft**, no stream or WG adoption; its draft header says Standards Track | Per-action receipt profile with narrow claims, validity/sufficiency separation, absence/indeterminacy semantics, and explicit external-world limits. |
-| [draft-dawkins-scitt-ai-article50-00](https://datatracker.ietf.org/doc/html/draft-dawkins-scitt-ai-article50-00) | **Active individual Internet-Draft**, no stream or WG adoption | AI-transparency receipt profile for selected EU AI Act Article 50 disclosure claims. |
-| [draft-mih-scitt-agent-action-capsule-02](https://datatracker.ietf.org/doc/html/draft-mih-scitt-agent-action-capsule-02) | **Active individual Internet-Draft**, no stream or WG adoption | Agent Action Capsule payload profile separating dispatched attempts, observed results, and human-in-the-loop records. |
-| [draft-mih-scitt-agent-action-capsule-sel-disc-00](https://datatracker.ietf.org/doc/html/draft-mih-scitt-agent-action-capsule-sel-disc-00) | **Active individual Internet-Draft**, no stream or WG adoption | Selective-disclosure construction and missing-required-field behavior for Agent Action Capsules. |
-| [draft-hillier-scitt-arp-03](https://datatracker.ietf.org/doc/html/draft-hillier-scitt-arp-03) | **Active individual Internet-Draft**, no stream or WG adoption | Attestation reconciliation, query binding, divergence axes, policy coordinates, and budget-exhaustion concerns. |
-| [draft-dogru-scitt-disclosure-evidence-07](https://datatracker.ietf.org/doc/html/draft-dogru-scitt-disclosure-evidence-07) | **Active individual Internet-Draft**, no stream or WG adoption | Transformation evidence and coverage reconciliation, including excluded and indeterminate coverage outcomes. |
-| [draft-le-scitt-derived-subjects-00](https://datatracker.ietf.org/doc/html/draft-le-scitt-derived-subjects-00) | **Active individual Internet-Draft**, no stream or WG adoption | Deterministic subject derivation across independently governed identifier schemes. |
-| [draft-mih-sokolov-scitt-payload-binding-01](https://datatracker.ietf.org/doc/html/draft-mih-sokolov-scitt-payload-binding-01) | **Active individual Internet-Draft**, no stream or WG adoption | Canonical payload binding and cross-profile digest references; appraisal remains in consuming profiles. |
+| Document | Actual process standing on 2026-08-24 | Intended/category status | Relevance |
+|---|---|---|---|
+| [RFC 9943: SCITT Architecture](https://datatracker.ietf.org/doc/rfc9943/) | IETF-stream RFC, **Proposed Standard** | Published Standards Track category | Normative SCITT architecture, Signed Statements, Registration, Receipts, Transparent Statements, and security boundary. |
+| [RFC 9942: COSE Receipts](https://datatracker.ietf.org/doc/rfc9942/) | IETF-stream RFC, **Proposed Standard** | Published Standards Track category | COSE Receipt wrapper, VDS/VDP registries, RFC 9162 inclusion and consistency proof encodings. |
+| [draft-ietf-scitt-scrapi-11](https://datatracker.ietf.org/doc/draft-ietf-scitt-scrapi/) | **Active SCITT WG Internet-Draft**; IESG state `RFC Ed Queue`; not yet an RFC | Datatracker: Proposed Standard; draft header: Standards Track | HTTP registration, asynchronous completion, receipt resolution, and TS key discovery. |
+| [draft-ietf-scitt-receipts-ccf-profile-04](https://datatracker.ietf.org/doc/draft-ietf-scitt-receipts-ccf-profile/) | **Active SCITT WG Internet-Draft**; IESG state `In Last Call` through 2026-09-07; not an RFC | Datatracker: Proposed Standard; draft header: Standards Track | CCF ledger VDS and inclusion-proof profile for COSE Receipts. |
+| [draft-nobuo-scitt-composite-evidence-verification-00](https://datatracker.ietf.org/doc/draft-nobuo-scitt-composite-evidence-verification/) | **Active individual Internet-Draft**; no stream, WG adoption, or formal IETF standards standing | Draft header: Standards Track; Datatracker intended RFC status: `(None)` | Closest work: composite verification of statements, receipts, bindings, relationships, freshness, conflicts, and bundles under a named profile. |
+| [draft-nobuo-scitt-protected-object-binding-00](https://datatracker.ietf.org/doc/draft-nobuo-scitt-protected-object-binding/) | **Active individual Internet-Draft**; no stream, WG adoption, or formal IETF standards standing | Draft header: Standards Track; Datatracker intended RFC status: `(None)` | Proposed object bindings and statement-graph relationships; explicitly does not establish payload truth. |
+| [draft-emirdag-scitt-ai-agent-execution-00](https://datatracker.ietf.org/doc/draft-emirdag-scitt-ai-agent-execution/) | **Active individual Internet-Draft**; no stream, WG adoption, or formal IETF standards standing | Draft header: Informational; Datatracker intended RFC status: `(None)` | Agent-execution records, sequence completeness, evidence custody, and redaction receipts. |
+| [draft-noa-scitt-ai-agent-receipt-01](https://datatracker.ietf.org/doc/draft-noa-scitt-ai-agent-receipt/) | **Active individual Internet-Draft**; no stream, WG adoption, or formal IETF standards standing | Draft header: Standards Track; Datatracker intended RFC status: `(None)` | Current per-action receipt profile with narrow claims and explicit limits. The 2026-08-18 reviewer solicitation historically names `-00`; this row records current `-01`. |
+| [draft-dawkins-scitt-ai-article50-00](https://datatracker.ietf.org/doc/draft-dawkins-scitt-ai-article50/) | **Active individual Internet-Draft**; no stream, WG adoption, or formal IETF standards standing | Draft header: Standards Track; Datatracker intended RFC status: `(None)` | AI-transparency receipt profile for selected EU AI Act Article 50 disclosure claims. |
+| [draft-mih-scitt-agent-action-capsule-02](https://datatracker.ietf.org/doc/draft-mih-scitt-agent-action-capsule/) | **Active individual Internet-Draft**; no stream, WG adoption, or formal IETF standards standing | Draft header: Standards Track; Datatracker intended RFC status: `(None)` | Agent Action Capsule payload profile separating dispatched attempts, observed results, and human-in-the-loop records. |
+| [draft-mih-scitt-agent-action-capsule-sel-disc-00](https://datatracker.ietf.org/doc/draft-mih-scitt-agent-action-capsule-sel-disc/) | **Active individual Internet-Draft**; no stream, WG adoption, or formal IETF standards standing | Draft header: Standards Track; Datatracker intended RFC status: `(None)` | Selective-disclosure construction and missing-required-field behavior for Agent Action Capsules. |
+| [draft-hillier-scitt-arp-03](https://datatracker.ietf.org/doc/draft-hillier-scitt-arp/) | **Active individual Internet-Draft**; no stream, WG adoption, or formal IETF standards standing | Draft header: Standards Track; Datatracker intended RFC status: `(None)` | Current Attestation Reconciliation Protocol: query binding, divergence axes, policy coordinates, and cross-register aggregation. |
+| [draft-dogru-scitt-disclosure-evidence-07](https://datatracker.ietf.org/doc/draft-dogru-scitt-disclosure-evidence/) | **Active individual Internet-Draft**; no stream, WG adoption, or formal IETF standards standing | Draft header: Informational; Datatracker intended RFC status: `(None)` | Transformation evidence and coverage reconciliation, including excluded and indeterminate coverage outcomes. |
+| [draft-le-scitt-derived-subjects-00](https://datatracker.ietf.org/doc/draft-le-scitt-derived-subjects/) | **Active individual Internet-Draft**; no stream, WG adoption, or formal IETF standards standing | Draft header: Informational; Datatracker intended RFC status: `(None)` | Deterministic subject derivation across independently governed identifier schemes. |
+| [draft-mih-sokolov-scitt-payload-binding-01](https://datatracker.ietf.org/doc/draft-mih-sokolov-scitt-payload-binding/) | **Active individual Internet-Draft**; no stream, WG adoption, or formal IETF standards standing | Draft header: Standards Track; Datatracker intended RFC status: `(None)` | Canonical payload binding and cross-profile digest references; appraisal remains in consuming profiles. |
 
 Internet-Drafts are work in progress. The individual drafts above are proposals by
 their authors, not IETF or SCITT WG positions. Earlier draft revisions that have been
 replaced or expired were not used as current authority. None of the documents relied
 on in this table is expired as of the review date.
+
+### Exact current-document metadata ledger
+
+This ledger distinguishes IETF consensus publications and WG work from individual
+proposals. “Normative” describes a document's protocol authority, not the truth of
+an application payload.
+
+| Exact identifier | Current revision / publication | Datatracker last updated | Actual process standing | Intended/category status | Author(s) | Precise VSTD relevance |
+|---|---|---|---|---|---|---|
+| [`RFC 9943`](https://datatracker.ietf.org/doc/rfc9943/) | RFC; June 2026 | 2026-06-30 | IETF-stream RFC, Proposed Standard; product of the SCITT WG | Published Standards Track category | H. Birkholz, A. Delignat-Lavaud, C. Fournet, Y. Deshpande, S. Lasker | Defines Signed Statements, Registration, Receipts, Transparent Statements, and the boundary that registration does not prove payload truth. |
+| [`RFC 9942`](https://datatracker.ietf.org/doc/rfc9942/) | RFC; June 2026 | 2026-06-30 | IETF-stream RFC, Proposed Standard; product of the COSE WG | Published Standards Track category | O. Steele, H. Birkholz, A. Delignat-Lavaud, C. Fournet | VSTD reuses this receipt/VDS proof layer rather than creating a transparency receipt format. |
+| [`RFC 9162`](https://datatracker.ietf.org/doc/rfc9162/) | RFC; December 2021 | 2026-05-20 | IETF-stream RFC, Experimental; product of the TRANS WG | Published Experimental category | B. Laurie, E. Messeri, R. Stradling | Supplies the Merkle-tree construction profiled by the local RFC 9942 receipt specimen; it is not a SCITT payload-truth verifier. |
+| [`RFC 8785`](https://datatracker.ietf.org/doc/rfc8785/) | RFC; June 2020 | 2026-05-20 | Independent Submission-stream RFC, Informational; not endorsed by the IETF and no formal IETF standards standing | Published Informational category | A. Rundgren, B. Jordan, S. Erdtman | Supplies the JSON canonicalization used by the review utility; canonical bytes do not establish claim authority. |
+| [`draft-ietf-scitt-scrapi-11`](https://datatracker.ietf.org/doc/draft-ietf-scitt-scrapi/) | `-11`; 2026-06-26 | 2026-08-13 | Active SCITT WG I-D; WG state `Submitted to IESG for Publication`; IESG state `RFC Ed Queue`; not an RFC | Datatracker: Proposed Standard; draft header: Standards Track | H. Birkholz, J. Geater, A. Delignat-Lavaud | Future production registration/key-discovery path; not needed for the local cryptographic specimen. |
+| [`draft-ietf-scitt-receipts-ccf-profile-04`](https://datatracker.ietf.org/doc/draft-ietf-scitt-receipts-ccf-profile/) | `-04`; 2026-06-24 | 2026-08-24 | Active SCITT WG I-D; WG state `Submitted to IESG for Publication`; IESG state `In Last Call` through 2026-09-07; not an RFC | Datatracker: Proposed Standard; draft header: Standards Track | H. Birkholz, A. Delignat-Lavaud, C. Fournet, A. Chamayou | Candidate production VDS profile; the specimen instead uses the RFC 9162 SHA-256 proof profile from RFC 9942. |
+| [`draft-le-scitt-derived-subjects-00`](https://datatracker.ietf.org/doc/draft-le-scitt-derived-subjects/) | `-00`; 2026-08-22 | 2026-08-22 | Active individual I-D; no stream; IESG state `I-D Exists`; no WG adoption or formal IETF standards standing | Draft header: Informational; Datatracker intended RFC status: `(None)` | T. Le | Deterministic `Value -> BindingBytes -> sub`; useful for subject grouping, insufficient alone for VSTD predicate/parameter/bounds identity. |
+| [`draft-nobuo-scitt-composite-evidence-verification-00`](https://datatracker.ietf.org/doc/draft-nobuo-scitt-composite-evidence-verification/) | `-00`; draft dated 2026-07-07 | 2026-07-06 | Active individual I-D; no stream; IESG state `I-D Exists`; no WG adoption or formal IETF standards standing | Draft header: Standards Track; Datatracker intended RFC status: `(None)` | N. Aoki | Closest graph/profile result comparison; its `pass`, `warning`, and `unknown` are not VSTD verdicts. |
+| [`draft-nobuo-scitt-protected-object-binding-00`](https://datatracker.ietf.org/doc/draft-nobuo-scitt-protected-object-binding/) | `-00`; draft dated 2026-07-07 | 2026-07-06 | Active individual I-D; no stream; IESG state `I-D Exists`; no WG adoption or formal IETF standards standing | Draft header: Standards Track; Datatracker intended RFC status: `(None)` | N. Aoki | Proposed object and relationship binding for statement graphs; domain truth remains profile/verifier work. |
+| [`draft-dogru-scitt-disclosure-evidence-07`](https://datatracker.ietf.org/doc/draft-dogru-scitt-disclosure-evidence/) | `-07`; 2026-08-23 | 2026-08-23 | Active individual I-D; no stream; IESG state `I-D Exists`; no WG adoption or formal IETF standards standing | Draft header: Informational; Datatracker intended RFC status: `(None)` | E. C. Doğru | Defines Transformation Evidence and `coverage-reconciliation/2`; both expose evidence bounds rather than computational truth. |
+| [`draft-noa-scitt-ai-agent-receipt-01`](https://datatracker.ietf.org/doc/draft-noa-scitt-ai-agent-receipt/) | `-01`; draft dated 2026-08-15 | 2026-08-14 | Active individual I-D; no stream; IESG state `I-D Exists`; no WG adoption or formal IETF standards standing | Draft header: Standards Track; Datatracker intended RFC status: `(None)` | T. Toraman | Current action-record profile. The 2026-08-18 reviewer solicitation names historical `-00`; assignment names remain unchanged. |
+| [`draft-emirdag-scitt-ai-agent-execution-00`](https://datatracker.ietf.org/doc/draft-emirdag-scitt-ai-agent-execution/) | `-00`; draft dated 2026-04-13 | 2026-04-11 | Active individual I-D; no stream; IESG state `I-D Exists`; no WG adoption or formal IETF standards standing | Draft header: Informational; Datatracker intended RFC status: `(None)` | P. Emirdag | AgentInteractionRecord, sequence/evidence custody, and redaction-receipt ideas; content evaluation is explicitly excluded. |
+| [`draft-mih-scitt-agent-action-capsule-02`](https://datatracker.ietf.org/doc/draft-mih-scitt-agent-action-capsule/) | `-02`; 2026-07-06 | 2026-07-06 | Active individual I-D; no stream; IESG state `I-D Exists`; no WG adoption or formal IETF standards standing | Draft header: Standards Track; Datatracker intended RFC status: `(None)` | S. Mih | Agent action/disposition/effect-binding profile; overlaps accountability records, not bounded computational predicate checking. |
+| [`draft-mih-scitt-agent-action-capsule-sel-disc-00`](https://datatracker.ietf.org/doc/draft-mih-scitt-agent-action-capsule-sel-disc/) | `-00`; 2026-06-19 | 2026-06-19 | Active individual I-D; no stream; IESG state `I-D Exists`; no WG adoption or formal IETF standards standing | Draft header: Standards Track; Datatracker intended RFC status: `(None)` | S. Mih | Selective-disclosure construction; does not change the VSTD computational boundary. |
+| [`draft-mih-sokolov-scitt-payload-binding-01`](https://datatracker.ietf.org/doc/draft-mih-sokolov-scitt-payload-binding/) | `-01`; 2026-07-27 | 2026-07-27 | Active individual I-D; no stream; IESG state `I-D Exists`; no WG adoption or formal IETF standards standing | Draft header: Standards Track; Datatracker intended RFC status: `(None)` | S. Mih, A. Sokolov | Candidate canonical payload binding; VSTD should reuse an accepted construction later rather than freeze a competing generic one now. |
+| [`draft-dawkins-scitt-ai-article50-00`](https://datatracker.ietf.org/doc/draft-dawkins-scitt-ai-article50/) | `-00`; 2026-05-25 | 2026-05-25 | Active individual I-D; no stream; IESG state `I-D Exists`; no WG adoption or formal IETF standards standing | Draft header: Standards Track; Datatracker intended RFC status: `(None)` | V. S. Dawkins | AI-transparency disclosure receipts; records selected disclosure claims, not correctness of a VSTD proposition. |
+| [`draft-hillier-scitt-arp-03`](https://datatracker.ietf.org/doc/draft-hillier-scitt-arp/) | `-03`; 2026-08-13 | 2026-08-13 | Active individual I-D; no stream; IESG state `I-D Exists`; no WG adoption or formal IETF standards standing | Draft header: Standards Track; Datatracker intended RFC status: `(None)` | J. D. Hillier | Current reconciliation proposal for query binding, per-source verdicts, divergence, policy coordinates, and aggregation. |
 
 ## Architecture decision
 
@@ -175,7 +198,6 @@ has proposed related semantics.
 
 ## Positioning sentence
 
-> **SCITT can authenticate and make a VSTD receipt's registration transparently
-> auditable; VSTD supplies the verification interlingua that preserves the bounded
-> claim boundary and portable result semantics of the native verifier or proof engine
-> that produced the result.**
+> **SCITT supplies authenticated, transparently registered statements and receipts;
+> VSTD constrains the bounded computational conclusion a relying party may draw from
+> exact evidence.**
