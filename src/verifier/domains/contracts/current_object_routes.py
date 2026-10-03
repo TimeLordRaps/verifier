@@ -14,7 +14,7 @@ from typing import Any, Callable
 from verifier.core.certificate import canonical_bytes
 from verifier.core.namespace import ObjectKind
 from verifier.domains.contracts import hyper_closure, object_facets, object_grounding, sim_checker, receipt_chain, typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites
-from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, data_distribution, model_artifact_bytes, model_quantization, model_hardware_observation, model_data_citation
+from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, data_distribution, model_artifact_bytes, model_quantization, model_hardware_observation, model_data_citation, model_train_citation
 
 
 class CurrentObjectRouteRefusal(ValueError):
@@ -101,6 +101,10 @@ _ROUTES: dict[tuple[str, str], _Route] = {
         model_data_citation.ModelDataDescriptor(),
         model_data_citation.recheck_model_data_certificate,
         "MODEL", model_data_citation.SCOPE),
+    (model_train_citation.SEMANTIC_VERSION, model_train_citation.COORDINATE): _Route(
+        model_train_citation.ModelTrainDescriptor(),
+        model_train_citation.recheck_model_train_certificate,
+        "MODEL", model_train_citation.SCOPE),
     (model_quantization.SEMANTIC_VERSION, model_quantization.COORDINATE): _Route(
         model_quantization.ModelQuantizationDescriptor(),
         model_quantization.recheck_model_quantization_certificate,

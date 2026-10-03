@@ -25,7 +25,7 @@ from typing import Any, Mapping
 
 from verifier.core.namespace import MetaTier, ObjectCoordinate, ObjectKind
 from verifier.domains.contracts import typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites
-from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, data_distribution, model_artifact_bytes, model_quantization, model_hardware_observation, model_data_citation
+from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, data_distribution, model_artifact_bytes, model_quantization, model_hardware_observation, model_data_citation, model_train_citation
 
 SCHEMA_VERSION = "verifier-current-object-inventory-1"
 
@@ -567,6 +567,24 @@ MECHANIZED_12_POINT_BINDINGS[model_data_citation.COORDINATE] = {
                         "max_evidence_bytes": 4194304,
                         "max_child_certificate_bytes": 2097152},
     "public_route_and_tests": "tests/test_current_model_data_citation.py::test_public_route_and_command_replay_exact_selected_citation",
+}
+
+MECHANIZED_12_POINT_BINDINGS[model_train_citation.COORDINATE] = {
+    "exact_claim": model_train_citation.registration()["proposition"],
+    "artifact_coordinate": model_train_citation.COORDINATE,
+    "facet_examined": "Exact MODEL, TRAIN and DATA operands in one composition, retained MODEL-3.4 certificate and externally selected child request and policy.",
+    "translation": "The MODEL train operand's exact TRAIN record cites the same DATA as MODEL; the separately selected MODEL-3.4 certificate is natively replayed.",
+    "checking_mechanism": "verifier.domains.contracts.model_train_citation.recheck_model_train_certificate",
+    "resulting_evidence": model_train_citation.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "Retained and disclosable exact records only; no actual training execution, checkpoint validity, DATA use, MODEL weight derivation, authority or whole tier.",
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective MODEL-3.5 --represented-kind MODEL --request <req> --policy <pol>",
+    "invalidating_dependencies": "Selected MODEL/TRAIN/DATA or collection, child MODEL-3.4 certificate/request/policy, retained bytes, installed checkers or current specifications change.",
+    "resource_limits": {"max_certificate_bytes": 10485760, "max_selection_text_bytes": 1048576,
+                        "max_objects": 256, "max_operations": 100000,
+                        "max_evidence_bytes": 8388608,
+                        "max_child_certificate_bytes": 4194304},
+    "public_route_and_tests": "tests/test_current_model_train_citation.py::test_public_route_replays_exact_model_train_citation",
 }
 
 MECHANIZED_12_POINT_BINDINGS[model_quantization.COORDINATE] = {

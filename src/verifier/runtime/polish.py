@@ -63,6 +63,7 @@ def mechanism_digest() -> str:
              "domains/contracts/model_quantization.py", "standard/CURRENT_MODEL_QUANTIZATION.md",
              "domains/contracts/model_hardware_observation.py", "standard/CURRENT_MODEL_HARDWARE_OBSERVATION.md",
              "domains/contracts/model_data_citation.py", "standard/CURRENT_MODEL_DATA_CITATION.md",
+             "domains/contracts/model_train_citation.py", "standard/CURRENT_MODEL_TRAIN_CITATION.md",
              "domains/verifier_execution.py", "domains/numerical.py",
              "domains/contracts/harness_checks.py", "domains/harness.py", "standard/CURRENT_HARNESS_CHECKS.md",
              "domains/contracts/agent_checks.py", "domains/agent.py", "standard/CURRENT_AGENT_CHECKS.md",

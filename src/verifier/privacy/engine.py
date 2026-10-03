@@ -64,6 +64,7 @@ _CANONICAL_CERTIFICATE_SCHEMAS = (
     "verifier-current-model-quantization-certificate-1",
     "verifier-current-model-hardware-certificate-1",
     "verifier-current-model-data-certificate-1",
+    "verifier-current-model-train-certificate-1",
     "verifier-current-space-layout-certificate-1",
     "verifier-current-event-prerequisites-certificate-1",
 )
