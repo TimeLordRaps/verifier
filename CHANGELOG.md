@@ -366,6 +366,17 @@ declare the experimental mechanisms complete. See the
 - Preserve zero required runtime dependencies and existing command aliases.
   The draft compatibility identifiers and migration limits are documented.
 
+### Captured provenance omits the producer's local paths and remote credentials
+
+- Newly captured provenance no longer serializes the producer's absolute repository path.
+  `local_repository_path` stays in the record for wire compatibility and now holds the
+  portable root marker `.`.
+- The recorded Git remote origin keeps only scheme, host, port and path. User names,
+  passwords, query strings and fragments are dropped. A remote written as
+  `user@host:path` is recorded as `ssh://host/path`; a local, rooted, network-share or
+  `file:` remote is recorded as `LOCAL_REMOTE_REDACTED`; an address the parser cannot read
+  is recorded as `REMOTE_REDACTED`. Records captured before this change are not rewritten.
+
 ## 1.5.0 - 2026-09-18
 
 ### Zero-Identity / Zero-Knowledge (ZIZK) Actor Identity Architecture
