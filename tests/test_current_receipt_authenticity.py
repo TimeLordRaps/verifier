@@ -108,10 +108,32 @@ def test_integration_public_route_preserves_unavailable_backend(monkeypatch: pyt
 def test_integration_inventory_preserves_distinct_receipt_security_obligations() -> None:
     from verifier.domains.inventory import MECHANIZED_12_POINT_BINDINGS, slot_inventory
     from verifier.domains.contracts.current_object_routes import current_object_route_catalog
-    routes = {row["objective"]: row for row in current_object_route_catalog()}
-    assert {"RECEIPT-9.1", "RECEIPT-9.2"} <= routes.keys()
+    route_rows = current_object_route_catalog()
+    routes = {row["objective"]: row for row in route_rows}
+    assert len(routes) == len(route_rows)
+    expected_receipt_schemas = {
+        "RECEIPT-9.1": "verifier-current-receipt-chain-certificate-1",
+        "RECEIPT-9.2": "verifier-current-receipt-authenticity-certificate-1",
+        "RECEIPT-9.3": "verifier-current-subject-security-certificate-1",
+    }
+    assert set(expected_receipt_schemas) <= routes.keys()
+    assert {coordinate: routes[coordinate]["certificate_schema_version"]
+            for coordinate in expected_receipt_schemas} == expected_receipt_schemas
+    from verifier.domains.contracts import receipt_chain, subject_security
+    assert routes["RECEIPT-9.1"]["certificate_schema_version"] == receipt_chain.CERTIFICATE_VERSION
+    assert routes["RECEIPT-9.2"]["certificate_schema_version"] == auth.CERTIFICATE_VERSION
+    assert routes["RECEIPT-9.3"]["certificate_schema_version"] == subject_security.CERTIFICATE_VERSION
+    assert len({routes[coordinate]["proposition_digest"] for coordinate in expected_receipt_schemas}) == len(expected_receipt_schemas)
+    receipt_slot = next(row for row in slot_inventory() if row["object_kind"] == "RECEIPT" and row["tier"] == 9)
+    assert receipt_slot["coordinate"] == "RECEIPT-9.1"
+    assert {row["coordinate"] for row in receipt_slot["registered_objectives"]} == {"RECEIPT-9.1", "RECEIPT-9.2", "RECEIPT-9.3"}
     assert MECHANIZED_12_POINT_BINDINGS[auth.COORDINATE]["exact_claim"] == auth.registration()["proposition"]
-    assert sum(len(row["registered_objectives"]) for row in slot_inventory()) == 281
+    inventory_rows = slot_inventory()
+    registered = [entry for row in inventory_rows for entry in row["registered_objectives"]]
+    registered_keys = [(entry["semantic_version"], entry["coordinate"]) for entry in registered]
+    assert len(registered_keys) == len(route_rows)
+    assert len(set(registered_keys)) == len(registered_keys)
+    assert set(registered_keys) == {(row["semantic_version"], row["objective"]) for row in route_rows}
     assert all(row["objective_inventory_closure"] == "NOT_ESTABLISHED" for row in slot_inventory())
 
 

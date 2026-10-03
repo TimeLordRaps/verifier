@@ -18,6 +18,7 @@ from verifier.core.certificate import canonical_bytes
 from verifier.core.namespace import MetaTier, NamespaceObject, ObjectCoordinate, assess_composition
 from verifier.core.receipt import strict_json_loads
 from verifier.domains import certification as domain_certification
+from verifier.domains.contracts import object_governance, subject_security
 from verifier.domains.contracts.current_object_routes import (
     CurrentObjectRouteRefusal, current_object_route_catalog,
     replay_current_object_certificate, select_current_object_route,
@@ -55,13 +56,15 @@ def mechanism_digest() -> str:
              "domains/contracts/sim_external_law.py", "standard/CURRENT_SIM_EXTERNAL_LAW.md",
              "domains/contracts/sim_shard_coverage.py",
              "standard/CURRENT_SIM_SHARD_COVERAGE.md",
-             "domains/contracts/receipt_chain.py", "standard/CURRENT_RECEIPT_CHAIN.md",
+             "domains/contracts/receipt_chain.py",
+             "domains/contracts/subject_security.py", "standard/CURRENT_SUBJECT_SECURITY.md", "standard/CURRENT_RECEIPT_CHAIN.md",
              "domains/contracts/receipt_authenticity.py", "standard/CURRENT_RECEIPT_AUTHENTICITY.md",
              "domains/contracts/typed_facets.py", "standard/CURRENT_TYPED_FACETS.md",
              "domains/contracts/hardware_inventory.py", "domains/hardware.py",
              "standard/CURRENT_HARDWARE_INVENTORY.md",
              "domains/contracts/hardware_topology.py", "standard/CURRENT_HARDWARE_TOPOLOGY.md",
              "domains/contracts/graph_statics.py", "standard/CURRENT_GRAPH_STATICS.md",
+             "domains/contracts/graph_closure.py", "standard/CURRENT_GRAPH_CLOSURE.md",
              "domains/contracts/identity_scope.py", "domains/contracts/identity_occupancy.py",
              "standard/CURRENT_IDENTITY_SCOPE.md", "standard/IDENTITY_OCCUPANCY.md",
              "domains/contracts/data_checks.py", "domains/data.py", "standard/CURRENT_DATA_CHECKS.md",
@@ -161,14 +164,18 @@ def _objective(selection: dict[str, Any], item: NamespaceObject,
               "certificate_digest": selection["certificate_digest"],
               "status": "UNKNOWN", "reason": "UNREGISTERED_OBJECTIVE"}
     try:
-        select_current_object_route(semantic_version=selection["semantic_version"],
+        route = select_current_object_route(semantic_version=selection["semantic_version"],
             objective=coordinate, represented_kind=item.kind.value)
     except CurrentObjectRouteRefusal:
         return report
     request = selection["request"]
-    if coordinate in ("OBJECT-1.1", "OBJECT-8.1"):
+    if coordinate == "OBJECT-1.1" or isinstance(route.module, object_governance.GovernanceDescriptor):
         bound = (request.get("object_id") == item.object_id and
                  request.get("record_digest") == item.digest)
+    elif isinstance(route.module, subject_security.SubjectSecurityDescriptor):
+        bound = (request.get("subject_id") == item.object_id and
+                 request.get("object_kind") == item.kind.value and
+                 request.get("object_digest") == item.digest)
     elif coordinate == "VERIFIER-2.1":
         bound = (request.get("object_id") == item.object_id and
                  request.get("object_digest") == item.digest)
@@ -358,6 +365,15 @@ def add_polish_parsers(subparsers: Any) -> None:
     assess.add_argument("--json", action="store_true")
     assess.add_argument("--contract-version", choices=("1", "2"), default="1",
                         help="Select the exact bundle/request contract; version 2 has explicit resource limits.")
+    coverage = commands.add_parser(
+        "coverage", help="Replay obligations against a separately pinned requirements inventory.")
+    coverage.add_argument("bundle")
+    coverage.add_argument("--request", required=True)
+    coverage.add_argument("--requirements", required=True)
+    coverage.add_argument("--requirements-digest", required=True,
+                          help="Independently selected exact inventory byte digest (sha256:...).")
+    coverage.add_argument("--json", action="store_true")
+    coverage.add_argument("--contract-version", choices=("1", "2"), default="1")
     check = commands.add_parser("check", help="Recompute a stored assessment against exact inputs.")
     check.add_argument("assessment")
     check.add_argument("--bundle", required=True)
@@ -388,11 +404,26 @@ def handle_polish_command(args: argparse.Namespace) -> int:
                     assessment = handle.read(output_limit + 1)
                 result = recheck_polish(assessment, bundle_bytes=bundle, request_bytes=request,
                                         contract_version=version)
+            elif args.polish_command == "coverage":
+                from verifier.runtime.polish_requirements import (
+                    MAX_INVENTORY_BYTES, assess_polish_inventory,
+                )
+                with Path(args.requirements).open("rb") as handle:
+                    inventory = handle.read(MAX_INVENTORY_BYTES + 1)
+                result = assess_polish_inventory(
+                    bundle, request_bytes=request, inventory_bytes=inventory,
+                    expected_inventory_digest=args.requirements_digest,
+                    contract_version=version)
             else:
                 result = assess_polish(bundle, request_bytes=request, contract_version=version)
         except OSError:
             result = {"schema_version": "verifier-polish-assessment-" + version, "status": "UNKNOWN",
                       "polished": False, "reason": "INPUT_UNAVAILABLE", "claim_boundary": BOUNDARY}
+            if args.polish_command == "coverage":
+                result.update(schema_version="verifier-polish-requirements-assessment-1",
+                              declared_coverage="UNKNOWN",
+                              inventory_authentication="NOT_ESTABLISHED",
+                              objective_inventory_closure="NOT_ESTABLISHED")
         code = {"PASS": 0, "FAIL": 1, "UNKNOWN": 2}[result["status"]]
     if args.json:
         print(json.dumps(result, sort_keys=True, indent=2, allow_nan=False))

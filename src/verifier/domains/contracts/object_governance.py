@@ -1,4 +1,4 @@
-"""Selected OBJECT namespace-admission governance certificate.
+"""Exact-kind selected namespace-admission governance certificates.
 
 Verifier Standard (VSTD); JavaScript Object Notation (JSON); Secure Hash
 Algorithm 256-bit (SHA-256). Ed25519 is the Edwards-curve digital signature
@@ -58,34 +58,52 @@ class _SignatureBackendUnavailable(Unavailable):
     """The selected public signature cannot be checked in this environment."""
 
 
-def registration() -> dict[str, Any]:
+def _kind(value: Any) -> str:
+    if type(value) is not str or value not in {kind.value for kind in ObjectKind}:
+        raise ObjectGovernanceError("exact admitted object kind required")
+    return value
+
+
+def coordinate(kind: str) -> str:
+    """Select one narrow governance coordinate for an exact namespace kind."""
+    return _kind(kind) + "-8.1"
+
+
+def registration(kind: str = "OBJECT") -> dict[str, Any]:
+    """Describe signed namespace admission, not all governance for this kind."""
+    kind = _kind(kind)
     return {
         "schema_version": "verifier-current-object-proposition-1",
         "semantic_version": SEMANTIC_VERSION,
-        "coordinate": COORDINATE,
-        "subject_kind": "OBJECT",
+        "coordinate": coordinate(kind),
+        "subject_kind": kind,
         "scope": SCOPE,
         "proposition": (
             "Under the independently selected revisioned public-key policy "
-            "and evaluation time, the exact retained OBJECT namespace record "
+            f"and evaluation time, the exact retained {kind} namespace record "
             "has a configured quorum of distinct signed approvals for its "
             "selected namespace admission action, no selected veto or revoked "
             "decision, and a separately signed fresh revocation view."
         ),
         "prerequisites": [
-            "externally selected exact OBJECT record digest, namespace, "
+            f"externally selected exact {kind} record digest, namespace, "
             "policy, trusted evaluation time and retained signed evidence"
         ],
         "exclusions": [
             "policy issuer authenticity, clock source authenticity, human consent",
             "legal or moral compliance, actual namespace admission or enforcement",
             "registry completeness, operand target truth, whole governance tier",
-            "OBJECT profile, privacy and security conclusions",
+            f"{kind} profile, privacy and security conclusions",
         ],
     }
 
 
-PROPOSITION_DIGEST = "sha256:" + canonical_digest(registration())
+def proposition_digest(kind: str) -> str:
+    """Bind the exact kind-specific proposition, independently of the record."""
+    return "sha256:" + canonical_digest(registration(kind))
+
+
+PROPOSITION_DIGEST = proposition_digest("OBJECT")
 
 
 @dataclass(frozen=True)
@@ -94,6 +112,20 @@ class GovernanceDescriptor:
 
     CERTIFICATE_VERSION = CERTIFICATE_VERSION
     PROPOSITION_DIGEST = PROPOSITION_DIGEST
+
+
+@dataclass(frozen=True)
+class KindGovernanceDescriptor(GovernanceDescriptor):
+    """Kind-specific metadata; the original OBJECT descriptor stays compatible."""
+
+    kind: str
+
+    def __post_init__(self) -> None:
+        _kind(self.kind)
+
+    @property
+    def PROPOSITION_DIGEST(self) -> str:
+        return proposition_digest(self.kind)
 
 
 def _digest(value: Any) -> str:
@@ -226,12 +258,12 @@ def _request(value: Any) -> dict[str, Any]:
         "object_kind", "object_id", "record_digest", "namespace_id", "action",
         "evaluation_time", "evidence_ref", "policy_digest",
     }, "request")
+    kind = _kind(selected["object_kind"])
     for field, expected in (
         ("schema_version", REQUEST_VERSION),
         ("semantic_version", SEMANTIC_VERSION),
-        ("coordinate", COORDINATE),
-        ("proposition_digest", PROPOSITION_DIGEST),
-        ("object_kind", "OBJECT"),
+        ("coordinate", coordinate(kind)),
+        ("proposition_digest", proposition_digest(kind)),
         ("action", "NAMESPACE_ADMIT"),
     ):
         if type(selected[field]) is not str or selected[field] != expected:
@@ -247,18 +279,19 @@ def _request(value: Any) -> dict[str, Any]:
 def governance_request(item: NamespaceObject, *, namespace_id: str,
                        evidence_ref: str, evaluation_time: int,
                        policy: dict[str, Any]) -> dict[str, Any]:
-    """Format externally selectable intent for an exact canonical OBJECT."""
+    """Select the actual canonical record kind; never coerce it to OBJECT."""
     admitted = _policy(policy)
-    if type(item) is not NamespaceObject or item.kind is not ObjectKind.OBJECT:
-        raise ObjectGovernanceError("exact OBJECT namespace record required")
+    if type(item) is not NamespaceObject:
+        raise ObjectGovernanceError("exact namespace record required")
+    kind = item.kind.value
     if namespace_id != admitted["namespace_id"]:
         raise ObjectGovernanceError("selected namespace differs from policy")
     if len(canonical_bytes(item.to_dict())) > _MAX_EVIDENCE_BYTES:
         raise ObjectGovernanceError("selected record exceeds byte bound")
     return _request({
         "schema_version": REQUEST_VERSION,
-        "semantic_version": SEMANTIC_VERSION, "coordinate": COORDINATE,
-        "proposition_digest": PROPOSITION_DIGEST, "object_kind": "OBJECT",
+        "semantic_version": SEMANTIC_VERSION, "coordinate": coordinate(kind),
+        "proposition_digest": proposition_digest(kind), "object_kind": kind,
         "object_id": item.object_id, "record_digest": item.digest,
         "namespace_id": namespace_id, "action": "NAMESPACE_ADMIT",
         "evaluation_time": evaluation_time, "evidence_ref": evidence_ref,
@@ -355,10 +388,10 @@ def _evaluate(request: dict[str, Any], policy: dict[str, Any],
             record["operands"])
     except (ValueError, TypeError, RecursionError) as exc:
         raise Refuted("retained namespace record is invalid") from exc
-    if (item.to_dict() != record or item.kind is not ObjectKind.OBJECT
+    if (item.to_dict() != record or item.kind.value != request["object_kind"]
             or item.object_id != request["object_id"]
             or item.digest != request["record_digest"]):
-        raise Refuted("retained OBJECT record differs from selected subject")
+        raise Refuted("retained record or kind differs from selected subject")
     now = request["evaluation_time"]
     if (request["namespace_id"] != policy["namespace_id"]
             or not policy["valid_from"] <= now < policy["valid_until"]):
@@ -452,7 +485,7 @@ class _GovernanceMechanism:
                 raise Unavailable("one retained governance evidence item required")
             observations = _evaluate(self.request, self.policy, evidence[0])
             return MechanismDecision(MechanismOutcome.PASS,
-                "configured signed quorum and fresh status admit selected OBJECT",
+                'configured signed quorum and fresh status admit selected ' + self.request["object_kind"],
                 observations)
         except _SignatureBackendUnavailable as exc:
             return MechanismDecision(MechanismOutcome.UNKNOWN, str(exc),
@@ -469,7 +502,7 @@ def _build(request: dict[str, Any], policy: dict[str, Any],
     if request["policy_digest"] != "sha256:" + canonical_digest(policy):
         raise ObjectGovernanceError("request differs from external policy")
     proposition = BoundProposition(
-        subject_id=request["object_id"], predicate=COORDINATE, expected=True,
+        subject_id=request["object_id"], predicate=request["coordinate"], expected=True,
         mechanism_id=MECHANISM_ID, mechanism_digest=policy["mechanism_digest"],
         evidence_refs=(request["evidence_ref"],),
         trust_roots=(policy["policy_id"],),
@@ -480,8 +513,8 @@ def _build(request: dict[str, Any], policy: dict[str, Any],
     evaluation = session.evaluate(proposition)
     result = {
         "status": evaluation.outcome.value, "semantic_version": SEMANTIC_VERSION,
-        "coordinate": COORDINATE, "proposition_digest": PROPOSITION_DIGEST,
-        "scope": SCOPE, "object_kind": "OBJECT",
+        "coordinate": request["coordinate"], "proposition_digest": request["proposition_digest"],
+        "scope": SCOPE, "object_kind": request["object_kind"],
         "object_id": request["object_id"],
         "record_digest": request["record_digest"],
         "namespace_id": request["namespace_id"],
@@ -498,7 +531,7 @@ def _build(request: dict[str, Any], policy: dict[str, Any],
         "schema_version": CERTIFICATE_VERSION, "request": request,
         "policy_digest": request["policy_digest"],
         "mechanism_digest": policy["mechanism_digest"],
-        "proposition_digest": PROPOSITION_DIGEST,
+        "proposition_digest": request["proposition_digest"],
         "evidence_refs": [request["evidence_ref"]],
         "evidence_payloads": store.export_base64(refs), "result": result,
     }
@@ -544,10 +577,10 @@ def recheck_governance_certificate(certificate_bytes: bytes, *,
                 key: item for key, item in envelope.items()
                 if key != "certificate_digest"})):
             raise ObjectGovernanceError("certificate digest differs")
-        if (envelope["request"] != selected
+        if (canonical_bytes(envelope["request"]) != canonical_bytes(selected)
                 or envelope["policy_digest"] != "sha256:" + canonical_digest(admitted)
                 or envelope["mechanism_digest"] != admitted["mechanism_digest"]
-                or envelope["proposition_digest"] != PROPOSITION_DIGEST
+                or envelope["proposition_digest"] != selected["proposition_digest"]
                 or envelope["evidence_refs"] != [selected["evidence_ref"]]):
             raise ObjectGovernanceError("certificate differs from external selection")
         payloads = envelope["evidence_payloads"]
@@ -562,7 +595,7 @@ def recheck_governance_certificate(certificate_bytes: bytes, *,
         carried = _record(envelope["result"], set(current), "certificate result")
         if (type(carried["status"]) is not str
                 or carried["status"] not in {"PASS", "FAIL", "UNKNOWN"}
-                or any(carried[key] != current[key]
+                or any(canonical_bytes(carried[key]) != canonical_bytes(current[key])
                        for key in current if key not in {"status", "evaluation"})):
             raise ObjectGovernanceError("certificate result invariant differs")
         evaluation = _record(carried["evaluation"], set(current["evaluation"]),
@@ -571,7 +604,7 @@ def recheck_governance_certificate(certificate_bytes: bytes, *,
             "binding_digest", "evidence_refs", "mechanism_digest",
             "mechanism_id", "observed_evidence_bytes", "trust_roots")
         if (evaluation["outcome"] != carried["status"]
-                or any(evaluation[key] != current["evaluation"][key]
+                or any(canonical_bytes(evaluation[key]) != canonical_bytes(current["evaluation"][key])
                        for key in stable_evaluation)):
             raise ObjectGovernanceError("certificate evaluation invariant differs")
         if (type(evaluation["details"]) is not str
@@ -592,7 +625,7 @@ def recheck_governance_certificate(certificate_bytes: bytes, *,
                     != canonical_bytes(expected_observations)
                     or expected_observations["approvals"] < admitted["quorum"]
                     or evaluation["details"] != (
-                        "configured signed quorum and fresh status admit selected OBJECT")):
+                        'configured signed quorum and fresh status admit selected ' + selected["object_kind"])):
                 raise ObjectGovernanceError("certificate observation invariant differs")
         elif evaluation["observations"] and not (
                 carried["status"] == "UNKNOWN"
@@ -617,7 +650,8 @@ __all__ = [
     "SEMANTIC_VERSION", "COORDINATE", "PROPOSITION_DIGEST", "SCOPE",
     "REQUEST_VERSION", "POLICY_VERSION", "EVIDENCE_VERSION", "DECISION_VERSION",
     "STATUS_VERSION", "ENVELOPE_VERSION", "CERTIFICATE_VERSION",
-    "ObjectGovernanceError", "GovernanceDescriptor", "mechanism_digest",
+    "ObjectGovernanceError", "GovernanceDescriptor", "KindGovernanceDescriptor",
+    "coordinate", "registration", "proposition_digest", "mechanism_digest",
     "governance_policy", "governance_request", "signing_bytes",
     "build_governance_certificate", "recheck_governance_certificate",
 ]

@@ -54,3 +54,45 @@ The public wrapper uses `verifier-current-object-route-replay-2`. Before returni
 UNAVAILABLE, replay rejects carried result, evaluation and observation fields that
 contradict independently selected policy or retained record bindings. Those
 comparisons do not authenticate signatures or reproduce a prior positive result.
+
+
+## Exact selected kinds
+
+The same narrow signed namespace-admission predicate is also selected as
+`<kind>-8.1` for HUMAN, ACTOR, COLLECTIVE, ROLE, IDENTITY, OWNER, HARDWARE,
+RECEIPT, OBJECT, GRAPH, SPACE, TIME, EVENT, ENV, DATA, VERIFIER, BENCH, ARCH,
+TRAIN, HYPER, MODEL, HARNESS, AGENT, SIM, BOT and TOKEN. These are the exact
+namespace kind labels; they are not alternative meanings for `OBJECT-8.1`.
+The original OBJECT coordinate, registration statement, default descriptor,
+request and certificate identifiers, and signature domain separation remain.
+As before, the mechanism digest binds installed source and specification bytes;
+a changed mechanism requires freshly selected policy and evidence. Historical
+certificates are not silently upgraded or reinterpreted.
+
+For every selected kind the request binds `object_kind`, its own coordinate
+and proposition digest, object identifier and canonical record digest. The
+record's digest includes its kind, payload and declared operand identifiers.
+Each signed approval binds that digest; changing kind or record therefore
+requires new approvals. The retained record must reconstruct with the exact
+selected kind. A certificate result must carry the same kind, coordinate and
+proposition, including when the signature backend is unavailable. Rehashing a
+relabelled certificate cannot establish a different kind's result.
+
+This extension admits no additional action beyond `NAMESPACE_ADMIT`, and it
+does not resolve operand targets, check the kind's payload truth or structural
+composition, authenticate human identity, establish governance-policy
+applicability to the world, consume an admission once, or enforce a registry
+write. A HUMAN-8.1 result is about a HUMAN-labelled namespace record, not
+permission to govern a person. A MODEL-8.1 result is not model safety or legal
+release clearance. Kind-specific substantive laws, ethical obligations,
+Distributed Aggregated Governance and smart-contract execution remain separate
+propositions. The exact kind selected at the public route must match the
+request and native result; one passing predicate does not complete tier 8.
+
+Replay compares the selected request and stable carried result, evaluation and
+observation fields by their canonical JavaScript Object Notation (JSON)
+representation. An integer, an equal-valued floating-point number and a boolean
+are distinct representations: `1`, `1.0` and `true` cannot substitute for one
+another. This exact binding also applies when the signature backend is
+unavailable; a changed carried value is rejected before an unavailable replay can
+be reported. These comparisons do not establish signature authenticity.
