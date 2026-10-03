@@ -54,6 +54,19 @@ Their supported formats and exclusions are defined in
 [the domain contract](../src/verifier/standard/DOMAIN_GROUNDING.md). A complete native domain
 assessment is not complete object-profile certification.
 
+## Current-object meta-tier inventory under development
+
+The current-object worktree defines 26 admitted object kinds and nine distinct
+meta-tiers, including governance at tier 8 and security at tier 9. Their product is
+234 **required object-tier slots**, not 234 implemented certificates. The
+[meta-tier reference](META_TIER_REFERENCE.md) indexes each slot and its rationale.
+It identifies three replayable current objective routes (`OBJECT-1.1`,
+`HYPER-4.1`, and `SIM-5.1`); the other 231 slots remain `UNKNOWN` for current
+mechanism coverage. A replayable route does not make a whole tier, object, or
+polished artifact pass. The older numbered domain-obligation catalogue has its
+own propositions and meanings; matching coordinate spelling does not migrate a
+certificate or verdict.
+
 ## Recovered scope and lifecycle
 
 `vstd gate init`, `plan`, `run` and `check` provide reusable local automation with
