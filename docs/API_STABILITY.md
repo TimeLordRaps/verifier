@@ -53,13 +53,6 @@ admission. It is not a top-level supported export or a numbered-profile
 certificate. Its local quiescence result does not establish process, child,
 network or physical shutdown; the host must independently control authority
 inputs and route effects through the gate.
-Its adjacent direct submodule `verifier.corrigibility.operator_stop` supplies an
-opt-in configured-public-key signed STOP request. A protected session refuses
-unsigned, malformed, stale or substituted requests; an unprotected session
-retains the earlier cooperative stop. This is not human identity proof, durable
-request consumption, process preemption or descendant quiescence.
-The session also exposes a read-only local stop latch and bounded wait for
-cooperating callbacks admitted before STOP. Neither forces a callback to return.
 The adjacent [HYPER closure route](../src/verifier/standard/CURRENT_HYPER_CLOSURE.md)
 binds one exact finite declared operand-cone proposition under the same current
 semantic version. It is also a direct experimental import with externally selected

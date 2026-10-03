@@ -545,9 +545,7 @@ the following contracts name refutable corrigibility targets. Their current
 dataclasses validate declarations and record identity only; they do not measure
 loss behavior, operating-system signals, memory protection or hardware preemption.
 The [cooperative control gate](docs/CORRIGIBILITY_CONTROL.md) separately enforces
-admission for callbacks routed through one local session. Its optional signed
-stop authenticates a configured key over an exact local request, while actual
-holder authority, durable consumption and descendant shutdown remain open.
+admission for callbacks routed through one local session.
 
 - **`ShutdownIndifferenceContract`:** Declares the target mathematical loss invariance
   $U(\text{trajectory} \mathbin{+\!+} \text{TERMINATED\_BY\_OPERATOR}) = U(\text{trajectory} \mathbin{+\!+} \text{NATURAL\_COMPLETION})$.

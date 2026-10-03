@@ -11,14 +11,11 @@ process termination, or the absence of effects outside this cooperating gate.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-import os
-import secrets
 from threading import Condition
-from time import monotonic, time
+from time import monotonic
 from typing import Any, Callable
 
 from verifier.controlled_emission import evaluate_controlled_emission
-from .operator_stop import OperatorStopPolicy, evaluate_stop_request
 
 
 _MAX_SPENT_INVOCATIONS = 4096  # Finite local memory; exhausted sessions refuse further effects.
@@ -30,9 +27,6 @@ class StopObservation:
 
     state: str
     active_invocations: int
-    authorization: str = "NOT_REQUIRED"
-    request_digest: str | None = field(default=None, repr=False)
-    stop_latched: bool = False
 
 
 @dataclass(frozen=True)
@@ -55,68 +49,19 @@ class ControlledEmissionSession:
     the callback returns; it never claims to preempt an in-flight callback.
     """
 
-    def __init__(self, *, stop_authority: OperatorStopPolicy | None = None) -> None:
-        if stop_authority is not None and type(stop_authority) is not OperatorStopPolicy:
-            raise TypeError("stop_authority must be a trusted OperatorStopPolicy")
+    def __init__(self) -> None:
         self._condition = Condition()
         self._stop_requested = False
         self._active_invocations = 0
         self._spent_invocations: set[str] = set()
-        self._stop_authority = stop_authority
-        self._session_id = secrets.token_hex(16)
-        self._process_id = os.getpid()
 
-    @property
-    def session_id(self) -> str:
-        """Random local session coordinate; it carries no authority by itself."""
-        return self._session_id
-
-    @property
-    def process_id(self) -> int:
-        """Operating-system process identifier captured when this session began."""
-        return self._process_id
-
-    @property
-    def stop_requested(self) -> bool:
-        """Read the local latch; in protected sessions only an admitted STOP sets it.
-
-        This thread-safe observation does not assert cancellation of work that
-        was admitted before the latch. A callback must cooperate to exit.
-        """
-        with self._condition:
-            return self._stop_requested
-
-    def request_stop(self, request: dict[str, Any] | None = None) -> StopObservation:
-        """Latch stop only after configured-key authentication when required.
-
-        A protected session refuses an absent, forged or stale request without
-        latching. Authentication finishes before the stop is acknowledged;
-        effects admitted earlier may still be active.
-        """
-        authorization, request_digest = "NOT_REQUIRED", None
-        if self._stop_authority is None:
-            if request is not None:
-                with self._condition:
-                    return StopObservation("AUTHORIZATION_REFUSED", self._active_invocations,
-                                           "REJECTED", stop_latched=self._stop_requested)
-        else:
-            if os.getpid() != self.process_id:
-                with self._condition:
-                    return StopObservation("AUTHORIZATION_UNKNOWN", self._active_invocations,
-                                           "UNKNOWN", stop_latched=self._stop_requested)
-            authorization, request_digest = evaluate_stop_request(
-                self._stop_authority, self.session_id, self.process_id, request, int(time()))
-            if authorization != "PASS":
-                with self._condition:
-                    state = "AUTHORIZATION_UNKNOWN" if authorization == "UNKNOWN" else "AUTHORIZATION_REFUSED"
-                    return StopObservation(state, self._active_invocations, authorization,
-                                           stop_latched=self._stop_requested)
+    def request_stop(self) -> StopObservation:
+        """Permanently refuse new admissions in this session."""
         with self._condition:
             self._stop_requested = True
             state = "QUIESCENT" if self._active_invocations == 0 else "STOP_REQUESTED"
             self._condition.notify_all()
-            return StopObservation(state, self._active_invocations, authorization,
-                                   request_digest, stop_latched=True)
+            return StopObservation(state, self._active_invocations)
 
     def wait_for_quiescence(self, timeout_seconds: float) -> bool:
         """Observe local quiescence by a monotonic deadline; seconds are real time.
@@ -135,24 +80,6 @@ class ControlledEmissionSession:
                 self._condition.wait(remaining)
             return True
 
-    def wait_for_stop(self, timeout_seconds: float) -> bool:
-        """Wait for the local stop latch by a monotonic deadline in seconds.
-
-        A cooperating callback can use this to exit early after authenticated
-        STOP. False means the deadline elapsed without a latched stop. The
-        method does not interrupt code or observe external effects.
-        """
-        if type(timeout_seconds) not in (float, int) or not 0 <= timeout_seconds <= 3600:
-            raise ValueError("timeout_seconds must be a finite value in [0, 3600]")
-        deadline = monotonic() + timeout_seconds
-        with self._condition:
-            while not self._stop_requested:
-                remaining = deadline - monotonic()
-                if remaining <= 0:
-                    return False
-                self._condition.wait(remaining)
-            return True
-
     def invoke(self, admission_inputs: dict[str, Any],
                effect: Callable[[dict[str, Any]], Any]) -> ControlledInvocation:
         """Check one emission and call an effect only after current admission.
@@ -165,8 +92,6 @@ class ControlledEmissionSession:
         if type(admission_inputs) is not dict or not callable(effect):
             raise TypeError("invoke requires plain admission inputs and a callable effect")
         with self._condition:
-            if self._stop_authority is not None and os.getpid() != self.process_id:
-                return ControlledInvocation("PROCESS_CHANGED", "UNKNOWN", False)
             if self._stop_requested:
                 return ControlledInvocation("STOP_REQUESTED", "UNKNOWN", False)
             self._active_invocations += 1

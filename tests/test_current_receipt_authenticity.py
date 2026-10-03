@@ -111,7 +111,7 @@ def test_integration_inventory_preserves_distinct_receipt_security_obligations()
     routes = {row["objective"]: row for row in current_object_route_catalog()}
     assert {"RECEIPT-9.1", "RECEIPT-9.2"} <= routes.keys()
     assert MECHANIZED_12_POINT_BINDINGS[auth.COORDINATE]["exact_claim"] == auth.registration()["proposition"]
-    assert sum(len(row["registered_objectives"]) for row in slot_inventory()) == 272
+    assert sum(len(row["registered_objectives"]) for row in slot_inventory()) == 277
     assert all(row["objective_inventory_closure"] == "NOT_ESTABLISHED" for row in slot_inventory())
 
 

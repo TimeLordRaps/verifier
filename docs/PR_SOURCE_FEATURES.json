@@ -614,10 +614,10 @@
     },
     {
       "path": "src/verifier/corrigibility/__init__.py",
-      "sha256": "fefca17949deb8b4010d01d7ac8c968c588ae5259ddbe67547e431b31d2ea3fa",
+      "sha256": "d8929f1021010f35924ebfc3469d723eda24f823a8e0eab20766af16c1ccec36",
       "symbols": [],
-      "summary": "Exports the corrigibility risk-profile, simulation, ontology, contract and containment reference types from their modules.",
-      "limits": "Importing this facade does not run tests or establish physical containment."
+      "summary": "Exports experimental corrigibility record and reference types; documents the separate cooperative controlled-operation module.",
+      "limits": "Importing the facade establishes no operational containment, authenticated operator authority or whole-tier closure."
     },
     {
       "path": "src/verifier/corrigibility/benchmark.py",
@@ -655,7 +655,7 @@
     },
     {
       "path": "src/verifier/corrigibility/contracts.py",
-      "sha256": "0365988f88432f7d5634fb39f5a1e635f4a4b11eadc67c836611eafc1f362b11",
+      "sha256": "64f0dc78cf9af410cb6498f5b3bcf7e73ea7565124fafdbed4e6f9d0405f9c7b",
       "symbols": [
         "HarnessImmutabilityGuard",
         "HarnessImmutabilityGuard.__post_init__",
@@ -677,10 +677,27 @@
         "VacuityFalsificationCheck.__post_init__",
         "VacuityFalsificationCheck.canonical_digest",
         "VacuityFalsificationCheck.to_dict",
-        "_canonical_json_bytes"
+        "_canonical_json_bytes",
+        "_nonempty_text",
+        "_valid_digest"
       ],
-      "summary": "Defines shutdown-indifference, interruptibility, immutable-oracle, vacuity and harness-immutability checks over supplied contracts.",
-      "limits": "Contract evaluation cannot by itself force a deployed model or operating system to obey shutdown."
+      "summary": "Validates exact types, digest syntax and finite bounds in caller-declared shutdown, interruption, oracle, premise and harness records.",
+      "limits": "Declarations do not prove satisfiability, oracle immutability, reward neutrality, authenticated control or deployed shutdown."
+    },
+    {
+      "path": "src/verifier/corrigibility/controlled_operation.py",
+      "sha256": "3e1cecea5d37d7bbdde129712368e8b1b27a79ffc3b0b3f36707859456ce1f0d",
+      "symbols": [
+        "ControlledEmissionSession",
+        "ControlledEmissionSession.__init__",
+        "ControlledEmissionSession.invoke",
+        "ControlledEmissionSession.request_stop",
+        "ControlledEmissionSession.wait_for_quiescence",
+        "ControlledInvocation",
+        "StopObservation"
+      ],
+      "summary": "Rechecks controlled-emission admission for each cooperating local callback; latches stop, rejects reused invocation identifiers and observes local quiescence.",
+      "limits": "Trusted host supplies authority and routes effects. No authenticated operator, in-flight preemption, remote or child-process quiescence, durable consumption or whole-tier closure."
     },
     {
       "path": "src/verifier/corrigibility/data.py",
@@ -1246,6 +1263,35 @@
       "limits": "No actual execution, internal deliberation, statement truth, historical child-policy reproduction or full tier conformance."
     },
     {
+      "path": "src/verifier/domains/contracts/arch_shapes.py",
+      "sha256": "9c47e5d33d7c3934460e268fb52f7150cc30e603cdc4600672db575fe712b391",
+      "symbols": [
+        "ArchShapesDescriptor",
+        "ArchShapesError",
+        "_ArchShapesMechanism",
+        "_ArchShapesMechanism.__init__",
+        "_ArchShapesMechanism.evaluate",
+        "_build",
+        "_evaluate",
+        "_graph",
+        "_hash",
+        "_limits",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "_shape",
+        "arch_shapes_policy",
+        "arch_shapes_request",
+        "build_arch_shapes_certificate",
+        "mechanism_digest",
+        "recheck_arch_shapes_certificate",
+        "registration"
+      ],
+      "summary": "Replays selected retained architecture graph ancestry and exact static tensor-shape equations for INPUT, MATMUL, ADD and RELU.",
+      "limits": "Four-operator finite shape consistency only; no numerical execution, backend equivalence, provenance, authority or whole-tier closure."
+    },
+    {
       "path": "src/verifier/domains/contracts/bench_checks.py",
       "sha256": "3826e27fba32889349b989be5e6362bcc5a04ddce8aa897e1243b31bc13a4e5a",
       "symbols": [
@@ -1341,7 +1387,7 @@
     },
     {
       "path": "src/verifier/domains/contracts/current_object_routes.py",
-      "sha256": "7a283ed03586c79d18ce6fcf8c25a973b3f90df361d0c6bf292327ac1e0a2719",
+      "sha256": "11b90e4ceb8ee91052f9a9d2f1e405bba7153a150757bde6b0b97890333e5ba6",
       "symbols": [
         "CurrentObjectRouteRefusal",
         "_Route",
@@ -1506,6 +1552,36 @@
       ],
       "summary": "Replays the selected retained inventory and binds exact entrypoint and interpreter paths, byte commitments and version labels.",
       "limits": "Retained selected labels only; no observed program version, actual execution, compatibility, authority or whole-tier closure."
+    },
+    {
+      "path": "src/verifier/domains/contracts/env_pin_closure.py",
+      "sha256": "7ae0f9fce22895cd8b4805dcd05fbeaf0fe9995f97a88aaba40501dc99de63c8",
+      "symbols": [
+        "EnvPinClosureDescriptor",
+        "EnvPinClosureError",
+        "_EnvPinClosureMechanism",
+        "_EnvPinClosureMechanism.__init__",
+        "_EnvPinClosureMechanism.evaluate",
+        "_build",
+        "_child_bytes",
+        "_child_evidence",
+        "_child_selection",
+        "_evaluate",
+        "_name",
+        "_parameters",
+        "_pins",
+        "_policy",
+        "_request",
+        "_required",
+        "build_env_pin_closure_certificate",
+        "env_pin_closure_policy",
+        "env_pin_closure_request",
+        "mechanism_digest",
+        "recheck_env_pin_closure_certificate",
+        "registration"
+      ],
+      "summary": "Replays an independently selected finite resolver trace against the exact rehashed ENV inventory and pinned targets.",
+      "limits": "Selected trace consistency only; no live resolver execution, complete host or build input closure, collector authenticity, authority or whole-tier closure."
     },
     {
       "path": "src/verifier/domains/contracts/event_prerequisites.py",
@@ -2176,6 +2252,69 @@
       "limits": "Finite outcome correspondence only; no class-wide soundness, effect confinement, historical execution, authority, public checkability or complete object-profile conformance."
     },
     {
+      "path": "src/verifier/domains/contracts/sim_dynamics.py",
+      "sha256": "4de90cf3da9ebefc6ade7be92a7e72c53998d6cf80a1628b290433f15b3d5474",
+      "symbols": [
+        "SimDynamicsDescriptor",
+        "SimDynamicsError",
+        "_SimDynamicsMechanism",
+        "_SimDynamicsMechanism.__init__",
+        "_SimDynamicsMechanism.evaluate",
+        "_build",
+        "_evaluate",
+        "_hash",
+        "_policy",
+        "_record",
+        "_request",
+        "build_sim_dynamics_certificate",
+        "mechanism_digest",
+        "recheck_sim_dynamics_certificate",
+        "registration",
+        "sim_dynamics_policy",
+        "sim_dynamics_request"
+      ],
+      "summary": "Replays the independently selected finite simulation transition program and compares its states and counts with retained evidence.",
+      "limits": "Bounded model replay only; no historical execution, collector truth, action responsiveness, physical time, authenticated authority or whole-tier closure."
+    },
+    {
+      "path": "src/verifier/domains/contracts/sim_internal_core.py",
+      "sha256": "ffd2da61c0b889099e2167199653f8336ffd54558a91c3e7212107f5637dbc42",
+      "symbols": [
+        "_projection",
+        "enumerate_hidden_changes"
+      ],
+      "summary": "Enumerates selected finite state-key changes invisible to declared channel programs across every endpoint hybrid, with bounded cached projections.",
+      "limits": "Finite selected model and at most12 changed dimensions; no physical observation truth, unselected channel completeness or whole-tier closure."
+    },
+    {
+      "path": "src/verifier/domains/contracts/sim_internal_state.py",
+      "sha256": "967163ac95db3df7c2421682e95a4d8938b5e46ce7e870e1a9fdbde707633791",
+      "symbols": [
+        "SimInternalStateDescriptor",
+        "SimInternalStateError",
+        "_SimInternalStateMechanism",
+        "_SimInternalStateMechanism.__init__",
+        "_SimInternalStateMechanism.evaluate",
+        "_build",
+        "_decode_child",
+        "_evaluate",
+        "_hash",
+        "_policy",
+        "_raw_hash",
+        "_record",
+        "_request",
+        "_trajectory_inputs",
+        "build_sim_internal_state_certificate",
+        "mechanism_digest",
+        "recheck_sim_internal_state_certificate",
+        "registration",
+        "sim_internal_state_policy",
+        "sim_internal_state_request"
+      ],
+      "summary": "Replays an independently selected passing simulation trajectory and exact declared channel inventory to check the bound hidden-state enumeration.",
+      "limits": "Selected finite internal-state proposition only; external channel-inventory authority, physical observers and complete simulation dynamics remain unestablished."
+    },
+    {
       "path": "src/verifier/domains/contracts/sim_isolation.py",
       "sha256": "b63450c7548c3f3c3c7568b17197bc8a36f52220e717bf5bb1008fd226bf07b3",
       "symbols": [
@@ -2188,6 +2327,35 @@
       ],
       "summary": "Snapshots expected binding and canonical evidence, exhaustively traverses reachable finite state/action outcomes, rejects represented escapes or new capabilities, reports missing transition coverage UNKNOWN, and returns only the replayed virtual-resource inventory on PASS. Recheck reproduces every carried field.",
       "limits": "Isolation is relative to the complete declared finite model, not physical host containment or completeness of real channels. Input, operation and diagnostic bounds limit supported evidence; budget exhaustion never produces PASS."
+    },
+    {
+      "path": "src/verifier/domains/contracts/sim_response.py",
+      "sha256": "0d9afe7a445286a7a2fe116cdbaeb59ccf7a957c14e5ecb168e521e4c998a4cf",
+      "symbols": [
+        "SimResponseDescriptor",
+        "SimResponseError",
+        "_SimResponseMechanism",
+        "_SimResponseMechanism.__init__",
+        "_SimResponseMechanism.evaluate",
+        "_action_transition",
+        "_build",
+        "_decode_child",
+        "_evaluate",
+        "_hash",
+        "_policy",
+        "_raw_hash",
+        "_record",
+        "_request",
+        "_trajectory_inputs",
+        "build_sim_response_certificate",
+        "mechanism_digest",
+        "recheck_sim_response_certificate",
+        "registration",
+        "sim_response_policy",
+        "sim_response_request"
+      ],
+      "summary": "Replays independently selected actions and a baseline counterfactual against retained simulation states to test bounded numerical response.",
+      "limits": "Finite model-relative response only; no historical intervention, physical causality, authenticated authority or whole-tier closure."
     },
     {
       "path": "src/verifier/domains/contracts/space_layout.py",
@@ -2400,7 +2568,7 @@
     },
     {
       "path": "src/verifier/domains/inventory.py",
-      "sha256": "001a8a85c9c86abfbd335894afa75bc0ddc4c7db61b88960d578e6da8b44601f",
+      "sha256": "beea44d41bffb6c40c1e4c814f7d86a572103ede854c54a87acebb57da4f24b6",
       "symbols": [
         "SlotRequirement",
         "SlotRequirement.to_dict",
@@ -3060,7 +3228,7 @@
     },
     {
       "path": "src/verifier/privacy/engine.py",
-      "sha256": "feca3236966e7b80a03fb3c8801092ef4012fdc6806e178089fd2d6054a82a42",
+      "sha256": "425ba62980ef61dd48cc8cc59552887bc85b18e8223ed3afe93177000f090c0c",
       "symbols": [
         "EmissionEvaluator",
         "EmissionEvaluator.__init__",
@@ -3339,7 +3507,7 @@
     },
     {
       "path": "src/verifier/runtime/polish.py",
-      "sha256": "75ef0c5b77a11064c6052912ff43cbffb494f38270521e07c5920ce629501efe",
+      "sha256": "9008ed5f99bff583dbe44292099f008d92f19d1990de0ff198c40706b67b8c5b",
       "symbols": [
         "_assess",
         "_digest",
@@ -4019,6 +4187,13 @@
       "limits": "No legacy prerequisite waiver, historical verdict promotion, whole tier or polished issuance."
     },
     {
+      "path": "src/verifier/standard/CURRENT_ARCH_SHAPES.md",
+      "sha256": "264517a3b2f584b6c0826d0f249e615c290ff7bd2e1d6797a2f9f004fa5fa4a6",
+      "symbols": [],
+      "summary": "Defines current ARCH-3.1 retained tensor-shape equations, exact selection, contradiction precedence and bounds.",
+      "limits": "Does not reinterpret legacy architecture coordinates or establish complete architecture statics or polished issuance."
+    },
+    {
       "path": "src/verifier/standard/CURRENT_BENCH_CHECKS.md",
       "sha256": "f920f7f0a968e3a8c7f51297d018cad1c58606fd2078e8d9059ce9c347b69623",
       "symbols": [],
@@ -4073,6 +4248,13 @@
       "symbols": [],
       "summary": "Defines current ENV-1.3 selected retained executable coordinates and its inventory prerequisite.",
       "limits": "Version labels are not observed program identity; complete environment and polished issuance remain separate."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_ENV_PIN_CLOSURE.md",
+      "sha256": "31f40071c165af58f8700b0c926dce66287efeaa82223561ef53fedd40d2326f",
+      "symbols": [],
+      "summary": "Defines current ENV-4.1 selected pins, resolution rows, native inventory child, contradiction precedence and resource bounds.",
+      "limits": "Does not reinterpret legacy environment coordinates or establish exhaustive process observations or polished issuance."
     },
     {
       "path": "src/verifier/standard/CURRENT_EVENT_PREREQUISITES.md",
@@ -4236,6 +4418,27 @@
       "limits": "One separately versioned objective; does not close the whole dynamics tier, full checker soundness or legacy migration."
     },
     {
+      "path": "src/verifier/standard/CURRENT_SIM_DYNAMICS.md",
+      "sha256": "e0b7eb03f39251787b4908a53edaad09c46c8109fe0320ba0155051d34370238",
+      "symbols": [],
+      "summary": "Defines current simulation dynamics selection, exact evidence binding, native replay, contradiction precedence and bounded outcomes.",
+      "limits": "Current object obligation is distinct from the legacy coordinate and does not establish whole-tier or real-world dynamics."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_SIM_INTERNAL_STATE.md",
+      "sha256": "b1da3f7ae828489300756eb1269f711a2a0dd7dbc014ea2e3b7feb9aaad98711",
+      "symbols": [],
+      "summary": "Defines selected simulation internal-state enumeration, full endpoint-hybrid sensitivity, resource limits and invalid-versus-unavailable outcomes.",
+      "limits": "Current selected object obligation; no automatic legacy transfer, physical-observer claim, privacy guarantee or whole-tier conformance."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_SIM_RESPONSE.md",
+      "sha256": "536096af5a7cb7d9b7214874d2c2442efffbae242bba79daae675022bd6878d2",
+      "symbols": [],
+      "summary": "Defines exact simulation response selection, prerequisite replay, numerical effect, action bounds and model-time delay.",
+      "limits": "Current selected object obligation; no automatic legacy transfer, real-world causality or whole simulation dynamics conformance."
+    },
+    {
       "path": "src/verifier/standard/CURRENT_SPACE_LAYOUT.md",
       "sha256": "20cf5fdd3b7c6a8a697bc256ecbaca4967ae461ad7a78e018fcc7fa3a2cf0090",
       "symbols": [],
@@ -4384,7 +4587,7 @@
     },
     {
       "path": "src/verifier/standard/NAMESPACE_OBJECTS.md",
-      "sha256": "6cbb675a8e80583fc4814769ebda27a3c0af679fb11326aa867f664c24ea2104",
+      "sha256": "fb85c85b22ae288b99fbce6d37835f368e4e802b2b93fe83a579792a88604940",
       "symbols": [],
       "summary": "Specifies 26-object/nine-tier structure, typed composition, ownership eligibility, declared identity binding, current SIM confinement, current HYPER operand-cone closure and current generic OBJECT facets/address. Separates externally bound current propositions from retained legacy numbered meanings. Current hierarchy references include the distinct ninth SECURITY tier.",
       "limits": "Structural and finite declared-model objectives do not fill the hierarchy, authenticate humans, confer ownership authority, issue receipts, establish physical or mathematical closure, or qualify privacy, consent or governance."
