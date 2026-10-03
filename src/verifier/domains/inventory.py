@@ -25,7 +25,7 @@ from typing import Any, Mapping
 
 from verifier.core.namespace import MetaTier, ObjectCoordinate, ObjectKind
 from verifier.domains.contracts import typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites
-from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements
+from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, model_artifact_bytes
 
 SCHEMA_VERSION = "verifier-current-object-inventory-1"
 
@@ -500,6 +500,23 @@ MECHANIZED_12_POINT_BINDINGS[hardware_topology.COORDINATE] = {
     "public_route_and_tests": "tests/test_current_hardware_topology.py::test_exact_retained_containment_replays_without_physical_promotion",
 }
 
+MECHANIZED_12_POINT_BINDINGS[model_artifact_bytes.COORDINATE] = {
+    "exact_claim": model_artifact_bytes.registration()["proposition"],
+    "artifact_coordinate": model_artifact_bytes.COORDINATE,
+    "facet_examined": "Exact MODEL subject, typed collection, one ARCH operand and raw retained architecture and weight artifact bytes.",
+    "translation": "Selected raw byte lengths and SHA-256 commitments to finite canonical retained-byte replay.",
+    "checking_mechanism": "verifier.domains.contracts.model_artifact_bytes.recheck_model_artifact_bytes_certificate",
+    "resulting_evidence": model_artifact_bytes.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "Openly disclosable retained bytes and selected hash algorithm only; no format, training, execution, provenance, confidentiality or whole tier.",
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective MODEL-3.1 --represented-kind MODEL --request <req> --policy <pol>",
+    "invalidating_dependencies": "Selected MODEL and ARCH records, collection, raw artifact bytes, policy, installed checker source or current MODEL-3.1 specification changes.",
+    "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576,
+                        "max_objects": 256, "max_operations": 100000,
+                        "max_evidence_bytes": 4194304, "max_artifact_bytes": 2097152},
+    "public_route_and_tests": "tests/test_current_model_artifact_bytes.py::test_public_command_replays_exact_bytes",
+}
+
 
 for _kind in ObjectKind:
     _coordinate = privacy_checks.coordinate(_kind.value)
@@ -924,6 +941,8 @@ def build_234_inventory() -> list[SlotRequirement]:
                 mechanized_coord = "HARNESS-4.1"
             elif kind == ObjectKind.MODEL and tier == MetaTier.DYNAMICS:
                 mechanized_coord = "MODEL-2.1"
+            elif kind == ObjectKind.MODEL and tier == MetaTier.STATICS:
+                mechanized_coord = model_artifact_bytes.COORDINATE
             elif kind == ObjectKind.MODEL and tier == MetaTier.CLOSURE:
                 mechanized_coord = "MODEL-4.2"
             elif kind == ObjectKind.TRAIN and tier == MetaTier.DYNAMICS:
