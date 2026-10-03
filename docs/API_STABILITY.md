@@ -431,6 +431,13 @@ Canonical certificate disclosure refuses removal of retained evidence for every
 registered schema. Selected mechanism digests change with these source and
 specification edits; policies must be requalified against their intended artifact.
 
+The experimental polish assessment adds explicit `contract_version="2"` and
+`--contract-version 2` selection for externally bounded larger inventories and
+exact-byte shared evidence. [Its paired versioned inputs and outputs](../src/verifier/standard/POLISHED_ARTIFACTS.md)
+do not replace version 1 defaults, limits or wire meanings. No positive polished
+issuance is added. The aggregate installed mechanism digest binds the new helper;
+historical assessments must be requalified against the intended implementation.
+
 ## Version and deprecation rules
 
 - Patch releases preserve supported signatures and behavior while correcting defects.

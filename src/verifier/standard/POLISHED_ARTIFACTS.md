@@ -4,7 +4,7 @@
 > Secure Hash Algorithm 256-bit (SHA-256); Unicode Transformation Format, 8-bit (UTF-8);
 > Verifier Standard (VSTD).
 
-**Status:** experimental admission assessment version 1; polished-artifact issuance
+**Status:** experimental admission assessment versions 1 and 2; polished-artifact issuance
 is not implemented. No existing object is promoted by this specification.
 
 ## Meaning and present implementation
@@ -65,6 +65,80 @@ mebibyte is 1,048,576 bytes. All row and workload bounds precede native replay.
 Malformed, substituted, over-bound or conflicting input yields FAIL. Missing
 retained evidence or mechanisms yields UNKNOWN. Native results remain scoped to
 their own propositions; native failure yields aggregate FAIL.
+
+## Explicit version 2 capacity and shared evidence
+
+`--contract-version 2` selects `verifier-polish-bundle-2`,
+`verifier-polish-request-2`, `verifier-polish-assessment-2` and
+`verifier-polish-replay-2` together. The Python assessment and rechecker select the
+same contract with `contract_version="2"`. Omission retains version 1, including
+its limits and failure behavior. Mixed identifiers refuse admission. Version 2
+retains the requirement rows, native selections, subject bindings and aggregate
+UNKNOWN boundary; capacity is not objective-inventory closure or issuance.
+
+The version 2 request adds exactly `limits`, a complete map of independently
+selected positive plain integers. Boolean values are not integers in this contract.
+Each value must be at most its implementation ceiling:
+
+| Field | Ceiling | Work charged |
+|---|---:|---|
+| `bundle_bytes` | 67,108,864 | Exact retained bundle bytes |
+| `request_bytes` | 8,388,608 | Exact request bytes, including its limits |
+| `objects` | 4,096 | Supplied namespace records |
+| `requirements` | 36,864 | Supplied object/tier rows |
+| `objectives` | 8,192 | Selected numbered objectives |
+| `certificates` | 8,192 | Unique retained certificate entries |
+| `evidence_bytes` | 67,108,864 | Decoded shared payload bytes, once per digest |
+| `certificate_bytes` | 67,108,864 | Sum of reconstructed or direct certificate bytes |
+| `replay_bytes` | 268,435,456 | Certificate bytes for every selection, including repeats |
+| `composition_operations` | 1,000,000 | Reserved allowance for bounded composition traversal |
+| `composition_payload_bytes` | 67,108,864 | Sum of canonical namespace payload bytes |
+| `composition_reference_bytes` | 16,777,216 | Canonical identifiers, operand roles and targets |
+| `output_bytes` | 33,554,432 | Reserved canonical assessment size; minimum 4,096 |
+
+Counts are dimensionless. Byte fields use bytes, not character counts. Request
+transport exceeding its fixed ceiling refuses parsing. A valid selected capacity
+that cannot discharge the workload yields UNKNOWN with
+`reason=RESOURCE_LIMIT_EXCEEDED` and a fixed `exhausted_resource` name, before any
+native objective invocation. The bounded composition traversal also finishes
+before those invocations. Malformed or known substituted bytes yield FAIL.
+Exhausted capacity may prevent inspection of later input; UNKNOWN asserts no
+validity for that uninspected material. Missing certificates remain UNKNOWN.
+
+The bundle adds exactly `evidence_payloads`, mapping exact `sha256:` byte digests
+to canonical base64 strings. No unreferenced entries are allowed. Each certificate
+entry keeps its original exact-byte digest as key and selects one encoding:
+
+- `{"encoding":"utf8","text":...}` retains the original certificate text.
+- `{"encoding":"shared-canonical-json","envelope":...,"evidence_refs":[...]}`
+  retains a canonical certificate without its `evidence_payloads` field. References
+  must be sorted, unique digests in the shared map. Reinsert the exact base64 map
+  under that field, then encode the certificate canonically.
+- `{"encoding":"shared-text-json","envelope":...,"evidence_ref":...}` retains
+  a canonical certificate without its `evidence` field. Decode the selected shared
+  bytes as UTF-8, reinsert the exact string under `evidence`, then encode canonically.
+
+The removed field must be absent from the envelope. Missing, duplicate or replaced
+references, noncanonical base64 and reconstructed certificate-digest mismatches
+refuse admission. Reconstruction must reproduce the original certificate bytes;
+it neither rewrites native commitments nor supplies a native policy from evidence.
+The native checker still checks its complete original certificate. Certificates
+that do not support either shared representation use `utf8`.
+
+`resource_usage` reports admitted byte/count charges. Its composition operation
+value is the reserved selected allowance, not a measured operation count. Its
+output value is a conservative reservation: 4,096 bytes plus canonical missing-row
+bytes and, for each selection, 1,024 bytes plus the canonical object identifier,
+coordinate, semantic version and certificate-digest record. This reservation is
+checked before replay and includes result metadata. `output_bytes` bounds the
+canonical assessment representation; pretty-printed command output adds formatting.
+Shared retention saves storage only where the selected certificates actually share
+bytes; it never discounts reconstructed or repeated native replay workload.
+
+```sh
+vstd polish assess bundle-v2.json --request request-v2.json --contract-version 2 --json
+vstd polish check assessment-v2.json --bundle bundle-v2.json --request request-v2.json --contract-version 2 --json
+```
 
 ## Assessment and independent replay
 

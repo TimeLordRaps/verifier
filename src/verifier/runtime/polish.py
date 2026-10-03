@@ -41,7 +41,7 @@ def _digest(raw: bytes) -> str:
 def mechanism_digest() -> str:
     """Bind installed assessment code, executed helpers and its specification."""
     root = Path(__file__).parents[1]
-    paths = ("runtime/polish.py", "core/namespace.py", "core/certificate.py",
+    paths = ("runtime/polish.py", "runtime/polish_capacity.py", "core/namespace.py", "core/certificate.py",
              "core/receipt.py", "domains/contracts/current_object_routes.py",
              "domains/contracts/object_facets.py", "domains/contracts/object_grounding.py",
              "domains/contracts/hyper_closure.py", "domains/common.py",
@@ -272,8 +272,14 @@ def _assess(bundle: dict[str, Any], request: dict[str, Any], raw: bytes) -> dict
                                 "AUTHENTICATED_AUTHORITY_AND_INAPPLICABILITY"]}
 
 
-def assess_polish(bundle_bytes: bytes, *, request_bytes: bytes) -> dict[str, Any]:
+def assess_polish(bundle_bytes: bytes, *, request_bytes: bytes,
+                  contract_version: str = "1") -> dict[str, Any]:
     """Replay a bounded inventory without promoting partial results to polished."""
+    if type(contract_version) is not str or contract_version not in ("1", "2"):
+        raise ValueError("explicit supported polish contract required")
+    if contract_version == "2":
+        from verifier.runtime.polish_capacity import assess
+        return assess(bundle_bytes, request_bytes)
     report = {"schema_version": "verifier-polish-assessment-1", "polished": False,
               "objective_inventory_closure": "NOT_ESTABLISHED", "claim_boundary": BOUNDARY,
               "mechanism_digest": mechanism_digest()}
@@ -290,13 +296,19 @@ def assess_polish(bundle_bytes: bytes, *, request_bytes: bytes) -> dict[str, Any
 
 
 def recheck_polish(assessment_bytes: bytes, *, bundle_bytes: bytes,
-                   request_bytes: bytes) -> dict[str, Any]:
+                   request_bytes: bytes, contract_version: str = "1") -> dict[str, Any]:
     """Recompute the entire assessment against externally selected retained inputs."""
-    result = {"schema_version": "verifier-polish-replay-1", "polished": False,
+    if type(contract_version) is not str or contract_version not in ("1", "2"):
+        raise ValueError("explicit supported polish contract required")
+    limit = MAX_REQUEST_BYTES
+    if contract_version == "2":
+        from verifier.runtime.polish_capacity import CEILINGS
+        limit = CEILINGS["output_bytes"]
+    result = {"schema_version": "verifier-polish-replay-" + contract_version, "polished": False,
               "status": "FAIL", "replay_status": "REJECTED", "claim_boundary": BOUNDARY}
     try:
-        stored = _load(assessment_bytes, MAX_REQUEST_BYTES)
-        expected = assess_polish(bundle_bytes, request_bytes=request_bytes)
+        stored = _load(assessment_bytes, limit)
+        expected = assess_polish(bundle_bytes, request_bytes=request_bytes, contract_version=contract_version)
         if canonical_bytes(stored) != canonical_bytes(expected):
             return result
     except (ValueError, TypeError, UnicodeError, RecursionError, OverflowError):
@@ -317,11 +329,15 @@ def add_polish_parsers(subparsers: Any) -> None:
     assess.add_argument("bundle")
     assess.add_argument("--request", required=True)
     assess.add_argument("--json", action="store_true")
+    assess.add_argument("--contract-version", choices=("1", "2"), default="1",
+                        help="Select the exact bundle/request contract; version 2 has explicit resource limits.")
     check = commands.add_parser("check", help="Recompute a stored assessment against exact inputs.")
     check.add_argument("assessment")
     check.add_argument("--bundle", required=True)
     check.add_argument("--request", required=True)
     check.add_argument("--json", action="store_true")
+    check.add_argument("--contract-version", choices=("1", "2"), default="1",
+                       help="Select the exact assessment and retained input contract.")
 
 
 def handle_polish_command(args: argparse.Namespace) -> int:
@@ -329,19 +345,26 @@ def handle_polish_command(args: argparse.Namespace) -> int:
         result = polish_catalog(include_inventory=getattr(args, "inventory", False))
         code = 0
     else:
+        version = getattr(args, "contract_version", "1")
+        bundle_limit, request_limit, output_limit = MAX_BUNDLE_BYTES, MAX_REQUEST_BYTES, MAX_REQUEST_BYTES
+        if version == "2":
+            from verifier.runtime.polish_capacity import CEILINGS
+            bundle_limit, request_limit, output_limit = (
+                CEILINGS["bundle_bytes"], CEILINGS["request_bytes"], CEILINGS["output_bytes"])
         try:
             with Path(args.bundle).open("rb") as handle:
-                bundle = handle.read(MAX_BUNDLE_BYTES + 1)
+                bundle = handle.read(bundle_limit + 1)
             with Path(args.request).open("rb") as handle:
-                request = handle.read(MAX_REQUEST_BYTES + 1)
+                request = handle.read(request_limit + 1)
             if args.polish_command == "check":
                 with Path(args.assessment).open("rb") as handle:
-                    assessment = handle.read(MAX_REQUEST_BYTES + 1)
-                result = recheck_polish(assessment, bundle_bytes=bundle, request_bytes=request)
+                    assessment = handle.read(output_limit + 1)
+                result = recheck_polish(assessment, bundle_bytes=bundle, request_bytes=request,
+                                        contract_version=version)
             else:
-                result = assess_polish(bundle, request_bytes=request)
+                result = assess_polish(bundle, request_bytes=request, contract_version=version)
         except OSError:
-            result = {"schema_version": "verifier-polish-assessment-1", "status": "UNKNOWN",
+            result = {"schema_version": "verifier-polish-assessment-" + version, "status": "UNKNOWN",
                       "polished": False, "reason": "INPUT_UNAVAILABLE", "claim_boundary": BOUNDARY}
         code = {"PASS": 0, "FAIL": 1, "UNKNOWN": 2}[result["status"]]
     if args.json:

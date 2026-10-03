@@ -2954,7 +2954,7 @@
     },
     {
       "path": "src/verifier/runtime/polish.py",
-      "sha256": "5a844a5bcbeb9792a79946e18ec631f3841ba5ae3bfffd506089db71cc175b5c",
+      "sha256": "ddcd87759d313f4416200a95d463f0b0300dae7270969ceb737bb17700008c56",
       "symbols": [
         "_assess",
         "_digest",
@@ -2972,6 +2972,22 @@
       ],
       "summary": "Adds bounded object wiring and nine-tier applicability assessment, native objective replay, exact retained-input and installed-mechanism binding, and whole-assessment recomputation. Exposes the same required slot inventory while retaining UNKNOWN aggregate closure. Binds VERIFIER-2.1 replay to the assessed exact checker record without promoting overall closure. The aggregate implementation fingerprint binds native simulation-checker dependencies and specification. Binds RECEIPT-9.1 to the exact assessed record and includes its checker/specification dependencies in the replay fingerprint. Replays exact native typed-facet subject/collection bindings and fingerprints their checker and specifications. Binds the identity-scope native checker and both identity specifications. Binds the dataset certificate, native checker and current dataset specification. Binds the environment certificate, native checker and current specification. Binds the benchmark contract, native checker and current specification. Binds retained training, numerical arithmetic and current specification dependencies. Binds retained model and current model specification dependencies. Binds retained harness and current harness specification dependencies. Binds retained agent, current agent specification and the complete native-domain implementation descriptor. Binds current BOT contract and specification dependencies. Binds full-record disclosure contract, specification and native privacy dependencies.",
       "limits": "Experimental assessment only; no positive polished-artifact issuance, complete objective closure, authenticated inapplicability, public proof, freeze, seal or publication."
+    },
+    {
+      "path": "src/verifier/runtime/polish_capacity.py",
+      "sha256": "939bc6954b033772027ddd06fc81035ae1b5bd34fb852b211f13d72d7e0d938d",
+      "symbols": [
+        "Budget",
+        "Budget.__init__",
+        "Budget.charge",
+        "CapacityExceeded",
+        "CapacityExceeded.__init__",
+        "_certificates",
+        "_prepare",
+        "assess"
+      ],
+      "summary": "Assesses explicitly selected version 2 inventories with independently bounded resource dimensions and exact reconstruction of shared certificate evidence.",
+      "limits": "Version 1 remains the default; no whole-object closure, authority, public checkability or polished issuance is established."
     },
     {
       "path": "src/verifier/runtime/public_cli.py",
@@ -3892,7 +3908,7 @@
     },
     {
       "path": "src/verifier/standard/POLISHED_ARTIFACTS.md",
-      "sha256": "41493cfb753be971bf08dbc7602f11e53601a4df9ada77ecc9a960d0721c4bf7",
+      "sha256": "d29aef2e55e7cb33ea19e57dba2337717c05e8511e575cc746b900fc0c8eea11",
       "symbols": [],
       "summary": "Defines polished-artifact meaning and the implemented versioned assessment, retained-bundle/request and replay contracts, with exact public-checkability and lifecycle distinctions. Specifies additive plural objective inventory and explicit placeholder/rationale classifications.",
       "limits": "Normative input/output meaning does not implement exhaustive objective closure or issue polished status; all current assessments remain non-admitting."
