@@ -214,6 +214,23 @@ actual consumption by a historical execution, so `SIM-2.4` remains an
 unregistered `UNKNOWN` current objective. Interpreter budgets and limits are
 not measured use.
 
+The [current SIM cross-shard relation route](CURRENT_SIM_SHARD_RELATIONS.md)
+selects `SIM-4.2`. It rechecks an exact passing `SIM-4.1` child and evaluates
+each externally selected expression referencing at least two distinct shards
+at every retained aligned time. Unselected relations, dimensional validity,
+physical truth, signatures, whole-surface accounting and closure-tier
+conformance remain unestablished.
+
+The [current SIM selected shard-signature route](CURRENT_SIM_SHARD_SIGNATURES.md)
+selects `SIM-4.3`. It rechecks an exact passing `SIM-4.2` child, extracts its
+retained shard rows and verifies every policy-required row signature under
+that shard's externally pinned admitted public key. The domain-separated
+message binds the exact child, policy, subject, shard, step, time and state.
+Unrequired shards, independent origin, key custody, live revocation, actual
+execution, whole simulated-surface accounting and complete closure-tier
+conformance remain unestablished. Missing keys, signatures or optional
+cryptographic support remain `UNKNOWN`; known invalid signatures fail.
+
 The [current HYPER closure route](CURRENT_HYPER_CLOSURE.md) selects versioned
 `HYPER-4.1`: exact finite declared operand-cone closure. The selected HYPER root
 and external collection commitment determine all reachable operands; unresolved

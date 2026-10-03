@@ -2,6 +2,7 @@
 
 Acronyms: application programming interface (API); artificial intelligence (AI);
 central processing unit (CPU); command-line interface (CLI);
+Edwards-curve digital signature algorithm with a 255-bit field (Ed25519);
 Coordinated Universal Time (UTC); graphics processing unit (GPU);
 identifier (ID); JavaScript Object Notation (JSON);
 National Institute of Standards and Technology (NIST);
@@ -27,7 +28,7 @@ from verifier.core.namespace import MetaTier, ObjectCoordinate, ObjectKind
 from verifier.domains.contracts import typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites, space_closure
 from verifier.domains.contracts import subject_security, consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, data_distribution, model_artifact_bytes, model_quantization
 from verifier.domains.contracts import receipt_authenticity, model_hardware_observation, model_data_citation, model_train_citation, train_data_bridge, model_data_lineage, graph_statics, graph_closure, graph_order
-from verifier.domains.contracts import env_executable, env_configuration_surface, arch_shapes, env_pin_closure, sim_dynamics, sim_response, sim_internal_state, sim_perspective, sim_external_law, sim_shard_coverage
+from verifier.domains.contracts import env_executable, env_configuration_surface, arch_shapes, env_pin_closure, sim_dynamics, sim_response, sim_internal_state, sim_perspective, sim_external_law, sim_shard_coverage, sim_shard_relations, sim_shard_signatures
 
 SCHEMA_VERSION = "verifier-current-object-inventory-1"
 
@@ -97,6 +98,40 @@ OBJECT_DESCRIPTIONS: dict[ObjectKind, str] = {
 }
 
 MECHANIZED_12_POINT_BINDINGS: dict[str, dict[str, Any]] = {
+    "SIM-4.3": {
+        "exact_claim": sim_shard_signatures.registration()["proposition"],
+        "artifact_coordinate": sim_shard_signatures.COORDINATE,
+        "facet_examined": "Exact passing SIM-4.2 child and signatures on every retained row of externally required shards under externally pinned admitted public keys.",
+        "translation": "Exact child, policy, subject, shard, step, time and state bytes to domain-separated Ed25519 signature verification.",
+        "checking_mechanism": "verifier.domains.contracts.sim_shard_signatures.recheck_sim_shard_signatures_certificate",
+        "resulting_evidence": sim_shard_signatures.CERTIFICATE_VERSION,
+        "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+        "assumptions_and_exclusions": "Selected key/message validity only; optional cryptography 50.0.0 backend; no unrequired shards, origin, key custody, live revocation, historical execution, backend correctness, complete closure tier or authority.",
+        "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective SIM-4.3 --represented-kind SIM --request <req> --policy <pol>",
+        "invalidating_dependencies": "Changed selected SIM or collection, SIM-4.2 child, required shards, public keys, signature bytes, policy, backend availability/version, installed checker or current specification.",
+        "resource_limits": {"max_certificate_bytes": 16777216,
+            "max_selection_text_bytes": 1048576,
+            "max_evidence_bytes": 8388608, "max_operations": 100000,
+            "max_items": 4096, "max_signatures": 4096},
+        "public_route_and_tests": "tests/test_current_sim_shard_signatures.py::test_exact_selected_shard_signatures_replay_without_authority_promotion",
+    },
+    "SIM-4.2": {
+        "exact_claim": sim_shard_relations.registration()["proposition"],
+        "artifact_coordinate": sim_shard_relations.COORDINATE,
+        "facet_examined": "Exact passing SIM-4.1 child and externally selected finite relations over aligned retained per-shard rows.",
+        "translation": "Selected relation expression bytes and child shard rows to bounded per-time native Boolean evaluation.",
+        "checking_mechanism": "verifier.domains.contracts.sim_shard_relations.recheck_sim_shard_relations_certificate",
+        "resulting_evidence": sim_shard_relations.CERTIFICATE_VERSION,
+        "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+        "assumptions_and_exclusions": "Selected finite relation list only; no unselected relations, dimensional validity, physical truth, historical execution, signatures, whole surface, complete closure tier or authority.",
+        "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective SIM-4.2 --represented-kind SIM --request <req> --policy <pol>",
+        "invalidating_dependencies": "Changed selected SIM or collection, SIM-4.1 child, relation list, retained rows, policy, installed checker or current specification.",
+        "resource_limits": {"max_certificate_bytes": 16777216,
+            "max_selection_text_bytes": 1048576,
+            "max_evidence_bytes": 8388608, "max_operations": 100000,
+            "max_items": 4096},
+        "public_route_and_tests": "tests/test_current_sim_shard_relations.py::test_two_shard_relation_replays_at_every_selected_time",
+    },
     "SIM-4.1": {
         "exact_claim": sim_shard_coverage.registration()["proposition"],
         "artifact_coordinate": sim_shard_coverage.COORDINATE,
