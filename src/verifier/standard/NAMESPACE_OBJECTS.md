@@ -186,6 +186,13 @@ finite endpoint hybrid of the other changed keys. The channel inventory is a
 model declaration; physical observation, privacy, and whole-tier conformance
 remain unestablished.
 
+The [current SIM external-law route](CURRENT_SIM_EXTERNAL_LAW.md) separately
+selects `SIM-3.4`. It replays an exact typed SIM-to-OBJECT operand relation and
+the externally selected retained statement of the physical law the SIM says it
+models. The source reference is a claim, not independently authenticated
+authority; law truth, applicability, actual model correspondence and whole
+statics-tier conformance remain unestablished.
+
 The [current HYPER closure route](CURRENT_HYPER_CLOSURE.md) selects versioned
 `HYPER-4.1`: exact finite declared operand-cone closure. The selected HYPER root
 and external collection commitment determine all reachable operands; unresolved

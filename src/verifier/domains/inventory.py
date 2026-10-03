@@ -27,7 +27,7 @@ from verifier.core.namespace import MetaTier, ObjectCoordinate, ObjectKind
 from verifier.domains.contracts import typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites
 from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, data_distribution, model_artifact_bytes, model_quantization
 from verifier.domains.contracts import receipt_authenticity, model_hardware_observation, model_data_citation, model_train_citation, train_data_bridge, model_data_lineage, graph_statics
-from verifier.domains.contracts import env_executable, env_configuration_surface, arch_shapes, sim_dynamics, sim_response, sim_internal_state
+from verifier.domains.contracts import env_executable, env_configuration_surface, arch_shapes, sim_dynamics, sim_response, sim_internal_state, sim_external_law
 
 SCHEMA_VERSION = "verifier-current-object-inventory-1"
 
@@ -97,6 +97,24 @@ OBJECT_DESCRIPTIONS: dict[ObjectKind, str] = {
 }
 
 MECHANIZED_12_POINT_BINDINGS: dict[str, dict[str, Any]] = {
+    "SIM-3.4": {
+        "exact_claim": sim_external_law.registration()["proposition"],
+        "artifact_coordinate": sim_external_law.COORDINATE,
+        "facet_examined": "Exact selected SIM and distinct external-law OBJECT in a finite typed collection, with retained statement, applicability and source reference.",
+        "translation": "Canonical selected collection and text bytes to a bounded SIM-to-law operand and statement comparison.",
+        "checking_mechanism": "verifier.domains.contracts.sim_external_law.recheck_sim_external_law_certificate",
+        "resulting_evidence": sim_external_law.CERTIFICATE_VERSION,
+        "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+        "assumptions_and_exclusions": "Represented external statement only; no law truth, dimensional correctness, applicability, source independence or authority, simulation correspondence, whole statics tier or publication.",
+        "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective SIM-3.4 --represented-kind SIM --request <req> --policy <pol>",
+        "invalidating_dependencies": "Changed selected SIM or law record, collection, retained statement, applicability, source reference, policy or installed checker.",
+        "resource_limits": {"max_certificate_bytes": 2097152, "max_selection_text_bytes": 1048576,
+            "max_objects": 64, "max_operations": 20000,
+            "max_composition_operations": 20000, "max_items": 4096,
+            "max_evidence_bytes": 1048576, "max_payload_bytes": 1048576,
+            "max_reference_bytes": 1048576},
+        "public_route_and_tests": "tests/test_current_sim_external_law.py::test_public_route_rechecks_exact_external_law_statement",
+    },
     "SIM-2.3": {
         "exact_claim": sim_internal_state.registration()["proposition"],
         "artifact_coordinate": sim_internal_state.COORDINATE,
@@ -1173,6 +1191,8 @@ def build_234_inventory() -> list[SlotRequirement]:
                 mechanized_coord = "SIM-5.1"
             elif kind == ObjectKind.SIM and tier == MetaTier.DYNAMICS:
                 mechanized_coord = sim_dynamics.COORDINATE
+            elif kind == ObjectKind.SIM and tier == MetaTier.STATICS:
+                mechanized_coord = sim_external_law.COORDINATE
             elif kind == ObjectKind.HYPER and tier == MetaTier.CLOSURE:
                 mechanized_coord = "HYPER-4.1"
             elif kind == ObjectKind.VERIFIER and tier == MetaTier.DYNAMICS:
