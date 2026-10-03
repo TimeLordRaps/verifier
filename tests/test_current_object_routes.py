@@ -103,11 +103,11 @@ def test_three_exact_routes_replay_without_profile_promotion(objective):
 def test_catalog_has_registered_objectives_without_profile_stamps():
     rows = current_object_route_catalog()
     assert {(row["semantic_version"], row["objective"]) for row in rows} == {
-        (SEMANTIC, "OBJECT-1.1"), (SEMANTIC, "OBJECT-8.1"), (SEMANTIC, "HARDWARE-2.1"), (SEMANTIC, "HARDWARE-2.2"), (SEMANTIC, "SIM-2.1"), (SEMANTIC, "SIM-2.2"), (SEMANTIC, "SIM-2.3"), (SEMANTIC, "SIM-3.4"), (SEMANTIC, "SIM-5.1"),
+        (SEMANTIC, "OBJECT-1.1"), (SEMANTIC, "OBJECT-8.1"), (SEMANTIC, "HARDWARE-2.1"), (SEMANTIC, "HARDWARE-2.2"), (SEMANTIC, "SIM-2.1"), (SEMANTIC, "SIM-2.2"), (SEMANTIC, "SIM-2.3"), (SEMANTIC, "SIM-2.5"), (SEMANTIC, "SIM-3.4"), (SEMANTIC, "SIM-4.1"), (SEMANTIC, "SIM-4.2"), (SEMANTIC, "SIM-4.3"), (SEMANTIC, "SIM-5.1"),
         *((SEMANTIC, kind + "-7." + str(stage)) for kind in "HUMAN ACTOR COLLECTIVE ROLE IDENTITY OWNER HARDWARE RECEIPT OBJECT GRAPH SPACE TIME EVENT ENV DATA VERIFIER BENCH ARCH TRAIN HYPER MODEL HARNESS AGENT SIM BOT TOKEN".split() for stage in range(1,7)),
         (SEMANTIC, "HYPER-4.1"), (SEMANTIC, "VERIFIER-2.1"), (SEMANTIC, "RECEIPT-9.1"), (SEMANTIC, "RECEIPT-9.2"),
         (SEMANTIC, "OBJECT-1.2"), (SEMANTIC, "HARDWARE-1.2"), (SEMANTIC, "HARDWARE-1.3"), (SEMANTIC, "IDENTITY-3.1"),
-        (SEMANTIC, "TIME-2.1"), (SEMANTIC, "SPACE-3.1"), (SEMANTIC, "EVENT-3.1"), (SEMANTIC, "ARCH-3.1"),
+        (SEMANTIC, "TIME-2.1"), (SEMANTIC, "SPACE-3.1"), (SEMANTIC, "SPACE-4.1"), (SEMANTIC, "EVENT-3.1"), (SEMANTIC, "ARCH-3.1"),
         (SEMANTIC, "GRAPH-3.1"),
         (SEMANTIC, "DATA-1.2"), (SEMANTIC, "DATA-1.4"), (SEMANTIC, "DATA-2.1"),
         (SEMANTIC, "DATA-3.4"), (SEMANTIC, "DATA-4.1"), (SEMANTIC, "DATA-4.4"),
@@ -120,7 +120,7 @@ def test_catalog_has_registered_objectives_without_profile_stamps():
         (SEMANTIC, "BOT-1.6"), (SEMANTIC, "BOT-2.1"), (SEMANTIC, "BOT-2.2"), (SEMANTIC, "BOT-2.3"), (SEMANTIC, "BOT-4.1"),
         *((SEMANTIC, kind + "-6.7") for kind in "HUMAN ACTOR COLLECTIVE ROLE IDENTITY OWNER HARDWARE RECEIPT OBJECT GRAPH SPACE TIME EVENT ENV DATA VERIFIER BENCH ARCH TRAIN HYPER MODEL HARNESS AGENT SIM BOT TOKEN".split()),
         *((SEMANTIC, kind + "-1.1") for kind in "HUMAN ACTOR COLLECTIVE ROLE IDENTITY OWNER HARDWARE RECEIPT GRAPH SPACE TIME EVENT ENV DATA VERIFIER BENCH ARCH TRAIN HYPER MODEL HARNESS AGENT SIM BOT TOKEN".split())}
-    assert len(rows) == 277
+    assert len(rows) == 282
     assert all(row["object_profile_conformance"] == "NOT_ESTABLISHED" for row in rows)
 
 
@@ -310,7 +310,7 @@ def test_public_cli_main_catalog_and_json(capsys):
     assert exit_code_json == 0
     json_out = json.loads(capsys.readouterr().out)
     assert json_out["schema_version"] == "verifier-current-object-route-catalog-1"
-    assert len(json_out["routes"]) == 277
+    assert len(json_out["routes"]) == 282
 
 
 @pytest.mark.parametrize("objective", ["OBJECT-1.1", "SIM-5.1", "HYPER-4.1"])
@@ -497,7 +497,7 @@ def test_installed_wheel_current_object_qualification(tmp_path):
     )
     catalog_report = json.loads(proc_catalog.stdout)
     assert catalog_report["schema_version"] == "verifier-current-object-route-catalog-1"
-    assert len(catalog_report["routes"]) == 277
+    assert len(catalog_report["routes"]) == 282
 
     # 2. Test check in isolated process
     proc_check = subprocess.run(

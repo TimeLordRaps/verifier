@@ -43,7 +43,11 @@ _CANONICAL_CERTIFICATE_SCHEMAS = (
     "verifier-current-sim-dynamics-certificate-1",
     "verifier-current-sim-response-certificate-1",
     "verifier-current-sim-internal-state-certificate-1",
+    "verifier-current-sim-perspective-certificate-1",
     "verifier-current-sim-external-law-certificate-1",
+    "verifier-current-sim-shard-coverage-certificate-1",
+    "verifier-current-sim-shard-relations-certificate-1",
+    "verifier-current-sim-shard-signatures-certificate-1",
     "verifier-current-receipt-chain-certificate-1",
     "verifier-current-receipt-authenticity-certificate-1",
     "verifier-current-typed-facets-certificate-1",
@@ -77,6 +81,7 @@ _CANONICAL_CERTIFICATE_SCHEMAS = (
     "verifier-current-model-data-lineage-certificate-1",
     "verifier-current-train-data-bridge-certificate-1",
     "verifier-current-space-layout-certificate-1",
+    "verifier-current-space-closure-certificate-1",
     "verifier-current-event-prerequisites-certificate-1",
 )
 
