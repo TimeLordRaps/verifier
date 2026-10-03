@@ -24,7 +24,7 @@ from dataclasses import asdict, dataclass
 from typing import Any, Mapping
 
 from verifier.core.namespace import MetaTier, ObjectCoordinate, ObjectKind
-from verifier.domains.contracts import typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites
+from verifier.domains.contracts import typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, hardware_capacity, time_order, space_layout, event_prerequisites
 
 SCHEMA_VERSION = "verifier-current-object-inventory-1"
 
@@ -408,6 +408,31 @@ MECHANIZED_12_POINT_BINDINGS[hardware_inventory.COORDINATE] = {
     "public_route_and_tests": "tests/test_current_hardware_inventory.py::test_retained_inventory_replays_at_distinct_coordinate_without_physical_promotion",
 }
 
+MECHANIZED_12_POINT_BINDINGS[hardware_capacity.COORDINATE] = {
+    "exact_claim": hardware_capacity.registration()["proposition"],
+    "artifact_coordinate": hardware_capacity.COORDINATE,
+    "facet_examined": "Exact HARDWARE subject, retained per-device capacities and half-open reservation occupancy by unit.",
+    "translation": "Canonical namespace record and selected retained leases to bounded native capacity sweep.",
+    "checking_mechanism": "verifier.domains.contracts.hardware_capacity.recheck_hardware_capacity_certificate",
+    "resulting_evidence": hardware_capacity.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "Declared devices, leases and one clock only; no physical availability, enforcement, delivery, credit authority or whole tier.",
+    "reproduction_instructions": (
+        "vstd current-object check <cert> --semantic-version "
+        + hardware_capacity.SEMANTIC_VERSION + " --objective "
+        + hardware_capacity.COORDINATE
+        + " --represented-kind HARDWARE --request <req> --policy <pol>"
+    ),
+    "invalidating_dependencies": "Subject, collection, retained devices and leases, policy, native sweep or bound specifications change.",
+    "resource_limits": {
+        "max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576,
+        "max_objects": 256, "max_operations": 100000,
+        "max_composition_operations": 100000, "max_items": 4096,
+        "max_evidence_bytes": 4194304,
+    },
+    "public_route_and_tests": "tests/test_current_hardware_capacity.py::test_half_open_capacity_boundary_replays_without_physical_promotion",
+}
+
 
 for _kind in ObjectKind:
     _coordinate = privacy_checks.coordinate(_kind.value)
@@ -786,6 +811,8 @@ def build_234_inventory() -> list[SlotRequirement]:
                 mechanized_coord = "RECEIPT-9.1"
             elif kind == ObjectKind.IDENTITY and tier == MetaTier.STATICS:
                 mechanized_coord = "IDENTITY-3.1"
+            elif kind == ObjectKind.HARDWARE and tier == MetaTier.DYNAMICS:
+                mechanized_coord = hardware_capacity.COORDINATE
             elif kind == ObjectKind.TIME and tier == MetaTier.DYNAMICS:
                 mechanized_coord = "TIME-2.1"
             elif kind == ObjectKind.SPACE and tier == MetaTier.STATICS:
