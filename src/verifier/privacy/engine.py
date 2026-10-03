@@ -45,6 +45,7 @@ _CANONICAL_CERTIFICATE_SCHEMAS = (
     "verifier-current-identity-scope-certificate-1",
     "verifier-current-data-checks-certificate-1",
     "verifier-current-env-checks-certificate-1",
+    "verifier-current-env-executable-certificate-1",
     "verifier-current-bench-checks-certificate-1",
     "verifier-current-train-checks-certificate-1",
     "verifier-current-model-checks-certificate-1",

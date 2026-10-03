@@ -56,6 +56,7 @@ def mechanism_digest() -> str:
              "standard/CURRENT_IDENTITY_SCOPE.md", "standard/IDENTITY_OCCUPANCY.md",
              "domains/contracts/data_checks.py", "domains/data.py", "standard/CURRENT_DATA_CHECKS.md",
              "domains/contracts/env_checks.py", "domains/env.py", "standard/CURRENT_ENV_CHECKS.md",
+             "domains/contracts/env_executable.py", "standard/CURRENT_ENV_EXECUTABLE.md",
              "domains/contracts/bench_checks.py", "domains/bench.py", "standard/CURRENT_BENCH_CHECKS.md",
              "domains/contracts/train_checks.py", "domains/train.py", "domains/numerical.py", "standard/CURRENT_TRAIN_CHECKS.md",
              "domains/contracts/train_data_bridge.py", "standard/CURRENT_TRAIN_DATA_BRIDGE.md",

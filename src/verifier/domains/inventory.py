@@ -25,7 +25,7 @@ from typing import Any, Mapping
 
 from verifier.core.namespace import MetaTier, ObjectCoordinate, ObjectKind
 from verifier.domains.contracts import typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites
-from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, data_distribution, model_artifact_bytes, model_quantization, model_hardware_observation, model_data_citation, model_train_citation, model_data_lineage, train_data_bridge
+from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, data_distribution, model_artifact_bytes, model_quantization, model_hardware_observation, model_data_citation, model_train_citation, model_data_lineage, train_data_bridge, env_executable
 
 SCHEMA_VERSION = "verifier-current-object-inventory-1"
 
@@ -272,6 +272,24 @@ for _check, _coordinate in env_checks.CHECKS.items():
                             "max_items": 4096, "max_evidence_bytes": 4194304},
         "public_route_and_tests": "tests/test_current_env_checks.py::test_public_env_command_executes_native_replay",
     }
+
+MECHANIZED_12_POINT_BINDINGS[env_executable.COORDINATE] = {
+    "exact_claim": env_executable.registration()["proposition"],
+    "artifact_coordinate": env_executable.COORDINATE,
+    "facet_examined": "Exact ENV entrypoint and interpreter logical paths, selected version labels, byte commitments and retained ENV-1.2 inventory.",
+    "translation": "Recheck the externally selected ENV-1.2 child, then compare exact runtime coordinates and labels with its retained subject and rehashed inventory.",
+    "checking_mechanism": "verifier.domains.contracts.env_executable.recheck_env_executable_certificate",
+    "resulting_evidence": env_executable.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "Selected labels bind retained bytes; no observed program version, actual execution, interpreter compatibility, complete toolchain, host isolation, authority or whole tier.",
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective ENV-1.3 --represented-kind ENV --request <req> --policy <pol>",
+    "invalidating_dependencies": "Selected ENV runtime, inventory files, child certificate/request/policy, retained bytes, installed checkers or current specification changes.",
+    "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576,
+                        "max_objects": 256, "max_operations": 100000,
+                        "max_evidence_bytes": 6291456,
+                        "max_child_certificate_bytes": 4194304},
+    "public_route_and_tests": "tests/test_current_env_executable.py::test_public_route_replays_selected_executable",
+}
 
 for _check, _coordinate in bench_checks.CHECKS.items():
     MECHANIZED_12_POINT_BINDINGS[_coordinate] = {
