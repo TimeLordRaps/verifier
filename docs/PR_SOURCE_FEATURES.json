@@ -1391,7 +1391,7 @@
     },
     {
       "path": "src/verifier/domains/contracts/current_object_routes.py",
-      "sha256": "3cd1c7959a179f65cb069ae3143a35816526fcb63a5b7dcde2569fbc6b1c607b",
+      "sha256": "d06557c710cfb8975c73ffa0ebf8edec2aeb1dd33c8de192a4fbc7d7a9193f65",
       "symbols": [
         "CurrentObjectRouteRefusal",
         "_Route",
@@ -1400,7 +1400,7 @@
         "replay_current_object_certificate",
         "select_current_object_route"
       ],
-      "summary": "Registers 281 exact current-object routes, including SIM-2.5, SIM-3.4, SIM-4.1 and SPACE-4.1 alongside ENV-4.1, and dispatches replay by explicit semantic version, objective and represented kind.",
+      "summary": "Registers 282 exact current-object routes, including SIM-2.5, SIM-3.4, SIM-4.1, SPACE-4.1 and GRAPH-4.1 alongside ENV-4.1, and dispatches replay by explicit semantic version, objective and represented kind.",
       "limits": "Route presence is bounded mechanism availability; it does not establish applicability closure, qualification of every certificate, legacy migration or complete object/tier conformance."
     },
     {
@@ -1614,6 +1614,36 @@
       ],
       "summary": "Replays EVENT-3.1 retained prerequisite cone and exact payload commitments under external selection.",
       "limits": "Declared sequence only; no occurrence authenticity, physical causality, operand truth or whole tier."
+    },
+    {
+      "path": "src/verifier/domains/contracts/graph_closure.py",
+      "sha256": "0c7e109c21e116bd0a690b2a8a55d7eb3af7c3b0737f0ae4ee1361f0cdeaf53f",
+      "symbols": [
+        "GraphClosureDescriptor",
+        "GraphClosureError",
+        "_GraphClosureMechanism",
+        "_GraphClosureMechanism.__init__",
+        "_GraphClosureMechanism.evaluate",
+        "_build",
+        "_child_graph",
+        "_declared_rows",
+        "_decode_b64",
+        "_digest",
+        "_evaluate",
+        "_parameters",
+        "_policy",
+        "_reachable",
+        "_record",
+        "_request",
+        "build_graph_closure_certificate",
+        "graph_closure_policy",
+        "graph_closure_request",
+        "mechanism_digest",
+        "recheck_graph_closure_certificate",
+        "registration"
+      ],
+      "summary": "Registers GRAPH-4.1 and replays the selected GRAPH-3.1 child before comparing the declared per-node reachability closure with the verifier's own bounded traversal of the retained directed edges.",
+      "limits": "Declared closure of one finite retained graph only; no undeclared edges, causal or lineage truth, legacy Graph-axis GRAPH-4.1 member refutability entry, legacy Graph-profile or whole GRAPH closure-tier conformance."
     },
     {
       "path": "src/verifier/domains/contracts/graph_statics.py",
@@ -2679,7 +2709,7 @@
     },
     {
       "path": "src/verifier/domains/inventory.py",
-      "sha256": "889ec76f4dc208fb9b6d575d15f6424a0fda4247e37ca24fbe2b59ab18f25920",
+      "sha256": "a1f41fe7b48e97634cb946564770c4a5022e47384a8a26731407d954537e8e57",
       "symbols": [
         "SlotRequirement",
         "SlotRequirement.to_dict",
@@ -2687,7 +2717,7 @@
         "get_slot",
         "slot_inventory"
       ],
-      "summary": "Maps 234 kind/tier slots to 281 registered objectives with 113 primary mechanized slots and 121 explicitly unknown placeholders, retaining ENV-4.1 and adding the four SIM/SPACE objectives.",
+      "summary": "Maps 234 kind/tier slots to 282 registered objectives with 114 primary mechanized slots and 120 explicitly unknown placeholders, retaining ENV-4.1 and adding the four SIM/SPACE objectives and GRAPH-4.1.",
       "limits": "Slot counts and registered objective counts are distinct from criteria or certificate-instance counts. Complete applicable objective inventory closure remains NOT_ESTABLISHED."
     },
     {
@@ -3339,7 +3369,7 @@
     },
     {
       "path": "src/verifier/privacy/engine.py",
-      "sha256": "da6b512fe9c9db0eeca6d68fe665bba685a422c2272d99e2bc1db39e4bd0fca3",
+      "sha256": "a1c139707d787a504996c724117bac42e4a58cbb25dbffa07a840b6654a84af2",
       "symbols": [
         "EmissionEvaluator",
         "EmissionEvaluator.__init__",
@@ -3352,7 +3382,7 @@
         "_mechanism_digest",
         "_snapshot"
       ],
-      "summary": "Enforces declared disclosure bounds for canonical evidence and includes all selected current-object certificate envelopes, including the added SIM/SPACE and environment pin-closure envelopes.",
+      "summary": "Enforces declared disclosure bounds for canonical evidence and includes all selected current-object certificate envelopes, including the added SIM/SPACE, GRAPH-4.1 and environment pin-closure envelopes.",
       "limits": "Disclosure checks do not authenticate observers, establish consent or authorize publication; redacted canonical certificates cannot retain replayable-validity claims."
     },
     {
@@ -3618,7 +3648,7 @@
     },
     {
       "path": "src/verifier/runtime/polish.py",
-      "sha256": "b6368bb23282552694f998240db32518b8e6b312191fede685fac9286a4fcca9",
+      "sha256": "ffbbbeffacdacde3371589265e1c011338755458ac506385d3bb8f9b05cbf744",
       "symbols": [
         "_assess",
         "_digest",
@@ -3634,7 +3664,7 @@
         "polish_catalog",
         "recheck_polish"
       ],
-      "summary": "Replays selected current-object obligations and binds its mechanism digest to each retained checker and specification, including all four added SIM/SPACE mechanisms and ENV pin closure.",
+      "summary": "Replays selected current-object obligations and binds its mechanism digest to each retained checker and specification, including all four added SIM/SPACE mechanisms, GRAPH-4.1 and ENV pin closure.",
       "limits": "Partial declared replay does not establish complete applicable coverage, polished status, authority or public disclosure permission."
     },
     {
@@ -4373,6 +4403,13 @@
       "symbols": [],
       "summary": "Defines the versioned EVENT-3.1 selected retained prerequisite claim.",
       "limits": "No actual event truth, global event-log closure or physical causality."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_GRAPH_CLOSURE.md",
+      "sha256": "c870cc820f5b6f0ec99c9d5ac8381bc68421269345162225daedb46ebf333a5a",
+      "symbols": [],
+      "summary": "Specifies the bounded contract: Registers GRAPH-4.1 and replays the selected GRAPH-3.1 child before comparing the declared per-node reachability closure with the verifier's own bounded traversal of the retained directed edges.",
+      "limits": "Distinct from legacy Graph-axis GRAPH-4.1 member refutability entry; no undeclared edges, lineage truth, submitted path witnesses, legacy Graph-profile or whole closure-tier conformance."
     },
     {
       "path": "src/verifier/standard/CURRENT_GRAPH_STATICS.md",

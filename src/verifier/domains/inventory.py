@@ -26,7 +26,7 @@ from typing import Any, Mapping
 from verifier.core.namespace import MetaTier, ObjectCoordinate, ObjectKind
 from verifier.domains.contracts import typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites, space_closure
 from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, data_distribution, model_artifact_bytes, model_quantization
-from verifier.domains.contracts import receipt_authenticity, model_hardware_observation, model_data_citation, model_train_citation, train_data_bridge, model_data_lineage, graph_statics
+from verifier.domains.contracts import receipt_authenticity, model_hardware_observation, model_data_citation, model_train_citation, train_data_bridge, model_data_lineage, graph_statics, graph_closure
 from verifier.domains.contracts import env_executable, env_configuration_surface, arch_shapes, env_pin_closure, sim_dynamics, sim_response, sim_internal_state, sim_perspective, sim_external_law, sim_shard_coverage
 
 SCHEMA_VERSION = "verifier-current-object-inventory-1"
@@ -755,6 +755,31 @@ MECHANIZED_12_POINT_BINDINGS[graph_statics.COORDINATE] = {
     "public_route_and_tests": "tests/test_current_graph_statics.py::test_selected_acyclic_edges_pass_with_bounded_meaning",
 }
 
+MECHANIZED_12_POINT_BINDINGS[graph_closure.COORDINATE] = {
+    "exact_claim": graph_closure.registration()["proposition"],
+    "artifact_coordinate": graph_closure.COORDINATE,
+    "facet_examined": "Selected GRAPH-3.1 child, retained nodes and directed edges, and the declared per-node reachability closure.",
+    "translation": "Replayed exact child certificate and retained edges to bounded per-node traversal compared with the selected closure rows.",
+    "checking_mechanism": "verifier.domains.contracts.graph_closure.recheck_graph_closure_certificate",
+    "resulting_evidence": graph_closure.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "Declared finite directed edges only; no undeclared edges, lineage truth, submitted path witnesses, legacy GRAPH-4 profile or whole tier.",
+    "reproduction_instructions": (
+        "vstd current-object check <cert> --semantic-version "
+        + graph_closure.SEMANTIC_VERSION + " --objective "
+        + graph_closure.COORDINATE
+        + " --represented-kind GRAPH --request <req> --policy <pol>"
+    ),
+    "invalidating_dependencies": "Changed selected child request, policy, certificate, retained edges, declared closure, policy, native checkers or current GRAPH specifications.",
+    "resource_limits": {
+        "max_certificate_bytes": 16777216, "max_selection_text_bytes": 1048576,
+        "max_operations": 2000000, "max_items": 4096, "max_nodes": 256,
+        "max_edges": 4096, "max_closure_pairs": 32640,
+        "max_evidence_bytes": 8388608,
+    },
+    "public_route_and_tests": "tests/test_current_graph_closure.py::test_public_route_and_inventory_select_only_this_closure_objective",
+}
+
 
 MECHANIZED_12_POINT_BINDINGS[model_artifact_bytes.COORDINATE] = {
     "exact_claim": model_artifact_bytes.registration()["proposition"],
@@ -1283,6 +1308,8 @@ def build_234_inventory() -> list[SlotRequirement]:
                 mechanized_coord = arch_shapes.COORDINATE
             elif kind == ObjectKind.GRAPH and tier == MetaTier.STATICS:
                 mechanized_coord = graph_statics.COORDINATE
+            elif kind == ObjectKind.GRAPH and tier == MetaTier.CLOSURE:
+                mechanized_coord = graph_closure.COORDINATE
             elif kind == ObjectKind.EVENT and tier == MetaTier.STATICS:
                 mechanized_coord = "EVENT-3.1"
             elif kind == ObjectKind.BOT and tier == MetaTier.DYNAMICS:
