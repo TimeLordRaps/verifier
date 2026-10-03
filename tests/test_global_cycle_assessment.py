@@ -686,7 +686,7 @@ def test_malformed_declarations_are_rejected_without_coercion(mutation: str) -> 
 
 
 @pytest.mark.parametrize("document", [
-    b'{"schema_version":"VSTD-GLOBAL-CYCLE-ASSESSMENT-0.1","relations":[],"relations":[]}',
+    b'{"schema_version":"VSTD-GLOBAL-CYCLE-ASSESSMENT-1","relations":[],"relations":[]}',
     b"null",
     b"{",
     b" " * (cycle.MAX_DECLARATION_BYTES + 1),
@@ -815,7 +815,7 @@ def test_consolidated_actual_grounding_and_relation_receipts_interoperate(
             "proposition_id": identifier,
             "semantic_frame": {
                 "facets": ["value"],
-                "frame_id": "CANONICAL-JSON-OBJECT-0.1",
+                "frame_id": "CANONICAL-JSON-OBJECT-1",
                 "proposition_language": "CANONICAL_JSON_OBJECT",
                 "vocabulary_digest": vocabulary,
             },
@@ -895,7 +895,7 @@ def test_consolidated_actual_grounding_and_relation_receipts_interoperate(
         "schema_version": actual_grounding.DECLARATION_SCHEMA,
         "semantic_frame": {
             "facets": ["cycle_relation_semantics"],
-            "frame_id": "CANONICAL-JSON-OBJECT-0.1",
+            "frame_id": "CANONICAL-JSON-OBJECT-1",
             "proposition_language": "CANONICAL_JSON_OBJECT",
             "vocabulary_digest": vocabulary,
         },

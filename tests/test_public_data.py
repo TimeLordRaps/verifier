@@ -78,7 +78,7 @@ def _receipt() -> VstdDataReceipt:
         source_file_hashes={},
     )
     return VstdDataReceipt(
-        schema_version="VSTD-DATA-0.1",
+        schema_version="VSTD-DATA-RECEIPT-1",
         receipt_id="VFY-DATA-PUBLIC-TEST",
         dataset_spec=DatasetSpec(
             dataset_id="dataset:test",
@@ -439,3 +439,22 @@ def test_no_revoked_policy_does_not_relabel_unknown_as_valid() -> None:
     assert "does not establish" in narrow.explanation
     assert fail_closed.passed is False
     assert fail_closed.verdict == VerificationVerdict.FALSIFIED
+
+
+@pytest.mark.parametrize(
+    ("schema_version", "expected"),
+    [
+        ("VSTD-DATA-RECEIPT-1", 0),
+        # Receipts written before the identifier conformed to
+        # ``VSTD-<object>-<tier>.<m>``. Their bytes are unchanged and still verify.
+        ("VSTD-DATA-0.1", 0),
+        ("VSTD-DATA-9.9", 1),
+    ],
+)
+def test_superseded_receipt_schema_spellings_still_validate(
+    tmp_path: Path, schema_version: str, expected: int
+) -> None:
+    replace(_receipt(), schema_version=schema_version).save_to_directory(tmp_path)
+    written = json.loads((tmp_path / "receipt.json").read_text(encoding="utf-8"))
+    assert written["schema_version"] == schema_version
+    assert validate_data_receipt(tmp_path) == expected

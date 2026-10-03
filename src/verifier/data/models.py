@@ -2,7 +2,7 @@
 
 VSTD-Graph provenance models and algorithms.
 
-Graph-1 receipts retain the frozen ``VSTD-DATA-0.1`` serialized receipt identifier.
+Graph-1 receipts retain the frozen ``VSTD-DATA-RECEIPT-1`` serialized receipt identifier.
 """
 
 from __future__ import annotations
@@ -362,7 +362,7 @@ class ProvenanceHypergraph:
 
         This validates the stored representation.  It does not prove that the graph
         captures every real-world input or transformation.  The compatibility flag
-        preserves the two identifier namespaces of frozen ``VSTD-DATA-0.1`` bytes;
+        preserves the two identifier namespaces of frozen ``VSTD-DATA-RECEIPT-1`` bytes;
         new construction and assurance mechanisms keep the stricter default.
         """
         errors: list[str] = []
@@ -558,7 +558,7 @@ class ProvenanceHypergraph:
     ) -> "ProvenanceHypergraph":
         """Decode stored Graph bytes without rewriting their identifier semantics.
 
-        Frozen ``VSTD-DATA-0.1`` used separate artifact and transformation
+        Frozen ``VSTD-DATA-RECEIPT-1`` used separate artifact and transformation
         namespaces.  The default therefore retains cross-kind overlap while still
         refusing duplicates inside either collection.  Pass ``False`` for a strict
         new-mechanism decoder; direct ``add_*`` construction is always strict.

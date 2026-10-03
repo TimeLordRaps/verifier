@@ -116,7 +116,7 @@ def _github_events(args: argparse.Namespace) -> int:
         raise GitHubAdapterError("normalized GitHub snapshot must be a JSON object")
     events = github_snapshot_to_events(snapshot)
     result = {
-        "adapter": "github-normalized-0.1",
+        "adapter": "github-normalized-1",
         "events": list(events),
         "event_count": len(events),
         "verification_effects": sorted({event["verification_effect"] for event in events}),

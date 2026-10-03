@@ -95,7 +95,7 @@ the complete carried VSTD-4 entry, requires the bundle `claim_id` to equal the a
 VSTD-4 claim identifier, and mechanism-checks `corroboration_class`; schema-valid field
 relabeling cannot retain an established replay result.
 
-`ProvenanceHypergraph.from_dict` retains the frozen `VSTD-DATA-0.1` two-namespace reader:
+`ProvenanceHypergraph.from_dict` retains the frozen `VSTD-DATA-RECEIPT-1` two-namespace reader:
 one identifier may occur once as an artifact and once as a transformation. Direct `add_*`
 construction and default structural validation are stricter and globally disjoint. Such a
 historical overlap remains readable but cannot enter evidence-bound Graph establishment or

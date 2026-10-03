@@ -20,11 +20,11 @@ import re
 from typing import Any, Mapping
 
 
-DECLARATION_SCHEMA = "VSTD-SOURCE-GROUNDING-0.1"
-CERTIFICATE_SCHEMA = "VSTD-SOURCE-GROUNDING-CERTIFICATE-0.1"
-RECEIPT_SCHEMA = "VSTD-SOURCE-GROUNDING-RECEIPT-0.1"
-MECHANISM_PROFILE_SCHEMA = "VSTD-SOURCE-GROUNDING-MECHANISM-PROFILE-0.1"
-INTERPRETATION_PROFILE = "VSTD-CANONICAL-JSON-INTERPRETATION-0.1"
+DECLARATION_SCHEMA = "VSTD-SOURCE-GROUNDING-1"
+CERTIFICATE_SCHEMA = "VSTD-SOURCE-GROUNDING-CERTIFICATE-1"
+RECEIPT_SCHEMA = "VSTD-SOURCE-GROUNDING-RECEIPT-1"
+MECHANISM_PROFILE_SCHEMA = "VSTD-SOURCE-GROUNDING-MECHANISM-PROFILE-1"
+INTERPRETATION_PROFILE = "VSTD-CANONICAL-JSON-INTERPRETATION-1"
 MECHANISM_ID = "canonical-json-pointer-equality-v1"
 CHECKER_IMPLEMENTATION = "verifier.interoperability.source_grounding"
 CHECKER_VERSION = "0.1"
@@ -361,7 +361,7 @@ def source_grounding_mechanism_profile_bytes() -> bytes:
     """Return the registered mechanism rules, not an execution receipt."""
 
     return canonical_bytes({
-        "accepted_frame_id": "CANONICAL-JSON-OBJECT-0.1",
+        "accepted_frame_id": "CANONICAL-JSON-OBJECT-1",
         "accepted_language": "CANONICAL_JSON_OBJECT",
         "accepted_predicate": "JSON_POINTER_EQUALS",
         "canonical_records_required": True,
@@ -635,7 +635,7 @@ def qualify_source_grounding(
         reasons.add("MECHANISM_OR_PROFILE_UNSUPPORTED")
 
     frame_supported = (
-        declaration.semantic_frame.frame_id == "CANONICAL-JSON-OBJECT-0.1"
+        declaration.semantic_frame.frame_id == "CANONICAL-JSON-OBJECT-1"
         and declaration.semantic_frame.proposition_language == "CANONICAL_JSON_OBJECT"
         and declaration.ground_proposition.path[0] in declaration.semantic_frame.facets
     )
