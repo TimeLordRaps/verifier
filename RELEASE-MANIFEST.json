@@ -380,8 +380,8 @@
       "sha256": "9b4b86fb4dada69ac67075a12c99f8b455d26795f55040e5f8f23e81b5fe4b67"
     },
     "src/verifiable/specifications/VSTD-3.md": {
-      "byte_size": 19390,
-      "sha256": "3ba333f22fde449aadfd18f6f87a55d79a3b272e8394ce63037b3c5f1093ede3"
+      "byte_size": 19384,
+      "sha256": "9d3f2c44944b24ce34ebd82290c6bd45bc0439bd46852c469f9f72779e1a52b2"
     },
     "src/verifiable/specifications/VSTD-4.md": {
       "byte_size": 12268,
@@ -404,8 +404,8 @@
       "sha256": "52e7896a2b9ade397a01de93b1e37baacabddeee3c735f958ba0270e7f09ca3c"
     },
     "standard/VSTD-3.md": {
-      "byte_size": 19390,
-      "sha256": "3ba333f22fde449aadfd18f6f87a55d79a3b272e8394ce63037b3c5f1093ede3"
+      "byte_size": 19384,
+      "sha256": "9d3f2c44944b24ce34ebd82290c6bd45bc0439bd46852c469f9f72779e1a52b2"
     },
     "standard/VSTD-4.md": {
       "byte_size": 12268,
@@ -515,5 +515,5 @@
   "release": "1.0.0",
   "schema_version": "VFY-PUBLIC-RELEASE-1.0",
   "scope": "public VSTD specifications, schemas, target-neutral reference subset, examples, and tests",
-  "source_commit": "43579d80d3203ea1f4c74915b67df9529a553e7f"
+  "source_commit": "52df71ec25ba1ddc05e11f94184b6ff292a61af3"
 }
