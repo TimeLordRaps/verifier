@@ -70,6 +70,7 @@ _CANONICAL_CERTIFICATE_SCHEMAS = (
     "verifier-current-hardware-topology-certificate-1",
     "verifier-current-graph-statics-certificate-1",
     "verifier-current-graph-closure-certificate-1",
+    "verifier-current-graph-order-certificate-1",
     "verifier-current-time-order-certificate-1",
     "verifier-current-arch-shapes-certificate-1",
     "verifier-current-data-distribution-certificate-1",

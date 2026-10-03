@@ -1391,7 +1391,7 @@
     },
     {
       "path": "src/verifier/domains/contracts/current_object_routes.py",
-      "sha256": "d06557c710cfb8975c73ffa0ebf8edec2aeb1dd33c8de192a4fbc7d7a9193f65",
+      "sha256": "666843b99c48f9d740a45d3b1c4582b1c561c92dfbbb7fbb51232adda25f7ffb",
       "symbols": [
         "CurrentObjectRouteRefusal",
         "_Route",
@@ -1644,6 +1644,36 @@
       ],
       "summary": "Registers GRAPH-4.1 and replays the selected GRAPH-3.1 child before comparing the declared per-node reachability closure with the verifier's own bounded traversal of the retained directed edges.",
       "limits": "Declared closure of one finite retained graph only; no undeclared edges, causal or lineage truth, legacy Graph-axis GRAPH-4.1 member refutability entry, legacy Graph-profile or whole GRAPH closure-tier conformance."
+    },
+    {
+      "path": "src/verifier/domains/contracts/graph_order.py",
+      "sha256": "bc09356496bb7c297c95251c12a650a56e106d61cd22726c7716f80d27e6d4b4",
+      "symbols": [
+        "GraphOrderDescriptor",
+        "GraphOrderError",
+        "_GraphOrderMechanism",
+        "_GraphOrderMechanism.__init__",
+        "_GraphOrderMechanism.evaluate",
+        "_build",
+        "_child_graph",
+        "_declared_order",
+        "_decode_b64",
+        "_digest",
+        "_evaluate",
+        "_least_order",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "build_graph_order_certificate",
+        "graph_order_policy",
+        "graph_order_request",
+        "mechanism_digest",
+        "recheck_graph_order_certificate",
+        "registration"
+      ],
+      "summary": "Replays an independently selected GRAPH-3.1 child, then checks that the retained declared order names every node once, respects every edge and equals the verifier's own bounded least-first topological order.",
+      "limits": "Selected declared graph only; one lexicographically least order under code point comparison; no undeclared edges, temporal or lineage truth, execution of the order, legacy GRAPH-2 member rating, legacy Graph-profile conformance or whole-tier closure."
     },
     {
       "path": "src/verifier/domains/contracts/graph_statics.py",
@@ -2709,7 +2739,7 @@
     },
     {
       "path": "src/verifier/domains/inventory.py",
-      "sha256": "a1f41fe7b48e97634cb946564770c4a5022e47384a8a26731407d954537e8e57",
+      "sha256": "b3823bd1219eed44e42ea98e14aebb27347cb99e1c49191ec54832f6cec27baf",
       "symbols": [
         "SlotRequirement",
         "SlotRequirement.to_dict",
@@ -3369,7 +3399,7 @@
     },
     {
       "path": "src/verifier/privacy/engine.py",
-      "sha256": "a1c139707d787a504996c724117bac42e4a58cbb25dbffa07a840b6654a84af2",
+      "sha256": "3bdc1d0b0f9f11a7d8e0783f756fdf1c2ef62ec369bbdb8c1ef4a64b6f08525c",
       "symbols": [
         "EmissionEvaluator",
         "EmissionEvaluator.__init__",
@@ -3648,7 +3678,7 @@
     },
     {
       "path": "src/verifier/runtime/polish.py",
-      "sha256": "ffbbbeffacdacde3371589265e1c011338755458ac506385d3bb8f9b05cbf744",
+      "sha256": "83ca559df9930899f184ef6ba3568ef613d044176ed90233ce837f546db5f538",
       "symbols": [
         "_assess",
         "_digest",
@@ -4410,6 +4440,13 @@
       "symbols": [],
       "summary": "Specifies the bounded contract: Registers GRAPH-4.1 and replays the selected GRAPH-3.1 child before comparing the declared per-node reachability closure with the verifier's own bounded traversal of the retained directed edges.",
       "limits": "Distinct from legacy Graph-axis GRAPH-4.1 member refutability entry; no undeclared edges, lineage truth, submitted path witnesses, legacy Graph-profile or whole closure-tier conformance."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_GRAPH_ORDER.md",
+      "sha256": "ee8be32f0e758953d094eb41697f52d33175b0dc888c0ddcd0ea87f20dfa4da5",
+      "symbols": [],
+      "summary": "Specifies the current object-axis GRAPH-2.1 least topological order proposition over one retained finite directed graph and its exact GRAPH-3.1 child.",
+      "limits": "Does not discharge the legacy Graph-axis GRAPH-2.1 member rating re-execution, the legacy Graph profile, any whole dynamics tier or object-profile conformance."
     },
     {
       "path": "src/verifier/standard/CURRENT_GRAPH_STATICS.md",
