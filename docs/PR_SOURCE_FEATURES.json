@@ -275,7 +275,7 @@
     },
     {
       "path": "scripts/preflight.py",
-      "sha256": "6b9cca19dbaa19e78d5f379431ccf907d1d2010a7db954fe2630c2f64875110a",
+      "sha256": "6207afdff5c4b3f1769420a92078ba07f59ab8c83a4a5ba9ca5c766df5df7a82",
       "symbols": [
         "_run_command",
         "audit_test_skips",
@@ -292,8 +292,8 @@
         "main",
         "open_pull_requests"
       ],
-      "summary": "Streams bounded pytest runs, audits skip reasons, and checks pull-request descriptions against GitHub metadata while withholding branch names and failed lookup output from hook logs. Writes and scans the local test report against the release disclosure boundary before accepting the suite.",
-      "limits": "Its 600-second test stop-loss and GitHub-dependent checks cover the local invocation only; a bypassed hook or unavailable remote cannot be treated as release evidence."
+      "summary": "Reports structured local description PASS, FAIL or UNKNOWN and preserves selected regression execution.",
+      "limits": "Local checks grant no push authority and do not replace strict pre-push or hosted gates."
     },
     {
       "path": "scripts/prepare_platform_release_evidence.py",
@@ -1341,7 +1341,7 @@
     },
     {
       "path": "src/verifier/domains/contracts/current_object_routes.py",
-      "sha256": "43c4e1cf609920592d013037ab4ce9574592db80a033240e6b5fdc32fea59a46",
+      "sha256": "7a283ed03586c79d18ce6fcf8c25a973b3f90df361d0c6bf292327ac1e0a2719",
       "symbols": [
         "CurrentObjectRouteRefusal",
         "_Route",
@@ -1350,8 +1350,8 @@
         "replay_current_object_certificate",
         "select_current_object_route"
       ],
-      "summary": "Selects and replays96 current-object objectives including26 full-record disclosure predicates.",
-      "limits": "96 bounded objectives only; no whole-kind or whole-tier conformance."
+      "summary": "Selects and replays explicitly registered current-object propositions using independently selected requests and policies.",
+      "limits": "Each registered proposition has a bounded claim; registration does not establish whole-kind or whole-tier conformance."
     },
     {
       "path": "src/verifier/domains/contracts/data_checks.py",
@@ -1445,6 +1445,69 @@
       "limits": "Retained software, configuration, resource observations and execution-record agreement only; no live attestation, actual rerun, physical isolation or complete coverage."
     },
     {
+      "path": "src/verifier/domains/contracts/env_configuration_surface.py",
+      "sha256": "330dd5e4ab2332507bf922cb1da203206df9c2ed4b19673740b58badf4a45828",
+      "symbols": [
+        "EnvConfigurationSurfaceDescriptor",
+        "EnvConfigurationSurfaceError",
+        "_EnvConfigurationSurfaceMechanism",
+        "_EnvConfigurationSurfaceMechanism.__init__",
+        "_EnvConfigurationSurfaceMechanism.evaluate",
+        "_bounds",
+        "_build",
+        "_child_bytes",
+        "_child_evidence",
+        "_child_selection",
+        "_domain",
+        "_evaluate",
+        "_matches",
+        "_name",
+        "_parameters",
+        "_plain_json",
+        "_policy",
+        "_request",
+        "_same_json",
+        "_surface",
+        "build_env_configuration_surface_certificate",
+        "env_configuration_surface_policy",
+        "env_configuration_surface_request",
+        "mechanism_digest",
+        "recheck_env_configuration_surface_certificate",
+        "registration"
+      ],
+      "summary": "Replays selected ENV facets and checks exact required configuration names and finite value-domain membership.",
+      "limits": "Completeness relative to selected names only; no exhaustive host discovery, live observation, authority or whole-tier closure."
+    },
+    {
+      "path": "src/verifier/domains/contracts/env_executable.py",
+      "sha256": "a17e1150a2d7e6b1c0ed579c7897cb7096880090a4158d25a9ef34bd0883cdc5",
+      "symbols": [
+        "EnvExecutableDescriptor",
+        "EnvExecutableError",
+        "_EnvExecutableMechanism",
+        "_EnvExecutableMechanism.__init__",
+        "_EnvExecutableMechanism.evaluate",
+        "_build",
+        "_child_bytes",
+        "_child_evidence",
+        "_child_selection",
+        "_evaluate",
+        "_logical_path",
+        "_parameters",
+        "_policy",
+        "_request",
+        "_version",
+        "build_env_executable_certificate",
+        "env_executable_policy",
+        "env_executable_request",
+        "mechanism_digest",
+        "recheck_env_executable_certificate",
+        "registration"
+      ],
+      "summary": "Replays the selected retained inventory and binds exact entrypoint and interpreter paths, byte commitments and version labels.",
+      "limits": "Retained selected labels only; no observed program version, actual execution, compatibility, authority or whole-tier closure."
+    },
+    {
       "path": "src/verifier/domains/contracts/event_prerequisites.py",
       "sha256": "9225d0d289c1eb39bf725d7ad74ac6b7fc39ab92576cba1426135a1c9a633d35",
       "symbols": [
@@ -1471,6 +1534,34 @@
       ],
       "summary": "Replays EVENT-3.1 retained prerequisite cone and exact payload commitments under external selection.",
       "limits": "Declared sequence only; no occurrence authenticity, physical causality, operand truth or whole tier."
+    },
+    {
+      "path": "src/verifier/domains/contracts/graph_statics.py",
+      "sha256": "2266c8fe73dc65d3de335d66932dff397ae4d5b1a986cbc3c5151bcb000dd338",
+      "symbols": [
+        "GraphStaticsDescriptor",
+        "GraphStaticsError",
+        "_GraphStaticsMechanism",
+        "_GraphStaticsMechanism.__init__",
+        "_GraphStaticsMechanism.evaluate",
+        "_build",
+        "_evaluate",
+        "_hash",
+        "_limits",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "_retained_graph",
+        "build_graph_statics_certificate",
+        "graph_statics_policy",
+        "graph_statics_request",
+        "mechanism_digest",
+        "recheck_graph_statics_certificate",
+        "registration"
+      ],
+      "summary": "Reconstructs an independently selected retained graph, checks exact member and directed-edge commitments, and rejects cycles under finite bounds.",
+      "limits": "Selected declared graph only; no undeclared edges, causal truth, legacy Graph-profile conformance or whole-tier closure."
     },
     {
       "path": "src/verifier/domains/contracts/hardware_capacity.py",
@@ -1758,6 +1849,33 @@
       ],
       "summary": "Replays a selected native DATA inventory certificate for an exact MODEL-to-DATA operand citation.",
       "limits": "No actual training use, origin rights, complete dataset, disclosure authority or whole-tier claim."
+    },
+    {
+      "path": "src/verifier/domains/contracts/model_data_lineage.py",
+      "sha256": "eb59369693ce9bcd6f338eacb880580f93b922276619a65179c73b695a7adf4a",
+      "symbols": [
+        "ModelDataLineageDescriptor",
+        "ModelDataLineageError",
+        "_LineageMechanism",
+        "_LineageMechanism.__init__",
+        "_LineageMechanism.evaluate",
+        "_build",
+        "_child_bytes",
+        "_child_evidence",
+        "_child_selection",
+        "_evaluate",
+        "_parameters",
+        "_policy",
+        "_request",
+        "build_model_data_lineage_certificate",
+        "mechanism_digest",
+        "model_data_lineage_policy",
+        "model_data_lineage_request",
+        "recheck_model_data_lineage_certificate",
+        "registration"
+      ],
+      "summary": "Replays exact selected MODEL citation and TRAIN bridge children and binds their shared inventory to the selected MODEL and TRAIN operands.",
+      "limits": "Retained evidence only; no historical execution, actual consumption, weight derivation, rights or whole-tier conformance."
     },
     {
       "path": "src/verifier/domains/contracts/model_hardware_observation.py",
@@ -2160,6 +2278,33 @@
       "limits": "No actual execution, accelerator equivalence, discarded history, empirical utility, general checker correctness or full tier conformance."
     },
     {
+      "path": "src/verifier/domains/contracts/train_data_bridge.py",
+      "sha256": "2db111f2b4b9b698fdca6c8b1d563e6d62f3840342342fba437ee6686e49a19a",
+      "symbols": [
+        "TrainDataBridgeDescriptor",
+        "TrainDataBridgeError",
+        "_BridgeMechanism",
+        "_BridgeMechanism.__init__",
+        "_BridgeMechanism.evaluate",
+        "_build",
+        "_child_bytes",
+        "_child_evidence",
+        "_child_selection",
+        "_evaluate",
+        "_parameters",
+        "_policy",
+        "_request",
+        "build_train_data_bridge_certificate",
+        "mechanism_digest",
+        "recheck_train_data_bridge_certificate",
+        "registration",
+        "train_data_bridge_policy",
+        "train_data_bridge_request"
+      ],
+      "summary": "Replays exact selected TRAIN lineage and DATA inventory children and compares retained batch and shard records.",
+      "limits": "No historical consumption, execution, rights, model-weight derivation or whole-tier conformance."
+    },
+    {
       "path": "src/verifier/domains/contracts/typed_facets.py",
       "sha256": "ccf9ed4d4dfa25975cd3eb4694eb8b23dd7906c1fa65adb2645e45220a0267df",
       "symbols": [
@@ -2255,7 +2400,7 @@
     },
     {
       "path": "src/verifier/domains/inventory.py",
-      "sha256": "cfad8f8de418564416e240b7a5698085598c89865d21a2a273789b5701277ceb",
+      "sha256": "001a8a85c9c86abfbd335894afa75bc0ddc4c7db61b88960d578e6da8b44601f",
       "symbols": [
         "SlotRequirement",
         "SlotRequirement.to_dict",
@@ -2263,8 +2408,8 @@
         "get_slot",
         "slot_inventory"
       ],
-      "summary": "Enumerates234 required slots and96 registered objectives in73slots with explicit unregistered placeholders.",
-      "limits": "Full numbered-objective inventory closure remains NOT_ESTABLISHED;161slots remain unmechanized."
+      "summary": "Enumerates required object-kind and tier positions, registered current objectives and explicit unregistered placeholders.",
+      "limits": "The runtime catalog reports current counts. Full numbered-objective inventory closure and whole-tier conformance remain NOT_ESTABLISHED."
     },
     {
       "path": "src/verifier/domains/mainstay_certification.py",
@@ -2915,7 +3060,7 @@
     },
     {
       "path": "src/verifier/privacy/engine.py",
-      "sha256": "6b2659e70e8b1d0dd5a896cfa278b0f6c285924d8fdecf5702dae062a727791c",
+      "sha256": "feca3236966e7b80a03fb3c8801092ef4012fdc6806e178089fd2d6054a82a42",
       "symbols": [
         "EmissionEvaluator",
         "EmissionEvaluator.__init__",
@@ -3111,7 +3256,7 @@
         "handle_current_object_command"
       ],
       "summary": "Exposes explicit current-object catalog and native certificate replay under separately selected semantic version, objective, represented kind, request and policy. Optional inventory output reports required slots without adding replay routes.",
-      "limits": "96registered objectives; no whole-tier conformance. Selected paths may be network-backed; no publication client is invoked."
+      "limits": "Only explicitly registered objectives can replay. No whole-tier conformance. Selected paths may be network-backed; no publication client is invoked."
     },
     {
       "path": "src/verifier/runtime/demo.py",
@@ -3194,7 +3339,7 @@
     },
     {
       "path": "src/verifier/runtime/polish.py",
-      "sha256": "bef6f6597ac809fa1f6af7dc3be0d52f72eef31b024154d76ddb675b728ad61e",
+      "sha256": "75ef0c5b77a11064c6052912ff43cbffb494f38270521e07c5920ce629501efe",
       "symbols": [
         "_assess",
         "_digest",
@@ -3210,7 +3355,7 @@
         "polish_catalog",
         "recheck_polish"
       ],
-      "summary": "Adds bounded object wiring and nine-tier applicability assessment, native objective replay, exact retained-input and installed-mechanism binding, and whole-assessment recomputation. Exposes the same required slot inventory while retaining UNKNOWN aggregate closure. Binds VERIFIER-2.1 replay to the assessed exact checker record without promoting overall closure. The aggregate implementation fingerprint binds native simulation-checker dependencies and specification. Binds RECEIPT-9.1 to the exact assessed record and includes its checker/specification dependencies in the replay fingerprint. Replays exact native typed-facet subject/collection bindings and fingerprints their checker and specifications. Binds the identity-scope native checker and both identity specifications. Binds the dataset certificate, native checker and current dataset specification. Binds the environment certificate, native checker and current specification. Binds the benchmark contract, native checker and current specification. Binds retained training, numerical arithmetic and current specification dependencies. Binds retained model and current model specification dependencies. Binds retained harness and current harness specification dependencies. Binds retained agent, current agent specification and the complete native-domain implementation descriptor. Binds current BOT contract and specification dependencies. Binds full-record disclosure contract, specification and native privacy dependencies.",
+      "summary": "Assesses selected object wiring, tier applicability and native certificates. Binds exact retained subjects, requests, policies, dependencies and installed mechanism bytes, and recomputes the assessment without promoting partial coverage to whole-object closure.",
       "limits": "Experimental assessment only; no positive polished-artifact issuance, complete objective closure, authenticated inapplicability, public proof, freeze, seal or publication."
     },
     {
@@ -3916,11 +4061,32 @@
       "limits": "No historical verdict transfer, waived prerequisite, complete tier, live attestation, public checkability or polished issuance."
     },
     {
+      "path": "src/verifier/standard/CURRENT_ENV_CONFIGURATION_SURFACE.md",
+      "sha256": "7045c7064892d3ce92c290942fb07fe0307a6b7e8864db5d40c5390ca3e91e5f",
+      "symbols": [],
+      "summary": "Defines current ENV-1.4 selected configuration domains, canonical replay and resource boundaries.",
+      "limits": "Preserves legacy ENV-1.4 and current ENV-1.5 meanings; no secret disclosure authority or polished issuance."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_ENV_EXECUTABLE.md",
+      "sha256": "ddcd0e67ee6605b93069db3cf33186ed1a2e0c68dead851273fede829f5ebad2",
+      "symbols": [],
+      "summary": "Defines current ENV-1.3 selected retained executable coordinates and its inventory prerequisite.",
+      "limits": "Version labels are not observed program identity; complete environment and polished issuance remain separate."
+    },
+    {
       "path": "src/verifier/standard/CURRENT_EVENT_PREREQUISITES.md",
       "sha256": "40a614ec198c94d4f271557fd74291c1d97748c477c9c12c2e100b2fb851f7ad",
       "symbols": [],
       "summary": "Defines the versioned EVENT-3.1 selected retained prerequisite claim.",
       "limits": "No actual event truth, global event-log closure or physical causality."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_GRAPH_STATICS.md",
+      "sha256": "cc99ab8bbff7fbc251c6f5d900f1aac9f686c2beb1d94a168ac7ed680c827bb1",
+      "symbols": [],
+      "summary": "Defines current object-axis GRAPH-3.1 retained directed-edge consistency and acyclicity with exact selection and replay boundaries.",
+      "limits": "Distinct from legacy Graph-axis GRAPH-3.1 substrate-rating replay; authority, complete statics and polished issuance remain separate."
     },
     {
       "path": "src/verifier/standard/CURRENT_HARDWARE_CAPACITY.md",
@@ -3991,6 +4157,13 @@
       "symbols": [],
       "summary": "Defines the exact retained MODEL-3.4 citation and independently selected child replay.",
       "limits": "Public replay retains raw DATA records; disclosure needs separate authority."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_MODEL_DATA_LINEAGE.md",
+      "sha256": "3e06d53e0f9b968be40920faf7b7330e8fd6d9d71e6cfdfa03b837e09a1d8cfa",
+      "symbols": [],
+      "summary": "Defines additive current MODEL-3.7 retained mediated lineage, exact independent selections, child replay and resource limits.",
+      "limits": "Does not migrate legacy MODEL statics or change existing child versions; authority, public disclosure and polished issuance require separate mechanisms."
     },
     {
       "path": "src/verifier/standard/CURRENT_MODEL_HARDWARE_OBSERVATION.md",
@@ -4082,6 +4255,13 @@
       "symbols": [],
       "summary": "Defines the five current training propositions, native operand bridge, version mapping and exact replay contract.",
       "limits": "No legacy prerequisite waiver, historical verdict promotion, whole tier or polished issuance."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_TRAIN_DATA_BRIDGE.md",
+      "sha256": "451802a9f5dfc9f23382bca972e7e746876e65b9bd6941a024d98ea690f0832d",
+      "symbols": [],
+      "summary": "Defines TRAIN-1.5 retained two-view relation, independent selections, native replay and limits.",
+      "limits": "Existing child versions remain unchanged; complete MODEL lineage and polished issuance require separate mechanisms."
     },
     {
       "path": "src/verifier/standard/CURRENT_TYPED_FACETS.md",

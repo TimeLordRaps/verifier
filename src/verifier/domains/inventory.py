@@ -26,7 +26,8 @@ from typing import Any, Mapping
 from verifier.core.namespace import MetaTier, ObjectCoordinate, ObjectKind
 from verifier.domains.contracts import typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites
 from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, data_distribution, model_artifact_bytes, model_quantization
-from verifier.domains.contracts import receipt_authenticity, model_hardware_observation, model_data_citation, model_train_citation, graph_statics
+from verifier.domains.contracts import receipt_authenticity, model_hardware_observation, model_data_citation, model_train_citation, train_data_bridge, model_data_lineage, graph_statics
+from verifier.domains.contracts import env_executable, env_configuration_surface
 
 SCHEMA_VERSION = "verifier-current-object-inventory-1"
 
@@ -274,6 +275,43 @@ for _check, _coordinate in env_checks.CHECKS.items():
         "public_route_and_tests": "tests/test_current_env_checks.py::test_public_env_command_executes_native_replay",
     }
 
+MECHANIZED_12_POINT_BINDINGS[env_executable.COORDINATE] = {
+    "exact_claim": env_executable.registration()["proposition"],
+    "artifact_coordinate": env_executable.COORDINATE,
+    "facet_examined": "Exact ENV entrypoint and interpreter logical paths, selected version labels, byte commitments and retained ENV-1.2 inventory.",
+    "translation": "Recheck the externally selected ENV-1.2 child, then compare exact runtime coordinates and labels with its retained subject and rehashed inventory.",
+    "checking_mechanism": "verifier.domains.contracts.env_executable.recheck_env_executable_certificate",
+    "resulting_evidence": env_executable.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "Selected labels bind retained bytes; no observed program version, actual execution, interpreter compatibility, complete toolchain, host isolation, authority or whole tier.",
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective ENV-1.3 --represented-kind ENV --request <req> --policy <pol>",
+    "invalidating_dependencies": "Selected ENV runtime, inventory files, child certificate/request/policy, retained bytes, installed checkers or current specification changes.",
+    "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576,
+                        "max_objects": 256, "max_operations": 100000,
+                        "max_evidence_bytes": 6291456,
+                        "max_child_certificate_bytes": 4194304},
+    "public_route_and_tests": "tests/test_current_env_executable.py::test_public_route_replays_selected_executable",
+}
+
+MECHANIZED_12_POINT_BINDINGS[env_configuration_surface.COORDINATE] = {
+    "exact_claim": env_configuration_surface.registration()["proposition"],
+    "artifact_coordinate": env_configuration_surface.COORDINATE,
+    "facet_examined": "Exact selected required ENV configuration names and finite value domains in one retained ENV record, with ENV-1.1 structural replay.",
+    "translation": "Recheck the selected ENV-1.1 child, then compare its ENV declaration with the external surface and evaluate each retained value in its selected domain.",
+    "checking_mechanism": "verifier.domains.contracts.env_configuration_surface.recheck_env_configuration_surface_certificate",
+    "resulting_evidence": env_configuration_surface.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "Completeness is relative to externally selected names; no exhaustive live host discovery, authentic observation, secret disclosure authority, physical isolation or whole tier.",
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective ENV-1.4 --represented-kind ENV --request <req> --policy <pol>",
+    "invalidating_dependencies": "Selected surface, ENV record or collection, child certificate/request/policy, installed domain checker or current specification changes.",
+    "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576,
+                        "max_surface_bytes": 65536, "max_schema_nodes": 512,
+                        "max_schema_depth": 16, "max_operations": 100000,
+                        "max_items": 4096, "max_evidence_bytes": 6291456,
+                        "max_child_certificate_bytes": 4194304},
+    "public_route_and_tests": "tests/test_current_env_configuration_surface.py::test_public_route_replays_selected_configuration_surface",
+}
+
 for _check, _coordinate in bench_checks.CHECKS.items():
     MECHANIZED_12_POINT_BINDINGS[_coordinate] = {
         "exact_claim": bench_checks.registration(_check)["proposition"],
@@ -309,6 +347,25 @@ for _check, _coordinate in train_checks.CHECKS.items():
                             "max_items": 4096, "max_evidence_bytes": 4194304},
         "public_route_and_tests": "tests/test_current_train_checks.py::test_public_train_command_executes_native_replay",
     }
+
+MECHANIZED_12_POINT_BINDINGS[train_data_bridge.COORDINATE] = {
+    "exact_claim": train_data_bridge.registration()["proposition"],
+    "artifact_coordinate": train_data_bridge.COORDINATE,
+    "facet_examined": "Externally selected TRAIN-4.1 and DATA-1.2 certificates, exact TRAIN batch-view DATA record and selected retained DATA shards.",
+    "translation": "Each retained TRAIN batch digest maps to one canonical selected DATA shard record; no selected batch or TRAIN view entry remains unmatched.",
+    "checking_mechanism": "verifier.domains.contracts.train_data_bridge.recheck_train_data_bridge_certificate",
+    "resulting_evidence": train_data_bridge.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "Selected retained record views only; no actual historical consumption, execution, origin, rights, consent, MODEL derivation, whole TRAIN tier or polished issuance.",
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective TRAIN-1.5 --represented-kind TRAIN --request <req> --policy <pol>",
+    "invalidating_dependencies": "Selected TRAIN or DATA child certificate/request/policy, selected batch view or shards, retained bytes, installed child checkers or current bridge specification change.",
+    "resource_limits": {"max_certificate_bytes": 10485760, "max_selection_text_bytes": 1048576,
+                        "max_operations": 100000, "max_items": 4096,
+                        "max_evidence_bytes": 8388608,
+                        "max_train_certificate_bytes": 2097152,
+                        "max_data_certificate_bytes": 2097152},
+    "public_route_and_tests": "tests/test_current_train_data_bridge.py::test_current_public_route_replays_selected_bridge",
+}
 
 for _check, _coordinate in model_checks.CHECKS.items():
     MECHANIZED_12_POINT_BINDINGS[_coordinate] = {
@@ -626,6 +683,25 @@ MECHANIZED_12_POINT_BINDINGS[model_train_citation.COORDINATE] = {
                         "max_evidence_bytes": 8388608,
                         "max_child_certificate_bytes": 4194304},
     "public_route_and_tests": "tests/test_current_model_train_citation.py::test_public_route_replays_exact_model_train_citation",
+}
+
+MECHANIZED_12_POINT_BINDINGS[model_data_lineage.COORDINATE] = {
+    "exact_claim": model_data_lineage.registration()["proposition"],
+    "artifact_coordinate": model_data_lineage.COORDINATE,
+    "facet_examined": "Exact MODEL, TRAIN, distinct DATA inventory and batch-view operands, retained MODEL-3.4 and TRAIN-1.5 children.",
+    "translation": "Recheck both externally selected children, their identical DATA-1.2 child and retained collection bytes; assess finite composition and selected operands.",
+    "checking_mechanism": "verifier.domains.contracts.model_data_lineage.recheck_model_data_lineage_certificate",
+    "resulting_evidence": model_data_lineage.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "Retained and disclosable exact records only; no historical execution, actual DATA consumption, weight derivation, rights, authority, whole tier or polished issuance.",
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective MODEL-3.7 --represented-kind MODEL --request <req> --policy <pol>",
+    "invalidating_dependencies": "Selected MODEL, TRAIN, DATA views, child certificates, requests and policies, collection bytes, installed checkers or current specifications change.",
+    "resource_limits": {"max_certificate_bytes": 16777216, "max_selection_text_bytes": 1048576,
+                        "max_objects": 256, "max_operations": 100000,
+                        "max_evidence_bytes": 12582912,
+                        "max_model_data_certificate_bytes": 3145728,
+                        "max_bridge_certificate_bytes": 5242880},
+    "public_route_and_tests": "tests/test_current_model_data_lineage.py::test_public_route_replays_selected_lineage",
 }
 
 MECHANIZED_12_POINT_BINDINGS[model_quantization.COORDINATE] = {

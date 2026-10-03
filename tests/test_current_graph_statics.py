@@ -123,7 +123,9 @@ def test_public_route_and_inventory_register_only_bounded_graph_statics() -> Non
     assert {item["coordinate"] for item in slot["registered_objectives"]} == {"GRAPH-3.1"}
 
 
-def test_public_command_replays_selected_graph_certificate(tmp_path, capsys) -> None:
+def test_public_command_replays_selected_graph_certificate(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
     from verifier.runtime.public_cli import main
 
     request, policy, evidence = selected_case([{"source": "a", "target": "b"}])
@@ -146,7 +148,9 @@ def test_public_command_replays_selected_graph_certificate(tmp_path, capsys) -> 
 @pytest.mark.parametrize("relative", [
     "domains/contracts/graph_statics.py", "standard/CURRENT_GRAPH_STATICS.md",
 ])
-def test_graph_dependency_change_invalidates_polish_digest(relative, monkeypatch) -> None:
+def test_graph_dependency_change_invalidates_polish_digest(
+    relative: str, monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from verifier.runtime import polish
 
     original = Path.read_bytes
@@ -161,7 +165,7 @@ def test_graph_dependency_change_invalidates_polish_digest(relative, monkeypatch
     assert polish.mechanism_digest() != before
 
 
-def test_installed_wheel_replays_graph_statics_without_source_tree(tmp_path) -> None:
+def test_installed_wheel_replays_graph_statics_without_source_tree(tmp_path: Path) -> None:
     root = Path(__file__).resolve().parents[1]
     wheel_dir = tmp_path / "dist"
     wheel_dir.mkdir()

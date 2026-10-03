@@ -114,7 +114,8 @@ def test_git_signatures_on_head_or_range() -> None:
 
 @pytest.mark.timeout(180)
 def test_preflight_main_execution() -> None:
-    assert preflight.main() in (0, 1)
+    # An unavailable attached description is UNKNOWN, distinct from a failed check.
+    assert preflight.main() in (0, 1, 2)
 
 
 def test_classify_skip_reason_rubric_tags() -> None:

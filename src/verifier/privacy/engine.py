@@ -46,6 +46,8 @@ _CANONICAL_CERTIFICATE_SCHEMAS = (
     "verifier-current-identity-scope-certificate-1",
     "verifier-current-data-checks-certificate-1",
     "verifier-current-env-checks-certificate-1",
+    "verifier-current-env-executable-certificate-1",
+    "verifier-current-env-configuration-surface-certificate-1",
     "verifier-current-bench-checks-certificate-1",
     "verifier-current-train-checks-certificate-1",
     "verifier-current-model-checks-certificate-1",
@@ -67,6 +69,8 @@ _CANONICAL_CERTIFICATE_SCHEMAS = (
     "verifier-current-model-hardware-certificate-1",
     "verifier-current-model-data-certificate-1",
     "verifier-current-model-train-certificate-1",
+    "verifier-current-model-data-lineage-certificate-1",
+    "verifier-current-train-data-bridge-certificate-1",
     "verifier-current-space-layout-certificate-1",
     "verifier-current-event-prerequisites-certificate-1",
 )

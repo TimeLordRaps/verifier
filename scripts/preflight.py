@@ -3,7 +3,11 @@
 Java unit test report format (JUnit); operating system (OS); pull request (PR);
 uniform resource locator (URL); Verifier Standard (VSTD).
 
-Preflight flight check: prevent all preventable CI failures locally before git push."""
+Check declared local gates before git push. Normal preflight exits 0 for passed
+local checks, 1 for a failed check, and 2 when the pull-request description is
+unavailable or its result cannot be established. Passing local checks grants no
+push authority and does not replace the strict pre-push or hosted gates.
+"""
 
 from __future__ import annotations
 
@@ -348,24 +352,40 @@ def audit_test_skips(output: str) -> tuple[bool, dict[str, int], list[tuple[str,
     return success, counts, unclassified
 
 
-def check_pr_description() -> bool:
-    """Check that an attached pull-request description still describes this tree.
+def check_pr_description() -> bool | None:
+    """Check the attached description; preserve unavailable evidence as None.
 
-    Runs before push because the description is the artifact a reviewer reads instead
-    of the tree: a push that changes the domains, the counts, the head or the file
-    inventory silently invalidates it. Passing when no description can be read is
-    deliberate; absence of a description is not evidence that it disagrees.
+    The checker can exit successfully without reading a description. Only its
+    explicit machine-readable result establishes agreement. The strict push
+    path separately selects the repository, branch and proposed commit.
     """
     script = ROOT / "scripts" / "check_pr_description.py"
     if not script.exists():
         print("[PR DESCRIPTION GATE] FAIL: scripts/check_pr_description.py is missing")
         return False
-    code, stdout, stderr = _run_command([sys.executable, str(script)])
+    try:
+        code, stdout, stderr = _run_command([sys.executable, str(script), "--json"])
+    except (OSError, subprocess.SubprocessError):
+        print("[PR DESCRIPTION GATE] UNKNOWN: description checker unavailable")
+        return None
     output = (stdout or stderr).strip()
     if output:
         print(output)
     if code != 0:
         print("[PR DESCRIPTION GATE] FAIL: update the description, or the tree, until they agree")
+        return False
+    try:
+        report = json.loads(stdout)
+    except (ValueError, TypeError):
+        report = None
+    if (type(report) is not dict or set(report) != {"status", "findings"}
+            or report["status"] not in ("PASS", "FAIL")
+            or type(report["findings"]) is not list
+            or any(type(finding) is not str for finding in report["findings"])):
+        print("[PR DESCRIPTION GATE] UNKNOWN: no explicit description-check result")
+        return None
+    if report["status"] == "FAIL" or report["findings"]:
+        print("[PR DESCRIPTION GATE] FAIL: the description does not establish agreement")
         return False
     print("[PR DESCRIPTION GATE] PASS")
     return True
@@ -707,7 +727,8 @@ def main() -> int:
     if not check_schema_inventory():
         success = False
 
-    if not check_pr_description():
+    description = check_pr_description()
+    if description is False:
         success = False
 
     if args.full:
@@ -715,7 +736,13 @@ def main() -> int:
             success = False
 
     if success:
-        print("\n[PREFLIGHT] ALL CHECKS PASSED: Safe to push to remote.")
+        if description is None:
+            print("\n[PREFLIGHT] UNKNOWN: local checks completed; pull-request "
+                  "description agreement is not established. Strict pre-push "
+                  "and hosted gates remain required.")
+            return 2
+        print("\n[PREFLIGHT] LOCAL CHECKS PASSED: push authorization and the "
+              "strict pre-push and hosted gates remain separate requirements.")
         return 0
     else:
         print("\n[PREFLIGHT] PREFLIGHT FAILED: Do not push to remote until resolved.")
