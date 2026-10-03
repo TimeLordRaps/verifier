@@ -29,7 +29,7 @@ def digest(value: object) -> str:
 
 def manual_message(module, request, policy, shard, index, row):
     # Independent field inventory and domain separator; no production message helper.
-    return b"VSTD-CURRENT-SIM-SHARD-SIGNATURE-1\x00" + canonical_bytes({
+    return b"verifier-current-sim-shard-signature-1\x00" + canonical_bytes({
         "schema_version": "verifier-current-sim-shard-signature-message-1",
         "semantic_version": module.SEMANTIC_VERSION,
         "coordinate": "SIM-4.3", "proposition_digest": module.PROPOSITION_DIGEST,
@@ -79,7 +79,7 @@ def selected(*, required_shards=None, signed_change=None, absent_key=None):
                 payload = json.loads(message.split(b"\x00", 1)[1])
                 field, value = signed_change
                 payload[field] = value
-                message = b"VSTD-CURRENT-SIM-SHARD-SIGNATURE-1\x00" + canonical_bytes(payload)
+                message = b"verifier-current-sim-shard-signature-1\x00" + canonical_bytes(payload)
             signatures[name].append(private[name].sign(message).hex())
     evidence = {"schema_version": module.EVIDENCE_VERSION,
         "relations_request": child_request, "relations_policy": child_policy,

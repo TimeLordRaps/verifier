@@ -40,7 +40,7 @@ SCOPE = "finite_selected_key_bound_shard_row_signatures"
 _CEILINGS = {"max_operations": 100000, "max_items": 4096,
              "max_evidence_bytes": 8 * 1024 * 1024, "max_signatures": 4096}
 _MAX_CERTIFICATE_BYTES = 16 * 1024 * 1024
-_PREFIX = b"VSTD-CURRENT-SIM-SHARD-SIGNATURE-1\x00"
+_PREFIX = b"verifier-current-sim-shard-signature-1\x00"
 _HEX32 = re.compile(r"[0-9a-f]{64}\Z")
 _HEX64 = re.compile(r"[0-9a-f]{128}\Z")
 _BACKEND_VERSION = "50.0.0"

@@ -19,7 +19,7 @@ shards can establish only that selected subset, never all shard signatures.
 
 The signed message consists of American Standard Code for Information
 Interchange (ASCII) bytes
-`VSTD-CURRENT-SIM-SHARD-SIGNATURE-1`, one zero byte, then canonical JSON with
+`verifier-current-sim-shard-signature-1`, one zero byte, then canonical JSON with
 exactly these fields:
 
 ```text
