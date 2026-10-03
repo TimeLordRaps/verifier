@@ -14,7 +14,7 @@ from typing import Any, Callable
 from verifier.core.certificate import canonical_bytes
 from verifier.core.namespace import ObjectKind
 from verifier.domains.contracts import hyper_closure, object_facets, object_grounding, sim_checker, receipt_chain, typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites
-from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, data_distribution, model_artifact_bytes, model_quantization, model_hardware_observation, model_data_citation, model_train_citation, model_data_lineage, train_data_bridge, env_executable
+from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, data_distribution, model_artifact_bytes, model_quantization, model_hardware_observation, model_data_citation, model_train_citation, model_data_lineage, train_data_bridge, env_executable, env_configuration_surface
 
 
 class CurrentObjectRouteRefusal(ValueError):
@@ -113,6 +113,10 @@ _ROUTES: dict[tuple[str, str], _Route] = {
         env_executable.EnvExecutableDescriptor(),
         env_executable.recheck_env_executable_certificate,
         "ENV", env_executable.SCOPE),
+    (env_configuration_surface.SEMANTIC_VERSION, env_configuration_surface.COORDINATE): _Route(
+        env_configuration_surface.EnvConfigurationSurfaceDescriptor(),
+        env_configuration_surface.recheck_env_configuration_surface_certificate,
+        "ENV", env_configuration_surface.SCOPE),
     (train_data_bridge.SEMANTIC_VERSION, train_data_bridge.COORDINATE): _Route(
         train_data_bridge.TrainDataBridgeDescriptor(),
         train_data_bridge.recheck_train_data_bridge_certificate,

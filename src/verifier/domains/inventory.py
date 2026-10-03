@@ -25,7 +25,7 @@ from typing import Any, Mapping
 
 from verifier.core.namespace import MetaTier, ObjectCoordinate, ObjectKind
 from verifier.domains.contracts import typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites
-from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, data_distribution, model_artifact_bytes, model_quantization, model_hardware_observation, model_data_citation, model_train_citation, model_data_lineage, train_data_bridge, env_executable
+from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, data_distribution, model_artifact_bytes, model_quantization, model_hardware_observation, model_data_citation, model_train_citation, model_data_lineage, train_data_bridge, env_executable, env_configuration_surface
 
 SCHEMA_VERSION = "verifier-current-object-inventory-1"
 
@@ -289,6 +289,25 @@ MECHANIZED_12_POINT_BINDINGS[env_executable.COORDINATE] = {
                         "max_evidence_bytes": 6291456,
                         "max_child_certificate_bytes": 4194304},
     "public_route_and_tests": "tests/test_current_env_executable.py::test_public_route_replays_selected_executable",
+}
+
+MECHANIZED_12_POINT_BINDINGS[env_configuration_surface.COORDINATE] = {
+    "exact_claim": env_configuration_surface.registration()["proposition"],
+    "artifact_coordinate": env_configuration_surface.COORDINATE,
+    "facet_examined": "Exact selected required ENV configuration names and finite value domains in one retained ENV record, with ENV-1.1 structural replay.",
+    "translation": "Recheck the selected ENV-1.1 child, then compare its ENV declaration with the external surface and evaluate each retained value in its selected domain.",
+    "checking_mechanism": "verifier.domains.contracts.env_configuration_surface.recheck_env_configuration_surface_certificate",
+    "resulting_evidence": env_configuration_surface.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "Completeness is relative to externally selected names; no exhaustive live host discovery, authentic observation, secret disclosure authority, physical isolation or whole tier.",
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective ENV-1.4 --represented-kind ENV --request <req> --policy <pol>",
+    "invalidating_dependencies": "Selected surface, ENV record or collection, child certificate/request/policy, installed domain checker or current specification changes.",
+    "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576,
+                        "max_surface_bytes": 65536, "max_schema_nodes": 512,
+                        "max_schema_depth": 16, "max_operations": 100000,
+                        "max_items": 4096, "max_evidence_bytes": 6291456,
+                        "max_child_certificate_bytes": 4194304},
+    "public_route_and_tests": "tests/test_current_env_configuration_surface.py::test_public_route_replays_selected_configuration_surface",
 }
 
 for _check, _coordinate in bench_checks.CHECKS.items():
