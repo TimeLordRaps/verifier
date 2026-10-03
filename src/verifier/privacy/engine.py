@@ -40,6 +40,7 @@ _CANONICAL_CERTIFICATE_SCHEMAS = (
     "verifier-current-hyper-closure-certificate-1",
     "verifier-current-object-facets-certificate-1",
     "verifier-current-hardware-capacity-certificate-1",
+    "verifier-current-hardware-measurements-certificate-1",
     "verifier-current-sim-checker-certificate-1",
     "verifier-current-receipt-chain-certificate-1",
     "verifier-current-typed-facets-certificate-1",

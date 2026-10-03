@@ -53,6 +53,8 @@ def mechanism_digest() -> str:
              "standard/CURRENT_HARDWARE_INVENTORY.md",
              "domains/contracts/hardware_capacity.py",
              "standard/CURRENT_HARDWARE_CAPACITY.md",
+             "domains/contracts/hardware_measurements.py",
+             "standard/CURRENT_HARDWARE_MEASUREMENTS.md",
              "domains/contracts/identity_scope.py", "domains/contracts/identity_occupancy.py",
              "standard/CURRENT_IDENTITY_SCOPE.md", "standard/IDENTITY_OCCUPANCY.md",
              "domains/contracts/data_checks.py", "domains/data.py", "standard/CURRENT_DATA_CHECKS.md",

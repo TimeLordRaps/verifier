@@ -13,7 +13,7 @@ from typing import Any, Callable
 
 from verifier.core.certificate import canonical_bytes
 from verifier.core.namespace import ObjectKind
-from verifier.domains.contracts import hyper_closure, object_facets, object_grounding, sim_checker, receipt_chain, typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, hardware_capacity, time_order, space_layout, event_prerequisites
+from verifier.domains.contracts import hyper_closure, object_facets, object_grounding, sim_checker, receipt_chain, typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, hardware_capacity, hardware_measurements, time_order, space_layout, event_prerequisites
 
 
 class CurrentObjectRouteRefusal(ValueError):
@@ -64,6 +64,10 @@ _ROUTES: dict[tuple[str, str], _Route] = {
         hardware_capacity.HardwareCapacityDescriptor(),
         hardware_capacity.recheck_hardware_capacity_certificate,
         "HARDWARE", hardware_capacity.SCOPE),
+    (hardware_measurements.SEMANTIC_VERSION, hardware_measurements.COORDINATE): _Route(
+        hardware_measurements.HardwareMeasurementsDescriptor(),
+        hardware_measurements.recheck_hardware_measurements_certificate,
+        "HARDWARE", hardware_measurements.SCOPE),
     (time_order.SEMANTIC_VERSION, time_order.COORDINATE): _Route(
         time_order.TimeOrderDescriptor(), time_order.recheck_time_order_certificate,
         "TIME", time_order.SCOPE),
