@@ -229,7 +229,7 @@ def _fake_github(monkeypatch: pytest.MonkeyPatch, pulls_by_branch: dict[str, lis
             if gh_status:
                 return gh_status, "", "gh: Bad credentials (401)"
             return 0, json.dumps(pulls_by_branch.get(cmd[cmd.index("--head") + 1], [])), ""
-        if str(cmd[1]).endswith("check_pr_description_changed.py"):
+        if str(cmd[1]).endswith("check_pr_description_revision.py"):
             number = cmd[cmd.index("--pr") + 1]
             return (1 if number in unrevised else 0), "[PR DESCRIPTION CHANGE] stub", ""
         if str(cmd[1]).endswith("check_pr_description.py"):
@@ -287,7 +287,7 @@ def test_a_push_whose_description_was_not_revised_is_refused(monkeypatch: pytest
                          unrevised=frozenset({"7"}))
     assert not preflight.check_pr_descriptions_for_push(
         [("refs/heads/feature", PUSHED, "refs/heads/feature", BEFORE)], ["origin", PUSH_URL])
-    (revision,) = [cmd for cmd in calls if str(cmd[1]).endswith("check_pr_description_changed.py")]
+    (revision,) = [cmd for cmd in calls if str(cmd[1]).endswith("check_pr_description_revision.py")]
     assert {"--pr", "7", "--repo", OWNER_REPOSITORY} <= set(revision)
     assert "--head" not in revision and "--body" not in revision  # the live description, current head
     assert any(str(cmd[1]).endswith("check_pr_description.py") for cmd in calls)

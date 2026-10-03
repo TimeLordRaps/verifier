@@ -451,7 +451,7 @@ def check_pr_descriptions_for_push(pushes: list[tuple[str, str, str, str]],
     is published. The description therefore has to be revised, and bind the new head,
     before the push: update it first, then push. A pull request that lives in another
     repository (one opened from this repository into an upstream) is not found here;
-    the hosted pr-description workflow runs both checks on it.
+    the hosted pr-description workflow judges it with its own recorded-event checks.
 
     Anything that cannot be answered fails the push. A question gh could not answer
     is not a no.
@@ -484,7 +484,7 @@ def check_pr_descriptions_for_push(pushes: list[tuple[str, str, str, str]],
         return False
 
     script = ROOT / "scripts" / "check_pr_description.py"
-    changed = ROOT / "scripts" / "check_pr_description_changed.py"
+    changed = ROOT / "scripts" / "check_pr_description_revision.py"
     success = True
     for branch, oid in branches:
         try:
