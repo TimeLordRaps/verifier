@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+from typing import Callable
 
 import pytest
 
@@ -341,3 +342,50 @@ def test_actor_domain_certificate_build_and_recheck() -> None:
     result = build_domain_certificate(request, evidence, policy=unadmitted)["result"]
     assert result["status"] == "UNKNOWN"
     assert result["checks"]["ACTOR-3.4"]["evaluation"]["outcome"] == "UNKNOWN"
+
+
+from verifier.domains.certification import (
+    build_domain_certificate, domain_policy, domain_request, recheck_domain_certificate,
+)
+
+
+def _assess_control_key(control_encoding: Callable[[str], str] | None = None) -> tuple[dict, dict]:
+    artifact, inputs = _sample_actor_bundle()
+    inputs, keys = _witnessed(artifact, inputs)
+    if control_encoding is not None:
+        encoded = control_encoding(keys[WITNESSES[0]])
+        assert bytes.fromhex(encoded) == bytes.fromhex(keys[WITNESSES[0]])
+        artifact["control_surface"].append({"key_id": "declared-actor-witness-key",
+            "algorithm": "ed25519", "public_key": encoded})
+        inputs["control_keys"] = artifact["control_surface"]
+    evidence = {"schema_version": "verifier-domain-evidence-1", "domain": "ACTOR",
+        "subject_id": artifact["actor_id"], "artifact": artifact, "inputs": inputs}
+    request = domain_request(evidence, target_depth=4)
+    policy = domain_policy(trust_roots=["test:independent-checker"], witness_keys=keys)
+    certificate = build_domain_certificate(request, evidence, policy=policy)
+    replay = recheck_domain_certificate(certificate, expected_request=request, policy=policy)
+    print("ACTOR_RESULT", certificate["result"]["status"], replay["status"], flush=True)
+    return certificate, replay
+
+
+def test_distinct_admitted_witnesses_pass() -> None:
+    certificate, replay = _assess_control_key()
+    assert certificate["result"]["status"] == replay["status"] == "PASS"
+
+
+@pytest.mark.parametrize("encode", [lambda h: h, lambda h: h.upper()], ids=["lower", "upper"])
+def test_declared_actor_key_is_not_independent(encode: Callable[[str], str]) -> None:
+    certificate, replay = _assess_control_key(encode)
+    assert certificate["result"]["status"] == replay["status"] == "UNKNOWN"
+
+
+@pytest.mark.parametrize("encode", [
+    lambda h: " ".join(h[i:i+2] for i in range(0, len(h), 2)),
+    lambda h: "\t" + h,
+    lambda h: h + "\n",
+    lambda h: h[:32] + "\r\n" + h[32:],
+], ids=["byte-spaces", "leading-tab", "trailing-newline", "middle-crlf"])
+def test_same_decoded_actor_key_cannot_be_an_independent_witness(encode: Callable[[str], str]) -> None:
+    certificate, replay = _assess_control_key(encode)
+    assert certificate["result"]["status"] != "PASS", "Actor-owned key passed via alternate hex spelling"
+    assert replay["status"] != "PASS", "Recheck accepted actor-owned witness key"

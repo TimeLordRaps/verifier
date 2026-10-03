@@ -1,4 +1,4 @@
-"""Explicit local replay selection for three current-object objectives.
+"""Explicit local replay selection for registered current-object objectives.
 
 Verifier Standard (VSTD); Simulation (SIM); JavaScript Object Notation (JSON);
 Secure Hash Algorithm 256-bit (SHA-256). Byte limits measure exact immutable input bytes or encoded selection
@@ -13,7 +13,7 @@ from typing import Any, Callable
 
 from verifier.core.certificate import canonical_bytes
 from verifier.core.namespace import ObjectKind
-from verifier.domains.contracts import hyper_closure, object_facets, object_grounding
+from verifier.domains.contracts import hyper_closure, object_facets, object_grounding, sim_checker
 
 
 class CurrentObjectRouteRefusal(ValueError):
@@ -47,6 +47,9 @@ _ROUTES: dict[tuple[str, str], _Route] = {
     (hyper_closure.SEMANTIC_VERSION, hyper_closure.COORDINATE): _Route(
         hyper_closure, hyper_closure.recheck_hyper_closure_certificate,
         "HYPER", "finite_declared_hyper_operand_closure"),
+    (sim_checker.SEMANTIC_VERSION, sim_checker.COORDINATE): _Route(
+        sim_checker, sim_checker.recheck_sim_checker_certificate,
+        "VERIFIER", "finite_native_sim_checker_outcome_correspondence"),
 }
 
 

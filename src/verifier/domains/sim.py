@@ -3,6 +3,7 @@
 Ed25519 is the Edwards-curve digital signature algorithm with a 255-bit field.
 Signatures bind retained observations to checker-selected keys, not independence.
 State variables and causal time have the units of the supplied model contract.
+Unsupported check selection is unavailable before any evidence is evaluated.
 """
 from __future__ import annotations
 
@@ -20,6 +21,8 @@ def transition(program: dict, state: dict, entropy: object, budget: Budget) -> d
 
 
 def evaluate(check: str, artifact: dict, inputs: dict, budget: Budget, *, witness_keys: dict) -> dict:
+    if type(check) is not str or check not in ("replay", "invariants", "refinement", "channels", "shards"):
+        raise Unavailable("unsupported simulation check")
     program = obj(need(artifact, "transition"))
     states = seq(need(inputs, "states"), budget)
     entropy = seq(need(inputs, "entropy"), budget, nonempty=False)

@@ -119,7 +119,7 @@ MECHANIZED_12_POINT_BINDINGS: dict[str, dict[str, Any]] = {
         "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective SIM-5.1 --represented-kind SIM --request <req> --policy <pol>",
         "invalidating_dependencies": "State partition violation, illegal capability access, missing transition.",
         "resource_limits": {"max_certificate_bytes": 16777216, "max_selection_text_bytes": 1048576},
-        "public_route_and_tests": "tests/test_current_object_routes.py::test_replay_sim_isolation_escape_fails",
+        "public_route_and_tests": "tests/test_current_object_routes.py::test_public_cli_main_check_fail_sim_escape",
     },
     "HYPER-4.1": {
         "exact_claim": "Finite declared HYPER operand cone closure and acyclic composition.",
@@ -133,7 +133,21 @@ MECHANIZED_12_POINT_BINDINGS: dict[str, dict[str, Any]] = {
         "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective HYPER-4.1 --represented-kind HYPER --request <req> --policy <pol>",
         "invalidating_dependencies": "Missing operand in collection, cyclic reference, dangling ID.",
         "resource_limits": {"max_certificate_bytes": 16777216, "max_selection_text_bytes": 1048576},
-        "public_route_and_tests": "tests/test_current_object_routes.py::test_hyper_operand_closure_route",
+        "public_route_and_tests": "tests/test_current_object_routes.py::test_public_cli_main_check_pass",
+    },
+    "VERIFIER-2.1": {
+        "exact_claim": "Installed native simulation checker reproduces every independently selected finite expected outcome.",
+        "artifact_coordinate": "VERIFIER-2.1",
+        "facet_examined": "Exact checker, ordered case/check invocations, input digests, expected native results and refutations.",
+        "translation": "Canonical finite input cases and external acceptance conditions to bounded native checker calls.",
+        "checking_mechanism": "verifier.domains.contracts.sim_checker.recheck_sim_checker_certificate",
+        "resulting_evidence": "verifier-current-sim-checker-certificate-1",
+        "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+        "assumptions_and_exclusions": "Trusted installed checker and interpreter; no class-wide soundness, historical execution, public checkability, authority or effect-confinement claim.",
+        "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective VERIFIER-2.1 --represented-kind VERIFIER --request <req> --policy <pol>",
+        "invalidating_dependencies": "Changes to case inputs, expectations, selected bounds, policy, native checker, specification or interpreter version.",
+        "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576, "max_evidence_bytes": 4194304, "max_total_operations": 1000000},
+        "public_route_and_tests": "tests/test_current_sim_checker.py::test_public_command_executes_new_native_route",
     },
 }
 
@@ -468,7 +482,7 @@ def build_234_inventory() -> list[SlotRequirement]:
                 (kind, tier),
                 f"Applicable {tier.name} requirement for {kind.value}.",
             )
-            # Check if this slot corresponds to one of the three mechanized routes
+            # A registered objective occupies a slot without closing its whole tier.
             mechanized_coord = None
             if kind == ObjectKind.OBJECT and tier == MetaTier.FACETS:
                 mechanized_coord = "OBJECT-1.1"
@@ -476,6 +490,8 @@ def build_234_inventory() -> list[SlotRequirement]:
                 mechanized_coord = "SIM-5.1"
             elif kind == ObjectKind.HYPER and tier == MetaTier.CLOSURE:
                 mechanized_coord = "HYPER-4.1"
+            elif kind == ObjectKind.VERIFIER and tier == MetaTier.DYNAMICS:
+                mechanized_coord = "VERIFIER-2.1"
 
             if mechanized_coord is not None and mechanized_coord in MECHANIZED_12_POINT_BINDINGS:
                 binding = MECHANIZED_12_POINT_BINDINGS[mechanized_coord]

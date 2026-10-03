@@ -81,7 +81,11 @@ def evaluate(check: str, artifact: dict, inputs: dict, budget: Budget, *,
         traced = need(artifact, "decisions_digest")
         same(digest(decisions), traced, "decision trace differs")
         decision_ids = [text(need(obj(decision), "decision_id")) for decision in decisions]
-        controlled = {text(need(obj(key), "public_key")).lower() for key in control_surface}
+        # Control belongs to key material, not the spelling of its hexadecimal encoding.
+        try:
+            controlled = {bytes.fromhex(text(need(obj(key), "public_key"))) for key in control_surface}
+        except ValueError as exc:
+            raise Refuted("actor control key must be hex-encoded bytes") from exc
         admitted = {} if witness_keys is None else obj(witness_keys)
         pending, verified, witnessed = [], 0, set()
         for w in seq(need(inputs, "witness_attributions"), budget):
@@ -92,7 +96,7 @@ def evaluate(check: str, artifact: dict, inputs: dict, budget: Budget, *,
             if decision_id not in decision_ids:
                 raise Refuted("witness attests a decision outside the bound decision trace")
             key = admitted.get(witness_id)
-            if witness_id != actor_id and key is not None and key.lower() not in controlled:
+            if witness_id != actor_id and key is not None and bytes.fromhex(key) not in controlled:
                 pending.append((w, key))
         if pending:
             try:

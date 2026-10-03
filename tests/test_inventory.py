@@ -64,12 +64,12 @@ def test_tier_numbers_and_names_agree_with_meta_tier_enum() -> None:
         assert slot.tier.value == 9 and slot.tier.name == "SECURITY" or slot.tier.value != 9
 
 
-def test_exactly_three_mechanized_routes_with_complete_12_point_bindings() -> None:
+def test_exactly_four_mechanized_routes_with_complete_12_point_bindings() -> None:
     slots = build_234_inventory()
     mechanized = [slot for slot in slots if slot.mechanized]
-    assert len(mechanized) == 3
+    assert len(mechanized) == 4
     mechanized_coords = {slot.coordinate for slot in mechanized}
-    assert mechanized_coords == {"OBJECT-1.1", "SIM-5.1", "HYPER-4.1"}
+    assert mechanized_coords == {"OBJECT-1.1", "SIM-5.1", "HYPER-4.1", "VERIFIER-2.1"}
 
     required_12_points = {
         "exact_claim",
@@ -100,10 +100,10 @@ def test_exactly_three_mechanized_routes_with_complete_12_point_bindings() -> No
         assert "UNKNOWN" in binding["admitted_verdicts"]
 
 
-def test_231_unmechanized_slots_have_unknown_status() -> None:
+def test_230_unmechanized_slots_have_unknown_status() -> None:
     slots = build_234_inventory()
     unmechanized = [slot for slot in slots if not slot.mechanized]
-    assert len(unmechanized) == 231
+    assert len(unmechanized) == 230
     for slot in unmechanized:
         assert slot.status == "UNKNOWN"
         assert slot.mechanized_route is None
@@ -140,7 +140,7 @@ def test_cli_current_object_catalog_inventory(capsys: Any) -> None:
     assert report["schema_version"] == "verifier-current-object-inventory-1"
     assert report["slot_count"] == 234
     assert len(report["inventory"]) == 234
-    assert len(report["routes"]) == 3
+    assert len(report["routes"]) == 4
 
     # Plain text mode
     exit_code_txt = main(["current-object", "catalog", "--inventory"])

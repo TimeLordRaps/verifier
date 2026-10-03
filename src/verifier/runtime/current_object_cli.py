@@ -25,7 +25,7 @@ def add_current_object_parsers(subparsers: Any) -> None:
         "current-object", help="Replay an explicitly selected current OBJECT objective.")
     commands = parser.add_subparsers(dest="current_object_command", required=True)
     catalog = commands.add_parser(
-        "catalog", help="List three native current-object objectives; no profile claim.")
+        "catalog", help="List registered native current-object objectives; no profile claim.")
     catalog.add_argument("--json", action="store_true")
     catalog.add_argument("--inventory", action="store_true",
                          help="Include the complete 234-slot applicability and objective inventory.")

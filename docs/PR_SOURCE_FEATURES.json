@@ -178,7 +178,7 @@
     },
     {
       "path": "scripts/check_pr_description.py",
-      "sha256": "8b600df838fe8ac220f6df2ee2795f0834afcf0c482639112a424651a274c57c",
+      "sha256": "6ca3ab96d50861259e3012b6c7d8ba8ad756e7dbc2211f8cb0a3734573c1347d",
       "symbols": [
         "_fail",
         "accountable_domain_inventory",
@@ -198,7 +198,7 @@
         "tracked_file_count",
         "use_commit"
       ],
-      "summary": "Binds pull-request prose to selected source/commit bytes, reviewed source rows, declared adapters and exact inventory/head fields; recognizes current namespace coordinates through tier8 and keeps the standalone fallback inventory in tested parity. Unknown governance-tier object names now fail.",
+      "summary": "Binds pull-request prose to selected source/commit bytes, reviewed source rows, declared adapters and exact inventory/head fields; recognizes current namespace coordinates through tier 9 and keeps the standalone fallback inventory in tested parity. Unknown governance-tier object names now fail. Treats the inventory module as support rather than a native domain adapter.",
       "limits": "Prose/tree consistency does not establish correctness, review acceptance, full object certification or release readiness. Historical adapter ranges retain their own meanings; the fallback remains a tested specification copy for standalone fixtures."
     },
     {
@@ -273,7 +273,7 @@
     },
     {
       "path": "scripts/preflight.py",
-      "sha256": "ac3c0327aa75d806048ebf768667d9ba34bda1a287a1e9e0c70d78e812710303",
+      "sha256": "6b9cca19dbaa19e78d5f379431ccf907d1d2010a7db954fe2630c2f64875110a",
       "symbols": [
         "_run_command",
         "audit_test_skips",
@@ -290,7 +290,7 @@
         "main",
         "open_pull_requests"
       ],
-      "summary": "Streams bounded pytest runs, audits skip reasons, and checks pull-request descriptions against GitHub metadata while withholding branch names and failed lookup output from hook logs.",
+      "summary": "Streams bounded pytest runs, audits skip reasons, and checks pull-request descriptions against GitHub metadata while withholding branch names and failed lookup output from hook logs. Writes and scans the local test report against the release disclosure boundary before accepting the suite.",
       "limits": "Its 600-second test stop-loss and GitHub-dependent checks cover the local invocation only; a bypassed hook or unavailable remote cannot be treated as release evidence."
     },
     {
@@ -973,6 +973,23 @@
       "limits": "The edited comments do not rehash omitted physical bytes or alter provenance completeness."
     },
     {
+      "path": "src/verifier/data/policy.py",
+      "sha256": "51e2ccc12665608926c6527ac4ba39575dc7217a6b9fe6d2fb11b4282965fb97",
+      "symbols": [
+        "PolicyEncodingError",
+        "ProvenancePolicyVerifier",
+        "ProvenancePolicyVerifier.verify_all_ancestors_valid",
+        "ProvenancePolicyVerifier.verify_approved_licenses",
+        "ProvenancePolicyVerifier.verify_no_revoked_ancestors",
+        "_indeterminate",
+        "_refuse_undecidable",
+        "_require_every_variable_bound",
+        "ground_policy_cnf"
+      ],
+      "summary": "Grounds provenance policy clauses against every declared variable, refuses structurally invalid graphs and incomplete clause bindings, and returns INDETERMINATE for an absent target.",
+      "limits": "Checks the retained graph and its encoded predicates; does not authenticate external provenance or establish missing lineage."
+    },
+    {
       "path": "src/verifier/data/receipt.py",
       "sha256": "544340749cbc3d3fb10929ce8b2e6a51d5585e7a49e9eaabd1132378f00af321",
       "symbols": [
@@ -991,11 +1008,11 @@
     },
     {
       "path": "src/verifier/domains/actor.py",
-      "sha256": "93c7404f4a2d273e74f24be581a52f718f135abd84576b04a90253b542de591a",
+      "sha256": "fda692f05a408b64fc93af0816f407fc47647be09decf62c6a4bd9ab740da615",
       "symbols": [
         "evaluate"
       ],
-      "summary": "Replays ACTOR control-key, delegation, witness-attribution and decision records against declared accountable-party classes.",
+      "summary": "Replays ACTOR control-key, delegation, witness-attribution and decision records against declared accountable-party classes. Excludes actor-owned witness keys by decoded byte identity, including hexadecimal whitespace aliases.",
       "limits": "Retained declarations do not establish the actor's real-world identity, legal authority or witness independence."
     },
     {
@@ -1021,7 +1038,7 @@
     },
     {
       "path": "src/verifier/domains/bot.py",
-      "sha256": "ceb22afe8eb6e7c5809028b77cc673575b74e114dbd1dbdff5520ad29d9035a7",
+      "sha256": "52247b2969cb92b30977ba9abd88681aa198fe282209ea79299b91e4462903c0",
       "symbols": [
         "alignment",
         "containment",
@@ -1030,7 +1047,7 @@
         "loop",
         "parts"
       ],
-      "summary": "Binds replayed AGENT and SIM certificates to align situated observations, actions and environment containment.",
+      "summary": "Binds replayed AGENT and SIM certificates to align situated observations, actions and environment containment. An entirely exogenous trajectory cannot establish an agent-driven loop.",
       "limits": "Certificate replay cannot prove that an uninstrumented external world or physical environment was contained."
     },
     {
@@ -1052,17 +1069,17 @@
     },
     {
       "path": "src/verifier/domains/catalog.py",
-      "sha256": "4990df3fc1db4c0ef49cf88c6819cfcba163767154d5d03af9a6541458d4297b",
+      "sha256": "8a1d8e0d61857289c4658399ce5851767703d3dcc251d8dc9d07ba8db9ddbc0a",
       "symbols": [
         "domain_catalog",
         "domain_specification_digest"
       ],
-      "summary": "Registers computational and accountability check names, prerequisite coordinates, scopes and catalogue digests.",
+      "summary": "Registers computational and accountability check names, prerequisite coordinates, scopes and catalogue digests. Aligns ACTOR witness attribution to its legacy coordinate and keeps unreplayed OWNER independence and accountability explicitly open.",
       "limits": "Catalogue entries describe bounded native routes and do not themselves establish numbered-profile obligations."
     },
     {
       "path": "src/verifier/domains/certification.py",
-      "sha256": "373e2301162b37e3e082480817c9fc95aad07d0c4bbb4da517f99aa629e0b492",
+      "sha256": "250074d14e65324494c96a4c8651028145da486c45c90d1a5009e69202db9a27",
       "symbols": [
         "NativeDomainAdapter",
         "NativeDomainAdapter.__init__",
@@ -1079,7 +1096,7 @@
         "implementation_digest",
         "recheck_domain_certificate"
       ],
-      "summary": "Builds and rechecks request-bound domain certificates under checker-selected policy, mechanism digests and operation budgets.",
+      "summary": "Builds and rechecks request-bound domain certificates under checker-selected policy, mechanism digests and operation budgets. Supplies checker-selected ACTOR witness keys and removes the unused OWNER accountability-witness input.",
       "limits": "A reproduced local result is not independent correctness or external authority, and unsupported prerequisites remain UNKNOWN."
     },
     {
@@ -1328,6 +1345,19 @@
       "limits": "Bearer authenticity, living personhood, real role authority and occupancy-reference resolution remain unestablished."
     },
     {
+      "path": "src/verifier/domains/inventory.py",
+      "sha256": "99656e27ba7ea4489d5505ae2d815abf9db387e268bf1d0b6a7dfdc9bc3e3370",
+      "symbols": [
+        "SlotRequirement",
+        "SlotRequirement.to_dict",
+        "build_234_inventory",
+        "get_slot",
+        "slot_inventory"
+      ],
+      "summary": "Enumerates all 234 required kind-tier slots with governing questions and three replayable current-object route bindings; unmechanized entries remain UNKNOWN.",
+      "limits": "The generated .1 placeholders do not register objectives, establish exhaustive numbered-objective coverage, discharge whole tiers or issue polished status."
+    },
+    {
       "path": "src/verifier/domains/mainstay_certification.py",
       "sha256": "b9d918a3da127c822a828df07fcd972d341cf60754974f7a5f3776a134c14920",
       "symbols": [
@@ -1390,11 +1420,11 @@
     },
     {
       "path": "src/verifier/domains/owner.py",
-      "sha256": "b66208a2ef6da5c2d14c4ee160ceec58bcf8e350305e00c3354514848f4ddcc8",
+      "sha256": "358f5560f0b79554dcb904fdb5af1d568a5f271436dc6da73e95138e240ce22a",
       "symbols": [
         "evaluate"
       ],
-      "summary": "Checks OWNER consequence limbs, lifecycle events, verdict independence and a declared accountability chain.",
+      "summary": "Checks OWNER consequence limbs, lifecycle events, verdict independence and a declared accountability chain. Declared held verdicts and holder labels leave independence and the natural-person floor UNKNOWN; lifecycle events require their declared instruments.",
       "limits": "A human-prefixed terminal string or retained instrument is not independent proof of a natural person or legal title."
     },
     {
@@ -1410,12 +1440,12 @@
     },
     {
       "path": "src/verifier/domains/sim.py",
-      "sha256": "8eaae2e909ce9f249c65a5ea82e23997bdc8364d901811199fae10aa9aa1b156",
+      "sha256": "f95a00741f639e19952286a0079fa56899eabeaebc0d7a2c7be515547d7293b0",
       "symbols": [
         "evaluate",
         "transition"
       ],
-      "summary": "Replays finite SIM transitions and checks invariant expressions, refinement projections, channels and shard relations.",
+      "summary": "Replays finite SIM transitions and checks invariant expressions, refinement projections, channels and shard relations. Refuses unsupported or nonplain check selectors before reading evidence.",
       "limits": "Only the declared finite state boundary and retained witnesses are covered, not physical validity or unenumerated states."
     },
     {
@@ -2161,14 +2191,14 @@
     },
     {
       "path": "src/verifier/runtime/current_object_cli.py",
-      "sha256": "cd0f379816d2a461b9933fca4a2478945990675497dd2a3ecb6a544304df4482",
+      "sha256": "efb37917b2a635a0bcc9ceccac52e93433024bc7c7cd78405fd1843fa0d3621e",
       "symbols": [
         "_read_bounded",
         "_read_selection",
         "add_current_object_parsers",
         "handle_current_object_command"
       ],
-      "summary": "Exposes explicit current-object catalog and native certificate replay under separately selected semantic version, objective, represented kind, request and policy.",
+      "summary": "Exposes explicit current-object catalog and native certificate replay under separately selected semantic version, objective, represented kind, request and policy. Optional inventory output reports required slots without adding replay routes.",
       "limits": "Only three registered objectives; no whole-tier conformance. File paths may refer to network-backed storage; no publication client is invoked."
     },
     {
@@ -2252,7 +2282,7 @@
     },
     {
       "path": "src/verifier/runtime/polish.py",
-      "sha256": "25c86cd72df95a591e37217ea692425544ac81f42de8ea17a5f2b492be4dcf71",
+      "sha256": "46f1998a618d275a5b952e8ffaeef91baf733d0fd15d7f960de108d2e7d09bd8",
       "symbols": [
         "_assess",
         "_digest",
@@ -2268,7 +2298,7 @@
         "polish_catalog",
         "recheck_polish"
       ],
-      "summary": "Adds bounded object wiring and nine-tier applicability assessment, native objective replay, exact retained-input and installed-mechanism binding, and whole-assessment recomputation.",
+      "summary": "Adds bounded object wiring and nine-tier applicability assessment, native objective replay, exact retained-input and installed-mechanism binding, and whole-assessment recomputation. Exposes the same required slot inventory while retaining UNKNOWN aggregate closure.",
       "limits": "Experimental assessment only; no positive polished-artifact issuance, complete objective closure, authenticated inapplicability, public proof, freeze, seal or publication."
     },
     {
@@ -2357,16 +2387,16 @@
     },
     {
       "path": "src/verifier/schemas/verifier-domain-certification-1.schema.json",
-      "sha256": "614d4afc7a5f3a7a094c1cedfa7f6165f4b927619c135c230786c5a31fb331fb",
+      "sha256": "f5d2b459dec2ed4c6932326b0010360165e13b21ac76a9e9eac880ca2f8a2ad3",
       "symbols": [],
-      "summary": "Defines native domain certificates binding request, evidence, policy, mechanism/specification coordinates, evaluated result and certificate digest with PASS/FAIL/UNKNOWN.",
+      "summary": "Defines native domain certificates binding request, evidence, policy, mechanism/specification coordinates, evaluated result and certificate digest with PASS/FAIL/UNKNOWN. Removes the unused OWNER accountability_witnesses field from the closed input shape.",
       "limits": "The closed domain set and depth bounds do not establish every catalogued obligation. Replay must bind external expected intent/policy; REJECTED substitution is distinct from the embedded result vocabulary."
     },
     {
       "path": "src/verifier/schemas/verifier-domain-evidence-1.schema.json",
-      "sha256": "2e71d91ab4f8ef0f4764df8ec7889038e8019f42789316c92d838c93d813cec7",
+      "sha256": "b776baf51c34f8ccf79d33fec3ee0b3f3abbc06c48899a4f23524008b71afe2e",
       "symbols": [],
-      "summary": "Defines native domain evidence with domain, subject, artifact digest and retained artifact/input objects for the closed admitted domain set.",
+      "summary": "Defines native domain evidence with domain, subject, artifact digest and retained artifact/input objects for the closed admitted domain set. Removes the unused OWNER accountability_witnesses field from the closed input shape.",
       "limits": "Artifact/input object semantics are checked by domain adapters. Shape acceptance does not establish arithmetic, signatures, independent witnesses or scientific claims."
     },
     {
@@ -2924,14 +2954,14 @@
     },
     {
       "path": "src/verifier/standard/DOMAIN_GROUNDING.md",
-      "sha256": "1c918067d7dddc3190768eb93800b3945b21ea18c9e70d4e6a343fd57b339994",
+      "sha256": "796f69ce21405bc9514b2547b88583ba1f0f9f1c04faefab8765ef992d0f4e4b",
       "symbols": [],
       "summary": "Introduces native bounded domain request, evidence, policy, certificate and replay contracts with full mechanism/specification binding and externally supplied expected intent.",
       "limits": "PASS/FAIL/UNKNOWN are retained and substituted contracts rejected. Adapters do not execute arbitrary artifact code or prove whole domain sciences; operation/byte bounds are not operating-system isolation, and accountable-record checks do not establish every numbered obligation."
     },
     {
       "path": "src/verifier/standard/DOMAIN_OBLIGATIONS.md",
-      "sha256": "3e63f347bb725e67bf5fbd5fb73d3e5fe62176815b164f337625192797ed4a7a",
+      "sha256": "e9ca542fdad3be7317aaa7c8825790af17660e5d71426676f8bda979448d588b",
       "symbols": [],
       "summary": "Retains the 19-domain numbered-profile catalogue under its original propositions while identifying the current 26-object/nine-tier contract, superseded ACTOR interpretation and required explicit semantic mapping for reused coordinate spellings. Current hierarchy references include the distinct ninth SECURITY tier.",
       "limits": "Legacy adaptation/disclosure are not current independence/privacy certificates. The specification does not mechanize every new objective; unsupported current assessments remain UNKNOWN."
@@ -3022,7 +3052,7 @@
     },
     {
       "path": "src/verifier/standard/META_TIERS.md",
-      "sha256": "9921e51fd32693e3762f4e6b454c2a26b614d85cb1aaf5a5b5838b29edb2fbd0",
+      "sha256": "8bc8f397c284b0cb6a54c9212af398519686d83bfbc1509e9cd847591845b12d",
       "symbols": [],
       "summary": "Defines the current 26-object, nine-tier architecture with distinct SECURITY=9 and preserves the historical corroboration subgrid.",
       "limits": "234 object-tier slots are not 234 implemented objectives; security conformance and unregistered objectives remain unestablished."
