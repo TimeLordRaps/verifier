@@ -281,6 +281,8 @@ to every name under `verifier.interoperability`:
 | Geometry loading, modeled-surface analysis, platform comparison | Supported top-level exports; the version and deprecation rules below apply, without broader correctness claims. |
 | Component descriptors, kinds, catalog matching, stored packages, planning, execution-readiness preflight | Experimental; declarations and byte bindings do not supply execution, qualification, or authority. |
 | Graph topology | Experimental direct submodule only; separate from supported analysis and from a general geometry satisfiability checker. |
+| Selected digest execution and validation loops | Experimental direct `selected_execution` and `validation_loop` submodules only; one host-approved builtin byte-digest check, or a bounded ordered loop of them, with complete reassessment and replay. Not a receipt, portable authorization, general executor or runtime qualification. See [selected validation](../examples/selected_validation/README.md). |
+| Explicit geometry constraints | Experimental direct `geometry_constraints` submodule only; caller-declared Boolean clauses over exact geometry coordinates, checked by the existing bounded solver and proof checker. No automatic premise or hole closure. See [explicit geometry constraints](../examples/geometry_constraints/README.md). |
 | Composed untraversability | Experimental direct submodule only; observer-relative bounded knowledge closure, not universal confidentiality or runtime enforcement. |
 | Typed formation | Experimental direct `formation_*` submodules only; finite proof-step production, independent checking, evidence-bound session integration and retained-silo inspection. Catalog discovery is inert; census-byte retention is not silo completeness. No source self-status, completeness or agency upgrade. See [typed formation](../src/verifier/standard/TYPED_FORMATION.md). |
 | Finite authority composition | Experimental direct `authority_composition` submodule and strict `network compose --require-finite-authority-composition` mode; exact selected finite asynchronous-interleaving correspondence, with separate coordinate, transition and authority results. Strict qualification additionally requires the legacy composition assessment and exact input binding; no runtime correspondence, source proof or six-axis status upgrade. See [finite authority composition](../src/verifier/standard/FINITE_AUTHORITY_COMPOSITION.md). |
@@ -386,6 +388,50 @@ These are not top-level or interoperability-facade exports. It checks explicitly
 finite Boolean equations and temporal offsets over an exact graph-bound interpretation;
 it is not the general VSTD-2 geometry satisfiability analyzer excluded above. No new
 numbered-profile result or receipt identifier is introduced. See [graph topology](GRAPH_TOPOLOGY.md).
+
+The follow-on experimental `verifier.interoperability.selected_execution` module
+provides `prepare_digest_validation`, `DigestHostPolicy`, `execute_selected_validation`,
+`replay_selected_validation`, `SelectedExecutionError`, and `DIGEST_FACET_DESCRIPTION`.
+These are direct-module imports, not top-level or interoperability-facade exports, and
+are unreleased 2.0.0 source, not part of any tagged release. One explicitly host-approved builtin
+byte-digest candidate can update its exact coordinate and reassess the complete supplied
+geometry. Other holes remain unresolved. Registry-only records use experimental
+`verifier-selected-digest-execution-1`; the distinct `verifier-selected-digest-execution-2` retains
+a full component package and its package-bound plan, with selected primary-source bytes
+matched to the host builtin. Unresolved selected package dependencies are rejected;
+no package-supplied code is loaded. Neither record is a receipt, conformance result,
+portable authorization, general executor, or runtime/dependency qualification.
+No existing wire identifier or supported interface changes. See the runnable
+[selected-validation example](../examples/selected_validation/README.md) for evidence,
+replay, and host-boundary limits.
+
+The separate follow-on experimental `verifier.interoperability.validation_loop` module
+adds `DigestValidationTarget`, `DigestLoopBounds`, `DigestLoopPolicy`,
+`prepare_digest_validation_loop`, `execute_digest_validation_loop`,
+`replay_digest_validation_loop`, and `DigestLoopError` as direct imports only.
+The distinct experimental formats are `verifier-digest-loop-request-1` and
+`verifier-digest-loop-execution-1`. An exact host-approved ordered
+target list drives bounded selected checks, with complete geometry analysis and planning
+after each attempt. Declared per-step byte ceilings are reserved before admission; they
+are not measured runtime usage. Explicit target, budget, negative, and uncertain stops
+preserve unattempted targets and unresolved holes. Neither finishing the target list nor
+replaying the chain grants whole-geometry closure, independent correctness, authorization
+freshness, or a numbered-profile result. Single-step formats and both facades remain
+unchanged. See the [bounded-loop example](../examples/selected_validation/README.md#bounded-multi-step-loop).
+
+The separate follow-on `verifier.interoperability.geometry_constraints` module
+provides experimental direct imports for `SignedProposition`, `GeometryClause`,
+`GeometryConstraintBounds`, `prepare_geometry_constraints`,
+`solve_geometry_constraints`, and `recheck_geometry_constraints`. It binds explicit
+Boolean clauses to exact geometry snapshots and declared coordinate identities,
+then checks an assignment or the existing refutation certificate. It is unreleased
+2.0.0 source and not part of either facade. No judgment, seam, or missing
+evidence is automatically translated into a Boolean premise; the caller's
+interpretation and its checked consistency remain separate from geometry closure.
+Rechecking takes a separately selected expected problem digest and does not invoke
+the producer. An uncertain result remains uncertain, not a checked historical
+search transcript. No new receipt identifier or normative schema is introduced.
+See the [explicit-constraints example](../examples/geometry_constraints/README.md).
 
 The experimental `verifier.interoperability.untraversable` module provides strict
 contracts and reports for composed, observer-relative finite knowledge closure. It remains

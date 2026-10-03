@@ -377,6 +377,15 @@ declare the experimental mechanisms complete. See the
   `file:` remote is recorded as `LOCAL_REMOTE_REDACTED`; an address the parser cannot read
   is recorded as `REMOTE_REDACTED`. Records captured before this change are not rewritten.
 
+### Experimental selected-validation, validation-loop and geometry-constraint modules
+
+- Add experimental direct modules `verifier.interoperability.selected_execution`,
+  `validation_loop` and `geometry_constraints` with runnable examples
+  (`examples/selected_validation`, `examples/geometry_constraints`,
+  `examples/scitt_native_interop`). They are not facade exports and are not part of any
+  tagged release. The recorded Python and Go comparison in the last example covers one
+  fixed corpus and is not an independent-operator result.
+
 ## 1.5.0 - 2026-09-18
 
 ### Zero-Identity / Zero-Knowledge (ZIZK) Actor Identity Architecture
