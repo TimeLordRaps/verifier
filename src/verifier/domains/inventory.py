@@ -25,7 +25,7 @@ from typing import Any, Mapping
 
 from verifier.core.namespace import MetaTier, ObjectCoordinate, ObjectKind
 from verifier.domains.contracts import typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites
-from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, model_artifact_bytes
+from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, model_artifact_bytes, model_quantization
 
 SCHEMA_VERSION = "verifier-current-object-inventory-1"
 
@@ -516,6 +516,24 @@ MECHANIZED_12_POINT_BINDINGS[model_artifact_bytes.COORDINATE] = {
                         "max_evidence_bytes": 4194304, "max_artifact_bytes": 2097152},
     "public_route_and_tests": "tests/test_current_model_artifact_bytes.py::test_public_command_replays_exact_bytes",
 }
+
+MECHANIZED_12_POINT_BINDINGS[model_quantization.COORDINATE] = {
+    "exact_claim": model_quantization.registration()["proposition"],
+    "artifact_coordinate": model_quantization.COORDINATE,
+    "facet_examined": "Exact MODEL record, selected weight commitment, retained quantization specification and supported affine configuration.",
+    "translation": "Selected canonical JSON byte digest and length to finite native scheme/configuration validation.",
+    "checking_mechanism": "verifier.domains.contracts.model_quantization.recheck_model_quantization_certificate",
+    "resulting_evidence": model_quantization.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "One supported affine-per-tensor scheme only; MODEL-3.1 prerequisite, actual weight encoding and execution, origin, disclosure authority and whole tier are not established.",
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective MODEL-3.3 --represented-kind MODEL --request <req> --policy <pol>",
+    "invalidating_dependencies": "Selected MODEL, weight commitment, collection, retained specification, policy, installed checker or current MODEL-3.3 specification changes.",
+    "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576,
+                        "max_objects": 256, "max_operations": 100000,
+                        "max_evidence_bytes": 4194304, "max_spec_bytes": 1048576},
+    "public_route_and_tests": "tests/test_current_model_quantization.py::test_integrated_public_route_and_command",
+}
+
 
 
 for _kind in ObjectKind:
