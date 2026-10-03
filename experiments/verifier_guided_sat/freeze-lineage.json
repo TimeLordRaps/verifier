@@ -61,7 +61,7 @@
       "previous": "sha256:4b14a7f8f684665fbdfb58ab89f0b29ccc45696a4e2f309ec826abda85ba5af3"
     },
     "verifier_guided_sat/vstd_binding.py": {
-      "change": "leading Acronyms comment block; comment lines lie outside the Python syntax tree and outside the engineering-surface line count; plus the module docstring and two error-message strings, where VSTD-Graph became provenance hypergraph (the namespace gate rejects a VSTD- prefix on a current name)",
+      "change": "leading Acronyms comment block; comment lines lie outside the Python syntax tree and outside the engineering-surface line count; plus the module docstring and two error-message strings, where the former VSTD-prefixed graph name became provenance hypergraph (the namespace gate rejects that prefix on a current name)",
       "current": "sha256:b0484a2bc039be55560247bd88ab51cb72d228d1b0aae4453ae17c16769b92a3",
       "previous": "sha256:a22774f9e8098a948af39c54c988aec95e286765972fd9d9d6b22cf8fbfd878d"
     }

@@ -12,7 +12,7 @@
     "VERIFIER_OBJECT_CONTRACT.md": "sha256:8d81aaab94c3a0f91eef866e8eb81d61c43451c0f0f80f0e7d730aaddb3e4988",
     "development-noise.json": "sha256:b8299ba370673f29523c7b58401d80201a434fbe5162e7ce7acb66783ab84632",
     "engineering-surface.json": "sha256:f3de063b523f89d25ff99b4e5df425baa8c947e7e9e406be730d47708b6802f6",
-    "freeze-lineage.json": "sha256:de285253831258cca7cad13d60bf3417adceda690fb3f7e1085f884f6bad744c",
+    "freeze-lineage.json": "sha256:2dfd135879a97fdc66135de6df2fb9be63ab81d3e5398ffdcad4698500ff66ef",
     "freeze-manifest.json": "sha256:60c12c28e4bf177356e2f08c8da56a19978d62b1918c27be36d2c7684302968f",
     "instances/manifest.json": "sha256:8c263da9b2e9618728d3e09abd69379cac84f008a9b9de855be5341683327ad6",
     "metrics.schema.json": "sha256:b6df7c6413ea1c68cdb731a53381dba1e723c0f16be0e52c0414aa39bfbb7767",
