@@ -214,6 +214,13 @@ versioned `SPACE-3.1`: retained, aligned, nonoverlapping half-open byte
 partitions within one declared finite extent. It does not prove host allocation,
 physical containment, access-control isolation or the whole SPACE statics tier.
 
+The [current SPACE logical extent-closure route](CURRENT_SPACE_CLOSURE.md)
+selects versioned `SPACE-4.1`. It rechecks an exact passing `SPACE-3.1` child
+and requires its retained partitions to cover the entire declared half-open
+byte extent without a leading, interior or trailing gap. The check does not
+establish actual allocation, physical non-leakage, access-control isolation
+or whole SPACE closure-tier conformance.
+
 The [current EVENT prerequisite route](CURRENT_EVENT_PREREQUISITES.md) selects
 versioned `EVENT-3.1`: exact retained payload commitments and strictly ordered
 declared prerequisites within one selected finite EVENT cone. It does not prove

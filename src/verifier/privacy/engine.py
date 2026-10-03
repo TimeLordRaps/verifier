@@ -76,6 +76,7 @@ _CANONICAL_CERTIFICATE_SCHEMAS = (
     "verifier-current-model-data-lineage-certificate-1",
     "verifier-current-train-data-bridge-certificate-1",
     "verifier-current-space-layout-certificate-1",
+    "verifier-current-space-closure-certificate-1",
     "verifier-current-event-prerequisites-certificate-1",
 )
 

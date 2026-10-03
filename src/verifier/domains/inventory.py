@@ -24,7 +24,7 @@ from dataclasses import asdict, dataclass
 from typing import Any, Mapping
 
 from verifier.core.namespace import MetaTier, ObjectCoordinate, ObjectKind
-from verifier.domains.contracts import typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites
+from verifier.domains.contracts import typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, space_closure, event_prerequisites
 from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, data_distribution, model_artifact_bytes, model_quantization
 from verifier.domains.contracts import receipt_authenticity, model_hardware_observation, model_data_citation, model_train_citation, train_data_bridge, model_data_lineage, graph_statics
 from verifier.domains.contracts import env_executable, env_configuration_surface, arch_shapes, sim_dynamics, sim_response, sim_internal_state
@@ -183,6 +183,21 @@ MECHANIZED_12_POINT_BINDINGS: dict[str, dict[str, Any]] = {
         "invalidating_dependencies": "Changed selected SPACE record, collection, retained partitions, policy, source or current SPACE specification.",
         "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576, "max_objects": 256, "max_operations": 100000, "max_evidence_bytes": 4194304},
         "public_route_and_tests": "tests/test_current_space_layout.py::test_public_command_and_polish_keep_boundary",
+    },
+    "SPACE-4.1": {
+        "exact_claim": space_closure.registration()["proposition"],
+        "artifact_coordinate": space_closure.COORDINATE,
+        "facet_examined": "Selected SPACE-3.1 child and complete finite logical byte extent.",
+        "translation": "Replayed exact child certificate and retained partitions to gapless half-open byte coverage.",
+        "checking_mechanism": "verifier.domains.contracts.space_closure.recheck_space_closure_certificate",
+        "resulting_evidence": space_closure.CERTIFICATE_VERSION,
+        "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+        "assumptions_and_exclusions": "Logical byte extent only; no real allocation, physical non-leakage, isolation or whole SPACE closure tier.",
+        "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective SPACE-4.1 --represented-kind SPACE --request <req> --policy <pol>",
+        "invalidating_dependencies": "Changed selected child request, policy, certificate, retained partitions, source or current SPACE specifications.",
+        "resource_limits": {"max_certificate_bytes": 16777216, "max_selection_text_bytes": 1048576,
+            "max_evidence_bytes": 8388608, "max_operations": 100000, "max_items": 4096},
+        "public_route_and_tests": "tests/test_current_space_closure.py::test_public_route_and_inventory_select_only_this_closure_objective",
     },
     "DATA-3.4": {
         "exact_claim": data_distribution.registration()["proposition"],
@@ -1189,6 +1204,8 @@ def build_234_inventory() -> list[SlotRequirement]:
                 mechanized_coord = "TIME-2.1"
             elif kind == ObjectKind.SPACE and tier == MetaTier.STATICS:
                 mechanized_coord = "SPACE-3.1"
+            elif kind == ObjectKind.SPACE and tier == MetaTier.CLOSURE:
+                mechanized_coord = space_closure.COORDINATE
             elif kind == ObjectKind.ARCH and tier == MetaTier.STATICS:
                 mechanized_coord = arch_shapes.COORDINATE
             elif kind == ObjectKind.GRAPH and tier == MetaTier.STATICS:
