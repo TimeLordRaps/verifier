@@ -7,7 +7,7 @@ platform win32 -- Python 3.12.8, pytest-8.3.5, pluggy-1.5.0 -- C:\Users\tyler\mi
 cachedir: .pytest_cache
 hypothesis profile 'default'
 benchmark: 5.2.3 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
-rootdir: E:\verifier-worktrees\space-object-20260928
+rootdir: E:\verifier-worktrees\hardware-object-20260928
 configfile: pyproject.toml
 testpaths: tests
 plugins: anyio-4.12.1, fast-array-utils-1.5, hydra-core-1.3.2, hypothesis-6.139.1, langsmith-0.4.28, asyncio-0.24.0, benchmark-5.2.3, cov-7.0.0, timeout-2.4.0, xdist-3.8.0, typeguard-4.4.4, zarr-3.3.0
@@ -25,16 +25,16 @@ tests/test_accessibility_cli.py::test_start_prose_and_json_describe_the_same_ste
 tests/test_accessibility_cli.py::test_explain_separates_established_count_from_counted_prefix PASSED
 tests/test_accessibility_cli.py::test_explain_names_the_reason_not_just_the_outcome PASSED
 tests/test_accessibility_cli.py::test_explain_reports_blocking_dependencies_by_coordinate Obligation 1.1: PASS; complete VSTD-1 grounded certification: UNKNOWN.
-Certified profile depth: 0. Explain it with: vstd explain C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\grounded0\specimen\certificate.json
+Certified profile depth: 0. Explain it with: vstd explain C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7476\grounded0\specimen\certificate.json
 PASSED
 tests/test_accessibility_cli.py::test_explain_does_not_restate_complete_profiles_as_obligations PASSED
 tests/test_accessibility_cli.py::test_explain_does_not_advise_more_evidence_for_a_refutation PASSED
 tests/test_accessibility_cli.py::test_explain_exit_code_agrees_with_the_text_it_prints PASSED
 tests/test_accessibility_cli.py::test_explain_reports_a_successful_read_for_a_verdictless_document PASSED
 [UNSANDBOXED EXECUTION] Run only trusted manifests inside an isolation boundary appropriate to the declared command.
-tests/test_accessibility_cli.py::test_explain_reads_a_run_receipt_rather_than_restating_its_schema [SUCCESS] Receipt generated at: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\run0\receipt-dir\receipt.json
+tests/test_accessibility_cli.py::test_explain_reads_a_run_receipt_rather_than_restating_its_schema [SUCCESS] Receipt generated at: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7476\run0\receipt-dir\receipt.json
           Receipt ID: RUN-000001
-          Canonical Digest: cdb8dde4a441ff8740f7f2f5e1a4eff5f2c73d9f6cce4f1584e078851badfbab
+          Canonical Digest: f1f5b84803a05ab543db58b26babe64132bf3fd82f30435ac9a55332d3afc06c
 PASSED
 tests/test_accessibility_cli.py::test_explain_separates_a_declared_ceiling_from_a_demonstrated_level PASSED
 tests/test_accessibility_cli.py::test_explain_does_not_turn_a_receipt_into_a_verdict PASSED
@@ -45,10 +45,10 @@ tests/test_accessibility_cli.py::test_explain_reports_malformed_and_missing_inpu
 tests/test_accessibility_cli.py::test_version_flag_reports_the_package_version PASSED
 tests/test_accessibility_cli.py::test_module_entry_point_dispatches_to_the_same_cli PASSED
 tests/test_accessibility_cli.py::test_explain_accepts_the_same_directory_validate_accepts PASSED
-tests/test_accessibility_cli.py::test_explain_reports_a_non_vstd_document_as_a_mistake_not_a_clean_read [FAIL] Could not read C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\test_explain_reports_a_non_vst0\notes.txt: Expecting value: line 1 column 1 (char 0)
+tests/test_accessibility_cli.py::test_explain_reports_a_non_vstd_document_as_a_mistake_not_a_clean_read [FAIL] Could not read C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7476\test_explain_reports_a_non_vst0\notes.txt: Expecting value: line 1 column 1 (char 0)
        `vstd explain` expects a JSON object, such as a receipt.json
        or a certificate.json. Try `vstd start`.
-[FAIL] Nothing to explain at: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\test_explain_reports_a_non_vst0\absent.json
+[FAIL] Nothing to explain at: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7476\test_explain_reports_a_non_vst0\absent.json
        `vstd explain` reads a receipt or certificate JSON file, or a
        directory containing one. Try `vstd start` if you have none yet.
 PASSED
@@ -1624,6 +1624,34 @@ tests/test_current_env_checks.py::test_missing_required_native_input_is_unknown[
 tests/test_current_env_checks.py::test_missing_required_native_input_is_unknown[configuration-configuration] PASSED
 tests/test_current_env_checks.py::test_missing_required_native_input_is_unknown[resources-measurements] PASSED
 tests/test_current_env_checks.py::test_missing_required_native_input_is_unknown[reproduction-executions] PASSED
+tests/test_current_hardware_inventory.py::test_retained_inventory_replays_at_distinct_coordinate_without_physical_promotion PASSED
+tests/test_current_hardware_inventory.py::test_substituted_retained_devices_fail_without_changing_the_selected_subject PASSED
+tests/test_current_hardware_inventory.py::test_non_integer_or_negative_capacity_is_not_admitted[True] PASSED
+tests/test_current_hardware_inventory.py::test_non_integer_or_negative_capacity_is_not_admitted[-1] PASSED
+tests/test_current_hardware_inventory.py::test_non_integer_or_negative_capacity_is_not_admitted[1.5] PASSED
+tests/test_current_hardware_inventory.py::test_non_integer_or_negative_capacity_is_not_admitted[8] PASSED
+tests/test_current_hardware_inventory.py::test_missing_retained_inputs_remain_unknown PASSED
+tests/test_current_hardware_inventory.py::test_external_request_policy_and_certificate_substitutions_are_refused PASSED
+tests/test_current_hardware_inventory.py::test_public_hardware_command_replays_exact_selected_certificate PASSED
+tests/test_current_hardware_inventory.py::test_exhausted_selected_hardware_bound_remains_unknown[max_operations] PASSED
+tests/test_current_hardware_inventory.py::test_exhausted_selected_hardware_bound_remains_unknown[max_composition_operations] PASSED
+tests/test_current_hardware_inventory.py::test_exhausted_selected_hardware_bound_remains_unknown[max_items] PASSED
+tests/test_current_hardware_inventory.py::test_exhausted_selected_hardware_bound_remains_unknown[max_evidence_bytes] PASSED
+tests/test_current_hardware_inventory.py::test_exhausted_selected_hardware_bound_remains_unknown[max_payload_bytes] PASSED
+tests/test_current_hardware_inventory.py::test_exhausted_selected_hardware_bound_remains_unknown[max_reference_bytes] PASSED
+tests/test_current_hardware_inventory.py::test_changed_direct_hardware_dependency_invalidates_selected_policy[domains/contracts/hardware_inventory.py] PASSED
+tests/test_current_hardware_inventory.py::test_changed_direct_hardware_dependency_invalidates_selected_policy[domains/hardware.py] PASSED
+tests/test_current_hardware_inventory.py::test_changed_direct_hardware_dependency_invalidates_selected_policy[domains/common.py] PASSED
+tests/test_current_hardware_inventory.py::test_changed_direct_hardware_dependency_invalidates_selected_policy[core/namespace.py] PASSED
+tests/test_current_hardware_inventory.py::test_changed_direct_hardware_dependency_invalidates_selected_policy[core/certificate.py] PASSED
+tests/test_current_hardware_inventory.py::test_changed_direct_hardware_dependency_invalidates_selected_policy[core/evidence.py] PASSED
+tests/test_current_hardware_inventory.py::test_changed_direct_hardware_dependency_invalidates_selected_policy[core/receipt.py] PASSED
+tests/test_current_hardware_inventory.py::test_changed_direct_hardware_dependency_invalidates_selected_policy[standard/CURRENT_HARDWARE_INVENTORY.md] PASSED
+tests/test_current_hardware_inventory.py::test_changed_direct_hardware_dependency_invalidates_selected_policy[standard/NAMESPACE_OBJECTS.md] PASSED
+tests/test_current_hardware_inventory.py::test_hardware_dependency_invalidates_polish_mechanism[domains/contracts/hardware_inventory.py] PASSED
+tests/test_current_hardware_inventory.py::test_hardware_dependency_invalidates_polish_mechanism[domains/hardware.py] PASSED
+tests/test_current_hardware_inventory.py::test_hardware_dependency_invalidates_polish_mechanism[standard/CURRENT_HARDWARE_INVENTORY.md] PASSED
+tests/test_current_hardware_inventory.py::test_hardware_polish_replay_does_not_issue_polished_status PASSED
 tests/test_current_harness_checks.py::test_current_harness_route_is_explicitly_selected[surface] PASSED
 tests/test_current_harness_checks.py::test_current_harness_route_is_explicitly_selected[messages] PASSED
 tests/test_current_harness_checks.py::test_current_harness_route_is_explicitly_selected[tools] PASSED
@@ -2175,8 +2203,8 @@ tests/test_current_object_routes.py::test_installed_wheel_current_object_qualifi
 Building wheels for collected packages: verifier-standard
   Building wheel for verifier-standard (pyproject.toml): started
   Building wheel for verifier-standard (pyproject.toml): finished with status 'done'
-  Created wheel for verifier-standard: filename=verifier_standard-2.0.0-py3-none-any.whl size=1244154 sha256=c99dc33768642d6372c8df636b951178fa3b600a792b943765afb527ac11fec4
-  Stored in directory: C:\Users\tyler\AppData\Local\Temp\pip-ephem-wheel-cache-jdj0oi_3\wheels\84\8e\eb\cb3a3b5766301755b67d2807ea0e0ccd9d4bf7058101085e89
+  Created wheel for verifier-standard: filename=verifier_standard-2.0.0-py3-none-any.whl size=1243848 sha256=07d4bde416a1e979bdd6b5fe40cc39d113b63f6c9bd2b4e08e5c96b37cc313bd
+  Stored in directory: C:\Users\tyler\AppData\Local\Temp\pip-ephem-wheel-cache-4c48w2ye\wheels\a8\8e\c8\0513938c6a22ec3d08f4e9ac91711817431bcabfe222bb5314
 Successfully built verifier-standard
 
 [notice] A new release of pip is available: 26.0.1 -> 26.2.1
@@ -2419,34 +2447,6 @@ tests/test_current_sim_checker.py::test_polish_fingerprint_tracks_native_checker
 tests/test_current_sim_checker.py::test_polish_fingerprint_tracks_native_checker_dependencies[domains/sim.py] PASSED
 tests/test_current_sim_checker.py::test_polish_fingerprint_tracks_native_checker_dependencies[core/evidence.py] PASSED
 tests/test_current_sim_checker.py::test_polish_fingerprint_tracks_native_checker_dependencies[standard/CURRENT_SIM_CHECKER.md] PASSED
-tests/test_current_space_layout.py::test_selected_layout_replays_without_physical_or_isolation_promotion PASSED
-tests/test_current_space_layout.py::test_rehashed_contradictory_layout_fails[partitions0-32] PASSED
-tests/test_current_space_layout.py::test_rehashed_contradictory_layout_fails[partitions1-32] PASSED
-tests/test_current_space_layout.py::test_rehashed_contradictory_layout_fails[partitions2-32] PASSED
-tests/test_current_space_layout.py::test_rehashed_contradictory_layout_fails[partitions3-32] PASSED
-tests/test_current_space_layout.py::test_rehashed_contradictory_layout_fails[partitions4-32] PASSED
-tests/test_current_space_layout.py::test_rehashed_contradictory_layout_fails[partitions5-32] PASSED
-tests/test_current_space_layout.py::test_rehashed_contradictory_layout_fails[partitions6-32] PASSED
-tests/test_current_space_layout.py::test_rehashed_contradictory_layout_fails[partitions7-32] PASSED
-tests/test_current_space_layout.py::test_rehashed_contradictory_layout_fails[partitions8-32] PASSED
-tests/test_current_space_layout.py::test_rehashed_contradictory_layout_fails[partitions9-32] PASSED
-tests/test_current_space_layout.py::test_rehashed_contradictory_layout_fails[partitions10-32] PASSED
-tests/test_current_space_layout.py::test_rehashed_contradictory_layout_fails[partitions11-0] PASSED
-tests/test_current_space_layout.py::test_rehashed_contradictory_layout_fails[partitions12-9007199254740992] PASSED
-tests/test_current_space_layout.py::test_partition_permutation_and_translation_preserve_nonoverlap PASSED
-tests/test_current_space_layout.py::test_adjacent_intervals_and_largest_safe_extent_remain_valid PASSED
-tests/test_current_space_layout.py::test_missing_retained_partitions_and_exhausted_limits_are_unknown PASSED
-tests/test_current_space_layout.py::test_external_selection_and_rehashed_certificate_substitution_refuse PASSED
-tests/test_current_space_layout.py::test_direct_builder_rejects_foreign_comparisons_and_owns_roots PASSED
-tests/test_current_space_layout.py::test_changed_direct_dependency_invalidates_selected_policy[domains/contracts/space_layout.py] PASSED
-tests/test_current_space_layout.py::test_changed_direct_dependency_invalidates_selected_policy[domains/common.py] PASSED
-tests/test_current_space_layout.py::test_changed_direct_dependency_invalidates_selected_policy[core/namespace.py] PASSED
-tests/test_current_space_layout.py::test_changed_direct_dependency_invalidates_selected_policy[core/certificate.py] PASSED
-tests/test_current_space_layout.py::test_changed_direct_dependency_invalidates_selected_policy[core/evidence.py] PASSED
-tests/test_current_space_layout.py::test_changed_direct_dependency_invalidates_selected_policy[core/receipt.py] PASSED
-tests/test_current_space_layout.py::test_changed_direct_dependency_invalidates_selected_policy[standard/CURRENT_SPACE_LAYOUT.md] PASSED
-tests/test_current_space_layout.py::test_changed_direct_dependency_invalidates_selected_policy[standard/NAMESPACE_OBJECTS.md] PASSED
-tests/test_current_space_layout.py::test_public_command_and_polish_keep_boundary PASSED
 tests/test_current_train_checks.py::test_current_train_route_is_explicitly_selected[configuration] PASSED
 tests/test_current_train_checks.py::test_current_train_route_is_explicitly_selected[checkpoints] PASSED
 tests/test_current_train_checks.py::test_current_train_route_is_explicitly_selected[training] PASSED
@@ -3737,7 +3737,7 @@ paths_0: stdout: {
 
     {
 
-      "file": "C:\\Users\\tyler\\AppData\\Local\\Temp\\pytest-of-tyler\\pytest-7490\\test_project_preset_checks_act0\\src\\sample.py",
+      "file": "C:\\Users\\tyler\\AppData\\Local\\Temp\\pytest-of-tyler\\pytest-7476\\test_project_preset_checks_act0\\src\\sample.py",
 
       "line": 1,
 
@@ -4900,7 +4900,7 @@ ast_0: stdout: {
 
     {
 
-      "file": "C:\\Users\\tyler\\AppData\\Local\\Temp\\pytest-of-tyler\\pytest-7490\\test_python_preset_executes_so0\\src\\loop.py",
+      "file": "C:\\Users\\tyler\\AppData\\Local\\Temp\\pytest-of-tyler\\pytest-7476\\test_python_preset_executes_so0\\src\\loop.py",
 
       "line": 1,
 
@@ -5287,8 +5287,8 @@ tests/test_generic_run.py::test_external_evaluation_reference_remains_unverified
 tests/test_generic_run.py::test_evaluator_claim_reads_true_value_from_output_not_manifest_assertion PASSED
 tests/test_generic_run.py::test_determinism_declaration_cannot_raise_reproduction_ceiling PASSED
 tests/test_generic_run.py::test_rerun_demonstrates_only_declared_output_content_identity PASSED
-tests/test_generic_run.py::test_relocated_bundle_rerun_keeps_declared_output_scope Initialized empty Git repository in C:/Users/tyler/AppData/Local/Temp/pytest-of-tyler/pytest-7490/test_relocated_bundle_rerun_ke0/source/.git/
-[main (root-commit) f83cdee] fixture
+tests/test_generic_run.py::test_relocated_bundle_rerun_keeps_declared_output_scope Initialized empty Git repository in C:/Users/tyler/AppData/Local/Temp/pytest-of-tyler/pytest-7476/test_relocated_bundle_rerun_ke0/source/.git/
+[main (root-commit) f59a79d] fixture
  2 files changed, 6 insertions(+)
  create mode 100644 double.py
  create mode 100644 input.txt
@@ -5565,7 +5565,7 @@ tests/test_graph_topology_integration.py::test_topology_document_reader_rejects_
 tests/test_graph_topology_integration.py::test_topology_contract_schema_and_runtime_agree_on_fixture PASSED
 tests/test_graph_topology_integration.py::test_surface_detection_and_planning_match_topology_without_execution PASSED
 tests/test_graph_topology_integration.py::test_exported_example_is_retrievable_runnable_and_non_overwriting 
-Export refused or incomplete; existing files are not overwritten: [WinError 183] Cannot create a file when that file already exists: 'C:\\Users\\tyler\\AppData\\Local\\Temp\\pytest-of-tyler\\pytest-7490\\test_exported_example_is_retri0\\specimen'
+Export refused or incomplete; existing files are not overwritten: [WinError 183] Cannot create a file when that file already exists: 'C:\\Users\\tyler\\AppData\\Local\\Temp\\pytest-of-tyler\\pytest-7476\\test_exported_example_is_retri0\\specimen'
 
 PASSED
 tests/test_grounded_certification.py::test_every_profile_has_contiguous_obligations_and_existing_rungs_are_preserved PASSED
@@ -5717,8 +5717,8 @@ tests/test_inventory.py::test_every_object_and_meta_tier_is_represented PASSED
 tests/test_inventory.py::test_all_234_slots_have_required_applicability PASSED
 tests/test_inventory.py::test_all_234_slots_have_non_empty_rationales_and_governing_questions PASSED
 tests/test_inventory.py::test_tier_numbers_and_names_agree_with_meta_tier_enum PASSED
-tests/test_inventory.py::test_seventy_four_mechanized_slots_preserve_ninety_seven_exact_objectives PASSED
-tests/test_inventory.py::test_160_unmechanized_slots_have_unknown_status PASSED
+tests/test_inventory.py::test_seventy_three_mechanized_slots_preserve_ninety_seven_exact_objectives PASSED
+tests/test_inventory.py::test_161_unmechanized_slots_have_unknown_status PASSED
 tests/test_inventory.py::test_get_slot_lookup_by_string_and_enum PASSED
 tests/test_inventory.py::test_cli_current_object_catalog_inventory PASSED
 tests/test_inventory.py::test_cli_polish_catalog_inventory PASSED
@@ -6473,7 +6473,7 @@ platform win32 -- Python 3.12.8, pytest-8.3.5, pluggy-1.5.0 -- C:\Users\tyler\mi
 cachedir: .pytest_cache
 hypothesis profile 'default'
 benchmark: 5.2.3 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
-rootdir: E:\verifier-worktrees\space-object-20260928
+rootdir: E:\verifier-worktrees\hardware-object-20260928
 configfile: pyproject.toml
 plugins: anyio-4.12.1, fast-array-utils-1.5, hydra-core-1.3.2, hypothesis-6.139.1, langsmith-0.4.28, asyncio-0.24.0, benchmark-5.2.3, cov-7.0.0, timeout-2.4.0, xdist-3.8.0, typeguard-4.4.4, zarr-3.3.0
 asyncio: mode=Mode.STRICT, default_loop_scope=None
@@ -6488,11 +6488,11 @@ tests/test_release_artifacts.py::test_schema_inventory_error_names_the_divergenc
 ============================ slowest 10 durations =============================
 0.00s call     tests/test_release_artifacts.py::test_declared_release_schema_set_matches_the_packaged_tree
 0.00s setup    tests/test_release_artifacts.py::test_declared_release_schema_set_matches_the_packaged_tree
+0.00s teardown tests/test_release_artifacts.py::test_declared_release_schema_set_matches_the_packaged_tree
 0.00s call     tests/test_release_artifacts.py::test_schema_inventory_error_names_the_divergence
 0.00s setup    tests/test_release_artifacts.py::test_schema_inventory_error_names_the_divergence
 0.00s teardown tests/test_release_artifacts.py::test_schema_inventory_error_names_the_divergence
-0.00s teardown tests/test_release_artifacts.py::test_declared_release_schema_set_matches_the_packaged_tree
-====================== 2 passed, 87 deselected in 0.31s =======================
+====================== 2 passed, 87 deselected in 0.32s =======================
 [SCHEMA INVENTORY] PASS: Schema inventories and packaged specifications match.
 PASSED
 tests/test_preflight.py::test_nested_test_commands_are_verbose_and_bounded[check_schema_inventory] [SCHEMA INVENTORY] PASS: Schema inventories and packaged specifications match.
@@ -6525,7 +6525,7 @@ platform win32 -- Python 3.12.8, pytest-8.3.5, pluggy-1.5.0 -- C:\Users\tyler\mi
 cachedir: .pytest_cache
 hypothesis profile 'default'
 benchmark: 5.2.3 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
-rootdir: E:\verifier-worktrees\space-object-20260928
+rootdir: E:\verifier-worktrees\hardware-object-20260928
 configfile: pyproject.toml
 plugins: anyio-4.12.1, fast-array-utils-1.5, hydra-core-1.3.2, hypothesis-6.139.1, langsmith-0.4.28, asyncio-0.24.0, benchmark-5.2.3, cov-7.0.0, timeout-2.4.0, xdist-3.8.0, typeguard-4.4.4, zarr-3.3.0
 asyncio: mode=Mode.STRICT, default_loop_scope=None
@@ -6544,7 +6544,7 @@ tests/test_release_artifacts.py::test_schema_inventory_error_names_the_divergenc
 0.00s setup    tests/test_release_artifacts.py::test_schema_inventory_error_names_the_divergence
 0.00s teardown tests/test_release_artifacts.py::test_schema_inventory_error_names_the_divergence
 0.00s teardown tests/test_release_artifacts.py::test_declared_release_schema_set_matches_the_packaged_tree
-====================== 2 passed, 87 deselected in 0.29s =======================
+====================== 2 passed, 87 deselected in 0.37s =======================
 [SCHEMA INVENTORY] PASS: Schema inventories and packaged specifications match.
 [PR DESCRIPTION] UNKNOWN: gh could not read the description: could not determine current branch: failed to run git: not on any branch
 [PR DESCRIPTION GATE] PASS
@@ -6914,16 +6914,16 @@ tests/test_public_scan_boundaries.py::test_public_scan_preserves_declared_file_s
 tests/test_public_test_evidence.py::test_public_plugin_records_relative_skip_location_before_serialization[runtime] ============================= test session starts =============================
 platform win32 -- Python 3.12.8, pytest-8.3.5, pluggy-1.5.0 -- C:\Users\tyler\miniforge3\python.exe
 cachedir: .pytest_cache
-rootdir: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\test_public_plugin_records_rel0
+rootdir: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7476\test_public_plugin_records_rel0
 timeout: 30.0s
 timeout method: thread
 timeout func_only: False
 collecting ... collected 2 items
 
-C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\test_public_plugin_records_rel0\test_probe.py::test_unavailable SKIPPED
-C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\test_public_plugin_records_rel0\test_passed.py::test_passed PASSED
+C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7476\test_public_plugin_records_rel0\test_probe.py::test_unavailable SKIPPED
+C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7476\test_public_plugin_records_rel0\test_passed.py::test_passed PASSED
 
-- generated xml file: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\test_public_plugin_records_rel0\evidence.xml -
+- generated xml file: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7476\test_public_plugin_records_rel0\evidence.xml -
 ============================ slowest 10 durations =============================
 0.00s teardown test_probe.py::test_unavailable
 0.00s call     test_probe.py::test_unavailable
@@ -6937,15 +6937,15 @@ PASSED
 tests/test_public_test_evidence.py::test_public_plugin_records_relative_skip_location_before_serialization[collection] ============================= test session starts =============================
 platform win32 -- Python 3.12.8, pytest-8.3.5, pluggy-1.5.0 -- C:\Users\tyler\miniforge3\python.exe
 cachedir: .pytest_cache
-rootdir: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\test_public_plugin_records_rel1
+rootdir: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7476\test_public_plugin_records_rel1
 timeout: 30.0s
 timeout method: thread
 timeout func_only: False
 collecting ... collected 1 item / 1 skipped
 
-C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\test_public_plugin_records_rel1\test_passed.py::test_passed PASSED
+C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7476\test_public_plugin_records_rel1\test_passed.py::test_passed PASSED
 
-- generated xml file: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\test_public_plugin_records_rel1\evidence.xml -
+- generated xml file: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7476\test_public_plugin_records_rel1\evidence.xml -
 ============================ slowest 10 durations =============================
 0.00s setup    test_passed.py::test_passed
 0.00s call     test_passed.py::test_passed
@@ -6958,7 +6958,7 @@ tests/test_public_test_evidence.py::test_public_plugin_preserves_outside_root_re
 tests/test_public_test_evidence.py::test_public_plugin_preserves_outside_root_reports[skipped] PASSED
 tests/test_public_test_evidence.py::test_adversarial_fixture_producers_emit_public_safe_distinct_test_ids ============================= test session starts =============================
 platform win32 -- Python 3.12.8, pytest-8.3.5, pluggy-1.5.0 -- C:\Users\tyler\miniforge3\python.exe
-rootdir: E:\verifier-worktrees\space-object-20260928
+rootdir: E:\verifier-worktrees\hardware-object-20260928
 configfile: pyproject.toml
 timeout: 30.0s
 timeout method: thread
@@ -6983,30 +6983,30 @@ tests/test_vstd_gate.py::test_paths_gate_detects_forbidden_absolute_paths[macos-
 tests/test_vstd_gate.py::test_paths_gate_detects_forbidden_absolute_paths[windows-file-uri] PASSED
 tests/test_vstd_gate.py::test_paths_gate_detects_forbidden_absolute_paths[posix-file-uri] PASSED
 
-- generated xml file: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\test_adversarial_fixture_produ0\fixture-producers.xml -
+- generated xml file: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7476\test_adversarial_fixture_produ0\fixture-producers.xml -
 ============================ slowest 10 durations =============================
 0.00s setup    tests/test_vstd_gate.py::test_paths_gate_detects_forbidden_absolute_paths[windows-home]
-0.00s call     tests/test_vstd_gate.py::test_paths_gate_detects_forbidden_absolute_paths[macos-home]
-0.00s call     tests/test_vstd_gate.py::test_paths_gate_detects_forbidden_absolute_paths[windows-home]
-0.00s call     tests/test_vstd_gate.py::test_paths_gate_detects_forbidden_absolute_paths[windows-file-uri]
-0.00s call     tests/test_vstd_gate.py::test_paths_gate_detects_forbidden_absolute_paths[windows-workspace]
-0.00s call     tests/test_vstd_gate.py::test_paths_gate_detects_forbidden_absolute_paths[posix-file-uri]
 0.00s call     tests/test_vstd_gate.py::test_paths_gate_detects_forbidden_absolute_paths[posix-home]
 0.00s call     tests/test_vstd_gate.py::test_paths_gate_detects_forbidden_absolute_paths[unc-share]
-0.00s setup    tests/test_vstd_gate.py::test_paths_gate_detects_forbidden_absolute_paths[macos-home]
-0.00s setup    tests/test_vstd_gate.py::test_paths_gate_detects_forbidden_absolute_paths[posix-file-uri]
+0.00s call     tests/test_vstd_gate.py::test_paths_gate_detects_forbidden_absolute_paths[posix-file-uri]
+0.00s call     tests/test_vstd_gate.py::test_paths_gate_detects_forbidden_absolute_paths[windows-file-uri]
+0.00s call     tests/test_vstd_gate.py::test_paths_gate_detects_forbidden_absolute_paths[macos-home]
+0.00s call     tests/test_vstd_gate.py::test_paths_gate_detects_forbidden_absolute_paths[windows-workspace]
+0.00s call     tests/test_vstd_gate.py::test_paths_gate_detects_forbidden_absolute_paths[windows-home]
+0.00s setup    tests/test_vstd_gate.py::test_paths_gate_detects_forbidden_absolute_paths[posix-home]
+0.00s setup    tests/test_vstd_gate.py::test_paths_gate_detects_forbidden_absolute_paths[windows-file-uri]
 ============================= 17 passed in 0.29s ==============================
 [BOUNDARY OK] scanned 1 text members in 1 artifacts
 PASSED
 tests/test_public_test_evidence.py::test_public_evidence_keeps_unsafe_diagnostics_for_boundary_rejection[failed] ============================= test session starts =============================
 platform win32 -- Python 3.12.8, pytest-8.3.5, pluggy-1.5.0 -- C:\Users\tyler\miniforge3\python.exe
-rootdir: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\test_public_evidence_keeps_uns0
+rootdir: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7476\test_public_evidence_keeps_uns0
 timeout: 30.0s
 timeout method: thread
 timeout func_only: False
 collecting ... collected 1 item
 
-C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\test_public_evidence_keeps_uns0\test_diagnostic.py::test_diagnostic FAILED
+C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7476\test_public_evidence_keeps_uns0\test_diagnostic.py::test_diagnostic FAILED
 
 ================================== FAILURES ===================================
 _______________________________ test_diagnostic _______________________________
@@ -7015,14 +7015,14 @@ _______________________________ test_diagnostic _______________________________
 >       pytest.fail('fixture@example.invalid')
 E       Failed: fixture@example.invalid
 
-C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\test_public_evidence_keeps_uns0\test_diagnostic.py:3: Failed
-- generated xml file: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\test_public_evidence_keeps_uns0\diagnostic.xml -
+C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7476\test_public_evidence_keeps_uns0\test_diagnostic.py:3: Failed
+- generated xml file: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7476\test_public_evidence_keeps_uns0\diagnostic.xml -
 ============================ slowest 10 durations =============================
 0.00s teardown test_diagnostic.py::test_diagnostic
 0.00s call     test_diagnostic.py::test_diagnostic
 0.00s setup    test_diagnostic.py::test_diagnostic
 =========================== short test summary info ===========================
-FAILED C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\test_public_evidence_keeps_uns0\test_diagnostic.py::test_diagnostic - Failed: fixture@example.invalid
+FAILED C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7476\test_public_evidence_keeps_uns0\test_diagnostic.py::test_diagnostic - Failed: fixture@example.invalid
 ============================== 1 failed in 0.07s ==============================
 [BOUNDARY FAIL] local user or home path in diagnostic.xml:diagnostic.xml
 [BOUNDARY FAIL] drive-qualified local path in diagnostic.xml:diagnostic.xml
@@ -7030,19 +7030,19 @@ FAILED C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\test_public
 PASSED
 tests/test_public_test_evidence.py::test_public_evidence_keeps_unsafe_diagnostics_for_boundary_rejection[skipped] ============================= test session starts =============================
 platform win32 -- Python 3.12.8, pytest-8.3.5, pluggy-1.5.0 -- C:\Users\tyler\miniforge3\python.exe
-rootdir: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\test_public_evidence_keeps_uns1
+rootdir: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7476\test_public_evidence_keeps_uns1
 timeout: 30.0s
 timeout method: thread
 timeout func_only: False
 collecting ... collected 1 item
 
-C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\test_public_evidence_keeps_uns1\test_diagnostic.py::test_diagnostic SKIPPED
+C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7476\test_public_evidence_keeps_uns1\test_diagnostic.py::test_diagnostic SKIPPED
 
-- generated xml file: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\test_public_evidence_keeps_uns1\diagnostic.xml -
+- generated xml file: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7476\test_public_evidence_keeps_uns1\diagnostic.xml -
 ============================ slowest 10 durations =============================
 0.00s call     test_diagnostic.py::test_diagnostic
-0.00s setup    test_diagnostic.py::test_diagnostic
 0.00s teardown test_diagnostic.py::test_diagnostic
+0.00s setup    test_diagnostic.py::test_diagnostic
 ============================= 1 skipped in 0.04s ==============================
 [BOUNDARY FAIL] email address in diagnostic.xml:diagnostic.xml
 PASSED
@@ -7927,9 +7927,9 @@ tests/test_vstd_gate.py::test_boundary_cli_does_not_log_a_secret_shaped_filename
 tests/test_vstd_gate.py::test_boundary_cli_does_not_log_a_secret_shaped_filename[True] PASSED
 tests/test_vstd_gate.py::test_attest_gate_creates_valid_receipt PASSED
 tests/test_vstd_gate.py::test_attest_gate_hmac_signing PASSED
-tests/test_vstd_gate.py::test_attest_gate_cli_writes_output_file [PASS] CI attestation receipt written to C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\test_attest_gate_cli_writes_ou0\ci_attestation.receipt.json
+tests/test_vstd_gate.py::test_attest_gate_cli_writes_output_file [PASS] CI attestation receipt written to C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7476\test_attest_gate_cli_writes_ou0\ci_attestation.receipt.json
        Receipt ID: ci:123:smoke
-       Signature:  ffc89a921ce301cb157018c4701901887ac8224e1fe044314a4b6794222f3a93
+       Signature:  89277da2ecc70ac4a465753fa4d4f7db4c3036d556c97ed7473a4c82a0d9611a
 PASSED
 tests/test_vstd_gate.py::test_attest_gate_verify_canonical_success PASSED
 tests/test_vstd_gate.py::test_attest_gate_verify_hmac_success_and_failures PASSED
@@ -7958,14 +7958,14 @@ tests/test_zizk_tokens.py::test_offline_evaluator_accepted_bounded PASSED
 tests/test_zizk_tokens.py::test_offline_evaluator_fails_closed_on_missing_signature PASSED
 
 ============================ slowest 10 durations =============================
-13.36s call     tests/test_scitt_crypto_example.py::test_real_statement_and_receipt_tampering_are_rejected
-12.55s call     tests/test_current_object_routes.py::test_installed_wheel_current_object_qualification
-12.52s call     tests/test_preflight.py::test_preflight_main_execution
-10.81s call     tests/test_scitt_crypto_example.py::test_application_payload_is_deterministic_but_ephemeral_cose_keys_are_not
-8.99s setup    tests/test_docs_portal.py::test_assembled_links_assets_and_anchors_resolve
-6.84s call     tests/test_scitt_crypto_example.py::test_real_malformed_scitt_statement_is_rejected_before_composition
-6.66s call     tests/test_scitt_crypto_example.py::test_real_scitt_registration_does_not_upgrade_vstd_budget_exhaustion
-6.34s call     tests/test_preflight.py::test_presentation_gate_conforms
-6.13s call     tests/test_presentation_surface.py::test_professional_presentation_surface_has_no_drift
-6.11s call     tests/test_mechanism_catalog.py::test_stored_package_detection_plan_and_readiness_never_execute_mechanisms
-================ 5969 passed, 40 skipped in 352.39s (0:05:52) =================
+13.73s call     tests/test_scitt_crypto_example.py::test_real_statement_and_receipt_tampering_are_rejected
+13.61s call     tests/test_current_object_routes.py::test_installed_wheel_current_object_qualification
+12.69s call     tests/test_preflight.py::test_preflight_main_execution
+11.15s call     tests/test_scitt_crypto_example.py::test_application_payload_is_deterministic_but_ephemeral_cose_keys_are_not
+9.01s setup    tests/test_docs_portal.py::test_assembled_links_assets_and_anchors_resolve
+7.29s call     tests/test_scitt_crypto_example.py::test_real_malformed_scitt_statement_is_rejected_before_composition
+7.03s call     tests/test_scitt_crypto_example.py::test_real_scitt_registration_does_not_upgrade_vstd_budget_exhaustion
+6.63s call     tests/test_presentation_surface.py::test_professional_presentation_surface_has_no_drift
+6.36s call     tests/test_preflight.py::test_presentation_gate_conforms
+6.18s call     tests/test_mechanism_catalog.py::test_stored_package_detection_plan_and_readiness_never_execute_mechanisms
+================ 5969 passed, 40 skipped in 359.53s (0:05:59) =================

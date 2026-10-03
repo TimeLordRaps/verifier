@@ -1,0 +1,360 @@
+C:\Users\tyler\miniforge3\Lib\site-packages\pytest_asyncio\plugin.py:208: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts =============================
+platform win32 -- Python 3.12.8, pytest-8.3.5, pluggy-1.5.0 -- C:\Users\tyler\miniforge3\python.exe
+cachedir: .pytest_cache
+hypothesis profile 'default'
+benchmark: 5.2.3 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: E:\verifier-worktrees\hardware-object-20260928
+configfile: pyproject.toml
+plugins: anyio-4.12.1, fast-array-utils-1.5, hydra-core-1.3.2, hypothesis-6.139.1, langsmith-0.4.28, asyncio-0.24.0, benchmark-5.2.3, cov-7.0.0, timeout-2.4.0, xdist-3.8.0, typeguard-4.4.4, zarr-3.3.0
+asyncio: mode=Mode.STRICT, default_loop_scope=None
+timeout: 60.0s
+timeout method: thread
+timeout func_only: False
+collecting ... collected 313 items
+
+tests/test_current_hardware_inventory.py::test_retained_inventory_replays_at_distinct_coordinate_without_physical_promotion PASSED
+tests/test_current_hardware_inventory.py::test_substituted_retained_devices_fail_without_changing_the_selected_subject PASSED
+tests/test_current_hardware_inventory.py::test_non_integer_or_negative_capacity_is_not_admitted[True] PASSED
+tests/test_current_hardware_inventory.py::test_non_integer_or_negative_capacity_is_not_admitted[-1] PASSED
+tests/test_current_hardware_inventory.py::test_non_integer_or_negative_capacity_is_not_admitted[1.5] PASSED
+tests/test_current_hardware_inventory.py::test_non_integer_or_negative_capacity_is_not_admitted[8] PASSED
+tests/test_current_hardware_inventory.py::test_missing_retained_inputs_remain_unknown PASSED
+tests/test_current_hardware_inventory.py::test_external_request_policy_and_certificate_substitutions_are_refused PASSED
+tests/test_current_hardware_inventory.py::test_public_hardware_command_replays_exact_selected_certificate PASSED
+tests/test_current_hardware_inventory.py::test_exhausted_selected_hardware_bound_remains_unknown[max_operations] PASSED
+tests/test_current_hardware_inventory.py::test_exhausted_selected_hardware_bound_remains_unknown[max_composition_operations] PASSED
+tests/test_current_hardware_inventory.py::test_exhausted_selected_hardware_bound_remains_unknown[max_items] PASSED
+tests/test_current_hardware_inventory.py::test_exhausted_selected_hardware_bound_remains_unknown[max_evidence_bytes] PASSED
+tests/test_current_hardware_inventory.py::test_exhausted_selected_hardware_bound_remains_unknown[max_payload_bytes] PASSED
+tests/test_current_hardware_inventory.py::test_exhausted_selected_hardware_bound_remains_unknown[max_reference_bytes] PASSED
+tests/test_current_hardware_inventory.py::test_changed_direct_hardware_dependency_invalidates_selected_policy[domains/contracts/hardware_inventory.py] PASSED
+tests/test_current_hardware_inventory.py::test_changed_direct_hardware_dependency_invalidates_selected_policy[domains/hardware.py] PASSED
+tests/test_current_hardware_inventory.py::test_changed_direct_hardware_dependency_invalidates_selected_policy[domains/common.py] PASSED
+tests/test_current_hardware_inventory.py::test_changed_direct_hardware_dependency_invalidates_selected_policy[core/namespace.py] PASSED
+tests/test_current_hardware_inventory.py::test_changed_direct_hardware_dependency_invalidates_selected_policy[core/certificate.py] PASSED
+tests/test_current_hardware_inventory.py::test_changed_direct_hardware_dependency_invalidates_selected_policy[core/evidence.py] PASSED
+tests/test_current_hardware_inventory.py::test_changed_direct_hardware_dependency_invalidates_selected_policy[core/receipt.py] PASSED
+tests/test_current_hardware_inventory.py::test_changed_direct_hardware_dependency_invalidates_selected_policy[standard/CURRENT_HARDWARE_INVENTORY.md] PASSED
+tests/test_current_hardware_inventory.py::test_changed_direct_hardware_dependency_invalidates_selected_policy[standard/NAMESPACE_OBJECTS.md] PASSED
+tests/test_current_hardware_inventory.py::test_hardware_dependency_invalidates_polish_mechanism[domains/contracts/hardware_inventory.py] PASSED
+tests/test_current_hardware_inventory.py::test_hardware_dependency_invalidates_polish_mechanism[domains/hardware.py] PASSED
+tests/test_current_hardware_inventory.py::test_hardware_dependency_invalidates_polish_mechanism[standard/CURRENT_HARDWARE_INVENTORY.md] PASSED
+tests/test_current_hardware_inventory.py::test_hardware_polish_replay_does_not_issue_polished_status PASSED
+tests/test_current_object_routes.py::test_three_exact_routes_replay_without_profile_promotion[OBJECT-1.1] PASSED
+tests/test_current_object_routes.py::test_three_exact_routes_replay_without_profile_promotion[SIM-5.1] PASSED
+tests/test_current_object_routes.py::test_three_exact_routes_replay_without_profile_promotion[HYPER-4.1] PASSED
+tests/test_current_object_routes.py::test_catalog_has_registered_objectives_without_profile_stamps PASSED
+tests/test_current_object_routes.py::test_wrong_external_selector_refused_before_cert_self_description[change0] PASSED
+tests/test_current_object_routes.py::test_wrong_external_selector_refused_before_cert_self_description[change1] PASSED
+tests/test_current_object_routes.py::test_wrong_external_selector_refused_before_cert_self_description[change2] PASSED
+tests/test_current_object_routes.py::test_wrong_external_selector_refused_before_cert_self_description[change3] PASSED
+tests/test_current_object_routes.py::test_generic_object_route_keeps_represented_kind_separate PASSED
+tests/test_current_object_routes.py::test_changed_request_policy_and_rehashed_certificate_refuse PASSED
+tests/test_current_object_routes.py::test_missing_retained_evidence_remains_reproduced_unknown PASSED
+tests/test_current_object_routes.py::test_generic_checker_exhaustion_stays_reproduced_unknown[max_operations] PASSED
+tests/test_current_object_routes.py::test_generic_checker_exhaustion_stays_reproduced_unknown[max_reference_bytes] PASSED
+tests/test_current_object_routes.py::test_explicit_sim_escape_stays_reproduced_fail PASSED
+tests/test_current_object_routes.py::test_plain_selector_types_and_nominal_profile_routes_refuse PASSED
+tests/test_current_object_routes.py::test_public_cli_reads_local_files_and_leaves_them_unchanged PASSED
+tests/test_current_object_routes.py::test_cli_rejects_unknown_route_before_opening_certificate PASSED
+tests/test_current_object_routes.py::test_public_cli_main_catalog_and_json PASSED
+tests/test_current_object_routes.py::test_public_cli_main_check_pass[OBJECT-1.1] PASSED
+tests/test_current_object_routes.py::test_public_cli_main_check_pass[SIM-5.1] PASSED
+tests/test_current_object_routes.py::test_public_cli_main_check_pass[HYPER-4.1] PASSED
+tests/test_current_object_routes.py::test_public_cli_main_check_fail_sim_escape PASSED
+tests/test_current_object_routes.py::test_public_cli_main_check_unknown_missing_evidence PASSED
+tests/test_current_object_routes.py::test_public_cli_main_check_rejected_cases PASSED
+tests/test_current_object_routes.py::test_installed_wheel_current_object_qualification Processing .\.
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Getting requirements to build wheel: started
+  Getting requirements to build wheel: finished with status 'done'
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: verifier-standard
+  Building wheel for verifier-standard (pyproject.toml): started
+  Building wheel for verifier-standard (pyproject.toml): finished with status 'done'
+  Created wheel for verifier-standard: filename=verifier_standard-2.0.0-py3-none-any.whl size=1243848 sha256=2f44da484b86a5874dc7fd833bfb6a7a54ae60fb60ead14ed53ba97eeb6a4f12
+  Stored in directory: C:\Users\tyler\AppData\Local\Temp\pip-ephem-wheel-cache-ju6epf_y\wheels\a8\8e\c8\0513938c6a22ec3d08f4e9ac91711817431bcabfe222bb5314
+Successfully built verifier-standard
+
+[notice] A new release of pip is available: 26.0.1 -> 26.2.1
+[notice] To update, run: python.exe -m pip install --upgrade pip
+PASSED
+tests/test_inventory.py::test_inventory_total_slot_count_is_exactly_234 PASSED
+tests/test_inventory.py::test_every_object_and_meta_tier_is_represented PASSED
+tests/test_inventory.py::test_all_234_slots_have_required_applicability PASSED
+tests/test_inventory.py::test_all_234_slots_have_non_empty_rationales_and_governing_questions PASSED
+tests/test_inventory.py::test_tier_numbers_and_names_agree_with_meta_tier_enum PASSED
+tests/test_inventory.py::test_seventy_three_mechanized_slots_preserve_ninety_seven_exact_objectives PASSED
+tests/test_inventory.py::test_161_unmechanized_slots_have_unknown_status PASSED
+tests/test_inventory.py::test_get_slot_lookup_by_string_and_enum PASSED
+tests/test_inventory.py::test_cli_current_object_catalog_inventory PASSED
+tests/test_inventory.py::test_cli_polish_catalog_inventory PASSED
+tests/test_inventory.py::test_mechanized_inventory_links_real_registered_routes_and_tests PASSED
+tests/test_meta_tier_architecture.py::test_current_census_matches_the_admitted_namespace PASSED
+tests/test_meta_tier_architecture.py::test_current_tiers_do_not_promote_old_adaptation_or_disclosure PASSED
+tests/test_meta_tier_architecture.py::test_legacy_actor_definition_is_explicitly_superseded PASSED
+tests/test_namespace_closure_current.py::test_gate_binds_current_26_objects_and_nine_meanings PASSED
+tests/test_namespace_closure_current.py::test_gate_rejects_a_silently_omitted_current_object PASSED
+tests/test_namespace_closure_current.py::test_gate_rejects_a_relabelled_independence_tier PASSED
+tests/test_namespace_closure_current.py::test_gate_rejects_a_silently_omitted_security_tier PASSED
+tests/test_namespace_closure_current.py::test_gate_reports_structural_admission_without_full_certification PASSED
+tests/test_polish.py::test_native_pass_is_preserved_without_whole_object_promotion PASSED
+tests/test_polish.py::test_private_native_replay_does_not_establish_public_checkability PASSED
+tests/test_polish.py::test_omitted_applicability_row_is_an_explicit_gap[1] PASSED
+tests/test_polish.py::test_omitted_applicability_row_is_an_explicit_gap[2] PASSED
+tests/test_polish.py::test_omitted_applicability_row_is_an_explicit_gap[3] PASSED
+tests/test_polish.py::test_omitted_applicability_row_is_an_explicit_gap[4] PASSED
+tests/test_polish.py::test_omitted_applicability_row_is_an_explicit_gap[5] PASSED
+tests/test_polish.py::test_omitted_applicability_row_is_an_explicit_gap[6] PASSED
+tests/test_polish.py::test_omitted_applicability_row_is_an_explicit_gap[7] PASSED
+tests/test_polish.py::test_omitted_applicability_row_is_an_explicit_gap[8] PASSED
+tests/test_polish.py::test_omitted_applicability_row_is_an_explicit_gap[9] PASSED
+tests/test_polish.py::test_not_applicable_assertions_do_not_discharge_obligations PASSED
+tests/test_polish.py::test_unregistered_security_objective_remains_unknown PASSED
+tests/test_polish.py::test_native_pass_for_another_subject_cannot_be_attached[object_id-other] PASSED
+tests/test_polish.py::test_native_pass_for_another_subject_cannot_be_attached[record_digest-sha256:0000000000000000000000000000000000000000000000000000000000000000] PASSED
+tests/test_polish.py::test_certificate_tamper_with_rebound_bundle_is_rejected PASSED
+tests/test_polish.py::test_changed_bundle_fails_external_binding PASSED
+tests/test_polish.py::test_missing_certificate_is_unknown_not_pass PASSED
+tests/test_polish.py::test_invalid_inventory_cannot_be_polished[duplicate-row] PASSED
+tests/test_polish.py::test_invalid_inventory_cannot_be_polished[boolean-tier] PASSED
+tests/test_polish.py::test_invalid_inventory_cannot_be_polished[extra-status] PASSED
+tests/test_polish.py::test_invalid_inventory_cannot_be_polished[empty-collection] PASSED
+tests/test_polish.py::test_invalid_inventory_cannot_be_polished[wrong-kind] PASSED
+tests/test_polish.py::test_invalid_inventory_cannot_be_polished[wrong-root] PASSED
+tests/test_polish.py::test_declared_relation_with_missing_target_is_refuted PASSED
+tests/test_polish.py::test_cli_unknown_keeps_files_unchanged PASSED
+tests/test_polish.py::test_duplicate_json_is_rejected PASSED
+tests/test_polish.py::test_assessment_can_be_replayed_without_trusting_its_carried_status PASSED
+tests/test_polish.py::test_rehashed_assessment_forgery_is_rejected[polished-True] PASSED
+tests/test_polish.py::test_rehashed_assessment_forgery_is_rejected[status-PASS] PASSED
+tests/test_polish.py::test_rehashed_assessment_forgery_is_rejected[mechanism_digest-sha256:0000000000000000000000000000000000000000000000000000000000000000] PASSED
+tests/test_polish.py::test_replay_is_bound_to_the_exact_external_request PASSED
+tests/test_polish.py::test_checker_bounds_refuse_before_native_execution[MAX_BUNDLE_BYTES] PASSED
+tests/test_polish.py::test_checker_bounds_refuse_before_native_execution[MAX_REQUEST_BYTES] PASSED
+tests/test_polish.py::test_checker_bounds_refuse_before_native_execution[MAX_OBJECTIVES] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[DATA-1] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[DATA-2] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[DATA-3] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[DATA-4] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[DATA-5] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[ENV-1] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[ENV-2] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[ENV-3] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[ENV-4] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[BENCH-1] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[BENCH-2] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[BENCH-3] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[BENCH-4] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[TRAIN-1] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[TRAIN-2] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[TRAIN-3] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[TRAIN-4] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[TRAIN-5] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[MODEL-1] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[MODEL-2] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[MODEL-3] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[MODEL-4] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[MODEL-5] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[SIM-1] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[SIM-2] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[SIM-3] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[SIM-4] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[SIM-5] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[HARNESS-1] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[HARNESS-2] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[HARNESS-3] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[HARNESS-4] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[HARNESS-5] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[AGENT-1] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[AGENT-2] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[AGENT-3] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[AGENT-4] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[AGENT-5] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[BOT-1] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[BOT-2] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[BOT-3] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[BOT-4] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[BOT-5] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[TOKEN-1] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[TOKEN-2] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[TOKEN-3] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[TOKEN-4] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[TOKEN-5] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[VERIFIER-1] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[VERIFIER-2] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[VERIFIER-3] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[VERIFIER-4] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[VERIFIER-5] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[HARDWARE-1] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[HARDWARE-2] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[HARDWARE-3] PASSED
+tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[HARDWARE-4] PASSED
+tests/test_domain_grounding.py::test_missing_evidence_never_certifies[DATA] PASSED
+tests/test_domain_grounding.py::test_missing_evidence_never_certifies[ENV] PASSED
+tests/test_domain_grounding.py::test_missing_evidence_never_certifies[BENCH] PASSED
+tests/test_domain_grounding.py::test_missing_evidence_never_certifies[TRAIN] PASSED
+tests/test_domain_grounding.py::test_missing_evidence_never_certifies[MODEL] PASSED
+tests/test_domain_grounding.py::test_missing_evidence_never_certifies[SIM] PASSED
+tests/test_domain_grounding.py::test_missing_evidence_never_certifies[HARNESS] PASSED
+tests/test_domain_grounding.py::test_missing_evidence_never_certifies[AGENT] PASSED
+tests/test_domain_grounding.py::test_missing_evidence_never_certifies[BOT] PASSED
+tests/test_domain_grounding.py::test_missing_evidence_never_certifies[TOKEN] PASSED
+tests/test_domain_grounding.py::test_missing_evidence_never_certifies[VERIFIER] PASSED
+tests/test_domain_grounding.py::test_missing_evidence_never_certifies[HARDWARE] PASSED
+tests/test_domain_grounding.py::test_reshashed_forged_result_is_rejected[DATA] PASSED
+tests/test_domain_grounding.py::test_reshashed_forged_result_is_rejected[ENV] PASSED
+tests/test_domain_grounding.py::test_reshashed_forged_result_is_rejected[BENCH] PASSED
+tests/test_domain_grounding.py::test_reshashed_forged_result_is_rejected[TRAIN] PASSED
+tests/test_domain_grounding.py::test_reshashed_forged_result_is_rejected[MODEL] PASSED
+tests/test_domain_grounding.py::test_reshashed_forged_result_is_rejected[SIM] PASSED
+tests/test_domain_grounding.py::test_reshashed_forged_result_is_rejected[HARNESS] PASSED
+tests/test_domain_grounding.py::test_reshashed_forged_result_is_rejected[AGENT] PASSED
+tests/test_domain_grounding.py::test_reshashed_forged_result_is_rejected[BOT] PASSED
+tests/test_domain_grounding.py::test_reshashed_forged_result_is_rejected[TOKEN] PASSED
+tests/test_domain_grounding.py::test_reshashed_forged_result_is_rejected[VERIFIER] PASSED
+tests/test_domain_grounding.py::test_reshashed_forged_result_is_rejected[HARDWARE] PASSED
+tests/test_domain_grounding.py::test_external_request_refuses_whole_bundle_substitution[DATA] PASSED
+tests/test_domain_grounding.py::test_external_request_refuses_whole_bundle_substitution[ENV] PASSED
+tests/test_domain_grounding.py::test_external_request_refuses_whole_bundle_substitution[BENCH] PASSED
+tests/test_domain_grounding.py::test_external_request_refuses_whole_bundle_substitution[TRAIN] PASSED
+tests/test_domain_grounding.py::test_external_request_refuses_whole_bundle_substitution[MODEL] PASSED
+tests/test_domain_grounding.py::test_external_request_refuses_whole_bundle_substitution[SIM] PASSED
+tests/test_domain_grounding.py::test_external_request_refuses_whole_bundle_substitution[HARNESS] PASSED
+tests/test_domain_grounding.py::test_external_request_refuses_whole_bundle_substitution[AGENT] PASSED
+tests/test_domain_grounding.py::test_external_request_refuses_whole_bundle_substitution[BOT] PASSED
+tests/test_domain_grounding.py::test_external_request_refuses_whole_bundle_substitution[TOKEN] PASSED
+tests/test_domain_grounding.py::test_external_request_refuses_whole_bundle_substitution[VERIFIER] PASSED
+tests/test_domain_grounding.py::test_external_request_refuses_whole_bundle_substitution[HARDWARE] PASSED
+tests/test_domain_grounding.py::test_policy_and_resource_bounds_cannot_be_self_selected[DATA] PASSED
+tests/test_domain_grounding.py::test_policy_and_resource_bounds_cannot_be_self_selected[ENV] PASSED
+tests/test_domain_grounding.py::test_policy_and_resource_bounds_cannot_be_self_selected[BENCH] PASSED
+tests/test_domain_grounding.py::test_policy_and_resource_bounds_cannot_be_self_selected[TRAIN] PASSED
+tests/test_domain_grounding.py::test_policy_and_resource_bounds_cannot_be_self_selected[MODEL] PASSED
+tests/test_domain_grounding.py::test_policy_and_resource_bounds_cannot_be_self_selected[SIM] PASSED
+tests/test_domain_grounding.py::test_policy_and_resource_bounds_cannot_be_self_selected[HARNESS] PASSED
+tests/test_domain_grounding.py::test_policy_and_resource_bounds_cannot_be_self_selected[AGENT] PASSED
+tests/test_domain_grounding.py::test_policy_and_resource_bounds_cannot_be_self_selected[BOT] PASSED
+tests/test_domain_grounding.py::test_policy_and_resource_bounds_cannot_be_self_selected[TOKEN] PASSED
+tests/test_domain_grounding.py::test_policy_and_resource_bounds_cannot_be_self_selected[VERIFIER] PASSED
+tests/test_domain_grounding.py::test_policy_and_resource_bounds_cannot_be_self_selected[HARDWARE] PASSED
+tests/test_domain_grounding.py::test_operation_exhaustion_preserves_unknown[DATA] PASSED
+tests/test_domain_grounding.py::test_operation_exhaustion_preserves_unknown[ENV] PASSED
+tests/test_domain_grounding.py::test_operation_exhaustion_preserves_unknown[BENCH] PASSED
+tests/test_domain_grounding.py::test_operation_exhaustion_preserves_unknown[TRAIN] PASSED
+tests/test_domain_grounding.py::test_operation_exhaustion_preserves_unknown[MODEL] PASSED
+tests/test_domain_grounding.py::test_operation_exhaustion_preserves_unknown[SIM] PASSED
+tests/test_domain_grounding.py::test_operation_exhaustion_preserves_unknown[HARNESS] PASSED
+tests/test_domain_grounding.py::test_operation_exhaustion_preserves_unknown[AGENT] PASSED
+tests/test_domain_grounding.py::test_operation_exhaustion_preserves_unknown[BOT] PASSED
+tests/test_domain_grounding.py::test_operation_exhaustion_preserves_unknown[TOKEN] PASSED
+tests/test_domain_grounding.py::test_operation_exhaustion_preserves_unknown[VERIFIER] PASSED
+tests/test_domain_grounding.py::test_operation_exhaustion_preserves_unknown[HARDWARE] PASSED
+tests/test_domain_grounding.py::test_dataset_semantic_counterexamples PASSED
+tests/test_domain_grounding.py::test_dataset_overlap_recomputed_after_rebinding_integrity PASSED
+tests/test_domain_grounding.py::test_environment_does_not_promote_incomplete_or_excess_observations[configuration-value0-ENV-1.4] PASSED
+tests/test_domain_grounding.py::test_environment_does_not_promote_incomplete_or_excess_observations[measurements-value1-ENV-3.3] PASSED
+tests/test_domain_grounding.py::test_environment_does_not_promote_incomplete_or_excess_observations[executions-value2-ENV-2.3] PASSED
+tests/test_domain_grounding.py::test_environment_physical_scope_is_unknown PASSED
+tests/test_domain_grounding.py::test_benchmark_actual_oracles_and_complete_scoring[wrong-answer] PASSED
+tests/test_domain_grounding.py::test_benchmark_actual_oracles_and_complete_scoring[missing-run] PASSED
+tests/test_domain_grounding.py::test_benchmark_actual_oracles_and_complete_scoring[duplicate-run] PASSED
+tests/test_domain_grounding.py::test_benchmark_actual_oracles_and_complete_scoring[substitute-problem] PASSED
+tests/test_domain_grounding.py::test_benchmark_actual_oracles_and_complete_scoring[forged-score] PASSED
+tests/test_domain_grounding.py::test_benchmark_actual_oracles_and_complete_scoring[over-budget] PASSED
+tests/test_domain_grounding.py::test_exhaustive_unsatisfiability_is_bounded PASSED
+tests/test_domain_grounding.py::test_dense_backprop_matches_independent_finite_difference PASSED
+tests/test_domain_grounding.py::test_optimizer_equations_independent_known_answer[sgd-expected0] PASSED
+tests/test_domain_grounding.py::test_optimizer_equations_independent_known_answer[adam-expected1] PASSED
+tests/test_domain_grounding.py::test_optimizer_equations_independent_known_answer[adamw-expected2] PASSED
+tests/test_domain_grounding.py::test_training_recomputes_gradients_not_only_optimizer PASSED
+tests/test_domain_grounding.py::test_training_parent_and_update_are_checked PASSED
+tests/test_domain_grounding.py::test_model_executes_outputs_metrics_and_counterexamples[output] PASSED
+tests/test_domain_grounding.py::test_model_executes_outputs_metrics_and_counterexamples[metric] PASSED
+tests/test_domain_grounding.py::test_model_executes_outputs_metrics_and_counterexamples[challenge] PASSED
+tests/test_domain_grounding.py::test_model_executes_outputs_metrics_and_counterexamples[tensor] PASSED
+tests/test_domain_grounding.py::test_simulation_mainstay_counterexamples[transition-SIM-2.1] PASSED
+tests/test_domain_grounding.py::test_simulation_mainstay_counterexamples[invariant-SIM-3.1] PASSED
+tests/test_domain_grounding.py::test_simulation_mainstay_counterexamples[projection-SIM-2.5] PASSED
+tests/test_domain_grounding.py::test_simulation_mainstay_counterexamples[channel-SIM-1.4] PASSED
+tests/test_domain_grounding.py::test_simulation_mainstay_counterexamples[shards-SIM-4.1] PASSED
+tests/test_domain_grounding.py::test_trace_invariant_cannot_become_closed_state_proof PASSED
+tests/test_domain_grounding.py::test_shard_signature_authenticates_exact_coordinate PASSED
+tests/test_domain_grounding.py::test_domain_cli_assess_check_and_no_overwrite PASSED
+tests/test_domain_grounding.py::test_domain_envelope_schemas_and_packaged_copies[DATA] PASSED
+tests/test_domain_grounding.py::test_domain_envelope_schemas_and_packaged_copies[ENV] PASSED
+tests/test_domain_grounding.py::test_domain_envelope_schemas_and_packaged_copies[BENCH] PASSED
+tests/test_domain_grounding.py::test_domain_envelope_schemas_and_packaged_copies[TRAIN] PASSED
+tests/test_domain_grounding.py::test_domain_envelope_schemas_and_packaged_copies[MODEL] PASSED
+tests/test_domain_grounding.py::test_domain_envelope_schemas_and_packaged_copies[SIM] PASSED
+tests/test_domain_grounding.py::test_domain_envelope_schemas_and_packaged_copies[HARNESS] PASSED
+tests/test_domain_grounding.py::test_domain_envelope_schemas_and_packaged_copies[AGENT] PASSED
+tests/test_domain_grounding.py::test_domain_envelope_schemas_and_packaged_copies[BOT] PASSED
+tests/test_domain_grounding.py::test_domain_envelope_schemas_and_packaged_copies[TOKEN] PASSED
+tests/test_domain_grounding.py::test_domain_envelope_schemas_and_packaged_copies[VERIFIER] PASSED
+tests/test_domain_grounding.py::test_domain_envelope_schemas_and_packaged_copies[HARDWARE] PASSED
+tests/test_domain_grounding.py::test_nested_oracle_tolerance_and_missing_measurement_fail_closed PASSED
+tests/test_domain_grounding.py::test_unsupported_workload_fields_are_not_silently_ignored PASSED
+tests/test_domain_grounding.py::test_nonfinite_oversize_and_non_json_inputs_rejected PASSED
+tests/test_domain_grounding.py::test_projection_changes_schema_with_retained_source PASSED
+tests/test_domain_grounding.py::test_other_native_model_metrics[accuracy-targets0-1.0] PASSED
+tests/test_domain_grounding.py::test_other_native_model_metrics[mean_absolute_error-targets1-1.0] PASSED
+tests/test_domain_grounding.py::test_training_resume_and_gradient_accumulation PASSED
+tests/test_domain_grounding.py::test_closed_finite_simulation_boundary_is_actually_checked PASSED
+tests/test_domain_grounding.py::test_record_named_tolerance_is_data_not_checker_configuration PASSED
+tests/test_domain_grounding.py::test_shards_cannot_shadow_reference_relation_namespace[root] PASSED
+tests/test_domain_grounding.py::test_shards_cannot_shadow_reference_relation_namespace[root.x] PASSED
+tests/test_domain_grounding.py::test_unavailable_check_does_not_block_independent_siblings PASSED
+tests/test_domain_grounding.py::test_declared_dependencies_match_established_blocking PASSED
+tests/test_domain_grounding.py::test_a_loop_that_attributes_no_transition_to_the_agent_is_not_established PASSED
+tests/test_domain_grounding.py::test_token_counterexamples_are_found_at_their_own_check[duplicate-replay-TOKEN-1.1-FAIL-share a replay identifier: birth and lease] PASSED
+tests/test_domain_grounding.py::test_token_counterexamples_are_found_at_their_own_check[second-birth-TOKEN-1.1-UNKNOWN-exactly one birth token] PASSED
+tests/test_domain_grounding.py::test_token_counterexamples_are_found_at_their_own_check[unbound-issuer-TOKEN-1.1-UNKNOWN-unspecified rather than self-issued: lease] PASSED
+tests/test_domain_grounding.py::test_token_counterexamples_are_found_at_their_own_check[empty-window-TOKEN-1.1-FAIL-ends at or before it starts: attenuated] PASSED
+tests/test_domain_grounding.py::test_token_counterexamples_are_found_at_their_own_check[unnamed-clock-TOKEN-1.1-UNKNOWN-required evidence absent: clock] PASSED
+tests/test_domain_grounding.py::test_token_counterexamples_are_found_at_their_own_check[broken-fold-TOKEN-1.4-FAIL-not the fold of the epoch before it: epoch 13] PASSED
+tests/test_domain_grounding.py::test_token_counterexamples_are_found_at_their_own_check[resumed-after-revocation-TOKEN-1.4-FAIL-resumes after its revocation: epoch 15] PASSED
+tests/test_domain_grounding.py::test_token_counterexamples_are_found_at_their_own_check[overstated-accrual-TOKEN-1.4-FAIL-count of active epochs it spans: tenure] PASSED
+tests/test_domain_grounding.py::test_token_counterexamples_are_found_at_their_own_check[unreported-revocation-TOKEN-1.4-FAIL-misreports its revocation status: tenure] PASSED
+tests/test_domain_grounding.py::test_token_counterexamples_are_found_at_their_own_check[widened-scope-TOKEN-2.4-FAIL-scope its parent grant lacks: attenuated: admin] PASSED
+tests/test_domain_grounding.py::test_token_counterexamples_are_found_at_their_own_check[widened-window-TOKEN-2.4-FAIL-outside its parent grant's window: attenuated] PASSED
+tests/test_domain_grounding.py::test_token_counterexamples_are_found_at_their_own_check[more-invocations-TOKEN-2.4-FAIL-more invocations than its parent grant: attenuated] PASSED
+tests/test_domain_grounding.py::test_token_counterexamples_are_found_at_their_own_check[dropped-caveat-TOKEN-2.4-FAIL-drops a caveat its parent grant imposed: attenuated] PASSED
+tests/test_domain_grounding.py::test_token_counterexamples_are_found_at_their_own_check[rewritten-discharge-TOKEN-2.4-FAIL-rewrites how an inherited caveat is discharged: attenuated] PASSED
+tests/test_domain_grounding.py::test_token_counterexamples_are_found_at_their_own_check[redelegated-soulbound-TOKEN-2.4-FAIL-soulbound lease is re-delegated: attenuated] PASSED
+tests/test_domain_grounding.py::test_token_counterexamples_are_found_at_their_own_check[delegation-cycle-TOKEN-2.4-FAIL-returns to a lease it already left] PASSED
+tests/test_domain_grounding.py::test_token_counterexamples_are_found_at_their_own_check[issued-after-retirement-TOKEN-1.2-FAIL-at or after that key's retirement: attenuated] PASSED
+tests/test_domain_grounding.py::test_token_counterexamples_are_found_at_their_own_check[accepts-none-TOKEN-1.2-FAIL-accepts unsigned tokens] PASSED
+tests/test_domain_grounding.py::test_token_counterexamples_are_found_at_their_own_check[mixed-algorithms-TOKEN-1.2-FAIL-both a symmetric and an asymmetric algorithm: HS256] PASSED
+tests/test_domain_grounding.py::test_token_counterexamples_are_found_at_their_own_check[disjoint-audience-TOKEN-2.12-FAIL-wholly outside the bound audience set: lease] PASSED
+tests/test_domain_grounding.py::test_token_counterexamples_are_found_at_their_own_check[missing-status-TOKEN-2.12-UNKNOWN-unobserved rather than clear: attenuated] PASSED
+tests/test_domain_grounding.py::test_token_counterexamples_are_found_at_their_own_check[stale-status-TOKEN-2.12-UNKNOWN-older than the published schedule, so it is stale: attenuated] PASSED
+tests/test_domain_grounding.py::test_token_counterexamples_are_found_at_their_own_check[undetermined-status-TOKEN-2.12-UNKNOWN-within the clock skew of the schedule, so it is undetermined: attenuated] PASSED
+tests/test_domain_grounding.py::test_token_counterexamples_are_found_at_their_own_check[status-after-observation-TOKEN-2.12-FAIL-published after it was observed: attenuated] PASSED
+tests/test_domain_grounding.py::test_token_without_a_signature_backend_is_a_gap_not_a_refutation PASSED
+tests/test_domain_grounding.py::test_token_signature_binds_each_token_to_its_exact_preimage PASSED
+tests/test_domain_grounding.py::test_a_token_bundle_cannot_admit_its_own_issuing_key PASSED
+tests/test_domain_grounding.py::test_token_readings_that_narrow_or_reach_outside_still_hold PASSED
+tests/test_domain_grounding.py::test_every_published_adapter_and_check_count_is_measured PASSED
+tests/test_domain_grounding.py::test_the_release_note_counts_are_measured PASSED
+tests/test_domain_grounding.py::test_every_adapter_table_has_one_measured_row_per_adapter PASSED
+tests/test_domain_grounding.py::test_packaged_python_sources_have_declared_lf_line_endings PASSED
+
+============================ slowest 10 durations =============================
+16.20s call     tests/test_current_object_routes.py::test_installed_wheel_current_object_qualification
+1.29s call     tests/test_domain_grounding.py::test_a_loop_that_attributes_no_transition_to_the_agent_is_not_established
+0.98s call     tests/test_domain_grounding.py::test_domain_cli_assess_check_and_no_overwrite
+0.83s call     tests/test_domain_grounding.py::test_policy_and_resource_bounds_cannot_be_self_selected[BOT]
+0.83s call     tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[BOT-5]
+0.83s call     tests/test_domain_grounding.py::test_reshashed_forged_result_is_rejected[BOT]
+0.66s call     tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[BOT-4]
+0.61s call     tests/test_domain_grounding.py::test_domain_envelope_schemas_and_packaged_copies[BOT]
+0.58s call     tests/test_domain_grounding.py::test_declared_dependencies_match_established_blocking
+0.51s call     tests/test_domain_grounding.py::test_every_native_domain_prerequisite_replays[BOT-3]
+============================ 313 passed in 32.44s =============================

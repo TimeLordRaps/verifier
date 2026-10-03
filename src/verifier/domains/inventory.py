@@ -24,7 +24,7 @@ from dataclasses import asdict, dataclass
 from typing import Any, Mapping
 
 from verifier.core.namespace import MetaTier, ObjectCoordinate, ObjectKind
-from verifier.domains.contracts import typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, space_layout
+from verifier.domains.contracts import typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory
 
 SCHEMA_VERSION = "verifier-current-object-inventory-1"
 
@@ -94,20 +94,6 @@ OBJECT_DESCRIPTIONS: dict[ObjectKind, str] = {
 }
 
 MECHANIZED_12_POINT_BINDINGS: dict[str, dict[str, Any]] = {
-    "SPACE-3.1": {
-        "exact_claim": space_layout.registration()["proposition"],
-        "artifact_coordinate": "SPACE-3.1",
-        "facet_examined": "Exact SPACE namespace record, logical byte extent and retained aligned half-open partitions.",
-        "translation": "Externally selected finite collection and retained bytes to bounded native interval and alignment checks.",
-        "checking_mechanism": "verifier.domains.contracts.space_layout.recheck_space_layout_certificate",
-        "resulting_evidence": space_layout.CERTIFICATE_VERSION,
-        "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
-        "assumptions_and_exclusions": "Logical byte addresses only; no host allocation, physical containment, isolation or whole SPACE statics tier.",
-        "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective SPACE-3.1 --represented-kind SPACE --request <req> --policy <pol>",
-        "invalidating_dependencies": "Changed selected SPACE record, collection, retained partitions, policy, source or current SPACE specification.",
-        "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576, "max_objects": 256, "max_operations": 100000, "max_evidence_bytes": 4194304},
-        "public_route_and_tests": "tests/test_current_space_layout.py::test_public_command_and_polish_keep_boundary",
-    },
     "IDENTITY-3.1": {
         "exact_claim": identity_scope.PROPOSITION["proposition"],
         "artifact_coordinate": "IDENTITY-3.1",
@@ -354,6 +340,31 @@ for _kind in ObjectKind:
         "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576, "max_objects": 256, "max_operations": 100000, "max_evidence_bytes": 4194304},
         "public_route_and_tests": "tests/test_current_typed_facets.py::test_public_native_facets_command_replays_selected_certificate",
     }
+
+MECHANIZED_12_POINT_BINDINGS[hardware_inventory.COORDINATE] = {
+    "exact_claim": hardware_inventory.registration()["proposition"],
+    "artifact_coordinate": hardware_inventory.COORDINATE,
+    "facet_examined": "Exact HARDWARE subject, finite typed collection, retained device kinds and per-device integer capacities.",
+    "translation": "Canonical namespace record and device inventory to bounded native retained-record checking.",
+    "checking_mechanism": "verifier.domains.contracts.hardware_inventory.recheck_hardware_inventory_certificate",
+    "resulting_evidence": hardware_inventory.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "Retained declarations only; no physical authenticity, live availability, workload delivery, credit authority or whole tier.",
+    "reproduction_instructions": (
+        "vstd current-object check <cert> --semantic-version "
+        + hardware_inventory.SEMANTIC_VERSION + " --objective "
+        + hardware_inventory.COORDINATE
+        + " --represented-kind HARDWARE --request <req> --policy <pol>"
+    ),
+    "invalidating_dependencies": "Selected subject, collection, retained inventory, policy, checker implementation or hardware specification changes.",
+    "resource_limits": {
+        "max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576,
+        "max_objects": 256, "max_operations": 100000,
+        "max_composition_operations": 100000, "max_items": 4096,
+        "max_evidence_bytes": 4194304,
+    },
+    "public_route_and_tests": "tests/test_current_hardware_inventory.py::test_retained_inventory_replays_at_distinct_coordinate_without_physical_promotion",
+}
 
 
 for _kind in ObjectKind:
@@ -733,8 +744,6 @@ def build_234_inventory() -> list[SlotRequirement]:
                 mechanized_coord = "RECEIPT-9.1"
             elif kind == ObjectKind.IDENTITY and tier == MetaTier.STATICS:
                 mechanized_coord = "IDENTITY-3.1"
-            elif kind == ObjectKind.SPACE and tier == MetaTier.STATICS:
-                mechanized_coord = "SPACE-3.1"
             elif kind == ObjectKind.BOT and tier == MetaTier.DYNAMICS:
                 mechanized_coord = "BOT-2.1"
             elif kind == ObjectKind.BOT and tier == MetaTier.CLOSURE:

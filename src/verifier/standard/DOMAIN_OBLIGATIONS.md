@@ -1966,6 +1966,16 @@ HARDWARE names the physical-device subject, while its current four native checks
 | HARDWARE-1.1 | Retained device inventory | Rehash retained device records and validate named kinds and typed integer capacities; physical authenticity and live availability are not established. | none | inventory |
 | HARDWARE-1.2 | Retained containment topology | Every declared containment edge resolves within the bound inventory and the finite graph is acyclic; no undeclared physical topology is inferred. | HARDWARE-1.1 | topology |
 
+The separately versioned current-object route
+`verifier-current-object-obligations-1` / `HARDWARE-1.3` checks one externally
+selected HARDWARE namespace record, its finite typed collection and retained
+device inventory with an exact byte commitment. It is a bounded current
+certificate objective, not a retroactive change to the older two-obligation
+corroboration profile or the legacy domain-certificate wire meaning of
+`HARDWARE-1.1`. Its [contract](CURRENT_HARDWARE_INVENTORY.md) limits a `PASS`
+to retained-record consistency and leaves physical authenticity, live
+availability and whole-tier conformance unestablished.
+
 ### HARDWARE-2: Dynamics
 
 `HARDWARE-2.1` through `HARDWARE-2.2`; topological depth 1; 2 of 2 mechanized.

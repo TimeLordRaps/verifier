@@ -105,8 +105,7 @@ def test_catalog_has_registered_objectives_without_profile_stamps():
     assert {(row["semantic_version"], row["objective"]) for row in rows} == {
         (SEMANTIC, "OBJECT-1.1"), (SEMANTIC, "SIM-5.1"),
         (SEMANTIC, "HYPER-4.1"), (SEMANTIC, "VERIFIER-2.1"), (SEMANTIC, "RECEIPT-9.1"),
-        (SEMANTIC, "OBJECT-1.2"), (SEMANTIC, "IDENTITY-3.1"),
-        (SEMANTIC, "SPACE-3.1"),
+        (SEMANTIC, "OBJECT-1.2"), (SEMANTIC, "HARDWARE-1.3"), (SEMANTIC, "IDENTITY-3.1"),
         (SEMANTIC, "DATA-1.2"), (SEMANTIC, "DATA-1.4"), (SEMANTIC, "DATA-2.1"),
         (SEMANTIC, "DATA-4.1"), (SEMANTIC, "DATA-4.4"),
         (SEMANTIC, "ENV-1.2"), (SEMANTIC, "ENV-1.5"), (SEMANTIC, "ENV-2.3"), (SEMANTIC, "ENV-3.3"),
