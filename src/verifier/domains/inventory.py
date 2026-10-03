@@ -24,7 +24,7 @@ from dataclasses import asdict, dataclass
 from typing import Any, Mapping
 
 from verifier.core.namespace import MetaTier, ObjectCoordinate, ObjectKind
-from verifier.domains.contracts import typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, space_layout
+from verifier.domains.contracts import typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, event_prerequisites
 
 SCHEMA_VERSION = "verifier-current-object-inventory-1"
 
@@ -94,19 +94,19 @@ OBJECT_DESCRIPTIONS: dict[ObjectKind, str] = {
 }
 
 MECHANIZED_12_POINT_BINDINGS: dict[str, dict[str, Any]] = {
-    "SPACE-3.1": {
-        "exact_claim": space_layout.registration()["proposition"],
-        "artifact_coordinate": "SPACE-3.1",
-        "facet_examined": "Exact SPACE namespace record, logical byte extent and retained aligned half-open partitions.",
-        "translation": "Externally selected finite collection and retained bytes to bounded native interval and alignment checks.",
-        "checking_mechanism": "verifier.domains.contracts.space_layout.recheck_space_layout_certificate",
-        "resulting_evidence": space_layout.CERTIFICATE_VERSION,
+    "EVENT-3.1": {
+        "exact_claim": event_prerequisites.registration()["proposition"],
+        "artifact_coordinate": "EVENT-3.1",
+        "facet_examined": "Selected EVENT namespace record and finite reachable prerequisite cone with retained payload commitments.",
+        "translation": "Externally selected finite typed collection and retained payload bytes to bounded declared-parent and digest checks.",
+        "checking_mechanism": "verifier.domains.contracts.event_prerequisites.recheck_event_prerequisites_certificate",
+        "resulting_evidence": event_prerequisites.CERTIFICATE_VERSION,
         "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
-        "assumptions_and_exclusions": "Logical byte addresses only; no host allocation, physical containment, isolation or whole SPACE statics tier.",
-        "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective SPACE-3.1 --represented-kind SPACE --request <req> --policy <pol>",
-        "invalidating_dependencies": "Changed selected SPACE record, collection, retained partitions, policy, source or current SPACE specification.",
+        "assumptions_and_exclusions": "Declared sequence and payload only; no occurrence authenticity, physical causality, operand truth or whole EVENT statics tier.",
+        "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective EVENT-3.1 --represented-kind EVENT --request <req> --policy <pol>",
+        "invalidating_dependencies": "Changed selected EVENT, collection, reachable payloads, policy, source or current EVENT specification.",
         "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576, "max_objects": 256, "max_operations": 100000, "max_evidence_bytes": 4194304},
-        "public_route_and_tests": "tests/test_current_space_layout.py::test_public_command_and_polish_keep_boundary",
+        "public_route_and_tests": "tests/test_current_event_prerequisites.py::test_public_command_and_polish_keep_boundary",
     },
     "IDENTITY-3.1": {
         "exact_claim": identity_scope.PROPOSITION["proposition"],
@@ -733,8 +733,8 @@ def build_234_inventory() -> list[SlotRequirement]:
                 mechanized_coord = "RECEIPT-9.1"
             elif kind == ObjectKind.IDENTITY and tier == MetaTier.STATICS:
                 mechanized_coord = "IDENTITY-3.1"
-            elif kind == ObjectKind.SPACE and tier == MetaTier.STATICS:
-                mechanized_coord = "SPACE-3.1"
+            elif kind == ObjectKind.EVENT and tier == MetaTier.STATICS:
+                mechanized_coord = "EVENT-3.1"
             elif kind == ObjectKind.BOT and tier == MetaTier.DYNAMICS:
                 mechanized_coord = "BOT-2.1"
             elif kind == ObjectKind.BOT and tier == MetaTier.CLOSURE:

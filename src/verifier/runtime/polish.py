@@ -60,7 +60,7 @@ def mechanism_digest() -> str:
              "domains/contracts/agent_checks.py", "domains/agent.py", "standard/CURRENT_AGENT_CHECKS.md",
              "domains/contracts/bot_checks.py", "domains/bot.py", "standard/CURRENT_BOT_CHECKS.md",
              "domains/contracts/privacy_checks.py", "standard/CURRENT_PRIVACY_CHECKS.md",
-             "domains/contracts/space_layout.py", "standard/CURRENT_SPACE_LAYOUT.md",
+             "domains/contracts/event_prerequisites.py", "standard/CURRENT_EVENT_PREREQUISITES.md",
              "privacy/engine.py", "privacy/models.py", "privacy/composition.py",
              "privacy/independence.py", "privacy/adapters.py",
              "standard/NAMESPACE_OBJECTS.md",

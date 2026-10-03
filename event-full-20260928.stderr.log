@@ -1,0 +1,906 @@
+C:\Users\tyler\miniforge3\Lib\site-packages\pytest_asyncio\plugin.py:208: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+[UNSANDBOXED EXECUTION] Run only trusted manifests inside an isolation boundary appropriate to the declared command.
+usage: vstd [-h] [--version]
+            {start,explain,certification,gate,current-object,polish,demo,run,plan,compare-platforms,components,surface,validate,inspect,reproduce,impact,data,artifact,experiment,hardware,continuity,fleet,evidence,claims,network,publish,account}
+            ...
+vstd: error: SIM artifact submission cannot mix with gated, claim, or silo options
+
+[notice] A new release of pip is available: 26.0.1 -> 26.2.1
+[notice] To update, run: python.exe -m pip install --upgrade pip
+check0: START
+check0: stdout: observed
+
+check0: PASS
+check0: START
+check0: FAIL
+check1: START
+check1: BLOCKED
+check0: START
+check0: TIMEOUT
+check0: START
+check0: PASS
+check0: START
+check0: stdout: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+check0: OUTPUT_LIMIT
+check0: START
+check0: PASS
+check0: START
+check0: PASS
+check0: START
+check0: PASS
+check0: START
+check0: TIMEOUT
+check0: START
+check0: TIMEOUT
+check1: START
+check1: BLOCKED
+check0: START
+check0: PASS
+check0: START
+check0: FAIL
+check0: START
+check0: FAIL
+check0: START
+check0: FAIL
+check0: START
+check0: PASS
+assess: START
+assess: stdout: {"status": "PASS"}
+
+assess: PASS
+assess: START
+assess: stdout: {"status": "FAIL"}
+
+assess: FAIL
+assess: START
+assess: stdout: {"status": "UNKNOWN"}
+
+assess: UNKNOWN
+assess: START
+assess: stdout: {"status": "UNKNOWN"}
+
+assess: FAIL
+assess: START
+assess: stdout: not JSON
+
+assess: ERROR
+assess: START
+assess: stdout: {"status":"PASS"}
+
+assess: ERROR
+assess: START
+assess: stdout: {"status":"UNKNOWN"}
+
+assess: ERROR
+assess: START
+assess: stdout: {"status":"PASS","status":"UNKNOWN"}
+
+assess: ERROR
+assess: START
+assess: stdout: {}
+
+assess: ERROR
+assess: START
+assess: stdout: {"status":"PASS","value":NaN}
+
+assess: ERROR
+assess: START
+assess: stdout: {"status": "UNKNOWN"}
+
+assess: UNKNOWN
+dependent: START
+dependent: BLOCKED
+assess: START
+assess: stdout: {"status": "UNKNOWN"}
+
+assess: UNKNOWN
+independent: START
+independent: FAIL
+dependent: START
+dependent: BLOCKED
+paths_0: START
+paths_0: stdout: {
+  "status": "PASS",
+  "scanned_files": 1,
+  "violations": []
+}
+
+paths_0: PASS
+boundary_0: START
+boundary_0: stdout: {
+  "status": "PASS",
+  "scanned_targets": 1,
+  "violations": []
+}
+
+boundary_0: PASS
+paths_0: START
+paths_0: stdout: {
+  "status": "FAIL",
+  "scanned_files": 1,
+  "violations": [
+    {
+      "file": "C:\\Users\\tyler\\AppData\\Local\\Temp\\pytest-of-tyler\\pytest-7495\\test_project_preset_checks_act0\\src\\sample.py",
+      "line": 1,
+      "label": "POSIX user home",
+      "match": "/home/person/private"
+    }
+  ]
+}
+
+paths_0: FAIL
+boundary_0: START
+boundary_0: stdout: {
+  "status": "PASS",
+  "scanned_targets": 1,
+  "violations": []
+}
+
+boundary_0: PASS
+assess: START
+assess: stdout: {"status": "UNKNOWN"}
+
+assess: UNKNOWN
+assess: START
+assess: stdout: {
+  "certificate_digest": "sha256:0569eb7aac923b8663fc533899302ad906d6f970a16a40c12ed131c764473b12",
+  "evidence": {
+    "artifact": {
+      "fields": {
+        "value": "integer"
+      },
+      "shards": {
+        "data": {
+          "bytes": 13,
+          "digest": "sha256:bdab05aee400215e724b24ba2bde2d2b33ebfeecec296aca0e06481733d97ffa",
+          "merkle_root": "sha256:d428e15b36ff064e22b6f8db60bd7a59bcfc07a04ccd0f15d9a96dc060c72e3c",
+          "record_digests": [
+            "sha256:d428e15b36ff064e22b6f8db60bd7a59bcfc07a04ccd0f15d9a96dc060c72e3c"
+          ],
+          "records": 1
+        }
+      }
+    },
+    "domain": "DATA",
+    "inputs": {
+      "shards": {
+        "data": [
+          {
+            "value": 3
+          }
+        ]
+      }
+    },
+    "schema_version": "verifier-domain-evidence-1",
+    "subject_id": "test:selected-data"
+  },
+  "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6",
+  "policy_digest": "sha256:f278254aba6a78550e92c4e165d61fc13dd62a1bb3c443fe448d5713b562262c",
+  "request": {
+    "artifact_digest": "sha256:b0c11cfc5bc659854be855f0f4ac13671a82a6f57b194b709352e9c00659d157",
+    "domain": "DATA",
+    "evidence_ref": "sha256:03cbf72a5e6b17dfb944326d1715aa6190ea9ee6815193b27da759331f3e6475",
+    "schema_version": "verifier-domain-request-1",
+    "subject_id": "test:selected-data",
+    "target_depth": 2
+  },
+  "result": {
+    "checks": {
+      "DATA-1.2": {
+        "blocked_by": [],
+        "established": true,
+        "evaluation": {
+          "binding_digest": "9649ad6c737cf7eaa439d37d38141dd2ff15ff18e9a7cb957157361df5aac126",
+          "details": "bound domain computation reproduced",
+          "evidence_refs": [
+            "sha256:03cbf72a5e6b17dfb944326d1715aa6190ea9ee6815193b27da759331f3e6475"
+          ],
+          "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6",
+          "mechanism_id": "vstd.native-domain.data.1",
+          "observations": {
+            "operations": 22,
+            "records": 1,
+            "shards": 1
+          },
+          "observed_evidence_bytes": 489,
+          "outcome": "PASS",
+          "trust_roots": [
+            "test:consumer-selected-checker"
+          ]
+        },
+        "name": "inventory",
+        "proposition": "Rehash every retained shard and record; recompute byte/count and digest-tree commitments."
+      },
+      "DATA-1.4": {
+        "blocked_by": [],
+        "established": true,
+        "evaluation": {
+          "binding_digest": "4755145f7ec813f23e7282ae11981e9441dfde322276dca8303f4ab1668da6ed",
+          "details": "bound domain computation reproduced",
+          "evidence_refs": [
+            "sha256:03cbf72a5e6b17dfb944326d1715aa6190ea9ee6815193b27da759331f3e6475"
+          ],
+          "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6",
+          "mechanism_id": "vstd.native-domain.data.1",
+          "observations": {
+            "operations": 23,
+            "records": 1,
+            "shards": 1
+          },
+          "observed_evidence_bytes": 489,
+          "outcome": "PASS",
+          "trust_roots": [
+            "test:consumer-selected-checker"
+          ]
+        },
+        "name": "schema",
+        "proposition": "Check each retained record against the bound field types and required columns."
+      }
+    },
+    "domain_depth": 2,
+    "object_profile_conformance": "NOT_ESTABLISHED",
+    "scope": "complete retained dataset and declared transformation boundary",
+    "status": "PASS"
+  },
+  "schema_version": "verifier-domain-certification-1",
+  "specification_digest": "sha256:3490baf93b8aedf536039cd2ddada0851992a5b3d966262a26580bb62a8f94a0"
+}
+
+assess: PASS
+assess: START
+assess: stdout: {
+  "checks": {
+    "DATA-1.2": {
+      "blocked_by": [],
+      "established": true,
+      "evaluation": {
+        "binding_digest": "9649ad6c737cf7eaa439d37d38141dd2ff15ff18e9a7cb957157361df5aac126",
+        "details": "bound domain computation reproduced",
+        "evidence_refs": [
+          "sha256:03cbf72a5e6b17dfb944326d1715aa6190ea9ee6815193b27da759331f3e6475"
+        ],
+        "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6",
+        "mechanism_id": "vstd.native-domain.data.1",
+        "observations": {
+          "operations": 22,
+          "records": 1,
+          "shards": 1
+        },
+        "observed_evidence_bytes": 489,
+        "outcome": "PASS",
+        "trust_roots": [
+          "test:consumer-selected-checker"
+        ]
+      },
+      "name": "inventory",
+      "proposition": "Rehash every retained shard and record; recompute byte/count and digest-tree commitments."
+    },
+    "DATA-1.4": {
+      "blocked_by": [],
+      "established": true,
+      "evaluation": {
+        "binding_digest": "4755145f7ec813f23e7282ae11981e9441dfde322276dca8303f4ab1668da6ed",
+        "details": "bound domain computation reproduced",
+        "evidence_refs": [
+          "sha256:03cbf72a5e6b17dfb944326d1715aa6190ea9ee6815193b27da759331f3e6475"
+        ],
+        "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6",
+        "mechanism_id": "vstd.native-domain.data.1",
+        "observations": {
+          "operations": 23,
+          "records": 1,
+          "shards": 1
+        },
+        "observed_evidence_bytes": 489,
+        "outcome": "PASS",
+        "trust_roots": [
+          "test:consumer-selected-checker"
+        ]
+      },
+      "name": "schema",
+      "proposition": "Check each retained record against the bound field types and required columns."
+    }
+  },
+  "domain_depth": 2,
+  "object_profile_conformance": "NOT_ESTABLISHED",
+  "scope": "complete retained dataset and declared transformation boundary",
+  "status": "PASS"
+}
+
+assess: PASS
+assess: START
+assess: stdout: {
+  "certificate_digest": "sha256:0bd4869ae441f539dd6d1c243555a3af4554ffcb085691255e09517dcef92f57",
+  "evidence": {
+    "artifact": {
+      "fields": {
+        "value": "integer"
+      },
+      "shards": {
+        "data": {
+          "bytes": 19,
+          "digest": "sha256:6c40d8837f5f83a538d389c9e2e0abef6687209bfaad0924792933d3b702ddf1",
+          "merkle_root": "sha256:7d6b88b05aaeceabb3bef9ea35309071ac82c254e875a34c539008a33ddd8930",
+          "record_digests": [
+            "sha256:7d6b88b05aaeceabb3bef9ea35309071ac82c254e875a34c539008a33ddd8930"
+          ],
+          "records": 1
+        }
+      }
+    },
+    "domain": "DATA",
+    "inputs": {
+      "shards": {
+        "data": [
+          {
+            "value": "wrong"
+          }
+        ]
+      }
+    },
+    "schema_version": "verifier-domain-evidence-1",
+    "subject_id": "test:selected-data"
+  },
+  "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6",
+  "policy_digest": "sha256:f278254aba6a78550e92c4e165d61fc13dd62a1bb3c443fe448d5713b562262c",
+  "request": {
+    "artifact_digest": "sha256:0105f88d37bfcc78ceb7d0bf6c26d7d43da1b1a76c0a60e351ef1c52756cae2f",
+    "domain": "DATA",
+    "evidence_ref": "sha256:b055befd2dd709de456bdb0afcffcbb26b3f54b0fa85520d4269914870893754",
+    "schema_version": "verifier-domain-request-1",
+    "subject_id": "test:selected-data",
+    "target_depth": 2
+  },
+  "result": {
+    "checks": {
+      "DATA-1.2": {
+        "blocked_by": [],
+        "established": true,
+        "evaluation": {
+          "binding_digest": "31dcb3b67275046c527790e2beb9dd63d433f632bdd321238d5ad5925591f41b",
+          "details": "bound domain computation reproduced",
+          "evidence_refs": [
+            "sha256:b055befd2dd709de456bdb0afcffcbb26b3f54b0fa85520d4269914870893754"
+          ],
+          "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6",
+          "mechanism_id": "vstd.native-domain.data.1",
+          "observations": {
+            "operations": 22,
+            "records": 1,
+            "shards": 1
+          },
+          "observed_evidence_bytes": 495,
+          "outcome": "PASS",
+          "trust_roots": [
+            "test:consumer-selected-checker"
+          ]
+        },
+        "name": "inventory",
+        "proposition": "Rehash every retained shard and record; recompute byte/count and digest-tree commitments."
+      },
+      "DATA-1.4": {
+        "blocked_by": [],
+        "established": false,
+        "evaluation": {
+          "binding_digest": "cd312b00dc6010a5d0ec3ecfb617b06235ca183f61834ed4b03acdd5c43251be",
+          "details": "record field type differs",
+          "evidence_refs": [
+            "sha256:b055befd2dd709de456bdb0afcffcbb26b3f54b0fa85520d4269914870893754"
+          ],
+          "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6",
+          "mechanism_id": "vstd.native-domain.data.1",
+          "observations": {},
+          "observed_evidence_bytes": 495,
+          "outcome": "FAIL",
+          "trust_roots": [
+            "test:consumer-selected-checker"
+          ]
+        },
+        "name": "schema",
+        "proposition": "Check each retained record against the bound field types and required columns."
+      }
+    },
+    "domain_depth": 1,
+    "object_profile_conformance": "NOT_ESTABLISHED",
+    "scope": "complete retained dataset and declared transformation boundary",
+    "status": "FAIL"
+  },
+  "schema_version": "verifier-domain-certification-1",
+  "specification_digest": "sha256:3490baf93b8aedf536039cd2ddada0851992a5b3d966262a26580bb62a8f94a0"
+}
+
+assess: FAIL
+assess: START
+assess: stdout: {
+  "checks": {
+    "DATA-1.2": {
+      "blocked_by": [],
+      "established": true,
+      "evaluation": {
+        "binding_digest": "31dcb3b67275046c527790e2beb9dd63d433f632bdd321238d5ad5925591f41b",
+        "details": "bound domain computation reproduced",
+        "evidence_refs": [
+          "sha256:b055befd2dd709de456bdb0afcffcbb26b3f54b0fa85520d4269914870893754"
+        ],
+        "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6",
+        "mechanism_id": "vstd.native-domain.data.1",
+        "observations": {
+          "operations": 22,
+          "records": 1,
+          "shards": 1
+        },
+        "observed_evidence_bytes": 495,
+        "outcome": "PASS",
+        "trust_roots": [
+          "test:consumer-selected-checker"
+        ]
+      },
+      "name": "inventory",
+      "proposition": "Rehash every retained shard and record; recompute byte/count and digest-tree commitments."
+    },
+    "DATA-1.4": {
+      "blocked_by": [],
+      "established": false,
+      "evaluation": {
+        "binding_digest": "cd312b00dc6010a5d0ec3ecfb617b06235ca183f61834ed4b03acdd5c43251be",
+        "details": "record field type differs",
+        "evidence_refs": [
+          "sha256:b055befd2dd709de456bdb0afcffcbb26b3f54b0fa85520d4269914870893754"
+        ],
+        "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6",
+        "mechanism_id": "vstd.native-domain.data.1",
+        "observations": {},
+        "observed_evidence_bytes": 495,
+        "outcome": "FAIL",
+        "trust_roots": [
+          "test:consumer-selected-checker"
+        ]
+      },
+      "name": "schema",
+      "proposition": "Check each retained record against the bound field types and required columns."
+    }
+  },
+  "domain_depth": 1,
+  "object_profile_conformance": "NOT_ESTABLISHED",
+  "scope": "complete retained dataset and declared transformation boundary",
+  "status": "FAIL"
+}
+
+assess: FAIL
+assess: START
+assess: stdout: {
+  "certificate_digest": "sha256:84d1e02a11a1c327972289e107b42979c469f1cd10f2ea0b739aa9c2d5e68e51",
+  "evidence": {
+    "artifact": {
+      "fields": {
+        "value": "unsupported-type"
+      },
+      "shards": {
+        "data": {
+          "bytes": 13,
+          "digest": "sha256:bdab05aee400215e724b24ba2bde2d2b33ebfeecec296aca0e06481733d97ffa",
+          "merkle_root": "sha256:d428e15b36ff064e22b6f8db60bd7a59bcfc07a04ccd0f15d9a96dc060c72e3c",
+          "record_digests": [
+            "sha256:d428e15b36ff064e22b6f8db60bd7a59bcfc07a04ccd0f15d9a96dc060c72e3c"
+          ],
+          "records": 1
+        }
+      }
+    },
+    "domain": "DATA",
+    "inputs": {
+      "shards": {
+        "data": [
+          {
+            "value": 3
+          }
+        ]
+      }
+    },
+    "schema_version": "verifier-domain-evidence-1",
+    "subject_id": "test:selected-data"
+  },
+  "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6",
+  "policy_digest": "sha256:f278254aba6a78550e92c4e165d61fc13dd62a1bb3c443fe448d5713b562262c",
+  "request": {
+    "artifact_digest": "sha256:30ad9ee2a85e4f3c86e3509652f8b850e721b9db3d2f113be48845d8fa216e10",
+    "domain": "DATA",
+    "evidence_ref": "sha256:5bcdce73003cfc2fdce2c331932229cc321e88077c23e2c9ee5479348b9d20e7",
+    "schema_version": "verifier-domain-request-1",
+    "subject_id": "test:selected-data",
+    "target_depth": 2
+  },
+  "result": {
+    "checks": {
+      "DATA-1.2": {
+        "blocked_by": [],
+        "established": true,
+        "evaluation": {
+          "binding_digest": "86dd1b5b351a7f1c1a1a92af83a130688e24d60147d301f64a033d16aa33d4c3",
+          "details": "bound domain computation reproduced",
+          "evidence_refs": [
+            "sha256:5bcdce73003cfc2fdce2c331932229cc321e88077c23e2c9ee5479348b9d20e7"
+          ],
+          "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6",
+          "mechanism_id": "vstd.native-domain.data.1",
+          "observations": {
+            "operations": 22,
+            "records": 1,
+            "shards": 1
+          },
+          "observed_evidence_bytes": 498,
+          "outcome": "PASS",
+          "trust_roots": [
+            "test:consumer-selected-checker"
+          ]
+        },
+        "name": "inventory",
+        "proposition": "Rehash every retained shard and record; recompute byte/count and digest-tree commitments."
+      },
+      "DATA-1.4": {
+        "blocked_by": [],
+        "established": false,
+        "evaluation": {
+          "binding_digest": "a29b34180dad2180cd94d2c8790bd642164589a5b3d580362d1b7368d2b46718",
+          "details": "unsupported field type",
+          "evidence_refs": [
+            "sha256:5bcdce73003cfc2fdce2c331932229cc321e88077c23e2c9ee5479348b9d20e7"
+          ],
+          "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6",
+          "mechanism_id": "vstd.native-domain.data.1",
+          "observations": {},
+          "observed_evidence_bytes": 498,
+          "outcome": "UNKNOWN",
+          "trust_roots": [
+            "test:consumer-selected-checker"
+          ]
+        },
+        "name": "schema",
+        "proposition": "Check each retained record against the bound field types and required columns."
+      }
+    },
+    "domain_depth": 1,
+    "object_profile_conformance": "NOT_ESTABLISHED",
+    "scope": "complete retained dataset and declared transformation boundary",
+    "status": "UNKNOWN"
+  },
+  "schema_version": "verifier-domain-certification-1",
+  "specification_digest": "sha256:3490baf93b8aedf536039cd2ddada0851992a5b3d966262a26580bb62a8f94a0"
+}
+
+assess: UNKNOWN
+assess: START
+assess: stdout: {
+  "checks": {
+    "DATA-1.2": {
+      "blocked_by": [],
+      "established": true,
+      "evaluation": {
+        "binding_digest": "86dd1b5b351a7f1c1a1a92af83a130688e24d60147d301f64a033d16aa33d4c3",
+        "details": "bound domain computation reproduced",
+        "evidence_refs": [
+          "sha256:5bcdce73003cfc2fdce2c331932229cc321e88077c23e2c9ee5479348b9d20e7"
+        ],
+        "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6",
+        "mechanism_id": "vstd.native-domain.data.1",
+        "observations": {
+          "operations": 22,
+          "records": 1,
+          "shards": 1
+        },
+        "observed_evidence_bytes": 498,
+        "outcome": "PASS",
+        "trust_roots": [
+          "test:consumer-selected-checker"
+        ]
+      },
+      "name": "inventory",
+      "proposition": "Rehash every retained shard and record; recompute byte/count and digest-tree commitments."
+    },
+    "DATA-1.4": {
+      "blocked_by": [],
+      "established": false,
+      "evaluation": {
+        "binding_digest": "a29b34180dad2180cd94d2c8790bd642164589a5b3d580362d1b7368d2b46718",
+        "details": "unsupported field type",
+        "evidence_refs": [
+          "sha256:5bcdce73003cfc2fdce2c331932229cc321e88077c23e2c9ee5479348b9d20e7"
+        ],
+        "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6",
+        "mechanism_id": "vstd.native-domain.data.1",
+        "observations": {},
+        "observed_evidence_bytes": 498,
+        "outcome": "UNKNOWN",
+        "trust_roots": [
+          "test:consumer-selected-checker"
+        ]
+      },
+      "name": "schema",
+      "proposition": "Check each retained record against the bound field types and required columns."
+    }
+  },
+  "domain_depth": 1,
+  "object_profile_conformance": "NOT_ESTABLISHED",
+  "scope": "complete retained dataset and declared transformation boundary",
+  "status": "UNKNOWN"
+}
+
+assess: UNKNOWN
+paths: START
+paths: stdout: {
+  "status": "PASS",
+  "scanned_files": 3,
+  "violations": []
+}
+
+paths: PASS
+boundary: START
+boundary: stdout: {
+  "status": "PASS",
+  "scanned_targets": 3,
+  "violations": []
+}
+
+boundary: PASS
+ast: START
+ast: stdout: {
+  "status": "PASS",
+  "scanned_files": 1,
+  "violations": []
+}
+
+ast: PASS
+dataset: START
+dataset: stdout: {"checks": {"DATA-1.2": {"blocked_by": [], "established": true, "evaluation": {"binding_digest": "9228662e811d0f8d3910f605b7aa51c96c21e6fa1fd7818a82f05a7d8d403988", "details": "bound domain computation reproduced", "evidence_refs": ["sha256:fb38c365d6e930549e83c8030439de5a539b9fdf53bba4974c1067fd8c2d5ca7"], "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6", "mechanism_id": "vstd.native-domain.data.1", "observations": {"operations": 31, "records": 2, "shards": 1}, "observed_evidence_bytes": 643, "outcome": "PASS", "trust_roots": ["example:retained-dataset", "example:selected-local-checker"]}, "name": "inventory", "proposition": "Rehash every retained shard and record; recompute byte/count and digest-tree commitments."}, "DATA-1.4": {"blocked_by": [], "established": true, "evaluation": {"binding_digest": "aaac5aef94d6e69093b0c77b7b32c4cc7fcc2d051521913c5a91af16a2ab0ee3", "details": "bound domain computation reproduced", "evidence_refs": ["sha256:fb38c365d6e930549e83c8030439de5a539b9fdf53bba4974c1067fd8c2d5ca7"], "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6", "mechanism_id": "vstd.native-domain.data.1", "observations": {"operations": 35, "records": 2, "shards": 1}, "observed_evidence_bytes": 643, "outcome": "PASS", "trust_roots": ["example:retained-dataset", "example:selected-local-checker"]}, "name": "schema", "proposition": "Check each retained record against the bound field types and required columns."}}, "domain_depth": 2, "object_profile_conformance": "NOT_ESTABLISHED", "scope": "complete retained dataset and declared transformation boundary", "status": "PASS"}
+
+dataset: PASS
+paths: START
+paths: stdout: {
+  "status": "PASS",
+  "scanned_files": 3,
+  "violations": []
+}
+
+paths: PASS
+boundary: START
+boundary: stdout: {
+  "status": "PASS",
+  "scanned_targets": 3,
+  "violations": []
+}
+
+boundary: PASS
+ast: START
+ast: stdout: {
+  "status": "PASS",
+  "scanned_files": 1,
+  "violations": []
+}
+
+ast: PASS
+dataset: START
+dataset: stdout: {"checks": {"DATA-1.2": {"blocked_by": [], "established": true, "evaluation": {"binding_digest": "7ae3876148e92fd16555c452cc4961041c32305eee68b550b41fc787c8df96d5", "details": "bound domain computation reproduced", "evidence_refs": ["sha256:f794d69310f8a83dc1fd44231fb18887fa5e53b0a7cbe6fb2c0249486eb6d3c9"], "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6", "mechanism_id": "vstd.native-domain.data.1", "observations": {"operations": 31, "records": 2, "shards": 1}, "observed_evidence_bytes": 658, "outcome": "PASS", "trust_roots": ["example:retained-dataset", "example:selected-local-checker"]}, "name": "inventory", "proposition": "Rehash every retained shard and record; recompute byte/count and digest-tree commitments."}, "DATA-1.4": {"blocked_by": [], "established": false, "evaluation": {"binding_digest": "a0da44f6dbb0b5bd80aa984599e4201f27cfe171ed2228bfd7b265cdf6ba55ab", "details": "record field type differs", "evidence_refs": ["sha256:f794d69310f8a83dc1fd44231fb18887fa5e53b0a7cbe6fb2c0249486eb6d3c9"], "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6", "mechanism_id": "vstd.native-domain.data.1", "observations": {}, "observed_evidence_bytes": 658, "outcome": "FAIL", "trust_roots": ["example:retained-dataset", "example:selected-local-checker"]}, "name": "schema", "proposition": "Check each retained record against the bound field types and required columns."}}, "domain_depth": 1, "object_profile_conformance": "NOT_ESTABLISHED", "scope": "complete retained dataset and declared transformation boundary", "status": "FAIL"}
+
+dataset: FAIL
+paths: START
+paths: stdout: {
+  "status": "PASS",
+  "scanned_files": 3,
+  "violations": []
+}
+
+paths: PASS
+boundary: START
+boundary: stdout: {
+  "status": "PASS",
+  "scanned_targets": 3,
+  "violations": []
+}
+
+boundary: PASS
+ast: START
+ast: stdout: {
+  "status": "PASS",
+  "scanned_files": 1,
+  "violations": []
+}
+
+ast: PASS
+dataset: START
+dataset: stdout: {"checks": {"DATA-1.2": {"blocked_by": [], "established": true, "evaluation": {"binding_digest": "4d6a44afe8f6c0871781a86c5b2033a03525824455a320d9216b996850fec9a9", "details": "bound domain computation reproduced", "evidence_refs": ["sha256:076b9c049b1d2b79e9d8a218e1745f03c4170e3bb208efa26ba34e1212f0630e"], "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6", "mechanism_id": "vstd.native-domain.data.1", "observations": {"operations": 31, "records": 2, "shards": 1}, "observed_evidence_bytes": 652, "outcome": "PASS", "trust_roots": ["example:retained-dataset", "example:selected-local-checker"]}, "name": "inventory", "proposition": "Rehash every retained shard and record; recompute byte/count and digest-tree commitments."}, "DATA-1.4": {"blocked_by": [], "established": false, "evaluation": {"binding_digest": "18458354eb887c3a4c90e973fab8534a875cf96649c0d88081c89576db049aa8", "details": "unsupported field type", "evidence_refs": ["sha256:076b9c049b1d2b79e9d8a218e1745f03c4170e3bb208efa26ba34e1212f0630e"], "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6", "mechanism_id": "vstd.native-domain.data.1", "observations": {}, "observed_evidence_bytes": 652, "outcome": "UNKNOWN", "trust_roots": ["example:retained-dataset", "example:selected-local-checker"]}, "name": "schema", "proposition": "Check each retained record against the bound field types and required columns."}}, "domain_depth": 1, "object_profile_conformance": "NOT_ESTABLISHED", "scope": "complete retained dataset and declared transformation boundary", "status": "UNKNOWN"}
+
+dataset: UNKNOWN
+paths_0: START
+paths_0: stdout: {
+  "status": "PASS",
+  "scanned_files": 1,
+  "violations": []
+}
+
+paths_0: PASS
+boundary_0: START
+boundary_0: stdout: {
+  "status": "PASS",
+  "scanned_targets": 1,
+  "violations": []
+}
+
+boundary_0: PASS
+ast_0: START
+ast_0: stdout: {
+  "status": "FAIL",
+  "scanned_files": 1,
+  "violations": [
+    {
+      "file": "C:\\Users\\tyler\\AppData\\Local\\Temp\\pytest-of-tyler\\pytest-7495\\test_python_preset_executes_so0\\src\\loop.py",
+      "line": 1,
+      "kind": "unbounded_infinite_loop",
+      "message": "while True loop without break, return, or raise statement"
+    }
+  ]
+}
+
+ast_0: FAIL
+check: START
+check: stdout: retained command observation
+
+check: PASS
+check: START
+check: stdout: retained command observation
+
+check: PASS
+check: START
+check: stdout: retained command observation
+
+check: PASS
+check: START
+check: stdout: retained command observation
+
+check: PASS
+check: START
+check: stdout: retained command observation
+
+check: PASS
+check: START
+check: stdout: retained command observation
+
+check: PASS
+check: START
+check: stdout: retained command observation
+
+check: PASS
+check: START
+check: stdout: retained command observation
+
+check: PASS
+check: START
+check: stdout: retained command observation
+
+check: PASS
+check: START
+check: stdout: retained command observation
+
+check: PASS
+check: START
+check: stdout: retained command observation
+
+check: PASS
+check: START
+check: stdout: retained command observation
+
+check: PASS
+check: START
+check: stdout: retained command observation
+
+check: PASS
+check: START
+check: stdout: retained command observation
+
+check: PASS
+check: START
+check: stdout: retained command observation
+
+check: PASS
+check: START
+check: stdout: retained command observation
+
+check: PASS
+check: START
+check: stdout: retained command observation
+
+check: PASS
+check: START
+check: stdout: retained command observation
+
+check: PASS
+check: START
+check: stdout: retained command observation
+
+check: PASS
+check: START
+check: stdout: retained command observation
+
+check: PASS
+check: START
+check: stdout: retained command observation
+
+check: PASS
+check: START
+check: stdout: retained command observation
+
+check: PASS
+check: START
+check: stdout: retained command observation
+
+check: PASS
+check: START
+check: stdout: retained command observation
+
+check: PASS
+check: START
+check: stdout: retained command observation
+
+check: PASS
+check: START
+check: stdout: retained command observation
+
+check: PASS
+check: START
+check: stdout: retained command observation
+
+check: PASS
+check: START
+check: stdout: retained command observation
+
+check: PASS
+check: START
+check: stdout: retained command observation
+
+check: PASS
+check: START
+check: stdout: retained command observation
+
+check: PASS
+check: START
+check: stdout: retained command observation
+
+check: PASS
+check: START
+check: stdout: retained command observation
+
+check: PASS
+check: START
+check: stdout: retained command observation
+
+check: PASS
+check: START
+check: stdout: retained command observation
+
+check: PASS
+check: START
+check: stdout: retained command observation
+
+check: PASS
+check: START
+check: stdout: retained command observation
+
+check: PASS
+usage: __main__.py [-h] --repo REPO --pr PR [--head HEAD] [--body BODY]
+                   [--pushed HEAD]
+__main__.py: error: --pushed judges a push already made; --head and --body judge the next one
+[REFERENCE DRIFT] docs/reference.html is stale; run python scripts/build_reference.py
+[REFERENCE DRIFT] docs/reference.html is stale; run python scripts/build_reference.py
+[FAIL] Unsupported receipt kind or schema
+[FAIL] Digest mismatch:
+  Recorded:   55d58ad18fcb7b7c14490eb0b689eed1f265f64360dab9be76eae5d0f894035f
+  Recomputed: 4a827a3f5edd2bab195e534ffab796ec1187add64f5af89dd280b6a2e74a8392
+[FAIL] recorded completeness metrics do not match the stored hypergraph
+[FAIL] transformation transform:dangling references missing artifact artifact:missing
+[FAIL] independent_audit.acyclic_hypergraph does not match the stored hypergraph
+[BOUNDARY FAIL] local user or home path in diagnostic.xml:diagnostic.xml
+[BOUNDARY FAIL] drive-qualified local path in diagnostic.xml:diagnostic.xml
+[BOUNDARY FAIL] email address in diagnostic.xml:diagnostic.xml
+[BOUNDARY FAIL] email address in diagnostic.xml:diagnostic.xml

@@ -1,13 +1,9 @@
-C:\Users\tyler\miniforge3\Lib\site-packages\pytest_asyncio\plugin.py:208: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
-The event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
-
-  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
 ============================= test session starts =============================
 platform win32 -- Python 3.12.8, pytest-8.3.5, pluggy-1.5.0 -- C:\Users\tyler\miniforge3\python.exe
 cachedir: .pytest_cache
 hypothesis profile 'default'
 benchmark: 5.2.3 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
-rootdir: E:\verifier-worktrees\space-object-20260928
+rootdir: E:\verifier-worktrees\event-object-20260928
 configfile: pyproject.toml
 testpaths: tests
 plugins: anyio-4.12.1, fast-array-utils-1.5, hydra-core-1.3.2, hypothesis-6.139.1, langsmith-0.4.28, asyncio-0.24.0, benchmark-5.2.3, cov-7.0.0, timeout-2.4.0, xdist-3.8.0, typeguard-4.4.4, zarr-3.3.0
@@ -15,7 +11,7 @@ asyncio: mode=Mode.STRICT, default_loop_scope=None
 timeout: 60.0s
 timeout method: thread
 timeout func_only: False
-collecting ... collected 6009 items
+collecting ... collected 6006 items
 
 tests/test_accessibility_cli.py::test_every_recommended_command_still_parses PASSED
 tests/test_accessibility_cli.py::test_every_repository_path_a_step_names_still_exists PASSED
@@ -25,16 +21,15 @@ tests/test_accessibility_cli.py::test_start_prose_and_json_describe_the_same_ste
 tests/test_accessibility_cli.py::test_explain_separates_established_count_from_counted_prefix PASSED
 tests/test_accessibility_cli.py::test_explain_names_the_reason_not_just_the_outcome PASSED
 tests/test_accessibility_cli.py::test_explain_reports_blocking_dependencies_by_coordinate Obligation 1.1: PASS; complete VSTD-1 grounded certification: UNKNOWN.
-Certified profile depth: 0. Explain it with: vstd explain C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\grounded0\specimen\certificate.json
+Certified profile depth: 0. Explain it with: vstd explain C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7495\grounded0\specimen\certificate.json
 PASSED
 tests/test_accessibility_cli.py::test_explain_does_not_restate_complete_profiles_as_obligations PASSED
 tests/test_accessibility_cli.py::test_explain_does_not_advise_more_evidence_for_a_refutation PASSED
 tests/test_accessibility_cli.py::test_explain_exit_code_agrees_with_the_text_it_prints PASSED
 tests/test_accessibility_cli.py::test_explain_reports_a_successful_read_for_a_verdictless_document PASSED
-[UNSANDBOXED EXECUTION] Run only trusted manifests inside an isolation boundary appropriate to the declared command.
-tests/test_accessibility_cli.py::test_explain_reads_a_run_receipt_rather_than_restating_its_schema [SUCCESS] Receipt generated at: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\run0\receipt-dir\receipt.json
+tests/test_accessibility_cli.py::test_explain_reads_a_run_receipt_rather_than_restating_its_schema [SUCCESS] Receipt generated at: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7495\run0\receipt-dir\receipt.json
           Receipt ID: RUN-000001
-          Canonical Digest: cdb8dde4a441ff8740f7f2f5e1a4eff5f2c73d9f6cce4f1584e078851badfbab
+          Canonical Digest: 19c55729f9059307e1266fd4078d7c07774529bf61754ca9d1638da9eceefdcd
 PASSED
 tests/test_accessibility_cli.py::test_explain_separates_a_declared_ceiling_from_a_demonstrated_level PASSED
 tests/test_accessibility_cli.py::test_explain_does_not_turn_a_receipt_into_a_verdict PASSED
@@ -45,10 +40,10 @@ tests/test_accessibility_cli.py::test_explain_reports_malformed_and_missing_inpu
 tests/test_accessibility_cli.py::test_version_flag_reports_the_package_version PASSED
 tests/test_accessibility_cli.py::test_module_entry_point_dispatches_to_the_same_cli PASSED
 tests/test_accessibility_cli.py::test_explain_accepts_the_same_directory_validate_accepts PASSED
-tests/test_accessibility_cli.py::test_explain_reports_a_non_vstd_document_as_a_mistake_not_a_clean_read [FAIL] Could not read C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\test_explain_reports_a_non_vst0\notes.txt: Expecting value: line 1 column 1 (char 0)
+tests/test_accessibility_cli.py::test_explain_reports_a_non_vstd_document_as_a_mistake_not_a_clean_read [FAIL] Could not read C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7495\test_explain_reports_a_non_vst0\notes.txt: Expecting value: line 1 column 1 (char 0)
        `vstd explain` expects a JSON object, such as a receipt.json
        or a certificate.json. Try `vstd start`.
-[FAIL] Nothing to explain at: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\test_explain_reports_a_non_vst0\absent.json
+[FAIL] Nothing to explain at: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7495\test_explain_reports_a_non_vst0\absent.json
        `vstd explain` reads a receipt or certificate JSON file, or a
        directory containing one. Try `vstd start` if you have none yet.
 PASSED
@@ -365,10 +360,6 @@ tests/test_artifact_publish.py::test_unbound_host_response_preserves_unknown_aft
 tests/test_artifact_publish.py::test_unbound_host_response_preserves_unknown_after_transport[assessment_state] PASSED
 tests/test_artifact_publish.py::test_unbound_host_response_preserves_unknown_after_transport[revision] PASSED
 tests/test_artifact_publish.py::test_cli_routes_sim_artifact_with_external_intent PASSED
-usage: vstd [-h] [--version]
-            {start,explain,certification,gate,current-object,polish,demo,run,plan,compare-platforms,components,surface,validate,inspect,reproduce,impact,data,artifact,experiment,hardware,continuity,fleet,evidence,claims,network,publish,account}
-            ...
-vstd: error: SIM artifact submission cannot mix with gated, claim, or silo options
 tests/test_artifact_publish.py::test_cli_refuses_mixed_sim_and_gated_modes PASSED
 tests/test_assurance_flow_invariants.py::test_matching_field_or_mismatching_verdict_earns_no_reproduction_level PASSED
 tests/test_assurance_flow_invariants.py::test_matching_bound_evidence_can_earn_only_its_checked_level PASSED
@@ -1624,6 +1615,31 @@ tests/test_current_env_checks.py::test_missing_required_native_input_is_unknown[
 tests/test_current_env_checks.py::test_missing_required_native_input_is_unknown[configuration-configuration] PASSED
 tests/test_current_env_checks.py::test_missing_required_native_input_is_unknown[resources-measurements] PASSED
 tests/test_current_env_checks.py::test_missing_required_native_input_is_unknown[reproduction-executions] PASSED
+tests/test_current_event_prerequisites.py::test_selected_prerequisite_cone_replays_without_occurrence_promotion PASSED
+tests/test_current_event_prerequisites.py::test_rehashed_false_prerequisite_claim_fails[events0] PASSED
+tests/test_current_event_prerequisites.py::test_rehashed_false_prerequisite_claim_fails[events1] PASSED
+tests/test_current_event_prerequisites.py::test_rehashed_false_prerequisite_claim_fails[events2] PASSED
+tests/test_current_event_prerequisites.py::test_rehashed_false_prerequisite_claim_fails[events3] PASSED
+tests/test_current_event_prerequisites.py::test_rehashed_false_prerequisite_claim_fails[events4] PASSED
+tests/test_current_event_prerequisites.py::test_rehashed_false_prerequisite_claim_fails[events5] PASSED
+tests/test_current_event_prerequisites.py::test_rehashed_false_prerequisite_claim_fails[events6] PASSED
+tests/test_current_event_prerequisites.py::test_rehashed_false_prerequisite_claim_fails[events7] PASSED
+tests/test_current_event_prerequisites.py::test_rehashed_payload_substitution_and_unrelated_input_fail PASSED
+tests/test_current_event_prerequisites.py::test_declared_sequence_translation_preserves_prerequisite_relation PASSED
+tests/test_current_event_prerequisites.py::test_transitive_cone_is_checked_and_unrelated_event_stays_outside PASSED
+tests/test_current_event_prerequisites.py::test_missing_reachable_payload_and_exhausted_limits_are_unknown PASSED
+tests/test_current_event_prerequisites.py::test_explicit_null_payload_is_invalid_not_absent PASSED
+tests/test_current_event_prerequisites.py::test_external_request_policy_and_rehashed_result_substitution_refuse PASSED
+tests/test_current_event_prerequisites.py::test_direct_builder_rejects_foreign_comparisons_and_owns_roots PASSED
+tests/test_current_event_prerequisites.py::test_changed_direct_dependency_invalidates_selected_policy[domains/contracts/event_prerequisites.py] PASSED
+tests/test_current_event_prerequisites.py::test_changed_direct_dependency_invalidates_selected_policy[domains/common.py] PASSED
+tests/test_current_event_prerequisites.py::test_changed_direct_dependency_invalidates_selected_policy[core/namespace.py] PASSED
+tests/test_current_event_prerequisites.py::test_changed_direct_dependency_invalidates_selected_policy[core/certificate.py] PASSED
+tests/test_current_event_prerequisites.py::test_changed_direct_dependency_invalidates_selected_policy[core/evidence.py] PASSED
+tests/test_current_event_prerequisites.py::test_changed_direct_dependency_invalidates_selected_policy[core/receipt.py] PASSED
+tests/test_current_event_prerequisites.py::test_changed_direct_dependency_invalidates_selected_policy[standard/CURRENT_EVENT_PREREQUISITES.md] PASSED
+tests/test_current_event_prerequisites.py::test_changed_direct_dependency_invalidates_selected_policy[standard/NAMESPACE_OBJECTS.md] PASSED
+tests/test_current_event_prerequisites.py::test_public_command_and_polish_keep_boundary PASSED
 tests/test_current_harness_checks.py::test_current_harness_route_is_explicitly_selected[surface] PASSED
 tests/test_current_harness_checks.py::test_current_harness_route_is_explicitly_selected[messages] PASSED
 tests/test_current_harness_checks.py::test_current_harness_route_is_explicitly_selected[tools] PASSED
@@ -2175,12 +2191,9 @@ tests/test_current_object_routes.py::test_installed_wheel_current_object_qualifi
 Building wheels for collected packages: verifier-standard
   Building wheel for verifier-standard (pyproject.toml): started
   Building wheel for verifier-standard (pyproject.toml): finished with status 'done'
-  Created wheel for verifier-standard: filename=verifier_standard-2.0.0-py3-none-any.whl size=1244154 sha256=c99dc33768642d6372c8df636b951178fa3b600a792b943765afb527ac11fec4
-  Stored in directory: C:\Users\tyler\AppData\Local\Temp\pip-ephem-wheel-cache-jdj0oi_3\wheels\84\8e\eb\cb3a3b5766301755b67d2807ea0e0ccd9d4bf7058101085e89
+  Created wheel for verifier-standard: filename=verifier_standard-2.0.0-py3-none-any.whl size=1244230 sha256=00fd6da58c25fad532996abdc80662ea8fe4ed8cb72271a587d90e76a1565e62
+  Stored in directory: C:\Users\tyler\AppData\Local\Temp\pip-ephem-wheel-cache-pzkknb7m\wheels\6c\6f\f7\833d28d960797899f9ef53d617408d3dcd8259bb6c1118c5e4
 Successfully built verifier-standard
-
-[notice] A new release of pip is available: 26.0.1 -> 26.2.1
-[notice] To update, run: python.exe -m pip install --upgrade pip
 PASSED
 tests/test_current_privacy_checks.py::test_public_privacy_route_exists_for_each_kind[HUMAN] PASSED
 tests/test_current_privacy_checks.py::test_public_privacy_route_exists_for_each_kind[ACTOR] PASSED
@@ -2419,34 +2432,6 @@ tests/test_current_sim_checker.py::test_polish_fingerprint_tracks_native_checker
 tests/test_current_sim_checker.py::test_polish_fingerprint_tracks_native_checker_dependencies[domains/sim.py] PASSED
 tests/test_current_sim_checker.py::test_polish_fingerprint_tracks_native_checker_dependencies[core/evidence.py] PASSED
 tests/test_current_sim_checker.py::test_polish_fingerprint_tracks_native_checker_dependencies[standard/CURRENT_SIM_CHECKER.md] PASSED
-tests/test_current_space_layout.py::test_selected_layout_replays_without_physical_or_isolation_promotion PASSED
-tests/test_current_space_layout.py::test_rehashed_contradictory_layout_fails[partitions0-32] PASSED
-tests/test_current_space_layout.py::test_rehashed_contradictory_layout_fails[partitions1-32] PASSED
-tests/test_current_space_layout.py::test_rehashed_contradictory_layout_fails[partitions2-32] PASSED
-tests/test_current_space_layout.py::test_rehashed_contradictory_layout_fails[partitions3-32] PASSED
-tests/test_current_space_layout.py::test_rehashed_contradictory_layout_fails[partitions4-32] PASSED
-tests/test_current_space_layout.py::test_rehashed_contradictory_layout_fails[partitions5-32] PASSED
-tests/test_current_space_layout.py::test_rehashed_contradictory_layout_fails[partitions6-32] PASSED
-tests/test_current_space_layout.py::test_rehashed_contradictory_layout_fails[partitions7-32] PASSED
-tests/test_current_space_layout.py::test_rehashed_contradictory_layout_fails[partitions8-32] PASSED
-tests/test_current_space_layout.py::test_rehashed_contradictory_layout_fails[partitions9-32] PASSED
-tests/test_current_space_layout.py::test_rehashed_contradictory_layout_fails[partitions10-32] PASSED
-tests/test_current_space_layout.py::test_rehashed_contradictory_layout_fails[partitions11-0] PASSED
-tests/test_current_space_layout.py::test_rehashed_contradictory_layout_fails[partitions12-9007199254740992] PASSED
-tests/test_current_space_layout.py::test_partition_permutation_and_translation_preserve_nonoverlap PASSED
-tests/test_current_space_layout.py::test_adjacent_intervals_and_largest_safe_extent_remain_valid PASSED
-tests/test_current_space_layout.py::test_missing_retained_partitions_and_exhausted_limits_are_unknown PASSED
-tests/test_current_space_layout.py::test_external_selection_and_rehashed_certificate_substitution_refuse PASSED
-tests/test_current_space_layout.py::test_direct_builder_rejects_foreign_comparisons_and_owns_roots PASSED
-tests/test_current_space_layout.py::test_changed_direct_dependency_invalidates_selected_policy[domains/contracts/space_layout.py] PASSED
-tests/test_current_space_layout.py::test_changed_direct_dependency_invalidates_selected_policy[domains/common.py] PASSED
-tests/test_current_space_layout.py::test_changed_direct_dependency_invalidates_selected_policy[core/namespace.py] PASSED
-tests/test_current_space_layout.py::test_changed_direct_dependency_invalidates_selected_policy[core/certificate.py] PASSED
-tests/test_current_space_layout.py::test_changed_direct_dependency_invalidates_selected_policy[core/evidence.py] PASSED
-tests/test_current_space_layout.py::test_changed_direct_dependency_invalidates_selected_policy[core/receipt.py] PASSED
-tests/test_current_space_layout.py::test_changed_direct_dependency_invalidates_selected_policy[standard/CURRENT_SPACE_LAYOUT.md] PASSED
-tests/test_current_space_layout.py::test_changed_direct_dependency_invalidates_selected_policy[standard/NAMESPACE_OBJECTS.md] PASSED
-tests/test_current_space_layout.py::test_public_command_and_polish_keep_boundary PASSED
 tests/test_current_train_checks.py::test_current_train_route_is_explicitly_selected[configuration] PASSED
 tests/test_current_train_checks.py::test_current_train_route_is_explicitly_selected[checkpoints] PASSED
 tests/test_current_train_checks.py::test_current_train_route_is_explicitly_selected[training] PASSED
@@ -3559,19 +3544,8 @@ tests/test_gate_fail_closed.py::test_directory_special_file_is_rejected_before_o
 tests/test_gate_fail_closed.py::test_every_adapter_count_in_description_is_checked PASSED
 tests/test_gate_fail_closed.py::test_description_commit_must_resolve_to_actual_repository PASSED
 tests/test_gate_fail_closed.py::test_tar_does_not_decompress_unselected_members_beyond_scan_budget PASSED
-check0: START
-check0: stdout: observed
-
-
-check0: PASS
 tests/test_gate_pipeline.py::test_plan_does_not_execute_and_run_binds_inputs PASSED
-check0: START
-check0: FAIL
-check1: START
-check1: BLOCKED
 tests/test_gate_pipeline.py::test_failure_blocks_dependent_command PASSED
-check0: START
-check0: TIMEOUT
 tests/test_gate_pipeline.py::test_timeout_is_retained PASSED
 tests/test_gate_pipeline.py::test_invalid_manifests_do_not_execute[cycle] PASSED
 tests/test_gate_pipeline.py::test_invalid_manifests_do_not_execute[unknown] PASSED
@@ -3581,1561 +3555,80 @@ tests/test_gate_pipeline.py::test_invalid_manifests_do_not_execute[escape] PASSE
 tests/test_gate_pipeline.py::test_invalid_manifests_do_not_execute[badargv] PASSED
 tests/test_gate_pipeline.py::test_invalid_manifests_do_not_execute[duplicatekey] PASSED
 tests/test_gate_pipeline.py::test_plan_is_read_only_and_reorders_dependencies PASSED
-check0: START
-check0: PASS
 tests/test_gate_pipeline.py::test_changed_input_during_run_cannot_pass PASSED
-check0: START
-check0: stdout: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-check0: OUTPUT_LIMIT
 tests/test_gate_pipeline.py::test_output_limit_is_a_failure PASSED
-check0: START
-check0: PASS
 tests/test_gate_pipeline.py::test_receipt_output_does_not_digest_itself PASSED
-check0: START
-check0: PASS
 tests/test_gate_pipeline.py::test_tampered_receipt_and_changed_manifest_rejected PASSED
 tests/test_gate_pipeline.py::test_init_is_exclusive_and_project_checks_plan PASSED
-check0: START
-check0: PASS
 tests/test_gate_pipeline.py::test_selected_inherited_child_cannot_write_after_cleanup[False] PASSED
-check0: START
-check0: TIMEOUT
 tests/test_gate_pipeline.py::test_selected_inherited_child_cannot_write_after_cleanup[True] PASSED
-check0: START
-check0: TIMEOUT
-check1: START
-check1: BLOCKED
 tests/test_gate_pipeline.py::test_overall_deadline_blocks_remaining_independent_step PASSED
 tests/test_gate_pipeline.py::test_public_cli_round_trip_separates_progress_and_json PASSED
-check0: START
-check0: PASS
 tests/test_gate_pipeline.py::test_receipt_relocation_requires_explicit_manifest_authority PASSED
-check0: START
-check0: FAIL
 tests/test_gate_pipeline.py::test_rehashed_false_success_is_structurally_refused PASSED
-check0: START
-check0: FAIL
 tests/test_gate_pipeline.py::test_failing_run_retains_separate_receipt_integrity PASSED
-check0: START
-check0: FAIL
 tests/test_gate_pipeline.py::test_check_cli_cannot_approve_intact_failed_run PASSED
-check0: START
-check0: PASS
 tests/test_gate_pipeline.py::test_rehashed_overbound_output_cannot_pass_consistency PASSED
-assess: START
-assess: stdout: {"status": "PASS"}
-
-
-assess: PASS
 tests/test_gate_workflows.py::test_explicit_verdict_round_trip_preserves_status_and_exit[PASS-0] PASSED
-assess: START
-assess: stdout: {"status": "FAIL"}
-
-
-assess: FAIL
 tests/test_gate_workflows.py::test_explicit_verdict_round_trip_preserves_status_and_exit[FAIL-1] PASSED
-assess: START
-assess: stdout: {"status": "UNKNOWN"}
-
-
-assess: UNKNOWN
 tests/test_gate_workflows.py::test_explicit_verdict_round_trip_preserves_status_and_exit[UNKNOWN-2] PASSED
-assess: START
-assess: stdout: {"status": "UNKNOWN"}
-
-
-assess: FAIL
 tests/test_gate_workflows.py::test_generic_exit_two_is_still_failure PASSED
-assess: START
-assess: stdout: not JSON
-
-
-assess: ERROR
 tests/test_gate_workflows.py::test_verdict_contract_rejects_malformed_or_contradictory_output[not JSON-0] PASSED
-assess: START
-assess: stdout: {"status":"PASS"}
-
-
-assess: ERROR
 tests/test_gate_workflows.py::test_verdict_contract_rejects_malformed_or_contradictory_output[{"status":"PASS"}-2] PASSED
-assess: START
-assess: stdout: {"status":"UNKNOWN"}
-
-
-assess: ERROR
 tests/test_gate_workflows.py::test_verdict_contract_rejects_malformed_or_contradictory_output[{"status":"UNKNOWN"}-0] PASSED
-assess: START
-assess: stdout: {"status":"PASS","status":"UNKNOWN"}
-
-
-assess: ERROR
 tests/test_gate_workflows.py::test_verdict_contract_rejects_malformed_or_contradictory_output[{"status":"PASS","status":"UNKNOWN"}-2] PASSED
-assess: START
-assess: stdout: {}
-
-
-assess: ERROR
 tests/test_gate_workflows.py::test_verdict_contract_rejects_malformed_or_contradictory_output[{}-0] PASSED
-assess: START
-assess: stdout: {"status":"PASS","value":NaN}
-
-
-assess: ERROR
 tests/test_gate_workflows.py::test_verdict_contract_rejects_malformed_or_contradictory_output[{"status":"PASS","value":NaN}-0] PASSED
-assess: START
-assess: stdout: {"status": "UNKNOWN"}
-
-
-assess: UNKNOWN
-dependent: START
-dependent: BLOCKED
-assess: START
-assess: stdout: {"status": "UNKNOWN"}
-
-
-assess: UNKNOWN
-independent: START
-independent: FAIL
-dependent: START
-dependent: BLOCKED
 tests/test_gate_workflows.py::test_unknown_blocks_dependents_but_independent_failure_dominates PASSED
 tests/test_gate_workflows.py::test_progress_streams_child_output_before_process_exit PASSED
-paths_0: START
-paths_0: stdout: {
-
-  "status": "PASS",
-
-  "scanned_files": 1,
-
-  "violations": []
-
-}
-
-
-paths_0: PASS
-boundary_0: START
-boundary_0: stdout: {
-
-  "status": "PASS",
-
-  "scanned_targets": 1,
-
-  "violations": []
-
-}
-
-
-boundary_0: PASS
-paths_0: START
-paths_0: stdout: {
-
-  "status": "FAIL",
-
-  "scanned_files": 1,
-
-  "violations": [
-
-    {
-
-      "file": "C:\\Users\\tyler\\AppData\\Local\\Temp\\pytest-of-tyler\\pytest-7490\\test_project_preset_checks_act0\\src\\sample.py",
-
-      "line": 1,
-
-      "label": "POSIX user home",
-
-      "match": "/home/person/private"
-
-    }
-
-  ]
-
-}
-
-
-paths_0: FAIL
-boundary_0: START
-boundary_0: stdout: {
-
-  "status": "PASS",
-
-  "scanned_targets": 1,
-
-  "violations": []
-
-}
-
-
-boundary_0: PASS
 tests/test_gate_workflows.py::test_project_preset_checks_actual_sources_and_detects_leak PASSED
-assess: START
-assess: stdout: {"status": "UNKNOWN"}
-
-
-assess: UNKNOWN
 tests/test_gate_workflows.py::test_rehashed_unknown_cannot_be_promoted_to_pass PASSED
-assess: START
-assess: stdout: {
-
-  "certificate_digest": "sha256:0569eb7aac923b8663fc533899302ad906d6f970a16a40c12ed131c764473b12",
-
-  "evidence": {
-
-    "artifact": {
-
-      "fields": {
-
-        "value": "integer"
-
-      },
-
-      "shards": {
-
-        "data": {
-
-          "bytes": 13,
-
-          "digest": "sha256:bdab05aee400215e724b24ba2bde2d2b33ebfeecec296aca0e06481733d97ffa",
-
-          "merkle_root": "sha256:d428e15b36ff064e22b6f8db60bd7a59bcfc07a04ccd0f15d9a96dc060c72e3c",
-
-          "record_digests": [
-
-            "sha256:d428e15b36ff064e22b6f8db60bd7a59bcfc07a04ccd0f15d9a96dc060c72e3c"
-
-          ],
-
-          "records": 1
-
-        }
-
-      }
-
-    },
-
-    "domain": "DATA",
-
-    "inputs": {
-
-      "shards": {
-
-        "data": [
-
-          {
-
-            "value": 3
-
-          }
-
-        ]
-
-      }
-
-    },
-
-    "schema_version": "verifier-domain-evidence-1",
-
-    "subject_id": "test:selected-data"
-
-  },
-
-  "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6",
-
-  "policy_digest": "sha256:f278254aba6a78550e92c4e165d61fc13dd62a1bb3c443fe448d5713b562262c",
-
-  "request": {
-
-    "artifact_digest": "sha256:b0c11cfc5bc659854be855f0f4ac13671a82a6f57b194b709352e9c00659d157",
-
-    "domain": "DATA",
-
-    "evidence_ref": "sha256:03cbf72a5e6b17dfb944326d1715aa6190ea9ee6815193b27da759331f3e6475",
-
-    "schema_version": "verifier-domain-request-1",
-
-    "subject_id": "test:selected-data",
-
-    "target_depth": 2
-
-  },
-
-  "result": {
-
-    "checks": {
-
-      "DATA-1.2": {
-
-        "blocked_by": [],
-
-        "established": true,
-
-        "evaluation": {
-
-          "binding_digest": "9649ad6c737cf7eaa439d37d38141dd2ff15ff18e9a7cb957157361df5aac126",
-
-          "details": "bound domain computation reproduced",
-
-          "evidence_refs": [
-
-            "sha256:03cbf72a5e6b17dfb944326d1715aa6190ea9ee6815193b27da759331f3e6475"
-
-          ],
-
-          "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6",
-
-          "mechanism_id": "vstd.native-domain.data.1",
-
-          "observations": {
-
-            "operations": 22,
-
-            "records": 1,
-
-            "shards": 1
-
-          },
-
-          "observed_evidence_bytes": 489,
-
-          "outcome": "PASS",
-
-          "trust_roots": [
-
-            "test:consumer-selected-checker"
-
-          ]
-
-        },
-
-        "name": "inventory",
-
-        "proposition": "Rehash every retained shard and record; recompute byte/count and digest-tree commitments."
-
-      },
-
-      "DATA-1.4": {
-
-        "blocked_by": [],
-
-        "established": true,
-
-        "evaluation": {
-
-          "binding_digest": "4755145f7ec813f23e7282ae11981e9441dfde322276dca8303f4ab1668da6ed",
-
-          "details": "bound domain computation reproduced",
-
-          "evidence_refs": [
-
-            "sha256:03cbf72a5e6b17dfb944326d1715aa6190ea9ee6815193b27da759331f3e6475"
-
-          ],
-
-          "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6",
-
-          "mechanism_id": "vstd.native-domain.data.1",
-
-          "observations": {
-
-            "operations": 23,
-
-            "records": 1,
-
-            "shards": 1
-
-          },
-
-          "observed_evidence_bytes": 489,
-
-          "outcome": "PASS",
-
-          "trust_roots": [
-
-            "test:consumer-selected-checker"
-
-          ]
-
-        },
-
-        "name": "schema",
-
-        "proposition": "Check each retained record against the bound field types and required columns."
-
-      }
-
-    },
-
-    "domain_depth": 2,
-
-    "object_profile_conformance": "NOT_ESTABLISHED",
-
-    "scope": "complete retained dataset and declared transformation boundary",
-
-    "status": "PASS"
-
-  },
-
-  "schema_version": "verifier-domain-certification-1",
-
-  "specification_digest": "sha256:3490baf93b8aedf536039cd2ddada0851992a5b3d966262a26580bb62a8f94a0"
-
-}
-
-
-assess: PASS
-assess: START
-assess: stdout: {
-
-  "checks": {
-
-    "DATA-1.2": {
-
-      "blocked_by": [],
-
-      "established": true,
-
-      "evaluation": {
-
-        "binding_digest": "9649ad6c737cf7eaa439d37d38141dd2ff15ff18e9a7cb957157361df5aac126",
-
-        "details": "bound domain computation reproduced",
-
-        "evidence_refs": [
-
-          "sha256:03cbf72a5e6b17dfb944326d1715aa6190ea9ee6815193b27da759331f3e6475"
-
-        ],
-
-        "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6",
-
-        "mechanism_id": "vstd.native-domain.data.1",
-
-        "observations": {
-
-          "operations": 22,
-
-          "records": 1,
-
-          "shards": 1
-
-        },
-
-        "observed_evidence_bytes": 489,
-
-        "outcome": "PASS",
-
-        "trust_roots": [
-
-          "test:consumer-selected-checker"
-
-        ]
-
-      },
-
-      "name": "inventory",
-
-      "proposition": "Rehash every retained shard and record; recompute byte/count and digest-tree commitments."
-
-    },
-
-    "DATA-1.4": {
-
-      "blocked_by": [],
-
-      "established": true,
-
-      "evaluation": {
-
-        "binding_digest": "4755145f7ec813f23e7282ae11981e9441dfde322276dca8303f4ab1668da6ed",
-
-        "details": "bound domain computation reproduced",
-
-        "evidence_refs": [
-
-          "sha256:03cbf72a5e6b17dfb944326d1715aa6190ea9ee6815193b27da759331f3e6475"
-
-        ],
-
-        "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6",
-
-        "mechanism_id": "vstd.native-domain.data.1",
-
-        "observations": {
-
-          "operations": 23,
-
-          "records": 1,
-
-          "shards": 1
-
-        },
-
-        "observed_evidence_bytes": 489,
-
-        "outcome": "PASS",
-
-        "trust_roots": [
-
-          "test:consumer-selected-checker"
-
-        ]
-
-      },
-
-      "name": "schema",
-
-      "proposition": "Check each retained record against the bound field types and required columns."
-
-    }
-
-  },
-
-  "domain_depth": 2,
-
-  "object_profile_conformance": "NOT_ESTABLISHED",
-
-  "scope": "complete retained dataset and declared transformation boundary",
-
-  "status": "PASS"
-
-}
-
-
-assess: PASS
 tests/test_gate_workflows.py::test_native_domain_assess_and_check_verdict_contract[PASS-integer-3] PASSED
-assess: START
-assess: stdout: {
-
-  "certificate_digest": "sha256:0bd4869ae441f539dd6d1c243555a3af4554ffcb085691255e09517dcef92f57",
-
-  "evidence": {
-
-    "artifact": {
-
-      "fields": {
-
-        "value": "integer"
-
-      },
-
-      "shards": {
-
-        "data": {
-
-          "bytes": 19,
-
-          "digest": "sha256:6c40d8837f5f83a538d389c9e2e0abef6687209bfaad0924792933d3b702ddf1",
-
-          "merkle_root": "sha256:7d6b88b05aaeceabb3bef9ea35309071ac82c254e875a34c539008a33ddd8930",
-
-          "record_digests": [
-
-            "sha256:7d6b88b05aaeceabb3bef9ea35309071ac82c254e875a34c539008a33ddd8930"
-
-          ],
-
-          "records": 1
-
-        }
-
-      }
-
-    },
-
-    "domain": "DATA",
-
-    "inputs": {
-
-      "shards": {
-
-        "data": [
-
-          {
-
-            "value": "wrong"
-
-          }
-
-        ]
-
-      }
-
-    },
-
-    "schema_version": "verifier-domain-evidence-1",
-
-    "subject_id": "test:selected-data"
-
-  },
-
-  "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6",
-
-  "policy_digest": "sha256:f278254aba6a78550e92c4e165d61fc13dd62a1bb3c443fe448d5713b562262c",
-
-  "request": {
-
-    "artifact_digest": "sha256:0105f88d37bfcc78ceb7d0bf6c26d7d43da1b1a76c0a60e351ef1c52756cae2f",
-
-    "domain": "DATA",
-
-    "evidence_ref": "sha256:b055befd2dd709de456bdb0afcffcbb26b3f54b0fa85520d4269914870893754",
-
-    "schema_version": "verifier-domain-request-1",
-
-    "subject_id": "test:selected-data",
-
-    "target_depth": 2
-
-  },
-
-  "result": {
-
-    "checks": {
-
-      "DATA-1.2": {
-
-        "blocked_by": [],
-
-        "established": true,
-
-        "evaluation": {
-
-          "binding_digest": "31dcb3b67275046c527790e2beb9dd63d433f632bdd321238d5ad5925591f41b",
-
-          "details": "bound domain computation reproduced",
-
-          "evidence_refs": [
-
-            "sha256:b055befd2dd709de456bdb0afcffcbb26b3f54b0fa85520d4269914870893754"
-
-          ],
-
-          "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6",
-
-          "mechanism_id": "vstd.native-domain.data.1",
-
-          "observations": {
-
-            "operations": 22,
-
-            "records": 1,
-
-            "shards": 1
-
-          },
-
-          "observed_evidence_bytes": 495,
-
-          "outcome": "PASS",
-
-          "trust_roots": [
-
-            "test:consumer-selected-checker"
-
-          ]
-
-        },
-
-        "name": "inventory",
-
-        "proposition": "Rehash every retained shard and record; recompute byte/count and digest-tree commitments."
-
-      },
-
-      "DATA-1.4": {
-
-        "blocked_by": [],
-
-        "established": false,
-
-        "evaluation": {
-
-          "binding_digest": "cd312b00dc6010a5d0ec3ecfb617b06235ca183f61834ed4b03acdd5c43251be",
-
-          "details": "record field type differs",
-
-          "evidence_refs": [
-
-            "sha256:b055befd2dd709de456bdb0afcffcbb26b3f54b0fa85520d4269914870893754"
-
-          ],
-
-          "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6",
-
-          "mechanism_id": "vstd.native-domain.data.1",
-
-          "observations": {},
-
-          "observed_evidence_bytes": 495,
-
-          "outcome": "FAIL",
-
-          "trust_roots": [
-
-            "test:consumer-selected-checker"
-
-          ]
-
-        },
-
-        "name": "schema",
-
-        "proposition": "Check each retained record against the bound field types and required columns."
-
-      }
-
-    },
-
-    "domain_depth": 1,
-
-    "object_profile_conformance": "NOT_ESTABLISHED",
-
-    "scope": "complete retained dataset and declared transformation boundary",
-
-    "status": "FAIL"
-
-  },
-
-  "schema_version": "verifier-domain-certification-1",
-
-  "specification_digest": "sha256:3490baf93b8aedf536039cd2ddada0851992a5b3d966262a26580bb62a8f94a0"
-
-}
-
-
-assess: FAIL
-assess: START
-assess: stdout: {
-
-  "checks": {
-
-    "DATA-1.2": {
-
-      "blocked_by": [],
-
-      "established": true,
-
-      "evaluation": {
-
-        "binding_digest": "31dcb3b67275046c527790e2beb9dd63d433f632bdd321238d5ad5925591f41b",
-
-        "details": "bound domain computation reproduced",
-
-        "evidence_refs": [
-
-          "sha256:b055befd2dd709de456bdb0afcffcbb26b3f54b0fa85520d4269914870893754"
-
-        ],
-
-        "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6",
-
-        "mechanism_id": "vstd.native-domain.data.1",
-
-        "observations": {
-
-          "operations": 22,
-
-          "records": 1,
-
-          "shards": 1
-
-        },
-
-        "observed_evidence_bytes": 495,
-
-        "outcome": "PASS",
-
-        "trust_roots": [
-
-          "test:consumer-selected-checker"
-
-        ]
-
-      },
-
-      "name": "inventory",
-
-      "proposition": "Rehash every retained shard and record; recompute byte/count and digest-tree commitments."
-
-    },
-
-    "DATA-1.4": {
-
-      "blocked_by": [],
-
-      "established": false,
-
-      "evaluation": {
-
-        "binding_digest": "cd312b00dc6010a5d0ec3ecfb617b06235ca183f61834ed4b03acdd5c43251be",
-
-        "details": "record field type differs",
-
-        "evidence_refs": [
-
-          "sha256:b055befd2dd709de456bdb0afcffcbb26b3f54b0fa85520d4269914870893754"
-
-        ],
-
-        "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6",
-
-        "mechanism_id": "vstd.native-domain.data.1",
-
-        "observations": {},
-
-        "observed_evidence_bytes": 495,
-
-        "outcome": "FAIL",
-
-        "trust_roots": [
-
-          "test:consumer-selected-checker"
-
-        ]
-
-      },
-
-      "name": "schema",
-
-      "proposition": "Check each retained record against the bound field types and required columns."
-
-    }
-
-  },
-
-  "domain_depth": 1,
-
-  "object_profile_conformance": "NOT_ESTABLISHED",
-
-  "scope": "complete retained dataset and declared transformation boundary",
-
-  "status": "FAIL"
-
-}
-
-
-assess: FAIL
 tests/test_gate_workflows.py::test_native_domain_assess_and_check_verdict_contract[FAIL-integer-wrong] PASSED
-assess: START
-assess: stdout: {
-
-  "certificate_digest": "sha256:84d1e02a11a1c327972289e107b42979c469f1cd10f2ea0b739aa9c2d5e68e51",
-
-  "evidence": {
-
-    "artifact": {
-
-      "fields": {
-
-        "value": "unsupported-type"
-
-      },
-
-      "shards": {
-
-        "data": {
-
-          "bytes": 13,
-
-          "digest": "sha256:bdab05aee400215e724b24ba2bde2d2b33ebfeecec296aca0e06481733d97ffa",
-
-          "merkle_root": "sha256:d428e15b36ff064e22b6f8db60bd7a59bcfc07a04ccd0f15d9a96dc060c72e3c",
-
-          "record_digests": [
-
-            "sha256:d428e15b36ff064e22b6f8db60bd7a59bcfc07a04ccd0f15d9a96dc060c72e3c"
-
-          ],
-
-          "records": 1
-
-        }
-
-      }
-
-    },
-
-    "domain": "DATA",
-
-    "inputs": {
-
-      "shards": {
-
-        "data": [
-
-          {
-
-            "value": 3
-
-          }
-
-        ]
-
-      }
-
-    },
-
-    "schema_version": "verifier-domain-evidence-1",
-
-    "subject_id": "test:selected-data"
-
-  },
-
-  "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6",
-
-  "policy_digest": "sha256:f278254aba6a78550e92c4e165d61fc13dd62a1bb3c443fe448d5713b562262c",
-
-  "request": {
-
-    "artifact_digest": "sha256:30ad9ee2a85e4f3c86e3509652f8b850e721b9db3d2f113be48845d8fa216e10",
-
-    "domain": "DATA",
-
-    "evidence_ref": "sha256:5bcdce73003cfc2fdce2c331932229cc321e88077c23e2c9ee5479348b9d20e7",
-
-    "schema_version": "verifier-domain-request-1",
-
-    "subject_id": "test:selected-data",
-
-    "target_depth": 2
-
-  },
-
-  "result": {
-
-    "checks": {
-
-      "DATA-1.2": {
-
-        "blocked_by": [],
-
-        "established": true,
-
-        "evaluation": {
-
-          "binding_digest": "86dd1b5b351a7f1c1a1a92af83a130688e24d60147d301f64a033d16aa33d4c3",
-
-          "details": "bound domain computation reproduced",
-
-          "evidence_refs": [
-
-            "sha256:5bcdce73003cfc2fdce2c331932229cc321e88077c23e2c9ee5479348b9d20e7"
-
-          ],
-
-          "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6",
-
-          "mechanism_id": "vstd.native-domain.data.1",
-
-          "observations": {
-
-            "operations": 22,
-
-            "records": 1,
-
-            "shards": 1
-
-          },
-
-          "observed_evidence_bytes": 498,
-
-          "outcome": "PASS",
-
-          "trust_roots": [
-
-            "test:consumer-selected-checker"
-
-          ]
-
-        },
-
-        "name": "inventory",
-
-        "proposition": "Rehash every retained shard and record; recompute byte/count and digest-tree commitments."
-
-      },
-
-      "DATA-1.4": {
-
-        "blocked_by": [],
-
-        "established": false,
-
-        "evaluation": {
-
-          "binding_digest": "a29b34180dad2180cd94d2c8790bd642164589a5b3d580362d1b7368d2b46718",
-
-          "details": "unsupported field type",
-
-          "evidence_refs": [
-
-            "sha256:5bcdce73003cfc2fdce2c331932229cc321e88077c23e2c9ee5479348b9d20e7"
-
-          ],
-
-          "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6",
-
-          "mechanism_id": "vstd.native-domain.data.1",
-
-          "observations": {},
-
-          "observed_evidence_bytes": 498,
-
-          "outcome": "UNKNOWN",
-
-          "trust_roots": [
-
-            "test:consumer-selected-checker"
-
-          ]
-
-        },
-
-        "name": "schema",
-
-        "proposition": "Check each retained record against the bound field types and required columns."
-
-      }
-
-    },
-
-    "domain_depth": 1,
-
-    "object_profile_conformance": "NOT_ESTABLISHED",
-
-    "scope": "complete retained dataset and declared transformation boundary",
-
-    "status": "UNKNOWN"
-
-  },
-
-  "schema_version": "verifier-domain-certification-1",
-
-  "specification_digest": "sha256:3490baf93b8aedf536039cd2ddada0851992a5b3d966262a26580bb62a8f94a0"
-
-}
-
-
-assess: UNKNOWN
-assess: START
-assess: stdout: {
-
-  "checks": {
-
-    "DATA-1.2": {
-
-      "blocked_by": [],
-
-      "established": true,
-
-      "evaluation": {
-
-        "binding_digest": "86dd1b5b351a7f1c1a1a92af83a130688e24d60147d301f64a033d16aa33d4c3",
-
-        "details": "bound domain computation reproduced",
-
-        "evidence_refs": [
-
-          "sha256:5bcdce73003cfc2fdce2c331932229cc321e88077c23e2c9ee5479348b9d20e7"
-
-        ],
-
-        "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6",
-
-        "mechanism_id": "vstd.native-domain.data.1",
-
-        "observations": {
-
-          "operations": 22,
-
-          "records": 1,
-
-          "shards": 1
-
-        },
-
-        "observed_evidence_bytes": 498,
-
-        "outcome": "PASS",
-
-        "trust_roots": [
-
-          "test:consumer-selected-checker"
-
-        ]
-
-      },
-
-      "name": "inventory",
-
-      "proposition": "Rehash every retained shard and record; recompute byte/count and digest-tree commitments."
-
-    },
-
-    "DATA-1.4": {
-
-      "blocked_by": [],
-
-      "established": false,
-
-      "evaluation": {
-
-        "binding_digest": "a29b34180dad2180cd94d2c8790bd642164589a5b3d580362d1b7368d2b46718",
-
-        "details": "unsupported field type",
-
-        "evidence_refs": [
-
-          "sha256:5bcdce73003cfc2fdce2c331932229cc321e88077c23e2c9ee5479348b9d20e7"
-
-        ],
-
-        "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6",
-
-        "mechanism_id": "vstd.native-domain.data.1",
-
-        "observations": {},
-
-        "observed_evidence_bytes": 498,
-
-        "outcome": "UNKNOWN",
-
-        "trust_roots": [
-
-          "test:consumer-selected-checker"
-
-        ]
-
-      },
-
-      "name": "schema",
-
-      "proposition": "Check each retained record against the bound field types and required columns."
-
-    }
-
-  },
-
-  "domain_depth": 1,
-
-  "object_profile_conformance": "NOT_ESTABLISHED",
-
-  "scope": "complete retained dataset and declared transformation boundary",
-
-  "status": "UNKNOWN"
-
-}
-
-
-assess: UNKNOWN
 tests/test_gate_workflows.py::test_native_domain_assess_and_check_verdict_contract[UNKNOWN-unsupported-type-3] PASSED
-paths: START
-paths: stdout: {
-
-  "status": "PASS",
-
-  "scanned_files": 3,
-
-  "violations": []
-
-}
-
-
-paths: PASS
-boundary: START
-boundary: stdout: {
-
-  "status": "PASS",
-
-  "scanned_targets": 3,
-
-  "violations": []
-
-}
-
-
-boundary: PASS
-ast: START
-ast: stdout: {
-
-  "status": "PASS",
-
-  "scanned_files": 1,
-
-  "violations": []
-
-}
-
-
-ast: PASS
-dataset: START
-dataset: stdout: {"checks": {"DATA-1.2": {"blocked_by": [], "established": true, "evaluation": {"binding_digest": "9228662e811d0f8d3910f605b7aa51c96c21e6fa1fd7818a82f05a7d8d403988", "details": "bound domain computation reproduced", "evidence_refs": ["sha256:fb38c365d6e930549e83c8030439de5a539b9fdf53bba4974c1067fd8c2d5ca7"], "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6", "mechanism_id": "vstd.native-domain.data.1", "observations": {"operations": 31, "records": 2, "shards": 1}, "observed_evidence_bytes": 643, "outcome": "PASS", "trust_roots": ["example:retained-dataset", "example:selected-local-checker"]}, "name": "inventory", "proposition": "Rehash every retained shard and record; recompute byte/count and digest-tree commitments."}, "DATA-1.4": {"blocked_by": [], "established": true, "evaluation": {"binding_digest": "aaac5aef94d6e69093b0c77b7b32c4cc7fcc2d051521913c5a91af16a2ab0ee3", "details": "bound domain computation reproduced", "evidence_refs": ["sha256:fb38c365d6e930549e83c8030439de5a539b9fdf53bba4974c1067fd8c2d5ca7"], "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6", "mechanism_id": "vstd.native-domain.data.1", "observations": {"operations": 35, "records": 2, "shards": 1}, "observed_evidence_bytes": 643, "outcome": "PASS", "trust_roots": ["example:retained-dataset", "example:selected-local-checker"]}, "name": "schema", "proposition": "Check each retained record against the bound field types and required columns."}}, "domain_depth": 2, "object_profile_conformance": "NOT_ESTABLISHED", "scope": "complete retained dataset and declared transformation boundary", "status": "PASS"}
-
-
-dataset: PASS
 tests/test_gate_workflows.py::test_real_example_executes_source_checks_and_dataset_contract[PASS] PASSED
-paths: START
-paths: stdout: {
-
-  "status": "PASS",
-
-  "scanned_files": 3,
-
-  "violations": []
-
-}
-
-
-paths: PASS
-boundary: START
-boundary: stdout: {
-
-  "status": "PASS",
-
-  "scanned_targets": 3,
-
-  "violations": []
-
-}
-
-
-boundary: PASS
-ast: START
-ast: stdout: {
-
-  "status": "PASS",
-
-  "scanned_files": 1,
-
-  "violations": []
-
-}
-
-
-ast: PASS
-dataset: START
-dataset: stdout: {"checks": {"DATA-1.2": {"blocked_by": [], "established": true, "evaluation": {"binding_digest": "7ae3876148e92fd16555c452cc4961041c32305eee68b550b41fc787c8df96d5", "details": "bound domain computation reproduced", "evidence_refs": ["sha256:f794d69310f8a83dc1fd44231fb18887fa5e53b0a7cbe6fb2c0249486eb6d3c9"], "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6", "mechanism_id": "vstd.native-domain.data.1", "observations": {"operations": 31, "records": 2, "shards": 1}, "observed_evidence_bytes": 658, "outcome": "PASS", "trust_roots": ["example:retained-dataset", "example:selected-local-checker"]}, "name": "inventory", "proposition": "Rehash every retained shard and record; recompute byte/count and digest-tree commitments."}, "DATA-1.4": {"blocked_by": [], "established": false, "evaluation": {"binding_digest": "a0da44f6dbb0b5bd80aa984599e4201f27cfe171ed2228bfd7b265cdf6ba55ab", "details": "record field type differs", "evidence_refs": ["sha256:f794d69310f8a83dc1fd44231fb18887fa5e53b0a7cbe6fb2c0249486eb6d3c9"], "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6", "mechanism_id": "vstd.native-domain.data.1", "observations": {}, "observed_evidence_bytes": 658, "outcome": "FAIL", "trust_roots": ["example:retained-dataset", "example:selected-local-checker"]}, "name": "schema", "proposition": "Check each retained record against the bound field types and required columns."}}, "domain_depth": 1, "object_profile_conformance": "NOT_ESTABLISHED", "scope": "complete retained dataset and declared transformation boundary", "status": "FAIL"}
-
-
-dataset: FAIL
 tests/test_gate_workflows.py::test_real_example_executes_source_checks_and_dataset_contract[FAIL] PASSED
-paths: START
-paths: stdout: {
-
-  "status": "PASS",
-
-  "scanned_files": 3,
-
-  "violations": []
-
-}
-
-
-paths: PASS
-boundary: START
-boundary: stdout: {
-
-  "status": "PASS",
-
-  "scanned_targets": 3,
-
-  "violations": []
-
-}
-
-
-boundary: PASS
-ast: START
-ast: stdout: {
-
-  "status": "PASS",
-
-  "scanned_files": 1,
-
-  "violations": []
-
-}
-
-
-ast: PASS
-dataset: START
-dataset: stdout: {"checks": {"DATA-1.2": {"blocked_by": [], "established": true, "evaluation": {"binding_digest": "4d6a44afe8f6c0871781a86c5b2033a03525824455a320d9216b996850fec9a9", "details": "bound domain computation reproduced", "evidence_refs": ["sha256:076b9c049b1d2b79e9d8a218e1745f03c4170e3bb208efa26ba34e1212f0630e"], "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6", "mechanism_id": "vstd.native-domain.data.1", "observations": {"operations": 31, "records": 2, "shards": 1}, "observed_evidence_bytes": 652, "outcome": "PASS", "trust_roots": ["example:retained-dataset", "example:selected-local-checker"]}, "name": "inventory", "proposition": "Rehash every retained shard and record; recompute byte/count and digest-tree commitments."}, "DATA-1.4": {"blocked_by": [], "established": false, "evaluation": {"binding_digest": "18458354eb887c3a4c90e973fab8534a875cf96649c0d88081c89576db049aa8", "details": "unsupported field type", "evidence_refs": ["sha256:076b9c049b1d2b79e9d8a218e1745f03c4170e3bb208efa26ba34e1212f0630e"], "mechanism_digest": "sha256:1f47b27fef5b39cc865fece29dec1a0620fc06640a9a0d3f59081f4dbe112eb6", "mechanism_id": "vstd.native-domain.data.1", "observations": {}, "observed_evidence_bytes": 652, "outcome": "UNKNOWN", "trust_roots": ["example:retained-dataset", "example:selected-local-checker"]}, "name": "schema", "proposition": "Check each retained record against the bound field types and required columns."}}, "domain_depth": 1, "object_profile_conformance": "NOT_ESTABLISHED", "scope": "complete retained dataset and declared transformation boundary", "status": "UNKNOWN"}
-
-
-dataset: UNKNOWN
 tests/test_gate_workflows.py::test_real_example_executes_source_checks_and_dataset_contract[UNKNOWN] PASSED
-paths_0: START
-paths_0: stdout: {
-
-  "status": "PASS",
-
-  "scanned_files": 1,
-
-  "violations": []
-
-}
-
-
-paths_0: PASS
-boundary_0: START
-boundary_0: stdout: {
-
-  "status": "PASS",
-
-  "scanned_targets": 1,
-
-  "violations": []
-
-}
-
-
-boundary_0: PASS
-ast_0: START
-ast_0: stdout: {
-
-  "status": "FAIL",
-
-  "scanned_files": 1,
-
-  "violations": [
-
-    {
-
-      "file": "C:\\Users\\tyler\\AppData\\Local\\Temp\\pytest-of-tyler\\pytest-7490\\test_python_preset_executes_so0\\src\\loop.py",
-
-      "line": 1,
-
-      "kind": "unbounded_infinite_loop",
-
-      "message": "while True loop without break, return, or raise statement"
-
-    }
-
-  ]
-
-}
-
-
-ast_0: FAIL
 tests/test_gate_workflows.py::test_python_preset_executes_source_pattern_gate PASSED
-check: START
-check: stdout: retained command observation
-
-
-check: PASS
 tests/test_gated_publish.py::test_projection_omits_execution_coordinates_and_raw_streams PASSED
-check: START
-check: stdout: retained command observation
-
-
-check: PASS
 tests/test_gated_publish.py::test_preparation_preserves_raw_noncanonical_bytes_and_native_binding PASSED
-check: START
-check: stdout: retained command observation
-
-
-check: PASS
 tests/test_gated_publish.py::test_preparation_rejects_native_fail_and_unknown[wrong-integer] PASSED
-check: START
-check: stdout: retained command observation
-
-
-check: PASS
 tests/test_gated_publish.py::test_preparation_rejects_native_fail_and_unknown[3-unsupported-type] PASSED
-check: START
-check: stdout: retained command observation
-
-
-check: PASS
 tests/test_gated_publish.py::test_preparation_rejects_artifact_omitted_from_gate_scope PASSED
-check: START
-check: stdout: retained command observation
-
-
-check: PASS
 tests/test_gated_publish.py::test_changed_source_bytes_reject_before_publication PASSED
-check: START
-check: stdout: retained command observation
-
-
-check: PASS
 tests/test_gated_publish.py::test_projection_refuses_rehashed_claimed_success_over_nonzero_exit PASSED
-check: START
-check: stdout: retained command observation
-
-
-check: PASS
-check: START
-check: stdout: retained command observation
-
-
-check: PASS
 tests/test_gated_publish.py::test_unicode_escaped_local_path_cannot_bypass_disclosure_guard PASSED
-check: START
-check: stdout: retained command observation
-
-
-check: PASS
 tests/test_gated_publish.py::test_injected_account_and_storage_exact_bindings[False] PASSED
-check: START
-check: stdout: retained command observation
-
-
-check: PASS
 tests/test_gated_publish.py::test_injected_account_and_storage_exact_bindings[True] PASSED
-check: START
-check: stdout: retained command observation
-
-
-check: PASS
 tests/test_gated_publish.py::test_changed_storage_response_never_becomes_success[artifact_digest-sha256:0000000000000000000000000000000000000000000000000000000000000000] PASSED
-check: START
-check: stdout: retained command observation
-
-
-check: PASS
 tests/test_gated_publish.py::test_changed_storage_response_never_becomes_success[payload_digest-sha256:0000000000000000000000000000000000000000000000000000000000000000] PASSED
-check: START
-check: stdout: retained command observation
-
-
-check: PASS
 tests/test_gated_publish.py::test_changed_storage_response_never_becomes_success[submission_id-sha256:0000000000000000000000000000000000000000000000000000000000000000] PASSED
-check: START
-check: stdout: retained command observation
-
-
-check: PASS
 tests/test_gated_publish.py::test_changed_storage_response_never_becomes_success[state-APPROVED] PASSED
-check: START
-check: stdout: retained command observation
-
-
-check: PASS
 tests/test_gated_publish.py::test_changed_storage_response_never_becomes_success[outcome-UNKNOWN] PASSED
-check: START
-check: stdout: retained command observation
-
-
-check: PASS
 tests/test_gated_publish.py::test_changed_storage_response_never_becomes_success[charged_bytes-True] PASSED
-check: START
-check: stdout: retained command observation
-
-
-check: PASS
 tests/test_gated_publish.py::test_changed_storage_response_never_becomes_success[deduplicated-True] PASSED
-check: START
-check: stdout: retained command observation
-
-
-check: PASS
 tests/test_gated_publish.py::test_changed_storage_response_never_becomes_success[publication_gate-NONE] PASSED
-check: START
-check: stdout: retained command observation
-
-
-check: PASS
 tests/test_gated_publish.py::test_changed_storage_response_never_becomes_success[gate_evidence-AUTHENTICATED] PASSED
-check: START
-check: stdout: retained command observation
-
-
-check: PASS
 tests/test_gated_publish.py::test_changed_storage_response_never_becomes_success[retrieval_path-/elsewhere] PASSED
-check: START
-check: stdout: retained command observation
-
-
-check: PASS
 tests/test_gated_publish.py::test_consent_and_coordinate_mismatch_prevent_submission PASSED
 tests/test_gated_publish.py::test_cli_dry_run_requires_no_credentials_or_transport {"error": "local preparation or output failed", "outcome": "REJECTED", "publication": "NOT_ESTABLISHED", "result": "REJECTED", "transport_performed": false}
 PASSED
 tests/test_gated_publish.py::test_cli_unknown_native_result_remains_unknown PASSED
 tests/test_gated_publish.py::test_cli_account_is_read_only PASSED
-check: START
-check: stdout: retained command observation
-
-
-check: PASS
 tests/test_gated_publish.py::test_negative_host_response_is_never_stored_or_retried[422-FAIL] PASSED
-check: START
-check: stdout: retained command observation
-
-
-check: PASS
 tests/test_gated_publish.py::test_negative_host_response_is_never_stored_or_retried[422-UNKNOWN] PASSED
-check: START
-check: stdout: retained command observation
-
-
-check: PASS
 tests/test_gated_publish.py::test_negative_host_response_is_never_stored_or_retried[422-REJECTED] PASSED
-check: START
-check: stdout: retained command observation
-
-
-check: PASS
 tests/test_gated_publish.py::test_negative_host_response_is_never_stored_or_retried[503-None] PASSED
-check: START
-check: stdout: retained command observation
-
-
-check: PASS
 tests/test_gated_publish.py::test_negative_host_response_is_never_stored_or_retried[401-None] PASSED
-check: START
-check: stdout: retained command observation
-
-
-check: PASS
 tests/test_gated_publish.py::test_negative_host_response_is_never_stored_or_retried[429-None] PASSED
 tests/test_gated_publish.py::test_malformed_transport_headers_reject_boundedly[None] PASSED
 tests/test_gated_publish.py::test_malformed_transport_headers_reject_boundedly[headers1] PASSED
 tests/test_gated_publish.py::test_malformed_transport_headers_reject_boundedly[headers2] PASSED
-check: START
-check: stdout: retained command observation
-
-
-check: PASS
 tests/test_gated_publish.py::test_projection_rehashes_original_after_local_check PASSED
 tests/test_gated_publish.py::test_cli_reports_attempted_account_read PASSED
-check: START
-check: stdout: retained command observation
-
-
-check: PASS
-check: START
-check: stdout: retained command observation
-
-
-check: PASS
 tests/test_gated_publish.py::test_native_input_binding_preserves_json_numeric_types[3.0] PASSED
-check: START
-check: stdout: retained command observation
-
-
-check: PASS
-check: START
-check: stdout: retained command observation
-
-
-check: PASS
 tests/test_gated_publish.py::test_native_input_binding_preserves_json_numeric_types[True] PASSED
-check: START
-check: stdout: retained command observation
-
-
-check: PASS
-check: START
-check: stdout: retained command observation
-
-
-check: PASS
 tests/test_gated_publish.py::test_external_request_binding_preserves_integer_type PASSED
-check: START
-check: stdout: retained command observation
-
-
-check: PASS
 tests/test_gated_publish.py::test_packaged_projection_schema_matches_real_exporter PASSED
 tests/test_gated_publish.py::test_cli_submit_uses_gated_route_and_leaves_human_review PASSED
 tests/test_gated_publish.py::test_account_endpoint_rejects_raw_controls_before_transport[embedded-newline] PASSED
@@ -5287,8 +3780,8 @@ tests/test_generic_run.py::test_external_evaluation_reference_remains_unverified
 tests/test_generic_run.py::test_evaluator_claim_reads_true_value_from_output_not_manifest_assertion PASSED
 tests/test_generic_run.py::test_determinism_declaration_cannot_raise_reproduction_ceiling PASSED
 tests/test_generic_run.py::test_rerun_demonstrates_only_declared_output_content_identity PASSED
-tests/test_generic_run.py::test_relocated_bundle_rerun_keeps_declared_output_scope Initialized empty Git repository in C:/Users/tyler/AppData/Local/Temp/pytest-of-tyler/pytest-7490/test_relocated_bundle_rerun_ke0/source/.git/
-[main (root-commit) f83cdee] fixture
+tests/test_generic_run.py::test_relocated_bundle_rerun_keeps_declared_output_scope Initialized empty Git repository in C:/Users/tyler/AppData/Local/Temp/pytest-of-tyler/pytest-7495/test_relocated_bundle_rerun_ke0/source/.git/
+[main (root-commit) c5932de] fixture
  2 files changed, 6 insertions(+)
  create mode 100644 double.py
  create mode 100644 input.txt
@@ -5565,7 +4058,7 @@ tests/test_graph_topology_integration.py::test_topology_document_reader_rejects_
 tests/test_graph_topology_integration.py::test_topology_contract_schema_and_runtime_agree_on_fixture PASSED
 tests/test_graph_topology_integration.py::test_surface_detection_and_planning_match_topology_without_execution PASSED
 tests/test_graph_topology_integration.py::test_exported_example_is_retrievable_runnable_and_non_overwriting 
-Export refused or incomplete; existing files are not overwritten: [WinError 183] Cannot create a file when that file already exists: 'C:\\Users\\tyler\\AppData\\Local\\Temp\\pytest-of-tyler\\pytest-7490\\test_exported_example_is_retri0\\specimen'
+Export refused or incomplete; existing files are not overwritten: [WinError 183] Cannot create a file when that file already exists: 'C:\\Users\\tyler\\AppData\\Local\\Temp\\pytest-of-tyler\\pytest-7495\\test_exported_example_is_retri0\\specimen'
 
 PASSED
 tests/test_grounded_certification.py::test_every_profile_has_contiguous_obligations_and_existing_rungs_are_preserved PASSED
@@ -6321,9 +4814,6 @@ tests/test_pr_description_changed.py::test_a_push_that_cannot_be_shown_revised_i
 tests/test_pr_description_changed.py::test_a_push_that_cannot_be_shown_revised_is_refused[never edited] PASSED
 tests/test_pr_description_changed.py::test_a_push_that_cannot_be_shown_revised_is_refused[deleted revision] PASSED
 tests/test_pr_description_changed.py::test_a_push_that_cannot_be_shown_revised_is_refused[no revision old enough] PASSED
-usage: __main__.py [-h] --repo REPO --pr PR [--head HEAD] [--body BODY]
-                   [--pushed HEAD]
-__main__.py: error: --pushed judges a push already made; --head and --body judge the next one
 tests/test_pr_description_changed.py::test_a_push_already_made_is_not_judged_against_a_description_given_for_the_next PASSED
 tests/test_pr_description_gate.py::test_namespace_fallback_keeps_current_objects_without_admitting_unknown_names PASSED
 tests/test_pr_description_gate.py::test_unknown_object_is_rejected_in_governance_tier PASSED
@@ -6473,7 +4963,7 @@ platform win32 -- Python 3.12.8, pytest-8.3.5, pluggy-1.5.0 -- C:\Users\tyler\mi
 cachedir: .pytest_cache
 hypothesis profile 'default'
 benchmark: 5.2.3 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
-rootdir: E:\verifier-worktrees\space-object-20260928
+rootdir: E:\verifier-worktrees\event-object-20260928
 configfile: pyproject.toml
 plugins: anyio-4.12.1, fast-array-utils-1.5, hydra-core-1.3.2, hypothesis-6.139.1, langsmith-0.4.28, asyncio-0.24.0, benchmark-5.2.3, cov-7.0.0, timeout-2.4.0, xdist-3.8.0, typeguard-4.4.4, zarr-3.3.0
 asyncio: mode=Mode.STRICT, default_loop_scope=None
@@ -6489,9 +4979,9 @@ tests/test_release_artifacts.py::test_schema_inventory_error_names_the_divergenc
 0.00s call     tests/test_release_artifacts.py::test_declared_release_schema_set_matches_the_packaged_tree
 0.00s setup    tests/test_release_artifacts.py::test_declared_release_schema_set_matches_the_packaged_tree
 0.00s call     tests/test_release_artifacts.py::test_schema_inventory_error_names_the_divergence
+0.00s teardown tests/test_release_artifacts.py::test_declared_release_schema_set_matches_the_packaged_tree
 0.00s setup    tests/test_release_artifacts.py::test_schema_inventory_error_names_the_divergence
 0.00s teardown tests/test_release_artifacts.py::test_schema_inventory_error_names_the_divergence
-0.00s teardown tests/test_release_artifacts.py::test_declared_release_schema_set_matches_the_packaged_tree
 ====================== 2 passed, 87 deselected in 0.31s =======================
 [SCHEMA INVENTORY] PASS: Schema inventories and packaged specifications match.
 PASSED
@@ -6525,7 +5015,7 @@ platform win32 -- Python 3.12.8, pytest-8.3.5, pluggy-1.5.0 -- C:\Users\tyler\mi
 cachedir: .pytest_cache
 hypothesis profile 'default'
 benchmark: 5.2.3 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
-rootdir: E:\verifier-worktrees\space-object-20260928
+rootdir: E:\verifier-worktrees\event-object-20260928
 configfile: pyproject.toml
 plugins: anyio-4.12.1, fast-array-utils-1.5, hydra-core-1.3.2, hypothesis-6.139.1, langsmith-0.4.28, asyncio-0.24.0, benchmark-5.2.3, cov-7.0.0, timeout-2.4.0, xdist-3.8.0, typeguard-4.4.4, zarr-3.3.0
 asyncio: mode=Mode.STRICT, default_loop_scope=None
@@ -6544,7 +5034,7 @@ tests/test_release_artifacts.py::test_schema_inventory_error_names_the_divergenc
 0.00s setup    tests/test_release_artifacts.py::test_schema_inventory_error_names_the_divergence
 0.00s teardown tests/test_release_artifacts.py::test_schema_inventory_error_names_the_divergence
 0.00s teardown tests/test_release_artifacts.py::test_declared_release_schema_set_matches_the_packaged_tree
-====================== 2 passed, 87 deselected in 0.29s =======================
+====================== 2 passed, 87 deselected in 0.33s =======================
 [SCHEMA INVENTORY] PASS: Schema inventories and packaged specifications match.
 [PR DESCRIPTION] UNKNOWN: gh could not read the description: could not determine current branch: failed to run git: not on any branch
 [PR DESCRIPTION GATE] PASS
@@ -6607,9 +5097,7 @@ tests/test_preflight.py::test_github_remote_urls_name_their_repository[owner-wit
 tests/test_preflight.py::test_github_remote_urls_name_their_repository[relative-mirror] PASSED
 tests/test_presentation_surface.py::test_reference_drift_check_compares_exact_bytes[lf] [REFERENCE OK] docs/reference.html matches the implementation
 PASSED
-[REFERENCE DRIFT] docs/reference.html is stale; run python scripts/build_reference.py
 tests/test_presentation_surface.py::test_reference_drift_check_compares_exact_bytes[crlf] PASSED
-[REFERENCE DRIFT] docs/reference.html is stale; run python scripts/build_reference.py
 tests/test_presentation_surface.py::test_reference_drift_check_compares_exact_bytes[cr] PASSED
 tests/test_presentation_surface.py::test_reference_writer_retains_platform_neutral_bytes [REFERENCE OK] wrote reference.html
 PASSED
@@ -6837,7 +5325,6 @@ tests/test_public_cli.py::test_public_cli_plan_discloses_external_paths PASSED
 tests/test_public_cli.py::test_public_cli_generic_run_lifecycle PASSED
 tests/test_public_cli.py::test_generic_receipt_validate_and_inspect_honor_json PASSED
 tests/test_public_cli.py::test_unknown_receipt_failure_honors_json PASSED
-[FAIL] Unsupported receipt kind or schema
 tests/test_public_cli.py::test_public_cli_rejects_unknown_receipt PASSED
 tests/test_public_data.py::test_public_data_receipt_round_trip [VALIDATION OK] Dataset Receipt VFY-DATA-PUBLIC-TEST passed the implemented stored-receipt checks.
        Schema: verifier-data-1
@@ -6852,14 +5339,11 @@ tests/test_public_data.py::test_public_data_receipt_round_trip [VALIDATION OK] D
   Hyperedges:         0
   Acyclic Check:      PASSED
   Coverage Summary:   25.0%
-  Reproduction Time:  0.02 ms
+  Reproduction Time:  0.01 ms
 PASSED
 tests/test_public_data.py::test_graph_validate_and_inspect_honor_json PASSED
 tests/test_public_data.py::test_actorless_independence_upgrade_is_rejected_and_never_displayed PASSED
 tests/test_public_data.py::test_self_promoted_independence_with_arbitrary_references_is_rejected PASSED
-[FAIL] Digest mismatch:
-  Recorded:   55d58ad18fcb7b7c14490eb0b689eed1f265f64360dab9be76eae5d0f894035f
-  Recomputed: 4a827a3f5edd2bab195e534ffab796ec1187add64f5af89dd280b6a2e74a8392
 tests/test_public_data.py::test_public_data_receipt_tamper_fails PASSED
 tests/test_public_data.py::test_missing_artifact_status_defaults_to_unknown PASSED
 tests/test_public_data.py::test_duplicate_graph_identifier_cannot_replace_recorded_evidence PASSED
@@ -6880,10 +5364,7 @@ tests/test_public_data.py::test_frozen_graph_reader_preserves_separate_identifie
   Reproduction Time:  0.02 ms
 PASSED
 tests/test_public_data.py::test_completeness_rejects_non_hex_digest PASSED
-[FAIL] recorded completeness metrics do not match the stored hypergraph
 tests/test_public_data.py::test_data_receipt_rejects_inflated_coverage_metrics PASSED
-[FAIL] transformation transform:dangling references missing artifact artifact:missing
-[FAIL] independent_audit.acyclic_hypergraph does not match the stored hypergraph
 tests/test_public_data.py::test_data_receipt_rejects_dangling_hyperedge_reference PASSED
 tests/test_public_data.py::test_no_revoked_policy_does_not_relabel_unknown_as_valid PASSED
 tests/test_public_estate_sync.py::test_mandatory_documentation_coverage_passes_on_repo PASSED
@@ -6914,38 +5395,38 @@ tests/test_public_scan_boundaries.py::test_public_scan_preserves_declared_file_s
 tests/test_public_test_evidence.py::test_public_plugin_records_relative_skip_location_before_serialization[runtime] ============================= test session starts =============================
 platform win32 -- Python 3.12.8, pytest-8.3.5, pluggy-1.5.0 -- C:\Users\tyler\miniforge3\python.exe
 cachedir: .pytest_cache
-rootdir: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\test_public_plugin_records_rel0
+rootdir: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7495\test_public_plugin_records_rel0
 timeout: 30.0s
 timeout method: thread
 timeout func_only: False
 collecting ... collected 2 items
 
-C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\test_public_plugin_records_rel0\test_probe.py::test_unavailable SKIPPED
-C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\test_public_plugin_records_rel0\test_passed.py::test_passed PASSED
+C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7495\test_public_plugin_records_rel0\test_probe.py::test_unavailable SKIPPED
+C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7495\test_public_plugin_records_rel0\test_passed.py::test_passed PASSED
 
-- generated xml file: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\test_public_plugin_records_rel0\evidence.xml -
+- generated xml file: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7495\test_public_plugin_records_rel0\evidence.xml -
 ============================ slowest 10 durations =============================
-0.00s teardown test_probe.py::test_unavailable
 0.00s call     test_probe.py::test_unavailable
 0.00s setup    test_probe.py::test_unavailable
+0.00s teardown test_probe.py::test_unavailable
 0.00s setup    test_passed.py::test_passed
 0.00s call     test_passed.py::test_passed
 0.00s teardown test_passed.py::test_passed
-======================== 1 passed, 1 skipped in 0.05s =========================
+======================== 1 passed, 1 skipped in 0.06s =========================
 [BOUNDARY OK] scanned 1 text members in 1 artifacts
 PASSED
 tests/test_public_test_evidence.py::test_public_plugin_records_relative_skip_location_before_serialization[collection] ============================= test session starts =============================
 platform win32 -- Python 3.12.8, pytest-8.3.5, pluggy-1.5.0 -- C:\Users\tyler\miniforge3\python.exe
 cachedir: .pytest_cache
-rootdir: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\test_public_plugin_records_rel1
+rootdir: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7495\test_public_plugin_records_rel1
 timeout: 30.0s
 timeout method: thread
 timeout func_only: False
 collecting ... collected 1 item / 1 skipped
 
-C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\test_public_plugin_records_rel1\test_passed.py::test_passed PASSED
+C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7495\test_public_plugin_records_rel1\test_passed.py::test_passed PASSED
 
-- generated xml file: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\test_public_plugin_records_rel1\evidence.xml -
+- generated xml file: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7495\test_public_plugin_records_rel1\evidence.xml -
 ============================ slowest 10 durations =============================
 0.00s setup    test_passed.py::test_passed
 0.00s call     test_passed.py::test_passed
@@ -6958,7 +5439,7 @@ tests/test_public_test_evidence.py::test_public_plugin_preserves_outside_root_re
 tests/test_public_test_evidence.py::test_public_plugin_preserves_outside_root_reports[skipped] PASSED
 tests/test_public_test_evidence.py::test_adversarial_fixture_producers_emit_public_safe_distinct_test_ids ============================= test session starts =============================
 platform win32 -- Python 3.12.8, pytest-8.3.5, pluggy-1.5.0 -- C:\Users\tyler\miniforge3\python.exe
-rootdir: E:\verifier-worktrees\space-object-20260928
+rootdir: E:\verifier-worktrees\event-object-20260928
 configfile: pyproject.toml
 timeout: 30.0s
 timeout method: thread
@@ -6983,30 +5464,30 @@ tests/test_vstd_gate.py::test_paths_gate_detects_forbidden_absolute_paths[macos-
 tests/test_vstd_gate.py::test_paths_gate_detects_forbidden_absolute_paths[windows-file-uri] PASSED
 tests/test_vstd_gate.py::test_paths_gate_detects_forbidden_absolute_paths[posix-file-uri] PASSED
 
-- generated xml file: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\test_adversarial_fixture_produ0\fixture-producers.xml -
+- generated xml file: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7495\test_adversarial_fixture_produ0\fixture-producers.xml -
 ============================ slowest 10 durations =============================
 0.00s setup    tests/test_vstd_gate.py::test_paths_gate_detects_forbidden_absolute_paths[windows-home]
 0.00s call     tests/test_vstd_gate.py::test_paths_gate_detects_forbidden_absolute_paths[macos-home]
+0.00s call     tests/test_vstd_gate.py::test_paths_gate_detects_forbidden_absolute_paths[posix-home]
+0.00s call     tests/test_vstd_gate.py::test_paths_gate_detects_forbidden_absolute_paths[windows-workspace]
 0.00s call     tests/test_vstd_gate.py::test_paths_gate_detects_forbidden_absolute_paths[windows-home]
 0.00s call     tests/test_vstd_gate.py::test_paths_gate_detects_forbidden_absolute_paths[windows-file-uri]
-0.00s call     tests/test_vstd_gate.py::test_paths_gate_detects_forbidden_absolute_paths[windows-workspace]
-0.00s call     tests/test_vstd_gate.py::test_paths_gate_detects_forbidden_absolute_paths[posix-file-uri]
-0.00s call     tests/test_vstd_gate.py::test_paths_gate_detects_forbidden_absolute_paths[posix-home]
 0.00s call     tests/test_vstd_gate.py::test_paths_gate_detects_forbidden_absolute_paths[unc-share]
+0.00s call     tests/test_vstd_gate.py::test_paths_gate_detects_forbidden_absolute_paths[posix-file-uri]
+0.00s setup    tests/test_vstd_gate.py::test_paths_gate_detects_forbidden_absolute_paths[windows-file-uri]
 0.00s setup    tests/test_vstd_gate.py::test_paths_gate_detects_forbidden_absolute_paths[macos-home]
-0.00s setup    tests/test_vstd_gate.py::test_paths_gate_detects_forbidden_absolute_paths[posix-file-uri]
 ============================= 17 passed in 0.29s ==============================
 [BOUNDARY OK] scanned 1 text members in 1 artifacts
 PASSED
 tests/test_public_test_evidence.py::test_public_evidence_keeps_unsafe_diagnostics_for_boundary_rejection[failed] ============================= test session starts =============================
 platform win32 -- Python 3.12.8, pytest-8.3.5, pluggy-1.5.0 -- C:\Users\tyler\miniforge3\python.exe
-rootdir: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\test_public_evidence_keeps_uns0
+rootdir: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7495\test_public_evidence_keeps_uns0
 timeout: 30.0s
 timeout method: thread
 timeout func_only: False
 collecting ... collected 1 item
 
-C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\test_public_evidence_keeps_uns0\test_diagnostic.py::test_diagnostic FAILED
+C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7495\test_public_evidence_keeps_uns0\test_diagnostic.py::test_diagnostic FAILED
 
 ================================== FAILURES ===================================
 _______________________________ test_diagnostic _______________________________
@@ -7015,36 +5496,32 @@ _______________________________ test_diagnostic _______________________________
 >       pytest.fail('fixture@example.invalid')
 E       Failed: fixture@example.invalid
 
-C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\test_public_evidence_keeps_uns0\test_diagnostic.py:3: Failed
-- generated xml file: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\test_public_evidence_keeps_uns0\diagnostic.xml -
+C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7495\test_public_evidence_keeps_uns0\test_diagnostic.py:3: Failed
+- generated xml file: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7495\test_public_evidence_keeps_uns0\diagnostic.xml -
 ============================ slowest 10 durations =============================
 0.00s teardown test_diagnostic.py::test_diagnostic
 0.00s call     test_diagnostic.py::test_diagnostic
 0.00s setup    test_diagnostic.py::test_diagnostic
 =========================== short test summary info ===========================
-FAILED C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\test_public_evidence_keeps_uns0\test_diagnostic.py::test_diagnostic - Failed: fixture@example.invalid
-============================== 1 failed in 0.07s ==============================
-[BOUNDARY FAIL] local user or home path in diagnostic.xml:diagnostic.xml
-[BOUNDARY FAIL] drive-qualified local path in diagnostic.xml:diagnostic.xml
-[BOUNDARY FAIL] email address in diagnostic.xml:diagnostic.xml
+FAILED C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7495\test_public_evidence_keeps_uns0\test_diagnostic.py::test_diagnostic - Failed: fixture@example.invalid
+============================== 1 failed in 0.08s ==============================
 PASSED
 tests/test_public_test_evidence.py::test_public_evidence_keeps_unsafe_diagnostics_for_boundary_rejection[skipped] ============================= test session starts =============================
 platform win32 -- Python 3.12.8, pytest-8.3.5, pluggy-1.5.0 -- C:\Users\tyler\miniforge3\python.exe
-rootdir: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\test_public_evidence_keeps_uns1
+rootdir: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7495\test_public_evidence_keeps_uns1
 timeout: 30.0s
 timeout method: thread
 timeout func_only: False
 collecting ... collected 1 item
 
-C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\test_public_evidence_keeps_uns1\test_diagnostic.py::test_diagnostic SKIPPED
+C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7495\test_public_evidence_keeps_uns1\test_diagnostic.py::test_diagnostic SKIPPED
 
-- generated xml file: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\test_public_evidence_keeps_uns1\diagnostic.xml -
+- generated xml file: C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7495\test_public_evidence_keeps_uns1\diagnostic.xml -
 ============================ slowest 10 durations =============================
-0.00s call     test_diagnostic.py::test_diagnostic
 0.00s setup    test_diagnostic.py::test_diagnostic
+0.00s call     test_diagnostic.py::test_diagnostic
 0.00s teardown test_diagnostic.py::test_diagnostic
 ============================= 1 skipped in 0.04s ==============================
-[BOUNDARY FAIL] email address in diagnostic.xml:diagnostic.xml
 PASSED
 tests/test_reference_component_catalog.py::test_reference_catalog_has_nineteen_explicit_families_and_real_entry_points PASSED
 tests/test_reference_component_catalog.py::test_mechanism_obligation_descriptors_are_role_accurate_and_exactly_matchable[component:artifact-network-source-grounding-assessor-verifier.interoperability.source_grounding:qualify_source_grounding-vstd-source-grounding-CHECKER-OFFLINE_REPLAY-relation:assesses-source-grounding-mechanism:source-grounding-assessment] PASSED
@@ -7927,9 +6404,9 @@ tests/test_vstd_gate.py::test_boundary_cli_does_not_log_a_secret_shaped_filename
 tests/test_vstd_gate.py::test_boundary_cli_does_not_log_a_secret_shaped_filename[True] PASSED
 tests/test_vstd_gate.py::test_attest_gate_creates_valid_receipt PASSED
 tests/test_vstd_gate.py::test_attest_gate_hmac_signing PASSED
-tests/test_vstd_gate.py::test_attest_gate_cli_writes_output_file [PASS] CI attestation receipt written to C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7490\test_attest_gate_cli_writes_ou0\ci_attestation.receipt.json
+tests/test_vstd_gate.py::test_attest_gate_cli_writes_output_file [PASS] CI attestation receipt written to C:\Users\tyler\AppData\Local\Temp\pytest-of-tyler\pytest-7495\test_attest_gate_cli_writes_ou0\ci_attestation.receipt.json
        Receipt ID: ci:123:smoke
-       Signature:  ffc89a921ce301cb157018c4701901887ac8224e1fe044314a4b6794222f3a93
+       Signature:  6548613f8c1b4fbfb666b4b62e3725fcddbaada70ea483575a0e8051ee51cbf8
 PASSED
 tests/test_vstd_gate.py::test_attest_gate_verify_canonical_success PASSED
 tests/test_vstd_gate.py::test_attest_gate_verify_hmac_success_and_failures PASSED
@@ -7958,14 +6435,14 @@ tests/test_zizk_tokens.py::test_offline_evaluator_accepted_bounded PASSED
 tests/test_zizk_tokens.py::test_offline_evaluator_fails_closed_on_missing_signature PASSED
 
 ============================ slowest 10 durations =============================
-13.36s call     tests/test_scitt_crypto_example.py::test_real_statement_and_receipt_tampering_are_rejected
-12.55s call     tests/test_current_object_routes.py::test_installed_wheel_current_object_qualification
-12.52s call     tests/test_preflight.py::test_preflight_main_execution
-10.81s call     tests/test_scitt_crypto_example.py::test_application_payload_is_deterministic_but_ephemeral_cose_keys_are_not
-8.99s setup    tests/test_docs_portal.py::test_assembled_links_assets_and_anchors_resolve
-6.84s call     tests/test_scitt_crypto_example.py::test_real_malformed_scitt_statement_is_rejected_before_composition
-6.66s call     tests/test_scitt_crypto_example.py::test_real_scitt_registration_does_not_upgrade_vstd_budget_exhaustion
-6.34s call     tests/test_preflight.py::test_presentation_gate_conforms
-6.13s call     tests/test_presentation_surface.py::test_professional_presentation_surface_has_no_drift
+14.33s call     tests/test_scitt_crypto_example.py::test_real_statement_and_receipt_tampering_are_rejected
+12.76s call     tests/test_preflight.py::test_preflight_main_execution
+12.19s call     tests/test_current_object_routes.py::test_installed_wheel_current_object_qualification
+11.98s call     tests/test_scitt_crypto_example.py::test_application_payload_is_deterministic_but_ephemeral_cose_keys_are_not
+8.94s setup    tests/test_docs_portal.py::test_assembled_links_assets_and_anchors_resolve
+7.18s call     tests/test_scitt_crypto_example.py::test_real_scitt_registration_does_not_upgrade_vstd_budget_exhaustion
+6.86s call     tests/test_scitt_crypto_example.py::test_real_malformed_scitt_statement_is_rejected_before_composition
+6.42s call     tests/test_preflight.py::test_presentation_gate_conforms
+6.33s call     tests/test_presentation_surface.py::test_professional_presentation_surface_has_no_drift
 6.11s call     tests/test_mechanism_catalog.py::test_stored_package_detection_plan_and_readiness_never_execute_mechanisms
-================ 5969 passed, 40 skipped in 352.39s (0:05:52) =================
+================ 5966 passed, 40 skipped in 355.93s (0:05:55) =================
