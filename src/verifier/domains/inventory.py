@@ -27,7 +27,7 @@ from verifier.core.namespace import MetaTier, ObjectCoordinate, ObjectKind
 from verifier.domains.contracts import typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites
 from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, data_distribution, model_artifact_bytes, model_quantization
 from verifier.domains.contracts import receipt_authenticity, model_hardware_observation, model_data_citation, model_train_citation, train_data_bridge, model_data_lineage, graph_statics
-from verifier.domains.contracts import env_executable, env_configuration_surface, arch_shapes, sim_dynamics
+from verifier.domains.contracts import env_executable, env_configuration_surface, arch_shapes, sim_dynamics, sim_response
 
 SCHEMA_VERSION = "verifier-current-object-inventory-1"
 
@@ -97,6 +97,21 @@ OBJECT_DESCRIPTIONS: dict[ObjectKind, str] = {
 }
 
 MECHANIZED_12_POINT_BINDINGS: dict[str, dict[str, Any]] = {
+    "SIM-2.2": {
+        "exact_claim": sim_response.registration()["proposition"],
+        "artifact_coordinate": sim_response.COORDINATE,
+        "facet_examined": "Exact passing SIM-2.1 child, selected action-aware model, retained actions, next states and model times.",
+        "translation": "Canonical selected action and trajectory bytes to bounded actual-versus-baseline next-state replay.",
+        "checking_mechanism": "verifier.domains.contracts.sim_response.recheck_sim_response_certificate",
+        "resulting_evidence": sim_response.CERTIFICATE_VERSION,
+        "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+        "assumptions_and_exclusions": "Selected model counterfactual only; no historical causality, unselected intervention, physical time, hidden state, whole dynamics tier or authority.",
+        "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective SIM-2.2 --represented-kind SIM --request <req> --policy <pol>",
+        "invalidating_dependencies": "Changed selected SIM-2.1 child, action program, actions, baseline, bounds, model time unit, delay, policy or installed checker.",
+        "resource_limits": {"max_certificate_bytes": 16777216, "max_selection_text_bytes": 1048576,
+            "max_evidence_bytes": 8388608, "max_operations": 100000, "max_items": 4096},
+        "public_route_and_tests": "tests/test_current_sim_response.py::test_current_public_route_rechecks_selected_response",
+    },
     "SIM-2.1": {
         "exact_claim": sim_dynamics.registration()["proposition"],
         "artifact_coordinate": sim_dynamics.COORDINATE,
