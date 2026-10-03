@@ -179,6 +179,13 @@ next state, a differing baseline-action counterfactual and a bounded model-time
 delay. This is model-relative responsiveness, not historical causality or
 whole dynamics-tier conformance. Legacy channel bounds alone cannot supply it.
 
+The [current SIM internal-state route](CURRENT_SIM_INTERNAL_STATE.md) separately
+selects `SIM-2.3`. It rechecks the exact passing `SIM-2.1` child and enumerates
+state-key changes that no selected model observation channel exposes under any
+finite endpoint hybrid of the other changed keys. The channel inventory is a
+model declaration; physical observation, privacy, and whole-tier conformance
+remain unestablished.
+
 The [current HYPER closure route](CURRENT_HYPER_CLOSURE.md) selects versioned
 `HYPER-4.1`: exact finite declared operand-cone closure. The selected HYPER root
 and external collection commitment determine all reachable operands; unresolved

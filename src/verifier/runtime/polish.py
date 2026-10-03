@@ -49,6 +49,8 @@ def mechanism_digest() -> str:
              "standard/CURRENT_SIM_CHECKER.md",
              "domains/contracts/sim_dynamics.py", "standard/CURRENT_SIM_DYNAMICS.md",
              "domains/contracts/sim_response.py", "standard/CURRENT_SIM_RESPONSE.md",
+             "domains/contracts/sim_internal_state.py", "domains/contracts/sim_internal_core.py",
+             "standard/CURRENT_SIM_INTERNAL_STATE.md",
              "domains/contracts/receipt_chain.py", "standard/CURRENT_RECEIPT_CHAIN.md",
              "domains/contracts/receipt_authenticity.py", "standard/CURRENT_RECEIPT_AUTHENTICITY.md",
              "domains/contracts/typed_facets.py", "standard/CURRENT_TYPED_FACETS.md",

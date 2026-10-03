@@ -27,7 +27,7 @@ from verifier.core.namespace import MetaTier, ObjectCoordinate, ObjectKind
 from verifier.domains.contracts import typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites
 from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, data_distribution, model_artifact_bytes, model_quantization
 from verifier.domains.contracts import receipt_authenticity, model_hardware_observation, model_data_citation, model_train_citation, train_data_bridge, model_data_lineage, graph_statics
-from verifier.domains.contracts import env_executable, env_configuration_surface, arch_shapes, sim_dynamics, sim_response
+from verifier.domains.contracts import env_executable, env_configuration_surface, arch_shapes, sim_dynamics, sim_response, sim_internal_state
 
 SCHEMA_VERSION = "verifier-current-object-inventory-1"
 
@@ -97,6 +97,22 @@ OBJECT_DESCRIPTIONS: dict[ObjectKind, str] = {
 }
 
 MECHANIZED_12_POINT_BINDINGS: dict[str, dict[str, Any]] = {
+    "SIM-2.3": {
+        "exact_claim": sim_internal_state.registration()["proposition"],
+        "artifact_coordinate": sim_internal_state.COORDINATE,
+        "facet_examined": "Exact passing SIM-2.1 child, selected finite state trajectory, externally selected complete-channel declaration and hidden-change enumeration.",
+        "translation": "Canonical selected channel expressions and trajectory bytes to exhaustive finite endpoint-hybrid sensitivity checks.",
+        "checking_mechanism": "verifier.domains.contracts.sim_internal_state.recheck_sim_internal_state_certificate",
+        "resulting_evidence": sim_internal_state.CERTIFICATE_VERSION,
+        "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+        "assumptions_and_exclusions": "Complete inventory is a selected model declaration, not physical omniscience; no undeclared channels, unselected states, privacy, whole dynamics tier or authority.",
+        "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective SIM-2.3 --represented-kind SIM --request <req> --policy <pol>",
+        "invalidating_dependencies": "Changed selected SIM-2.1 child, observation program, channel-inventory declaration, expected hidden list, policy or installed checker.",
+        "resource_limits": {"max_certificate_bytes": 16777216, "max_selection_text_bytes": 1048576,
+            "max_evidence_bytes": 8388608, "max_operations": 100000, "max_items": 4096,
+            "max_endpoint_dimensions": 12},
+        "public_route_and_tests": "tests/test_current_sim_internal_state.py::test_public_route_replays_selected_internal_state_without_tier_promotion",
+    },
     "SIM-2.2": {
         "exact_claim": sim_response.registration()["proposition"],
         "artifact_coordinate": sim_response.COORDINATE,

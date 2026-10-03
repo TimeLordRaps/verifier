@@ -453,7 +453,7 @@ def test_noncanonical_disclosure_and_legacy_canonical_boundary_remain_compatible
         EmissionEvaluator().evaluate_emission(legacy, legacy_surface, legacy_bounds, context)
 
 
-@pytest.mark.parametrize('module_name',['hardware_inventory','time_order','space_layout','event_prerequisites','arch_shapes','sim_dynamics','sim_response'])
+@pytest.mark.parametrize('module_name',['hardware_inventory','time_order','space_layout','event_prerequisites','arch_shapes','sim_dynamics','sim_response','sim_internal_state'])
 def test_actual_retained_certificate_refuses_evidence_redaction(module_name):
     import importlib
     fixture=importlib.import_module('test_current_'+module_name)
