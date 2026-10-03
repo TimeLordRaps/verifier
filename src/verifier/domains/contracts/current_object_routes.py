@@ -13,7 +13,7 @@ from typing import Any, Callable
 
 from verifier.core.certificate import canonical_bytes
 from verifier.core.namespace import ObjectKind
-from verifier.domains.contracts import hyper_closure, object_facets, object_grounding, sim_checker, receipt_chain, typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites
+from verifier.domains.contracts import hyper_closure, object_facets, object_grounding, object_governance, sim_checker, receipt_chain, typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites
 
 
 class CurrentObjectRouteRefusal(ValueError):
@@ -70,6 +70,10 @@ _ROUTES: dict[tuple[str, str], _Route] = {
         event_prerequisites.EventPrerequisitesDescriptor(),
         event_prerequisites.recheck_event_prerequisites_certificate,
         "EVENT", event_prerequisites.SCOPE),
+    (object_governance.SEMANTIC_VERSION, object_governance.COORDINATE): _Route(
+        object_governance.GovernanceDescriptor(),
+        object_governance.recheck_governance_certificate,
+        "OBJECT", object_governance.SCOPE),
 }
 
 for _kind in ObjectKind:
@@ -243,6 +247,7 @@ def replay_current_object_certificate(
     try:
         native_result = route.replay(
             certificate_bytes, expected_request=request, policy=admitted_policy)
+        native_replay_status = native_result.get("replay_status", "REPRODUCED") if type(native_result) is dict else None
         if (type(native_result) is not dict
                 or type(native_result.get("status")) is not str
                 or native_result["status"] not in ("PASS", "FAIL", "UNKNOWN")
@@ -251,6 +256,10 @@ def replay_current_object_certificate(
                 or type(native_result.get("coordinate")) is not str
                 or native_result["coordinate"] != objective
                 or native_result.get("object_profile_conformance") != "NOT_ESTABLISHED"
+                or (native_replay_status != "REPRODUCED" and not (
+                    objective == object_governance.COORDINATE
+                    and native_replay_status == "UNAVAILABLE"
+                    and native_result["status"] == "UNKNOWN"))
                 or (objective == "OBJECT-1.1" and
                     (type(native_result.get("object_kind")) is not str or
                      native_result["object_kind"] != represented_kind))):
@@ -260,7 +269,7 @@ def replay_current_object_certificate(
             "selection": {"semantic_version": semantic_version,
                           "objective": objective,
                           "represented_kind": represented_kind},
-            "replay_status": "REPRODUCED",
+            "replay_status": native_replay_status,
             "computational_status": native_result["status"],
             "native_result": native_result,
             "certificate_sha256": "sha256:" + sha256(certificate_bytes).hexdigest(),
@@ -271,6 +280,10 @@ def replay_current_object_certificate(
                 "no issuer authenticity, signature validity, whole tier, object profile, "
                 "privacy, consent, governance or other security conclusion"
                 if objective == receipt_chain.COORDINATE else
+                    "selected signed namespace governance under an externally chosen policy and clock only; "
+                    "no legal compliance, real-world authority, actual admission, enforcement, "
+                    "whole governance tier, object profile, privacy, consent or security conclusion"
+                    if objective == object_governance.COORDINATE else
                 "one selected computational objective only; no whole tier, object profile, "
                 "authority, privacy, consent, governance, security or physical-world conclusion"),
         }

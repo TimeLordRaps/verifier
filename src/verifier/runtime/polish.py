@@ -65,6 +65,7 @@ def mechanism_digest() -> str:
              "domains/contracts/time_order.py", "standard/CURRENT_TIME_ORDER.md",
              "domains/contracts/space_layout.py", "standard/CURRENT_SPACE_LAYOUT.md",
              "domains/contracts/event_prerequisites.py", "standard/CURRENT_EVENT_PREREQUISITES.md",
+             "domains/contracts/object_governance.py", "standard/CURRENT_OBJECT_GOVERNANCE.md",
              "domains/contracts/retained_selection.py",
              "privacy/engine.py", "privacy/models.py", "privacy/composition.py",
              "privacy/independence.py", "privacy/adapters.py",
@@ -136,6 +137,9 @@ def _objective(selection: dict[str, Any], item: NamespaceObject,
     if coordinate == "OBJECT-1.1":
         bound = (request.get("object_id") == item.object_id and
                  request.get("record_digest") == item.digest)
+    elif coordinate == "OBJECT-8.1":
+        bound = (request.get("object_id") == item.object_id and
+                 request.get("record_digest") == item.digest)
     elif coordinate == "VERIFIER-2.1":
         bound = (request.get("object_id") == item.object_id and
                  request.get("object_digest") == item.digest)
@@ -158,6 +162,8 @@ def _objective(selection: dict[str, Any], item: NamespaceObject,
             policy=selection["policy"])
     except CurrentObjectRouteRefusal:
         return {**report, "status": "FAIL", "reason": "NATIVE_REPLAY_REJECTED"}
+    if replay["replay_status"] != "REPRODUCED":
+        return {**report, "reason": "NATIVE_REPLAY_UNAVAILABLE"}
     return {**report, "status": replay["computational_status"], "reason": "NATIVE_REPLAY",
             "request_digest": replay["request_sha256"],
             "policy_digest": replay["policy_sha256"],

@@ -24,7 +24,7 @@ from dataclasses import asdict, dataclass
 from typing import Any, Mapping
 
 from verifier.core.namespace import MetaTier, ObjectCoordinate, ObjectKind
-from verifier.domains.contracts import typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites
+from verifier.domains.contracts import typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites, object_governance
 
 SCHEMA_VERSION = "verifier-current-object-inventory-1"
 
@@ -382,6 +382,21 @@ for _kind in ObjectKind:
         "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576, "max_objects": 256, "max_operations": 100000, "max_evidence_bytes": 4194304},
         "public_route_and_tests": "tests/test_current_typed_facets.py::test_public_native_facets_command_replays_selected_certificate",
     }
+
+MECHANIZED_12_POINT_BINDINGS[object_governance.COORDINATE] = {
+    "exact_claim": object_governance.registration()["proposition"],
+    "artifact_coordinate": object_governance.COORDINATE,
+    "facet_examined": "Selected exact OBJECT record, namespace admission action, revisioned policy, distinct signed decisions and fresh signed revocation view.",
+    "translation": "Retained canonical record and Ed25519 decision/status envelopes to an externally selected public-key quorum rule.",
+    "checking_mechanism": "verifier.domains.contracts.object_governance.recheck_governance_certificate",
+    "resulting_evidence": object_governance.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "Selected public policy and clock only; no policy issuer authenticity, legal compliance, actual namespace admission, enforcement or whole governance tier.",
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective OBJECT-8.1 --represented-kind OBJECT --request <req> --policy <pol>",
+    "invalidating_dependencies": "Selected record, namespace, policy, clock, signatures, revocation view, installed code or current OBJECT governance specification changes.",
+    "resource_limits": {"max_certificate_bytes": 4194304, "max_selection_text_bytes": 1048576, "max_evidence_bytes": 1048576, "max_decisions": 16},
+    "public_route_and_tests": "tests/test_current_object_governance.py::test_exact_configured_quorum_and_fresh_status_replay_under_selected_policy",
+}
 
 MECHANIZED_12_POINT_BINDINGS[hardware_inventory.COORDINATE] = {
     "exact_claim": hardware_inventory.registration()["proposition"],
@@ -792,6 +807,8 @@ def build_234_inventory() -> list[SlotRequirement]:
                 mechanized_coord = "SPACE-3.1"
             elif kind == ObjectKind.EVENT and tier == MetaTier.STATICS:
                 mechanized_coord = "EVENT-3.1"
+            elif kind == ObjectKind.OBJECT and tier == MetaTier.GOVERNANCE:
+                mechanized_coord = object_governance.COORDINATE
             elif kind == ObjectKind.BOT and tier == MetaTier.DYNAMICS:
                 mechanized_coord = "BOT-2.1"
             elif kind == ObjectKind.BOT and tier == MetaTier.CLOSURE:
