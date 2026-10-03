@@ -16,7 +16,7 @@ from verifier.core.certificate import canonical_bytes
 from verifier.core.evidence import (BoundProposition, EvidenceBounds, EvidenceStore,
     MechanismDecision, MechanismOutcome, VerificationSession)
 from verifier.core.receipt import strict_json_loads
-from .catalog import CHECKS, SCOPES, domain_specification_digest
+from .catalog import CHECKS, SCOPES, domain_specification_digest, grounded_identifier
 from .common import Budget, Refuted, Unavailable, digest, inspect_structure, integer, need, number, obj, same, text
 
 MAX_BYTES = 16 * 1024 * 1024
@@ -25,13 +25,13 @@ _ARTIFACT_FIELDS = {
     "DATA": "shards fields shard_fields transforms source_shards splits final_shards identity_field overlap",
     "ENV": "scope files configuration ceilings execution execution_ids",
     "BENCH": "problems minimum_score",
-    "HYPER": "configuration architecture checkpoint_digests steps_digest start_step tolerance",
+    "TRAIN": "configuration architecture checkpoint_digests steps_digest start_step tolerance",
     "MODEL": "architecture_digest weights_digest dependencies tolerance samples_digest metric metric_bounds challenges",
     "SIM": "transition trajectory_digest entropy_digest times_digest initial_state invariants finite_state_set finite_entropy_set projection macro_digest tolerance observation action_bounds shards",
 }
 _INPUT_FIELDS = {
     "DATA": "shards", "ENV": "files configuration measurements executions",
-    "BENCH": "runs score", "HYPER": "checkpoints steps batches",
+    "BENCH": "runs score", "TRAIN": "checkpoints steps batches",
     "MODEL": "architecture weights dependencies samples metric_value",
     "SIM": "states entropy times macro_states observations actions shards",
 }
@@ -70,7 +70,7 @@ def _hash(value: Any) -> str:
 
 def implementation_digest() -> str:
     dependencies = {}
-    for package, names in (("verifier.domains", ("__init__", "catalog", "common", "certification", "data", "env", "bench", "numerical", "hyper", "model", "sim")),
+    for package, names in (("verifier.domains", ("__init__", "catalog", "common", "certification", "data", "env", "bench", "numerical", "train", "model", "sim")),
                            ("verifier.core", ("certificate", "evidence", "receipt"))):
         for name in names:
             dependencies[package+"."+name] = hashlib.sha256(resources.files(package).joinpath(name+".py").read_bytes()).hexdigest()
@@ -172,7 +172,7 @@ class NativeDomainAdapter:
             budget = Budget(self.policy["max_operations"], self.policy["max_items"])
             inspect_structure(bundle, budget)
             artifact = bundle["artifact"]
-            numerical_contracts = [artifact] if self.domain in ("HYPER", "MODEL", "SIM") else []
+            numerical_contracts = [artifact] if self.domain in ("TRAIN", "MODEL", "SIM") else []
             if self.domain == "BENCH":
                 numerical_contracts = [p.get("specification", {}) for p in artifact.get("problems", [])
                                        if isinstance(p,dict) and p.get("kind") == "linear-system"]
@@ -221,7 +221,11 @@ def build_domain_certificate(request: dict, evidence: dict, *, policy: dict) -> 
     status = "FAIL" if "FAIL" in outcomes else "UNKNOWN" if "UNKNOWN" in outcomes else "PASS"
     result = {"status": status, "domain_depth": depth, "scope": SCOPES[request["domain"]],
               "object_profile_conformance": "NOT_ESTABLISHED", "checks": rows}
-    certificate = {"schema_version": "VSTD-DOMAIN-CERTIFICATION-1", "request": request, "evidence": bundle,
+    # A grounded certificate names the layer it grounds and how far it cleared it.
+    # Depth zero grounds nothing, so it stays on the untiered envelope version.
+    schema_version = ("VSTD-DOMAIN-CERTIFICATION-1" if depth < 1
+                      else grounded_identifier(request["domain"], request["target_depth"], depth))
+    certificate = {"schema_version": schema_version, "request": request, "evidence": bundle,
                    "policy_digest": digest(policy), "mechanism_digest": adapter.mechanism_digest,
                    "specification_digest": "sha256:"+domain_specification_digest(), "result": result}
     certificate["certificate_digest"] = digest(certificate)

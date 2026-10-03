@@ -20,9 +20,9 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
-SCHEMA_SOURCES = (ROOT / "receipts/schema", ROOT / "standard/schemas")
+SCHEMA_SOURCES = (ROOT / "receipts/schema", ROOT / "src/verifier/schemas")
 PUBLIC_SCHEMA_PREFIX = "https://timelordraps.github.io/verifier/schemas/"
-CANONICAL_BASE_URL = "https://timelordraps.github.io/verifier/"
+CANONICAL_BASE_URL = "https://verifier-standard.com/"
 DEPLOYMENT_MANIFEST_PATH = "deployment-manifest.json"
 DEPLOYMENT_MANIFEST_SCHEMA = "VSTD-PAGES-DEPLOYMENT-MANIFEST-1"
 MAX_DEPLOYMENT_FILES = 4096
@@ -113,7 +113,7 @@ def _documentation_coordinate(source_ref: str) -> dict[str, str | int]:
         "release_state": release_state,
         "source_ref": source_ref,
         "canonical_base_url": CANONICAL_BASE_URL,
-        "normative_source": "standard/",
+        "normative_source": "src/verifier/standard/",
     }
 
 

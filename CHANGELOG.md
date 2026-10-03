@@ -24,13 +24,13 @@
 
 - Add six executable grounded domain adapters: dataset integrity and lineage (DATA),
   execution environments (ENV), benchmark specification graphs (BENCH), hyperparameters
-  and training lineage (HYPER), model reproducibility specifications (MODEL), and
+  and training lineage (TRAIN), model reproducibility specifications (MODEL), and
   generative simulations (SIM). Their 28 cumulative domain checks replay retained
   computations with external request/policy binding, strict certificate replay,
   bounded work, and preserved `UNKNOWN`. Add `certification domain-catalog`,
   `domain-assess`, and `domain-check`, four additive schemas and six runnable specimens.
   Domain depth remains separate from object and Graph numbered-profile conformance;
-  see [native coverage and exclusions](standard/DOMAIN_GROUNDING.md).
+  see [native coverage and exclusions](src/verifier/standard/DOMAIN_GROUNDING.md).
 
 The release name centers exact claim/evidence binding, bounded certificate checking,
 and evidence-bound assessment. It does not establish conformance for an artifact or
@@ -77,7 +77,7 @@ declare the experimental mechanisms complete. See the
 
 ### Zero-Identity / Zero-Knowledge (ZIZK) Actor Identity Architecture
 
-- Normative three-token specification (`standard/VSTD-ZIZK-TOKENS.md`) and schemas (`vstd-birth-token-1`, `vstd-aging-token-1`, `vstd-lifetime-token-1`, `vstd-actor-binding-1`).
+- Normative three-token specification (`src/verifier/standard/VSTD-ZIZK-TOKENS.md`) and schemas (`vstd-birth-token-1`, `vstd-aging-token-1`, `vstd-lifetime-token-1`, `vstd-actor-binding-1`).
 - Enforce the ZIZK prime invariant: actor identity never substitutes for, upgrades, or shortcuts independent artifact verification.
 - Provide zero-identity offline evaluation engine and comprehensive adversarial audit harness blocking 16 prohibited inference classes and 6 attack vectors.
 
@@ -480,7 +480,7 @@ The finite mechanisms below retain their declared bounds and `UNKNOWN` results.
   historically recorded contributing ancestry even when current lifecycle state excludes a
   route from TRUST. New construction, evidence-bound Graph establishment, and assurance
   propagation require globally disjoint artifact/transformation identifiers so an untyped
-  `subject_id` cannot ambiguously name both; the frozen `VSTD-DATA-0.1` reader retains its
+  `subject_id` cannot ambiguously name both; the frozen `VSTD-DATA-1` reader retains its
   original two namespaces.
   Add complete offline event replay,
   current TRUST filtering, and deduplicated descendant reassessment discovery.

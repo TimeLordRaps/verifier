@@ -120,6 +120,9 @@ def test_artifact_first_mechanism_manifest_preserves_causal_provenance_boundary(
     assert hypotheses["hypothesis-dual-causal-propagation"]["state"] == "OPEN"
 
     adaptation = payload["adaptations"][0]
+    # The manifest is digest-sealed: it names the coordinate the standard had when
+    # the decision was recorded, and re-sealing it to follow a later move would
+    # falsify the record. See SUPERSEDED_SPECIFICATIONS in scripts/build_docs.py.
     assert "standard/LADDER.md section 1.1" in adaptation["decision"]
     assert "TRUST transfer" in adaptation["decision"]
     assert "ROT derivation/propagation" in adaptation["decision"]

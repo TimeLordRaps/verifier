@@ -12,6 +12,7 @@ from __future__ import annotations
 from html.parser import HTMLParser
 import importlib.util
 import json
+from collections.abc import Callable
 from pathlib import Path
 import re
 import struct
@@ -201,24 +202,27 @@ def _local_target(source: Path, raw: str) -> Path | None:
     return (source.parent / relative).resolve()
 
 
-def _generated_documentation_routes() -> set[str]:
+def _documentation_link_context() -> tuple[set[str], Callable[[Path], Path]]:
+    """The routes the docs build publishes, and the path resolution it applies."""
+
     path = ROOT / "scripts/build_docs.py"
     spec = importlib.util.spec_from_file_location("build_docs_links", path)
     if spec is None or spec.loader is None:
-        return set()
+        return set(), lambda target: target
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
     try:
         spec.loader.exec_module(module)
-        return {document.route.as_posix() for document in module.documents()}
+        routes = {document.route.as_posix() for document in module.documents()}
+        return routes, module.resolve_source
     except Exception:
-        return set()
+        return set(), lambda target: target
     finally:
         sys.modules.pop(spec.name, None)
 
 
 def check_local_links(errors: list[str]) -> None:
-    generated = _generated_documentation_routes()
+    generated, resolve = _documentation_link_context()
     for source in _public_files():
         suffix = source.suffix.lower()
         text = source.read_text(encoding="utf-8")
@@ -231,6 +235,8 @@ def check_local_links(errors: list[str]) -> None:
             links.extend(parser.links)
         for raw in links:
             target = _local_target(source, raw)
+            if target is not None:
+                target = resolve(target)
             if target is not None and not target.exists():
                 try:
                     site_relative = target.relative_to(ROOT / "docs").as_posix()
@@ -408,7 +414,7 @@ def transient_time_status_violations(text: str) -> list[str]:
 def check_claim_boundaries(errors: list[str]) -> None:
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     roadmap = (ROOT / "ROADMAP.md").read_text(encoding="utf-8")
-    wire = (ROOT / "standard/WIRE_IDENTIFIERS.md").read_text(encoding="utf-8")
+    wire = (ROOT / "src/verifier/standard/WIRE_IDENTIFIERS.md").read_text(encoding="utf-8")
     reference = (ROOT / "docs/reference.html").read_text(encoding="utf-8")
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     scitt_demo = (ROOT / "examples/scitt_interop/demo.py").read_text(encoding="utf-8")
@@ -429,7 +435,7 @@ def check_claim_boundaries(errors: list[str]) -> None:
         "vstd demo",
         "A later-profile result does **not** supply",
         "It cannot prove general AI",
-        "[Normative specifications](standard/LADDER.md)",
+        "[Normative specifications](src/verifier/standard/LADDER.md)",
         "[Report an ambiguity or counterexample]",
         "[Report a vulnerability privately]",
         "SCITT registration proves neither payload",
@@ -687,8 +693,12 @@ def check_generated_documentation(errors: list[str]) -> None:
     guides = pages["docs/guides.html"]
     if "github.com/TimeLordRaps/verifier/blob/main/docs/" in guides:
         errors.append("docs/guides.html sends maintained guides to the GitHub file viewer")
-    if "github.com/TimeLordRaps/verifier/blob/main/standard/" in guides:
-        errors.append("docs/guides.html sends specifications to the GitHub file viewer")
+    for blob in (
+        "github.com/TimeLordRaps/verifier/blob/main/src/verifier/standard/",
+        "github.com/TimeLordRaps/verifier/blob/main/standard/",
+    ):
+        if blob in guides:
+            errors.append("docs/guides.html sends specifications to the GitHub file viewer")
 
 
 def check_experiment_index(errors: list[str]) -> None:

@@ -161,7 +161,7 @@ def test_published_schema_accepts_native_fixture_and_rejects_executable_surface(
     import json
     from pathlib import Path
     from jsonschema import Draft202012Validator
-    schema = json.loads((Path(__file__).resolve().parents[1] / "standard" / "schemas" / "vstd-sim-bundle-1.schema.json").read_text())
+    schema = json.loads((Path(__file__).resolve().parents[1] / "src/verifier/schemas" / "vstd-sim-bundle-1.schema.json").read_text())
     Draft202012Validator.check_schema(schema)
     validator = Draft202012Validator(schema)
     bundle, _ = fixture()

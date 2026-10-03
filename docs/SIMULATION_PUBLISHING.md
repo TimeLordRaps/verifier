@@ -2,7 +2,7 @@
 
 Verifier Standard (VSTD) simulation bundles bind an executable declarative model
 to a retained trajectory, grounded domain certificate, external policy, and exact
-trusted runtime. The [portable contract](../standard/SIMULATION_BUNDLE.md) is
+trusted runtime. The [portable contract](../src/verifier/standard/SIMULATION_BUNDLE.md) is
 independent of any host. This guide describes the candidate ClaimGarden adapter;
 it does not claim that the public service is configured or the release published.
 

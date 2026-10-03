@@ -305,8 +305,13 @@ def test_admission_errors_expose_exact_codes() -> None:
     assert caught.value.code == str(caught.value) == "FORMATION_RECEIPT_INVALID"
 
 
-def test_specification_has_an_exact_packaged_mirror() -> None:
-    assert (ROOT / "standard/FORMATION_RECEIPT.md").read_bytes() == (ROOT / "src/verifier/specifications/FORMATION_RECEIPT.md").read_bytes()
+def test_specification_is_reachable_as_packaged_resource() -> None:
+    """The standard is carried by the package, so it needs no second copy to match."""
+    from importlib.resources import files
+
+    packaged = files("verifier.standard").joinpath("FORMATION_RECEIPT.md").read_bytes()
+    assert packaged == (ROOT / "src/verifier/standard/FORMATION_RECEIPT.md").read_bytes()
+    assert packaged
 
 
 @pytest.mark.parametrize("case", RECEIPT_CORPUS["cases"], ids=lambda case: case["case_id"])

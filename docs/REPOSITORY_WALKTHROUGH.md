@@ -29,8 +29,7 @@ The current repository may contain additions beyond the latest package release.
 
 | Surface | Location | What to use it for |
 |---|---|---|
-| Normative profile meaning | `standard/` | Requirements, vocabulary, claim boundaries |
-| Installed specifications | `src/verifier/specifications/` | Byte-identical packaged copies of applicable standard files |
+| Normative profile meaning | `src/verifier/standard/` | Requirements, vocabulary, claim boundaries; carried by the package |
 | Runtime | `src/verifier/` | Implemented mechanisms and public exports |
 | command-line interface (CLI) | `src/verifier/runtime/public_cli.py` | Arguments and dispatch from `vstd` |
 | Examples | `examples/` | Bounded demonstrations and input artifacts |
@@ -39,7 +38,7 @@ The current repository may contain additions beyond the latest package release.
 | Research records | `experiments/` | Non-normative experiments and unresolved horizons |
 
 The [architecture map](ARCHITECTURE.md) names the runtime, schema, and test owners
-for each profile. Normative meaning is controlled by `standard/`; generated pages
+for each profile. Normative meaning is controlled by `src/verifier/standard/`; generated pages
 are a presentation of that source.
 
 ## Trace one command
@@ -50,7 +49,7 @@ Start with `vstd plan` from [your first receipt](FIRST_RECEIPT.md):
 2. Follow the plan construction in `src/verifier/core/run_planning.py`.
 3. Compare the manifest with `examples/generic_run/manifest.json`.
 4. Read the generic-run assertions in `tests/test_generic_run.py`.
-5. Consult `standard/VSTD-1.md` before changing the receipt meaning.
+5. Consult `src/verifier/standard/VSTD-1.md` before changing the receipt meaning.
 
 For Python application programming interface (API) work, start with
 `src/verifier/__init__.py` and the [API stability policy](API_STABILITY.md).

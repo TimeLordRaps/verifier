@@ -238,7 +238,6 @@ def check_schema_inventory() -> bool:
         "-m",
         "pytest",
         "-vv", "-s", "--durations=10", "--timeout=60",
-        "tests/test_packaged_specifications.py",
         "tests/test_release_artifacts.py",
         "-k",
         "schema",

@@ -180,3 +180,26 @@ footer { border-top: 1px solid var(--line); margin-top: 54px; padding: 28px 0 44
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
+
+/* Meta-tier grid: every reachable module interval carries its rung names. */
+.tier-grid { overflow-x: auto; margin-top: 26px; }
+.tier-grid table { min-width: 720px; }
+.tier-grid td { color: var(--ink); white-space: nowrap; }
+.tier-grid .depth { font-weight: 800; color: var(--teal); }
+.tier-grid .of { color: var(--muted); font-weight: 400; }
+.tier-grid .done { color: var(--amber); font-weight: 600; }
+.tier-grid .bare { color: #e08a7a; font-weight: 600; }
+.rung { position: relative; display: inline-block; cursor: help; color: var(--blue); border-bottom: 1px dotted currentColor; }
+.rung:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; border-radius: 3px; }
+.rung-card {
+  position: absolute; left: 0; top: calc(100% + 8px); z-index: 30;
+  display: none; width: max-content; max-width: 30rem; white-space: normal;
+  padding: 12px 14px; color: var(--ink); background: #071d29;
+  border: 1px solid var(--line); border-radius: 11px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .55); font-size: .86rem; line-height: 1.5;
+}
+.rung:hover .rung-card, .rung:focus-visible .rung-card { display: block; }
+.rung:hover .rung-card { z-index: 31; }
+.rung-card b { color: var(--teal); font-variant-numeric: tabular-nums; }
+.rung-card .unreached { display: block; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); color: var(--muted); }
+tr:last-child .rung-card { top: auto; bottom: calc(100% + 8px); }

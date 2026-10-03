@@ -24,7 +24,7 @@ all five object numbered profiles: `1.1–1.7`, `2.1–2.7`, `3.1–3.8`, `4.1�
 and `5.1–5.11`. VSTD-4 retains its existing rung meanings; the other coordinates
 are obligations, not software versions or certification strength scores.
 The `VSTD-3.0` receipt identifier remains unchanged. See the
-[normative contract](../standard/GROUNDED_CERTIFICATION.md) and
+[normative contract](../src/verifier/standard/GROUNDED_CERTIFICATION.md) and
 [executable certification guide](GROUNDED_CERTIFICATION.md).
 
 The new engine binds an external admission policy, checks each exact proposition,
@@ -40,7 +40,7 @@ oracles and scoring; checkpoint/optimizer/gradient replay; model inference, metr
 and challenges; simulation transition/invariant/projection/channel/shard checks.
 These paths have portable certificates with external request and policy binding.
 Their supported formats and exclusions are defined in
-[the domain contract](../standard/DOMAIN_GROUNDING.md). A complete native domain
+[the domain contract](../src/verifier/standard/DOMAIN_GROUNDING.md). A complete native domain
 assessment is not complete object-profile certification.
 
 The simulation launch work additionally defines `VSTD-SIM-BUNDLE-1`: an exact
@@ -59,7 +59,7 @@ This candidate includes the grounded certification engine and commands, the
 pending `vstd publish` command, optional grammar
 constraint testing, and experimental `verifier.corrigibility` modules. The source
 version is a packaging coordinate, not evidence that new verification mechanisms
-or normative profiles are complete. Existing `standard/` specifications remain
+or normative profiles are complete. Existing `src/verifier/standard/` specifications remain
 authoritative. The draft schemas are record formats, not conformance mechanisms.
 
 The following table describes the retained experimental helpers, whose historical

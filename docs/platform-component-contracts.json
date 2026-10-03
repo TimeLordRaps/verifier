@@ -122,7 +122,7 @@
       "catalog_optional_dependencies": [],
       "coverage_kind": "BEHAVIOR",
       "test_modules": ["tests/test_silo_composition_fixture.py", "tests/test_silo_composition_receipt.py"],
-      "test_scope": "Exercise exact VSTD-SILO-COMPOSITION-0.1 declaration decoding, including canonical member ordering, unique bounded commit digests, strict fields, and optional composite binding. Passing does not resolve commit bytes, check general graph edges, establish TypeScript support, or grant composition admissibility.",
+      "test_scope": "Exercise exact VSTD-SILO-COMPOSITION-1 declaration decoding, including canonical member ordering, unique bounded commit digests, strict fields, and optional composite binding. Passing does not resolve commit bytes, check general graph edges, establish TypeScript support, or grant composition admissibility.",
       "coordinate_intent": {
         "linux-x64": "CONFIGURED_UNRUN",
         "windows-x64": "CONFIGURED_UNRUN",
@@ -137,7 +137,7 @@
       "catalog_optional_dependencies": [],
       "coverage_kind": "BEHAVIOR",
       "test_modules": ["tests/test_silo_composition_fixture.py", "tests/test_silo_composition_receipt.py"],
-      "test_scope": "Exercise construction of a declaration-, mechanism-, member-receipt-, optional-composite-, and assessment-bound VSTD-SILO-COMPOSITION-ASSESSMENT-RECEIPT-0.1 record from current local stores. Passing does not provide an independently implemented checker, check general graph edges, establish TypeScript support, or prove artifact truth.",
+      "test_scope": "Exercise construction of a declaration-, mechanism-, member-receipt-, optional-composite-, and assessment-bound VSTD-SILO-COMPOSITION-ASSESSMENT-RECEIPT-1 record from current local stores. Passing does not provide an independently implemented checker, check general graph edges, establish TypeScript support, or prove artifact truth.",
       "coordinate_intent": {
         "linux-x64": "CONFIGURED_UNRUN",
         "windows-x64": "CONFIGURED_UNRUN",

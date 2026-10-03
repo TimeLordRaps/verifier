@@ -6,7 +6,7 @@
 
 VSTD-3 is additive. It does not reinterpret adjacent receipt surfaces. For the current
 wire-identifier table, see
-`../../../standard/WIRE_IDENTIFIERS.md`.
+`../../../src/verifier/standard/WIRE_IDENTIFIERS.md`.
 
 The currently shipped adapter boundary is centralized in
 [`docs/CLAIMS_AND_LIMITS.md`](../../CLAIMS_AND_LIMITS.md#what-the-current-adapters-can-say):
@@ -17,7 +17,7 @@ only its emulator-scoped claims.
 
 - `VSTD-1` claim-mechanics and generic-run receipts retain their separate required
   `receipt_kind` values.
-- `VSTD-DATA-0.1` hypergraphs remain readable as historical VSTD-Graph-1 receipts, including
+- `VSTD-DATA-1` hypergraphs remain readable as historical VSTD-Graph-1 receipts, including
   their original separate artifact and transformation identifier namespaces. Direct new
   construction, evidence-bound Graph establishment, and current Graph assurance require
   global cross-kind disjointness.

@@ -391,6 +391,103 @@ def _pipeline_section() -> str:
     )
 
 
+def _grid_rows(object_name: str):
+    """Obligations of one object, its identifier prefix, and its dependency index."""
+    from verifier.core.profile_obligations import (
+        BY_ID, DOMAIN_BY_ID, DOMAIN_OBLIGATIONS, GRAPH_BY_ID, GRAPH_OBLIGATIONS,
+        OBLIGATIONS,
+    )
+    if object_name == "VSTD":
+        return list(OBLIGATIONS), "VSTD", BY_ID
+    if object_name == "GRAPH":
+        return list(GRAPH_OBLIGATIONS), "VSTD-Graph", GRAPH_BY_ID
+    return ([o for o in DOMAIN_OBLIGATIONS if o.object_name == object_name],
+            f"VSTD-{object_name}", DOMAIN_BY_ID)
+
+
+def _profile(object_name: str, tier: int):
+    """Rungs `.1`..`.i` of one profile, plus the obligations above that depth.
+
+    `m` is a depth, so reaching `.m` clears every obligation whose longest chain
+    of prerequisites is exactly `m` -- which may be several at once, and need not
+    be the one whose index is `m`. Anything deeper than the profile's own depth
+    cannot be reached at all; it is catalogued and nameable, never clearable.
+    """
+    rows, prefix, index = _grid_rows(object_name)
+    memo: dict[str, int] = {}
+
+    def depth(oid: str) -> int:
+        if oid not in memo:
+            memo[oid] = 1 + max((depth(x) for x in index[oid].depends_on), default=0)
+        return memo[oid]
+
+    here = [o for o in rows if o.profile == tier]
+    top = max(depth(o.id) for o in here)
+    ladder = [[o for o in here if depth(o.id) == m] for m in range(1, top + 1)]
+    return prefix, ladder, [o for o in here if depth(o.id) > top], len(here)
+
+
+def _rung_cell(object_name: str, tier: int) -> str:
+    prefix, ladder, beyond, count = _profile(object_name, tier)
+    top = len(ladder)
+    span = f"{tier}.1" if top == 1 else f"{tier}.1&ndash;{tier}.{top}"
+    lines = "".join(
+        f"<div><b>{prefix}-{tier}.{m}</b> &middot; "
+        + _esc(", ".join(o.name for o in group)) + "</div>"
+        for m, group in enumerate(ladder, 1))
+    if count > top:
+        many = count - top > 1
+        lines += (f'<span class="unreached">{count - top} further '
+                  f"obligation{'s' if many else ''} catalogued in this profile "
+                  f"{'sit' if many else 'sits'} above its depth: nameable, never "
+                  "reachable as an <code>m</code>.</span>")
+    return (f'<span class="rung" tabindex="0">{span}'
+            f'<span class="rung-card" role="note">{lines}</span></span>')
+
+
+def _grid_section() -> str:
+    """The twelve objects by five tiers, read out of the live catalogues."""
+    from verifier.core.profile_obligations import DOMAIN_OBJECTS, tier_depth
+
+    objects = ["VSTD", "GRAPH", *DOMAIN_OBJECTS]
+    head = ("<thead><tr><th>Certificate stem</th>"
+            + "".join(f"<th>{t}</th>" for t in range(1, 6))
+            + "<th>rungs</th><th>mechanized</th></tr></thead>")
+    body: list[str] = []
+    rungs = catalogued = 0
+    for name in objects:
+        cells: list[str] = []
+        total = 0
+        done = held = 0
+        for tier in range(1, 6):
+            prefix, ladder, _, count = _profile(name, tier)
+            total += len(ladder)
+            catalogued += count
+            cell = _rung_cell(name, tier)
+            if name not in ("VSTD", "GRAPH"):
+                from verifier.core.profile_obligations import DOMAIN_OBLIGATIONS
+                here = [o for o in DOMAIN_OBLIGATIONS
+                        if o.object_name == name and o.profile == tier]
+                mechanized = sum(1 for o in here if o.mechanized)
+                done += mechanized
+                held += len(here)
+                style = "done" if mechanized else "bare"
+                cell += (f' <span class="{style}">{mechanized}</span>'
+                         f'<span class="of">/{len(here)}</span>')
+                assert len(ladder) == tier_depth(name, tier)
+            cells.append(f"<td>{cell}</td>")
+        rungs += total
+        stem = f'<code>{_esc(prefix)}-</code>'
+        share = "n/a" if name in ("VSTD", "GRAPH") else f"{done}/{held}"
+        body.append(f'<tr><td>{stem}</td>{"".join(cells)}'
+                    f'<td class="depth">{total}</td><td>{share}</td></tr>')
+    caption = (f"<p class=\"ref-help\">{rungs} rungs over sixty profiles; "
+               f"{catalogued - rungs} of {catalogued} catalogued obligations sit above "
+               "their profile&rsquo;s depth and cannot be reached as an "
+               "<code>m</code>.</p>")
+    return (f'<table>{head}<tbody>{"".join(body)}</tbody></table>{caption}')
+
+
 def _source_coordinate(version: str, changelog: str) -> str:
     """Describe whether the package coordinate still carries unreleased changes."""
 
@@ -426,11 +523,11 @@ def render() -> str:
   <meta name="description" content="Generated reference for the Verifier Standard (VSTD).">
   <meta property="og:title" content="VSTD command-line and Python reference">
   <meta property="og:description" content="Generated command-line and Python application programming interface reference for the Verifier Standard.">
-  <meta property="og:image" content="https://timelordraps.github.io/verifier/assets/vstd-overview.png">
+  <meta property="og:image" content="https://verifier-standard.com/assets/vstd-overview.png">
   <meta property="og:type" content="website">
-  <meta property="og:url" content="https://timelordraps.github.io/verifier/reference.html">
+  <meta property="og:url" content="https://verifier-standard.com/reference.html">
   <title>VSTD docs &mdash; command-line interface (CLI) and application programming interface (API) reference</title>
-  <link rel="canonical" href="https://timelordraps.github.io/verifier/reference.html">
+  <link rel="canonical" href="https://verifier-standard.com/reference.html">
   <link rel="icon" href="assets/vstd-overview.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/site.css">
 </head>
@@ -443,7 +540,7 @@ def render() -> str:
         <a href="index.html">Overview</a>
         <a href="guides.html">Guides</a>
         <a href="reference.html" aria-current="page">Reference</a>
-        <a href="https://timelordraps.github.io/verifier/components/">Components</a>
+        <a href="https://verifier-standard.com/components/">Components</a>
         <a href="https://github.com/TimeLordRaps/verifier#30-60-second-demonstration">Demo</a>
         <a href="standard/">Standard</a>
         <a href="experiments/">Experiments</a>
@@ -470,12 +567,34 @@ def render() -> str:
       does not establish that any individual claim checked by these commands is true, nor that
       an external implementation exists.</p>
       <div class="actions">
-        <a class="button primary" href="#pipeline">Pipeline map</a>
+        <a class="button primary" href="#grid">Meta-tier grid</a>
+        <a class="button" href="#pipeline">Pipeline map</a>
         <a class="button" href="#cli">CLI reference</a>
         <a class="button" href="#api">API reference</a>
         <a class="button" href="#wire">Wire and schemas</a>
       </div>
     </div>
+
+    <section id="grid">
+      <div class="wrap">
+        <div class="eyebrow">Grid</div>
+        <h2>Twelve objects, five tiers, and the rungs inside each.</h2>
+        <p class="section-lead">A grounded certificate does not name a cell of this grid; it
+        names a position inside one, <code>VSTD-&lt;object&gt;-&lt;tier&gt;.&lt;m&gt;</code>,
+        where <code>m</code> is the depth of complete modules represented. Every interval
+        below is the range of <code>m</code> that profile can actually reach &mdash;
+        <strong>hover or focus it to read the short name of every grounding certificate on
+        the way up</strong>. The second figure in each cell is how many of that profile&rsquo;s
+        obligations a mechanism establishes today; the rest are reported
+        <code>UNKNOWN</code>, never absent and never passed.</p>
+        <div class="tier-grid">{_grid_section()}</div>
+        <p class="status">The two specification axes carry no domain adapter by construction
+        and show no mechanized count. Depths, names, and counts on this table are read out of
+        <a href="{SOURCE_BASE}src/verifier/core/profile_obligations.py"><code>verifier.core.profile_obligations</code></a>
+        when the page is built, so the grid cannot describe a catalogue the implementation no
+        longer has.</p>
+      </div>
+    </section>
 
     <section id="pipeline">
       <div class="wrap">
