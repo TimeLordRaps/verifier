@@ -13,7 +13,7 @@ from typing import Any, Callable
 
 from verifier.core.certificate import canonical_bytes
 from verifier.core.namespace import ObjectKind
-from verifier.domains.contracts import hyper_closure, object_facets, object_grounding, sim_checker, receipt_chain, typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, space_layout
+from verifier.domains.contracts import hyper_closure, object_facets, object_grounding, sim_checker, receipt_chain, typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, time_order
 
 
 class CurrentObjectRouteRefusal(ValueError):
@@ -56,9 +56,9 @@ _ROUTES: dict[tuple[str, str], _Route] = {
     (identity_scope.SEMANTIC_VERSION, identity_scope.COORDINATE): _Route(
         identity_scope, identity_scope.recheck_identity_scope_certificate,
         "IDENTITY", identity_scope.SCOPE),
-    (space_layout.SEMANTIC_VERSION, space_layout.COORDINATE): _Route(
-        space_layout.SpaceLayoutDescriptor(), space_layout.recheck_space_layout_certificate,
-        "SPACE", space_layout.SCOPE),
+    (time_order.SEMANTIC_VERSION, time_order.COORDINATE): _Route(
+        time_order.TimeOrderDescriptor(), time_order.recheck_time_order_certificate,
+        "TIME", time_order.SCOPE),
 }
 
 for _kind in ObjectKind:
