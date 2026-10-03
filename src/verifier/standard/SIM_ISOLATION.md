@@ -125,4 +125,4 @@ missing. Unreachable states are counted, while safety is asserted only for the
 reachable set. An unlisted real-world action cannot be discovered from this
 model; the burden of a complete action alphabet and physical isolation remains
 outside this mechanism. This is a finite abstract closure check, not an
-attestation of the executing computer or a SIM-1..8 certificate.
+attestation of the executing computer or a SIM-1..9 certificate.

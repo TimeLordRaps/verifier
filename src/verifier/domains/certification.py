@@ -52,7 +52,7 @@ _INPUT_FIELDS = {
     "BOT": "agent_certificate sim_certificate agent_environment_certificate sim_environment_certificate",
     "TOKEN": "tokens epochs statuses",
     "ACTOR": "control_keys delegation_events witness_attributions decisions",
-    "OWNER": "events held_verdict holdings_chain answering_duties accountability_witnesses",
+    "OWNER": "events held_verdict holdings_chain answering_duties",
     "HUMAN": "evidence_records events",
     "IDENTITY": "bearer_certificate role_certificate occupancy_evidence events",
     "ROLE": "occupancy_events",
@@ -219,7 +219,7 @@ class NativeDomainAdapter:
                     if tolerance > self.policy["max_tolerance"]:
                         raise Unavailable("requested numerical tolerance exceeds checker policy")
             module = import_module("verifier.domains."+self.domain.lower())
-            kwargs = {"witness_keys": self.policy["witness_keys"]} if self.domain in ("SIM", "TOKEN", "VERIFIER") else {}
+            kwargs = {"witness_keys": self.policy["witness_keys"]} if self.domain in ("SIM", "TOKEN", "VERIFIER", "ACTOR") else {}
             if self.domain in ("AGENT", "BOT", "IDENTITY"):
                 kwargs = {"mechanism_digest": self.mechanism_digest, "policy": self.policy,
                           "nesting": self._nesting}

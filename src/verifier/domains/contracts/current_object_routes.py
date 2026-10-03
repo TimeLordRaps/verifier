@@ -1,0 +1,275 @@
+"""Explicit local replay selection for registered current-object objectives.
+
+Verifier Standard (VSTD); Simulation (SIM); JavaScript Object Notation (JSON);
+Secure Hash Algorithm 256-bit (SHA-256). Byte limits measure exact immutable input bytes or encoded selection
+text; node and depth limits are dimensionless. Only listed objectives are registered.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from hashlib import sha256
+import math
+from typing import Any, Callable
+
+from verifier.core.certificate import canonical_bytes
+from verifier.core.namespace import ObjectKind
+from verifier.domains.contracts import hyper_closure, object_facets, object_grounding, sim_checker, receipt_chain, typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, space_layout
+
+
+class CurrentObjectRouteRefusal(ValueError):
+    """The external route or replay input is unsupported or inconsistent."""
+
+
+_SEMANTIC_VERSION = "verifier-current-object-obligations-1"
+MAX_CERTIFICATE_BYTES = 16 * 1024 * 1024
+MAX_SELECTION_TEXT_BYTES = 1024 * 1024
+_MAX_SELECTION_NODES = 10_000
+_MAX_SELECTION_DEPTH = 64
+_MAX_INTEGER_BITS = 4096
+_MAX_CONTAINER_ITEMS = 10_000
+
+
+@dataclass(frozen=True)
+class _Route:
+    module: Any
+    replay: Callable[..., dict[str, Any]]
+    fixed_kind: str | None
+    scope: str
+
+
+_ROUTES: dict[tuple[str, str], _Route] = {
+    (object_facets.SEMANTIC_VERSION, object_facets.COORDINATE): _Route(
+        object_facets, object_facets.recheck_object_facets_certificate, None,
+        "generic_canonical_representation_and_address"),
+    (object_grounding.SEMANTIC_VERSION, object_grounding.COORDINATE): _Route(
+        object_grounding, object_grounding.recheck_current_object_certificate,
+        "SIM", "finite_declared_capability_effect_confinement"),
+    (hyper_closure.SEMANTIC_VERSION, hyper_closure.COORDINATE): _Route(
+        hyper_closure, hyper_closure.recheck_hyper_closure_certificate,
+        "HYPER", "finite_declared_hyper_operand_closure"),
+    (sim_checker.SEMANTIC_VERSION, sim_checker.COORDINATE): _Route(
+        sim_checker, sim_checker.recheck_sim_checker_certificate,
+        "VERIFIER", "finite_native_sim_checker_outcome_correspondence"),
+    (receipt_chain.SEMANTIC_VERSION, receipt_chain.COORDINATE): _Route(
+        receipt_chain, receipt_chain.recheck_receipt_chain_certificate,
+        "RECEIPT", "externally_selected_finite_receipt_hash_chain"),
+    (identity_scope.SEMANTIC_VERSION, identity_scope.COORDINATE): _Route(
+        identity_scope, identity_scope.recheck_identity_scope_certificate,
+        "IDENTITY", identity_scope.SCOPE),
+    (space_layout.SEMANTIC_VERSION, space_layout.COORDINATE): _Route(
+        space_layout.SpaceLayoutDescriptor(), space_layout.recheck_space_layout_certificate,
+        "SPACE", space_layout.SCOPE),
+}
+
+for _kind in ObjectKind:
+    _ROUTES[(typed_facets.SEMANTIC_VERSION, typed_facets.coordinate(_kind.value))] = _Route(
+        typed_facets.FacetDescriptor(_kind.value), typed_facets.recheck_typed_facets_certificate,
+        _kind.value, typed_facets.SCOPE)
+
+for _check, _coordinate in data_checks.CHECKS.items():
+    _ROUTES[(data_checks.SEMANTIC_VERSION, _coordinate)] = _Route(
+        data_checks.DataDescriptor(_check), data_checks.recheck_data_checks_certificate,
+        "DATA", data_checks.scope(_check))
+
+
+for _check, _coordinate in env_checks.CHECKS.items():
+    _ROUTES[(env_checks.SEMANTIC_VERSION, _coordinate)] = _Route(
+        env_checks.EnvDescriptor(_check), env_checks.recheck_env_checks_certificate,
+        "ENV", env_checks.scope(_check))
+
+
+for _check, _coordinate in bench_checks.CHECKS.items():
+    _ROUTES[(bench_checks.SEMANTIC_VERSION, _coordinate)] = _Route(
+        bench_checks.BenchDescriptor(_check), bench_checks.recheck_bench_checks_certificate,
+        "BENCH", bench_checks.scope(_check))
+
+
+for _check, _coordinate in train_checks.CHECKS.items():
+    _ROUTES[(train_checks.SEMANTIC_VERSION, _coordinate)] = _Route(
+        train_checks.TrainDescriptor(_check), train_checks.recheck_train_checks_certificate,
+        "TRAIN", train_checks.scope(_check))
+
+
+for _check, _coordinate in model_checks.CHECKS.items():
+    _ROUTES[(model_checks.SEMANTIC_VERSION, _coordinate)] = _Route(
+        model_checks.ModelDescriptor(_check), model_checks.recheck_model_checks_certificate,
+        "MODEL", model_checks.scope(_check))
+
+
+for _check, _coordinate in harness_checks.CHECKS.items():
+    _ROUTES[(harness_checks.SEMANTIC_VERSION, _coordinate)] = _Route(
+        harness_checks.HarnessDescriptor(_check), harness_checks.recheck_harness_checks_certificate,
+        "HARNESS", harness_checks.scope(_check))
+
+
+for _check, _coordinate in agent_checks.CHECKS.items():
+    _ROUTES[(agent_checks.SEMANTIC_VERSION, _coordinate)] = _Route(
+        agent_checks.AgentDescriptor(_check), agent_checks.recheck_agent_checks_certificate,
+        "AGENT", agent_checks.scope(_check))
+
+for _check, _coordinate in bot_checks.CHECKS.items():
+    _ROUTES[(bot_checks.SEMANTIC_VERSION, _coordinate)] = _Route(
+        bot_checks.BotDescriptor(_check), bot_checks.recheck_bot_checks_certificate,
+        "BOT", bot_checks.scope(_check))
+
+
+for _kind in ObjectKind:
+    _ROUTES[(privacy_checks.SEMANTIC_VERSION, privacy_checks.coordinate(_kind.value))] = _Route(
+        privacy_checks.PrivacyDescriptor(_kind.value), privacy_checks.recheck_privacy_checks_certificate,
+        _kind.value, privacy_checks.SCOPE)
+
+
+def select_current_object_route(*, semantic_version: str, objective: str,
+                                represented_kind: str) -> _Route:
+    """Select installed native code from exact external coordinates only."""
+    if (type(semantic_version) is not str or type(objective) is not str
+            or type(represented_kind) is not str):
+        raise CurrentObjectRouteRefusal("external route fields require plain text")
+    selected = _ROUTES.get((semantic_version, objective))
+    if selected is None or semantic_version != _SEMANTIC_VERSION:
+        raise CurrentObjectRouteRefusal("current semantic version or objective is unsupported")
+    if represented_kind not in {kind.value for kind in ObjectKind}:
+        raise CurrentObjectRouteRefusal("represented kind is not admitted")
+    if selected.fixed_kind is not None and represented_kind != selected.fixed_kind:
+        raise CurrentObjectRouteRefusal("represented kind differs from selected objective")
+    return selected
+
+
+def current_object_route_catalog() -> list[dict[str, str]]:
+    """List implemented objectives, not nominal profiles for all object kinds."""
+    rows = []
+    for (semantic_version, objective), route in _ROUTES.items():
+        rows.append({
+            "semantic_version": semantic_version,
+            "objective": objective,
+            "certificate_schema_version": route.module.CERTIFICATE_VERSION,
+            "proposition_digest": route.module.PROPOSITION_DIGEST,
+            "represented_kind_rule": route.fixed_kind or "externally_selected_admitted_kind",
+            "scope": route.scope,
+            "object_profile_conformance": "NOT_ESTABLISHED",
+        })
+    return rows
+
+
+def _capture_plain(value: Any) -> Any:
+    """Bound exact built-in JSON-compatible selections before native callbacks."""
+    nodes = text_bytes = 0
+    active: set[int] = set()
+
+    def copy(item: Any, depth: int) -> Any:
+        nonlocal nodes, text_bytes
+        nodes += 1
+        if nodes > _MAX_SELECTION_NODES or depth > _MAX_SELECTION_DEPTH:
+            raise CurrentObjectRouteRefusal("external selection structural bound exhausted")
+        kind = type(item)
+        if item is None or kind is bool:
+            return item
+        if kind is int:
+            if item.bit_length() > _MAX_INTEGER_BITS:
+                raise CurrentObjectRouteRefusal("external selection integer bound exhausted")
+            return item
+        if kind is float:
+            if not math.isfinite(item):
+                raise CurrentObjectRouteRefusal("external selection is nonfinite")
+            return item
+        if kind is str:
+            if len(item) > MAX_SELECTION_TEXT_BYTES - text_bytes:
+                raise CurrentObjectRouteRefusal("external selection text bound exhausted")
+            text_bytes += len(item.encode("utf-8"))
+            if text_bytes > MAX_SELECTION_TEXT_BYTES:
+                raise CurrentObjectRouteRefusal("external selection text bound exhausted")
+            return item
+        if kind not in (dict, list):
+            raise CurrentObjectRouteRefusal("external selection requires plain JSON values")
+        identity = id(item)
+        if identity in active:
+            raise CurrentObjectRouteRefusal("external selection is cyclic")
+        active.add(identity)
+        try:
+            if len(item) > _MAX_CONTAINER_ITEMS:
+                raise CurrentObjectRouteRefusal("external selection collection bound exhausted")
+            if kind is list:
+                return [copy(child, depth + 1) for child in item]
+            result = {}
+            for key, child in item.items():
+                if type(key) is not str:
+                    raise CurrentObjectRouteRefusal("external selection keys require plain text")
+                result[copy(key, depth + 1)] = copy(child, depth + 1)
+            return result
+        finally:
+            active.remove(identity)
+
+    try:
+        return copy(value, 0)
+    except (RecursionError, RuntimeError, UnicodeError) as exc:
+        raise CurrentObjectRouteRefusal("external selection cannot be captured") from exc
+
+
+def replay_current_object_certificate(
+    certificate_bytes: bytes, *, semantic_version: str, objective: str,
+    represented_kind: str, expected_request: dict[str, Any],
+    policy: dict[str, Any],
+) -> dict[str, Any]:
+    """Reproduce one exact native certificate against independently selected intent."""
+    route = select_current_object_route(
+        semantic_version=semantic_version, objective=objective,
+        represented_kind=represented_kind)
+    if type(certificate_bytes) is not bytes or len(certificate_bytes) > MAX_CERTIFICATE_BYTES:
+        raise CurrentObjectRouteRefusal("certificate is absent or exceeds transport bound")
+    if type(expected_request) is not dict or type(policy) is not dict:
+        raise CurrentObjectRouteRefusal("request and policy require external plain objects")
+    request = _capture_plain(expected_request)
+    admitted_policy = _capture_plain(policy)
+    if (type(request.get("semantic_version")) is not str
+            or request["semantic_version"] != semantic_version
+            or type(request.get("coordinate")) is not str
+            or request["coordinate"] != objective):
+        raise CurrentObjectRouteRefusal("external request differs from selected objective")
+    if objective == "OBJECT-1.1" and (
+            type(request.get("object_kind")) is not str
+            or request["object_kind"] != represented_kind):
+        raise CurrentObjectRouteRefusal("external request differs from represented kind")
+    try:
+        native_result = route.replay(
+            certificate_bytes, expected_request=request, policy=admitted_policy)
+        if (type(native_result) is not dict
+                or type(native_result.get("status")) is not str
+                or native_result["status"] not in ("PASS", "FAIL", "UNKNOWN")
+                or type(native_result.get("semantic_version")) is not str
+                or native_result["semantic_version"] != semantic_version
+                or type(native_result.get("coordinate")) is not str
+                or native_result["coordinate"] != objective
+                or native_result.get("object_profile_conformance") != "NOT_ESTABLISHED"
+                or (objective == "OBJECT-1.1" and
+                    (type(native_result.get("object_kind")) is not str or
+                     native_result["object_kind"] != represented_kind))):
+            raise CurrentObjectRouteRefusal("native replay returned unsupported result")
+        return {
+            "schema_version": "verifier-current-object-route-replay-1",
+            "selection": {"semantic_version": semantic_version,
+                          "objective": objective,
+                          "represented_kind": represented_kind},
+            "replay_status": "REPRODUCED",
+            "computational_status": native_result["status"],
+            "native_result": native_result,
+            "certificate_sha256": "sha256:" + sha256(certificate_bytes).hexdigest(),
+            "request_sha256": "sha256:" + sha256(canonical_bytes(request)).hexdigest(),
+            "policy_sha256": "sha256:" + sha256(canonical_bytes(admitted_policy)).hexdigest(),
+            "claim_boundary": (
+                "selected RECEIPT object and finite receipt chain under an externally trusted tip only; "
+                "no issuer authenticity, signature validity, whole tier, object profile, "
+                "privacy, consent, governance or other security conclusion"
+                if objective == receipt_chain.COORDINATE else
+                "one selected computational objective only; no whole tier, object profile, "
+                "authority, privacy, consent, governance, security or physical-world conclusion"),
+        }
+    except (ValueError, TypeError, KeyError, UnicodeError, OverflowError,
+            RecursionError, OSError) as exc:
+        if isinstance(exc, CurrentObjectRouteRefusal):
+            raise
+        raise CurrentObjectRouteRefusal("selected native certificate did not replay") from exc
+
+
+__all__ = ["CurrentObjectRouteRefusal", "MAX_CERTIFICATE_BYTES",
+           "MAX_SELECTION_TEXT_BYTES", "select_current_object_route",
+           "current_object_route_catalog", "replay_current_object_certificate"]

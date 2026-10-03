@@ -82,6 +82,15 @@ declare the experimental mechanisms complete. See the
   Other obligations require explicitly admitted domain mechanisms; a registered
   mechanism or complete catalogue is not evidence that those obligations hold.
 
+### A loop that attributes no transition to the agent is `UNKNOWN`
+
+- `exogenous_transitions` could name every simulation transition, leaving an empty step map
+  and a BOT `PASS` that held the agent answerable for nothing. Such a loop now stops at the
+  alignment check (`BOT-2.1`), so observation and actuation stay `UNKNOWN` too. A step map
+  that names records while nothing is attributed still contradicts the declaration and is
+  `FAIL`. `implementation_digest()` moves, so every domain policy issued before this change
+  must be readmitted.
+
 ### Level 6 -- disclosure bounds on every domain object
 
 - Add a sixth level to each of the seventeen domain objects, coordinate

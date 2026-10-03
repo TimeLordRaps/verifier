@@ -15,25 +15,135 @@ The current hierarchy foundation uses experimental direct submodules
 `verifier.core.namespace` and `verifier.domains.contracts`. Immutable objects,
 typed composition, finite simulation isolation, and hardware-ownership eligibility
 have the boundaries in [the object contract](../src/verifier/standard/NAMESPACE_OBJECTS.md).
-They are not top-level supported exports or complete eight-tier certifications.
+They are not top-level supported exports or complete nine-tier certifications.
 Consumers must bind the exact source or package revision and replay their evidence
 when it changes; historical numbered-profile receipts retain their own semantics.
 The versioned [declared identity binding](../src/verifier/standard/IDENTITY_OCCUPANCY.md)
 is also a direct experimental submodule. It accepts current HUMAN, AGENT and BOT
 representations within its declared-relation scope. The legacy native IDENTITY
 adapter and command-line route retain their historical meanings; this contract
-does not migrate them or add a numbered-profile certification route.
+does not migrate their numbered-profile meanings. The separate experimental
+[current identity scope certificate](../src/verifier/standard/CURRENT_IDENTITY_SCOPE.md)
+adds public current `IDENTITY-3.1` selection through
+`verifier.domains.contracts.identity_scope`, preserving declared-relation limits.
+The native helper also admits explicit composition and relation-traversal bounds.
 
 The experimental [current-object grounding route](../src/verifier/standard/CURRENT_OBJECT_GROUNDING.md)
 adds an independently versioned certificate and replay for one finite simulation
 confinement objective. Its request and policy must be selected outside the carried
-certificate. It has no top-level export or command-line route and does not establish
+certificate. It has no top-level export and does not establish
 an entire meta-tier, physical isolation or external authority.
 The adjacent [HYPER closure route](../src/verifier/standard/CURRENT_HYPER_CLOSURE.md)
 binds one exact finite declared operand-cone proposition under the same current
 semantic version. It is also a direct experimental import with externally selected
 request and policy, full retained evidence and complete certificate replay. Neither
 route establishes privacy, publication permission or full object-profile conformance.
+
+The experimental [generic OBJECT facets route](../src/verifier/standard/CURRENT_OBJECT_FACETS.md)
+adds current `OBJECT-1.1`: exact canonical representation and a deterministic
+record address. Any admitted kind can be its subject; the result does not
+establish that kind's own structural facets, an issued receipt or execution.
+It retains one complete record and requires external request/policy selection
+and exact certificate replay. It is a direct submodule import with the same
+revision-binding requirement as the other current-object routes.
+
+The experimental [native simulation-checker dynamics route](../src/verifier/standard/CURRENT_SIM_CHECKER.md)
+adds current `VERIFIER-2.1` through the direct `verifier.domains.contracts.sim_checker`
+submodule. It binds an exact checker object, installed mechanism and independently
+selected finite expected outcomes; it does not establish class-wide soundness.
+
+The experimental [selected receipt-chain route](../src/verifier/standard/CURRENT_RECEIPT_CHAIN.md)
+adds current `RECEIPT-9.1` through `verifier.domains.contracts.receipt_chain`.
+It binds the exact retained receipt object and a finite byte sequence to externally
+selected chain anchors; it does not establish issuer authenticity or signature validity.
+
+The experimental [declared structural-facet routes](../src/verifier/standard/CURRENT_TYPED_FACETS.md)
+add one native operand-contract proposition per kind through
+`verifier.domains.contracts.typed_facets`. Current `OBJECT-1.2` supplements generic
+`OBJECT-1.1`; the other kinds use their current `1.1` coordinate. These structural
+claims do not establish payload truth, actual personhood, execution or authority.
+
+The experimental [retained dataset certificates](../src/verifier/standard/CURRENT_DATA_CHECKS.md)
+add five separately selected DATA predicates through
+`verifier.domains.contracts.data_checks`. They execute retained native checks
+without transferring historical results or establishing complete dataset coverage.
+
+The experimental [retained environment certificates](../src/verifier/standard/CURRENT_ENV_CHECKS.md)
+add four separately selected ENV predicates through
+`verifier.domains.contracts.env_checks`. They check retained observations without
+claiming live attestation, actual reruns or physical isolation.
+
+The experimental [retained benchmark certificates](../src/verifier/standard/CURRENT_BENCH_CHECKS.md)
+add four separately selected BENCH predicates through
+`verifier.domains.contracts.bench_checks`. Native score reports retain `score` and
+add `score_exact` numerator/denominator evidence; exact arithmetic now governs
+linear residuals and minimum-score admission. Changed implementation commitments
+require new selected policies; historical certificates are not silently promoted.
+
+The experimental [retained training certificates](../src/verifier/standard/CURRENT_TRAIN_CHECKS.md)
+add five separately selected TRAIN predicates through
+`verifier.domains.contracts.train_checks`. Configuration, checkpoint inventory,
+loss/gradient replay, retained-gradient updates and lineage remain distinct.
+Current TRAIN-1.1 keeps its typed structural meaning; legacy optimizer admission
+is not silently substituted. Changed native dependencies require newly selected
+policies and fresh evidence.
+
+The experimental [retained model certificates](../src/verifier/standard/CURRENT_MODEL_CHECKS.md)
+add five separately selected MODEL predicates through
+`verifier.domains.contracts.model_checks`. Artifact binding, dense tensor shape,
+inference, metric evaluation and finite probes remain distinct. Current MODEL-1.1
+keeps its typed structural meaning; historical tensor inventory is not substituted.
+The selected training-checkpoint relationship does not establish training arithmetic
+or execution. Changed dependencies require newly selected policies and evidence.
+
+The experimental [retained harness certificates](../src/verifier/standard/CURRENT_HARNESS_CHECKS.md)
+add five separately selected HARNESS predicates through
+`verifier.domains.contracts.harness_checks`. Declared channels, messages, complete
+tool-record pairing, effects and transcript commitments remain distinct. Current
+HARNESS-1.1 retains typed structural facets; HARNESS-1.6 selects channel partition
+without reinterpreting historical facet coordinates. Retained association does not
+establish actual tool execution or recorder authenticity. Changed dependencies
+require newly selected policies and evidence.
+
+The experimental [retained agent certificates](../src/verifier/standard/CURRENT_AGENT_CHECKS.md)
+add five selected AGENT predicates through `verifier.domains.contracts.agent_checks`.
+Harness replay, trajectory positions, distinct actions, exact outcome comparison and
+claim support remain separate. AGENT-1.1 retains typed facets; AGENT-1.8 selects
+harness binding without reinterpreting historical facet coordinates. Current external
+policy governs child replay. Historical child-policy reproduction, actual execution,
+internal deliberation and statement truth remain unestablished. Changed native-domain
+dependencies invalidate both agent and aggregate replay policies.
+
+The experimental [retained BOT certificates](../src/verifier/standard/CURRENT_BOT_CHECKS.md)
+add five selected coupling predicates through `verifier.domains.contracts.bot_checks`.
+BOT-1.1 remains typed facets; BOT-1.6 selects child binding. Alignment, observations,
+actions and declared environment separation remain distinct. Current external policy
+selects the numerical tolerance ceiling and recursive checking limits; historical
+child policy cannot grant current acceptance. Actual invocation, physical containment
+and whole-tier conformance remain unestablished.
+
+The experimental [full-record disclosure certificates](../src/verifier/standard/CURRENT_PRIVACY_CHECKS.md)
+register `<kind>-6.7` through `verifier.domains.contracts.privacy_checks` for each
+admitted kind. They check whole-record preservation under declared field bounds,
+observer facts and typed co-disclosure refusal rules. Legacy 6.1 through 6.6 remain
+distinct. Observer authentication, underlying payload validity and actual emission
+remain unestablished. Portable certificates retain disclosure-sensitive witnesses.
+
+`vstd current-object catalog` and `vstd current-object check` expose these 96
+experimental routes with explicit semantic version, objective and represented-kind
+selection. `vstd polish catalog`, `assess` and `check` expose the versioned
+[polished-artifact assessment contract](../src/verifier/standard/POLISHED_ARTIFACTS.md).
+The direct `verifier.runtime.polish` module remains experimental and requires an
+exact installed-revision binding. Assessment and replay are not polished-artifact
+issuance; missing closure and public proof mechanisms remain unestablished.
+
+The experimental [current-certificate emission bridge](CURRENT_CERTIFICATE_EMISSION.md)
+replays full current SIM and HYPER certificates before and after local disclosure
+assessment. Reproducing a native FAIL or UNKNOWN does not promote its computational
+result. Generic disclosure refuses partial projections of those canonical formats
+and current OBJECT-facets, native simulation-checker, selected receipt-chain and declared structural-facet
+certificates. The bridge supports only SIM and HYPER and does not establish consent,
+governance, transmission or publication authority.
 
 ## Supported boundary
 

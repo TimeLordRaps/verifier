@@ -235,7 +235,7 @@ Three rules prevent most misreadings:
 ### How VSTD identifiers are named
 
 The current object hierarchy uses `<OBJECT>-<tier>.<m>`: an admitted object,
-a positive meta-tier from 1 through 8, and an objective index starting at 1.
+a positive meta-tier from 1 through 9, and an objective index starting at 1.
 For example, `SIM-3.6` names objective six within simulation meta-tier three.
 Neither index is a software version, dependency depth, or a count of adapters.
 Indices are dimensionless.
@@ -256,6 +256,7 @@ Verifier Standard (VSTD) remains the standard's name.
 | 6 | Privacy |
 | 7 | Consent |
 | 8 | Governance |
+| 9 | Security |
 
 An ACTOR represents HUMAN, AGENT or BOT with an explicit responsible HUMAN root.
 IDENTITY binds ACTOR to ROLE. The [finite object contract](src/verifier/standard/NAMESPACE_OBJECTS.md)
@@ -267,13 +268,56 @@ The numbered object and Graph profiles described above retain their original
 propositions. The [legacy domain catalogue](src/verifier/standard/DOMAIN_OBLIGATIONS.md)
 also retains its adaptation tier 5 and disclosure tier 6. Those results do not
 become current independence or privacy certificates by matching a number.
-The [eight-tier architecture](src/verifier/standard/META_TIERS.md) records the
+The [nine-tier architecture](src/verifier/standard/META_TIERS.md) records the
 remaining semantic migration and unimplemented objectives explicitly.
 
 A coordinate names a proposition, not a verdict. A parsed address, catalogue row,
 or structural PASS does not establish a certificate. Computational claims and
 accountability contracts each require their own bound evidence and mechanism;
 missing evidence or mechanisms remain UNKNOWN.
+
+`vstd current-object catalog --json` lists 96 explicitly versioned native
+objectives; `vstd current-object check` replays one under a consumer-selected request
+and policy. `vstd polish assess` checks declared wiring and available certificates,
+and `vstd polish check` recomputes a retained assessment. The
+[polished-artifact contract](src/verifier/standard/POLISHED_ARTIFACTS.md) defines the
+remaining closure gates: this implementation does not yet issue polished artifacts.
+
+The [declared structural-facet certificates](src/verifier/standard/CURRENT_TYPED_FACETS.md)
+check the kind-specific operand contracts of all 26 kinds against exact retained
+records and selected collections. These bounded structure checks do not complete
+the facets tiers, establish domain-specific payload truth or grant authority.
+The [identity scope certificate](src/verifier/standard/CURRENT_IDENTITY_SCOPE.md)
+adds `IDENTITY-3.1` for exact declared role membership and scope admission; actual
+occupancy and authority remain separate obligations.
+The [retained dataset certificates](src/verifier/standard/CURRENT_DATA_CHECKS.md)
+add five selected native inventory, schema, lineage, split and text-overlap checks;
+external origin, population quality and complete dataset coverage remain unestablished.
+The [retained environment certificates](src/verifier/standard/CURRENT_ENV_CHECKS.md)
+add four selected software, configuration, resource-observation and execution-record
+checks; live attestation, actual reruns and physical isolation remain unestablished.
+The [retained benchmark certificates](src/verifier/standard/CURRENT_BENCH_CHECKS.md)
+bind problems, execute selected built-in oracles, compare retained resource ceilings
+and recompute weighted scores; external validity and measurement authenticity remain
+unestablished. The [retained training certificates](src/verifier/standard/CURRENT_TRAIN_CHECKS.md)
+bind actual architecture, batch, loss and event operands and check configuration,
+checkpoint bytes, numerical replay, updates and lineage; actual execution and
+complete training history remain unestablished. The [retained model certificates](src/verifier/standard/CURRENT_MODEL_CHECKS.md)
+check bound artifacts, dense tensors, inference, metrics and finite probes with
+exact training-checkpoint and operand relationships; deployment, generalization
+and hardware authenticity remain unestablished. The [retained harness certificates](src/verifier/standard/CURRENT_HARNESS_CHECKS.md)
+check declared observation channels, messages, complete tool-record pairing, retained
+effects and transcript commitments; actual execution and recorder authenticity remain
+unestablished. The [retained agent certificates](src/verifier/standard/CURRENT_AGENT_CHECKS.md)
+check observation ceilings, declared decisions, actions, outcomes and support references
+with exact model, harness and environment context; internal deliberation and statement
+truth remain unestablished. The [retained BOT certificates](src/verifier/standard/CURRENT_BOT_CHECKS.md)
+check exact agent/simulation/environment bindings, attributed transitions, retained
+observations and actions, and declared environment separation; actual invocation
+and physical containment remain unestablished. The [full-record disclosure certificates](src/verifier/standard/CURRENT_PRIVACY_CHECKS.md)
+add one selected predicate per kind for complete namespace records under declared
+field bounds and observer facts. They do not authenticate observers or establish
+permission to publish their retained witnesses.
 
 Serialized receipt identifiers select a reader and schema under
 [WIRE_IDENTIFIERS.md](src/verifier/standard/WIRE_IDENTIFIERS.md). For example,

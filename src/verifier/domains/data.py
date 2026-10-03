@@ -24,6 +24,8 @@ def inventory(artifact: dict, inputs: dict, budget: Budget) -> dict:
 
 
 def evaluate(check: str, artifact: dict, inputs: dict, budget: Budget) -> dict:
+    if type(check) is not str or check not in ("inventory", "schema", "lineage", "splits", "overlap"):
+        raise Unavailable("unsupported dataset check")
     shards = inventory(artifact, inputs, budget)
     records = [r for rows in shards.values() for r in rows]
     if check == "schema":
