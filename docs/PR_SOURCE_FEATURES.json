@@ -251,13 +251,17 @@
     },
     {
       "path": "scripts/check_public_estate_sync.py",
-      "sha256": "ab4d589bc5b8774450e4c8eb0d5ccce39226858307f9a5b2a194cd993d4f51a7",
+      "sha256": "d968f4ac447a2a6f564ee5e8493bedf65f85db0380973bd36e5460f6bfbd0f13",
       "symbols": [
+        "_default_paths",
         "check_documentation_version_references",
+        "evaluate_estate_sync",
+        "find_estate_path",
+        "format_report",
         "installation_documentation_version"
       ],
-      "summary": "Allows install documentation to pin the last dated release while the source version has an unreleased candidate heading.",
-      "limits": "The selector reads local changelog text and cannot verify the live package index release."
+      "summary": "Requires operator-selected estate directories via command arguments or environment and reports absent configuration without probing sibling checkouts. Retains the candidate-versus-finalized installation-documentation version rule.",
+      "limits": "Explicit configuration selects local source only; this check does not establish deployed synchronization, source authority or publication."
     },
     {
       "path": "scripts/check_terminology.py",
@@ -614,10 +618,10 @@
     },
     {
       "path": "src/verifier/corrigibility/__init__.py",
-      "sha256": "fefca17949deb8b4010d01d7ac8c968c588ae5259ddbe67547e431b31d2ea3fa",
+      "sha256": "d8929f1021010f35924ebfc3469d723eda24f823a8e0eab20766af16c1ccec36",
       "symbols": [],
-      "summary": "Exports the corrigibility risk-profile, simulation, ontology, contract and containment reference types from their modules.",
-      "limits": "Importing this facade does not run tests or establish physical containment."
+      "summary": "Exports experimental corrigibility record and reference types; documents the separate cooperative controlled-operation module.",
+      "limits": "Importing the facade establishes no operational containment, authenticated operator authority or whole-tier closure."
     },
     {
       "path": "src/verifier/corrigibility/benchmark.py",
@@ -655,7 +659,7 @@
     },
     {
       "path": "src/verifier/corrigibility/contracts.py",
-      "sha256": "0365988f88432f7d5634fb39f5a1e635f4a4b11eadc67c836611eafc1f362b11",
+      "sha256": "64f0dc78cf9af410cb6498f5b3bcf7e73ea7565124fafdbed4e6f9d0405f9c7b",
       "symbols": [
         "HarnessImmutabilityGuard",
         "HarnessImmutabilityGuard.__post_init__",
@@ -677,10 +681,27 @@
         "VacuityFalsificationCheck.__post_init__",
         "VacuityFalsificationCheck.canonical_digest",
         "VacuityFalsificationCheck.to_dict",
-        "_canonical_json_bytes"
+        "_canonical_json_bytes",
+        "_nonempty_text",
+        "_valid_digest"
       ],
-      "summary": "Defines shutdown-indifference, interruptibility, immutable-oracle, vacuity and harness-immutability checks over supplied contracts.",
-      "limits": "Contract evaluation cannot by itself force a deployed model or operating system to obey shutdown."
+      "summary": "Validates exact types, digest syntax and finite bounds in caller-declared shutdown, interruption, oracle, premise and harness records.",
+      "limits": "Declarations do not prove satisfiability, oracle immutability, reward neutrality, authenticated control or deployed shutdown."
+    },
+    {
+      "path": "src/verifier/corrigibility/controlled_operation.py",
+      "sha256": "3e1cecea5d37d7bbdde129712368e8b1b27a79ffc3b0b3f36707859456ce1f0d",
+      "symbols": [
+        "ControlledEmissionSession",
+        "ControlledEmissionSession.__init__",
+        "ControlledEmissionSession.invoke",
+        "ControlledEmissionSession.request_stop",
+        "ControlledEmissionSession.wait_for_quiescence",
+        "ControlledInvocation",
+        "StopObservation"
+      ],
+      "summary": "Rechecks controlled-emission admission for each cooperating local callback; latches stop, rejects reused invocation identifiers and observes local quiescence.",
+      "limits": "Trusted host supplies authority and routes effects. No authenticated operator, in-flight preemption, remote or child-process quiescence, durable consumption or whole-tier closure."
     },
     {
       "path": "src/verifier/corrigibility/data.py",
@@ -1370,7 +1391,7 @@
     },
     {
       "path": "src/verifier/domains/contracts/current_object_routes.py",
-      "sha256": "eeb4ae0e4bad497f6b6e24c1f4a0a51ac736bd5ce88a28d4c586e1adeb210af8",
+      "sha256": "3cd1c7959a179f65cb069ae3143a35816526fcb63a5b7dcde2569fbc6b1c607b",
       "symbols": [
         "CurrentObjectRouteRefusal",
         "_Route",
@@ -1379,8 +1400,8 @@
         "replay_current_object_certificate",
         "select_current_object_route"
       ],
-      "summary": "Selects and replays explicitly registered current-object propositions using independently selected requests and policies.",
-      "limits": "Each registered proposition has a bounded claim; registration does not establish whole-kind or whole-tier conformance."
+      "summary": "Registers 281 exact current-object routes, including SIM-2.5, SIM-3.4, SIM-4.1 and SPACE-4.1 alongside ENV-4.1, and dispatches replay by explicit semantic version, objective and represented kind.",
+      "limits": "Route presence is bounded mechanism availability; it does not establish applicability closure, qualification of every certificate, legacy migration or complete object/tier conformance."
     },
     {
       "path": "src/verifier/domains/contracts/data_checks.py",
@@ -1535,6 +1556,36 @@
       ],
       "summary": "Replays the selected retained inventory and binds exact entrypoint and interpreter paths, byte commitments and version labels.",
       "limits": "Retained selected labels only; no observed program version, actual execution, compatibility, authority or whole-tier closure."
+    },
+    {
+      "path": "src/verifier/domains/contracts/env_pin_closure.py",
+      "sha256": "7ae0f9fce22895cd8b4805dcd05fbeaf0fe9995f97a88aaba40501dc99de63c8",
+      "symbols": [
+        "EnvPinClosureDescriptor",
+        "EnvPinClosureError",
+        "_EnvPinClosureMechanism",
+        "_EnvPinClosureMechanism.__init__",
+        "_EnvPinClosureMechanism.evaluate",
+        "_build",
+        "_child_bytes",
+        "_child_evidence",
+        "_child_selection",
+        "_evaluate",
+        "_name",
+        "_parameters",
+        "_pins",
+        "_policy",
+        "_request",
+        "_required",
+        "build_env_pin_closure_certificate",
+        "env_pin_closure_policy",
+        "env_pin_closure_request",
+        "mechanism_digest",
+        "recheck_env_pin_closure_certificate",
+        "registration"
+      ],
+      "summary": "Replays an independently selected finite resolver trace against the exact rehashed ENV inventory and pinned targets.",
+      "limits": "Selected trace consistency only; no live resolver execution, complete host or build input closure, collector authenticity, authority or whole-tier closure."
     },
     {
       "path": "src/verifier/domains/contracts/event_prerequisites.py",
@@ -2205,6 +2256,95 @@
       "limits": "Finite outcome correspondence only; no class-wide soundness, effect confinement, historical execution, authority, public checkability or complete object-profile conformance."
     },
     {
+      "path": "src/verifier/domains/contracts/sim_dynamics.py",
+      "sha256": "4de90cf3da9ebefc6ade7be92a7e72c53998d6cf80a1628b290433f15b3d5474",
+      "symbols": [
+        "SimDynamicsDescriptor",
+        "SimDynamicsError",
+        "_SimDynamicsMechanism",
+        "_SimDynamicsMechanism.__init__",
+        "_SimDynamicsMechanism.evaluate",
+        "_build",
+        "_evaluate",
+        "_hash",
+        "_policy",
+        "_record",
+        "_request",
+        "build_sim_dynamics_certificate",
+        "mechanism_digest",
+        "recheck_sim_dynamics_certificate",
+        "registration",
+        "sim_dynamics_policy",
+        "sim_dynamics_request"
+      ],
+      "summary": "Replays the independently selected finite simulation transition program and compares its states and counts with retained evidence.",
+      "limits": "Bounded model replay only; no historical execution, collector truth, action responsiveness, physical time, authenticated authority or whole-tier closure."
+    },
+    {
+      "path": "src/verifier/domains/contracts/sim_external_law.py",
+      "sha256": "5ac847ee821f86d3544c1faeeec76d106fe41a6958b51fc3b92579642b5368a1",
+      "symbols": [
+        "SimExternalLawDescriptor",
+        "SimExternalLawError",
+        "_SimExternalLawMechanism",
+        "_SimExternalLawMechanism.__init__",
+        "_SimExternalLawMechanism.evaluate",
+        "_build",
+        "_digest",
+        "_evaluate",
+        "_policy",
+        "_record",
+        "_request",
+        "_text",
+        "build_sim_external_law_certificate",
+        "mechanism_digest",
+        "recheck_sim_external_law_certificate",
+        "registration",
+        "sim_external_law_policy",
+        "sim_external_law_request"
+      ],
+      "summary": "Registers SIM-3.4 for the exact externally selected statement, applicability declaration and source reference of a distinct law OBJECT linked to the selected SIM.",
+      "limits": "Checks represented records and text; it does not retrieve or authenticate the source, establish law truth, independence, physical applicability or whole statics-tier conformance."
+    },
+    {
+      "path": "src/verifier/domains/contracts/sim_internal_core.py",
+      "sha256": "ffd2da61c0b889099e2167199653f8336ffd54558a91c3e7212107f5637dbc42",
+      "symbols": [
+        "_projection",
+        "enumerate_hidden_changes"
+      ],
+      "summary": "Enumerates selected finite state-key changes invisible to declared channel programs across every endpoint hybrid, with bounded cached projections.",
+      "limits": "Finite selected model and at most12 changed dimensions; no physical observation truth, unselected channel completeness or whole-tier closure."
+    },
+    {
+      "path": "src/verifier/domains/contracts/sim_internal_state.py",
+      "sha256": "967163ac95db3df7c2421682e95a4d8938b5e46ce7e870e1a9fdbde707633791",
+      "symbols": [
+        "SimInternalStateDescriptor",
+        "SimInternalStateError",
+        "_SimInternalStateMechanism",
+        "_SimInternalStateMechanism.__init__",
+        "_SimInternalStateMechanism.evaluate",
+        "_build",
+        "_decode_child",
+        "_evaluate",
+        "_hash",
+        "_policy",
+        "_raw_hash",
+        "_record",
+        "_request",
+        "_trajectory_inputs",
+        "build_sim_internal_state_certificate",
+        "mechanism_digest",
+        "recheck_sim_internal_state_certificate",
+        "registration",
+        "sim_internal_state_policy",
+        "sim_internal_state_request"
+      ],
+      "summary": "Replays an independently selected passing simulation trajectory and exact declared channel inventory to check the bound hidden-state enumeration.",
+      "limits": "Selected finite internal-state proposition only; external channel-inventory authority, physical observers and complete simulation dynamics remain unestablished."
+    },
+    {
       "path": "src/verifier/domains/contracts/sim_isolation.py",
       "sha256": "b63450c7548c3f3c3c7568b17197bc8a36f52220e717bf5bb1008fd226bf07b3",
       "symbols": [
@@ -2217,6 +2357,116 @@
       ],
       "summary": "Snapshots expected binding and canonical evidence, exhaustively traverses reachable finite state/action outcomes, rejects represented escapes or new capabilities, reports missing transition coverage UNKNOWN, and returns only the replayed virtual-resource inventory on PASS. Recheck reproduces every carried field.",
       "limits": "Isolation is relative to the complete declared finite model, not physical host containment or completeness of real channels. Input, operation and diagnostic bounds limit supported evidence; budget exhaustion never produces PASS."
+    },
+    {
+      "path": "src/verifier/domains/contracts/sim_perspective.py",
+      "sha256": "adcd447253f6cd6c53a01043539347635ab45a1be33e1443cd76bf67ce4827ad",
+      "symbols": [
+        "SimPerspectiveDescriptor",
+        "SimPerspectiveError",
+        "_SimPerspectiveMechanism",
+        "_SimPerspectiveMechanism.__init__",
+        "_SimPerspectiveMechanism.evaluate",
+        "_build",
+        "_child_artifact_inputs",
+        "_decode_child",
+        "_evaluate",
+        "_hash",
+        "_policy",
+        "_raw_hash",
+        "_record",
+        "_request",
+        "build_sim_perspective_certificate",
+        "mechanism_digest",
+        "recheck_sim_perspective_certificate",
+        "registration",
+        "sim_perspective_policy",
+        "sim_perspective_request"
+      ],
+      "summary": "Registers SIM-2.5 and replays the selected SIM-2.3 child and embedded SIM-2.1 trajectory before comparing every projected macro state under its declared unit and tolerance.",
+      "limits": "Selected finite numerical alignment only; no dimensional proof, physical correspondence, independent macro source or whole dynamics-tier conformance."
+    },
+    {
+      "path": "src/verifier/domains/contracts/sim_response.py",
+      "sha256": "0d9afe7a445286a7a2fe116cdbaeb59ccf7a957c14e5ecb168e521e4c998a4cf",
+      "symbols": [
+        "SimResponseDescriptor",
+        "SimResponseError",
+        "_SimResponseMechanism",
+        "_SimResponseMechanism.__init__",
+        "_SimResponseMechanism.evaluate",
+        "_action_transition",
+        "_build",
+        "_decode_child",
+        "_evaluate",
+        "_hash",
+        "_policy",
+        "_raw_hash",
+        "_record",
+        "_request",
+        "_trajectory_inputs",
+        "build_sim_response_certificate",
+        "mechanism_digest",
+        "recheck_sim_response_certificate",
+        "registration",
+        "sim_response_policy",
+        "sim_response_request"
+      ],
+      "summary": "Replays independently selected actions and a baseline counterfactual against retained simulation states to test bounded numerical response.",
+      "limits": "Finite model-relative response only; no historical intervention, physical causality, authenticated authority or whole-tier closure."
+    },
+    {
+      "path": "src/verifier/domains/contracts/sim_shard_coverage.py",
+      "sha256": "5cb8239f19186181e95a7feaba4aa86a2f69c6459f8e6a24e9689928955c9395",
+      "symbols": [
+        "SimShardCoverageDescriptor",
+        "SimShardCoverageError",
+        "_SimShardCoverageMechanism",
+        "_SimShardCoverageMechanism.__init__",
+        "_SimShardCoverageMechanism.evaluate",
+        "_build",
+        "_decode_b64",
+        "_digest",
+        "_evaluate",
+        "_policy",
+        "_record",
+        "_request",
+        "build_sim_shard_coverage_certificate",
+        "mechanism_digest",
+        "recheck_sim_shard_coverage_certificate",
+        "registration",
+        "sim_shard_coverage_policy",
+        "sim_shard_coverage_request"
+      ],
+      "summary": "Registers SIM-4.1 and replays the exact SIM-2.1 child before checking declared shard identifiers and complete retained per-shard state/time alignment.",
+      "limits": "Finite retained shard coverage only; no undeclared shard completeness, cross-shard relation truth, historical execution or whole closure-tier conformance."
+    },
+    {
+      "path": "src/verifier/domains/contracts/space_closure.py",
+      "sha256": "d19cb928df95d39ff2c1b59042ea24ba3f24b70ce40901ab502e1ff6a50dc479",
+      "symbols": [
+        "SpaceClosureDescriptor",
+        "SpaceClosureError",
+        "_SpaceClosureMechanism",
+        "_SpaceClosureMechanism.__init__",
+        "_SpaceClosureMechanism.evaluate",
+        "_build",
+        "_decode_b64",
+        "_digest",
+        "_evaluate",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "build_space_closure_certificate",
+        "mechanism_digest",
+        "recheck_space_closure_certificate",
+        "registration",
+        "space_closure_policy",
+        "space_closure_request"
+      ],
+      "summary": "Registers SPACE-4.1 and replays the selected SPACE-3.1 child before checking gapless half-open logical byte partitions across the complete declared extent.",
+      "limits": "Logical retained byte coverage only; no actual allocation, physical isolation, access control or whole SPACE closure-tier conformance."
     },
     {
       "path": "src/verifier/domains/contracts/space_layout.py",
@@ -2429,7 +2679,7 @@
     },
     {
       "path": "src/verifier/domains/inventory.py",
-      "sha256": "67d5f5ccd3c28d4fb1e4ac7488670291b4c482ed36f6ed488610f831a12213c1",
+      "sha256": "889ec76f4dc208fb9b6d575d15f6424a0fda4247e37ca24fbe2b59ab18f25920",
       "symbols": [
         "SlotRequirement",
         "SlotRequirement.to_dict",
@@ -2437,8 +2687,8 @@
         "get_slot",
         "slot_inventory"
       ],
-      "summary": "Enumerates required object-kind and tier positions, registered current objectives and explicit unregistered placeholders.",
-      "limits": "The runtime catalog reports current counts. Full numbered-objective inventory closure and whole-tier conformance remain NOT_ESTABLISHED."
+      "summary": "Maps 234 kind/tier slots to 281 registered objectives with 113 primary mechanized slots and 121 explicitly unknown placeholders, retaining ENV-4.1 and adding the four SIM/SPACE objectives.",
+      "limits": "Slot counts and registered objective counts are distinct from criteria or certificate-instance counts. Complete applicable objective inventory closure remains NOT_ESTABLISHED."
     },
     {
       "path": "src/verifier/domains/mainstay_certification.py",
@@ -3089,7 +3339,7 @@
     },
     {
       "path": "src/verifier/privacy/engine.py",
-      "sha256": "6468ec26b4b597569790ba4ec316d01f2700b661b9b369a11db5bb85489a6f61",
+      "sha256": "da6b512fe9c9db0eeca6d68fe665bba685a422c2272d99e2bc1db39e4bd0fca3",
       "symbols": [
         "EmissionEvaluator",
         "EmissionEvaluator.__init__",
@@ -3102,8 +3352,8 @@
         "_mechanism_digest",
         "_snapshot"
       ],
-      "summary": "Evaluates bounded local disclosure and listed composition checks. Preserves canonical legacy domain, current SIM, current HYPER and current OBJECT-facets certificates by refusing field redaction without a selective-proof mechanism; ordinary noncanonical selective disclosure remains available. Refuses partial disclosure of canonical native simulation-checker certificates. Refuses partial disclosure of canonical selected receipt-chain certificates. Refuses canonical typed-facet certificate redaction. Refuses canonical identity-scope certificate redaction. Refuses canonical dataset certificate redaction. Refuses canonical environment certificate redaction. Refuses canonical benchmark certificate redaction. Refuses canonical training certificate redaction. Refuses canonical model certificate redaction. Refuses canonical harness certificate redaction. Refuses canonical agent certificate redaction. Refuses canonical BOT certificate redaction. Refuses canonical full-record disclosure certificate redaction.",
-      "limits": "Generic disclosure reports native certificate validation and observer authentication NOT_CHECKED. Declared labels and local composition screening do not establish general safety, privacy conformance, consent, governance or transmission authority."
+      "summary": "Enforces declared disclosure bounds for canonical evidence and includes all selected current-object certificate envelopes, including the added SIM/SPACE and environment pin-closure envelopes.",
+      "limits": "Disclosure checks do not authenticate observers, establish consent or authorize publication; redacted canonical certificates cannot retain replayable-validity claims."
     },
     {
       "path": "src/verifier/privacy/independence.py",
@@ -3368,7 +3618,7 @@
     },
     {
       "path": "src/verifier/runtime/polish.py",
-      "sha256": "7565e37d2be9888272cddd5191490790323a44a46991bb671a8c851c4c7828d8",
+      "sha256": "b6368bb23282552694f998240db32518b8e6b312191fede685fac9286a4fcca9",
       "symbols": [
         "_assess",
         "_digest",
@@ -3384,8 +3634,8 @@
         "polish_catalog",
         "recheck_polish"
       ],
-      "summary": "Assesses selected object wiring, tier applicability and native certificates. Binds exact retained subjects, requests, policies, dependencies and installed mechanism bytes, and recomputes the assessment without promoting partial coverage to whole-object closure.",
-      "limits": "Experimental assessment only; no positive polished-artifact issuance, complete objective closure, authenticated inapplicability, public proof, freeze, seal or publication."
+      "summary": "Replays selected current-object obligations and binds its mechanism digest to each retained checker and specification, including all four added SIM/SPACE mechanisms and ENV pin closure.",
+      "limits": "Partial declared replay does not establish complete applicable coverage, polished status, authority or public disclosure permission."
     },
     {
       "path": "src/verifier/runtime/polish_capacity.py",
@@ -4111,6 +4361,13 @@
       "limits": "Version labels are not observed program identity; complete environment and polished issuance remain separate."
     },
     {
+      "path": "src/verifier/standard/CURRENT_ENV_PIN_CLOSURE.md",
+      "sha256": "31f40071c165af58f8700b0c926dce66287efeaa82223561ef53fedd40d2326f",
+      "symbols": [],
+      "summary": "Defines current ENV-4.1 selected pins, resolution rows, native inventory child, contradiction precedence and resource bounds.",
+      "limits": "Does not reinterpret legacy environment coordinates or establish exhaustive process observations or polished issuance."
+    },
+    {
       "path": "src/verifier/standard/CURRENT_EVENT_PREREQUISITES.md",
       "sha256": "40a614ec198c94d4f271557fd74291c1d97748c477c9c12c2e100b2fb851f7ad",
       "symbols": [],
@@ -4272,6 +4529,55 @@
       "limits": "One separately versioned objective; does not close the whole dynamics tier, full checker soundness or legacy migration."
     },
     {
+      "path": "src/verifier/standard/CURRENT_SIM_DYNAMICS.md",
+      "sha256": "e0b7eb03f39251787b4908a53edaad09c46c8109fe0320ba0155051d34370238",
+      "symbols": [],
+      "summary": "Defines current simulation dynamics selection, exact evidence binding, native replay, contradiction precedence and bounded outcomes.",
+      "limits": "Current object obligation is distinct from the legacy coordinate and does not establish whole-tier or real-world dynamics."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_SIM_EXTERNAL_LAW.md",
+      "sha256": "a6f720bd7b490eb97f30c602a1be897fa712ca3626defaf58bbc5af810f3c245",
+      "symbols": [],
+      "summary": "Specifies the bounded contract: Registers SIM-3.4 for the exact externally selected statement, applicability declaration and source reference of a distinct law OBJECT linked to the selected SIM.",
+      "limits": "Checks represented records and text; it does not retrieve or authenticate the source, establish law truth, independence, physical applicability or whole statics-tier conformance."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_SIM_INTERNAL_STATE.md",
+      "sha256": "b1da3f7ae828489300756eb1269f711a2a0dd7dbc014ea2e3b7feb9aaad98711",
+      "symbols": [],
+      "summary": "Defines selected simulation internal-state enumeration, full endpoint-hybrid sensitivity, resource limits and invalid-versus-unavailable outcomes.",
+      "limits": "Current selected object obligation; no automatic legacy transfer, physical-observer claim, privacy guarantee or whole-tier conformance."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_SIM_PERSPECTIVE.md",
+      "sha256": "49e5eed5a4b750ea04d139d71e42b2e3a719e4f5339052a74f07878552248842",
+      "symbols": [],
+      "summary": "Specifies the bounded contract: Registers SIM-2.5 and replays the selected SIM-2.3 child and embedded SIM-2.1 trajectory before comparing every projected macro state under its declared unit and tolerance.",
+      "limits": "Selected finite numerical alignment only; no dimensional proof, physical correspondence, independent macro source or whole dynamics-tier conformance."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_SIM_RESPONSE.md",
+      "sha256": "536096af5a7cb7d9b7214874d2c2442efffbae242bba79daae675022bd6878d2",
+      "symbols": [],
+      "summary": "Defines exact simulation response selection, prerequisite replay, numerical effect, action bounds and model-time delay.",
+      "limits": "Current selected object obligation; no automatic legacy transfer, real-world causality or whole simulation dynamics conformance."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_SIM_SHARD_COVERAGE.md",
+      "sha256": "3fde3dcf19cd58dac207ca6c22904bc9c1d7e6357fb7351d53b65a4f3a8e820d",
+      "symbols": [],
+      "summary": "Specifies the bounded contract: Registers SIM-4.1 and replays the exact SIM-2.1 child before checking declared shard identifiers and complete retained per-shard state/time alignment.",
+      "limits": "Finite retained shard coverage only; no undeclared shard completeness, cross-shard relation truth, historical execution or whole closure-tier conformance."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_SPACE_CLOSURE.md",
+      "sha256": "d95b72f8e87373d2def480403a129d0336075d9f562cc5ed1d0cabbaf7e7832c",
+      "symbols": [],
+      "summary": "Specifies the bounded contract: Registers SPACE-4.1 and replays the selected SPACE-3.1 child before checking gapless half-open logical byte partitions across the complete declared extent.",
+      "limits": "Logical retained byte coverage only; no actual allocation, physical isolation, access control or whole SPACE closure-tier conformance."
+    },
+    {
       "path": "src/verifier/standard/CURRENT_SPACE_LAYOUT.md",
       "sha256": "20cf5fdd3b7c6a8a697bc256ecbaca4967ae461ad7a78e018fcc7fa3a2cf0090",
       "symbols": [],
@@ -4420,10 +4726,10 @@
     },
     {
       "path": "src/verifier/standard/NAMESPACE_OBJECTS.md",
-      "sha256": "6cbb675a8e80583fc4814769ebda27a3c0af679fb11326aa867f664c24ea2104",
+      "sha256": "c214a6ddf8c332f73dff18ed3161170c581bb23f302ec8082d8afa113d1b71e4",
       "symbols": [],
-      "summary": "Specifies 26-object/nine-tier structure, typed composition, ownership eligibility, declared identity binding, current SIM confinement, current HYPER operand-cone closure and current generic OBJECT facets/address. Separates externally bound current propositions from retained legacy numbered meanings. Current hierarchy references include the distinct ninth SECURITY tier.",
-      "limits": "Structural and finite declared-model objectives do not fill the hierarchy, authenticate humans, confer ownership authority, issue receipts, establish physical or mathematical closure, or qualify privacy, consent or governance."
+      "summary": "Specifies finite typed namespace objects and explicit current-object obligations, including bounded simulation perspective, external-law statement, shard coverage and logical SPACE extent closure.",
+      "limits": "The finite declarations do not establish complete nine-tier certification, physical correspondence, independence, enforcement or legacy/current coordinate migration."
     },
     {
       "path": "src/verifier/standard/POLISHED_ARTIFACTS.md",

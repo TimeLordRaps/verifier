@@ -186,12 +186,26 @@ finite endpoint hybrid of the other changed keys. The channel inventory is a
 model declaration; physical observation, privacy, and whole-tier conformance
 remain unestablished.
 
+The [current SIM perspective route](CURRENT_SIM_PERSPECTIVE.md) separately
+selects `SIM-2.5`. It rechecks an exact passing `SIM-2.3` child and executes
+its embedded finite micro-to-macro projection against every aligned retained
+macro state under the externally selected absolute tolerance and common unit.
+Macro-source authority, physical correspondence and whole-tier conformance
+remain unestablished.
+
 The [current SIM external-law route](CURRENT_SIM_EXTERNAL_LAW.md) separately
 selects `SIM-3.4`. It replays an exact typed SIM-to-OBJECT operand relation and
 the externally selected retained statement of the physical law the SIM says it
 models. The source reference is a claim, not independently authenticated
 authority; law truth, applicability, actual model correspondence and whole
 statics-tier conformance remain unestablished.
+
+The [current SIM shard-coverage route](CURRENT_SIM_SHARD_COVERAGE.md) separately
+selects `SIM-4.1`. It rechecks an exact passing `SIM-2.1` child and compares the
+complete selected shard inventory and every retained shard time with the
+child's finite trajectory. Cross-shard relations, signatures, unretained states,
+whole simulated-surface accounting and closure-tier conformance remain
+unestablished.
 
 The [current HYPER closure route](CURRENT_HYPER_CLOSURE.md) selects versioned
 `HYPER-4.1`: exact finite declared operand-cone closure. The selected HYPER root
@@ -220,6 +234,13 @@ The [current SPACE logical layout route](CURRENT_SPACE_LAYOUT.md) selects
 versioned `SPACE-3.1`: retained, aligned, nonoverlapping half-open byte
 partitions within one declared finite extent. It does not prove host allocation,
 physical containment, access-control isolation or the whole SPACE statics tier.
+
+The [current SPACE logical extent-closure route](CURRENT_SPACE_CLOSURE.md)
+selects versioned `SPACE-4.1`. It rechecks an exact passing `SPACE-3.1` child
+and requires its retained partitions to cover the entire declared half-open
+byte extent without a leading, interior or trailing gap. The check does not
+establish actual allocation, physical non-leakage, access-control isolation
+or whole SPACE closure-tier conformance.
 
 The [current EVENT prerequisite route](CURRENT_EVENT_PREREQUISITES.md) selects
 versioned `EVENT-3.1`: exact retained payload commitments and strictly ordered

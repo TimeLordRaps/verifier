@@ -46,6 +46,13 @@ adds an independently versioned certificate and replay for one finite simulation
 confinement objective. Its request and policy must be selected outside the carried
 certificate. It has no top-level export and does not establish
 an entire meta-tier, physical isolation or external authority.
+
+The experimental direct submodule `verifier.corrigibility.controlled_operation`
+adds a cooperative, in-process stop gate around the existing controlled-emission
+admission. It is not a top-level supported export or a numbered-profile
+certificate. Its local quiescence result does not establish process, child,
+network or physical shutdown; the host must independently control authority
+inputs and route effects through the gate.
 The adjacent [HYPER closure route](../src/verifier/standard/CURRENT_HYPER_CLOSURE.md)
 binds one exact finite declared operand-cone proposition under the same current
 semantic version. It is also a direct experimental import with externally selected

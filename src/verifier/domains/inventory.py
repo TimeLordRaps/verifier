@@ -24,10 +24,10 @@ from dataclasses import asdict, dataclass
 from typing import Any, Mapping
 
 from verifier.core.namespace import MetaTier, ObjectCoordinate, ObjectKind
-from verifier.domains.contracts import typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites
+from verifier.domains.contracts import typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites, space_closure
 from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, data_distribution, model_artifact_bytes, model_quantization
 from verifier.domains.contracts import receipt_authenticity, model_hardware_observation, model_data_citation, model_train_citation, train_data_bridge, model_data_lineage, graph_statics
-from verifier.domains.contracts import env_executable, env_configuration_surface, arch_shapes, sim_dynamics, sim_response, sim_internal_state, sim_external_law
+from verifier.domains.contracts import env_executable, env_configuration_surface, arch_shapes, env_pin_closure, sim_dynamics, sim_response, sim_internal_state, sim_perspective, sim_external_law, sim_shard_coverage
 
 SCHEMA_VERSION = "verifier-current-object-inventory-1"
 
@@ -97,6 +97,23 @@ OBJECT_DESCRIPTIONS: dict[ObjectKind, str] = {
 }
 
 MECHANIZED_12_POINT_BINDINGS: dict[str, dict[str, Any]] = {
+    "SIM-4.1": {
+        "exact_claim": sim_shard_coverage.registration()["proposition"],
+        "artifact_coordinate": sim_shard_coverage.COORDINATE,
+        "facet_examined": "Exact passing SIM-2.1 child trajectory, declared shard identifiers and retained per-shard finite state/time rows.",
+        "translation": "Externally selected child and shard bytes to complete finite shard inventory and per-state time alignment.",
+        "checking_mechanism": "verifier.domains.contracts.sim_shard_coverage.recheck_sim_shard_coverage_certificate",
+        "resulting_evidence": sim_shard_coverage.CERTIFICATE_VERSION,
+        "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+        "assumptions_and_exclusions": "Selected finite shard declaration only; no undeclared shards, physical execution, cross-shard relations, signatures, whole simulated surface, complete closure tier or authority.",
+        "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective SIM-4.1 --represented-kind SIM --request <req> --policy <pol>",
+        "invalidating_dependencies": "Changed selected SIM or collection, SIM-2.1 child, declared shard identifiers, retained rows, policy, installed checker or current specification.",
+        "resource_limits": {"max_certificate_bytes": 16777216,
+            "max_selection_text_bytes": 1048576,
+            "max_evidence_bytes": 8388608, "max_operations": 100000,
+            "max_items": 4096},
+        "public_route_and_tests": "tests/test_current_sim_shard_coverage.py::test_selected_shards_cover_every_trajectory_time_without_tier_promotion",
+    },
     "SIM-3.4": {
         "exact_claim": sim_external_law.registration()["proposition"],
         "artifact_coordinate": sim_external_law.COORDINATE,
@@ -114,6 +131,21 @@ MECHANIZED_12_POINT_BINDINGS: dict[str, dict[str, Any]] = {
             "max_evidence_bytes": 1048576, "max_payload_bytes": 1048576,
             "max_reference_bytes": 1048576},
         "public_route_and_tests": "tests/test_current_sim_external_law.py::test_public_route_rechecks_exact_external_law_statement",
+    },
+    "SIM-2.5": {
+        "exact_claim": sim_perspective.registration()["proposition"],
+        "artifact_coordinate": sim_perspective.COORDINATE,
+        "facet_examined": "Exact passing SIM-2.3 child and its embedded SIM-2.1 micro trajectory, selected projection and aligned macro states.",
+        "translation": "Child-bound finite projection expressions and macro values to bounded native per-state refinement comparison.",
+        "checking_mechanism": "verifier.domains.contracts.sim_perspective.recheck_sim_perspective_certificate",
+        "resulting_evidence": sim_perspective.CERTIFICATE_VERSION,
+        "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+        "assumptions_and_exclusions": "Selected homogeneous macro unit and absolute tolerance are external declarations; no independent macro source, dimensional proof, physical truth, historical execution, whole dynamics tier or publication authority.",
+        "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective SIM-2.5 --represented-kind SIM --request <req> --policy <pol>",
+        "invalidating_dependencies": "Changed SIM-2.3/SIM-2.1 child, micro trajectory, projection, macro values, unit, tolerance, selected policy or installed interpreter.",
+        "resource_limits": {"max_certificate_bytes": 16777216, "max_selection_text_bytes": 1048576,
+            "max_evidence_bytes": 8388608, "max_operations": 100000, "max_items": 4096},
+        "public_route_and_tests": "tests/test_current_sim_perspective.py::test_public_route_rechecks_selected_bytes_and_retains_unknown_tier",
     },
     "SIM-2.3": {
         "exact_claim": sim_internal_state.registration()["proposition"],
@@ -201,6 +233,21 @@ MECHANIZED_12_POINT_BINDINGS: dict[str, dict[str, Any]] = {
         "invalidating_dependencies": "Changed selected SPACE record, collection, retained partitions, policy, source or current SPACE specification.",
         "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576, "max_objects": 256, "max_operations": 100000, "max_evidence_bytes": 4194304},
         "public_route_and_tests": "tests/test_current_space_layout.py::test_public_command_and_polish_keep_boundary",
+    },
+    "SPACE-4.1": {
+        "exact_claim": space_closure.registration()["proposition"],
+        "artifact_coordinate": space_closure.COORDINATE,
+        "facet_examined": "Selected SPACE-3.1 child and complete finite logical byte extent.",
+        "translation": "Replayed exact child certificate and retained partitions to gapless half-open byte coverage.",
+        "checking_mechanism": "verifier.domains.contracts.space_closure.recheck_space_closure_certificate",
+        "resulting_evidence": space_closure.CERTIFICATE_VERSION,
+        "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+        "assumptions_and_exclusions": "Logical byte extent only; no real allocation, physical non-leakage, isolation or whole SPACE closure tier.",
+        "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective SPACE-4.1 --represented-kind SPACE --request <req> --policy <pol>",
+        "invalidating_dependencies": "Changed selected child request, policy, certificate, retained partitions, source or current SPACE specifications.",
+        "resource_limits": {"max_certificate_bytes": 16777216, "max_selection_text_bytes": 1048576,
+            "max_evidence_bytes": 8388608, "max_operations": 100000, "max_items": 4096},
+        "public_route_and_tests": "tests/test_current_space_closure.py::test_public_route_and_inventory_select_only_this_closure_objective",
     },
     "DATA-3.4": {
         "exact_claim": data_distribution.registration()["proposition"],
@@ -387,6 +434,25 @@ MECHANIZED_12_POINT_BINDINGS[env_configuration_surface.COORDINATE] = {
                         "max_items": 4096, "max_evidence_bytes": 6291456,
                         "max_child_certificate_bytes": 4194304},
     "public_route_and_tests": "tests/test_current_env_configuration_surface.py::test_public_route_replays_selected_configuration_surface",
+}
+
+MECHANIZED_12_POINT_BINDINGS[env_pin_closure.COORDINATE] = {
+    "exact_claim": env_pin_closure.registration()["proposition"],
+    "artifact_coordinate": env_pin_closure.COORDINATE,
+    "facet_examined": "Selected finite ENV resolver trace, retained target/digest observations and rehashed pinned ENV-1.2 inventory.",
+    "translation": "Check each available selected resolution for contradictions, replay the selected ENV-1.2 child, then compare the externally pinned inventory; absence remains UNKNOWN only without a contradiction.",
+    "checking_mechanism": "verifier.domains.contracts.env_pin_closure.recheck_env_pin_closure_certificate",
+    "resulting_evidence": env_pin_closure.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "Closure is relative to externally selected trace; no complete real-host resolver capture, collector authenticity, host or network closure, isolation, authority or whole tier.",
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective ENV-4.1 --represented-kind ENV --request <req> --policy <pol>",
+    "invalidating_dependencies": "Selected pins or trace, ENV record or collection, child certificate/request/policy, retained observations, installed checkers or current specification changes.",
+    "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576,
+                        "max_pins": 256, "max_resolutions": 256,
+                        "max_selection_bytes": 131072, "max_operations": 200000,
+                        "max_items": 4096, "max_evidence_bytes": 6291456,
+                        "max_child_certificate_bytes": 4194304},
+    "public_route_and_tests": "tests/test_current_env_pin_closure.py::test_public_route_replays_pin_closure",
 }
 
 for _check, _coordinate in bench_checks.CHECKS.items():
@@ -1193,6 +1259,8 @@ def build_234_inventory() -> list[SlotRequirement]:
                 mechanized_coord = sim_dynamics.COORDINATE
             elif kind == ObjectKind.SIM and tier == MetaTier.STATICS:
                 mechanized_coord = sim_external_law.COORDINATE
+            elif kind == ObjectKind.SIM and tier == MetaTier.CLOSURE:
+                mechanized_coord = sim_shard_coverage.COORDINATE
             elif kind == ObjectKind.HYPER and tier == MetaTier.CLOSURE:
                 mechanized_coord = "HYPER-4.1"
             elif kind == ObjectKind.VERIFIER and tier == MetaTier.DYNAMICS:
@@ -1209,6 +1277,8 @@ def build_234_inventory() -> list[SlotRequirement]:
                 mechanized_coord = "TIME-2.1"
             elif kind == ObjectKind.SPACE and tier == MetaTier.STATICS:
                 mechanized_coord = "SPACE-3.1"
+            elif kind == ObjectKind.SPACE and tier == MetaTier.CLOSURE:
+                mechanized_coord = space_closure.COORDINATE
             elif kind == ObjectKind.ARCH and tier == MetaTier.STATICS:
                 mechanized_coord = arch_shapes.COORDINATE
             elif kind == ObjectKind.GRAPH and tier == MetaTier.STATICS:
@@ -1245,6 +1315,8 @@ def build_234_inventory() -> list[SlotRequirement]:
                 mechanized_coord = "ENV-2.3"
             elif kind == ObjectKind.ENV and tier == MetaTier.STATICS:
                 mechanized_coord = "ENV-3.3"
+            elif kind == ObjectKind.ENV and tier == MetaTier.CLOSURE:
+                mechanized_coord = env_pin_closure.COORDINATE
             elif kind == ObjectKind.DATA and tier == MetaTier.STATICS:
                 mechanized_coord = "DATA-3.4"
             elif kind == ObjectKind.DATA and tier == MetaTier.DYNAMICS:

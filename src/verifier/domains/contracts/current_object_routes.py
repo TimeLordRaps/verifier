@@ -13,10 +13,10 @@ from typing import Any, Callable
 
 from verifier.core.certificate import canonical_bytes
 from verifier.core.namespace import ObjectKind
-from verifier.domains.contracts import hyper_closure, object_facets, object_grounding, sim_checker, receipt_chain, typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites
+from verifier.domains.contracts import hyper_closure, object_facets, object_grounding, sim_checker, receipt_chain, typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites, space_closure
 from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, data_distribution, model_artifact_bytes, model_quantization
 from verifier.domains.contracts import receipt_authenticity, model_hardware_observation, model_data_citation, model_train_citation, train_data_bridge, model_data_lineage, graph_statics
-from verifier.domains.contracts import env_executable, env_configuration_surface, arch_shapes, sim_dynamics, sim_response, sim_internal_state, sim_external_law
+from verifier.domains.contracts import env_executable, env_configuration_surface, arch_shapes, env_pin_closure, sim_dynamics, sim_response, sim_internal_state, sim_perspective, sim_external_law, sim_shard_coverage
 
 
 class CurrentObjectRouteRefusal(ValueError):
@@ -63,10 +63,18 @@ _ROUTES: dict[tuple[str, str], _Route] = {
         sim_internal_state.SimInternalStateDescriptor(),
         sim_internal_state.recheck_sim_internal_state_certificate,
         "SIM", sim_internal_state.SCOPE),
+    (sim_perspective.SEMANTIC_VERSION, sim_perspective.COORDINATE): _Route(
+        sim_perspective.SimPerspectiveDescriptor(),
+        sim_perspective.recheck_sim_perspective_certificate,
+        "SIM", sim_perspective.SCOPE),
     (sim_external_law.SEMANTIC_VERSION, sim_external_law.COORDINATE): _Route(
         sim_external_law.SimExternalLawDescriptor(),
         sim_external_law.recheck_sim_external_law_certificate,
         "SIM", sim_external_law.SCOPE),
+    (sim_shard_coverage.SEMANTIC_VERSION, sim_shard_coverage.COORDINATE): _Route(
+        sim_shard_coverage.SimShardCoverageDescriptor(),
+        sim_shard_coverage.recheck_sim_shard_coverage_certificate,
+        "SIM", sim_shard_coverage.SCOPE),
     (receipt_chain.SEMANTIC_VERSION, receipt_chain.COORDINATE): _Route(
         receipt_chain, receipt_chain.recheck_receipt_chain_certificate,
         "RECEIPT", "externally_selected_finite_receipt_hash_chain"),
@@ -105,6 +113,10 @@ _ROUTES: dict[tuple[str, str], _Route] = {
     (space_layout.SEMANTIC_VERSION, space_layout.COORDINATE): _Route(
         space_layout.SpaceLayoutDescriptor(), space_layout.recheck_space_layout_certificate,
         "SPACE", space_layout.SCOPE),
+    (space_closure.SEMANTIC_VERSION, space_closure.COORDINATE): _Route(
+        space_closure.SpaceClosureDescriptor(),
+        space_closure.recheck_space_closure_certificate,
+        "SPACE", space_closure.SCOPE),
     (event_prerequisites.SEMANTIC_VERSION, event_prerequisites.COORDINATE): _Route(
         event_prerequisites.EventPrerequisitesDescriptor(),
         event_prerequisites.recheck_event_prerequisites_certificate,
@@ -143,6 +155,10 @@ _ROUTES: dict[tuple[str, str], _Route] = {
         env_configuration_surface.EnvConfigurationSurfaceDescriptor(),
         env_configuration_surface.recheck_env_configuration_surface_certificate,
         "ENV", env_configuration_surface.SCOPE),
+    (env_pin_closure.SEMANTIC_VERSION, env_pin_closure.COORDINATE): _Route(
+        env_pin_closure.EnvPinClosureDescriptor(),
+        env_pin_closure.recheck_env_pin_closure_certificate,
+        "ENV", env_pin_closure.SCOPE),
     (train_data_bridge.SEMANTIC_VERSION, train_data_bridge.COORDINATE): _Route(
         train_data_bridge.TrainDataBridgeDescriptor(),
         train_data_bridge.recheck_train_data_bridge_certificate,

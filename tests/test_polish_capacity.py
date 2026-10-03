@@ -358,3 +358,24 @@ def test_capacity_helper_substitution_invalidates_aggregate_mechanism(monkeypatc
         return raw + b"\n# different capacity implementation\n" if path == target else raw
     monkeypatch.setattr(Path, "read_bytes", changed)
     assert polish.mechanism_digest() != before
+
+
+@pytest.mark.parametrize("relative", [
+    "domains/contracts/sim_perspective.py",
+    "standard/CURRENT_SIM_PERSPECTIVE.md",
+    "domains/contracts/sim_external_law.py",
+    "standard/CURRENT_SIM_EXTERNAL_LAW.md",
+    "domains/contracts/space_closure.py",
+    "standard/CURRENT_SPACE_CLOSURE.md",
+])
+def test_current_route_substitution_invalidates_aggregate_mechanism(monkeypatch, relative):
+    before = polish.mechanism_digest()
+    target = (Path(polish.__file__).resolve().parents[1] / relative).resolve()
+    original = Path.read_bytes
+
+    def changed(path):
+        raw = original(path)
+        return raw + b"\n# selected mechanism substitution\n" if path.resolve() == target else raw
+
+    monkeypatch.setattr(Path, "read_bytes", changed)
+    assert polish.mechanism_digest() != before
