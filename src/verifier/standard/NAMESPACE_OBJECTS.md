@@ -207,6 +207,13 @@ child's finite trajectory. Cross-shard relations, signatures, unretained states,
 whole simulated-surface accounting and closure-tier conformance remain
 unestablished.
 
+The [experimental SIM resource-capture helper](CURRENT_SIM_RESOURCE.md)
+records local per-step CPython thread CPU-time and traced allocations for an
+exact passing `SIM-2.1` child. Its signed record does not independently prove
+actual consumption by a historical execution, so `SIM-2.4` remains an
+unregistered `UNKNOWN` current objective. Interpreter budgets and limits are
+not measured use.
+
 The [current HYPER closure route](CURRENT_HYPER_CLOSURE.md) selects versioned
 `HYPER-4.1`: exact finite declared operand-cone closure. The selected HYPER root
 and external collection commitment determine all reachable operands; unresolved
