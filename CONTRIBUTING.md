@@ -157,11 +157,66 @@ to this exact inventory before promotion can pass. Free-form `DISCLOSED` prose i
 evidence and is rejected; `NONE` is permitted only when all eleven reports are present and
 record zero skips.
 
-After completing the bound promotion fields and human-gate dispositions, export the current
-pull-request document and run `python scripts/check_pr_policy.py --print-record-sha256 PATH`.
-Put that digest in the record, obtain the exact head-plus-digest acceptance marker, and then
-link its review or comment. The digest deliberately excludes its own field and that link to
-avoid a circular record; it includes every other promotion field and every human-gate line.
+Use this supported, read-only preparation recipe from the repository root in a
+POSIX-compatible shell after the final repository-check run. It requires Python and the
+authenticated GitHub `gh` command. Supply the pull-request number and successful run ID;
+the temporary directory is the only local output:
+
+```bash
+VSTD_REPOSITORY="TimeLordRaps/verifier"
+VSTD_PR_NUMBER="34"
+VSTD_RUN_ID="REPLACE_WITH_SUCCESSFUL_RUN_ID"
+VSTD_PROMOTION_WORK="$(mktemp -d)"
+gh api "repos/$VSTD_REPOSITORY/pulls/$VSTD_PR_NUMBER" > "$VSTD_PROMOTION_WORK/pull-request.json"
+gh api "repos/$VSTD_REPOSITORY/actions/runs/$VSTD_RUN_ID" > "$VSTD_PROMOTION_WORK/repository-run.json"
+VSTD_RUN_ATTEMPT="$(gh api "repos/$VSTD_REPOSITORY/actions/runs/$VSTD_RUN_ID" --jq .run_attempt)"
+mkdir "$VSTD_PROMOTION_WORK/ci-coordinate" "$VSTD_PROMOTION_WORK/test-evidence"
+gh run download "$VSTD_RUN_ID" --repo "$VSTD_REPOSITORY" \
+  --name "ci-coordinate-$VSTD_RUN_ID-$VSTD_RUN_ATTEMPT" \
+  --dir "$VSTD_PROMOTION_WORK/ci-coordinate"
+for VSTD_PATTERN in base-contracts platform-python-contracts coverage-tests scitt-crypto artifact-seal; do
+  gh run download "$VSTD_RUN_ID" --repo "$VSTD_REPOSITORY" \
+    --pattern "$VSTD_PATTERN-$VSTD_RUN_ID-$VSTD_RUN_ATTEMPT-*" \
+    --dir "$VSTD_PROMOTION_WORK/test-evidence"
+done
+VSTD_TEST_EVIDENCE_SHA256="$(python scripts/check_pr_policy.py \
+  --build-test-evidence-manifest "$VSTD_PROMOTION_WORK/test-evidence" \
+  --run-id "$VSTD_RUN_ID" --run-attempt "$VSTD_RUN_ATTEMPT" \
+  --output "$VSTD_PROMOTION_WORK/test-evidence-manifest.json")"
+python - "$VSTD_PROMOTION_WORK/pull-request.json" \
+  "$VSTD_PROMOTION_WORK/ci-coordinate/ci-coordinate.json" \
+  "$VSTD_PROMOTION_WORK/test-evidence-manifest.json" "$VSTD_TEST_EVIDENCE_SHA256" <<'PY'
+import json, sys
+pull_request, coordinate, manifest = [json.load(open(path, encoding="utf-8")) for path in sys.argv[1:4]]
+omissions = manifest["skip_observation_omissions"]
+disposition = "NONE" if manifest["total_skipped"] == 0 and not omissions else "DISCLOSED"
+print(f"- Final head commit: `{pull_request['head']['sha']}`")
+print(f"- Final base commit: `{pull_request['base']['sha']}`")
+print(f"- Executed integration commit: `{coordinate['executed_commit']}`")
+print(f"- Repository-check event: {coordinate['event_name']}")
+print(f"- Repository-check run: {coordinate['run_id']}")
+print(f"- Tests skipped or not run: {disposition} — test-evidence-sha256={sys.argv[4]} — "
+      f"total-skipped={manifest['total_skipped']}; "
+      f"skip-observation-omissions={','.join(omissions) if omissions else 'NONE'}")
+PY
+```
+
+Copy those exact machine-derived lines into the pull-request body, resolve the actionable
+findings and human-review gates honestly, assign post-merge validation, and check the
+canonical checklist. The policy rejects every unchecked Markdown task item anywhere in
+the body. Describe inherently post-merge obligations as `PENDING AFTER MERGE` prose,
+not as pre-merge checkboxes. Then refetch the edited document and compute the record digest:
+
+```bash
+gh api "repos/$VSTD_REPOSITORY/pulls/$VSTD_PR_NUMBER" > "$VSTD_PROMOTION_WORK/current-pull-request.json"
+python scripts/check_pr_policy.py \
+  --print-record-sha256 "$VSTD_PROMOTION_WORK/current-pull-request.json"
+```
+
+Put that digest in the record, refetch and recompute once more to confirm it is stable,
+then obtain the exact head-plus-digest acceptance marker and link its review or comment.
+The digest deliberately excludes its own field and that link to avoid a circular record;
+it includes every other promotion field, the canonical checklist, and every human-gate line.
 
 The human acceptance is an approving review on the exact head or a trusted maintainer
 comment containing `VSTD-HUMAN-ACCEPTANCE: <full-head-commit-identifier>

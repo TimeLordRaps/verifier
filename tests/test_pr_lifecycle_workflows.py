@@ -1,4 +1,5 @@
-"""Terminology: identifier (ID); Secure Hash Algorithm 256-bit (SHA-256).
+"""Terminology: identifier (ID); Secure Hash Algorithm 256-bit (SHA-256);
+Verifier Standard (VSTD).
 
 Repository-process tests for pull-request promotion and delivery.
 """
@@ -289,6 +290,18 @@ def test_pages_waits_for_successful_default_branch_checks_and_observes_live_byte
         "${{ github.event.repository.default_branch }}",
     ]
     assert [step["with"]["ref"] for step in build_checkouts] == ["${{ env.SOURCE_SHA }}"]
+    pages_uploads = [
+        step
+        for step in validate["steps"]
+        if "actions/upload-pages-artifact@" in step.get("uses", "")
+    ]
+    assert [step["uses"] for step in pages_uploads] == [
+        "actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9",
+    ]
+    assert pages_uploads[0]["with"] == {
+        "path": "_site",
+        "include-hidden-files": True,
+    }
     assert '"$RUNNER_TEMP/pages-policy/check_pages_deployment.py"' in all_commands
 
 
@@ -341,6 +354,13 @@ def test_contributor_surfaces_require_refresh_acceptance_and_aftercare() -> None
     assert "`ALLGREEN` grouping strategy" in contributing
     assert "more than 32 entries" in contributing
     assert "does not roll back deployed" in contributing
+    assert 'gh api "repos/$VSTD_REPOSITORY/pulls/$VSTD_PR_NUMBER"' in contributing
+    assert '--build-test-evidence-manifest "$VSTD_PROMOTION_WORK/test-evidence"' in contributing
+    assert '"$VSTD_PROMOTION_WORK/ci-coordinate/ci-coordinate.json"' in contributing
+    assert "skip-observation-omissions={','.join(omissions) if omissions else 'NONE'}" in contributing
+    assert '--print-record-sha256 "$VSTD_PROMOTION_WORK/current-pull-request.json"' in contributing
+    assert "refetch and recompute once more to confirm it is stable" in contributing
+    assert "post-merge obligations as `PENDING AFTER MERGE` prose" in contributing
     for field in (
         "Final head commit",
         "Final base commit",
