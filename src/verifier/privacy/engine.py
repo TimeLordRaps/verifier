@@ -56,7 +56,7 @@ _CANONICAL_CERTIFICATE_SCHEMAS = (
     "verifier-current-object-governance-certificate-1",
     "verifier-current-hardware-capacity-certificate-1",
     "verifier-current-hardware-inventory-certificate-1",
-    "verifier-current-hardware-topology-certificate-1",
+    "verifier-current-model-artifact-bytes-certificate-1",
     "verifier-current-time-order-certificate-1",
     "verifier-current-space-layout-certificate-1",
     "verifier-current-event-prerequisites-certificate-1",

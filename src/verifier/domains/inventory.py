@@ -25,7 +25,7 @@ from typing import Any, Mapping
 
 from verifier.core.namespace import MetaTier, ObjectCoordinate, ObjectKind
 from verifier.domains.contracts import typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites
-from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology
+from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, model_artifact_bytes
 
 SCHEMA_VERSION = "verifier-current-object-inventory-1"
 
@@ -424,6 +424,23 @@ MECHANIZED_12_POINT_BINDINGS[hardware_capacity.COORDINATE] = {
     "public_route_and_tests": "tests/test_current_hardware_capacity.py::test_half_open_capacity_boundary_replays_without_physical_promotion",
 }
 
+MECHANIZED_12_POINT_BINDINGS[model_artifact_bytes.COORDINATE] = {
+    "exact_claim": model_artifact_bytes.registration()["proposition"],
+    "artifact_coordinate": model_artifact_bytes.COORDINATE,
+    "facet_examined": "Exact MODEL subject, typed collection, raw retained architecture and weight artifact bytes.",
+    "translation": "Selected raw byte lengths and SHA-256 commitments to finite canonical retained-byte replay.",
+    "checking_mechanism": "verifier.domains.contracts.model_artifact_bytes.recheck_model_artifact_bytes_certificate",
+    "resulting_evidence": model_artifact_bytes.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "Openly disclosable retained bytes and selected hash algorithm only; no format, training, execution, provenance, confidentiality or whole tier.",
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective MODEL-3.1 --represented-kind MODEL --request <req> --policy <pol>",
+    "invalidating_dependencies": "Selected MODEL, collection, raw artifact bytes, policy, installed checker source or current MODEL-3.1 specification changes.",
+    "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576,
+                        "max_objects": 256, "max_operations": 100000,
+                        "max_evidence_bytes": 4194304, "max_artifact_bytes": 2097152},
+    "public_route_and_tests": "tests/test_current_model_artifact_bytes.py::test_public_command_replays_exact_bytes",
+}
+
 MECHANIZED_12_POINT_BINDINGS[hardware_inventory.COORDINATE] = {
     "exact_claim": hardware_inventory.registration()["proposition"],
     "artifact_coordinate": hardware_inventory.COORDINATE,
@@ -447,31 +464,6 @@ MECHANIZED_12_POINT_BINDINGS[hardware_inventory.COORDINATE] = {
         "max_evidence_bytes": 4194304,
     },
     "public_route_and_tests": "tests/test_current_hardware_inventory.py::test_retained_inventory_replays_at_distinct_coordinate_without_physical_promotion",
-}
-
-MECHANIZED_12_POINT_BINDINGS[hardware_topology.COORDINATE] = {
-    "exact_claim": hardware_topology.registration()["proposition"],
-    "artifact_coordinate": hardware_topology.COORDINATE,
-    "facet_examined": "Exact HARDWARE subject, retained named devices and finite declared containment edges.",
-    "translation": "Canonical namespace record, device inventory and edge list to bounded native acyclicity replay.",
-    "checking_mechanism": "verifier.domains.contracts.hardware_topology.recheck_hardware_topology_certificate",
-    "resulting_evidence": hardware_topology.CERTIFICATE_VERSION,
-    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
-    "assumptions_and_exclusions": "Declared containment only; no physical wiring, live availability, network acyclicity, credit authority or whole tier.",
-    "reproduction_instructions": (
-        "vstd current-object check <cert> --semantic-version "
-        + hardware_topology.SEMANTIC_VERSION + " --objective "
-        + hardware_topology.COORDINATE
-        + " --represented-kind HARDWARE --request <req> --policy <pol>"
-    ),
-    "invalidating_dependencies": "Selected subject, collection, retained devices and edges, policy, native checker or bound specification changes.",
-    "resource_limits": {
-        "max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576,
-        "max_objects": 256, "max_operations": 100000,
-        "max_composition_operations": 100000, "max_items": 4096,
-        "max_evidence_bytes": 4194304,
-    },
-    "public_route_and_tests": "tests/test_current_hardware_topology.py::test_exact_retained_containment_replays_without_physical_promotion",
 }
 
 
@@ -898,6 +890,8 @@ def build_234_inventory() -> list[SlotRequirement]:
                 mechanized_coord = "HARNESS-4.1"
             elif kind == ObjectKind.MODEL and tier == MetaTier.DYNAMICS:
                 mechanized_coord = "MODEL-2.1"
+            elif kind == ObjectKind.MODEL and tier == MetaTier.STATICS:
+                mechanized_coord = model_artifact_bytes.COORDINATE
             elif kind == ObjectKind.MODEL and tier == MetaTier.CLOSURE:
                 mechanized_coord = "MODEL-4.2"
             elif kind == ObjectKind.TRAIN and tier == MetaTier.DYNAMICS:

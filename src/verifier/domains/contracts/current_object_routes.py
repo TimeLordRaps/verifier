@@ -14,7 +14,7 @@ from typing import Any, Callable
 from verifier.core.certificate import canonical_bytes
 from verifier.core.namespace import ObjectKind
 from verifier.domains.contracts import hyper_closure, object_facets, object_grounding, sim_checker, receipt_chain, typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites
-from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology
+from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, model_artifact_bytes
 
 
 class CurrentObjectRouteRefusal(ValueError):
@@ -61,10 +61,6 @@ _ROUTES: dict[tuple[str, str], _Route] = {
         hardware_inventory.HardwareInventoryDescriptor(),
         hardware_inventory.recheck_hardware_inventory_certificate,
         "HARDWARE", hardware_inventory.SCOPE),
-    (hardware_topology.SEMANTIC_VERSION, hardware_topology.COORDINATE): _Route(
-        hardware_topology.HardwareTopologyDescriptor(),
-        hardware_topology.recheck_hardware_topology_certificate,
-        "HARDWARE", hardware_topology.SCOPE),
     (time_order.SEMANTIC_VERSION, time_order.COORDINATE): _Route(
         time_order.TimeOrderDescriptor(), time_order.recheck_time_order_certificate,
         "TIME", time_order.SCOPE),
@@ -81,6 +77,10 @@ _ROUTES: dict[tuple[str, str], _Route] = {
     (hardware_capacity.SEMANTIC_VERSION, hardware_capacity.COORDINATE): _Route(
         hardware_capacity.HardwareCapacityDescriptor(), hardware_capacity.recheck_hardware_capacity_certificate,
         "HARDWARE", hardware_capacity.SCOPE),
+    (model_artifact_bytes.SEMANTIC_VERSION, model_artifact_bytes.COORDINATE): _Route(
+        model_artifact_bytes.ModelArtifactBytesDescriptor(),
+        model_artifact_bytes.recheck_model_artifact_bytes_certificate,
+        "MODEL", model_artifact_bytes.SCOPE),
 }
 
 for _kind in ObjectKind:
