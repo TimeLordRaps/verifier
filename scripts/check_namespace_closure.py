@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Keep Verifier Standard (VSTD) namespace admission and legacy spellings closed.
 
-The current VSTD-NAMESPACE has 26 object kinds and eight general meta-tiers.
+The current VSTD-NAMESPACE has 26 object kinds and nine general meta-tiers.
 `VSTD` names the standard, not a current object kind. The older numbered-profile
 catalogue has 19 domain kinds, plus separate VSTD and Graph axes whose historical
 receipt coordinates and wire identifiers are not renamed by this gate.
@@ -43,6 +43,7 @@ LEGACY_DOMAIN_OBJECTS: frozenset[str] = frozenset({
 CURRENT_TIERS: dict[int, str] = {
     1: "FACETS", 2: "DYNAMICS", 3: "STATICS", 4: "CLOSURE",
     5: "INDEPENDENCE", 6: "PRIVACY", 7: "CONSENT", 8: "GOVERNANCE",
+    9: "SECURITY",
 }
 
 #: Named compositions that are *not* members of the namespace.  Empty by ruling.
@@ -193,7 +194,7 @@ def main() -> int:
         return 1
 
     print(
-        f"[NAMESPACE CLOSURE] PASS: {len(OBJECTS)} object kinds and eight meta-tiers "
+        f"[NAMESPACE CLOSURE] PASS: {len(OBJECTS)} object kinds and nine meta-tiers "
         "match the current runtime; structural admission only; "
         "objective certification NOT_ESTABLISHED. The 19-object legacy domain "
         "catalogue and historical VSTD-1..VSTD-6 spellings retain their old meanings."

@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
-"""Terminology: continuous integration (CI); GNU Privacy Guard (GPG); operating system (OS);
-pull request (PR); uniform resource locator (URL); Verifier Standard (VSTD).
+"""Terminology: continuous integration (CI); GNU Privacy Guard (GPG);
+Java unit test report format (JUnit); operating system (OS); pull request (PR);
+uniform resource locator (URL); Verifier Standard (VSTD).
 
-Preflight flight check: prevent all preventable CI failures locally before git push."""
+Check declared local gates before git push. Normal preflight exits 0 for passed
+local checks, 1 for a failed check, and 2 when the pull-request description is
+unavailable or its result cannot be established. Passing local checks grants no
+push authority and does not replace the strict pre-push or hosted gates.
+"""
 
 from __future__ import annotations
 
@@ -13,6 +18,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 import threading
 
 try:
@@ -346,24 +352,40 @@ def audit_test_skips(output: str) -> tuple[bool, dict[str, int], list[tuple[str,
     return success, counts, unclassified
 
 
-def check_pr_description() -> bool:
-    """Check that an attached pull-request description still describes this tree.
+def check_pr_description() -> bool | None:
+    """Check the attached description; preserve unavailable evidence as None.
 
-    Runs before push because the description is the artifact a reviewer reads instead
-    of the tree: a push that changes the domains, the counts, the head or the file
-    inventory silently invalidates it. Passing when no description can be read is
-    deliberate; absence of a description is not evidence that it disagrees.
+    The checker can exit successfully without reading a description. Only its
+    explicit machine-readable result establishes agreement. The strict push
+    path separately selects the repository, branch and proposed commit.
     """
     script = ROOT / "scripts" / "check_pr_description.py"
     if not script.exists():
         print("[PR DESCRIPTION GATE] FAIL: scripts/check_pr_description.py is missing")
         return False
-    code, stdout, stderr = _run_command([sys.executable, str(script)])
+    try:
+        code, stdout, stderr = _run_command([sys.executable, str(script), "--json"])
+    except (OSError, subprocess.SubprocessError):
+        print("[PR DESCRIPTION GATE] UNKNOWN: description checker unavailable")
+        return None
     output = (stdout or stderr).strip()
     if output:
         print(output)
     if code != 0:
         print("[PR DESCRIPTION GATE] FAIL: update the description, or the tree, until they agree")
+        return False
+    try:
+        report = json.loads(stdout)
+    except (ValueError, TypeError):
+        report = None
+    if (type(report) is not dict or set(report) != {"status", "findings"}
+            or report["status"] not in ("PASS", "FAIL")
+            or type(report["findings"]) is not list
+            or any(type(finding) is not str for finding in report["findings"])):
+        print("[PR DESCRIPTION GATE] UNKNOWN: no explicit description-check result")
+        return None
+    if report["status"] == "FAIL" or report["findings"]:
+        print("[PR DESCRIPTION GATE] FAIL: the description does not establish agreement")
         return False
     print("[PR DESCRIPTION GATE] PASS")
     return True
@@ -538,17 +560,36 @@ def check_test_skips(output: str | None = None) -> bool:
 
 
 def check_full_test_suite() -> bool:
-    """Run full repository pytest test suite and audit test skips."""
-    cmd = [sys.executable, "-u", "-m", "pytest", "-vv", "-s", "--durations=10", "--timeout=60", "-rs"]
-    code, stdout, stderr = _run_command(cmd)
-    if code != 0:
-        print(f"[TEST SUITE] FAIL: Pytest suite failed:")
-        print(stdout or stderr)
-        return False
-    print("[TEST SUITE] PASS: Full test suite passed.")
-    if stdout:
-        if not check_test_skips(stdout):
+    """Run full repository pytest test suite, audit test skips, and scan its report.
+
+    The hosted base job publishes the suite's JUnit report only once
+    `check_release_boundary.py` passes it, and a report is not the source it came
+    from: a parametrized test's default id is its parameters' own text, so an address
+    joined at run time to keep a test file clean is written into the report whole.
+    The report is therefore written and scanned here too, so that a push is not the
+    first place a leak in the evidence shows.
+    """
+    with tempfile.TemporaryDirectory() as scratch:
+        report = Path(scratch) / "base-contracts.xml"
+        cmd = [sys.executable, "-u", "-m", "pytest", "-vv", "-s", "--durations=10", "--timeout=60", "-rs",
+               "-p", "scripts.pytest_public_evidence", f"--junitxml={report}"]
+        code, stdout, stderr = _run_command(cmd)
+        if code != 0:
+            print(f"[TEST SUITE] FAIL: Pytest suite failed:")
+            print(stdout or stderr)
             return False
+        print("[TEST SUITE] PASS: Full test suite passed.")
+        if stdout:
+            if not check_test_skips(stdout):
+                return False
+        code, stdout, stderr = _run_command(
+            [sys.executable, str(ROOT / "scripts" / "check_release_boundary.py"), str(report)])
+        if code != 0:
+            print("[TEST EVIDENCE] FAIL: the suite's report fails the release boundary the hosted "
+                  "run applies before publishing it:")
+            print(stdout or stderr)
+            return False
+        print("[TEST EVIDENCE] PASS: the suite's report passes the release boundary.")
     return True
 
 
@@ -686,7 +727,8 @@ def main() -> int:
     if not check_schema_inventory():
         success = False
 
-    if not check_pr_description():
+    description = check_pr_description()
+    if description is False:
         success = False
 
     if args.full:
@@ -694,7 +736,13 @@ def main() -> int:
             success = False
 
     if success:
-        print("\n[PREFLIGHT] ALL CHECKS PASSED: Safe to push to remote.")
+        if description is None:
+            print("\n[PREFLIGHT] UNKNOWN: local checks completed; pull-request "
+                  "description agreement is not established. Strict pre-push "
+                  "and hosted gates remain required.")
+            return 2
+        print("\n[PREFLIGHT] LOCAL CHECKS PASSED: push authorization and the "
+              "strict pre-push and hosted gates remain separate requirements.")
         return 0
     else:
         print("\n[PREFLIGHT] PREFLIGHT FAILED: Do not push to remote until resolved.")

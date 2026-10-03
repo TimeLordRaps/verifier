@@ -26,24 +26,24 @@
 > YAML Ain't Markup Language (YAML);
 > zero-identity zero-knowledge token (TOKEN).
 
-**Status:** project specification (normative for the nineteen domain objects' obligations); retained as a legacy numbered-profile catalogue. Its original propositions remain specified, but they are not current eight-tier certificates without a versioned migration and new evidence.
+**Status:** project specification (normative for the nineteen domain objects' obligations); retained as a legacy numbered-profile catalogue. Its original propositions remain specified, but they are not current nine-tier certificates without a versioned migration and new evidence.
 **Editor:** TimeLordRaps
 **License:** Apache-2.0
 **Date:** 2026-09-27
 
 The current Verifier Standard (VSTD) meta-tier grammar is
-`<object>-<tier>.<m>` for positive tiers 1..8, with `m` an internal grounding
+`<object>-<tier>.<m>` for positive tiers 1..9, with `m` an internal grounding
 objective index within its tier. The admitted namespace has 26 object kinds,
 including RECEIPT, GRAPH, OBJECT, SPACE, TIME, EVENT, and ARCH; its current
 tier meanings are facets, dynamics, statics, closure, independence, privacy,
-consent, and governance. See [the architecture](META_TIERS.md) and
+consent, governance, and security. See [the architecture](META_TIERS.md) and
 [finite object hierarchy](NAMESPACE_OBJECTS.md).
 
 This file is the **legacy numbered-profile catalogue** for 19 of those object
 kinds. It contains historical tiers 1..5 and a disclosure extension at 6.
 Legacy tier 5 is domain adaptation, **not current independence**. Legacy tier 6
-is disclosure, only a partial projection of **current privacy**. Consent at 7
-and governance at 8 have no per-object objectives here. The earlier VSTD axis
+is disclosure, only a partial projection of **current privacy**. Consent at 7,
+governance at 8, and security at 9 have no per-object objectives here. The earlier VSTD axis
 is not an automatically migrated RECEIPT axis, and the earlier GRAPH axis does
 not prove current GRAPH objectives. OBJECT, SPACE, TIME, EVENT, and ARCH have
 no numbered-profile rows here. The exact certificate-index mapping from old
@@ -1884,7 +1884,7 @@ none.
 chain within a currently catalogued numbered profile. That graph measure is
 distinct from the `.m` internal grounding certificate index. The older
 depth-lattice model used the depth as an upper bound on `m`; this identity has
-not been justified for the eight-tier architecture and must not be used to
+not been justified for the nine-tier architecture and must not be used to
 reject or certify a coordinate without a registered certificate mapping.
 
 
@@ -1965,6 +1965,16 @@ HARDWARE names the physical-device subject, while its current four native checks
 |---|---|---|---|---|
 | HARDWARE-1.1 | Retained device inventory | Rehash retained device records and validate named kinds and typed integer capacities; physical authenticity and live availability are not established. | none | inventory |
 | HARDWARE-1.2 | Retained containment topology | Every declared containment edge resolves within the bound inventory and the finite graph is acyclic; no undeclared physical topology is inferred. | HARDWARE-1.1 | topology |
+
+The separately versioned current-object route
+`verifier-current-object-obligations-1` / `HARDWARE-1.3` checks one externally
+selected HARDWARE namespace record, its finite typed collection and retained
+device inventory with an exact byte commitment. It is a bounded current
+certificate objective, not a retroactive change to the older two-obligation
+corroboration profile or the legacy domain-certificate wire meaning of
+`HARDWARE-1.1`. Its [contract](CURRENT_HARDWARE_INVENTORY.md) limits a `PASS`
+to retained-record consistency and leaves physical authenticity, live
+availability and whole-tier conformance unestablished.
 
 ### HARDWARE-2: Dynamics
 

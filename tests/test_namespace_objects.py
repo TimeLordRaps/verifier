@@ -22,16 +22,24 @@ def test_exact_names_and_general_meta_tier_meanings():
     assert {tier.value: tier.name for tier in module.MetaTier} == {
         1: "FACETS", 2: "DYNAMICS", 3: "STATICS", 4: "CLOSURE",
         5: "INDEPENDENCE", 6: "PRIVACY", 7: "CONSENT", 8: "GOVERNANCE",
+        9: "SECURITY",
     }
     coordinate = module.ObjectCoordinate.parse("SIM-3.6")
     assert coordinate.object_kind.value == "SIM"
     assert coordinate.tier.value == 3
     assert coordinate.objective == 6
     assert str(coordinate) == "SIM-3.6"
+    security_coordinate = module.ObjectCoordinate.parse("RECEIPT-9.1")
+    assert security_coordinate.object_kind.value == "RECEIPT"
+    assert security_coordinate.tier is module.MetaTier.SECURITY
+    assert security_coordinate.objective == 1
+    assert str(security_coordinate) == "RECEIPT-9.1"
 
 
-@pytest.mark.parametrize("value", ["SIM-0.1", "SIM-9.1", "SIM-3.0", "SIM-3.m",
-                                      "SIM-03.1", "SIM-3.01", "VSTD-1.1", "ABSENT-1.1"])
+@pytest.mark.parametrize("value", ["SIM-0.1", "SIM-10.1", "SIM--9.1", "SIM-9.0",
+                                      "SIM-9.01", "SIM-3.0", "SIM-3.m", "SIM-03.1",
+                                      "SIM-3.01", "VSTD-1.1", "ABSENT-1.1",
+                                      "GOVERNANCE-9.1"])
 def test_coordinate_rejects_unknown_and_legacy_names(value):
     with pytest.raises(ValueError):
         namespace().ObjectCoordinate.parse(value)

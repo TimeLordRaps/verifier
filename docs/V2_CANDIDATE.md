@@ -103,6 +103,20 @@ not observed physical breaches. Risk thresholds are draft policy constants with
 no demonstrated empirical calibration. Refutation records carry caller-reported
 outcomes; no response predicate is executed by the current model helper.
 
+The experimental [cooperative corrigibility gate](CORRIGIBILITY_CONTROL.md)
+rechecks computational evidence, consent, governance, privacy and transparency
+before calling a host-supplied local effect. It latches a stop request, refuses
+new local admissions, records in-flight callbacks and refuses reuse of an
+invocation identifier within one session. An opt-in configured-public-key path
+authenticates an exact signed stop request to this session, process, action,
+policy and bounded time. That does not establish the key holder's human identity
+or actual authority, interrupt an active callback, atomically consume an
+invocation across processes, observe remote effects or establish actual
+post-stop child quiescence. The older
+`ShutdownIndifferenceContract`, `InterruptibilityProtocol`,
+`OracleImmutabilityAttestation`, and `HarnessImmutabilityGuard` validate bounded
+declarations; none proves the physical or mathematical property it names.
+
 ## Compatibility and migration
 
 - The distribution remains `verifier-standard`, imported as `verifier`.

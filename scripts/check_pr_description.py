@@ -55,7 +55,7 @@ NUMBER_WORDS = {
 # Adapter support modules carry no domain of their own.
 NON_DOMAIN_MODULES = frozenset({
     "__init__", "catalog", "certification", "common", "numerical",
-    "statics", "mainstays",
+    "statics", "mainstays", "inventory",
     "carriers", "mainstay_certification", "verifier_bootstrap", "verifier_execution",
 })
 

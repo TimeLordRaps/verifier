@@ -12,6 +12,7 @@ from __future__ import annotations
 from html.parser import HTMLParser
 import importlib.util
 import json
+import os
 from pathlib import Path
 import re
 import struct
@@ -182,13 +183,14 @@ class LinkCollector(HTMLParser):
 
 
 def _public_files() -> list[Path]:
-    return sorted(
-        path
-        for path in ROOT.rglob("*")
-        if path.is_file()
-        and not any(part in IGNORED_PARTS for part in path.relative_to(ROOT).parts)
-        and path.suffix.lower() in TEXT_SUFFIXES
-    )
+    files: list[Path] = []
+    for directory, subdirectories, names in os.walk(ROOT):
+        subdirectories[:] = [name for name in subdirectories if name not in IGNORED_PARTS]
+        for name in names:
+            path = Path(directory) / name
+            if name not in IGNORED_PARTS and path.suffix.lower() in TEXT_SUFFIXES and path.is_file():
+                files.append(path)
+    return sorted(files)
 
 
 def _local_target(source: Path, raw: str) -> Path | None:

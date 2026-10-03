@@ -1,0 +1,393 @@
+"""Verifier Standard (VSTD) bounded polished-artifact admission assessment.
+
+JavaScript Object Notation (JSON); Secure Hash Algorithm 256-bit (SHA-256).
+This experimental gate replays available objectives and exposes missing closure.
+It does not yet issue a polished artifact. Counts are dimensionless; limits on
+encoded inputs and cumulative certificate replay are measured in bytes.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+from typing import Any
+
+from verifier.core.certificate import canonical_bytes
+from verifier.core.namespace import MetaTier, NamespaceObject, ObjectCoordinate, assess_composition
+from verifier.core.receipt import strict_json_loads
+from verifier.domains import certification as domain_certification
+from verifier.domains.contracts.current_object_routes import (
+    CurrentObjectRouteRefusal, current_object_route_catalog,
+    replay_current_object_certificate, select_current_object_route,
+)
+
+MAX_BUNDLE_BYTES = 32 * 1024 * 1024
+MAX_REQUEST_BYTES = 4 * 1024 * 1024
+MAX_OBJECTS = 64
+MAX_OBJECTIVES = 64
+BOUNDARY = ("Selected finite object wiring and registered objective replay only. "
+            "Complete applicable objective inventories, authenticated inapplicability, "
+            "private-witness public proofs and polished-artifact issuance are not established. "
+            "Freeze, seal, thaw and publication are separate operations.")
+_HASH = re.compile(r"sha256:[0-9a-f]{64}\Z")
+
+
+def _digest(raw: bytes) -> str:
+    return "sha256:" + hashlib.sha256(raw).hexdigest()
+
+
+def mechanism_digest() -> str:
+    """Bind installed assessment code, executed helpers and its specification."""
+    root = Path(__file__).parents[1]
+    paths = ("runtime/polish.py", "runtime/polish_capacity.py", "core/namespace.py", "core/certificate.py",
+             "core/receipt.py", "domains/contracts/current_object_routes.py",
+             "domains/contracts/object_facets.py", "domains/contracts/object_grounding.py",
+             "domains/contracts/hyper_closure.py", "domains/common.py",
+             "domains/contracts/sim_checker.py", "domains/sim.py", "core/evidence.py",
+             "standard/CURRENT_SIM_CHECKER.md",
+             "domains/contracts/receipt_chain.py", "standard/CURRENT_RECEIPT_CHAIN.md",
+             "domains/contracts/receipt_authenticity.py", "standard/CURRENT_RECEIPT_AUTHENTICITY.md",
+             "domains/contracts/typed_facets.py", "standard/CURRENT_TYPED_FACETS.md",
+             "domains/contracts/hardware_inventory.py", "domains/hardware.py",
+             "standard/CURRENT_HARDWARE_INVENTORY.md",
+             "domains/contracts/hardware_topology.py", "standard/CURRENT_HARDWARE_TOPOLOGY.md",
+             "domains/contracts/graph_statics.py", "standard/CURRENT_GRAPH_STATICS.md",
+             "domains/contracts/identity_scope.py", "domains/contracts/identity_occupancy.py",
+             "standard/CURRENT_IDENTITY_SCOPE.md", "standard/IDENTITY_OCCUPANCY.md",
+             "domains/contracts/data_checks.py", "domains/data.py", "standard/CURRENT_DATA_CHECKS.md",
+             "domains/contracts/env_checks.py", "domains/env.py", "standard/CURRENT_ENV_CHECKS.md",
+             "domains/contracts/env_executable.py", "standard/CURRENT_ENV_EXECUTABLE.md",
+             "domains/contracts/env_configuration_surface.py", "standard/CURRENT_ENV_CONFIGURATION_SURFACE.md",
+             "domains/contracts/bench_checks.py", "domains/bench.py", "standard/CURRENT_BENCH_CHECKS.md",
+             "domains/contracts/train_checks.py", "domains/train.py", "domains/numerical.py", "standard/CURRENT_TRAIN_CHECKS.md",
+             "domains/contracts/train_data_bridge.py", "standard/CURRENT_TRAIN_DATA_BRIDGE.md",
+             "domains/contracts/model_checks.py", "domains/model.py", "standard/CURRENT_MODEL_CHECKS.md",
+             "domains/contracts/model_artifact_bytes.py", "standard/CURRENT_MODEL_ARTIFACT_BYTES.md",
+             "domains/contracts/model_quantization.py", "standard/CURRENT_MODEL_QUANTIZATION.md",
+             "domains/contracts/model_hardware_observation.py", "standard/CURRENT_MODEL_HARDWARE_OBSERVATION.md",
+             "domains/contracts/model_data_citation.py", "standard/CURRENT_MODEL_DATA_CITATION.md",
+             "domains/contracts/model_train_citation.py", "standard/CURRENT_MODEL_TRAIN_CITATION.md",
+             "domains/contracts/model_data_lineage.py", "standard/CURRENT_MODEL_DATA_LINEAGE.md",
+             "domains/verifier_execution.py", "domains/numerical.py",
+             "domains/contracts/harness_checks.py", "domains/harness.py", "standard/CURRENT_HARNESS_CHECKS.md",
+             "domains/contracts/agent_checks.py", "domains/agent.py", "standard/CURRENT_AGENT_CHECKS.md",
+             "domains/contracts/bot_checks.py", "domains/bot.py", "standard/CURRENT_BOT_CHECKS.md",
+             "domains/contracts/privacy_checks.py", "standard/CURRENT_PRIVACY_CHECKS.md",
+             "domains/contracts/consent_checks.py", "standard/CURRENT_CONSENT_CHECKS.md",
+             "consent/stages.py", "consent/public.py", "consent/engine.py", "core/signature_keys.py",
+             "standard/CONSENT_STAGES.md", "standard/CONSENT_PUBLIC_ADMISSION.md",
+             "domains/contracts/time_order.py", "standard/CURRENT_TIME_ORDER.md",
+             "domains/contracts/data_distribution.py",
+             "standard/CURRENT_DATA_DISTRIBUTION.md",
+             "domains/contracts/space_layout.py", "standard/CURRENT_SPACE_LAYOUT.md",
+             "domains/contracts/event_prerequisites.py", "standard/CURRENT_EVENT_PREREQUISITES.md",
+             "domains/contracts/object_governance.py", "standard/CURRENT_OBJECT_GOVERNANCE.md",
+             "domains/contracts/hardware_capacity.py", "standard/CURRENT_HARDWARE_CAPACITY.md",
+             "domains/contracts/hardware_measurements.py",
+             "standard/CURRENT_HARDWARE_MEASUREMENTS.md",
+             "domains/contracts/retained_selection.py",
+             "privacy/engine.py", "privacy/models.py", "privacy/composition.py",
+             "privacy/independence.py", "privacy/adapters.py",
+             "standard/NAMESPACE_OBJECTS.md",
+             "standard/POLISHED_ARTIFACTS.md")
+    return _digest(canonical_bytes({
+        "direct_sources": {name: _digest((root / name).read_bytes()) for name in paths},
+        "native_domain_implementation": domain_certification.implementation_digest()}))
+
+
+def _keys(value: Any, fields: str) -> dict[str, Any]:
+    if type(value) is not dict or set(value) != set(fields.split()):
+        raise ValueError("unexpected record fields")
+    return value
+
+
+def _text(value: Any) -> str:
+    if type(value) is not str or not value.strip() or len(value) > 256:
+        raise ValueError("bounded nonempty text required")
+    return value
+
+
+def _hash(value: Any) -> str:
+    if type(value) is not str or _HASH.fullmatch(value) is None:
+        raise ValueError("canonical digest required")
+    return value
+
+
+def _load(raw: bytes, bound: int) -> dict[str, Any]:
+    if type(raw) is not bytes or len(raw) > bound:
+        raise ValueError("immutable input byte bound exceeded")
+    value = strict_json_loads(raw.decode("utf-8"))
+    if type(value) is not dict:
+        raise ValueError("input must be a JSON object")
+    return value
+
+
+def polish_catalog(include_inventory: bool = False) -> dict[str, Any]:
+    """Expose implemented replay routes and the unimplemented closure admission."""
+    data: dict[str, Any] = {
+        "schema_version": "verifier-polish-catalog-1",
+        "polished": False,
+        "objective_inventory_closure": "NOT_ESTABLISHED",
+        "tiers": [{"tier": t.value, "name": t.name} for t in MetaTier],
+        "routes": current_object_route_catalog(),
+        "claim_boundary": BOUNDARY,
+    }
+    if include_inventory:
+        from verifier.domains.inventory import slot_inventory
+        inv = slot_inventory()
+        data["inventory"] = inv
+        data["slot_count"] = len(inv)
+    return data
+
+
+def _objective(selection: dict[str, Any], item: NamespaceObject,
+               certificates: dict[str, bytes], collection_digest: str) -> dict[str, Any]:
+    coordinate = selection["coordinate"]
+    report = {"object_id": item.object_id, "coordinate": coordinate,
+              "semantic_version": selection["semantic_version"],
+              "certificate_digest": selection["certificate_digest"],
+              "status": "UNKNOWN", "reason": "UNREGISTERED_OBJECTIVE"}
+    try:
+        select_current_object_route(semantic_version=selection["semantic_version"],
+            objective=coordinate, represented_kind=item.kind.value)
+    except CurrentObjectRouteRefusal:
+        return report
+    request = selection["request"]
+    if coordinate in ("OBJECT-1.1", "OBJECT-8.1"):
+        bound = (request.get("object_id") == item.object_id and
+                 request.get("record_digest") == item.digest)
+    elif coordinate == "VERIFIER-2.1":
+        bound = (request.get("object_id") == item.object_id and
+                 request.get("object_digest") == item.digest)
+    elif coordinate in ("RECEIPT-9.1", "RECEIPT-9.2"):
+        bound = (request.get("receipt_object_id") == item.object_id and
+                 request.get("receipt_object_digest") == item.digest)
+    else:
+        bound = (request.get("subject_id") == item.object_id and
+                 request.get("object_digest") == item.digest and
+                 request.get("collection_digest") == collection_digest)
+    if not bound:
+        return {**report, "status": "FAIL", "reason": "SUBJECT_BINDING_DIFFERS"}
+    certificate = certificates.get(selection["certificate_digest"])
+    if certificate is None:
+        return {**report, "reason": "PUBLIC_REPLAY_EVIDENCE_MISSING"}
+    try:
+        replay = replay_current_object_certificate(certificate,
+            semantic_version=selection["semantic_version"], objective=coordinate,
+            represented_kind=item.kind.value, expected_request=request,
+            policy=selection["policy"])
+    except CurrentObjectRouteRefusal:
+        return {**report, "status": "FAIL", "reason": "NATIVE_REPLAY_REJECTED"}
+    if replay["replay_status"] == "UNAVAILABLE":
+        return {**report, "status": "UNKNOWN", "reason": "NATIVE_REPLAY_UNAVAILABLE",
+                "request_digest": replay["request_sha256"], "policy_digest": replay["policy_sha256"],
+                "replay_observation": "RETAINED_CERTIFICATE_REPLAY_UNAVAILABLE",
+                "public_checkability": "NOT_ESTABLISHED"}
+    return {**report, "status": replay["computational_status"], "reason": "NATIVE_REPLAY",
+            "request_digest": replay["request_sha256"],
+            "policy_digest": replay["policy_sha256"],
+            "replay_observation": "RETAINED_CERTIFICATE_REPLAYED_LOCALLY",
+            "public_checkability": "NOT_ESTABLISHED"}
+
+
+def _assess(bundle: dict[str, Any], request: dict[str, Any], raw: bytes) -> dict[str, Any]:
+    _keys(bundle, "schema_version objects certificates")
+    _keys(request, "schema_version root_id collection_digest bundle_digest requirements")
+    if (bundle["schema_version"] != "verifier-polish-bundle-1" or
+            request["schema_version"] != "verifier-polish-request-1"):
+        raise ValueError("unsupported contract version")
+    if _hash(request["bundle_digest"]) != _digest(raw):
+        raise ValueError("bundle differs from externally selected commitment")
+    collection_digest = _hash(request["collection_digest"])
+    records = bundle["objects"]
+    if type(records) is not list or not 1 <= len(records) <= MAX_OBJECTS:
+        raise ValueError("object inventory exceeds bounds or is empty")
+    objects = {}
+    for record in records:
+        _keys(record, "object_id kind payload operands")
+        if type(record["operands"]) is not dict:
+            raise ValueError("operand map required")
+        item = NamespaceObject.create(record["object_id"], record["kind"],
+                                      record["payload"], record["operands"])
+        if item.object_id in objects:
+            raise ValueError("duplicate object identity")
+        objects[item.object_id] = item
+    if _text(request["root_id"]) not in objects:
+        raise ValueError("selected root is absent")
+    composition = assess_composition(tuple(objects.values()), expected_digest=collection_digest,
+                                     max_objects=MAX_OBJECTS)
+    certificates = bundle["certificates"]
+    if type(certificates) is not dict or len(certificates) > MAX_OBJECTIVES:
+        raise ValueError("certificate inventory exceeds bounds")
+    captured = {}
+    for digest, encoded in certificates.items():
+        _hash(digest)
+        if type(encoded) is not str:
+            raise ValueError("retained certificate requires exact text bytes")
+        payload = encoded.encode("utf-8")
+        if _digest(payload) != digest:
+            raise ValueError("certificate inventory commitment differs")
+        captured[digest] = payload
+    requirements = request["requirements"]
+    if type(requirements) is not list or len(requirements) > MAX_OBJECTS * 9:
+        raise ValueError("applicability inventory exceeds bounds")
+    seen = set()
+    selections = []
+    applicability = []
+    replay_bytes = 0
+    for row in requirements:
+        _keys(row, "object_id tier applicability rationale objectives")
+        object_id = _text(row["object_id"])
+        tier = row["tier"]
+        if (object_id not in objects or type(tier) is not int or not 1 <= tier <= 9 or
+                (object_id, tier) in seen):
+            raise ValueError("unknown or duplicate applicability coordinate")
+        seen.add((object_id, tier))
+        if row["applicability"] not in ("REQUIRED", "NOT_APPLICABLE", "UNKNOWN"):
+            raise ValueError("unknown applicability declaration")
+        _text(row["rationale"])
+        objectives = row["objectives"]
+        if type(objectives) is not list or len(objectives) + len(selections) > MAX_OBJECTIVES:
+            raise ValueError("objective inventory exceeds bounds")
+        if row["applicability"] != "REQUIRED" and objectives:
+            raise ValueError("non-required row cannot carry admitted objectives")
+        applicability.append(row["applicability"])
+        unique = set()
+        for selected in objectives:
+            _keys(selected, "semantic_version coordinate request policy certificate_digest")
+            semantic = _text(selected["semantic_version"])
+            address = ObjectCoordinate.parse(_text(selected["coordinate"]))
+            if (address.tier.value != tier or address.object_kind.value not in
+                    ("OBJECT", objects[object_id].kind.value) or (semantic, str(address)) in unique):
+                raise ValueError("objective differs from declared object-tier coordinate")
+            unique.add((semantic, str(address)))
+            _hash(selected["certificate_digest"])
+            if type(selected["request"]) is not dict or type(selected["policy"]) is not dict:
+                raise ValueError("independent native request and policy required")
+            replay_bytes += len(captured.get(selected["certificate_digest"], b""))
+            if replay_bytes > MAX_BUNDLE_BYTES:
+                raise ValueError("cumulative replay byte bound exceeded")
+            selections.append((selected, objects[object_id]))
+    missing = [{"object_id": object_id, "tier": tier} for object_id in sorted(objects)
+               for tier in range(1, 10) if (object_id, tier) not in seen]
+    # All shape, cardinality and workload checks precede any native replay.
+    results = [_objective(selected, item, captured, collection_digest)
+               for selected, item in selections]
+    status = "FAIL" if composition.verdict.value == "FAIL" or any(
+        result["status"] == "FAIL" for result in results) else "UNKNOWN"
+    return {"status": status, "composition_status": composition.verdict.value,
+            "root_id": request["root_id"], "collection_digest": collection_digest,
+            "tier_inventory_status": "UNKNOWN" if missing else "PASS",
+            "applicability_status": "PASS" if not missing and all(
+                value == "REQUIRED" for value in applicability) else "UNKNOWN",
+            "missing_tiers": missing, "objectives": results,
+            "remaining_gates": ["APPLICABLE_OBJECTIVE_INVENTORY_CLOSURE",
+                                "PUBLIC_CHECKABILITY_FOR_EVERY_REQUIRED_OBJECTIVE",
+                                "AUTHENTICATED_AUTHORITY_AND_INAPPLICABILITY"]}
+
+
+def assess_polish(bundle_bytes: bytes, *, request_bytes: bytes,
+                  contract_version: str = "1") -> dict[str, Any]:
+    """Replay a bounded inventory without promoting partial results to polished."""
+    if type(contract_version) is not str or contract_version not in ("1", "2"):
+        raise ValueError("explicit supported polish contract required")
+    if contract_version == "2":
+        from verifier.runtime.polish_capacity import assess
+        return assess(bundle_bytes, request_bytes)
+    report = {"schema_version": "verifier-polish-assessment-1", "polished": False,
+              "objective_inventory_closure": "NOT_ESTABLISHED", "claim_boundary": BOUNDARY,
+              "mechanism_digest": mechanism_digest()}
+    try:
+        bundle = _load(bundle_bytes, MAX_BUNDLE_BYTES)
+        request = _load(request_bytes, MAX_REQUEST_BYTES)
+        report.update(_assess(bundle, request, bundle_bytes))
+        report.update(bundle_digest=_digest(bundle_bytes), request_digest=_digest(request_bytes))
+    except (ValueError, TypeError, KeyError, UnicodeError, RecursionError, OverflowError):
+        # Never echo caller-controlled witnesses, paths or exception text.
+        report.update(status="FAIL", reason="INVALID_OR_SUBSTITUTED_INPUT")
+    report["assessment_digest"] = _digest(canonical_bytes(report))
+    return report
+
+
+def recheck_polish(assessment_bytes: bytes, *, bundle_bytes: bytes,
+                   request_bytes: bytes, contract_version: str = "1") -> dict[str, Any]:
+    """Recompute the entire assessment against externally selected retained inputs."""
+    if type(contract_version) is not str or contract_version not in ("1", "2"):
+        raise ValueError("explicit supported polish contract required")
+    limit = MAX_REQUEST_BYTES
+    if contract_version == "2":
+        from verifier.runtime.polish_capacity import CEILINGS
+        limit = CEILINGS["output_bytes"]
+    result = {"schema_version": "verifier-polish-replay-" + contract_version, "polished": False,
+              "status": "FAIL", "replay_status": "REJECTED", "claim_boundary": BOUNDARY}
+    try:
+        stored = _load(assessment_bytes, limit)
+        expected = assess_polish(bundle_bytes, request_bytes=request_bytes, contract_version=contract_version)
+        if canonical_bytes(stored) != canonical_bytes(expected):
+            return result
+    except (ValueError, TypeError, UnicodeError, RecursionError, OverflowError):
+        return result
+    return {**result, "status": expected["status"], "replay_status": "REPRODUCED",
+            "assessment_digest": expected["assessment_digest"],
+            "mechanism_digest": expected["mechanism_digest"]}
+
+
+def add_polish_parsers(subparsers: Any) -> None:
+    parser = subparsers.add_parser("polish", help="Assess declared object wiring and polishing gaps.")
+    commands = parser.add_subparsers(dest="polish_command", required=True)
+    catalog = commands.add_parser("catalog", help="Show installed routes and outstanding closure gates.")
+    catalog.add_argument("--json", action="store_true")
+    catalog.add_argument("--inventory", action="store_true",
+                         help="Include the complete 234-slot applicability and objective inventory.")
+    assess = commands.add_parser("assess", help="Replay a retained bundle against an external request.")
+    assess.add_argument("bundle")
+    assess.add_argument("--request", required=True)
+    assess.add_argument("--json", action="store_true")
+    assess.add_argument("--contract-version", choices=("1", "2"), default="1",
+                        help="Select the exact bundle/request contract; version 2 has explicit resource limits.")
+    check = commands.add_parser("check", help="Recompute a stored assessment against exact inputs.")
+    check.add_argument("assessment")
+    check.add_argument("--bundle", required=True)
+    check.add_argument("--request", required=True)
+    check.add_argument("--json", action="store_true")
+    check.add_argument("--contract-version", choices=("1", "2"), default="1",
+                       help="Select the exact assessment and retained input contract.")
+
+
+def handle_polish_command(args: argparse.Namespace) -> int:
+    if args.polish_command == "catalog":
+        result = polish_catalog(include_inventory=getattr(args, "inventory", False))
+        code = 0
+    else:
+        version = getattr(args, "contract_version", "1")
+        bundle_limit, request_limit, output_limit = MAX_BUNDLE_BYTES, MAX_REQUEST_BYTES, MAX_REQUEST_BYTES
+        if version == "2":
+            from verifier.runtime.polish_capacity import CEILINGS
+            bundle_limit, request_limit, output_limit = (
+                CEILINGS["bundle_bytes"], CEILINGS["request_bytes"], CEILINGS["output_bytes"])
+        try:
+            with Path(args.bundle).open("rb") as handle:
+                bundle = handle.read(bundle_limit + 1)
+            with Path(args.request).open("rb") as handle:
+                request = handle.read(request_limit + 1)
+            if args.polish_command == "check":
+                with Path(args.assessment).open("rb") as handle:
+                    assessment = handle.read(output_limit + 1)
+                result = recheck_polish(assessment, bundle_bytes=bundle, request_bytes=request,
+                                        contract_version=version)
+            else:
+                result = assess_polish(bundle, request_bytes=request, contract_version=version)
+        except OSError:
+            result = {"schema_version": "verifier-polish-assessment-" + version, "status": "UNKNOWN",
+                      "polished": False, "reason": "INPUT_UNAVAILABLE", "claim_boundary": BOUNDARY}
+        code = {"PASS": 0, "FAIL": 1, "UNKNOWN": 2}[result["status"]]
+    if args.json:
+        print(json.dumps(result, sort_keys=True, indent=2, allow_nan=False))
+    else:
+        print(f"[{result.get('status', 'CATALOG')}] polished=false")
+        if "inventory" in result:
+            print(f"234-slot applicability and objective inventory ({result['slot_count']} slots)")
+        print(BOUNDARY)
+    return code

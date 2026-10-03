@@ -32,6 +32,12 @@ The general meta-tiers are:
 | 6 | Privacy |
 | 7 | Consent |
 | 8 | Governance |
+| 9 | Security |
+
+Security concerns exact bounded threats to an object's execution, evidence,
+information, availability or enforcement. It is distinct from governance's
+authority and decision rules: neither tier establishes the other. Admitting a
+tier-9 address registers no security objective, mechanism or certificate.
 
 The existing numbered receipt and domain-obligation catalogues retain their
 exact evidence and serialized meanings during migration. Their old adaptation
@@ -167,8 +173,33 @@ This is declared collection closure, not mathematical or physical world closure
 or certification of every member's own closure objectives. Legacy `HYPER-4.1`
 retains Saturation; full closure-tier and object-profile conformance stay unestablished.
 
+The [generic OBJECT facets route](CURRENT_OBJECT_FACETS.md) selects current
+`OBJECT-1.1`: exact canonical representation and a deterministic record address.
+It retains and reconstructs one complete record, independently binding its
+identifier, admitted kind, payload, ordered operand map and address commitments.
+Any admitted kind can be represented, but generic representation does not
+establish that kind's own tier-1 objectives or typed composition. Unresolved
+operand names can remain representable without being resolved or authorized.
+The address is a future citation target, not an issued RECEIPT or evidence that
+an artifact ran on HARDWARE. Whole OBJECT tier 1 remains unestablished.
+
+The [current TIME retained-order route](CURRENT_TIME_ORDER.md) selects versioned
+`TIME-2.1`: exact retained sample order and span membership on one declared
+microsecond clock. It does not authenticate that clock, synchronize distinct
+clocks, establish event causality or complete the TIME dynamics tier.
+
+The [current SPACE logical layout route](CURRENT_SPACE_LAYOUT.md) selects
+versioned `SPACE-3.1`: retained, aligned, nonoverlapping half-open byte
+partitions within one declared finite extent. It does not prove host allocation,
+physical containment, access-control isolation or the whole SPACE statics tier.
+
+The [current EVENT prerequisite route](CURRENT_EVENT_PREREQUISITES.md) selects
+versioned `EVENT-3.1`: exact retained payload commitments and strictly ordered
+declared prerequisites within one selected finite EVENT cone. It does not prove
+an actual occurrence, physical causality or the whole EVENT statics tier.
+
 This increment does not authenticate an accountability chain, execute ARCH, prove MODEL behavior,
-establish runtime SIM containment, or fill the eight-tier obligation catalogue.
+establish runtime SIM containment, or fill the nine-tier objective catalogue.
 Its OWNER structural result is not permission to acquire hardware. Missing
 certification or accountability mechanisms remain unestablished. Domain-specific
 mechanisms, authority checks and compatibility migration are required before

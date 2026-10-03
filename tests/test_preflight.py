@@ -1,5 +1,6 @@
-"""Terminology: continuous integration (CI); GNU Privacy Guard (GPG); operating system (OS);
-pull request (PR); Verifier Standard (VSTD).
+"""Terminology: continuous integration (CI); GNU Privacy Guard (GPG);
+Java unit test report format (JUnit); operating system (OS); pull request (PR);
+Verifier Standard (VSTD).
 
 Verify that local preflight checks catch defects before remote push."""
 
@@ -64,9 +65,47 @@ def test_nested_test_commands_are_verbose_and_bounded(check, monkeypatch: pytest
         return 0, "1 passed", ""
     monkeypatch.setattr(preflight, "_run_command", observe)
     assert check()
-    assert len(commands) == 1
-    assert {"-u", "-vv", "-s", "--durations=10", "--timeout=60"} <= set(commands[0])
-    assert not {"-q", "-qq"} & set(commands[0])
+    tests = [command for command in commands if "pytest" in command]
+    assert len(tests) == 1
+    assert {"-u", "-vv", "-s", "--durations=10", "--timeout=60"} <= set(tests[0])
+    assert not {"-q", "-qq"} & set(tests[0])
+
+
+def _suite_with_boundary(monkeypatch: pytest.MonkeyPatch, boundary_code: int) -> list[list[str]]:
+    commands: list[list[str]] = []
+
+    def observe(command, **kwargs):
+        commands.append(command)
+        if "pytest" in command:
+            return 0, "1 passed", ""
+        return boundary_code, "", "[BOUNDARY FAIL] email address in base-contracts.xml"
+
+    monkeypatch.setattr(preflight, "_run_command", observe)
+    return commands
+
+
+def test_the_suite_report_is_scanned_as_the_hosted_run_scans_it(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    """The hosted base job fails when its JUnit report fails the release boundary.
+
+    A parametrized id is written into the report as its parameters' text, so a test
+    file the source scan passes can still produce a report the release boundary
+    rejects; that is how a head passed preflight and failed ten hosted jobs.
+    """
+    commands = _suite_with_boundary(monkeypatch, 0)
+    assert preflight.check_full_test_suite()
+    suite, boundary = commands
+    assert "scripts.pytest_public_evidence" in suite
+    (report,) = [argument.split("=", 1)[1] for argument in suite
+                 if argument.startswith("--junitxml=")]
+    assert boundary[1:] == [str(preflight.ROOT / "scripts" / "check_release_boundary.py"), report]
+
+
+def test_a_report_the_release_boundary_rejects_fails_preflight(
+        monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    _suite_with_boundary(monkeypatch, 1)
+    assert not preflight.check_full_test_suite()
+    assert "[TEST EVIDENCE] FAIL" in capsys.readouterr().out
 
 
 def test_git_signatures_on_head_or_range() -> None:
@@ -75,7 +114,8 @@ def test_git_signatures_on_head_or_range() -> None:
 
 @pytest.mark.timeout(180)
 def test_preflight_main_execution() -> None:
-    assert preflight.main() in (0, 1)
+    # An unavailable attached description is UNKNOWN, distinct from a failed check.
+    assert preflight.main() in (0, 1, 2)
 
 
 def test_classify_skip_reason_rubric_tags() -> None:
@@ -331,6 +371,9 @@ def test_a_push_to_an_unknown_repository_fails(monkeypatch: pytest.MonkeyPatch) 
 AT = "@"
 
 
+# Named, never left to the default: a default id is the parameter's own text, and ids
+# are written into the test evidence, which the release boundary scans like any other
+# published text. Three of these addresses would reach it joined.
 @pytest.mark.parametrize(("url", "expected"), [
     ("https://github.com/Owner/verifier.git", OWNER_REPOSITORY),
     ("https://github.com/Owner/verifier", OWNER_REPOSITORY),

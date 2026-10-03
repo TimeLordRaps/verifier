@@ -38,6 +38,17 @@ SOURCE_BASE = "https://github.com/TimeLordRaps/verifier/blob/main/"
 # silently publishing a stale pipeline map.
 PIPELINE: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     (
+        "vstd current-object check",
+        "Replays one externally selected current-object certificate without whole-profile promotion.",
+        ("verifier.domains.contracts.current_object_routes:replay_current_object_certificate",),
+    ),
+    (
+        "vstd polish assess / check",
+        "Assesses declared wiring and registered objective evidence, or recomputes a stored assessment; "
+        "complete polished-artifact closure remains unestablished.",
+        ("verifier.runtime.polish:assess_polish", "verifier.runtime.polish:recheck_polish"),
+    ),
+    (
         "vstd start",
         "Prints the ordered, copy-pasteable path from an installed package to a "
         "checked result; runs nothing and writes nothing.",
