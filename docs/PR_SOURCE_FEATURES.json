@@ -1391,7 +1391,7 @@
     },
     {
       "path": "src/verifier/domains/contracts/current_object_routes.py",
-      "sha256": "3cd1c7959a179f65cb069ae3143a35816526fcb63a5b7dcde2569fbc6b1c607b",
+      "sha256": "67ce3757bf93c6f90d620d14ada05d267b12474a2ffa68c7bf7a2ade0ef69163",
       "symbols": [
         "CurrentObjectRouteRefusal",
         "_Route",
@@ -1614,6 +1614,36 @@
       ],
       "summary": "Replays EVENT-3.1 retained prerequisite cone and exact payload commitments under external selection.",
       "limits": "Declared sequence only; no occurrence authenticity, physical causality, operand truth or whole tier."
+    },
+    {
+      "path": "src/verifier/domains/contracts/graph_order.py",
+      "sha256": "bc09356496bb7c297c95251c12a650a56e106d61cd22726c7716f80d27e6d4b4",
+      "symbols": [
+        "GraphOrderDescriptor",
+        "GraphOrderError",
+        "_GraphOrderMechanism",
+        "_GraphOrderMechanism.__init__",
+        "_GraphOrderMechanism.evaluate",
+        "_build",
+        "_child_graph",
+        "_declared_order",
+        "_decode_b64",
+        "_digest",
+        "_evaluate",
+        "_least_order",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "build_graph_order_certificate",
+        "graph_order_policy",
+        "graph_order_request",
+        "mechanism_digest",
+        "recheck_graph_order_certificate",
+        "registration"
+      ],
+      "summary": "Replays an independently selected GRAPH-3.1 child, then checks that the retained declared order names every node once, respects every edge and equals the verifier's own bounded least-first topological order.",
+      "limits": "Selected declared graph only; one lexicographically least order under code point comparison; no undeclared edges, temporal or lineage truth, execution of the order, legacy GRAPH-2 member rating, legacy Graph-profile conformance or whole-tier closure."
     },
     {
       "path": "src/verifier/domains/contracts/graph_statics.py",
@@ -2679,7 +2709,7 @@
     },
     {
       "path": "src/verifier/domains/inventory.py",
-      "sha256": "889ec76f4dc208fb9b6d575d15f6424a0fda4247e37ca24fbe2b59ab18f25920",
+      "sha256": "42923e2a49d0bf4df710bed80af0c39d0d026f2e61de397824767db79a032eee",
       "symbols": [
         "SlotRequirement",
         "SlotRequirement.to_dict",
@@ -3339,7 +3369,7 @@
     },
     {
       "path": "src/verifier/privacy/engine.py",
-      "sha256": "da6b512fe9c9db0eeca6d68fe665bba685a422c2272d99e2bc1db39e4bd0fca3",
+      "sha256": "710688b4a457fd658810bc2a0cf88de00a2e74c5d191ae125f644cb09aab81ab",
       "symbols": [
         "EmissionEvaluator",
         "EmissionEvaluator.__init__",
@@ -3618,7 +3648,7 @@
     },
     {
       "path": "src/verifier/runtime/polish.py",
-      "sha256": "b6368bb23282552694f998240db32518b8e6b312191fede685fac9286a4fcca9",
+      "sha256": "a9ec2a494c5c82223efdadaf424d3fadf5e0ab66c77160e159508024fe5cf684",
       "symbols": [
         "_assess",
         "_digest",
@@ -4373,6 +4403,13 @@
       "symbols": [],
       "summary": "Defines the versioned EVENT-3.1 selected retained prerequisite claim.",
       "limits": "No actual event truth, global event-log closure or physical causality."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_GRAPH_ORDER.md",
+      "sha256": "ee8be32f0e758953d094eb41697f52d33175b0dc888c0ddcd0ea87f20dfa4da5",
+      "symbols": [],
+      "summary": "Specifies the current object-axis GRAPH-2.1 least topological order proposition over one retained finite directed graph and its exact GRAPH-3.1 child.",
+      "limits": "Does not discharge the legacy Graph-axis GRAPH-2.1 member rating re-execution, the legacy Graph profile, any whole dynamics tier or object-profile conformance."
     },
     {
       "path": "src/verifier/standard/CURRENT_GRAPH_STATICS.md",
