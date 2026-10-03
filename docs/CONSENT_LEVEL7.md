@@ -3,9 +3,9 @@
 Verifier Standard (VSTD) meta-tier 7 is the maintainer-requested consent tier.
 Its coordinate form is `[OBJECT]-7.m`: `[OBJECT]` names an object and `m` indexes
 an internal grounding certificate within this positive-numbered tier. Both numbers
-are dimensionless. The existing catalogue has no registered tier-7 certificates. This document
-proposes concrete obligations for that intent. The helper implementation is
-executable; it does not itself register domain certificate obligations, establish
+are dimensionless. The legacy catalogue has no registered tier-7 certificates. This document
+defines the six bounded obligations selected by the separate current-object route.
+The helper implementation does not itself register domain certificate obligations, establish
 full tier conformance, or prove that artificial intelligence (AI) can self-regulate.
 
 The existing holding and consequence boundary (`OWNER`) already includes a
@@ -26,8 +26,14 @@ admission mechanism without changing those existing serialized meanings.
 | 7.5 | Retained admission can be recomputed from bound inputs. | Deterministic receipt; exact full-field comparison after evaluation with independently supplied policy and clock. |
 | 7.6 | Consent does not strengthen a computational verdict. | The input computational verdict is retained unchanged and never used to decide consent. |
 
-These proposed `7.1`–`7.6` rows are candidate obligations, not registered
-`[OBJECT]-7.m` certificates or claims that a domain certificate reaches tier 7.
+The [current consent certificates](../src/verifier/standard/CURRENT_CONSENT_CHECKS.md)
+register these six distinct bounded predicates for each admitted namespace kind;
+this does not establish whole-tier conformance or reinterpret legacy certificates.
+The [distinct stage primitives](../src/verifier/standard/CONSENT_STAGES.md)
+now evaluate separate predicates and their exact reproduction for one configured
+public-key holder. The current certificate route adds exact namespace and collection
+binding and evaluates every independently selected required holder. Completeness
+of that external holder selection remains an explicit assumption.
 Per-coordinate registration, prerequisites and whole-repository checks
 are separate integration gates. A helper `PASS` means only the configured
 mechanism admitted the exact request under its supplied authority assumptions.

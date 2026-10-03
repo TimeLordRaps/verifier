@@ -43,4 +43,8 @@ def test_runtime_catalogue_does_not_pretend_to_register_all_eight_tiers() -> Non
     assert set(TIER_NAMES) == set(range(1, 7))
     architecture = (ROOT / "src/verifier/standard/META_TIERS.md").read_text(encoding="utf-8")
     assert "tiers 7 and 8 are not registered" in architecture
-    assert "No tier-9 objective or certificate is registered here" in architecture
+    from verifier.domains.contracts.current_object_routes import current_object_route_catalog
+    routes = {row["objective"]: row for row in current_object_route_catalog()}
+    assert routes["RECEIPT-9.1"]["scope"] == "externally_selected_finite_receipt_hash_chain"
+    assert "[RECEIPT-9.1](CURRENT_RECEIPT_CHAIN.md)" in architecture
+    assert "conformance, which remains NOT_ESTABLISHED" in architecture

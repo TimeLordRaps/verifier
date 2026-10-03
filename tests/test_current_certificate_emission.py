@@ -451,3 +451,28 @@ def test_noncanonical_disclosure_and_legacy_canonical_boundary_remain_compatible
                           for field in legacy_surface.disclosed_fields)
     with pytest.raises(EmissionRefusalError, match="canonical certificate"):
         EmissionEvaluator().evaluate_emission(legacy, legacy_surface, legacy_bounds, context)
+
+
+@pytest.mark.parametrize('module_name',['hardware_inventory','time_order','space_layout','event_prerequisites'])
+def test_actual_retained_certificate_refuses_evidence_redaction(module_name):
+    import importlib
+    fixture=importlib.import_module('test_current_'+module_name)
+    module=getattr(fixture,module_name)
+    request,policy,evidence=fixture.selected()
+    encoded=getattr(module,'build_'+module_name+'_certificate')(request,evidence,policy=policy)
+    assert getattr(module,'recheck_'+module_name+'_certificate')(encoded,expected_request=request,policy=policy)['status']=='PASS'
+    value=json.loads(encoded)
+    from verifier.privacy import DisclosureSurface,DisclosureBound,ObserverParty,EmissionContext,EmissionEvaluator,EmissionRefusalError
+    assert 'evidence_payloads' in value
+    fields=tuple(key for key in value if key!='evidence_payloads')
+    surface=DisclosureSurface(request['object_kind'],fields,('evidence_payloads',))
+    bounds=tuple(DisclosureBound(key,key,admitted_observers=('reader',)) for key in fields)
+    context=EmissionContext(ObserverParty('reader','auditor','inspect'),'test-time')
+    with pytest.raises(EmissionRefusalError):EmissionEvaluator().evaluate_emission(value,surface,bounds,context)
+
+
+def test_every_registered_canonical_schema_has_a_disclosure_guard():
+    from verifier.domains.contracts.current_object_routes import current_object_route_catalog
+    from verifier.privacy.engine import _CANONICAL_CERTIFICATE_SCHEMAS
+    schemas={row['certificate_schema_version'] for row in current_object_route_catalog()}
+    assert schemas <= set(_CANONICAL_CERTIFICATE_SCHEMAS)

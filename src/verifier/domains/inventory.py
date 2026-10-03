@@ -24,7 +24,8 @@ from dataclasses import asdict, dataclass
 from typing import Any, Mapping
 
 from verifier.core.namespace import MetaTier, ObjectCoordinate, ObjectKind
-from verifier.domains.contracts import typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, hardware_capacity, time_order, space_layout, event_prerequisites
+from verifier.domains.contracts import typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites
+from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity
 
 SCHEMA_VERSION = "verifier-current-object-inventory-1"
 
@@ -383,29 +384,19 @@ for _kind in ObjectKind:
         "public_route_and_tests": "tests/test_current_typed_facets.py::test_public_native_facets_command_replays_selected_certificate",
     }
 
-MECHANIZED_12_POINT_BINDINGS[hardware_inventory.COORDINATE] = {
-    "exact_claim": hardware_inventory.registration()["proposition"],
-    "artifact_coordinate": hardware_inventory.COORDINATE,
-    "facet_examined": "Exact HARDWARE subject, finite typed collection, retained device kinds and per-device integer capacities.",
-    "translation": "Canonical namespace record and device inventory to bounded native retained-record checking.",
-    "checking_mechanism": "verifier.domains.contracts.hardware_inventory.recheck_hardware_inventory_certificate",
-    "resulting_evidence": hardware_inventory.CERTIFICATE_VERSION,
+MECHANIZED_12_POINT_BINDINGS[object_governance.COORDINATE] = {
+    "exact_claim": object_governance.registration()["proposition"],
+    "artifact_coordinate": object_governance.COORDINATE,
+    "facet_examined": "Selected exact OBJECT record, namespace admission action, revisioned policy, distinct signed decisions and fresh signed revocation view.",
+    "translation": "Retained canonical record and Ed25519 decision/status envelopes to an externally selected public-key quorum rule.",
+    "checking_mechanism": "verifier.domains.contracts.object_governance.recheck_governance_certificate",
+    "resulting_evidence": object_governance.CERTIFICATE_VERSION,
     "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
-    "assumptions_and_exclusions": "Retained declarations only; no physical authenticity, live availability, workload delivery, credit authority or whole tier.",
-    "reproduction_instructions": (
-        "vstd current-object check <cert> --semantic-version "
-        + hardware_inventory.SEMANTIC_VERSION + " --objective "
-        + hardware_inventory.COORDINATE
-        + " --represented-kind HARDWARE --request <req> --policy <pol>"
-    ),
-    "invalidating_dependencies": "Selected subject, collection, retained inventory, policy, checker implementation or hardware specification changes.",
-    "resource_limits": {
-        "max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576,
-        "max_objects": 256, "max_operations": 100000,
-        "max_composition_operations": 100000, "max_items": 4096,
-        "max_evidence_bytes": 4194304,
-    },
-    "public_route_and_tests": "tests/test_current_hardware_inventory.py::test_retained_inventory_replays_at_distinct_coordinate_without_physical_promotion",
+    "assumptions_and_exclusions": "Selected public policy and clock only; no policy issuer authenticity, legal compliance, actual namespace admission, enforcement or whole governance tier.",
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective OBJECT-8.1 --represented-kind OBJECT --request <req> --policy <pol>",
+    "invalidating_dependencies": "Selected record, namespace, policy, clock, signatures, revocation view, installed code or current OBJECT governance specification changes.",
+    "resource_limits": {"max_certificate_bytes": 4194304, "max_selection_text_bytes": 1048576, "max_evidence_bytes": 1048576, "max_decisions": 16},
+    "public_route_and_tests": "tests/test_current_object_governance.py::test_exact_configured_quorum_and_fresh_status_replay_under_selected_policy",
 }
 
 MECHANIZED_12_POINT_BINDINGS[hardware_capacity.COORDINATE] = {
@@ -431,6 +422,31 @@ MECHANIZED_12_POINT_BINDINGS[hardware_capacity.COORDINATE] = {
         "max_evidence_bytes": 4194304,
     },
     "public_route_and_tests": "tests/test_current_hardware_capacity.py::test_half_open_capacity_boundary_replays_without_physical_promotion",
+}
+
+MECHANIZED_12_POINT_BINDINGS[hardware_inventory.COORDINATE] = {
+    "exact_claim": hardware_inventory.registration()["proposition"],
+    "artifact_coordinate": hardware_inventory.COORDINATE,
+    "facet_examined": "Exact HARDWARE subject, finite typed collection, retained device kinds and per-device integer capacities.",
+    "translation": "Canonical namespace record and device inventory to bounded native retained-record checking.",
+    "checking_mechanism": "verifier.domains.contracts.hardware_inventory.recheck_hardware_inventory_certificate",
+    "resulting_evidence": hardware_inventory.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "Retained declarations only; no physical authenticity, live availability, workload delivery, credit authority or whole tier.",
+    "reproduction_instructions": (
+        "vstd current-object check <cert> --semantic-version "
+        + hardware_inventory.SEMANTIC_VERSION + " --objective "
+        + hardware_inventory.COORDINATE
+        + " --represented-kind HARDWARE --request <req> --policy <pol>"
+    ),
+    "invalidating_dependencies": "Selected subject, collection, retained inventory, policy, checker implementation or hardware specification changes.",
+    "resource_limits": {
+        "max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576,
+        "max_objects": 256, "max_operations": 100000,
+        "max_composition_operations": 100000, "max_items": 4096,
+        "max_evidence_bytes": 4194304,
+    },
+    "public_route_and_tests": "tests/test_current_hardware_inventory.py::test_retained_inventory_replays_at_distinct_coordinate_without_physical_promotion",
 }
 
 
@@ -782,6 +798,26 @@ class SlotRequirement:
         return data
 
 
+for _consent_kind in ObjectKind:
+    for _consent_stage in range(1, 7):
+        _consent_coordinate = consent_checks.coordinate(_consent_kind.value, _consent_stage)
+        MECHANIZED_12_POINT_BINDINGS[_consent_coordinate] = {
+            "exact_claim": consent_checks.registration(_consent_kind.value, _consent_stage)["proposition"],
+            "artifact_coordinate": _consent_coordinate,
+            "facet_examined": "Full selected namespace record, collection, action and every independently selected holder.",
+            "translation": "Retained signed grants and status to distinct native consent predicates or exact historical reproduction.",
+            "checking_mechanism": "verifier.domains.contracts.consent_checks.recheck_consent_checks_certificate",
+            "resulting_evidence": consent_checks.CERTIFICATE_VERSION,
+            "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+            "assumptions_and_exclusions": "Configured holder policies only; no holder-set completeness, real-world authority, voluntary consent, clock authenticity, enforcement or whole-tier conformance. Reproduction is not admission.",
+            "reproduction_instructions": f"vstd current-object check <cert> --semantic-version {consent_checks.SEMANTIC_VERSION} --objective {_consent_coordinate} --represented-kind {_consent_kind.value} --request <req> --policy <pol>",
+            "invalidating_dependencies": "Changed selected subject, collection, holders, policies, time, evidence, native source or specification.",
+            "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576,
+                "max_objects": 256, "max_holder_evaluations": 16, "max_operations": 100000, "max_evidence_bytes": 4194304},
+            "public_route_and_tests": "tests/test_current_consent_checks.py::test_each_kind_and_stage_replays_two_independently_selected_holders",
+        }
+
+
 def build_234_inventory() -> list[SlotRequirement]:
     """Construct the complete 234-slot applicability and objective inventory."""
     slots: list[SlotRequirement] = []
@@ -801,6 +837,8 @@ def build_234_inventory() -> list[SlotRequirement]:
                 mechanized_coord = typed_facets.coordinate(kind.value)
             elif tier == MetaTier.PRIVACY:
                 mechanized_coord = privacy_checks.coordinate(kind.value)
+            elif tier == MetaTier.CONSENT:
+                mechanized_coord = consent_checks.coordinate(kind.value, 1)
             elif kind == ObjectKind.SIM and tier == MetaTier.INDEPENDENCE:
                 mechanized_coord = "SIM-5.1"
             elif kind == ObjectKind.HYPER and tier == MetaTier.CLOSURE:
@@ -811,6 +849,8 @@ def build_234_inventory() -> list[SlotRequirement]:
                 mechanized_coord = "RECEIPT-9.1"
             elif kind == ObjectKind.IDENTITY and tier == MetaTier.STATICS:
                 mechanized_coord = "IDENTITY-3.1"
+            elif kind == ObjectKind.OBJECT and tier == MetaTier.GOVERNANCE:
+                mechanized_coord = object_governance.COORDINATE
             elif kind == ObjectKind.HARDWARE and tier == MetaTier.DYNAMICS:
                 mechanized_coord = hardware_capacity.COORDINATE
             elif kind == ObjectKind.TIME and tier == MetaTier.DYNAMICS:

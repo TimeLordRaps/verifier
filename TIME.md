@@ -122,11 +122,17 @@ records under externally selected field bounds and observer facts; they do not
 replace legacy 6.1 through 6.6 or establish full privacy-tier conformance. Observer
 authentication, actual emission and certificate-witness disclosure remain separate.
 
-The `current-object` command now selects 96 registered objectives by
+The `current-object` command now selects 256 registered objectives by
 explicit semantic version, objective and represented kind. The `polish` command
 replays declared wiring and these objectives, but complete applicable objective
 closure, authority and public checkability remain unestablished. Its assessment
 does not issue polished status or resolve the remaining legacy migration seam.
+
+The [selected-holder consent certificates](src/verifier/standard/CURRENT_CONSENT_CHECKS.md)
+register six distinct current objectives per kind. Each binds the exact namespace
+record, collection and independently selected holder policies. Historical replay
+can be unavailable, and successful reproduction does not establish admission.
+Holder-set completeness, real-world authority and enforcement remain unestablished.
 
 Existing numbered-profile results cannot be reinterpreted under new coordinates.
 Release remains blocked until the exact obligations, runtime contracts, schemas,
@@ -139,3 +145,10 @@ evidence-backed repair removes the resolved live entry and returns this file to
 `Status: CLEAR`; Git history preserves the prior state. Development branches may remain
 open. The owner-dispatched publication workflow checks the exact tagged checkout and fails
 unless this file contains exactly one `Status: CLEAR` line.
+
+The [selected governance decision](src/verifier/standard/CURRENT_OBJECT_GOVERNANCE.md)
+adds current `OBJECT-8.1` for a configured signed namespace-admission quorum and
+fresh revocation view. The [retained capacity certificate](src/verifier/standard/CURRENT_HARDWARE_CAPACITY.md)
+adds current `HARDWARE-2.1` for per-device and per-unit reservation accounting.
+Neither resolves the legacy/current selection seam, establishes real-world
+authority or enforcement, or completes its object and tier.

@@ -39,7 +39,6 @@ _CANONICAL_CERTIFICATE_SCHEMAS = (
     "verifier-current-object-certificate-1",
     "verifier-current-hyper-closure-certificate-1",
     "verifier-current-object-facets-certificate-1",
-    "verifier-current-hardware-capacity-certificate-1",
     "verifier-current-sim-checker-certificate-1",
     "verifier-current-receipt-chain-certificate-1",
     "verifier-current-typed-facets-certificate-1",
@@ -53,6 +52,13 @@ _CANONICAL_CERTIFICATE_SCHEMAS = (
     "verifier-current-agent-checks-certificate-1",
     "verifier-current-bot-checks-certificate-1",
     "verifier-current-privacy-checks-certificate-1",
+    "verifier-current-consent-checks-certificate-1",
+    "verifier-current-object-governance-certificate-1",
+    "verifier-current-hardware-capacity-certificate-1",
+    "verifier-current-hardware-inventory-certificate-1",
+    "verifier-current-time-order-certificate-1",
+    "verifier-current-space-layout-certificate-1",
+    "verifier-current-event-prerequisites-certificate-1",
 )
 
 

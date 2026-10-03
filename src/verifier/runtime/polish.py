@@ -51,8 +51,6 @@ def mechanism_digest() -> str:
              "domains/contracts/typed_facets.py", "standard/CURRENT_TYPED_FACETS.md",
              "domains/contracts/hardware_inventory.py", "domains/hardware.py",
              "standard/CURRENT_HARDWARE_INVENTORY.md",
-             "domains/contracts/hardware_capacity.py",
-             "standard/CURRENT_HARDWARE_CAPACITY.md",
              "domains/contracts/identity_scope.py", "domains/contracts/identity_occupancy.py",
              "standard/CURRENT_IDENTITY_SCOPE.md", "standard/IDENTITY_OCCUPANCY.md",
              "domains/contracts/data_checks.py", "domains/data.py", "standard/CURRENT_DATA_CHECKS.md",
@@ -64,9 +62,14 @@ def mechanism_digest() -> str:
              "domains/contracts/agent_checks.py", "domains/agent.py", "standard/CURRENT_AGENT_CHECKS.md",
              "domains/contracts/bot_checks.py", "domains/bot.py", "standard/CURRENT_BOT_CHECKS.md",
              "domains/contracts/privacy_checks.py", "standard/CURRENT_PRIVACY_CHECKS.md",
+             "domains/contracts/consent_checks.py", "standard/CURRENT_CONSENT_CHECKS.md",
+             "consent/stages.py", "consent/public.py", "consent/engine.py", "core/signature_keys.py",
+             "standard/CONSENT_STAGES.md", "standard/CONSENT_PUBLIC_ADMISSION.md",
              "domains/contracts/time_order.py", "standard/CURRENT_TIME_ORDER.md",
              "domains/contracts/space_layout.py", "standard/CURRENT_SPACE_LAYOUT.md",
              "domains/contracts/event_prerequisites.py", "standard/CURRENT_EVENT_PREREQUISITES.md",
+             "domains/contracts/object_governance.py", "standard/CURRENT_OBJECT_GOVERNANCE.md",
+             "domains/contracts/hardware_capacity.py", "standard/CURRENT_HARDWARE_CAPACITY.md",
              "domains/contracts/retained_selection.py",
              "privacy/engine.py", "privacy/models.py", "privacy/composition.py",
              "privacy/independence.py", "privacy/adapters.py",
@@ -135,7 +138,7 @@ def _objective(selection: dict[str, Any], item: NamespaceObject,
     except CurrentObjectRouteRefusal:
         return report
     request = selection["request"]
-    if coordinate == "OBJECT-1.1":
+    if coordinate in ("OBJECT-1.1", "OBJECT-8.1"):
         bound = (request.get("object_id") == item.object_id and
                  request.get("record_digest") == item.digest)
     elif coordinate == "VERIFIER-2.1":
@@ -160,6 +163,11 @@ def _objective(selection: dict[str, Any], item: NamespaceObject,
             policy=selection["policy"])
     except CurrentObjectRouteRefusal:
         return {**report, "status": "FAIL", "reason": "NATIVE_REPLAY_REJECTED"}
+    if replay["replay_status"] == "UNAVAILABLE":
+        return {**report, "status": "UNKNOWN", "reason": "NATIVE_REPLAY_UNAVAILABLE",
+                "request_digest": replay["request_sha256"], "policy_digest": replay["policy_sha256"],
+                "replay_observation": "RETAINED_CERTIFICATE_REPLAY_UNAVAILABLE",
+                "public_checkability": "NOT_ESTABLISHED"}
     return {**report, "status": replay["computational_status"], "reason": "NATIVE_REPLAY",
             "request_digest": replay["request_sha256"],
             "policy_digest": replay["policy_sha256"],

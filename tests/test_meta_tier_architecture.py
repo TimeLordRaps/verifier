@@ -43,7 +43,9 @@ def test_current_tiers_do_not_promote_old_adaptation_or_disclosure() -> None:
     assert "legacy domain adaptation" in current
     assert "legacy disclosure" in current
     assert "Security is above governance" in current
-    assert "No tier-9 objective or certificate is registered here" in current
+    assert "[RECEIPT-9.1](CURRENT_RECEIPT_CHAIN.md)" in current
+    assert "issuer authenticity, signature validity or complete security-tier" in current
+    assert "conformance, which remains NOT_ESTABLISHED" in current
 
 
 def test_legacy_actor_definition_is_explicitly_superseded() -> None:

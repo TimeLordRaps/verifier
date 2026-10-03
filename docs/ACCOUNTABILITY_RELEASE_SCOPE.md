@@ -48,7 +48,7 @@ correctness evidence. The historical adaptation tier is not current independence
 | `[OBJECT]-6.m` | Privacy grounding certificates | Existing emission helpers do not establish every privacy grounding proposition |
 | `[OBJECT]-7.m` | Consent structures | Bounded consent admission exists; full coordinate certification is not established |
 | `[OBJECT]-8.m` | Governance and laws | Bounded governance admission exists; the full requested model and law execution are not established |
-| `[OBJECT]-9.m` | Security against exact bounded threats | Structural addresses are admitted; no security objective or certificate is registered |
+| `[OBJECT]-9.m` | Security against exact bounded threats | [RECEIPT-9.1](../src/verifier/standard/CURRENT_RECEIPT_CHAIN.md) replays one selected finite receipt hash chain against externally selected anchors; issuer authenticity, signature validity and complete security-tier conformance remain NOT_ESTABLISHED |
 
 `[OBJECT]` stands for one named object in the VSTD-NAMESPACE; the hyphen separates
 that object from a **positive** meta-tier number 1 through 9. Within each tier, `m`

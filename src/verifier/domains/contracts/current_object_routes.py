@@ -13,7 +13,8 @@ from typing import Any, Callable
 
 from verifier.core.certificate import canonical_bytes
 from verifier.core.namespace import ObjectKind
-from verifier.domains.contracts import hyper_closure, object_facets, object_grounding, sim_checker, receipt_chain, typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, hardware_capacity, time_order, space_layout, event_prerequisites
+from verifier.domains.contracts import hyper_closure, object_facets, object_grounding, sim_checker, receipt_chain, typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites
+from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity
 
 
 class CurrentObjectRouteRefusal(ValueError):
@@ -60,10 +61,6 @@ _ROUTES: dict[tuple[str, str], _Route] = {
         hardware_inventory.HardwareInventoryDescriptor(),
         hardware_inventory.recheck_hardware_inventory_certificate,
         "HARDWARE", hardware_inventory.SCOPE),
-    (hardware_capacity.SEMANTIC_VERSION, hardware_capacity.COORDINATE): _Route(
-        hardware_capacity.HardwareCapacityDescriptor(),
-        hardware_capacity.recheck_hardware_capacity_certificate,
-        "HARDWARE", hardware_capacity.SCOPE),
     (time_order.SEMANTIC_VERSION, time_order.COORDINATE): _Route(
         time_order.TimeOrderDescriptor(), time_order.recheck_time_order_certificate,
         "TIME", time_order.SCOPE),
@@ -74,6 +71,12 @@ _ROUTES: dict[tuple[str, str], _Route] = {
         event_prerequisites.EventPrerequisitesDescriptor(),
         event_prerequisites.recheck_event_prerequisites_certificate,
         "EVENT", event_prerequisites.SCOPE),
+    (object_governance.SEMANTIC_VERSION, object_governance.COORDINATE): _Route(
+        object_governance.GovernanceDescriptor(), object_governance.recheck_governance_certificate,
+        "OBJECT", object_governance.SCOPE),
+    (hardware_capacity.SEMANTIC_VERSION, hardware_capacity.COORDINATE): _Route(
+        hardware_capacity.HardwareCapacityDescriptor(), hardware_capacity.recheck_hardware_capacity_certificate,
+        "HARDWARE", hardware_capacity.SCOPE),
 }
 
 for _kind in ObjectKind:
@@ -132,6 +135,13 @@ for _kind in ObjectKind:
     _ROUTES[(privacy_checks.SEMANTIC_VERSION, privacy_checks.coordinate(_kind.value))] = _Route(
         privacy_checks.PrivacyDescriptor(_kind.value), privacy_checks.recheck_privacy_checks_certificate,
         _kind.value, privacy_checks.SCOPE)
+
+
+for _kind in ObjectKind:
+    for _stage in range(1, 7):
+        _ROUTES[(consent_checks.SEMANTIC_VERSION, consent_checks.coordinate(_kind.value, _stage))] = _Route(
+            consent_checks.ConsentDescriptor(_kind.value, _stage), consent_checks.recheck_consent_checks_certificate,
+            _kind.value, consent_checks.registration(_kind.value, _stage)["scope"])
 
 
 def select_current_object_route(*, semantic_version: str, objective: str,
@@ -259,18 +269,39 @@ def replay_current_object_certificate(
                     (type(native_result.get("object_kind")) is not str or
                      native_result["object_kind"] != represented_kind))):
             raise CurrentObjectRouteRefusal("native replay returned unsupported result")
+        consent = isinstance(route.module, consent_checks.ConsentDescriptor)
+        governance = isinstance(route.module, object_governance.GovernanceDescriptor)
+        replay_status = (native_result.get("certificate_replay_status") if consent
+                         else native_result.get("replay_status", "REPRODUCED") if governance
+                         else "REPRODUCED")
+        if governance and (replay_status not in ("REPRODUCED", "UNAVAILABLE")
+                or native_result.get("object_kind") != represented_kind
+                or replay_status == "UNAVAILABLE" and native_result["status"] != "UNKNOWN"):
+            raise CurrentObjectRouteRefusal("native governance replay availability is inconsistent")
+        if consent and (replay_status not in ("REPRODUCED", "UNAVAILABLE")
+                or native_result.get("object_kind") != represented_kind
+                or replay_status == "UNAVAILABLE" and native_result["status"] != "UNKNOWN"):
+            raise CurrentObjectRouteRefusal("native consent replay availability is inconsistent")
         return {
-            "schema_version": "verifier-current-object-route-replay-1",
+            "schema_version": "verifier-current-object-route-replay-2" if consent or governance else "verifier-current-object-route-replay-1",
             "selection": {"semantic_version": semantic_version,
                           "objective": objective,
                           "represented_kind": represented_kind},
-            "replay_status": "REPRODUCED",
+            "replay_status": replay_status,
             "computational_status": native_result["status"],
             "native_result": native_result,
             "certificate_sha256": "sha256:" + sha256(certificate_bytes).hexdigest(),
             "request_sha256": "sha256:" + sha256(canonical_bytes(request)).hexdigest(),
             "policy_sha256": "sha256:" + sha256(canonical_bytes(admitted_policy)).hexdigest(),
             "claim_boundary": (
+                "one selected consent predicate over independently configured holders; "
+                "reproduction is not admission; no real-world authority, voluntary consent, "
+                "holder-set completeness, execution permission or computational verdict upgrade"
+                if consent else
+                "selected signed namespace governance under an externally chosen policy and clock only; "
+                "no legal compliance, real-world authority, actual admission, enforcement, "
+                "whole governance tier, object profile, privacy, consent or security conclusion"
+                if governance else
                 "selected RECEIPT object and finite receipt chain under an externally trusted tip only; "
                 "no issuer authenticity, signature validity, whole tier, object profile, "
                 "privacy, consent, governance or other security conclusion"

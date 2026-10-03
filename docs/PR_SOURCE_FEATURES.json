@@ -404,6 +404,24 @@
       "limits": "No six-objective registration, all-holder consent, actual operation, durable redemption or polished issuance. Missing signature verification remains UNKNOWN; known binding mismatches reject."
     },
     {
+      "path": "src/verifier/consent/stages.py",
+      "sha256": "a3438cd6599468df223258ef3a132b18980626318a22ea7d7a6af69af740f68f",
+      "symbols": [
+        "_authenticate",
+        "_capture",
+        "_combine",
+        "_grant",
+        "_require",
+        "_result",
+        "_selection",
+        "evaluate_consent_stages",
+        "mechanism_digest",
+        "recheck_consent_stages"
+      ],
+      "summary": "Separates scope, configured holder authority, validity, delegation, exact reproduction and verdict noninterference.",
+      "limits": "One configured holder only; namespace and required-holder integration remain open. No human consent or execution authority."
+    },
+    {
       "path": "src/verifier/controlled_emission.py",
       "sha256": "47163cc428f5631c34e2ceb6f560cd60aae1fac5b170398961904c2f0178239b",
       "symbols": [
@@ -1292,8 +1310,38 @@
       "limits": "No actual invocation, physical containment, historical policy reproduction or complete tier."
     },
     {
+      "path": "src/verifier/domains/contracts/consent_checks.py",
+      "sha256": "588c94db5f05822e7710d80e501a703816c9d42dfe303aa2e91091b07116ba94",
+      "symbols": [
+        "ConsentChecksError",
+        "ConsentDescriptor",
+        "ConsentDescriptor.PROPOSITION_DIGEST",
+        "_combine",
+        "_context",
+        "_digest",
+        "_envelope",
+        "_evaluate",
+        "_hash",
+        "_inputs",
+        "_policy",
+        "_record",
+        "_request",
+        "_result",
+        "_selection",
+        "build_consent_checks_certificate",
+        "consent_checks_policy",
+        "consent_checks_request",
+        "coordinate",
+        "mechanism_digest",
+        "recheck_consent_checks_certificate",
+        "registration"
+      ],
+      "summary": "Registers six distinct exact-object consent predicates per kind with externally selected required holders and separate historical replay availability.",
+      "limits": "Configured holder policies only; no real-world authority, voluntary consent, holder-set completeness, execution or complete polished issuance."
+    },
+    {
       "path": "src/verifier/domains/contracts/current_object_routes.py",
-      "sha256": "f29407f292d9c2f487a52295378932519b677810589d655901e994c8d1fe876a",
+      "sha256": "b522fc5406f3864239a095e28d814254d63386cce707eb4ac325e9309a67cb40",
       "symbols": [
         "CurrentObjectRouteRefusal",
         "_Route",
@@ -1396,6 +1444,33 @@
       ],
       "summary": "Replays EVENT-3.1 retained prerequisite cone and exact payload commitments under external selection.",
       "limits": "Declared sequence only; no occurrence authenticity, physical causality, operand truth or whole tier."
+    },
+    {
+      "path": "src/verifier/domains/contracts/hardware_capacity.py",
+      "sha256": "0517c7d1862db06f62e5a0a59a9ba0fb69235b2f93801efb9e47b6d818ec69cf",
+      "symbols": [
+        "HardwareCapacityDescriptor",
+        "HardwareCapacityError",
+        "_HardwareCapacityMechanism",
+        "_HardwareCapacityMechanism.__init__",
+        "_HardwareCapacityMechanism.evaluate",
+        "_build",
+        "_evaluate",
+        "_hash",
+        "_limits",
+        "_parameters",
+        "_policy",
+        "_record",
+        "_request",
+        "build_hardware_capacity_certificate",
+        "hardware_capacity_policy",
+        "hardware_capacity_request",
+        "mechanism_digest",
+        "recheck_hardware_capacity_certificate",
+        "registration"
+      ],
+      "summary": "Replays retained half-open reservations against exact per-device and per-unit capacities.",
+      "limits": "Declared records only; no physical availability, host allocation, ownership, enforcement or credit authority."
     },
     {
       "path": "src/verifier/domains/contracts/hardware_inventory.py",
@@ -1581,6 +1656,39 @@
       ],
       "summary": "Builds and exactly replays current OBJECT-1.1 generic canonical record facets and a deterministic address. Binds independently selected identifier, represented kind, record/payload/operand/address digests, policy, proposition and installed mechanism; retains full record evidence. Charges selected operation and canonical reference-byte limits in the actual retained-evidence mechanism, not only the request formatter.",
       "limits": "One generic representation objective only. No represented-kind tier-1 conformance, full OBJECT tier, resolved operands, issued receipt, hardware execution, authenticated identity, privacy or publication permission. Experimental direct import; finite parser and input snapshot do not sandbox arbitrary Python callbacks or concurrent host mutation."
+    },
+    {
+      "path": "src/verifier/domains/contracts/object_governance.py",
+      "sha256": "e3dfda746477ed1017cf38f7f04ad337f30eab14f29daa50a464d344f3e82437",
+      "symbols": [
+        "GovernanceDescriptor",
+        "ObjectGovernanceError",
+        "_GovernanceMechanism",
+        "_GovernanceMechanism.__init__",
+        "_GovernanceMechanism.evaluate",
+        "_SignatureBackendUnavailable",
+        "_build",
+        "_digest",
+        "_evaluate",
+        "_evidence",
+        "_payload",
+        "_policy",
+        "_public_key",
+        "_record",
+        "_request",
+        "_text",
+        "_time",
+        "_verify_envelope",
+        "build_governance_certificate",
+        "governance_policy",
+        "governance_request",
+        "mechanism_digest",
+        "recheck_governance_certificate",
+        "registration",
+        "signing_bytes"
+      ],
+      "summary": "Replays a selected signed namespace-admission quorum and fresh revocation view; rejects decidable carried-result substitutions even without signature capability.",
+      "limits": "Externally selected keys, policy and clock; no legal authority, enforcement, whole governance tier or polished issuance."
     },
     {
       "path": "src/verifier/domains/contracts/object_grounding.py",
@@ -1907,7 +2015,7 @@
     },
     {
       "path": "src/verifier/domains/inventory.py",
-      "sha256": "84d9af1a1dcf5bffd4fcfa6a172871ce5dd61b641025dab61f8c6c402a085693",
+      "sha256": "7b6afe3bb64ac5b545eae4ccd85325456f6253150949f149ae8f2c72d756a62a",
       "symbols": [
         "SlotRequirement",
         "SlotRequirement.to_dict",
@@ -2567,7 +2675,7 @@
     },
     {
       "path": "src/verifier/privacy/engine.py",
-      "sha256": "1b569d9d0cc6f884888ec8411190f8e24374e492695d48a3a3376d2e5bd97983",
+      "sha256": "1686bc5f626f4986937348314b1bf0252ab07aa38343c81d6858963ae20da201",
       "symbols": [
         "EmissionEvaluator",
         "EmissionEvaluator.__init__",
@@ -2846,7 +2954,7 @@
     },
     {
       "path": "src/verifier/runtime/polish.py",
-      "sha256": "6a27dc378cdc3df7f0d6f536d4f68ea9206385a71a836c34f0e407ee65e80d88",
+      "sha256": "5a844a5bcbeb9792a79946e18ec631f3841ba5ae3bfffd506089db71cc175b5c",
       "symbols": [
         "_assess",
         "_digest",
@@ -3496,6 +3604,13 @@
       "limits": "Configured-key statements do not establish human identity, holder authority, global consent or enforcement."
     },
     {
+      "path": "src/verifier/standard/CONSENT_STAGES.md",
+      "sha256": "fdeafc0b99287f8fb8a26f46752914907b5dcdd29e9fd05ca37897204f6030d4",
+      "symbols": [],
+      "summary": "Defines separate consent stage predicates, prerequisite handling and reproduction under external selection.",
+      "limits": "Does not register namespace routes, establish holder completeness or issue polished artifacts."
+    },
+    {
       "path": "src/verifier/standard/CURRENT_AGENT_CHECKS.md",
       "sha256": "7b17f2c42e16a22b2eead25fbe29a88387d9d9e46be2e920a1962b94fcfbab9d",
       "symbols": [],
@@ -3517,6 +3632,13 @@
       "limits": "No legacy prerequisite waiver, physical isolation or whole-tier conformance."
     },
     {
+      "path": "src/verifier/standard/CURRENT_CONSENT_CHECKS.md",
+      "sha256": "6910c689fdbd379f84eadc78245573bde70447457f4b039aa1d820731b175246",
+      "symbols": [],
+      "summary": "Defines independently selected object, collection, holder, action and historical receipt bindings with distinct native consent predicates.",
+      "limits": "Reproduction does not establish admission; missing signature capability preserves unavailable replay."
+    },
+    {
       "path": "src/verifier/standard/CURRENT_DATA_CHECKS.md",
       "sha256": "8fd77330056227e969aae1277714cde55aa8a9dfaa498d76bc2a909654e9816f",
       "symbols": [],
@@ -3536,6 +3658,13 @@
       "symbols": [],
       "summary": "Defines the versioned EVENT-3.1 selected retained prerequisite claim.",
       "limits": "No actual event truth, global event-log closure or physical causality."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_HARDWARE_CAPACITY.md",
+      "sha256": "426594d20e7e4a2bab1a7067c2e9249f626194691600e98883e99d5ffaaf3243",
+      "symbols": [],
+      "summary": "Defines current HARDWARE-2.1 selection and finite capacity accounting.",
+      "limits": "No physical or whole-tier conformance; historical semantics require explicit version selection."
     },
     {
       "path": "src/verifier/standard/CURRENT_HARDWARE_INVENTORY.md",
@@ -3578,6 +3707,13 @@
       "symbols": [],
       "summary": "Defines current OBJECT-1.1 exact generic representation/address proposition, independently selected commitments and limits, canonical retained record and replay semantics. Distinguishes the generic objective from the represented subject kind, receipt issuance and kind-specific certification.",
       "limits": "Missing evidence or exhausted finite mechanism bounds is UNKNOWN; contradiction is FAIL, malformed external selection refuses. A future citation address establishes no receipt, execution, authority, full tier or object profile. Complete evidence remains private absent separate authorized disclosure."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_OBJECT_GOVERNANCE.md",
+      "sha256": "0ff36e5013a2b4427d0784ab5579775dd42732deefe04c85cdec4681edb3dd59",
+      "symbols": [],
+      "summary": "Defines current OBJECT-8.1 signed namespace governance and explicit unavailable public replay.",
+      "limits": "One bounded objective; distinct from complete governance or authenticated policy issuer."
     },
     {
       "path": "src/verifier/standard/CURRENT_OBJECT_GROUNDING.md",
@@ -3742,7 +3878,7 @@
     },
     {
       "path": "src/verifier/standard/META_TIERS.md",
-      "sha256": "948692d226f42bc2cc7210a8d9b3f28c971094fda5364648fb74c82fbe7e9a69",
+      "sha256": "12cc3aded572092e413a1751998f7c43316a8b261c242c24e30357f3739e07f4",
       "symbols": [],
       "summary": "Defines the current 26-object, nine-tier architecture with distinct SECURITY=9 and preserves the historical corroboration subgrid.",
       "limits": "234 object-tier slots are not 234 implemented objectives; security conformance and unregistered objectives remain unestablished."

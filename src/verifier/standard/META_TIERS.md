@@ -105,8 +105,10 @@ proposition, typed operands, prerequisites, checking mechanism, evidence and
 provenance, assumptions, exclusions, a falsifying counterexample, and a bounded
 PASS/FAIL/UNKNOWN result. The 26 by 9 grid has 234 object-tier **slots**, not
 234 implemented objectives or certificates. A parsed address does not register
-an objective. No tier-9 objective or certificate is registered here; security
-conformance remains NOT_ESTABLISHED. Missing mechanisms and evidence remain UNKNOWN.
+an objective. The registered [RECEIPT-9.1](CURRENT_RECEIPT_CHAIN.md) certificate
+replays one selected finite receipt hash chain against externally selected anchors.
+It does not establish issuer authenticity, signature validity or complete security-tier
+conformance, which remains NOT_ESTABLISHED. Missing mechanisms and evidence remain UNKNOWN.
 
 No legacy numbered-profile PASS transfers to a current meta-tier certificate by
 matching spelling or tier number. In particular, legacy domain adaptation at
@@ -150,7 +152,8 @@ numbering is not evidence that the two interpretations are equivalent.
 | 9 | **Security**: Explicitly bounded adversarial and failure protections. Per-object grounding certificates are not registered. |
 
 Only tiers 1–6 appear in the present domain-obligation catalogue; tiers 7 and 8 are not registered.
-No tier-9 objective or certificate is registered here; security conformance remains NOT_ESTABLISHED.
+The legacy catalogue registers no tier-9 objective or certificate. The separately
+versioned current RECEIPT-9.1 route above does not establish security conformance.
 The two older specification axes catalogue tiers 1–5 only. The existing
 privacy, consent and governance helpers check narrower admission contracts and
 cannot be cast into complete tier-6/7/8/9 certificates. [OPEN] The exact per-object

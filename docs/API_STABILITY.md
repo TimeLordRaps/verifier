@@ -404,6 +404,33 @@ wire versions, selected limits and verdict meanings remain distinct and
 unchanged. This source refactor changes each installed mechanism digest;
 selected policies bind the helper and must be requalified explicitly.
 
+The experimental `verifier.consent.stages` module separates scope, configured
+authority, validity/revocation, delegation and computational-verdict independence.
+Its separate rechecker establishes exact stage reproduction, including reproduced
+negative or unknown admission. Existing consent helpers and their wire meanings
+remain unchanged. These [stage primitives](../src/verifier/standard/CONSENT_STAGES.md)
+do not register namespace routes or establish complete required-holder coverage.
+
+The experimental `verifier.domains.contracts.consent_checks` module registers
+six distinct current consent predicates per admitted kind. It binds the exact
+namespace record and collection, independently selected required holders and
+public policies, action, time and retained evidence. Its
+[versioned contract](../src/verifier/standard/CURRENT_CONSENT_CHECKS.md) preserves
+admission separately from reproduction and the unchanged computational verdict.
+These routes use `verifier-current-object-route-replay-2`; existing route records
+retain version 1. An unavailable historical replay remains UNKNOWN. No holder-set
+completeness, human consent, real-world authority or enforcement is established.
+
+The experimental `object_governance` and `hardware_capacity` contracts add
+current `OBJECT-8.1` signed namespace-admission decisions and `HARDWARE-2.1`
+retained per-device capacity accounting. The former uses public replay version 2
+to distinguish unavailable authentication from reproduced evidence; the latter
+retains version 1. Existing route records and their wire meanings remain unchanged.
+Neither establishes external authority, enforcement or whole-tier conformance.
+Canonical certificate disclosure refuses removal of retained evidence for every
+registered schema. Selected mechanism digests change with these source and
+specification edits; policies must be requalified against their intended artifact.
+
 ## Version and deprecation rules
 
 - Patch releases preserve supported signatures and behavior while correcting defects.
