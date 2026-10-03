@@ -25,7 +25,7 @@ from typing import Any, Mapping
 
 from verifier.core.namespace import MetaTier, ObjectCoordinate, ObjectKind
 from verifier.domains.contracts import typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites
-from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, data_distribution, model_artifact_bytes, model_quantization, model_hardware_observation, model_data_citation, model_train_citation
+from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, data_distribution, model_artifact_bytes, model_quantization, model_hardware_observation, model_data_citation, model_train_citation, train_data_bridge
 
 SCHEMA_VERSION = "verifier-current-object-inventory-1"
 
@@ -308,6 +308,25 @@ for _check, _coordinate in train_checks.CHECKS.items():
                             "max_items": 4096, "max_evidence_bytes": 4194304},
         "public_route_and_tests": "tests/test_current_train_checks.py::test_public_train_command_executes_native_replay",
     }
+
+MECHANIZED_12_POINT_BINDINGS[train_data_bridge.COORDINATE] = {
+    "exact_claim": train_data_bridge.registration()["proposition"],
+    "artifact_coordinate": train_data_bridge.COORDINATE,
+    "facet_examined": "Externally selected TRAIN-4.1 and DATA-1.2 certificates, exact TRAIN batch-view DATA record and selected retained DATA shards.",
+    "translation": "Each retained TRAIN batch digest maps to one canonical selected DATA shard record; no selected batch or TRAIN view entry remains unmatched.",
+    "checking_mechanism": "verifier.domains.contracts.train_data_bridge.recheck_train_data_bridge_certificate",
+    "resulting_evidence": train_data_bridge.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "Selected retained record views only; no actual historical consumption, execution, origin, rights, consent, MODEL derivation, whole TRAIN tier or polished issuance.",
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective TRAIN-1.5 --represented-kind TRAIN --request <req> --policy <pol>",
+    "invalidating_dependencies": "Selected TRAIN or DATA child certificate/request/policy, selected batch view or shards, retained bytes, installed child checkers or current bridge specification change.",
+    "resource_limits": {"max_certificate_bytes": 10485760, "max_selection_text_bytes": 1048576,
+                        "max_operations": 100000, "max_items": 4096,
+                        "max_evidence_bytes": 8388608,
+                        "max_train_certificate_bytes": 2097152,
+                        "max_data_certificate_bytes": 2097152},
+    "public_route_and_tests": "tests/test_current_train_data_bridge.py::test_current_public_route_replays_selected_bridge",
+}
 
 for _check, _coordinate in model_checks.CHECKS.items():
     MECHANIZED_12_POINT_BINDINGS[_coordinate] = {
