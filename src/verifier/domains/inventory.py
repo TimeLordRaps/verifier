@@ -25,7 +25,7 @@ from typing import Any, Mapping
 
 from verifier.core.namespace import MetaTier, ObjectCoordinate, ObjectKind
 from verifier.domains.contracts import typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites
-from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, model_artifact_bytes, model_quantization
+from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, model_artifact_bytes, model_quantization, model_hardware_observation
 
 SCHEMA_VERSION = "verifier-current-object-inventory-1"
 
@@ -516,6 +516,25 @@ MECHANIZED_12_POINT_BINDINGS[model_artifact_bytes.COORDINATE] = {
                         "max_evidence_bytes": 4194304, "max_artifact_bytes": 2097152},
     "public_route_and_tests": "tests/test_current_model_artifact_bytes.py::test_public_command_replays_exact_bytes",
 }
+
+MECHANIZED_12_POINT_BINDINGS[model_hardware_observation.COORDINATE] = {
+    "exact_claim": model_hardware_observation.registration()["proposition"],
+    "artifact_coordinate": model_hardware_observation.COORDINATE,
+    "facet_examined": "Exact MODEL, one typed HARDWARE operand, selected open raw model bytes, input/output and two enforced committed-memory caps.",
+    "translation": "Replayed MODEL-3.1 raw bytes to fixed installed Windows CPU execution under queried Job Object limits and observed finite trial bracket.",
+    "checking_mechanism": "verifier.domains.contracts.model_hardware_observation.recheck_model_hardware_certificate",
+    "resulting_evidence": model_hardware_observation.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "Openly disclosable bytes and trusted local Windows CPython/operating system (OS); no intrinsic minimum, authenticated physical device, other runtime, GPU, storage or whole tier.",
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective MODEL-3.2 --represented-kind MODEL --request <req> --policy <pol>",
+    "invalidating_dependencies": "Selected MODEL/HARDWARE, raw bytes, workload, caps, source, runtime, OS enforcement or current MODEL-3.2 specification changes.",
+    "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576,
+                        "max_objects": 256, "max_operations": 100000,
+                        "max_evidence_bytes": 4194304, "max_job_memory_bytes": 67108864,
+                        "max_wall_seconds": 5, "max_trials": 3},
+    "public_route_and_tests": "tests/test_current_model_hardware_observation.py::test_integrated_public_route_and_command",
+}
+
 
 MECHANIZED_12_POINT_BINDINGS[model_quantization.COORDINATE] = {
     "exact_claim": model_quantization.registration()["proposition"],
