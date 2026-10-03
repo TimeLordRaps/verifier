@@ -25,7 +25,7 @@ from typing import Any, Mapping
 
 from verifier.core.namespace import MetaTier, ObjectCoordinate, ObjectKind
 from verifier.domains.contracts import typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites
-from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity
+from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology
 
 SCHEMA_VERSION = "verifier-current-object-inventory-1"
 
@@ -447,6 +447,31 @@ MECHANIZED_12_POINT_BINDINGS[hardware_inventory.COORDINATE] = {
         "max_evidence_bytes": 4194304,
     },
     "public_route_and_tests": "tests/test_current_hardware_inventory.py::test_retained_inventory_replays_at_distinct_coordinate_without_physical_promotion",
+}
+
+MECHANIZED_12_POINT_BINDINGS[hardware_topology.COORDINATE] = {
+    "exact_claim": hardware_topology.registration()["proposition"],
+    "artifact_coordinate": hardware_topology.COORDINATE,
+    "facet_examined": "Exact HARDWARE subject, retained named devices and finite declared containment edges.",
+    "translation": "Canonical namespace record, device inventory and edge list to bounded native acyclicity replay.",
+    "checking_mechanism": "verifier.domains.contracts.hardware_topology.recheck_hardware_topology_certificate",
+    "resulting_evidence": hardware_topology.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "Declared containment only; no physical wiring, live availability, network acyclicity, credit authority or whole tier.",
+    "reproduction_instructions": (
+        "vstd current-object check <cert> --semantic-version "
+        + hardware_topology.SEMANTIC_VERSION + " --objective "
+        + hardware_topology.COORDINATE
+        + " --represented-kind HARDWARE --request <req> --policy <pol>"
+    ),
+    "invalidating_dependencies": "Selected subject, collection, retained devices and edges, policy, native checker or bound specification changes.",
+    "resource_limits": {
+        "max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576,
+        "max_objects": 256, "max_operations": 100000,
+        "max_composition_operations": 100000, "max_items": 4096,
+        "max_evidence_bytes": 4194304,
+    },
+    "public_route_and_tests": "tests/test_current_hardware_topology.py::test_exact_retained_containment_replays_without_physical_promotion",
 }
 
 
