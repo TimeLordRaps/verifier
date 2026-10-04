@@ -24,6 +24,8 @@ from verifier.domains.contracts import graph_order, graph_lineage
 from verifier.domains.contracts import receipt_statics
 from verifier.domains.contracts import receipt_validation_replay
 from verifier.domains.contracts import receipt_prerequisite_closure
+from verifier.domains.contracts import object_statics
+from verifier.domains.contracts import object_address_closure
 
 
 class CurrentObjectRouteRefusal(ValueError):
@@ -320,6 +322,22 @@ _ROUTES[(receipt_prerequisite_closure.SEMANTIC_VERSION, receipt_prerequisite_clo
     receipt_prerequisite_closure.recheck_receipt_prerequisite_closure_certificate,
     "RECEIPT", receipt_prerequisite_closure.SCOPE)
 
+_ROUTES[(object_statics.SEMANTIC_VERSION, object_statics.COORDINATE)] = _Route(
+    object_statics.ObjectStaticsDescriptor(),
+    object_statics.recheck_object_statics_certificate,
+    "OBJECT", object_statics.SCOPE)
+
+
+_ROUTES[(object_address_closure.SEMANTIC_VERSION, object_address_closure.COORDINATE)] = _Route(
+    object_address_closure.ObjectAddressClosureDescriptor(),
+    object_address_closure.recheck_object_address_closure_certificate,
+    None, object_address_closure.SCOPE)
+
+
+# Objectives whose request selects the represented kind, as OBJECT-1.1 does.
+_SELECTED_KIND_OBJECTIVES = frozenset(
+    (object_address_closure.COORDINATE,))
+
 
 def select_current_object_route(*, semantic_version: str, objective: str,
                                 represented_kind: str) -> _Route:
@@ -434,6 +452,10 @@ def replay_current_object_certificate(
             type(request.get("object_kind")) is not str
             or request["object_kind"] != represented_kind):
         raise CurrentObjectRouteRefusal("external request differs from represented kind")
+    if objective in _SELECTED_KIND_OBJECTIVES and (
+            type(request.get("object_kind")) is not str
+            or request["object_kind"] != represented_kind):
+        raise CurrentObjectRouteRefusal("external request differs from represented kind")
     try:
         native_result = route.replay(
             certificate_bytes, expected_request=request, policy=admitted_policy)
@@ -448,6 +470,10 @@ def replay_current_object_certificate(
                 or (objective == "OBJECT-1.1" and
                     (type(native_result.get("object_kind")) is not str or
                      native_result["object_kind"] != represented_kind))):
+            raise CurrentObjectRouteRefusal("native replay returned unsupported result")
+        if objective in _SELECTED_KIND_OBJECTIVES and (
+                type(native_result.get("object_kind")) is not str
+                or native_result["object_kind"] != represented_kind):
             raise CurrentObjectRouteRefusal("native replay returned unsupported result")
         if association and (type(native_result.get("object_kind")) is not str
                             or native_result["object_kind"] != represented_kind):

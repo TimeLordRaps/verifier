@@ -36,6 +36,8 @@ from verifier.domains.contracts import graph_order, graph_lineage
 from verifier.domains.contracts import receipt_statics
 from verifier.domains.contracts import receipt_validation_replay
 from verifier.domains.contracts import receipt_prerequisite_closure
+from verifier.domains.contracts import object_statics
+from verifier.domains.contracts import object_address_closure
 
 SCHEMA_VERSION = "verifier-current-object-inventory-1"
 
@@ -1530,6 +1532,40 @@ MECHANIZED_12_POINT_BINDINGS["RECEIPT-4.1"] = {
 }
 
 
+MECHANIZED_12_POINT_BINDINGS[object_statics.COORDINATE] = {
+    "exact_claim": object_statics.registration()["proposition"],
+    "artifact_coordinate": object_statics.COORDINATE,
+    "facet_examined": "Selected OBJECT subject and every retained record byte, address, identifier and declared structural bound of one finite collection.",
+    "translation": "Exact retained record bytes to SHA-256 address, strict canonical JSON, namespace reconstruction, uniqueness and inclusive bound checks.",
+    "checking_mechanism": "verifier.domains.contracts.object_statics.recheck_object_statics_certificate",
+    "resulting_evidence": object_statics.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "; ".join(object_statics.registration()["exclusions"]),
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective OBJECT-3.1 --represented-kind OBJECT --request <req> --policy <pol>",
+    "invalidating_dependencies": "Changed subject, collection, declared bounds, retained record bytes, policy, namespace or mechanism source, or current OBJECT statics specification.",
+    "resource_limits": {"max_certificate_bytes": 16777216, "max_selection_text_bytes": 1048576,
+        "max_evidence_bytes": 8388608, "max_operations": 100000, "max_items": 4096},
+    "public_route_and_tests": "tests/test_current_object_statics.py::test_public_route_inventory_and_kind_selection",
+}
+
+
+MECHANIZED_12_POINT_BINDINGS[object_address_closure.COORDINATE] = {
+    "exact_claim": object_address_closure.registration()["proposition"],
+    "artifact_coordinate": object_address_closure.COORDINATE,
+    "facet_examined": "Selected root record of the selected admitted kind and every operand reference reachable from it in one finite retained collection.",
+    "translation": "Exact retained canonical namespace records to a bounded acyclic reachability walk and a canonical closure manifest digest.",
+    "checking_mechanism": "verifier.domains.contracts.object_address_closure.recheck_object_address_closure_certificate",
+    "resulting_evidence": object_address_closure.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "; ".join(object_address_closure.registration()["exclusions"]),
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective OBJECT-4.2 --represented-kind <kind> --request <req> --policy <pol>",
+    "invalidating_dependencies": "Changed root or its selected kind, collection, closure commitment, retained records, policy, namespace or mechanism source, or current OBJECT address closure specification.",
+    "resource_limits": {"max_certificate_bytes": 16777216, "max_selection_text_bytes": 1048576,
+        "max_evidence_bytes": 8388608, "max_operations": 100000, "max_items": 4096},
+    "public_route_and_tests": "tests/test_current_object_address_closure.py::test_public_route_inventory_and_kind_selection",
+}
+
+
 def build_234_inventory() -> list[SlotRequirement]:
     """Construct the complete 234-slot applicability and objective inventory."""
     slots: list[SlotRequirement] = []
@@ -1641,6 +1677,10 @@ def build_234_inventory() -> list[SlotRequirement]:
                 mechanized_coord = receipt_validation_replay.COORDINATE
             elif kind == ObjectKind.RECEIPT and tier == MetaTier.CLOSURE:
                 mechanized_coord = receipt_prerequisite_closure.COORDINATE
+            elif kind == ObjectKind.OBJECT and tier == MetaTier.STATICS:
+                mechanized_coord = object_statics.COORDINATE
+            elif kind == ObjectKind.OBJECT and tier == MetaTier.CLOSURE:
+                mechanized_coord = object_address_closure.COORDINATE
 
             if mechanized_coord is not None and mechanized_coord in MECHANIZED_12_POINT_BINDINGS:
                 binding = MECHANIZED_12_POINT_BINDINGS[mechanized_coord]

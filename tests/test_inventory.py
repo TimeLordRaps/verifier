@@ -36,6 +36,7 @@ def _expected_primary_coordinates() -> set[str]:
     } | {"TOKEN-2.1", "TOKEN-3.1", "TOKEN-4.1"}
     # Coordinates below are written from the packet RESULT files, never read back from the registry.
     expected |= {"RECEIPT-2.1", "RECEIPT-3.1", "RECEIPT-4.1"}  # w1
+    expected |= {"OBJECT-3.1", "OBJECT-4.2"}  # w2
     return expected
 
 
@@ -126,7 +127,7 @@ def test_registered_objectives_preserve_exact_slot_inventory() -> None:
     # Counts are secondary; exact independently constrained binding identities remain.
     assert {entry["coordinate"] for entry in registered} == set(MECHANIZED_12_POINT_BINDINGS)
     assert len(registered) == len(MECHANIZED_12_POINT_BINDINGS)
-    assert len(registered) == 371
+    assert len(registered) == 373
     assert all(entry["semantic_version"] == "verifier-current-object-obligations-1" for entry in registered)
     assert all(slot["objective_inventory_closure"] == "NOT_ESTABLISHED" for slot in serialized)
 
