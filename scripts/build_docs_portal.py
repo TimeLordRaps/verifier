@@ -35,8 +35,34 @@ RELEASE_PATH = "releases/" + RELEASE + "/"
 ASSETS = ROOT / "scripts" / "portal"
 
 
+# Documentation builds use local tools and require no provider credentials.
+_BUILD_ENVIRONMENT_NAMES = (
+    "SYSTEMROOT", "WINDIR", "COMSPEC", "PATH", "PATHEXT", "TEMP", "TMP",
+    "USERPROFILE", "APPDATA", "LOCALAPPDATA", "PROGRAMDATA",
+    "LANG", "LC_ALL", "TZ", "SOURCE_DATE_EPOCH", "PYTHONUTF8",
+    "PYTHONIOENCODING",
+)
+
+
+def build_environment(source: Path) -> dict[str, str]:
+    """Pass only local build settings; never copy the inherited environment."""
+    environment = {
+        "PYTHONPATH": str(source / "src"),
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONNOUSERSITE": "1",
+        "PIP_NO_INDEX": "1",
+        "PIP_CONFIG_FILE": os.devnull,
+        "GIT_TERMINAL_PROMPT": "0",
+    }
+    for name in _BUILD_ENVIRONMENT_NAMES:
+        value = os.environ.get(name)
+        if value is not None:
+            environment[name] = value
+    return environment
+
+
 def run(arguments: list[str], *, cwd: Path = ROOT) -> str:
-    return subprocess.run(arguments, cwd=cwd, check=True, capture_output=True,
+    return subprocess.run(arguments, cwd=cwd, env=build_environment(cwd), check=True, capture_output=True,
                           text=True, encoding="utf-8", timeout=90).stdout.strip()
 
 
@@ -61,7 +87,7 @@ def heading_text(markup: str) -> str:
 
 def assemble(source: Path, output: Path, source_ref: str) -> None:
     print(f"[PORTAL] Assemble documentation at {source_ref}", flush=True)
-    environment = dict(os.environ, PYTHONPATH=str(source / "src"))
+    environment = build_environment(source)
     subprocess.run([sys.executable, "-u", "scripts/build_reference.py", "--check"],
                    cwd=source, env=environment, check=True, timeout=60)
     subprocess.run([sys.executable, "-u", "scripts/build_pages.py", "--output",
@@ -94,7 +120,7 @@ def discard_release(destination: Path) -> None:
     """Remove the release worktree and its registration, ignoring absence."""
 
     subprocess.run(["git", "worktree", "remove", "--force", str(destination)],
-                   cwd=ROOT, capture_output=True, text=True, timeout=60)
+                   cwd=ROOT, env=build_environment(ROOT), capture_output=True, text=True, timeout=60)
     subprocess.run(["git", "worktree", "prune"], cwd=ROOT,
                    capture_output=True, text=True, timeout=60)
 
