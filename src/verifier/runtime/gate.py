@@ -667,6 +667,8 @@ def add_gate_parsers(subparsers: Any) -> None:
     sub = gate_parser.add_subparsers(dest="gate_subcommand", required=True)
     from verifier.runtime.gate_pipeline import add_pipeline_parsers
     add_pipeline_parsers(sub)
+    from verifier.runtime.secret_gate import add_secret_parser
+    add_secret_parser(sub)
 
     # vstd gate pr
     pr_parser = sub.add_parser("pr", help="Check description coordinate/count metadata and optional local commit binding.")
@@ -716,6 +718,9 @@ def add_gate_parsers(subparsers: Any) -> None:
 
 def handle_gate_command(args: argparse.Namespace) -> int:
     sub = args.gate_subcommand
+    if sub == "secrets":
+        from verifier.runtime.secret_gate import handle_secret_command
+        return handle_secret_command(args)
     if sub in {"init", "plan", "run", "check"}:
         from verifier.runtime.gate_pipeline import handle_pipeline_command
         return handle_pipeline_command(args)
