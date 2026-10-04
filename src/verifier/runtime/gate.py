@@ -1,7 +1,8 @@
 """Terminology: abstract syntax tree (AST); Amazon Web Services (AWS);
 application programming interface (API); command-line interface (CLI);
 continuous integration (CI); identifier (ID); JavaScript Object Notation (JSON);
-pull request (PR); Python Package Index (PyPI);
+pull request (PR); Pull Request Domain Explanation Language (PRDEL);
+Python Package Index (PyPI);
 Secure Hash Algorithm 256-bit (SHA-256); uniform resource identifier (URI);
 Verifier Standard (VSTD).
 
@@ -678,6 +679,588 @@ def _prdel_file(path: str) -> bytes:
 # Parser and CLI Handlers
 # ---------------------------------------------------------------------------
 
+def _resolve_prdel_coordinates(args: argparse.Namespace) -> None:
+    """Resolve explicit coordinates; retain unavailable selectors for diagnostics only.
+
+    The shared engine always resolves again before a successful byte binding. Its
+    diagnostic path retains known missing obligations when source is unavailable.
+    """
+    if not args.base or not args.commit:
+        raise ValueError("verifier-prdel-1 requires explicit --base and --commit/--head")
+    from verifier.runtime.prdel import _revision, PrdelUnavailable
+
+    resolved = []
+    for selected in (args.base, args.commit):
+        try:
+            resolved.append(_revision(Path(args.root), selected))
+        except PrdelUnavailable:
+            resolved.append(selected)
+    args.base, args.commit = resolved
+
+
+def run_prdel_gate(
+    body: str,
+    *,
+    commit: str,
+    base: str,
+    repo_root: Path | None = None,
+    document: dict[str, Any] | None = None,
+    requirements_bytes: bytes | None = None,
+    expected_requirements_digest: str | None = None,
+    evidence_bytes: bytes | None = None,
+    expected_evidence_digest: str | None = None,
+) -> tuple[dict[str, Any], list[str]]:
+    """Versioned exact-source validation; host catalogue counts never qualify it.
+
+    Successful bindings are recomputed from explicit local base/head by the shared
+    engine. Known missing obligations retain FAIL when source remains unavailable.
+    This bounded result does not establish execution, correctness or acceptance.
+    """
+    if not base or not commit:
+        report = _prdel_input_error()
+        report["findings"][0].update(
+            code="PRDEL_COORDINATES_REQUIRED", category="PRDEL_COORDINATES_REQUIRED",
+            reason="verifier-prdel-1 requires explicit nonempty base and head.",
+            question="Select both review base and head, then rerun the bounded check.",
+        )
+        return report, [report["findings"][0]["reason"]]
+    from verifier.runtime.prdel import (
+        evaluate_description, _finalize, assertion_text, _revision, PrdelUnavailable,
+    )
+
+    root = repo_root or Path.cwd()
+    report = evaluate_description(
+        body, root, base, commit, document=document,
+        requirements_bytes=requirements_bytes,
+        expected_requirements_digest=expected_requirements_digest,
+        evidence_bytes=evidence_bytes,
+        expected_evidence_digest=expected_evidence_digest,
+    )
+    assertions = assertion_text(body, report)
+    metadata = []
+    if not body.strip():
+        metadata.append("PR description is empty")
+    if not re.search(r"(?i)(?:^|\n)\s*(?:#+\s*coordinate\b|coordinate\s*:)", assertions):
+        metadata.append("missing required Coordinate declaration in PR description")
+    exact = None
+    try:
+        exact = _revision(root, commit)
+    except PrdelUnavailable:
+        report["findings"].append({
+            "code": "SOURCE_UNAVAILABLE", "category": "SOURCE_UNAVAILABLE", "status": "UNKNOWN",
+            "reason": "Selected exact head could not be resolved within the shared bound.",
+            "question": "Retain readable exact commit objects, then rerun validation.",
+        })
+    if exact is not None:
+        if re.search(r"(?<![0-9a-f])" + re.escape(exact) + r"(?![0-9a-f])", assertions) is None:
+            metadata.append("description does not name the selected exact head")
+        named = re.findall(
+            r"(?m)^Current (?:signed )?head:\s*`?([0-9a-f]{40}(?:[0-9a-f]{24})?)(?![0-9a-f])",
+            assertions,
+        )
+        if any(value != exact for value in named):
+            metadata.append("description names a head different from the selected exact commit")
+    report["commit"] = exact
+    report["metadata_findings"] = list(metadata)
+    report["findings"] = list(report.get("findings", [])) + [
+        {"code": "DESCRIPTION_METADATA_MISMATCH", "category": "DESCRIPTION_METADATA_MISMATCH",
+         "status": "FAIL", "reason": row,
+         "question": "Correct the selected description's coordinate/head metadata."}
+        for row in metadata
+    ]
+    report = _finalize(report)
+    return report, [str(row.get("reason") or row.get("question") or row.get("category"))
+                    for row in report.get("findings", [])]
+
+
+
+def _prdel_input_error() -> dict[str, Any]:
+    """Do not echo malformed input, private filenames, or exception payloads."""
+    return {
+        "schema_version": "verifier-prdel-report-1",
+        "status": "FAIL",
+        "source_grounding_status": "FAIL",
+        "semantic_status": "FAIL",
+        "verdict_scope": "GATE_OBLIGATION_FULFILLMENT",
+        "proposition_truth": "NOT_INFERRED_FROM_MISSING_EVIDENCE",
+        "required_checks_not_run": 0,
+        ("claim_boundary"): (
+            "Malformed, missing or conflicting selected input; no "
+            "clearance established."
+        ),
+        "coverage": {},
+        "findings": [
+            {
+                "code": "INVALID_INPUT",
+                "category": "INVALID_INPUT",
+                "status": "FAIL",
+                "reason": "Selected input is unavailable, malformed or beyond bounds.",
+                ("question"): (
+                    "Provide bounded UTF-8 inputs, valid JSON and "
+                    "resolvable exact Git revisions."
+                ),
+            }
+        ],
+    }
+
+
+
+def _prdel_emit(value: Any, args: argparse.Namespace) -> None:
+    rendered = (
+        value if isinstance(value, str) else json.dumps(value, indent=2, sort_keys=True)
+    )
+    if args.output:
+        with Path(args.output).open("w", encoding="utf-8", newline="\n") as destination:
+            destination.write(rendered.rstrip("\n") + "\n")
+    else:
+        print(rendered)
+
+
+
+def _compare_prdel_documents(
+    args: argparse.Namespace, requirements: bytes | None
+) -> dict[str, Any]:
+    """Recompute selected branch graphs; carried graphs cannot establish coverage."""
+    from verifier.runtime.prdel import generate_prdel, PrdelUnavailable
+    from verifier.runtime.prdel_coverage import preventative_obligations
+
+    try:
+        current = generate_prdel(
+            Path(args.root),
+            args.base,
+            args.commit,
+            requirements,
+            args.requirements_digest,
+        )
+    except PrdelUnavailable:
+        return {
+            "schema_version": "verifier-prdel-preventative-1",
+            "verdict": "UNKNOWN",
+            "notices": [],
+            "findings": [
+                {
+                    "code": "COMPARISON_SOURCE_UNAVAILABLE",
+                    "verdict": "UNKNOWN",
+                    ("question"): (
+                        "Retain exact current source objects before "
+                        "comparing pinned branch graphs."
+                    ),
+                }
+            ],
+            "delivery": "NOT_SENT",
+            "source_binding": None,
+            "compared_bindings": [],
+            "selected_document_count": len(args.compare_document),
+            "bounds": {"complete": False},
+        }
+    graphs: list[dict[str, Any]] = []
+    failures: list[dict[str, Any]] = []
+    if len(args.compare_document) > 32:
+        failures.append(
+            {
+                "code": "COMPARISON_BOUND_EXCEEDED",
+                "verdict": "UNKNOWN",
+                ("question"): (
+                    "Select at most 32 pinned comparison documents; "
+                    "unexamined selections remain unresolved."
+                ),
+            }
+        )
+    for index, path in enumerate(args.compare_document[:32]):
+        try:
+            document = strict_json_loads(_prdel_file(path).decode("utf-8"))
+            if type(document) is not dict or type(document.get("binding")) is not dict:
+                raise ValueError("comparison document is not bound")
+            binding = document["binding"]
+            if any(
+                type(binding.get(key)) is not str
+                or not re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", binding[key])
+                for key in ("base", "head")
+            ):
+                raise ValueError("comparison revisions are not exact")
+            expected = generate_prdel(
+                Path(args.root),
+                binding["base"],
+                binding["head"],
+                requirements,
+                args.requirements_digest,
+            )
+            if any(
+                document.get(key) != expected[key]
+                for key in (
+                    "binding",
+                    "requirements",
+                    "source_obligations",
+                    "impact_graph",
+                )
+            ):
+                failures.append(
+                    {
+                        "code": "STALE_OR_SUBSTITUTED_COMPARISON",
+                        "verdict": "FAIL",
+                        "document_index": index,
+                        ("question"): (
+                            "Regenerate the selected comparison "
+                            "document using exact source and the "
+                            "same explicitly selected requirements."
+                        ),
+                    }
+                )
+                continue
+            graphs.append(expected["impact_graph"])
+        except PrdelUnavailable:
+            failures.append(
+                {
+                    "code": "COMPARISON_SOURCE_UNAVAILABLE",
+                    "verdict": "UNKNOWN",
+                    "document_index": index,
+                    ("question"): (
+                        "Retain the comparison's exact commit "
+                        "objects and rerun; unavailable source is "
+                        "not a disproved contract."
+                    ),
+                }
+            )
+        except (OSError, UnicodeError, ValueError, TypeError, KeyError, RecursionError):
+            failures.append(
+                {
+                    "code": "INVALID_COMPARISON_INPUT",
+                    "verdict": "FAIL",
+                    "document_index": index,
+                    ("question"): (
+                        "Supply a bounded valid PRDEL document with "
+                        "exact revisions and recomputable graph "
+                        "bindings."
+                    ),
+                }
+            )
+    report = preventative_obligations(current["impact_graph"], graphs)
+    report["findings"].extend(failures)
+    report["source_binding"] = current["binding"]
+    report["compared_bindings"] = [graph["binding"] for graph in graphs]
+    report["selected_document_count"] = len(args.compare_document)
+    if failures:
+        report["verdict"] = (
+            "FAIL"
+            if any(row["verdict"] == "FAIL" for row in report["findings"])
+            else "UNKNOWN"
+        )
+    return report
+
+
+
+def _handle_prdel_command(args: argparse.Namespace) -> int:
+    """Generate/render are tool operations; only validation can grant clearance."""
+    report = None
+    compilation_report = None
+    try:
+        if bool(args.requirements) != bool(args.requirements_digest):
+            raise ValueError('requirements and their expected digest must be selected together')
+        if bool(args.evidence) != bool(args.evidence_digest):
+            raise ValueError('evidence and its expected digest must be selected together')
+        _resolve_prdel_coordinates(args)
+        from verifier.runtime.prdel import (
+            generate_prdel,
+            render_prdel,
+            render_impact_mermaid,
+            PrdelUnavailable,
+            _finalize,
+        )
+
+        if (
+            sum(bool(value) for value in (args.generate, args.render, args.impact_dag))
+            > 1
+        ):
+            raise ValueError("choose one tool operation")
+        if args.file and args.text is not None:
+            raise ValueError("choose one description input")
+        if (args.template or args.compilation) and not args.generate:
+            raise ValueError("authoring selectors require generation")
+        if args.template and (args.compilation or args.definition):
+            raise ValueError("manual template cannot select compilation or definitions")
+        requirements = _prdel_file(args.requirements) if args.requirements else None
+        evidence = _prdel_file(args.evidence) if args.evidence else None
+        document = (
+            strict_json_loads(_prdel_file(args.document).decode("utf-8"))
+            if args.document
+            else None
+        )
+        if document is not None and type(document) is not dict:
+            raise ValueError("document must be an object")
+        if not args.generate:
+            if (
+                document is not None
+                and document.get("schema_version") == "verifier-prdel-compilation-1"
+            ):
+                from verifier.runtime.prdel_rules import validate_compilation
+                from verifier.runtime.explanation_projection import load_definitions
+
+                definitions = (
+                    load_definitions(_prdel_file(args.definition))
+                    if args.definition
+                    else None
+                )
+                compilation_report = validate_compilation(
+                    document,
+                    Path(args.root),
+                    args.base,
+                    args.commit,
+                    requirements,
+                    args.requirements_digest,
+                    definitions,
+                )
+                document = document.get("document")
+                if type(document) is not dict:
+                    raise ValueError("compilation has no bound source document")
+            elif args.definition:
+                raise ValueError(
+                    "selected definition validation requires a compilation envelope"
+                )
+        if args.generate:
+            if (
+                args.file
+                or args.text is not None
+                or args.document
+                or args.evidence
+                or args.evidence_digest
+                or args.compare_document
+            ):
+                raise ValueError(
+                    "generation cannot consume description or execution evidence"
+                )
+            try:
+                if args.template:
+                    template = generate_prdel(
+                        Path(args.root),
+                        args.base,
+                        args.commit,
+                        requirements_bytes=requirements,
+                        expected_requirements_digest=args.requirements_digest,
+                    )
+                else:
+                    from verifier.runtime.prdel_rules import compile_prdel
+                    from verifier.runtime.explanation_projection import load_definitions
+
+                    definitions = (
+                        load_definitions(_prdel_file(args.definition))
+                        if args.definition
+                        else None
+                    )
+                    compiled = compile_prdel(
+                        Path(args.root),
+                        args.base,
+                        args.commit,
+                        requirements_bytes=requirements,
+                        expected_requirements_digest=args.requirements_digest,
+                        definition=definitions,
+                    )
+                    if compiled["document"] is None:
+                        _prdel_emit(compiled, args)
+                        return {"FAIL": 1, "UNKNOWN": 2}.get(compiled["status"], 2)
+                    template = compiled if args.compilation else compiled["document"]
+            except PrdelUnavailable:
+                report = _prdel_input_error()
+                report["status"] = report["source_grounding_status"] = report[
+                    "semantic_status"
+                ] = "UNKNOWN"
+                report["findings"][0].update(
+                    code="SOURCE_UNAVAILABLE",
+                    category="SOURCE_UNAVAILABLE",
+                    status="UNKNOWN",
+                    reason=(
+                        "Exact selected source is unavailable or "
+                        "generation exceeds declared byte/time "
+                        "bounds."
+                    ),
+                    question=(
+                        "Retain the selected objects or split the "
+                        "review into bounded changes, then retry "
+                        "generation."
+                    ),
+                )
+                _prdel_emit(
+                    {
+                        "schema_version": "verifier-prdel-cli-1",
+                        "status": "UNKNOWN",
+                        "report": report,
+                        "findings": [report["findings"][0]["reason"]],
+                    },
+                    args,
+                )
+                return 2
+            _prdel_emit(template, args)
+            return 0
+        body = _prdel_file(args.file).decode("utf-8") if args.file else args.text
+        if body is None and document is not None:
+            body = render_prdel(document)
+        if body is None:
+            raise ValueError("validation requires a description or document")
+        report, findings = run_prdel_gate(
+            body,
+            commit=args.commit,
+            repo_root=Path(args.root),
+            base=args.base,
+            document=document,
+            requirements_bytes=requirements,
+            expected_requirements_digest=args.requirements_digest,
+            evidence_bytes=evidence,
+            expected_evidence_digest=args.evidence_digest,
+        )
+        if compilation_report is not None:
+            report["compilation_replay"] = compilation_report
+            for residual in compilation_report["findings"]:
+                if residual["required"]:
+                    report["findings"].append(
+                        {
+                            "code": "COMPILATION_" + residual["code"],
+                            "category": "COMPILATION_REPLAY",
+                            "status": residual["status"],
+                            "reason": residual["reason"],
+                            "question": residual["question"],
+                        }
+                    )
+                    findings.append(residual["reason"])
+            report = _finalize(report)
+        preventative = (
+            _compare_prdel_documents(args, requirements)
+            if args.compare_document
+            else None
+        )
+        if preventative is not None:
+            status = "FAIL" if preventative["verdict"] == "FAIL" else "UNKNOWN"
+            reason = (
+                "Selected preventative comparison is refuted."
+                if status == "FAIL"
+                else (
+                    "Selected potential impacts and their validation "
+                    "remain unresolved; no notices were sent."
+                )
+            )
+            report["findings"].append(
+                {
+                    "code": "PREVENTATIVE_COMPARISON_" + status,
+                    "category": "PREVENTATIVE_COMPARISON_" + status,
+                    "status": status,
+                    "reason": reason,
+                    ("question"): (
+                        "Inspect the separate source-bound "
+                        "preventative report and discharge its exact "
+                        "test obligations."
+                    ),
+                }
+            )
+            report = _finalize(report)
+            findings.append(reason)
+        if args.render or args.impact_dag:
+            if document is None:
+                raise ValueError("rendering requires an explicit document")
+            value = (
+                render_impact_mermaid(document)
+                if args.impact_dag
+                else render_prdel(document)
+            )
+            if args.json:
+                _prdel_emit(
+                    {
+                        "schema_version": "verifier-prdel-render-1",
+                        "operation": "impact-dag" if args.impact_dag else "render",
+                        "rendered": value,
+                        "report": report,
+                        "preventative": preventative,
+                    },
+                    args,
+                )
+            else:
+                _prdel_emit(value, args)
+            return 0
+        if args.json or args.output:
+            _prdel_emit(
+                {
+                    "schema_version": "verifier-prdel-cli-1",
+                    "status": report["status"],
+                    "report": report,
+                    "findings": findings,
+                    "preventative": preventative,
+                },
+                args,
+            )
+        else:
+            print(f"[{report['status']}] PRDEL exact-source description gate")
+            for finding in report.get("findings", []):
+                print(
+                    (
+                        f"  - "
+                        f"{finding.get('category', 'UNRESOLVED')}"
+                        f": "
+                        f"{finding.get('reason', '')}"
+                    )
+                )
+                if finding.get("question"):
+                    print(f"    {finding['question']}")
+            print("Boundary: " + report["claim_boundary"])
+            if preventative is not None:
+                print("Preventative notices: NOT_SENT")
+                for notice in preventative["notices"]:
+                    print("  - " + notice["rule"] + ": " + notice["question"])
+        return {"PASS": 0, "FAIL": 1, "UNKNOWN": 2}.get(report["status"], 2)
+    except (
+        OSError,
+        UnicodeError,
+        ValueError,
+        TypeError,
+        KeyError,
+        ImportError,
+        SyntaxError,
+        RecursionError,
+        subprocess.SubprocessError,
+    ) as error:
+        assessed = report
+        report = _prdel_input_error()
+        if isinstance(
+            error, (OSError, ImportError, subprocess.SubprocessError)
+        ) and not isinstance(error, FileNotFoundError):
+            report["status"] = report["source_grounding_status"] = report[
+                "semantic_status"
+            ] = "UNKNOWN"
+            report["claim_boundary"] = (
+                "Selected input or trusted tooling is "
+                "unavailable; absence or proposition falsity is "
+                "not established."
+            )
+            report["findings"][0].update(
+                code="UNAVAILABLE_INPUT",
+                category="UNAVAILABLE_INPUT",
+                status="UNKNOWN",
+                reason=(
+                    "Selected input could not be read or trusted "
+                    "tooling is unavailable."
+                ),
+                question=(
+                    "Restore readable selected inputs and trusted "
+                    "tooling, then rerun validation."
+                ),
+            )
+            if assessed is not None:
+                assessed["findings"] = list(assessed["findings"]) + report["findings"]
+                report = _finalize(assessed)
+        if args.json:
+            print(
+                json.dumps(
+                    {
+                        "schema_version": "verifier-prdel-cli-1",
+                        "status": report["status"],
+                        "report": report,
+                        "findings": [report["findings"][0]["reason"]],
+                    },
+                    indent=2,
+                )
+            )
+        else:
+            print("[" + report["status"] + "] " + report["findings"][0]["reason"])
+        return 1 if report["status"] == "FAIL" else 2
+
+
+
 def add_gate_parsers(subparsers: Any) -> None:
     gate_parser = subparsers.add_parser(
         "gate",
@@ -690,11 +1273,133 @@ def add_gate_parsers(subparsers: Any) -> None:
     add_secret_parser(sub)
 
     # vstd gate pr
-    pr_parser = sub.add_parser("pr", help="Check description coordinate/count metadata and optional local commit binding.")
-    pr_parser.add_argument("--file", "-f", help="Path to pull-request description markdown file.")
-    pr_parser.add_argument("--text", "-t", help="Raw pull-request description markdown text.")
-    pr_parser.add_argument("--commit", "-c", help="Commit hash to verify against.")
-    pr_parser.add_argument("--root", default=".", help="Repository root (default: current directory).")
+    pr_parser = sub.add_parser(
+        "pr",
+        help="Bounded metadata diagnostics, or explicitly selected verifier-prdel-1 exact-source checks.",
+        description=(
+            "Ordinary --file/--text checks bounded metadata only. The explicit "
+            "verifier-prdel-1 contract or modern selectors require base/head and "
+            "compile exact-diff facts with inspectable expert rules, "
+            "validate residual coverage, and render explanations or "
+            "impact graphs. Validation exits 0 for bounded PASS, 1 "
+            "for FAIL (known missing or failed obligations), and 2 "
+            "for UNKNOWN (unresolved analysis, unsupported semantics "
+            "or unavailable observations). Required NOT_RUN checks "
+            "are visible and block clearance. Tool operations do not "
+            "grant clearance."
+        ),
+    )
+    pr_parser.add_argument(
+        "--contract", choices=["verifier-prdel-1"],
+        help="Select the versioned exact-source PRDEL contract; explicit --base and --commit/--head required. Ordinary --file/--text remains bounded metadata diagnostics.",
+    )
+    pr_parser.add_argument(
+        "--file", "-f", help="Path to pull-request description markdown file."
+    )
+    pr_parser.add_argument(
+        "--text", "-t", help="Raw pull-request description markdown text."
+    )
+    pr_parser.add_argument(
+        "--commit",
+        "-c",
+        "--head",
+        help=(
+            "Explicit reviewed head for verifier-prdel-1; a selected Git "
+            "revision is resolved to an exact local commit."
+        ),
+    )
+    pr_parser.add_argument(
+        "--base",
+        default=None,
+        help="Explicit review base required by verifier-prdel-1; resolves to an exact local commit.",
+    )
+    pr_parser.add_argument(
+        "--generate",
+        action="store_true",
+        help=(
+            "Compile supported exact-source facts; generation exits "
+            "0 when produced, independently of remaining gate "
+            "obligations."
+        ),
+    )
+    pr_parser.add_argument(
+        "--template",
+        action="store_true",
+        help="With --generate, retain the unfilled manual template fallback.",
+    )
+    pr_parser.add_argument(
+        "--compilation",
+        action="store_true",
+        help=(
+            "With --generate, include versioned rule support, bounds "
+            "and residuals around the document."
+        ),
+    )
+    pr_parser.add_argument(
+        "--definition",
+        help=(
+            "With --generate, select versioned authored definitions; "
+            "intent remains separate from checked source facts."
+        ),
+    )
+    pr_parser.add_argument(
+        "--document",
+        help="Machine-readable PRDEL document; can be used without --file/--text.",
+    )
+    pr_parser.add_argument(
+        "--requirements",
+        help="Explicit selected requirements file; requires --requirements-digest.",
+    )
+    pr_parser.add_argument(
+        "--requirements-digest",
+        help="Expected selected requirements digest; binds bytes, not authority.",
+    )
+    pr_parser.add_argument(
+        "--evidence",
+        help="Selected retained execution evidence file; requires --evidence-digest.",
+    )
+    pr_parser.add_argument(
+        "--evidence-digest",
+        help="Expected selected evidence digest; execution must still be checked.",
+    )
+    pr_parser.add_argument(
+        "--compare-document",
+        action="append",
+        default=[],
+        help=(
+            "Compare a pinned branch PRDEL document after "
+            "recomputing its exact source graph; repeatable, at most "
+            "32. Produces undelivered preventative notices."
+        ),
+    )
+    pr_parser.add_argument(
+        "--render",
+        action="store_true",
+        help=(
+            "Render portable source-bound Markdown; --json also "
+            "carries the separate report. Does not grant clearance."
+        ),
+    )
+    pr_parser.add_argument(
+        "--impact-dag",
+        action="store_true",
+        help=(
+            "Render the retained impact graph as a Mermaid directed "
+            "acyclic graph (DAG)."
+        ),
+    )
+    pr_parser.add_argument(
+        "--output",
+        "-o",
+        help=(
+            "Write generated document, report or rendering using "
+            "Unicode Transformation Format, 8-bit (UTF-8) and line "
+            "feed (LF) endings."
+        ),
+    )
+    pr_parser.add_argument(
+        "--root", default=".", help="Repository root (default: current directory)."
+    )
     pr_parser.add_argument("--json", action="store_true", help="Emit JSON output.")
 
     # vstd gate paths
@@ -745,6 +1450,19 @@ def handle_gate_command(args: argparse.Namespace) -> int:
         return handle_pipeline_command(args)
 
     if sub == "pr":
+        modern = getattr(args, "contract", None) is not None or any(
+            getattr(args, name, None) is not None
+            for name in (
+                "base", "definition",
+                "document", "requirements", "requirements_digest", "evidence",
+                "evidence_digest", "output",
+            )
+        ) or any(
+            bool(getattr(args, name, None))
+            for name in ("generate", "template", "compilation", "compare_document", "render", "impact_dag")
+        )
+        if modern:
+            return _handle_prdel_command(args)
         body = ""
         if args.file:
             path = Path(args.file)
