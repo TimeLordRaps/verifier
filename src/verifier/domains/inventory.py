@@ -41,6 +41,7 @@ from verifier.domains.contracts import object_address_closure
 from verifier.domains.contracts import object_lineage
 from verifier.domains.contracts import arch_schedule
 from verifier.domains.contracts import train_accumulation
+from verifier.domains.contracts import hyper_unknown_absorption, hyper_composed_ceiling
 
 SCHEMA_VERSION = "verifier-current-object-inventory-1"
 
@@ -1618,6 +1619,50 @@ MECHANIZED_12_POINT_BINDINGS["TRAIN-3.2"] = {
 }
 
 
+MECHANIZED_12_POINT_BINDINGS[hyper_unknown_absorption.COORDINATE] = {
+    "exact_claim": hyper_unknown_absorption.registration()["proposition"],
+    "artifact_coordinate": hyper_unknown_absorption.COORDINATE,
+    "facet_examined": "Exact HYPER record, its direct operand records and one selected child request, policy and certificate per direct operand.",
+    "translation": "Canonical collection and child selection bytes to typed namespace replay, digest binding to each exact operand record and public-route child replay.",
+    "checking_mechanism": "verifier.domains.contracts.hyper_unknown_absorption.recheck_hyper_unknown_absorption_certificate",
+    "resulting_evidence": hyper_unknown_absorption.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "; ".join(hyper_unknown_absorption.registration()["exclusions"]),
+    "reproduction_instructions": (
+        "vstd current-object check <cert> --semantic-version "
+        + hyper_unknown_absorption.SEMANTIC_VERSION + " --objective "
+        + hyper_unknown_absorption.COORDINATE
+        + " --represented-kind HYPER --request <req> --policy <pol>"
+    ),
+    "invalidating_dependencies": "Changed HYPER record, collection, child selections or retained child bytes, policy, limits, native checker, public route table or HYPER-2.3 specification.",
+    "resource_limits": {"max_certificate_bytes": 16777216, "max_selection_text_bytes": 1048576,
+                        **hyper_unknown_absorption._CEILINGS},
+    "public_route_and_tests": "tests/test_current_hyper_unknown_absorption.py::test_public_route_dispatch_reaches_pass",
+}
+
+
+MECHANIZED_12_POINT_BINDINGS[hyper_composed_ceiling.COORDINATE] = {
+    "exact_claim": hyper_composed_ceiling.registration()["proposition"],
+    "artifact_coordinate": hyper_composed_ceiling.COORDINATE,
+    "facet_examined": "Exact HYPER record and declared_depth, its direct operand records and selected per-tier child certificates of each operand.",
+    "translation": "Canonical collection and child selection bytes to public-route child replay, uninterrupted tier prefixes per operand and an independent minimum.",
+    "checking_mechanism": "verifier.domains.contracts.hyper_composed_ceiling.recheck_hyper_composed_ceiling_certificate",
+    "resulting_evidence": hyper_composed_ceiling.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "; ".join(hyper_composed_ceiling.registration()["exclusions"]),
+    "reproduction_instructions": (
+        "vstd current-object check <cert> --semantic-version "
+        + hyper_composed_ceiling.SEMANTIC_VERSION + " --objective "
+        + hyper_composed_ceiling.COORDINATE
+        + " --represented-kind HYPER --request <req> --policy <pol>"
+    ),
+    "invalidating_dependencies": "Changed HYPER record or declaration, collection, child selections or retained child bytes, policy, limits, native checker, HYPER-2.3 helper, public route table, LADDER, META_TIERS or HYPER-3.1 specification.",
+    "resource_limits": {"max_certificate_bytes": 16777216, "max_selection_text_bytes": 1048576,
+                        **hyper_composed_ceiling._CEILINGS},
+    "public_route_and_tests": "tests/test_current_hyper_composed_ceiling.py::test_public_route_dispatch_reaches_pass",
+}
+
+
 def build_234_inventory() -> list[SlotRequirement]:
     """Construct the complete 234-slot applicability and objective inventory."""
     slots: list[SlotRequirement] = []
@@ -1739,6 +1784,10 @@ def build_234_inventory() -> list[SlotRequirement]:
                 mechanized_coord = arch_schedule.COORDINATE
             elif kind == ObjectKind.TRAIN and tier == MetaTier.STATICS:
                 mechanized_coord = train_accumulation.COORDINATE
+            elif kind == ObjectKind.HYPER and tier == MetaTier.DYNAMICS:
+                mechanized_coord = hyper_unknown_absorption.COORDINATE
+            elif kind == ObjectKind.HYPER and tier == MetaTier.STATICS:
+                mechanized_coord = hyper_composed_ceiling.COORDINATE
 
             if mechanized_coord is not None and mechanized_coord in MECHANIZED_12_POINT_BINDINGS:
                 binding = MECHANIZED_12_POINT_BINDINGS[mechanized_coord]

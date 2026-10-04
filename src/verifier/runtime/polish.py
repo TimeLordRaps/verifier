@@ -123,6 +123,8 @@ def mechanism_digest() -> str:
              "domains/contracts/object_lineage.py", "standard/CURRENT_OBJECT_LINEAGE.md",
              "domains/contracts/arch_schedule.py", "standard/CURRENT_ARCH_SCHEDULE.md",
              "domains/contracts/train_accumulation.py", "standard/CURRENT_TRAIN_ACCUMULATION.md",
+             "domains/contracts/hyper_unknown_absorption.py", "standard/CURRENT_HYPER_UNKNOWN_ABSORPTION.md",
+             "domains/contracts/hyper_composed_ceiling.py", "standard/CURRENT_HYPER_COMPOSED_CEILING.md",
              "privacy/engine.py", "privacy/models.py", "privacy/composition.py",
              "privacy/independence.py", "privacy/adapters.py",
              "standard/NAMESPACE_OBJECTS.md",

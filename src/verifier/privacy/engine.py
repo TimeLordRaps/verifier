@@ -101,6 +101,8 @@ _CANONICAL_CERTIFICATE_SCHEMAS = (
     "verifier-current-object-lineage-certificate-1",
     "verifier-current-arch-schedule-certificate-1",
     "verifier-current-train-accumulation-certificate-1",
+    "verifier-current-hyper-unknown-absorption-certificate-1",
+    "verifier-current-hyper-composed-ceiling-certificate-1",
 )
 
 

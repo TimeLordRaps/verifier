@@ -29,6 +29,7 @@ from verifier.domains.contracts import object_address_closure
 from verifier.domains.contracts import object_lineage
 from verifier.domains.contracts import arch_schedule
 from verifier.domains.contracts import train_accumulation
+from verifier.domains.contracts import hyper_unknown_absorption, hyper_composed_ceiling
 
 
 class CurrentObjectRouteRefusal(ValueError):
@@ -219,6 +220,14 @@ _ROUTES: dict[tuple[str, str], _Route] = {
         train_accumulation.TrainAccumulationDescriptor(),
         train_accumulation.recheck_train_accumulation_certificate,
         "TRAIN", train_accumulation.SCOPE),
+    (hyper_unknown_absorption.SEMANTIC_VERSION, hyper_unknown_absorption.COORDINATE): _Route(
+        hyper_unknown_absorption.HyperUnknownAbsorptionDescriptor(),
+        hyper_unknown_absorption.recheck_hyper_unknown_absorption_certificate,
+        "HYPER", hyper_unknown_absorption.SCOPE),
+    (hyper_composed_ceiling.SEMANTIC_VERSION, hyper_composed_ceiling.COORDINATE): _Route(
+        hyper_composed_ceiling.HyperComposedCeilingDescriptor(),
+        hyper_composed_ceiling.recheck_hyper_composed_ceiling_certificate,
+        "HYPER", hyper_composed_ceiling.SCOPE),
 }
 
 for _kind in ObjectKind:
