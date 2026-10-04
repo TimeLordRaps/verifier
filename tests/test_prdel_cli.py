@@ -1,3 +1,4 @@
+# Terminology: Verifier Standard (VSTD).
 """pull request (PR); Pull Request Domain Explanation Language (PRDEL) controls.
 
 The command-line interface (CLI) must separate bounded validation from generation

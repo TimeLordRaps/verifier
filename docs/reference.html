@@ -271,11 +271,26 @@
 </article>
 <article class="ref-item" id="cli-vstd-gate-pr">
 <h3><code>vstd gate pr</code></h3>
-<p class="ref-help">Check description coordinate/count metadata and optional local commit binding.</p>
+<p class="ref-help">Bounded metadata diagnostics, or explicitly selected verifier-prdel-1 exact-source checks.</p>
 <table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>--contract</code></td><td>optional</td><td>Select the versioned exact-source PRDEL contract; explicit --base and --commit/--head required. Ordinary --file/--text remains bounded metadata diagnostics. (one of: verifier-prdel-1)</td></tr>
 <tr><td><code>--file, -f</code></td><td>optional</td><td>Path to pull-request description markdown file.</td></tr>
 <tr><td><code>--text, -t</code></td><td>optional</td><td>Raw pull-request description markdown text.</td></tr>
-<tr><td><code>--commit, -c</code></td><td>optional</td><td>Commit hash to verify against.</td></tr>
+<tr><td><code>--commit, -c, --head</code></td><td>optional</td><td>Explicit reviewed head for verifier-prdel-1; a selected Git revision is resolved to an exact local commit.</td></tr>
+<tr><td><code>--base</code></td><td>optional</td><td>Explicit review base required by verifier-prdel-1; resolves to an exact local commit.</td></tr>
+<tr><td><code>--generate</code></td><td>optional</td><td>Compile supported exact-source facts; generation exits 0 when produced, independently of remaining gate obligations.</td></tr>
+<tr><td><code>--template</code></td><td>optional</td><td>With --generate, retain the unfilled manual template fallback.</td></tr>
+<tr><td><code>--compilation</code></td><td>optional</td><td>With --generate, include versioned rule support, bounds and residuals around the document.</td></tr>
+<tr><td><code>--definition</code></td><td>optional</td><td>With --generate, select versioned authored definitions; intent remains separate from checked source facts.</td></tr>
+<tr><td><code>--document</code></td><td>optional</td><td>Machine-readable PRDEL document; can be used without --file/--text.</td></tr>
+<tr><td><code>--requirements</code></td><td>optional</td><td>Explicit selected requirements file; requires --requirements-digest.</td></tr>
+<tr><td><code>--requirements-digest</code></td><td>optional</td><td>Expected selected requirements digest; binds bytes, not authority.</td></tr>
+<tr><td><code>--evidence</code></td><td>optional</td><td>Selected retained execution evidence file; requires --evidence-digest.</td></tr>
+<tr><td><code>--evidence-digest</code></td><td>optional</td><td>Expected selected evidence digest; execution must still be checked.</td></tr>
+<tr><td><code>--compare-document</code></td><td>optional</td><td>Compare a pinned branch PRDEL document after recomputing its exact source graph; repeatable, at most 32. Produces undelivered preventative notices.</td></tr>
+<tr><td><code>--render</code></td><td>optional</td><td>Render portable source-bound Markdown; --json also carries the separate report. Does not grant clearance.</td></tr>
+<tr><td><code>--impact-dag</code></td><td>optional</td><td>Render the retained impact graph as a Mermaid directed acyclic graph (DAG).</td></tr>
+<tr><td><code>--output, -o</code></td><td>optional</td><td>Write generated document, report or rendering using Unicode Transformation Format, 8-bit (UTF-8) and line feed (LF) endings.</td></tr>
 <tr><td><code>--root</code></td><td>optional</td><td>Repository root (default: current directory). [default: .]</td></tr>
 <tr><td><code>--json</code></td><td>optional</td><td>Emit JSON output.</td></tr>
 </tbody></table>

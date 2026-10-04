@@ -1,9 +1,11 @@
 """Terminology: abstract syntax tree (AST); Amazon Web Services (AWS);
 application programming interface (API); command-line interface (CLI);
-continuous integration (CI); identifier (ID); JavaScript Object Notation (JSON);
+continuous integration (CI); directed acyclic graph (DAG); identifier (ID);
+JavaScript Object Notation (JSON); line feed (LF);
 pull request (PR); Pull Request Domain Explanation Language (PRDEL);
 Python Package Index (PyPI);
 Secure Hash Algorithm 256-bit (SHA-256); uniform resource identifier (URI);
+Unicode Transformation Format, 8-bit (UTF-8);
 Verifier Standard (VSTD).
 
 Native VSTD verification gates suite.
