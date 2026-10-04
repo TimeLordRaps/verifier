@@ -32,7 +32,7 @@ ARCHITECTURE = canonical_bytes({
     "arithmetic": "python-binary64",
 })
 WEIGHTS = canonical_bytes([
-    {"weight": [[0.001] * WIDTH for _ in range(WIDTH)],
+    {"weight": [[0.125] * WIDTH for _ in range(WIDTH)],
      "bias": [0.0] * WIDTH},
     {"weight": [[1.0 / WIDTH] * WIDTH], "bias": [0.0]},
 ])
@@ -43,6 +43,7 @@ def digest(data: bytes) -> str:
 
 
 def selected(*, lower_mib: int = 18, upper_mib: int = 40,
+             declared_weights: bytes = WEIGHTS,
              retained_weights: bytes = WEIGHTS,
              expected_output: list[float] | None = None,
              inputs_present: bool = True,
@@ -50,8 +51,8 @@ def selected(*, lower_mib: int = 18, upper_mib: int = 40,
     subject = NamespaceObject.create("model-root", "MODEL", {
         "architecture_bytes_sha256": digest(ARCHITECTURE),
         "architecture_byte_length": len(ARCHITECTURE),
-        "weights_bytes_sha256": digest(WEIGHTS),
-        "weights_byte_length": len(WEIGHTS),
+        "weights_bytes_sha256": digest(declared_weights),
+        "weights_byte_length": len(declared_weights),
     }, {
         "arch": ["architecture"], "data": ["dataset"],
         "events": ["event"], "bench": ["benchmark"],
@@ -92,7 +93,7 @@ def selected(*, lower_mib: int = 18, upper_mib: int = 40,
             "architecture_b64": base64.b64encode(ARCHITECTURE).decode("ascii"),
             "weights_b64": base64.b64encode(retained_weights).decode("ascii"),
             "input": [1.0] * WIDTH,
-            "expected_output": [0.512] if expected_output is None else expected_output,
+            "expected_output": [64.0] if expected_output is None else expected_output,
         } if inputs_present else None,
     })
     policy = observation.model_hardware_policy(
@@ -143,6 +144,73 @@ def test_real_lower_cap_that_succeeds_refutes_selected_bracket():
 @pytest.mark.skipif(os.name != "nt", reason="Windows Job Object mechanism only")
 def test_real_output_disagreement_refutes_selected_run():
     assert replay(*selected(expected_output=[0.0]))[1]["status"] == "FAIL"
+
+
+@pytest.mark.parametrize("observed_stdout, expected_status", [
+    (b'{"status":"PASS","output":[0.512],"operations":1}', "PASS"),
+    (b'{"status":"PASS","output":[0.5120000000000003],"operations":1}', "FAIL"),
+], ids=["selected-output", "adverse-three-ulp-output"])
+def test_original_nondyadic_fixture_strict_output_comparison(
+        monkeypatch: pytest.MonkeyPatch, observed_stdout: bytes,
+        expected_status: str) -> None:
+    """Retain the original workload and reject its pinned adverse output.
+
+    The child output, work count and job metadata are simulated. This test
+    establishes neither native arithmetic nor a real resource bracket.
+    """
+    original_weights = canonical_bytes([
+        {"weight": [[0.001] * WIDTH for _ in range(WIDTH)],
+         "bias": [0.0] * WIDTH},
+        {"weight": [[1.0 / WIDTH] * WIDTH], "bias": [0.0]},
+    ])
+    assert WIDTH == 512
+    assert len(original_weights) == 1582131
+    assert digest(original_weights) == (
+        "sha256:6b046df4d3b00b043e2529e38765b2f01479a6e1cc45e22640697d7135614480"
+    )
+    assert digest(ARCHITECTURE) == (
+        "sha256:bed6d8580ab402256cfde89679d4437420b2c389759e107b8ebcc73f23069b87"
+    )
+    request, policy, evidence = selected(
+        declared_weights=original_weights, retained_weights=original_weights,
+        expected_output=[0.512],
+    )
+    calls = []
+
+    def observed(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        packet = json.loads(args[1])
+        assert canonical_bytes(packet["architecture"]) == ARCHITECTURE
+        assert canonical_bytes(packet["weights"]) == original_weights
+        assert digest(canonical_bytes(packet["input"])) == (
+            "sha256:b692722cdbeb23bb20bb5e19efaafdab073edbb080c86fdccb426c322744896d"
+        )
+        cap = args[2]
+        calls.append(cap)
+        return {
+            "applied_limits": {"job_committed_memory_bytes": cap,
+                               "job_limit_flags": 0x2200},
+            "limits_verified_before_resume": True, "owned_job_empty": True,
+            "timed_out": False, "output_exhausted": False,
+            "exit_code": 0, "stderr": b"",
+            "stdout": (b'{"status":"RESOURCE_EXHAUSTED"}'
+                       if cap == request["lower_memory_bytes"]
+                       else observed_stdout),
+        }
+
+    monkeypatch.setattr(observation, "_supported_platform", lambda: True)
+    monkeypatch.setattr(observation, "_run_windows", observed)
+    result = replay(request, policy, evidence)[1]
+    assert result["status"] == expected_status
+    assert result["minimum_required_memory"] == "NOT_ESTABLISHED"
+    assert result["cross_runtime_hardware"] == "NOT_ESTABLISHED"
+    if expected_status == "FAIL":
+        assert result["evaluation"]["details"] == (
+            "observed model output differs from selected output"
+        )
+    # Both build and recheck must reach the selected upper observation.
+    repetitions = request["trials"] * 2 if expected_status == "PASS" else 2
+    assert calls == [request["lower_memory_bytes"],
+                     request["upper_memory_bytes"]] * repetitions
 
 
 def test_missing_evidence_remains_unknown_without_dispatch(monkeypatch):
