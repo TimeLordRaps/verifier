@@ -27,6 +27,8 @@ from verifier.domains.contracts import receipt_prerequisite_closure
 from verifier.domains.contracts import object_statics
 from verifier.domains.contracts import object_address_closure
 from verifier.domains.contracts import object_lineage
+from verifier.domains.contracts import arch_schedule
+from verifier.domains.contracts import train_accumulation
 
 
 class CurrentObjectRouteRefusal(ValueError):
@@ -209,6 +211,14 @@ _ROUTES: dict[tuple[str, str], _Route] = {
         model_quantization.ModelQuantizationDescriptor(),
         model_quantization.recheck_model_quantization_certificate,
         "MODEL", model_quantization.SCOPE),
+    (arch_schedule.SEMANTIC_VERSION, arch_schedule.COORDINATE): _Route(
+        arch_schedule.ArchScheduleDescriptor(),
+        arch_schedule.recheck_arch_schedule_certificate,
+        "ARCH", arch_schedule.SCOPE),
+    (train_accumulation.SEMANTIC_VERSION, train_accumulation.COORDINATE): _Route(
+        train_accumulation.TrainAccumulationDescriptor(),
+        train_accumulation.recheck_train_accumulation_certificate,
+        "TRAIN", train_accumulation.SCOPE),
 }
 
 for _kind in ObjectKind:

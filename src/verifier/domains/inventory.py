@@ -39,6 +39,8 @@ from verifier.domains.contracts import receipt_prerequisite_closure
 from verifier.domains.contracts import object_statics
 from verifier.domains.contracts import object_address_closure
 from verifier.domains.contracts import object_lineage
+from verifier.domains.contracts import arch_schedule
+from verifier.domains.contracts import train_accumulation
 
 SCHEMA_VERSION = "verifier-current-object-inventory-1"
 
@@ -1584,6 +1586,38 @@ MECHANIZED_12_POINT_BINDINGS[object_lineage.COORDINATE] = {
 }
 
 
+MECHANIZED_12_POINT_BINDINGS["ARCH-2.1"] = {
+    "exact_claim": arch_schedule.registration()["proposition"],
+    "artifact_coordinate": arch_schedule.COORDINATE,
+    "facet_examined": "Replayed ARCH-3.1 child graph and the retained execution schedule committed by the parent request.",
+    "translation": "Retained child certificate and canonical schedule bytes to node coverage, uniqueness and producer-before-consumer positions.",
+    "checking_mechanism": "verifier.domains.contracts.arch_schedule.recheck_arch_schedule_certificate",
+    "resulting_evidence": arch_schedule.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "; ".join(arch_schedule.registration()["exclusions"]),
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective ARCH-2.1 --represented-kind ARCH --request <req> --policy <pol>",
+    "invalidating_dependencies": "Selected ARCH record, collection, child request, policy and certificate, retained schedule, parent policy, native parent or child source, or either ARCH specification.",
+    "resource_limits": {"max_certificate_bytes": 16777216, "max_selection_text_bytes": 1048576, **arch_schedule._CEILINGS},
+    "public_route_and_tests": "tests/test_current_arch_schedule.py::test_public_route_replays_selected_schedule",
+}
+
+
+MECHANIZED_12_POINT_BINDINGS["TRAIN-3.2"] = {
+    "exact_claim": train_accumulation.registration()["proposition"],
+    "artifact_coordinate": train_accumulation.COORDINATE,
+    "facet_examined": "Exact TRAIN record, finite typed collection and the retained reduction record its payload commits to.",
+    "translation": "Retained canonical binary64 text and two addition-step orders to exact recomputation, tree distinctness up to commutativity and an exact rational order-effect bound.",
+    "checking_mechanism": "verifier.domains.contracts.train_accumulation.recheck_train_accumulation_certificate",
+    "resulting_evidence": train_accumulation.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "; ".join(train_accumulation.registration()["exclusions"]),
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective TRAIN-3.2 --represented-kind TRAIN --request <req> --policy <pol>",
+    "invalidating_dependencies": "Selected TRAIN record, collection, retained reduction record, policy, native source, DOMAIN_OBLIGATIONS.md or the current TRAIN-3.2 specification.",
+    "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576, **train_accumulation._CEILINGS},
+    "public_route_and_tests": "tests/test_current_train_accumulation.py::test_public_route_replays_selected_reduction",
+}
+
+
 def build_234_inventory() -> list[SlotRequirement]:
     """Construct the complete 234-slot applicability and objective inventory."""
     slots: list[SlotRequirement] = []
@@ -1701,6 +1735,10 @@ def build_234_inventory() -> list[SlotRequirement]:
                 mechanized_coord = object_address_closure.COORDINATE
             elif kind == ObjectKind.OBJECT and tier == MetaTier.DYNAMICS:
                 mechanized_coord = object_lineage.COORDINATE
+            elif kind == ObjectKind.ARCH and tier == MetaTier.DYNAMICS:
+                mechanized_coord = arch_schedule.COORDINATE
+            elif kind == ObjectKind.TRAIN and tier == MetaTier.STATICS:
+                mechanized_coord = train_accumulation.COORDINATE
 
             if mechanized_coord is not None and mechanized_coord in MECHANIZED_12_POINT_BINDINGS:
                 binding = MECHANIZED_12_POINT_BINDINGS[mechanized_coord]
