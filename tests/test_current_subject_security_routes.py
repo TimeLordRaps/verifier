@@ -217,3 +217,23 @@ def test_public_cli_replays_read_only_with_exact_exit_status(changes: dict[str, 
     report = json.loads(capsys.readouterr().out)
     assert report["computational_status"] == status and report["replay_status"] == "REPRODUCED"
     assert {path.name: path.read_bytes() for path in tmp_path.iterdir()} == before
+
+
+@pytest.mark.parametrize("version", ["1", "2"])
+def test_registered_security_assessment_refutes_only_subject_id_substitution(version: str) -> None:
+    bundle, assessment = assessment_pair()
+    if version == "2":
+        from test_polish_capacity import version2
+        bundle, assessment = version2(bundle, assessment)
+    before = polish.assess_polish(encoded(bundle), request_bytes=encoded(assessment), contract_version=version)
+    assert before["objectives"][0]["status"] == "PASS"
+    assert before["objectives"][0]["reason"] == "NATIVE_REPLAY"
+    assert before["status"] == "UNKNOWN" and before["polished"] is False
+    assert before["objective_inventory_closure"] == "NOT_ESTABLISHED"
+    # Retain the exact selected subject, bundle, certificate and policy; change
+    # only the independently supplied native request's subject identity.
+    assessment["requirements"][8]["objectives"][0]["request"]["subject_id"] = "foreign-subject"
+    after = polish.assess_polish(encoded(bundle), request_bytes=encoded(assessment), contract_version=version)
+    assert after["objectives"][0]["status"] == "FAIL"
+    assert after["objectives"][0]["reason"] == "SUBJECT_BINDING_DIFFERS"
+    assert after["status"] == "FAIL" and after["polished"] is False

@@ -36,6 +36,8 @@ class EmissionRefusalError(ValueError):
 
 _CANONICAL_CERTIFICATE_SCHEMAS = (
     "verifier-domain-certification-1",
+    "verifier-current-independence-checks-certificate-1",
+    "verifier-current-token-checks-certificate-1",
     "verifier-current-object-certificate-1",
     "verifier-current-hyper-closure-certificate-1",
     "verifier-current-object-facets-certificate-1",
@@ -48,6 +50,7 @@ _CANONICAL_CERTIFICATE_SCHEMAS = (
     "verifier-current-sim-shard-coverage-certificate-1",
     "verifier-current-sim-shard-relations-certificate-1",
     "verifier-current-sim-shard-signatures-certificate-1",
+    "verifier-current-sim-surface-partition-certificate-1",
     "verifier-current-receipt-chain-certificate-1",
     "verifier-current-subject-security-certificate-1",
     "verifier-current-receipt-authenticity-certificate-1",
@@ -74,7 +77,9 @@ _CANONICAL_CERTIFICATE_SCHEMAS = (
     "verifier-current-graph-statics-certificate-1",
     "verifier-current-graph-closure-certificate-1",
     "verifier-current-graph-order-certificate-1",
+    "verifier-current-graph-lineage-certificate-1",
     "verifier-current-time-order-certificate-1",
+    "verifier-current-time-strict-certificate-1",
     "verifier-current-arch-shapes-certificate-1",
     "verifier-current-data-distribution-certificate-1",
     "verifier-current-model-artifact-bytes-certificate-1",
@@ -87,6 +92,7 @@ _CANONICAL_CERTIFICATE_SCHEMAS = (
     "verifier-current-space-layout-certificate-1",
     "verifier-current-space-closure-certificate-1",
     "verifier-current-event-prerequisites-certificate-1",
+    "verifier-current-event-closure-certificate-1",
 )
 
 

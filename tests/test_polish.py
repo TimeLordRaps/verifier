@@ -11,7 +11,7 @@ import json
 import pytest
 
 from verifier.core.certificate import canonical_bytes
-from verifier.core.namespace import NamespaceObject, composition_digest
+from verifier.core.namespace import NamespaceObject, ObjectCoordinate, composition_digest
 from verifier.domains.contracts import object_facets
 from verifier.domains.contracts.current_object_routes import current_object_route_catalog
 from verifier.runtime.public_cli import main
@@ -89,16 +89,18 @@ def test_not_applicable_assertions_do_not_discharge_obligations():
 
 
 def test_unregistered_security_objective_remains_unknown():
-    unregistered = "OBJECT-9.999999"
-    assert unregistered not in {row["objective"] for row in current_object_route_catalog()}, (
-        "the negative-control coordinate is now registered; choose one the registry lacks")
     bundle, request = fixture()
     objective = deepcopy(request["requirements"][0]["objectives"][0])
-    objective["coordinate"] = unregistered
+    unsupported = "OBJECT-9.999999999"
+    assert str(ObjectCoordinate.parse(unsupported)) == unsupported
+    assert unsupported not in {row["objective"] for row in current_object_route_catalog()}
+    objective["coordinate"] = unsupported
     request["requirements"][-1]["objectives"] = [objective]
     report = assess(bundle, request)
     assert report["objectives"][-1]["status"] == "UNKNOWN"
     assert report["objectives"][-1]["reason"] == "UNREGISTERED_OBJECTIVE"
+    assert report["status"] == "UNKNOWN"
+    assert report["polished"] is False
 
 
 @pytest.mark.parametrize("field,value", [("object_id", "other"), ("record_digest", "sha256:" + "0" * 64)])
@@ -222,3 +224,14 @@ def test_checker_bounds_refuse_before_native_execution(monkeypatch, bound):
         raise AssertionError("native replay must not execute after exhausted input bounds")
     monkeypatch.setattr(polish, "replay_current_object_certificate", forbidden)
     assert assess(bundle, request)["status"] == "FAIL"
+
+
+def test_registered_security_objective_without_matching_subject_binding_fails():
+    bundle, request = fixture()
+    objective = deepcopy(request["requirements"][0]["objectives"][0])
+    assert "OBJECT-9.1" in {row["objective"] for row in current_object_route_catalog()}
+    objective["coordinate"] = "OBJECT-9.1"
+    request["requirements"][-1]["objectives"] = [objective]
+    report = assess(bundle, request)
+    assert report["objectives"][-1]["status"] == "FAIL"
+    assert report["objectives"][-1]["reason"] == "SUBJECT_BINDING_DIFFERS"

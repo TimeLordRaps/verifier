@@ -445,6 +445,12 @@ model *of* and does not get to choose.
 signatures where required, the condition under which the retained trajectory accounts for
 the whole simulated surface with no unattributed transition.
 
+The current [finite state-partition accounting](CURRENT_SIM_SURFACE_PARTITION.md)
+route selects `SIM-4.4` under `verifier-current-object-obligations-1`. It accounts
+for an externally declared finite root/shard state partition and binds every
+retained mapped transition to its replayed expression. It excludes hidden runtime
+state and does not close this entire tier. Legacy coordinate meanings are retained.
+
 **SIM-5** — the interaction surface `BOT-5` sits over. Gymnasium, MuJoCo, FMI,
 Modelica and SPICE inferred upward; `open-battery-sim` and `open-motor-sim` are the first
 two domain adaptations published against it.

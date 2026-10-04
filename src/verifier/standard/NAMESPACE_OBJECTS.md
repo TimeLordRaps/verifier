@@ -231,6 +231,14 @@ execution, whole simulated-surface accounting and complete closure-tier
 conformance remain unestablished. Missing keys, signatures or optional
 cryptographic support remain `UNKNOWN`; known invalid signatures fail.
 
+The [current SIM surface-partition route](CURRENT_SIM_SURFACE_PARTITION.md)
+selects `SIM-4.4`. It replays the selected `SIM-4.3` child and checks a
+bijection between every declared root field and retained shard field at
+each aligned time, with exact canonical value identity and root-transition
+expression attribution. Hidden memory, unretained states, physical truth,
+historical execution, authority and complete closure-tier conformance
+remain unestablished.
+
 The [current HYPER closure route](CURRENT_HYPER_CLOSURE.md) selects versioned
 `HYPER-4.1`: exact finite declared operand-cone closure. The selected HYPER root
 and external collection commitment determine all reachable operands; unresolved

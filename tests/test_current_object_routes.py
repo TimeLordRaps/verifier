@@ -103,12 +103,13 @@ def test_three_exact_routes_replay_without_profile_promotion(objective):
 def test_catalog_has_registered_objectives_without_profile_stamps():
     rows = current_object_route_catalog()
     expected_keys = {
-        (SEMANTIC, "OBJECT-1.1"), (SEMANTIC, "OBJECT-8.1"), (SEMANTIC, "HARDWARE-2.1"), (SEMANTIC, "HARDWARE-2.2"), (SEMANTIC, "SIM-2.1"), (SEMANTIC, "SIM-2.2"), (SEMANTIC, "SIM-2.3"), (SEMANTIC, "SIM-2.5"), (SEMANTIC, "SIM-3.4"), (SEMANTIC, "SIM-4.1"), (SEMANTIC, "SIM-4.2"), (SEMANTIC, "SIM-4.3"), (SEMANTIC, "SIM-5.1"),
+        (SEMANTIC, "OBJECT-1.1"), (SEMANTIC, "OBJECT-8.1"), (SEMANTIC, "HARDWARE-2.1"), (SEMANTIC, "HARDWARE-2.2"), (SEMANTIC, "SIM-2.1"), (SEMANTIC, "SIM-2.2"), (SEMANTIC, "SIM-2.3"), (SEMANTIC, "SIM-2.5"), (SEMANTIC, "SIM-3.4"), (SEMANTIC, "SIM-4.1"), (SEMANTIC, "SIM-4.2"), (SEMANTIC, "SIM-4.3"), (SEMANTIC, "SIM-4.4"), (SEMANTIC, "SIM-5.1"),
         *((SEMANTIC, kind + "-7." + str(stage)) for kind in "HUMAN ACTOR COLLECTIVE ROLE IDENTITY OWNER HARDWARE RECEIPT OBJECT GRAPH SPACE TIME EVENT ENV DATA VERIFIER BENCH ARCH TRAIN HYPER MODEL HARNESS AGENT SIM BOT TOKEN".split() for stage in range(1,7)),
         (SEMANTIC, "HYPER-4.1"), (SEMANTIC, "VERIFIER-2.1"), (SEMANTIC, "RECEIPT-9.1"), (SEMANTIC, "RECEIPT-9.2"),
         (SEMANTIC, "OBJECT-1.2"), (SEMANTIC, "HARDWARE-1.2"), (SEMANTIC, "HARDWARE-1.3"), (SEMANTIC, "IDENTITY-3.1"),
         (SEMANTIC, "TIME-2.1"), (SEMANTIC, "SPACE-3.1"), (SEMANTIC, "SPACE-4.1"), (SEMANTIC, "EVENT-3.1"), (SEMANTIC, "ARCH-3.1"),
-        (SEMANTIC, "GRAPH-2.1"), (SEMANTIC, "GRAPH-3.1"), (SEMANTIC, "GRAPH-4.1"),
+        (SEMANTIC, "GRAPH-3.1"), (SEMANTIC, "GRAPH-4.1"), (SEMANTIC, "GRAPH-9.2"),
+        (SEMANTIC, "EVENT-4.1"), (SEMANTIC, "TIME-3.1"), (SEMANTIC, "GRAPH-2.1"),
         (SEMANTIC, "DATA-1.2"), (SEMANTIC, "DATA-1.4"), (SEMANTIC, "DATA-2.1"),
         (SEMANTIC, "DATA-3.4"), (SEMANTIC, "DATA-4.1"), (SEMANTIC, "DATA-4.4"),
         (SEMANTIC, "ENV-1.2"), (SEMANTIC, "ENV-1.3"), (SEMANTIC, "ENV-1.4"), (SEMANTIC, "ENV-1.5"), (SEMANTIC, "ENV-2.3"), (SEMANTIC, "ENV-3.3"), (SEMANTIC, "ENV-4.1"),
@@ -122,8 +123,13 @@ def test_catalog_has_registered_objectives_without_profile_stamps():
         *((SEMANTIC, kind + "-1.1") for kind in "HUMAN ACTOR COLLECTIVE ROLE IDENTITY OWNER HARDWARE RECEIPT GRAPH SPACE TIME EVENT ENV DATA VERIFIER BENCH ARCH TRAIN HYPER MODEL HARNESS AGENT SIM BOT TOKEN".split()),
         *((SEMANTIC, kind + "-8.1") for kind in "HUMAN ACTOR COLLECTIVE ROLE IDENTITY OWNER HARDWARE RECEIPT OBJECT GRAPH SPACE TIME EVENT ENV DATA VERIFIER BENCH ARCH TRAIN HYPER MODEL HARNESS AGENT SIM BOT TOKEN".split()),
         *((SEMANTIC, "RECEIPT-9.3" if kind == "RECEIPT" else kind + "-9.1") for kind in "HUMAN ACTOR COLLECTIVE ROLE IDENTITY OWNER HARDWARE RECEIPT OBJECT GRAPH SPACE TIME EVENT ENV DATA VERIFIER BENCH ARCH TRAIN HYPER MODEL HARNESS AGENT SIM BOT TOKEN".split())}
+    expected_keys |= {
+        (SEMANTIC, kind + "-5.1") for kind in
+        "HUMAN ACTOR COLLECTIVE ROLE IDENTITY OWNER HARDWARE RECEIPT OBJECT GRAPH SPACE TIME EVENT ENV DATA VERIFIER BENCH ARCH TRAIN HYPER MODEL HARNESS AGENT BOT TOKEN".split()
+    } | {(SEMANTIC, "TOKEN-2.1"), (SEMANTIC, "TOKEN-3.1"), (SEMANTIC, "TOKEN-4.1")}
     assert {(row["semantic_version"], row["objective"]) for row in rows} == expected_keys
     assert len(rows) == len(expected_keys)
+    assert len(rows) == 368
     assert len({(row["semantic_version"], row["objective"]) for row in rows}) == len(rows)
     assert all(row["object_profile_conformance"] == "NOT_ESTABLISHED" for row in rows)
 

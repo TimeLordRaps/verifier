@@ -13,10 +13,14 @@ from typing import Any, Callable
 
 from verifier.core.certificate import canonical_bytes
 from verifier.core.namespace import ObjectKind
-from verifier.domains.contracts import hyper_closure, object_facets, object_grounding, sim_checker, receipt_chain, typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites, space_closure
+from verifier.domains.contracts import independence_checks, token_checks
+from verifier.domains.contracts import hyper_closure, object_facets, object_grounding, sim_checker, receipt_chain, typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, space_closure, event_prerequisites
 from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, data_distribution, model_artifact_bytes, model_quantization
-from verifier.domains.contracts import subject_security, receipt_authenticity, model_hardware_observation, model_data_citation, model_train_citation, train_data_bridge, model_data_lineage, graph_statics, graph_closure, graph_order
-from verifier.domains.contracts import env_executable, env_configuration_surface, arch_shapes, env_pin_closure, sim_dynamics, sim_response, sim_internal_state, sim_perspective, sim_external_law, sim_shard_coverage, sim_shard_relations, sim_shard_signatures
+from verifier.domains.contracts import subject_security, receipt_authenticity, model_hardware_observation, model_data_citation, model_train_citation, train_data_bridge, model_data_lineage, graph_statics, graph_closure
+from verifier.domains.contracts import env_executable, env_configuration_surface, arch_shapes, env_pin_closure, sim_dynamics, sim_response, sim_internal_state, sim_perspective, sim_external_law, sim_shard_coverage, sim_shard_relations, sim_shard_signatures, sim_surface_partition
+from verifier.domains.contracts import event_closure
+from verifier.domains.contracts import time_strict
+from verifier.domains.contracts import graph_order, graph_lineage
 
 
 class CurrentObjectRouteRefusal(ValueError):
@@ -83,6 +87,10 @@ _ROUTES: dict[tuple[str, str], _Route] = {
         sim_shard_signatures.SimShardSignaturesDescriptor(),
         sim_shard_signatures.recheck_sim_shard_signatures_certificate,
         "SIM", sim_shard_signatures.SCOPE),
+    (sim_surface_partition.SEMANTIC_VERSION, sim_surface_partition.COORDINATE): _Route(
+        sim_surface_partition.SimSurfacePartitionDescriptor(),
+        sim_surface_partition.recheck_sim_surface_partition_certificate,
+        "SIM", sim_surface_partition.SCOPE),
     (receipt_chain.SEMANTIC_VERSION, receipt_chain.COORDINATE): _Route(
         receipt_chain, receipt_chain.recheck_receipt_chain_certificate,
         "RECEIPT", "externally_selected_finite_receipt_hash_chain"),
@@ -108,10 +116,6 @@ _ROUTES: dict[tuple[str, str], _Route] = {
         graph_closure.GraphClosureDescriptor(),
         graph_closure.recheck_graph_closure_certificate,
         "GRAPH", graph_closure.SCOPE),
-    (graph_order.SEMANTIC_VERSION, graph_order.COORDINATE): _Route(
-        graph_order.GraphOrderDescriptor(),
-        graph_order.recheck_graph_order_certificate,
-        "GRAPH", graph_order.SCOPE),
     (hardware_measurements.SEMANTIC_VERSION, hardware_measurements.COORDINATE): _Route(
         hardware_measurements.HardwareMeasurementsDescriptor(),
         hardware_measurements.recheck_hardware_measurements_certificate,
@@ -133,6 +137,22 @@ _ROUTES: dict[tuple[str, str], _Route] = {
         space_closure.SpaceClosureDescriptor(),
         space_closure.recheck_space_closure_certificate,
         "SPACE", space_closure.SCOPE),
+    (event_closure.SEMANTIC_VERSION, event_closure.COORDINATE): _Route(
+        event_closure.EventClosureDescriptor(),
+        event_closure.recheck_event_closure_certificate,
+        "EVENT", event_closure.SCOPE),
+    (time_strict.SEMANTIC_VERSION, time_strict.COORDINATE): _Route(
+        time_strict.TimeStrictDescriptor(),
+        time_strict.recheck_time_strict_certificate,
+        "TIME", time_strict.SCOPE),
+    (graph_lineage.SEMANTIC_VERSION, graph_lineage.COORDINATE): _Route(
+        graph_lineage.GraphLineageDescriptor(),
+        graph_lineage.recheck_graph_lineage_certificate,
+        "GRAPH", graph_lineage.SCOPE),
+    (graph_order.SEMANTIC_VERSION, graph_order.COORDINATE): _Route(
+        graph_order.GraphOrderDescriptor(),
+        graph_order.recheck_graph_order_certificate,
+        "GRAPH", graph_order.SCOPE),
     (event_prerequisites.SEMANTIC_VERSION, event_prerequisites.COORDINATE): _Route(
         event_prerequisites.EventPrerequisitesDescriptor(),
         event_prerequisites.recheck_event_prerequisites_certificate,
@@ -260,6 +280,23 @@ for _kind in ObjectKind:
         subject_security.recheck_subject_security_certificate, _kind.value, subject_security.SCOPE)
 
 
+for _check, _coordinate in token_checks.CHECKS.items():
+    _key = (token_checks.SEMANTIC_VERSION, _coordinate)
+    if _key in _ROUTES:
+        raise RuntimeError("duplicate current-object TOKEN route")
+    _ROUTES[_key] = _Route(
+        token_checks.TokenDescriptor(_check), token_checks.recheck_token_checks_certificate,
+        "TOKEN", token_checks.scope(_check))
+
+for _kind, _scope in independence_checks.KIND_SCOPES.items():
+    _key = (independence_checks.SEMANTIC_VERSION, independence_checks.coordinate(_kind))
+    if _key in _ROUTES:
+        raise RuntimeError("duplicate current-object Independence route")
+    _ROUTES[_key] = _Route(
+        independence_checks.IndependenceChecksDescriptor(_kind),
+        independence_checks.recheck_independence_checks_certificate, _kind, _scope)
+
+
 def select_current_object_route(*, semantic_version: str, objective: str,
                                 represented_kind: str) -> _Route:
     """Select installed native code from exact external coordinates only."""
@@ -279,7 +316,7 @@ def select_current_object_route(*, semantic_version: str, objective: str,
 def current_object_route_catalog() -> list[dict[str, str]]:
     """List implemented objectives, not nominal profiles for all object kinds."""
     rows = []
-    for (semantic_version, objective), route in _ROUTES.items():
+    for (semantic_version, objective), route in sorted(_ROUTES.items()):
         rows.append({
             "semantic_version": semantic_version,
             "objective": objective,
@@ -391,6 +428,8 @@ def replay_current_object_certificate(
         if association and (type(native_result.get("object_kind")) is not str
                             or native_result["object_kind"] != represented_kind):
             raise CurrentObjectRouteRefusal("native security replay returned a different kind")
+        token = isinstance(route.module, token_checks.TokenDescriptor)
+        independence = isinstance(route.module, independence_checks.IndependenceChecksDescriptor)
         consent = isinstance(route.module, consent_checks.ConsentDescriptor)
         governance = isinstance(route.module, object_governance.GovernanceDescriptor)
         authenticity = isinstance(route.module, receipt_authenticity.ReceiptAuthenticityDescriptor)
@@ -409,6 +448,23 @@ def replay_current_object_certificate(
                 or native_result.get("object_kind") != represented_kind
                 or replay_status == "UNAVAILABLE" and native_result["status"] != "UNKNOWN"):
             raise CurrentObjectRouteRefusal("native consent replay availability is inconsistent")
+        if independence and (
+                native_result.get("object_kind") != represented_kind
+                or native_result.get("scope") != independence_checks.SCOPE
+                or native_result.get("independence_tier_conformance") != "NOT_ESTABLISHED"
+                or native_result.get("source_authenticity") != "UNKNOWN"
+                or type(native_result.get("dimensions")) is not dict
+                or set(native_result["dimensions"]) != set(independence_checks.DIMENSIONS)
+                or native_result["dimensions"]["retained_provenance"] not in ("PASS", "FAIL", "UNKNOWN")
+                or any(native_result["dimensions"][name] != "UNKNOWN"
+                       for name in independence_checks.DIMENSIONS if name != "retained_provenance")):
+            raise CurrentObjectRouteRefusal("native Independence replay exceeds its documentary boundary")
+        if token and (native_result.get("object_kind") != represented_kind
+                or native_result.get("scope") != route.scope
+                or any(native_result.get(field) != "NOT_ESTABLISHED" for field in
+                       ("authority", "signature_validity", "physical_clock",
+                        "holding_completeness", "actual_execution"))):
+            raise CurrentObjectRouteRefusal("native TOKEN replay exceeds its retained arithmetic boundary")
         return {
             "schema_version": "verifier-current-object-route-replay-2" if consent or governance or authenticity else "verifier-current-object-route-replay-1",
             "selection": {"semantic_version": semantic_version,
@@ -421,6 +477,15 @@ def replay_current_object_certificate(
             "request_sha256": "sha256:" + sha256(canonical_bytes(request)).hexdigest(),
             "policy_sha256": "sha256:" + sha256(canonical_bytes(admitted_policy)).hexdigest(),
             "claim_boundary": (
+                "selected retained capability-token lifecycle, declared-window or parent-grant arithmetic only; "
+                "no signatures, issuer or genesis authenticity, physical clock, live status, consumed invocations, "
+                "real-world authority, enforcement, complete holding or whole tier"
+                if token else
+                "finite selected documentary source-footprint separation over exact kind-specific namespace bytes only; "
+                "source authenticity, real-world identity, authority, implementation/runtime separation, "
+                "unrecorded common causes and causal/statistical independence remain UNKNOWN; "
+                "no actual production/checking, independent witnesses or whole Independence tier"
+                if independence else
                 "one selected consent predicate over independently configured holders; "
                 "reproduction is not admission; no real-world authority, voluntary consent, "
                 "holder-set completeness, execution permission or computational verdict upgrade"

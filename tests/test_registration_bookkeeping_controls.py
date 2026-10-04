@@ -53,6 +53,8 @@ EXPECTED_ADDITIONS = (
         "SubjectSecurityDescriptor") for kind in KINDS ),
 )
 EXPECTED_PRESERVED_RECEIPT_AND_DEFAULT = (
+    ("EVENT-4.1", "EVENT", "verifier-current-event-closure-certificate-1",
+     "verifier.domains.contracts.event_closure.recheck_event_closure_certificate", "EventClosureDescriptor"),
     ("GRAPH-4.1", "GRAPH", "verifier-current-graph-closure-certificate-1",
      "verifier.domains.contracts.graph_closure.recheck_graph_closure_certificate",
      "GraphClosureDescriptor"),
@@ -87,7 +89,7 @@ def test_independently_specified_native_bindings(expected):
 
 def test_valid_catalogue_inventory_and_canonical_guard_characterize_unchanged_source():
     route_tests.test_catalog_has_registered_objectives_without_profile_stamps()
-    inventory_tests.test_163_mechanized_slots_preserve_332_exact_objectives()
+    inventory_tests.test_registered_objectives_preserve_exact_slot_inventory()
     emission_tests.test_every_registered_canonical_schema_has_a_disclosure_guard()
 
 
@@ -161,9 +163,10 @@ def test_wrong_semantic_version_cannot_pass_with_unchanged_route_count(monkeypat
             objective="MODEL-9.1", represented_kind="MODEL")
 
 
-@pytest.mark.parametrize("unreviewed_coordinate", ["GRAPH-4.2", "EVENT-4.1"])
+@pytest.mark.parametrize("unreviewed_coordinate", ["GRAPH-4.2", "EVENT-4.999999999"])
 def test_unreviewed_producer_identity_requires_an_independent_contract_addition(unreviewed_coordinate, monkeypatch):
     route_tests.test_catalog_has_registered_objectives_without_profile_stamps()
+    assert (SEMANTIC, unreviewed_coordinate) not in routes._ROUTES
     # A deliberate registry alias models an undeclared addition. It is not an
     # implementation or certificate for either pending future producer.
     monkeypatch.setitem(routes._ROUTES, (SEMANTIC, unreviewed_coordinate),
@@ -176,7 +179,7 @@ def test_unreviewed_producer_identity_requires_an_independent_contract_addition(
 
 @pytest.mark.parametrize("change", ["missing", "duplicate"])
 def test_actual_inventory_serialization_must_preserve_each_registration(change, monkeypatch):
-    inventory_tests.test_163_mechanized_slots_preserve_332_exact_objectives()
+    inventory_tests.test_registered_objectives_preserve_exact_slot_inventory()
     original = SlotRequirement.to_dict
     def altered(instance):
         value = original(instance)
@@ -189,7 +192,7 @@ def test_actual_inventory_serialization_must_preserve_each_registration(change, 
         return value
     monkeypatch.setattr(SlotRequirement, "to_dict", altered)
     with pytest.raises(AssertionError):
-        inventory_tests.test_163_mechanized_slots_preserve_332_exact_objectives()
+        inventory_tests.test_registered_objectives_preserve_exact_slot_inventory()
 
 
 def test_registered_but_unreachable_checker_fails_actual_native_replay(monkeypatch):
@@ -222,3 +225,24 @@ def test_omitted_canonical_schema_breaks_registry_and_actual_disclosure_refusal(
         emission_tests.test_every_registered_canonical_schema_has_a_disclosure_guard()
     with pytest.raises(pytest.fail.Exception):
         disclosure_tests.test_retained_subject_chain_witness_cannot_be_withheld("MODEL", "PASS")
+
+
+@pytest.mark.parametrize("change", ["kind", "descriptor", "checker"])
+def test_reviewed_event_identity_requires_exact_native_binding(change, monkeypatch):
+    expected = next(row for row in EXPECTED_PRESERVED_RECEIPT_AND_DEFAULT if row[0] == "EVENT-4.1")
+    _assert_exact_native_binding(expected)
+    key = (SEMANTIC, "EVENT-4.1")
+    original = routes._ROUTES[key]
+    other = routes._ROUTES[(SEMANTIC, "GRAPH-3.1")]
+    wrong = (replace(original, fixed_kind="GRAPH") if change == "kind"
+             else replace(original, module=other.module) if change == "descriptor"
+             else replace(original, replay=other.replay))
+    monkeypatch.setitem(routes._ROUTES, key, wrong)
+    route_tests.test_catalog_has_registered_objectives_without_profile_stamps()
+    if change == "kind":
+        with pytest.raises(routes.CurrentObjectRouteRefusal,
+                           match=r"^represented kind differs from selected objective$"):
+            _assert_exact_native_binding(expected)
+    else:
+        with pytest.raises(AssertionError):
+            _assert_exact_native_binding(expected)
