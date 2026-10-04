@@ -232,6 +232,7 @@ def test_rehashed_child_verdict_fails():
     children["space-a"]["certificate"] = canonical_bytes(forged)
     result = run(*compose(records, root, children))[1]
     assert result["status"] == "FAIL"
+    assert "does not replay" in result["evaluation"]["details"]
 
 
 def test_unrelated_unselected_record_does_not_change_the_verdict():

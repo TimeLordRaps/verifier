@@ -300,6 +300,9 @@ def bound_children(value: dict[str, Any], request: dict[str, Any],
                          certificate, int(parsed.tier)))
     from verifier.domains.contracts import current_object_routes as routes
 
+    # The selector-migration route module raises this when a selected child checker cannot be reached. A route module
+    # without it maps that case to a refusal, and an empty tuple in an except clause matches nothing.
+    unavailable = getattr(routes, "CurrentObjectRouteUnavailable", ())
     rows = []
     for selection, operand, child_request, child_policy, certificate, tier in captured:
         budget.tick()
@@ -308,7 +311,7 @@ def bound_children(value: dict[str, Any], request: dict[str, Any],
                 certificate, semantic_version=SEMANTIC_VERSION,
                 objective=selection["coordinate"], represented_kind=operand.kind.value,
                 expected_request=child_request, policy=child_policy)
-        except routes.CurrentObjectRouteUnavailable:
+        except unavailable:
             status = "UNKNOWN"
         except routes.CurrentObjectRouteRefusal as exc:
             raise Refuted("selected child certificate does not replay") from exc
