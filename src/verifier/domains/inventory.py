@@ -26,6 +26,8 @@ from typing import Any, Mapping
 
 from verifier.core.namespace import MetaTier, ObjectCoordinate, ObjectKind
 from verifier.domains.contracts import independence_checks, token_checks
+from verifier.domains.contracts import role_constraints, collective_constraints
+from verifier.domains.contracts import role_lifecycle, collective_lifecycle, arch_resolution
 from verifier.domains.contracts import typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites, space_closure
 from verifier.domains.contracts import subject_security, consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, data_distribution, model_artifact_bytes, model_quantization
 from verifier.domains.contracts import receipt_authenticity, model_hardware_observation, model_data_citation, model_train_citation, train_data_bridge, model_data_lineage, graph_statics, graph_closure
@@ -2016,6 +2018,319 @@ MECHANIZED_12_POINT_BINDINGS["VERIFIER-4.1"] = {
 }
 
 
+
+_FINITE_CURRENT_BATCH_BINDINGS = {'COLLECTIVE-3.1': {'admitted_verdicts': ['PASS', 'FAIL', 'UNKNOWN', 'REJECTED'],
+                    'artifact_coordinate': 'COLLECTIVE-3.1',
+                    'assumptions_and_exclusions': 'Relative to the externally selected finite ROLE '
+                                                  'list and retained charter digest. Complete '
+                                                  'declared roles operand equality is checked; '
+                                                  'complete real membership, exhaustive charter '
+                                                  'requirements, ROLE occupancy, natural-person '
+                                                  'separation, legal validity, charter authority, '
+                                                  'real votes, signature validity, enforcement, '
+                                                  'actual execution and whole object/tier '
+                                                  'conformance remain NOT_ESTABLISHED. This static '
+                                                  'predicate does not discharge selected '
+                                                  'governance admission.',
+                    'checking_mechanism': 'verifier.domains.contracts.collective_constraints.recheck_collective_constraints_certificate',
+                    'exact_claim': 'The externally selected exact COLLECTIVE occurs in the '
+                                   'selected finite typed collection; its complete declared roles '
+                                   'operand equals the externally selected sorted distinct ROLE '
+                                   'records; the retained membership and nonblank UTF-8 charter '
+                                   'rehash to the selected commitments; and its selected integer '
+                                   'quorum lies between one and that declared role count, '
+                                   'inclusive.',
+                    'facet_examined': 'Exact selected COLLECTIVE static_constraints payload, full '
+                                      'roles operand, externally selected ROLE record digests, '
+                                      'retained charter bytes and declared integer quorum.',
+                    'invalidating_dependencies': 'Changed external '
+                                                 'subject/collection/member/charter/quorum '
+                                                 'selection, retained namespace records or charter '
+                                                 'bytes, evidence commitment, selected '
+                                                 'policy/limits, '
+                                                 'canonicalization/evidence/namespace/JSON '
+                                                 'reader/domain primitives, native module or '
+                                                 'current specifications.',
+                    'public_route_and_tests': 'tests/test_current_certificate_batch_integration.py::test_real_native_certificate_replays_through_selected_public_route',
+                    'reproduction_instructions': 'Native: '
+                                                 'build_collective_constraints_certificate(request, '
+                                                 'evidence_bytes, policy=policy), then '
+                                                 'recheck_collective_constraints_certificate(certificate_bytes, '
+                                                 'expected_request=request, policy=policy). '
+                                                 'Proposed central route after owner integration: '
+                                                 'vstd current-object check <certificate> '
+                                                 '--semantic-version '
+                                                 'verifier-current-object-obligations-1 '
+                                                 '--objective COLLECTIVE-3.1 --represented-kind '
+                                                 'COLLECTIVE --request <request> --policy '
+                                                 '<policy>.',
+                    'resource_limits': {'max_certificate_bytes': 8388608,
+                                        'max_charter_bytes': 65536,
+                                        'max_composition_operations': 100000,
+                                        'max_depth': 64,
+                                        'max_evidence_bytes': 4194304,
+                                        'max_identifier_characters': 256,
+                                        'max_items': 4096,
+                                        'max_objects': 256,
+                                        'max_operations': 100000,
+                                        'max_payload_bytes': 4194304,
+                                        'max_reference_bytes': 4194304,
+                                        'max_selected_members': 4096,
+                                        'max_selection_text_bytes': 1048576,
+                                        'max_trust_root_labels': 16},
+                    'resulting_evidence': 'verifier-current-collective-constraints-certificate-1',
+                    'translation': 'Reconstruct exact namespace records and full finite typed '
+                                   'composition; require complete declared role operand equality '
+                                   'to the external sorted distinct membership; rehash the '
+                                   'retained membership and nonblank UTF-8 charter; compute the '
+                                   'inclusive integer bound 1 <= quorum <= selected ROLE count.'},
+ 'ROLE-3.1': {'admitted_verdicts': ['PASS', 'FAIL', 'UNKNOWN', 'REJECTED'],
+              'artifact_coordinate': 'ROLE-3.1',
+              'assumptions_and_exclusions': 'real-world authority, permission issuance or actual '
+                                            'enforcement; human authenticity, actor independence, '
+                                            'actual occupancy or liveness; out-of-collection role, '
+                                            'actor, identity or permission completeness; '
+                                            'unselected constraints, permission meaning, law or '
+                                            'ethical adequacy; complete ROLE statics tier or '
+                                            'object-profile conformance; privacy, consent, '
+                                            'governance and security admission',
+              'checking_mechanism': 'verifier.domains.contracts.role_constraints.recheck_role_constraints_certificate',
+              'exact_claim': 'The exact externally selected ROLE record and complete finite typed '
+                             'collection agree with an externally committed matrix covering every '
+                             'retained ROLE, ACTOR and IDENTITY. The selected COLLECTIVE contains '
+                             'exactly those roles; declared permissions and scopes satisfy '
+                             'selected bounds; every identity equals one selected actor-role-scope '
+                             'cell; distinct declared occupancy counts satisfy each selected '
+                             'interval; and selected mutually exclusive roles have neither a '
+                             'shared ACTOR nor a shared declared responsible HUMAN.',
+              'facet_examined': 'Exact ROLE subject, complete finite typed collection, every '
+                                'retained ROLE/ACTOR/IDENTITY, selected COLLECTIVE role graph, '
+                                'retained externally committed matrix, permission/scope and '
+                                'occupancy constraints, mutually exclusive ACTOR/responsible-HUMAN '
+                                'identifiers.',
+              'invalidating_dependencies': 'Changed exact ROLE subject or full collection, '
+                                           'selected matrix/collective and any role/actor/identity '
+                                           'declaration, evidence bytes, trust-root labels or '
+                                           'limits, installed native/shared source, '
+                                           'namespace/identity/new ROLE specification bytes.',
+              'public_route_and_tests': 'tests/test_current_certificate_batch_integration.py::test_real_native_certificate_replays_through_selected_public_route',
+              'reproduction_instructions': 'After central allocation: vstd current-object check '
+                                           '<cert> --semantic-version '
+                                           'verifier-current-object-obligations-1 --objective '
+                                           'ROLE-3.1 --represented-kind ROLE --request <req> '
+                                           '--policy <pol>. Direct native replay uses the '
+                                           'externally selected expected_request and policy.',
+              'resource_limits': {'max_certificate_bytes': 8388608,
+                                  'max_composition_operations': 100000,
+                                  'max_evidence_bytes': 4194304,
+                                  'max_items': 4096,
+                                  'max_json_nesting': 64,
+                                  'max_objects': 256,
+                                  'max_operations': 100000,
+                                  'max_payload_bytes': 4194304,
+                                  'max_reference_bytes': 4194304,
+                                  'max_relation_steps': 100000,
+                                  'max_selection_text_bytes': 1048576},
+              'resulting_evidence': 'verifier-current-role-constraints-certificate-1',
+              'translation': 'Canonical retained records to typed namespace replay, shared bounded '
+                             'graph expansion, exact inventory/cell comparison, finite '
+                             'permission/scope subset and count/declared-root disjointness '
+                             'predicates.'}}
+for _coordinate, _binding in _FINITE_CURRENT_BATCH_BINDINGS.items():
+    if _coordinate in MECHANIZED_12_POINT_BINDINGS:
+        raise ValueError("finite current objective registration collision")
+    MECHANIZED_12_POINT_BINDINGS[_coordinate] = _binding
+
+
+_FINITE_CURRENT_BATCH_2_BINDINGS = {'ARCH-4.1': {'admitted_verdicts': ['PASS', 'FAIL', 'UNKNOWN', 'REJECTED'],
+              'artifact_coordinate': 'ARCH-4.1',
+              'assumptions_and_exclusions': 'Externally selected finite library/definition '
+                                            'representations only; no execution, shape or '
+                                            'numerical validity, operator truth/safety, hidden '
+                                            'references in opaque bodies, authenticity, authority '
+                                            'or whole tier/profile. Primitive ARCH has no '
+                                            'supported namespace submodules; broader required '
+                                            'submodule closure remains UNKNOWN.',
+              'checking_mechanism': 'verifier.domains.contracts.arch_resolution.recheck_arch_resolution_certificate',
+              'exact_claim': 'For the exact externally selected primitive ARCH, complete typed '
+                             'namespace collection and retained tensor graph, the selected '
+                             'operator-tag table binds each used tag once to an exact retained '
+                             'canonical operator definition; all declared definition dependencies '
+                             'resolve under externally selected complete library-byte commitments; '
+                             'the finite reachable definition relation is acyclic and equals the '
+                             'selected closure manifest with no missing or extra entries; and '
+                             "every tensor-node input count equals its selected definition's "
+                             'declared arity.',
+              'facet_examined': 'Exact selected primitive ARCH graph, externally selected '
+                                'operator-tag table and dependency-definition closure manifest, '
+                                'complete retained canonical library bytes and declared operator '
+                                'dependencies.',
+              'invalidating_dependencies': 'Changed selected ARCH/collection/graph, tag bindings, '
+                                           'library inventory/bytes, definition rows or declared '
+                                           'dependencies, closure manifest, external policy, '
+                                           'evidence, finite limits, installed '
+                                           'canonicalization/namespace/evidence/selection/budget '
+                                           'code or bound specifications.',
+              'public_route_and_tests': 'tests/test_current_certificate_batch_2_integration.py::test_real_next_native_certificate_replays_through_selected_public_route',
+              'reproduction_instructions': 'Direct native build/recheck with independently '
+                                           'selected request/policy. Proposed public route, '
+                                           'pending root integration: vstd current-object check '
+                                           '<cert> --semantic-version '
+                                           'verifier-current-object-obligations-1 --objective '
+                                           'ARCH-4.1 --represented-kind ARCH --request <req> '
+                                           '--policy <pol>.',
+              'resource_limits': {'max_certificate_bytes': 16777216,
+                                  'max_composition_operations': 100000,
+                                  'max_definitions': 512,
+                                  'max_depth': 64,
+                                  'max_evidence_bytes': 8388608,
+                                  'max_items': 4096,
+                                  'max_libraries': 32,
+                                  'max_library_bytes': 1048576,
+                                  'max_nodes': 512,
+                                  'max_objects': 256,
+                                  'max_operations': 300000,
+                                  'max_payload_bytes': 2097152,
+                                  'max_reference_bytes': 2097152,
+                                  'max_references': 4096,
+                                  'max_selection_text_bytes': 1048576,
+                                  'max_total_library_bytes': 4194304},
+              'resulting_evidence': 'verifier-current-arch-resolution-certificate-1',
+              'translation': 'Canonical namespace/graph/library/definition commitments to exact '
+                             'name resolution, arity agreement, acyclic reachable dependency '
+                             'traversal and equality with the complete selected finite closure '
+                             'manifest.'},
+ 'COLLECTIVE-2.1': {'admitted_verdicts': ['PASS', 'FAIL', 'UNKNOWN', 'REJECTED'],
+                    'artifact_coordinate': 'COLLECTIVE-2.1',
+                    'assumptions_and_exclusions': 'Conditional on the selected finite declarations '
+                                                  'and exact independently admitted static child '
+                                                  'selections. Actual event occurrence/capture '
+                                                  'completeness, physical timing, complete real '
+                                                  'membership, independent occupants, actual '
+                                                  'votes, human/actor authority, signatures, '
+                                                  'enforcement, arbitrary ROLE changes, '
+                                                  'charter/quorum updates and whole object/tier '
+                                                  'conformance remain NOT_ESTABLISHED. Required '
+                                                  'applicable .m inventory closure remains '
+                                                  'UNKNOWN.',
+                    'checking_mechanism': 'verifier.domains.contracts.collective_lifecycle.recheck_collective_lifecycle_certificate',
+                    'exact_claim': 'The exact externally selected chronological finite ROLE '
+                                   'ADMIT/DEPART inventory on one declared clock reproduces the '
+                                   'selected COLLECTIVE membership and exact typed collection at '
+                                   'every independently selected, rechecked COLLECTIVE-3.1 '
+                                   'endpoint. Each step adds or removes exactly the selected ROLE '
+                                   'record; persistent records, charter, quorum and other subject '
+                                   "fields remain byte-identical, and every endpoint's quorum is "
+                                   'feasible.',
+                    'facet_examined': 'Exact externally selected event inventory and declared '
+                                      'clock, independent COLLECTIVE-3.1 endpoint '
+                                      'selections/certificate commitments, full retained typed '
+                                      'collections, ROLE membership, frozen charter/quorum and '
+                                      'persistent record bytes.',
+                    'invalidating_dependencies': 'Changed external '
+                                                 'event/clock/time/endpoint/subject/collection '
+                                                 'selection, child certificate bytes or '
+                                                 'requests/policies, ROLE records or retained '
+                                                 'charter, limits, shared installed '
+                                                 'readers/namespace/specification, frozen static '
+                                                 'mechanism/specification, native lifecycle module '
+                                                 'or lifecycle specification.',
+                    'public_route_and_tests': 'tests/test_current_certificate_batch_2_integration.py::test_real_next_native_certificate_replays_through_selected_public_route',
+                    'reproduction_instructions': 'Native: '
+                                                 'build_collective_lifecycle_certificate(request, '
+                                                 'evidence_bytes, policy=policy), then '
+                                                 'recheck_collective_lifecycle_certificate(certificate_bytes, '
+                                                 'expected_request=request, policy=policy). After '
+                                                 'owner integration: vstd current-object check '
+                                                 '<certificate> --semantic-version '
+                                                 'verifier-current-object-obligations-1 '
+                                                 '--objective COLLECTIVE-2.1 --represented-kind '
+                                                 'COLLECTIVE --request <request> --policy '
+                                                 '<policy>. Each endpoint independently supplies '
+                                                 'time_us, certificate_ref, static_request and '
+                                                 'static_policy.',
+                    'resource_limits': {'max_certificate_bytes': 33554432,
+                                        'max_child_certificate_bytes': 8388608,
+                                        'max_child_composition_operations': 1000000,
+                                        'max_child_operations': 1000000,
+                                        'max_depth': 64,
+                                        'max_endpoints': 65,
+                                        'max_events': 64,
+                                        'max_evidence_bytes': 16777216,
+                                        'max_identifier_characters': 256,
+                                        'max_items': 4096,
+                                        'max_operations': 1000000,
+                                        'max_selection_text_bytes': 1048576,
+                                        'max_trust_root_labels': 16,
+                                        'maximum_time_us': 9007199254740991},
+                    'resulting_evidence': 'verifier-current-collective-lifecycle-certificate-1',
+                    'translation': 'Replay each externally selected static endpoint using its real '
+                                   'native rechecker; require unique contiguous event positions '
+                                   'and strict endpoint-aligned integer chronology; compute one '
+                                   'exact ROLE ADMIT/DEPART collection mutation at each step, '
+                                   'recompute selected membership commitments and quorum '
+                                   'feasibility, and compare every persistent or unrelated record '
+                                   'by canonical bytes.'},
+ 'ROLE-2.1': {'admitted_verdicts': ['PASS', 'FAIL', 'UNKNOWN', 'REJECTED'],
+              'artifact_coordinate': 'ROLE-2.1',
+              'assumptions_and_exclusions': 'actual occurrence, complete historical event '
+                                            'inventory, physical time or execution; real-world '
+                                            'authority, lifecycle-state meaning, permission '
+                                            'issuance or enforcement; human authenticity, actual '
+                                            'occupancy, actor independence or decision '
+                                            'attribution; delegation, in-flight decisions, acting '
+                                            'personally versus in role or complete hand-over '
+                                            'semantics; out-of-collection completeness, all '
+                                            'required current .m obligations or whole ROLE '
+                                            'dynamics tier; object-profile conformance, privacy, '
+                                            'consent, governance or security admission',
+              'checking_mechanism': 'verifier.domains.contracts.role_lifecycle.recheck_role_lifecycle_certificate',
+              'exact_claim': 'Every externally selected exact ROLE endpoint and complete typed '
+                             'collection passes its independently selected, freshly rechecked '
+                             "ROLE-3.1 prerequisite. The same ROLE class's remaining payload "
+                             'facets are preserved; ordered lifecycle-state pairs obey the '
+                             'externally selected finite protocol; every permission/scope addition '
+                             'and removal is permitted by that pair; and ordered declared '
+                             "taking/leaving events exactly reproduce each endpoint's selected "
+                             'finite ACTOR occupancy set.',
+              'facet_examined': 'Exact selected ROLE endpoints/full typed collections, externally '
+                                'selected ROLE-3.1 requests/policies/certificates, selected '
+                                'state-transition protocol, permission/scope changes and ordered '
+                                'finite occupancy taking/leaving declarations.',
+              'invalidating_dependencies': 'Changed endpoint subject/record/full collection or '
+                                           'child request/policy/certificate bytes, finite '
+                                           'protocol, retained '
+                                           'event/state/permission/scope/occupancy declarations, '
+                                           'limits or trust labels, installed source or '
+                                           'parent/child/shared normative bytes.',
+              'public_route_and_tests': 'tests/test_current_certificate_batch_2_integration.py::test_real_next_native_certificate_replays_through_selected_public_route',
+              'reproduction_instructions': 'After verified central allocation: vstd current-object '
+                                           'check <cert> --semantic-version '
+                                           'verifier-current-object-obligations-1 --objective '
+                                           'ROLE-2.1 --represented-kind ROLE --request <req> '
+                                           '--policy <pol>. Direct replay uses the independently '
+                                           'selected parent expected_request and policy; each '
+                                           'child selection is externally committed in the ordered '
+                                           'parent endpoint selections.',
+              'resource_limits': {'max_certificate_bytes': 16777216,
+                                  'max_child_certificate_bytes': 2097152,
+                                  'max_child_operations': 4800000,
+                                  'max_endpoints': 16,
+                                  'max_evidence_bytes': 8388608,
+                                  'max_items': 4096,
+                                  'max_json_nesting': 64,
+                                  'max_operations': 100000,
+                                  'max_selection_text_bytes': 1048576},
+              'resulting_evidence': 'verifier-current-role-lifecycle-certificate-1',
+              'translation': 'Fresh child native replay; canonical fixed-facet comparison; '
+                             'selected legal state-pair lookup; exact permission/scope '
+                             'addition/removal predicates; ACTOR occupancy differences and ordered '
+                             'removal/addition replay.'}}
+for _coordinate, _binding in _FINITE_CURRENT_BATCH_2_BINDINGS.items():
+    if _coordinate in MECHANIZED_12_POINT_BINDINGS:
+        raise ValueError("second finite objective registration collision")
+    MECHANIZED_12_POINT_BINDINGS[_coordinate] = _binding
+
 def build_234_inventory() -> list[SlotRequirement]:
     """Construct the complete 234-slot applicability and objective inventory."""
     slots: list[SlotRequirement] = []
@@ -2041,6 +2356,18 @@ def build_234_inventory() -> list[SlotRequirement]:
                 mechanized_coord = "SIM-5.1"
             elif tier == MetaTier.INDEPENDENCE:
                 mechanized_coord = independence_checks.coordinate(kind.value)
+            elif kind == ObjectKind.ROLE and tier == MetaTier.DYNAMICS:
+                mechanized_coord = role_lifecycle.COORDINATE
+            elif kind == ObjectKind.COLLECTIVE and tier == MetaTier.DYNAMICS:
+                mechanized_coord = collective_lifecycle.COORDINATE
+            elif kind == ObjectKind.ARCH and tier == MetaTier.CLOSURE:
+                mechanized_coord = arch_resolution.COORDINATE
+            elif kind == ObjectKind.ROLE and tier == MetaTier.STATICS:
+                mechanized_coord = role_constraints.COORDINATE
+            elif kind == ObjectKind.COLLECTIVE and tier == MetaTier.STATICS:
+                mechanized_coord = collective_constraints.COORDINATE
+            elif kind == ObjectKind.OBJECT and tier == MetaTier.DYNAMICS:
+                mechanized_coord = object_lineage.COORDINATE
             elif kind == ObjectKind.TOKEN and tier in (MetaTier.DYNAMICS, MetaTier.STATICS, MetaTier.CLOSURE):
                 mechanized_coord = {MetaTier.DYNAMICS: "TOKEN-2.1", MetaTier.STATICS: "TOKEN-3.1", MetaTier.CLOSURE: "TOKEN-4.1"}[tier]
             elif kind == ObjectKind.SIM and tier == MetaTier.DYNAMICS:
@@ -2131,8 +2458,6 @@ def build_234_inventory() -> list[SlotRequirement]:
                 mechanized_coord = object_statics.COORDINATE
             elif kind == ObjectKind.OBJECT and tier == MetaTier.CLOSURE:
                 mechanized_coord = object_address_closure.COORDINATE
-            elif kind == ObjectKind.OBJECT and tier == MetaTier.DYNAMICS:
-                mechanized_coord = object_lineage.COORDINATE
             elif kind == ObjectKind.ARCH and tier == MetaTier.DYNAMICS:
                 mechanized_coord = arch_schedule.COORDINATE
             elif kind == ObjectKind.TRAIN and tier == MetaTier.STATICS:

@@ -47,6 +47,7 @@ def _expected_primary_coordinates() -> set[str]:
     expected |= {"HUMAN-2.5", "HUMAN-3.6", "HUMAN-4.3"}  # w10
     expected |= {"OWNER-2.6", "OWNER-4.3"}  # w11
     expected |= {"VERIFIER-3.1", "VERIFIER-4.1"}  # w6
+    expected |= {"ROLE-3.1", "COLLECTIVE-3.1", "ROLE-2.1", "COLLECTIVE-2.1", "ARCH-4.1"}  # t4
     return expected
 
 
@@ -137,7 +138,7 @@ def test_registered_objectives_preserve_exact_slot_inventory() -> None:
     # Counts are secondary; exact independently constrained binding identities remain.
     assert {entry["coordinate"] for entry in registered} == set(MECHANIZED_12_POINT_BINDINGS)
     assert len(registered) == len(MECHANIZED_12_POINT_BINDINGS)
-    assert len(registered) == 396
+    assert len(registered) == 401
     assert all(entry["semantic_version"] == "verifier-current-object-obligations-1" for entry in registered)
     assert all(slot["objective_inventory_closure"] == "NOT_ESTABLISHED" for slot in serialized)
 

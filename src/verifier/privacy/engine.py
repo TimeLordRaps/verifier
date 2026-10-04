@@ -121,6 +121,11 @@ _CANONICAL_CERTIFICATE_SCHEMAS = (
     "verifier-current-owner-forks-certificate-1",
     "verifier-current-verifier-run-constraints-certificate-1",
     "verifier-current-verifier-coverage-closure-certificate-1",
+    "verifier-current-role-constraints-certificate-1",
+    "verifier-current-collective-constraints-certificate-1",
+    "verifier-current-role-lifecycle-certificate-1",
+    "verifier-current-collective-lifecycle-certificate-1",
+    "verifier-current-arch-resolution-certificate-1",
 )
 
 

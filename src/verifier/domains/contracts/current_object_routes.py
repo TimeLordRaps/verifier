@@ -14,6 +14,8 @@ from typing import Any, Callable
 from verifier.core.certificate import canonical_bytes
 from verifier.core.namespace import ObjectKind
 from verifier.domains.contracts import independence_checks, token_checks
+from verifier.domains.contracts import role_constraints, collective_constraints
+from verifier.domains.contracts import role_lifecycle, collective_lifecycle, arch_resolution
 from verifier.domains.contracts import hyper_closure, object_facets, object_grounding, sim_checker, receipt_chain, typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, space_closure, event_prerequisites
 from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, data_distribution, model_artifact_bytes, model_quantization
 from verifier.domains.contracts import subject_security, receipt_authenticity, model_hardware_observation, model_data_citation, model_train_citation, train_data_bridge, model_data_lineage, graph_statics, graph_closure
@@ -463,6 +465,31 @@ _ROUTES[(verifier_coverage_closure.SEMANTIC_VERSION, verifier_coverage_closure.C
     "VERIFIER", verifier_coverage_closure.SCOPE)
 
 
+
+_FINITE_CURRENT_BATCH_DESCRIPTORS = (role_constraints.RoleConstraintsDescriptor,
+    collective_constraints.CollectiveConstraintsDescriptor)
+for _module, _descriptor, _kind, _replay in (
+    (role_constraints, role_constraints.RoleConstraintsDescriptor, 'ROLE', role_constraints.recheck_role_constraints_certificate),
+    (collective_constraints, collective_constraints.CollectiveConstraintsDescriptor, 'COLLECTIVE', collective_constraints.recheck_collective_constraints_certificate),
+):
+    _key = (_module.SEMANTIC_VERSION, _module.COORDINATE)
+    if _key in _ROUTES:
+        raise ValueError("finite current objective route collision")
+    _ROUTES[_key] = _Route(_descriptor(), _replay, _kind, _module.SCOPE)
+
+
+_FINITE_CURRENT_BATCH_DESCRIPTORS += (role_lifecycle.RoleLifecycleDescriptor,
+    collective_lifecycle.CollectiveLifecycleDescriptor, arch_resolution.ArchResolutionDescriptor)
+for _module, _descriptor, _kind, _replay in (
+    (role_lifecycle, role_lifecycle.RoleLifecycleDescriptor, 'ROLE', role_lifecycle.recheck_role_lifecycle_certificate),
+    (collective_lifecycle, collective_lifecycle.CollectiveLifecycleDescriptor, 'COLLECTIVE', collective_lifecycle.recheck_collective_lifecycle_certificate),
+    (arch_resolution, arch_resolution.ArchResolutionDescriptor, 'ARCH', arch_resolution.recheck_arch_resolution_certificate),
+):
+    _key = (_module.SEMANTIC_VERSION, _module.COORDINATE)
+    if _key in _ROUTES:
+        raise ValueError("second finite objective route collision")
+    _ROUTES[_key] = _Route(_descriptor(), _replay, _kind, _module.SCOPE)
+
 def select_current_object_route(*, semantic_version: str, objective: str,
                                 represented_kind: str) -> _Route:
     """Select installed native code from exact external coordinates only."""
@@ -602,6 +629,12 @@ def replay_current_object_certificate(
         if association and (type(native_result.get("object_kind")) is not str
                             or native_result["object_kind"] != represented_kind):
             raise CurrentObjectRouteRefusal("native security replay returned a different kind")
+        finite_batch = isinstance(route.module, _FINITE_CURRENT_BATCH_DESCRIPTORS)
+        if finite_batch and (native_result.get("object_kind") != represented_kind
+                or native_result.get("scope") != route.scope
+                or any(native_result.get(field) != "NOT_ESTABLISHED" for field in
+                       ("object_profile_conformance", "whole_tier_conformance", "authority", "actual_execution"))):
+            raise CurrentObjectRouteRefusal("native finite replay exceeds its selected boundary")
         token = isinstance(route.module, token_checks.TokenDescriptor)
         independence = isinstance(route.module, independence_checks.IndependenceChecksDescriptor)
         consent = isinstance(route.module, consent_checks.ConsentDescriptor)
@@ -651,6 +684,9 @@ def replay_current_object_certificate(
             "request_sha256": "sha256:" + sha256(canonical_bytes(request)).hexdigest(),
             "policy_sha256": "sha256:" + sha256(canonical_bytes(admitted_policy)).hexdigest(),
             "claim_boundary": (
+                "one selected finite declared constraint, state-transition or reference-closure replay over exact typed bytes only; "
+                "no actual execution, real-world authority, enforcement, domain completeness, whole tier or object profile"
+                if finite_batch else
                 "selected retained capability-token lifecycle, declared-window or parent-grant arithmetic only; "
                 "no signatures, issuer or genesis authenticity, physical clock, live status, consumed invocations, "
                 "real-world authority, enforcement, complete holding or whole tier"
