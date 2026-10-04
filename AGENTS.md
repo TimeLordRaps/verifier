@@ -274,9 +274,11 @@ do not restore retired partial-profile object identifiers or compatibility reads
 release bytes remain historical facts in their tags and Git history, not active current
 profiles.
 
-**Packaged specification bytes.** Every `standard/*.md` file has a byte-identical
-installed copy under `src/verifier/standard/` so verifier descriptors do not depend
-on a source checkout. `tests/test_packaged_specifications.py` enforces the complete set.
+**Packaged specification bytes.** The normative documents live in `src/verifier/standard/`
+and ship inside the wheel, so a verifier descriptor digests the same bytes whether or not a
+source checkout is present. A `standard/` coordinate resolves only to the packaged copy,
+never to a working directory, so a reported specification digest cannot depend on where a
+process was launched. `tests/test_specification_digest_resolution.py` pins that behavior.
 
 **Schema `$id` is a live route.** Every `receipts/schema/*.json` and
 `standard/schemas/*.json` file must carry
