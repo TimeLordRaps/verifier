@@ -69,7 +69,11 @@ BACKSLASH = chr(92)
 @pytest.mark.parametrize(
     "remote",
     [
-        "https://" + "user:secret" + "@example.invalid:notaport/org/project.git",
+        # An explicit id: the generated one would put the credential-shaped remote into the test report.
+        pytest.param(
+            "https://" + "user:secret" + "@example.invalid:notaport/org/project.git",
+            id="credentialed-remote-with-invalid-port",
+        ),
         "https://[::1/org/project.git",
     ],
 )

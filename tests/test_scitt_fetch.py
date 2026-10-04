@@ -183,7 +183,7 @@ def test_substituted_sibling_never_reaches_output(fetch: ModuleType, retained: t
     assert list(output.iterdir()) == []
 
 
-@pytest.mark.parametrize("url", ["http://localhost/entry.json", "http://127.1/entry.json", "http://127.0.0.1/entry.json", "ftp://example.com/entry.json", "https://user:pass" + "@" + "example.com/entry.json", "https://example.com/a/../entry.json", "https://example.com/%65ntry.json", "https://example.com/entry.json?x=1", "https://example.com/entry.json#x", "https://example.com//entry.json", "https://example.com/NUL.json", "https://example.com:0443/entry.json", "https://example.com/entry.json\n"])
+@pytest.mark.parametrize("url", ["http://localhost/entry.json", "http://127.1/entry.json", "http://127.0.0.1/entry.json", "ftp://example.com/entry.json", pytest.param("https://user:pass" + "@" + "example.com/entry.json", id="userinfo-in-authority"), "https://example.com/a/../entry.json", "https://example.com/%65ntry.json", "https://example.com/entry.json?x=1", "https://example.com/entry.json#x", "https://example.com//entry.json", "https://example.com/NUL.json", "https://example.com:0443/entry.json", "https://example.com/entry.json\n"])
 def test_bad_urls_refused_before_network(fetch: ModuleType, retained: tuple[dict[str, bytes], str, Path], monkeypatch: pytest.MonkeyPatch, url: str) -> None:
     _, digest, output = retained
     monkeypatch.setattr(fetch, "_fetch_body", lambda *args: pytest.fail("no network permitted"))
