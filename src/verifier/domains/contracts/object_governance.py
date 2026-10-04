@@ -313,8 +313,8 @@ def signing_bytes(role: str, key_id: str, payload: dict[str, Any]) -> bytes:
     return _PREFIX + encoded
 
 
-def _verify_envelope(value: Any, *, role: str, key_id: str,
-                     public_key: bytes) -> dict[str, Any]:
+def _envelope_constraints(value: Any, key_id: str) -> dict[str, Any]:
+    """Admit represented envelope grammar; authenticate no signature."""
     try:
         envelope = _record(value, {
             "schema_version", "key_id", "payload", "signature"}, "signed envelope")
@@ -326,6 +326,12 @@ def _verify_envelope(value: Any, *, role: str, key_id: str,
             or type(envelope["signature"]) is not str
             or _HEX_SIGNATURE.fullmatch(envelope["signature"]) is None):
         raise Refuted("signed envelope version, key or signature differs")
+    return envelope
+
+
+def _verify_envelope(value: Any, *, role: str, key_id: str,
+                     public_key: bytes) -> dict[str, Any]:
+    envelope = _envelope_constraints(value, key_id)
     try:
         message = signing_bytes(role, key_id, envelope["payload"])
         from cryptography.exceptions import InvalidSignature, UnsupportedAlgorithm
@@ -375,6 +381,67 @@ def _evidence(raw: bytes) -> dict[str, Any]:
         raise ObjectGovernanceError("governance evidence is malformed") from exc
 
 
+def _decision_constraints(value: Any, configured: dict[str, Any],
+                          request: dict[str, Any]) -> tuple[dict[str, Any], str]:
+    """Check necessary represented constraints; authenticate no signature."""
+    decision = _payload(value, {
+        "schema_version", "decision_id", "actor_id", "policy_digest",
+        "record_digest", "namespace_id", "action", "vote",
+        "issued_at", "expires_at"}, "decision")
+    if (decision["schema_version"] != DECISION_VERSION
+            or decision["actor_id"] != configured["actor_id"]
+            or decision["policy_digest"] != request["policy_digest"]
+            or decision["record_digest"] != request["record_digest"]
+            or decision["namespace_id"] != request["namespace_id"]
+            or decision["action"] != request["action"]):
+        raise Refuted("retained decision differs from selected action")
+    try:
+        identifier = _text(decision["decision_id"])
+        issued, expires = _time(decision["issued_at"]), _time(decision["expires_at"])
+    except ObjectGovernanceError as exc:
+        raise Refuted(str(exc)) from exc
+    now = request["evaluation_time"]
+    if issued > now or expires <= issued or expires <= now:
+        raise Refuted("retained decision is not current")
+    if decision["vote"] == "VETO":
+        raise Refuted("selected retained veto prevents admission")
+    if decision["vote"] != "APPROVE":
+        raise Refuted("unsupported retained decision")
+    return decision, identifier
+
+
+def _status_constraints(value: Any, request: dict[str, Any],
+                        policy: dict[str, Any],
+                        selected_decisions: set[str]) -> tuple[dict[str, Any], bool]:
+    """Refuse necessary represented constraints; authenticate no revocation."""
+    status = _payload(value, {
+        "schema_version", "policy_digest", "as_of", "expires_at",
+        "revoked_decision_ids"}, "status")
+    if (status["schema_version"] != STATUS_VERSION
+            or status["policy_digest"] != request["policy_digest"]):
+        raise Refuted("retained revocation view differs from selected policy")
+    try:
+        as_of, expires = _time(status["as_of"]), _time(status["expires_at"])
+    except ObjectGovernanceError as exc:
+        raise Refuted(str(exc)) from exc
+    now = request["evaluation_time"]
+    if as_of > now or expires <= as_of:
+        raise Refuted("retained revocation time order is invalid")
+    if expires <= now or now - as_of > policy["max_status_age_seconds"]:
+        # Preserve freshness UNKNOWN precedence over revocation predicates.
+        # The caller defers this unavailability until decision authentication.
+        return status, False
+    revoked = status["revoked_decision_ids"]
+    if (type(revoked) is not list or len(revoked) > 256
+            or any(type(value) is not str or not value.strip() or len(value) > 256
+                   for value in revoked)
+            or revoked != sorted(set(revoked))):
+        raise Refuted("retained revocation identifiers are malformed")
+    if selected_decisions.intersection(revoked):
+        raise Refuted("selected decision occurs in retained fresh revocation view")
+    return status, True
+
+
 def _evaluate(request: dict[str, Any], policy: dict[str, Any],
               retained: bytes) -> dict[str, Any]:
     evidence = _evidence(retained)
@@ -396,33 +463,41 @@ def _evaluate(request: dict[str, Any], policy: dict[str, Any],
     if (request["namespace_id"] != policy["namespace_id"]
             or not policy["valid_from"] <= now < policy["valid_until"]):
         raise Refuted("selected namespace or policy interval differs")
-    if evidence["status"] is None:
-        raise Unavailable("signed revocation view is unavailable")
-    status_key = policy["status_key"]
-    status = _verify_envelope(
-        evidence["status"], role="status", key_id=status_key["key_id"],
-        public_key=bytes.fromhex(status_key["public_key"]))
-    status = _payload(status, {
-        "schema_version", "policy_digest", "as_of", "expires_at",
-        "revoked_decision_ids"}, "status")
-    if (status["schema_version"] != STATUS_VERSION
-            or status["policy_digest"] != request["policy_digest"]):
-        raise Refuted("signed revocation view differs from selected policy")
-    try:
-        as_of, expires = _time(status["as_of"]), _time(status["expires_at"])
-    except ObjectGovernanceError as exc:
-        raise Refuted(str(exc)) from exc
-    if as_of > now or expires <= as_of:
-        raise Refuted("signed revocation time order is invalid")
-    if expires <= now or now - as_of > policy["max_status_age_seconds"]:
-        raise Unavailable("signed revocation view is stale")
-    revoked = status["revoked_decision_ids"]
-    if (type(revoked) is not list or len(revoked) > 256
-            or any(type(value) is not str or not value.strip() or len(value) > 256
-                   for value in revoked)
-            or revoked != sorted(set(revoked))):
-        raise Refuted("signed revocation identifiers are malformed")
+    # This finite selected list bounds possible approvals without authenticating
+    # any envelope. A shortfall refutes the conjunction even if signatures
+    # cannot be checked; sufficient cardinality proves no approval validity.
+    if len(evidence["decisions"]) < policy["quorum"]:
+        raise Refuted("selected decision inventory cannot reach quorum")
     keys = {row["key_id"]: row for row in policy["decision_keys"]}
+    # Repeated configured keys cannot identify distinct approving actors.
+    # Shape, membership and repetition are decidable before signature imports;
+    # admitting this inventory does not authenticate a single approval.
+    # A valid signature cannot repair false binding/currentness/approval
+    # predicates; an invalid signature also refutes this conjunction. Inspect
+    # all selected payloads before any missing dependency can mask a refutation.
+    selected_decisions: set[str] = set()
+    selected_signers: set[str] = set()
+    for envelope in evidence["decisions"]:
+        if type(envelope) is not dict:
+            raise Refuted("decision envelope is malformed")
+        key_id = envelope.get("key_id")
+        if type(key_id) is not str or key_id not in keys:
+            raise Refuted("decision signer is not configured")
+        if key_id in selected_signers:
+            raise Refuted("duplicate configured decision signer")
+        selected_signers.add(key_id)
+        _, identifier = _decision_constraints(
+            envelope.get("payload"), keys[key_id], request)
+        if identifier in selected_decisions:
+            raise Refuted("duplicate selected decision identifier")
+        selected_decisions.add(identifier)
+    if evidence["status"] is not None:
+        # Missing/stale status must not hide decision-signature refutations.
+        # This pure pass raises only independently decidable refusals.
+        status_envelope = _envelope_constraints(
+            evidence["status"], policy["status_key"]["key_id"])
+        _status_constraints(status_envelope["payload"], request,
+                            policy, selected_decisions)
     seen_actors: set[str] = set()
     seen_decisions: set[str] = set()
     approvals = 0
@@ -436,38 +511,25 @@ def _evaluate(request: dict[str, Any], policy: dict[str, Any],
         decision = _verify_envelope(
             envelope, role="decision", key_id=key_id,
             public_key=bytes.fromhex(configured["public_key"]))
-        decision = _payload(decision, {
-            "schema_version", "decision_id", "actor_id", "policy_digest",
-            "record_digest", "namespace_id", "action", "vote",
-            "issued_at", "expires_at"}, "decision")
-        if (decision["schema_version"] != DECISION_VERSION
-                or decision["actor_id"] != configured["actor_id"]
-                or decision["policy_digest"] != request["policy_digest"]
-                or decision["record_digest"] != request["record_digest"]
-                or decision["namespace_id"] != request["namespace_id"]
-                or decision["action"] != request["action"]):
-            raise Refuted("signed decision differs from selected action")
-        try:
-            identifier = _text(decision["decision_id"])
-            issued, expires = _time(decision["issued_at"]), _time(decision["expires_at"])
-        except ObjectGovernanceError as exc:
-            raise Refuted(str(exc)) from exc
+        decision, identifier = _decision_constraints(decision, configured, request)
         actor = decision["actor_id"]
         if identifier in seen_decisions or actor in seen_actors:
             raise Refuted("duplicate decision or approving actor")
         seen_decisions.add(identifier)
         seen_actors.add(actor)
-        if issued > now or expires <= issued or expires <= now:
-            raise Refuted("signed decision is not current")
-        if identifier in revoked:
-            raise Refuted("selected decision is revoked")
-        if decision["vote"] == "VETO":
-            raise Refuted("selected signed veto prevents admission")
-        if decision["vote"] != "APPROVE":
-            raise Refuted("unsupported signed decision")
         approvals += 1
     if approvals < policy["quorum"]:
         raise Refuted("selected signed approvals do not reach quorum")
+    if evidence["status"] is None:
+        raise Unavailable("signed revocation view is unavailable")
+    status_key = policy["status_key"]
+    status = _verify_envelope(
+        evidence["status"], role="status", key_id=status_key["key_id"],
+        public_key=bytes.fromhex(status_key["public_key"]))
+    status, fresh = _status_constraints(status, request, policy, seen_decisions)
+    if not fresh:
+        raise Unavailable("signed revocation view is stale")
+    as_of = status["as_of"]
     return {"approvals": approvals, "quorum": policy["quorum"],
             "status_as_of": as_of, "policy_revision": policy["revision"]}
 

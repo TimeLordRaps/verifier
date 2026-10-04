@@ -11,9 +11,10 @@ from copy import deepcopy
 import builtins
 import hashlib
 import json
+import sys
 from pathlib import Path
 
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 import pytest
 
@@ -371,3 +372,104 @@ def test_decidable_carried_observations_cannot_hide_behind_unavailable_backend(f
     monkeypatch.setattr(builtins,'__import__',absent)
     with pytest.raises(object_governance.ObjectGovernanceError):
         object_governance.recheck_governance_certificate(canonical_bytes(cert),expected_request=request,policy=policy)
+
+
+def _independent_signed_fixture(secret, role: str, key_id: str, payload: dict) -> dict:
+    # Independently specified wire prefix and envelope; the production signing
+    # serializer is not the oracle for this paired evidence lane.
+    encoded = json.dumps({"schema_version": "verifier-current-object-governance-envelope-1",
+        "role": role, "key_id": key_id, "payload": payload}, sort_keys=True,
+        separators=(",", ":"), ensure_ascii=True, allow_nan=False).encode()
+    message = b"vstd-object-governance-ed25519-1\0" + encoded
+    signature = secret.sign(message)
+    Ed25519PublicKey.from_public_bytes(secret.public_key().public_bytes(
+        Encoding.Raw, PublicFormat.Raw)).verify(signature, message)
+    return {"schema_version": object_governance.ENVELOPE_VERSION,
+            "key_id": key_id, "payload": payload, "signature": signature.hex()}
+
+
+def _paired_dependency_refutation(request: dict, policy: dict, good: bytes,
+                                  bad: dict, monkeypatch, mode: str = "all") -> None:
+    changed = canonical_bytes(bad)
+    bad_request = {**request, "evidence_ref": digest(bad)}
+    bad_certificate, bad_prior = replay(bad_request, policy, changed)
+    good_certificate, good_prior = replay(request, policy, good)
+    assert bad_prior["computational_status"] == "FAIL"
+    assert good_prior["computational_status"] == "PASS"
+    original = builtins.__import__
+    def unavailable(name, *args, **kwargs):
+        if name.startswith("cryptography") and (mode == "all" or sys._getframe(1).f_locals.get("role") == "status"):
+            raise ImportError("selected production signature dependency unavailable")
+        return original(name, *args, **kwargs)
+    monkeypatch.setattr(builtins, "__import__", unavailable)
+    results = []
+    for certificate, selected_request in ((bad_certificate, bad_request), (good_certificate, request)):
+        results.append(routes.replay_current_object_certificate(certificate,
+            semantic_version=object_governance.SEMANTIC_VERSION, objective="OBJECT-8.1", represented_kind="OBJECT",
+            expected_request=selected_request, policy=policy))
+    assert results[0]["computational_status"] == "FAIL"
+    assert results[0]["replay_status"] == "REPRODUCED"
+    assert results[1]["computational_status"] == "UNKNOWN"
+    assert results[1]["replay_status"] == "UNAVAILABLE"
+
+
+@pytest.mark.parametrize("position", [0, 1])
+@pytest.mark.parametrize("violation", ["veto", "wrong-record", "expired", "duplicate-id",
+    "wrong-actor", "future-issued", "wrong-policy", "payload-shape"])
+def test_decidable_decision_constraints_survive_dependency_loss(violation, position, monkeypatch):
+    request, policy, good, secrets, _ = selected()
+    value = json.loads(good); bad = deepcopy(value); payload = bad["decisions"][position]["payload"]
+    if violation == "veto": payload["vote"] = "VETO"
+    elif violation == "wrong-record": payload["record_digest"] = "sha256:" + "0" * 64
+    elif violation == "expired": payload["expires_at"] = request["evaluation_time"] - 1
+    elif violation == "duplicate-id": payload["decision_id"] = value["decisions"][1 - position]["payload"]["decision_id"]
+    elif violation == "wrong-actor": payload["actor_id"] = value["decisions"][1 - position]["payload"]["actor_id"]
+    elif violation == "future-issued": payload["issued_at"] = request["evaluation_time"] + 1
+    elif violation == "wrong-policy": payload["policy_digest"] = "sha256:" + "0" * 64
+    else: payload["unsupported"] = "outside-decision-schema"
+    bad["decisions"][position] = _independent_signed_fixture(secrets[position][0], "decision", f"decision-{position}", payload)
+    assert bad["status"] == value["status"] and bad["decisions"][1 - position] == value["decisions"][1 - position]
+    _paired_dependency_refutation(request, policy, good, bad, monkeypatch)
+
+
+@pytest.mark.parametrize("mode", ["all", "status-only"])
+@pytest.mark.parametrize("violation", ["wrong-policy", "schema", "future", "inverted",
+    "boolean-time", "revoked-type", "revoked-duplicate", "selected-revoked"])
+def test_decidable_fresh_status_constraints_survive_dependency_loss(violation, mode, monkeypatch):
+    request, policy, good, _, secret = selected()
+    value = json.loads(good); bad = deepcopy(value); payload = bad["status"]["payload"]
+    if violation == "wrong-policy": payload["policy_digest"] = "sha256:" + "0" * 64
+    elif violation == "schema": payload["unsupported"] = "outside-status-schema"
+    elif violation == "future": payload["as_of"] = request["evaluation_time"] + 1
+    elif violation == "inverted": payload["expires_at"] = payload["as_of"]
+    elif violation == "boolean-time": payload["as_of"] = True
+    elif violation == "revoked-type": payload["revoked_decision_ids"] = {}
+    elif violation == "revoked-duplicate": payload["revoked_decision_ids"] = ["unselected", "unselected"]
+    else: payload["revoked_decision_ids"] = [value["decisions"][0]["payload"]["decision_id"]]
+    bad["status"] = _independent_signed_fixture(secret, "status", "status", payload)
+    assert bad["record"] == value["record"] and bad["decisions"] == value["decisions"]
+    _paired_dependency_refutation(request, policy, good, bad, monkeypatch, mode)
+
+
+@pytest.mark.parametrize("mode", ["all", "status-only"])
+@pytest.mark.parametrize("violation", ["wrong-key", "wrong-version", "missing-signature", "signature-shape"])
+def test_status_envelope_grammar_survives_decision_dependency_loss(violation, mode, monkeypatch):
+    request, policy, good, _, secret = selected()
+    value = json.loads(good); bad = deepcopy(value)
+    if violation == "wrong-key": bad["status"] = _independent_signed_fixture(secret, "status", "unselected", bad["status"]["payload"])
+    elif violation == "wrong-version": bad["status"]["schema_version"] = "unselected-envelope"
+    elif violation == "missing-signature": del bad["status"]["signature"]
+    else: bad["status"]["signature"] = "NOT_HEXADECIMAL"
+    assert bad["status"]["payload"] == value["status"]["payload"] and bad["decisions"] == value["decisions"]
+    _paired_dependency_refutation(request, policy, good, bad, monkeypatch, mode)
+
+
+@pytest.mark.parametrize("violation", ["zero-decisions", "one-decision", "duplicate-signer", "unconfigured-signer"])
+def test_finite_approval_inventory_refutation_survives_dependency_loss(violation, monkeypatch):
+    request, policy, good, secrets, _ = selected()
+    bad = json.loads(good)
+    if violation == "zero-decisions": bad["decisions"] = []
+    elif violation == "one-decision": bad["decisions"] = bad["decisions"][:1]
+    elif violation == "duplicate-signer": bad["decisions"][1] = deepcopy(bad["decisions"][0])
+    else: bad["decisions"][1] = _independent_signed_fixture(secrets[1][0], "decision", "unconfigured", bad["decisions"][1]["payload"])
+    _paired_dependency_refutation(request, policy, good, bad, monkeypatch)

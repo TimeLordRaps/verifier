@@ -32,11 +32,30 @@ PASS requires valid configured signatures, distinct configured actors,
 unexpired approvals, an in-force selected policy, a fresh status snapshot,
 quorum and no veto or selected revocation. A false exact binding, unauthorized
 key, invalid signature, duplicate actor, veto, revoked decision or quorum
-shortfall is FAIL. Missing retained evidence, status, signature backend or a
-stale status view is UNKNOWN; it cannot be promoted to PASS. If a prior
-positive certificate cannot be replayed because the signature backend is
-unavailable, the replay status is UNAVAILABLE and the current result is
-UNKNOWN, not a reproduced verdict or an accusation of forgery. A substituted
+shortfall is FAIL. Necessary represented decision constraints are checked
+over the complete selected inventory before signature imports. An invalid
+signature would refute acceptance; a valid signature cannot repair a false
+binding, malformed payload, duplicate identifier, non-current decision or
+non-approval. This early refusal authenticates no signer, veto or forgery.
+The present status payload also has necessary shape, selected-policy and
+bounded time-order constraints. For an otherwise fresh view, its bounded
+sorted unique revocation list must exclude every selected decision. A pure
+pass checks those constraints before signature imports and authenticates no
+revocation. Missing or stale views do not terminate this pass: decision
+authentication still precedes status unavailability. Stale views retain
+UNKNOWN before revocation-list/refutation checks, preserving the selected
+freshness rule. The same status predicates run after authentication.
+The present status envelope's exact field set, version, configured key
+identifier, object payload and hexadecimal signature grammar are also
+necessary represented constraints. They are checked before decision
+signature imports and reused by signature verification. Passing grammar
+authenticates no signature, identity or revocation.
+Missing retained evidence, status, signature backend or a stale status view
+is UNKNOWN when no independently decidable refutation exists; it cannot be
+promoted to PASS. If a prior positive certificate cannot be replayed because
+the signature backend is unavailable and no such refutation exists, replay
+status is UNAVAILABLE and the current result is UNKNOWN, not a reproduced
+verdict or an accusation of forgery. A substituted
 request, policy, mechanism, certificate or claimed verdict is REJECTED at the
 public replay boundary. A reproduced certificate always retains the
 separate result status.
