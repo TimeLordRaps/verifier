@@ -26,6 +26,8 @@ study records, and roadmap-steering investigations.
 - [Recorded native comparison](scitt_native_interop/README.md): opt-in Python/Go
   checks of one fixed statement/receipt corpus, retained in a stored package with
   nonexecuting comparison reconstruction; no independent-operator qualification.
+- [Computational environments](../docs/ENVIRONMENTS.md): package and check disclosed
+  recall, Boolean reasoning, and stateful counter specimens through experimental contracts.
 - [Non-critical compositions](interoperability_compositions/README.md): executable
   proof-producer/checker and adjacent-verifier examples with native results retained.
 - [Graph topology](graph_topology/README.md): simultaneous Boolean equations and explicitly

@@ -365,6 +365,11 @@ declare the experimental mechanisms complete. See the
   new or deduplicated storage, and preserve the human-review publication boundary.
 - Preserve zero required runtime dependencies and existing command aliases.
   The draft compatibility identifiers and migration limits are documented.
+- Add the experimental `verifier.environments` namespace: strict definition, instance
+  and run records, nonexecuting binding assessment, explicitly selected evaluation,
+  inert packaging, and three disclosed specimens. No supported top-level export or
+  receipt format changes, and every assessment reports `NOT_ESTABLISHED` conformance.
+  See [environment foundations](docs/ENVIRONMENTS.md).
 
 ### Captured provenance omits the producer's local paths and remote credentials
 
