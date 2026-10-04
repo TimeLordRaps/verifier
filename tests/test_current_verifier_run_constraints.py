@@ -346,3 +346,35 @@ def test_changed_direct_dependency_invalidates_selected_policy(relative, monkeyp
     with pytest.raises(ValueError, match="installed mechanism"):
         vrc.recheck_verifier_run_constraints_certificate(
             certificate, expected_request=request, policy=policy)
+
+
+def test_a_route_refusal_during_the_traced_replay_is_a_counterexample(monkeypatch):
+    request, policy, evidence, _ = selected()
+    key = (ROUTE[0], ROUTE[1])
+    original = routes._ROUTES[key]
+
+    def rejecting(certificate_bytes, *, expected_request, policy):
+        raise ValueError("the selected native checker rejects these bytes")
+
+    monkeypatch.setitem(routes._ROUTES, key, routes._Route(
+        original.module, rejecting, original.fixed_kind, original.scope))
+    result = replay(request, policy, evidence)[1]
+    assert result["status"] == "FAIL"
+    assert "refused by its registered route" in result["evaluation"]["details"]
+
+
+def test_an_unreachable_child_checker_is_unknown_not_fail(monkeypatch):
+    request, policy, evidence, _ = selected()
+
+    class Unreachable(OSError):
+        pass
+
+    def unreachable(*args, **kwargs):
+        raise Unreachable("selected native checker unavailable")
+
+    # The route module of the selector migration defines this exception; the integration route module may not, hence raising=False.
+    monkeypatch.setattr(routes, "CurrentObjectRouteUnavailable", Unreachable, raising=False)
+    monkeypatch.setattr(routes, "replay_current_object_certificate", unreachable)
+    result = replay(request, policy, evidence)[1]
+    assert result["status"] == "UNKNOWN"
+    assert "unavailable" in result["evaluation"]["details"]

@@ -455,3 +455,19 @@ def test_changed_direct_dependency_invalidates_selected_policy(relative, monkeyp
     with pytest.raises(ValueError, match="installed mechanism"):
         vcc.recheck_verifier_coverage_closure_certificate(
             certificate, expected_request=request, policy=policy)
+
+
+def test_an_unreachable_boundary_checker_leaves_the_class_undecided(monkeypatch):
+    request, policy, evidence, _ = fixture()
+
+    class Unreachable(OSError):
+        pass
+
+    def unreachable(*args, **kwargs):
+        raise Unreachable("selected native checker unavailable")
+
+    monkeypatch.setattr(routes, "CurrentObjectRouteUnavailable", Unreachable, raising=False)
+    monkeypatch.setattr(routes, "replay_current_object_certificate", unreachable)
+    result = replay(request, policy, evidence)[1]
+    assert result["status"] == "UNKNOWN"
+    assert "BOUNDARY_UNDECIDED:gap-closure" in result["evaluation"]["details"]
