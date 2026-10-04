@@ -17,6 +17,9 @@ import subprocess
 import sys
 
 import pytest
+
+pytest.importorskip("cryptography.hazmat.primitives.asymmetric.ed25519",
+    reason="OPTIONAL_DEPENDENCY_ABSENT: the consent signature tests need the Ed25519 primitives of the seal extra (cryptography); the platform-python-contracts workflow job installs it; the checks that need no signing backend are in test_consent_capabilities.py")
 from verifier.consent.engine import ConsentContext
 
 PREFIX=b"vstd-consent-ed25519-1\0"
@@ -27,10 +30,6 @@ def encoded(value):
 def module():
     assert importlib.util.find_spec("verifier.consent.public") is not None, "Public-key consent capability is absent"
     return importlib.import_module("verifier.consent.public")
-
-@pytest.mark.parametrize("name",["public_consent_policy","consent_signing_bytes","evaluate_public_consent","recheck_public_consent"])
-def test_public_key_consent_capability(name):
-    assert callable(getattr(module(),name,None)),name
 
 @pytest.fixture
 def specimen():

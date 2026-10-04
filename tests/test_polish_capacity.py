@@ -17,7 +17,6 @@ from verifier.core.certificate import canonical_bytes
 from verifier.core.namespace import composition_digest
 from verifier.runtime import polish
 from verifier.runtime.public_cli import main
-from test_current_consent_checks import inputs
 from test_current_typed_facets import collection
 from test_polish import fixture
 
@@ -72,6 +71,9 @@ def assess(bundle, request):
 
 
 def native_workload(kind_count=11):
+    # Imported here, not at module level: the module that holds the helper is skipped as a whole where the signing backend is absent,
+    # and that must skip only the tests that sign, not the rest of this module.
+    from test_current_consent_checks import inputs
     objects = collection()
     selected = {obj.object_id: [] for obj in objects}
     certificates = {}

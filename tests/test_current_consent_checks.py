@@ -9,7 +9,6 @@ from copy import deepcopy
 from dataclasses import replace
 import importlib
 import json
-from pathlib import Path
 from typing import Any
 
 import pytest
@@ -20,6 +19,7 @@ from verifier.core.certificate import canonical_bytes, canonical_digest
 from verifier.core.namespace import composition_digest
 from verifier.domains.contracts.current_object_routes import replay_current_object_certificate
 from test_current_typed_facets import KINDS, collection
+# test_public_consent skips this whole module where the signing backend is absent (see its module-level guard).
 from test_public_consent import sign
 
 
@@ -87,12 +87,6 @@ def replay(candidate: Any, request: dict, policy: dict, evidence: bytes | None) 
     return replay_current_object_certificate(encoded, semantic_version=request["semantic_version"],
         objective=request["coordinate"], represented_kind=request["object_kind"],
         expected_request=request, policy=policy)
-
-
-@pytest.mark.parametrize("name", ["consent_checks_policy", "consent_checks_request",
-    "build_consent_checks_certificate", "recheck_consent_checks_certificate"])
-def test_current_consent_capability(name: str) -> None:
-    assert callable(getattr(contract(), name))
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -209,29 +203,6 @@ def test_consent_certificate_cannot_have_evidence_redacted() -> None:
     context = EmissionContext(ObserverParty("reader", "auditor", "inspect"), "test-time")
     with pytest.raises(EmissionRefusalError):
         EmissionEvaluator().evaluate_emission(value, surface, bounds, context)
-
-
-@pytest.mark.parametrize("relative", ["domains/contracts/consent_checks.py", "consent/stages.py", "consent/public.py",
-    "consent/engine.py", "core/signature_keys.py", "standard/CURRENT_CONSENT_CHECKS.md", "standard/CONSENT_STAGES.md",
-    "standard/CONSENT_PUBLIC_ADMISSION.md"])
-def test_polish_binds_every_consent_dependency(relative: str, monkeypatch: Any) -> None:
-    from verifier.runtime.polish import mechanism_digest
-    before = mechanism_digest()
-    original = Path.read_bytes
-    target = Path(contract().__file__).parents[2] / relative
-    def changed(path: Path) -> bytes:
-        data = original(path)
-        return data + b"\nchanged dependency\n" if path == target else data
-    monkeypatch.setattr(Path, "read_bytes", changed)
-    assert mechanism_digest() != before
-
-
-@pytest.mark.parametrize("kind", KINDS)
-def test_consent_inventory_retains_six_separate_numbered_predicates(kind: str) -> None:
-    from verifier.domains.inventory import slot_inventory
-    row = next(row for row in slot_inventory() if row["object_kind"] == kind and row["tier"] == 7)
-    assert [item["coordinate"] for item in row["registered_objectives"]] == [kind + "-7." + str(stage) for stage in range(1, 7)]
-    assert row["objective_inventory_closure"] == "NOT_ESTABLISHED"
 
 
 @pytest.mark.parametrize("stage,revoked,expected", [(1,None,0),(3,"holder-1",1),(3,None,2)])

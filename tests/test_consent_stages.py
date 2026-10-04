@@ -14,6 +14,7 @@ import json
 
 import pytest
 
+# test_public_consent skips this whole module where the signing backend is absent (see its module-level guard).
 from test_public_consent import specimen, sign
 from verifier.consent import public
 
@@ -37,11 +38,6 @@ def evaluate(specimen, **changes):
 
 def statuses(report):
     return {key: value["status"] for key, value in report["stages"].items()}
-
-
-@pytest.mark.parametrize("name", ["evaluate_consent_stages", "recheck_consent_stages", "mechanism_digest"])
-def test_distinct_stage_capability(name):
-    assert callable(getattr(module(), name, None)), name
 
 
 def test_positive_stages_and_independent_reproduction(specimen):
