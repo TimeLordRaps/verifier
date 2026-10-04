@@ -180,12 +180,28 @@ Stdlib-purity smoke, mirroring the `stdlib-smoke` CI job:
 PYTHONPATH=src python -S -c "import verifier; from verifier.core.run import load_manifest; print(verifier.__version__)"
 ```
 
-Local release-integrity pair, mirroring the `release-integrity` job:
+Local release checks, mirroring one platform of the `release-integrity` job:
 
 ```bash
-python scripts/release_artifacts.py source --ref HEAD --release ci --output-dir /tmp/vstd-release
-python scripts/release_artifacts.py verify /tmp/vstd-release/verifier-standard-ci.manifest.json
+python -m pip install ".[release]"
+VERSION="$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
+python scripts/release_artifacts.py build --ref HEAD --release "$VERSION" --output-dir /tmp/vstd-release
+python scripts/release_artifacts.py verify "/tmp/vstd-release/verifier-standard-$VERSION.manifest.json"
+python -m twine check /tmp/vstd-release/*.whl /tmp/vstd-release/*.tar.gz
+python scripts/check_release_boundary.py /tmp/vstd-release/*.zip /tmp/vstd-release/*.whl /tmp/vstd-release/*.tar.gz /tmp/vstd-release/*.manifest.json /tmp/vstd-release/*.cdx.json
 ```
+
+CI additionally builds the whole artifact set on Linux, Windows, and macOS and requires every
+resulting byte to match, via `release_artifacts.py compare`. That job is
+`release-reproducibility`. After obtaining the platform directories, its exact local
+comparison is:
+
+```bash
+python scripts/release_artifacts.py compare PATH_TO_LINUX_ARTIFACTS PATH_TO_WINDOWS_ARTIFACTS
+python scripts/release_artifacts.py compare PATH_TO_LINUX_ARTIFACTS PATH_TO_MACOS_ARTIFACTS
+```
+
+The cross-platform result cannot be reproduced from only one local platform.
 
 **No linter, formatter, or typechecker is configured.** There is no ruff, black, mypy,
 flake8, pre-commit, Makefile, or tox. Do not run one, and do not add one unprompted; the
