@@ -655,6 +655,25 @@ def verify_ci_attestation_receipt(
     return True, "valid"
 
 
+MAX_PRDEL_INPUT_BYTES = 64 * 1024 * 1024
+
+
+def _prdel_file(path: str) -> bytes:
+    """Read bounded regular input without replacement decoding or link traversal."""
+    selected = Path(path)
+    mode = selected.lstat()
+    if selected.is_symlink() or not stat.S_ISREG(mode.st_mode):
+        raise ValueError("input must be a regular file")
+    if mode.st_size > MAX_PRDEL_INPUT_BYTES:
+        raise ValueError("input exceeds the byte bound")
+    with selected.open("rb") as stream:
+        raw = stream.read(MAX_PRDEL_INPUT_BYTES + 1)
+    if len(raw) > MAX_PRDEL_INPUT_BYTES:
+        raise ValueError("input exceeds the byte bound")
+    raw.decode("utf-8", errors="strict")
+    return raw
+
+
 # ---------------------------------------------------------------------------
 # Parser and CLI Handlers
 # ---------------------------------------------------------------------------
