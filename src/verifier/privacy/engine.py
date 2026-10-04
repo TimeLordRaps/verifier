@@ -111,6 +111,9 @@ _CANONICAL_CERTIFICATE_SCHEMAS = (
     "verifier-current-event-dispatch-certificate-1",
     "verifier-current-space-migration-certificate-1",
     "verifier-current-bench-attempts-certificate-1",
+    "verifier-current-actor-replay-certificate-1",
+    "verifier-current-actor-decision-record-certificate-1",
+    "verifier-current-actor-closure-certificate-1",
 )
 
 

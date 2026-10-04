@@ -47,6 +47,7 @@ from verifier.domains.contracts import agent_ceiling_fixity
 from verifier.domains.contracts import bot_inherited_ceiling
 from verifier.domains.contracts import harness_gap_boundary
 from verifier.domains.contracts import event_dispatch, space_migration, bench_attempts
+from verifier.domains.contracts import actor_replay, actor_decision_record, actor_closure
 
 SCHEMA_VERSION = "verifier-current-object-inventory-1"
 
@@ -1817,6 +1818,76 @@ MECHANIZED_12_POINT_BINDINGS[bench_attempts.COORDINATE] = {
 }
 
 
+MECHANIZED_12_POINT_BINDINGS[actor_replay.COORDINATE] = {
+    "exact_claim": actor_replay.registration()["proposition"],
+    "artifact_coordinate": actor_replay.COORDINATE,
+    "facet_examined": "Exact ACTOR subject, retained base keys and decision classes, declared delegation, revocation, rotation, membership, dissolution and succession events, and retained current state.",
+    "translation": "Canonical retained base, event and state bytes to a bounded replay from the first event compared byte for byte with the retained state.",
+    "checking_mechanism": "verifier.domains.contracts.actor_replay.recheck_actor_replay_certificate",
+    "resulting_evidence": actor_replay.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "; ".join(actor_replay.registration()["exclusions"]),
+    "reproduction_instructions": (
+        "vstd current-object check <cert> --semantic-version "
+        + actor_replay.SEMANTIC_VERSION + " --objective "
+        + actor_replay.COORDINATE
+        + " --represented-kind ACTOR --request <req> --policy <pol>"
+    ),
+    "invalidating_dependencies": "Selected ACTOR record, collection, retained base, declared events or current state, policy, native checker or current ACTOR replay specification changes.",
+    "resource_limits": {
+        "max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576,
+        **actor_replay._CEILINGS,
+    },
+    "public_route_and_tests": "tests/test_current_actor_replay.py::test_declared_events_replay_to_the_retained_current_state",
+}
+
+MECHANIZED_12_POINT_BINDINGS[actor_decision_record.COORDINATE] = {
+    "exact_claim": actor_decision_record.registration()["proposition"],
+    "artifact_coordinate": actor_decision_record.COORDINATE,
+    "facet_examined": "Exact ACTOR subject, retained earlier and later decision records, and the declared revocation, rotation, dissolution and delegation window between them.",
+    "translation": "Canonical retained record and window bytes to bounded per-decision identifier, position, actor and content comparison.",
+    "checking_mechanism": "verifier.domains.contracts.actor_decision_record.recheck_actor_decision_record_certificate",
+    "resulting_evidence": actor_decision_record.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "; ".join(actor_decision_record.registration()["exclusions"]),
+    "reproduction_instructions": (
+        "vstd current-object check <cert> --semantic-version "
+        + actor_decision_record.SEMANTIC_VERSION + " --objective "
+        + actor_decision_record.COORDINATE
+        + " --represented-kind ACTOR --request <req> --policy <pol>"
+    ),
+    "invalidating_dependencies": "Selected ACTOR record, collection, retained earlier or later record, declared window, policy, native checker or current ACTOR decision-record specification changes.",
+    "resource_limits": {
+        "max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576,
+        **actor_decision_record._CEILINGS,
+    },
+    "public_route_and_tests": "tests/test_current_actor_decision_record.py::test_past_decisions_remain_their_actors_own_after_ending_events",
+}
+
+MECHANIZED_12_POINT_BINDINGS[actor_closure.COORDINATE] = {
+    "exact_claim": actor_closure.registration()["proposition"],
+    "artifact_coordinate": actor_closure.COORDINATE,
+    "facet_examined": "Exact ACTOR subject, retained decision inventory, attributions and independence records, each reported as a component.",
+    "translation": "Canonical retained component bytes to bounded contiguity, typed attribution, coverage, duplicate and sole-control checks reported together.",
+    "checking_mechanism": "verifier.domains.contracts.actor_closure.recheck_actor_closure_certificate",
+    "resulting_evidence": actor_closure.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "; ".join(actor_closure.registration()["exclusions"]),
+    "reproduction_instructions": (
+        "vstd current-object check <cert> --semantic-version "
+        + actor_closure.SEMANTIC_VERSION + " --objective "
+        + actor_closure.COORDINATE
+        + " --represented-kind ACTOR --request <req> --policy <pol>"
+    ),
+    "invalidating_dependencies": "Selected ACTOR record, collection, any retained closure component, policy, native checker or current ACTOR closure specification changes.",
+    "resource_limits": {
+        "max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576,
+        **actor_closure._CEILINGS,
+    },
+    "public_route_and_tests": "tests/test_current_actor_closure.py::test_inventory_attributions_and_independence_pass_reported_together",
+}
+
+
 def build_234_inventory() -> list[SlotRequirement]:
     """Construct the complete 234-slot applicability and objective inventory."""
     slots: list[SlotRequirement] = []
@@ -1958,6 +2029,12 @@ def build_234_inventory() -> list[SlotRequirement]:
                 mechanized_coord = space_migration.COORDINATE
             elif kind == ObjectKind.BENCH and tier == MetaTier.DYNAMICS:
                 mechanized_coord = bench_attempts.COORDINATE
+            elif kind == ObjectKind.ACTOR and tier == MetaTier.DYNAMICS:
+                mechanized_coord = actor_replay.COORDINATE
+            elif kind == ObjectKind.ACTOR and tier == MetaTier.STATICS:
+                mechanized_coord = actor_decision_record.COORDINATE
+            elif kind == ObjectKind.ACTOR and tier == MetaTier.CLOSURE:
+                mechanized_coord = actor_closure.COORDINATE
 
             if mechanized_coord is not None and mechanized_coord in MECHANIZED_12_POINT_BINDINGS:
                 binding = MECHANIZED_12_POINT_BINDINGS[mechanized_coord]

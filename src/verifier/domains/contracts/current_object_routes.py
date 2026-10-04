@@ -35,6 +35,7 @@ from verifier.domains.contracts import agent_ceiling_fixity
 from verifier.domains.contracts import bot_inherited_ceiling
 from verifier.domains.contracts import harness_gap_boundary
 from verifier.domains.contracts import event_dispatch, space_migration, bench_attempts
+from verifier.domains.contracts import actor_replay, actor_decision_record, actor_closure
 
 
 class CurrentObjectRouteRefusal(ValueError):
@@ -400,6 +401,19 @@ _ROUTES[(bot_inherited_ceiling.SEMANTIC_VERSION, bot_inherited_ceiling.COORDINAT
 _ROUTES[(harness_gap_boundary.SEMANTIC_VERSION, harness_gap_boundary.COORDINATE)] = _Route(
     harness_gap_boundary.HarnessGapBoundaryDescriptor(), harness_gap_boundary.recheck_harness_gap_boundary_certificate,
     "HARNESS", harness_gap_boundary.SCOPE)
+
+_ROUTES[(actor_replay.SEMANTIC_VERSION, actor_replay.COORDINATE)] = _Route(
+    actor_replay.ActorReplayDescriptor(),
+    actor_replay.recheck_actor_replay_certificate,
+    "ACTOR", actor_replay.SCOPE)
+_ROUTES[(actor_decision_record.SEMANTIC_VERSION, actor_decision_record.COORDINATE)] = _Route(
+    actor_decision_record.ActorDecisionRecordDescriptor(),
+    actor_decision_record.recheck_actor_decision_record_certificate,
+    "ACTOR", actor_decision_record.SCOPE)
+_ROUTES[(actor_closure.SEMANTIC_VERSION, actor_closure.COORDINATE)] = _Route(
+    actor_closure.ActorClosureDescriptor(),
+    actor_closure.recheck_actor_closure_certificate,
+    "ACTOR", actor_closure.SCOPE)
 
 
 def select_current_object_route(*, semantic_version: str, objective: str,

@@ -136,9 +136,10 @@ def test_catalog_has_registered_objectives_without_profile_stamps():
     expected_keys |= {(SEMANTIC, "HARDWARE-3.1"), (SEMANTIC, "HARDWARE-4.1")}  # w5
     expected_keys |= {(SEMANTIC, "AGENT-3.1"), (SEMANTIC, "BOT-3.1"), (SEMANTIC, "HARNESS-3.1")}  # w7
     expected_keys |= {(SEMANTIC, "EVENT-2.1"), (SEMANTIC, "SPACE-2.1"), (SEMANTIC, "BENCH-2.1")}  # w8
+    expected_keys |= {(SEMANTIC, "ACTOR-2.7"), (SEMANTIC, "ACTOR-3.3"), (SEMANTIC, "ACTOR-4.6")}  # w9
     assert {(row["semantic_version"], row["objective"]) for row in rows} == expected_keys
     assert len(rows) == len(expected_keys)
-    assert len(rows) == 386
+    assert len(rows) == 389
     assert len({(row["semantic_version"], row["objective"]) for row in rows}) == len(rows)
     assert all(row["object_profile_conformance"] == "NOT_ESTABLISHED" for row in rows)
 
