@@ -48,6 +48,15 @@ def _builder():
     return module
 
 
+def _pages_deployment_file_bound() -> int:
+    path = ROOT / "scripts/build_pages.py"
+    spec = importlib.util.spec_from_file_location("build_pages_file_bound", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.MAX_DEPLOYMENT_FILE_BYTES
+
+
 def _head() -> str:
     return subprocess.run(
         ["git", "-C", str(ROOT), "rev-parse", "HEAD"],
@@ -314,7 +323,11 @@ def test_worktree_package_archive_retains_every_public_source_byte(tmp_path: Pat
     assert all(artifacts[path].content == (ROOT / path).read_bytes() for path in direct_required)
     assert all("source-archive/exact-public-source.zip" in binding.artifact_paths
                for binding in package.implementations)
-    assert (output / entry.package_path).stat().st_size <= 8 * 1024 * 1024
+    package_bytes = (output / entry.package_path).stat().st_size
+    bound = _pages_deployment_file_bound()
+    assert package_bytes <= bound, (
+        f"the stored package is {package_bytes} bytes; the Pages per-file bound is {bound} bytes"
+    )
 
 
 def test_default_worktree_inventory_does_not_admit_an_unreviewed_source(

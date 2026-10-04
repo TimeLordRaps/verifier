@@ -386,6 +386,14 @@ declare the experimental mechanisms complete. See the
   tagged release. The recorded Python and Go comparison in the last example covers one
   fixed corpus and is not an independent-operator result.
 
+### The Pages per-file bound follows the component-package storage limit
+
+- Raise the per-file bound of the Pages builder and of the deployment checker from
+  8,388,608 to 33,554,432 bytes, the size the component-package loader already admits.
+  The stored reference package retains every public source byte, so it grows with the
+  source and had nearly reached the old bound. The total-size and file-count bounds are
+  unchanged, and a new test requires a package at the loader's limit to build and verify.
+
 ## 1.5.0 - 2026-09-18
 
 ### Zero-Identity / Zero-Knowledge (ZIZK) Actor Identity Architecture

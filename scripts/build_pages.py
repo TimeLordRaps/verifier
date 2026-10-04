@@ -26,7 +26,9 @@ CANONICAL_BASE_URL = "https://timelordraps.github.io/verifier/"
 DEPLOYMENT_MANIFEST_PATH = "deployment-manifest.json"
 DEPLOYMENT_MANIFEST_SCHEMA = "verifier-pages-deployment-manifest-1"
 MAX_DEPLOYMENT_FILES = 4096
-MAX_DEPLOYMENT_FILE_BYTES = 8 * 1024 * 1024
+# A deployed file may be as large as the largest stored component package the loader admits
+# (MAX_PACKAGE_BYTES in verifier.interoperability.storage); tests bind the two together.
+MAX_DEPLOYMENT_FILE_BYTES = 32 * 1024 * 1024
 MAX_DEPLOYMENT_TOTAL_BYTES = 64 * 1024 * 1024
 MAX_DEPLOYMENT_PATH_BYTES = 512
 CRITICAL_DEPLOYMENT_PATHS = (
