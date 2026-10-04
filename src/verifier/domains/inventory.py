@@ -46,6 +46,7 @@ from verifier.domains.contracts import hardware_substrate_observations, hardware
 from verifier.domains.contracts import agent_ceiling_fixity
 from verifier.domains.contracts import bot_inherited_ceiling
 from verifier.domains.contracts import harness_gap_boundary
+from verifier.domains.contracts import event_dispatch, space_migration, bench_attempts
 
 SCHEMA_VERSION = "verifier-current-object-inventory-1"
 
@@ -1772,6 +1773,50 @@ MECHANIZED_12_POINT_BINDINGS[harness_gap_boundary.COORDINATE] = {
 }
 
 
+MECHANIZED_12_POINT_BINDINGS[event_dispatch.COORDINATE] = {
+    "exact_claim": event_dispatch.registration()["proposition"],
+    "artifact_coordinate": event_dispatch.COORDINATE,
+    "facet_examined": "Selected EVENT record, retained handler declaration, ordered emit/dispatch/ack log and initial/final state.",
+    "translation": "Externally selected finite typed collection and committed retained log bytes to a bounded single-pass dispatch, acknowledgment and declared-write fold replay.",
+    "checking_mechanism": "verifier.domains.contracts.event_dispatch.recheck_event_dispatch_certificate",
+    "resulting_evidence": event_dispatch.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "; ".join(event_dispatch.registration()["exclusions"]),
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective EVENT-2.1 --represented-kind EVENT --request <req> --policy <pol>",
+    "invalidating_dependencies": "Changed selected EVENT record, collection, retained handlers, log or states, limits, selected policy, native source or current EVENT dispatch specification.",
+    "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576, **event_dispatch._CEILINGS},
+    "public_route_and_tests": "tests/test_current_event_dispatch.py::test_public_route_command_and_polish_keep_dynamics_boundary",
+}
+MECHANIZED_12_POINT_BINDINGS[space_migration.COORDINATE] = {
+    "exact_claim": space_migration.registration()["proposition"],
+    "artifact_coordinate": space_migration.COORDINATE,
+    "facet_examined": "Selected before and after SPACE-3.1 children for one SPACE subject and the retained partition migration map.",
+    "translation": "Replayed exact child certificates and their retained partitions to bounded bijection, declared-offset and byte-length checks.",
+    "checking_mechanism": "verifier.domains.contracts.space_migration.recheck_space_migration_certificate",
+    "resulting_evidence": space_migration.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "; ".join(space_migration.registration()["exclusions"]),
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective SPACE-2.1 --represented-kind SPACE --request <req> --policy <pol>",
+    "invalidating_dependencies": "Changed selected child requests, policies or certificates, retained partitions or map, limits, selected policy, native source or current SPACE specifications.",
+    "resource_limits": {"max_certificate_bytes": 16777216, "max_selection_text_bytes": 1048576, **space_migration._CEILINGS},
+    "public_route_and_tests": "tests/test_current_space_migration.py::test_public_route_command_and_polish_keep_dynamics_boundary",
+}
+MECHANIZED_12_POINT_BINDINGS[bench_attempts.COORDINATE] = {
+    "exact_claim": bench_attempts.registration()["proposition"],
+    "artifact_coordinate": bench_attempts.COORDINATE,
+    "facet_examined": "Selected BENCH record, retained per-problem attempt bounds, retained attempts and best-of-N selections.",
+    "translation": "Externally selected finite typed collection and committed problem declaration to bounded attempt counting and exact best-of-N score recomputation.",
+    "checking_mechanism": "verifier.domains.contracts.bench_attempts.recheck_bench_attempts_certificate",
+    "resulting_evidence": bench_attempts.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "; ".join(bench_attempts.registration()["exclusions"]),
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective BENCH-2.1 --represented-kind BENCH --request <req> --policy <pol>",
+    "invalidating_dependencies": "Changed selected BENCH record, collection, retained problems, attempts or selections, limits, selected policy, native source, DOMAIN_OBLIGATIONS row or current BENCH attempt specification.",
+    "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576, **bench_attempts._CEILINGS},
+    "public_route_and_tests": "tests/test_current_bench_attempts.py::test_public_route_command_and_polish_keep_dynamics_boundary",
+}
+
+
 def build_234_inventory() -> list[SlotRequirement]:
     """Construct the complete 234-slot applicability and objective inventory."""
     slots: list[SlotRequirement] = []
@@ -1907,6 +1952,12 @@ def build_234_inventory() -> list[SlotRequirement]:
                 mechanized_coord = bot_inherited_ceiling.COORDINATE
             elif kind == ObjectKind.HARNESS and tier == MetaTier.STATICS:
                 mechanized_coord = harness_gap_boundary.COORDINATE
+            elif kind == ObjectKind.EVENT and tier == MetaTier.DYNAMICS:
+                mechanized_coord = event_dispatch.COORDINATE
+            elif kind == ObjectKind.SPACE and tier == MetaTier.DYNAMICS:
+                mechanized_coord = space_migration.COORDINATE
+            elif kind == ObjectKind.BENCH and tier == MetaTier.DYNAMICS:
+                mechanized_coord = bench_attempts.COORDINATE
 
             if mechanized_coord is not None and mechanized_coord in MECHANIZED_12_POINT_BINDINGS:
                 binding = MECHANIZED_12_POINT_BINDINGS[mechanized_coord]

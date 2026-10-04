@@ -108,6 +108,9 @@ _CANONICAL_CERTIFICATE_SCHEMAS = (
     "verifier-current-agent-ceiling-fixity-certificate-1",
     "verifier-current-bot-inherited-ceiling-certificate-1",
     "verifier-current-harness-gap-boundary-certificate-1",
+    "verifier-current-event-dispatch-certificate-1",
+    "verifier-current-space-migration-certificate-1",
+    "verifier-current-bench-attempts-certificate-1",
 )
 
 

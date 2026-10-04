@@ -34,6 +34,7 @@ from verifier.domains.contracts import hardware_substrate_observations, hardware
 from verifier.domains.contracts import agent_ceiling_fixity
 from verifier.domains.contracts import bot_inherited_ceiling
 from verifier.domains.contracts import harness_gap_boundary
+from verifier.domains.contracts import event_dispatch, space_migration, bench_attempts
 
 
 class CurrentObjectRouteRefusal(ValueError):
@@ -232,6 +233,18 @@ _ROUTES: dict[tuple[str, str], _Route] = {
         hyper_composed_ceiling.HyperComposedCeilingDescriptor(),
         hyper_composed_ceiling.recheck_hyper_composed_ceiling_certificate,
         "HYPER", hyper_composed_ceiling.SCOPE),
+    (event_dispatch.SEMANTIC_VERSION, event_dispatch.COORDINATE): _Route(
+        event_dispatch.EventDispatchDescriptor(),
+        event_dispatch.recheck_event_dispatch_certificate,
+        "EVENT", event_dispatch.SCOPE),
+    (space_migration.SEMANTIC_VERSION, space_migration.COORDINATE): _Route(
+        space_migration.SpaceMigrationDescriptor(),
+        space_migration.recheck_space_migration_certificate,
+        "SPACE", space_migration.SCOPE),
+    (bench_attempts.SEMANTIC_VERSION, bench_attempts.COORDINATE): _Route(
+        bench_attempts.BenchAttemptsDescriptor(),
+        bench_attempts.recheck_bench_attempts_certificate,
+        "BENCH", bench_attempts.SCOPE),
 }
 
 for _kind in ObjectKind:
