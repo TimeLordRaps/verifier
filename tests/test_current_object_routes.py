@@ -130,9 +130,10 @@ def test_catalog_has_registered_objectives_without_profile_stamps():
     # Keys below are written from the packet RESULT files, never read back from the registry.
     expected_keys |= {(SEMANTIC, "RECEIPT-2.1"), (SEMANTIC, "RECEIPT-3.1"), (SEMANTIC, "RECEIPT-4.1")}  # w1
     expected_keys |= {(SEMANTIC, "OBJECT-3.1"), (SEMANTIC, "OBJECT-4.2")}  # w2
+    expected_keys |= {(SEMANTIC, "OBJECT-2.1")}  # w2L
     assert {(row["semantic_version"], row["objective"]) for row in rows} == expected_keys
     assert len(rows) == len(expected_keys)
-    assert len(rows) == 373
+    assert len(rows) == 374
     assert len({(row["semantic_version"], row["objective"]) for row in rows}) == len(rows)
     assert all(row["object_profile_conformance"] == "NOT_ESTABLISHED" for row in rows)
 

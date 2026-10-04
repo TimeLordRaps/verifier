@@ -120,6 +120,7 @@ def mechanism_digest() -> str:
              "standard/CURRENT_RECEIPT_PREREQUISITE_CLOSURE.md",
              "domains/contracts/object_statics.py", "standard/CURRENT_OBJECT_STATICS.md",
              "domains/contracts/object_address_closure.py", "standard/CURRENT_OBJECT_ADDRESS_CLOSURE.md",
+             "domains/contracts/object_lineage.py", "standard/CURRENT_OBJECT_LINEAGE.md",
              "privacy/engine.py", "privacy/models.py", "privacy/composition.py",
              "privacy/independence.py", "privacy/adapters.py",
              "standard/NAMESPACE_OBJECTS.md",

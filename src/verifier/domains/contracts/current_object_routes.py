@@ -26,6 +26,7 @@ from verifier.domains.contracts import receipt_validation_replay
 from verifier.domains.contracts import receipt_prerequisite_closure
 from verifier.domains.contracts import object_statics
 from verifier.domains.contracts import object_address_closure
+from verifier.domains.contracts import object_lineage
 
 
 class CurrentObjectRouteRefusal(ValueError):
@@ -336,7 +337,12 @@ _ROUTES[(object_address_closure.SEMANTIC_VERSION, object_address_closure.COORDIN
 
 # Objectives whose request selects the represented kind, as OBJECT-1.1 does.
 _SELECTED_KIND_OBJECTIVES = frozenset(
-    (object_address_closure.COORDINATE,))
+    (object_lineage.COORDINATE, object_address_closure.COORDINATE))
+
+_ROUTES[(object_lineage.SEMANTIC_VERSION, object_lineage.COORDINATE)] = _Route(
+    object_lineage.ObjectLineageDescriptor(),
+    object_lineage.recheck_object_lineage_certificate,
+    None, object_lineage.SCOPE)
 
 
 def select_current_object_route(*, semantic_version: str, objective: str,

@@ -98,6 +98,7 @@ _CANONICAL_CERTIFICATE_SCHEMAS = (
     "verifier-current-receipt-prerequisite-closure-certificate-1",
     "verifier-current-object-statics-certificate-1",
     "verifier-current-object-address-closure-certificate-1",
+    "verifier-current-object-lineage-certificate-1",
 )
 
 

@@ -38,6 +38,7 @@ from verifier.domains.contracts import receipt_validation_replay
 from verifier.domains.contracts import receipt_prerequisite_closure
 from verifier.domains.contracts import object_statics
 from verifier.domains.contracts import object_address_closure
+from verifier.domains.contracts import object_lineage
 
 SCHEMA_VERSION = "verifier-current-object-inventory-1"
 
@@ -1566,6 +1567,23 @@ MECHANIZED_12_POINT_BINDINGS[object_address_closure.COORDINATE] = {
 }
 
 
+MECHANIZED_12_POINT_BINDINGS[object_lineage.COORDINATE] = {
+    "exact_claim": object_lineage.registration()["proposition"],
+    "artifact_coordinate": object_lineage.COORDINATE,
+    "facet_examined": "Selected head record of the selected admitted kind, its declared lineage identifier, predecessor digests and pinned operand digests in one finite retained collection.",
+    "translation": "Exact retained canonical namespace records to a bounded predecessor walk, consecutive-version, pin and completeness checks.",
+    "checking_mechanism": "verifier.domains.contracts.object_lineage.recheck_object_lineage_certificate",
+    "resulting_evidence": object_lineage.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "; ".join(object_lineage.registration()["exclusions"]),
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective OBJECT-2.1 --represented-kind <kind> --request <req> --policy <pol>",
+    "invalidating_dependencies": "Changed head or its selected kind, lineage identifier, collection, retained records, policy, namespace or mechanism source, or current OBJECT lineage specification.",
+    "resource_limits": {"max_certificate_bytes": 16777216, "max_selection_text_bytes": 1048576,
+        "max_evidence_bytes": 8388608, "max_operations": 100000, "max_items": 4096},
+    "public_route_and_tests": "tests/test_current_object_lineage.py::test_public_route_inventory_and_kind_selection",
+}
+
+
 def build_234_inventory() -> list[SlotRequirement]:
     """Construct the complete 234-slot applicability and objective inventory."""
     slots: list[SlotRequirement] = []
@@ -1681,6 +1699,8 @@ def build_234_inventory() -> list[SlotRequirement]:
                 mechanized_coord = object_statics.COORDINATE
             elif kind == ObjectKind.OBJECT and tier == MetaTier.CLOSURE:
                 mechanized_coord = object_address_closure.COORDINATE
+            elif kind == ObjectKind.OBJECT and tier == MetaTier.DYNAMICS:
+                mechanized_coord = object_lineage.COORDINATE
 
             if mechanized_coord is not None and mechanized_coord in MECHANIZED_12_POINT_BINDINGS:
                 binding = MECHANIZED_12_POINT_BINDINGS[mechanized_coord]
