@@ -26,7 +26,8 @@ def _private_key(name: str):
 
 
 def _public_hex(name: str) -> str:
-    from cryptography.hazmat.primitives import serialization
+    serialization = pytest.importorskip("cryptography.hazmat.primitives.serialization",
+                                        reason="OPTIONAL_DEPENDENCY_ABSENT: seal signature backend")
     return _private_key(name).public_key().public_bytes(
         serialization.Encoding.Raw, serialization.PublicFormat.Raw).hex()
 

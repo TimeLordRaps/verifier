@@ -14,9 +14,11 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
+pytest.importorskip("cryptography", reason="OPTIONAL_DEPENDENCY_ABSENT: OBJECT-8.1 governance evidence is Ed25519-signed and needs the seal extra (cryptography); the platform-python-contracts workflow job installs it")
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
-import pytest
 
 from verifier.core.certificate import canonical_bytes
 from verifier.core.namespace import NamespaceObject, composition_digest

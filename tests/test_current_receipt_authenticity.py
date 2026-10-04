@@ -14,9 +14,11 @@ import json
 from pathlib import Path
 from typing import Any
 
+import pytest
+
+pytest.importorskip("cryptography", reason="OPTIONAL_DEPENDENCY_ABSENT: issuer-key authentication verifies Ed25519 signatures and needs the seal extra (cryptography); the platform-python-contracts workflow job installs it")
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
-import pytest
 
 from verifier.core.certificate import canonical_bytes
 from verifier.domains.contracts import receipt_authenticity as auth, receipt_chain

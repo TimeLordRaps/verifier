@@ -33,11 +33,16 @@ def byte_digest(value: bytes) -> str:
     return "sha256:" + hashlib.sha256(value).hexdigest()
 
 
+SEAL_ABSENT = ("OPTIONAL_DEPENDENCY_ABSENT: the signed shard child is Ed25519-signed and needs the seal extra (cryptography); "
+               "the platform-python-contracts workflow job installs it")
+
+
 def signed_child(*, row_change: str | None = None, unavailable: bool = False,
                  forged: bool = False):
     """Build a two-variable trace without the new surface-accounting checker."""
-    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-    from cryptography.hazmat.primitives import serialization
+    Ed25519PrivateKey = pytest.importorskip(
+        "cryptography.hazmat.primitives.asymmetric.ed25519", reason=SEAL_ABSENT).Ed25519PrivateKey
+    serialization = pytest.importorskip("cryptography.hazmat.primitives.serialization", reason=SEAL_ABSENT)
 
     inputs = {"states": [{"x": 0.0, "y": 2.0}, {"x": 1.0, "y": 3.0},
                          {"x": 2.0, "y": 4.0}],

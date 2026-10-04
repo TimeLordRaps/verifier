@@ -11,6 +11,8 @@ import sys
 import zipfile
 
 import pytest
+
+pytest.importorskip("cryptography", reason="OPTIONAL_DEPENDENCY_ABSENT: SIM-2.4 resource records are Ed25519-signed and need the seal extra (cryptography); the platform-python-contracts workflow job installs it")
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
