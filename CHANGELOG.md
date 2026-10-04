@@ -63,6 +63,13 @@
   contradictory statuses. Receipt integrity does not establish execution authenticity.
   See [gate automation](docs/GATE_AUTOMATION.md).
 
+- Bind into the mechanism digest of `vstd polish` every module that a registered
+  current-object route can execute, and the standard document named for it. Two route
+  modules, five executed helpers, three package initializers and seven standards could
+  change without changing the digest that a polish assessment records. A test now walks
+  the imports of the route table and changes each file in turn, so a route added later
+  must be bound. Digest values of earlier polish assessments no longer match.
+
 The release name centers exact claim/evidence binding, bounded certificate checking,
 and evidence-bound assessment. It does not establish conformance for an artifact or
 declare the experimental mechanisms complete. See the
