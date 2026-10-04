@@ -42,6 +42,7 @@ from verifier.domains.contracts import object_lineage
 from verifier.domains.contracts import arch_schedule
 from verifier.domains.contracts import train_accumulation
 from verifier.domains.contracts import hyper_unknown_absorption, hyper_composed_ceiling
+from verifier.domains.contracts import hardware_substrate_observations, hardware_inventory_closure
 
 SCHEMA_VERSION = "verifier-current-object-inventory-1"
 
@@ -1663,6 +1664,48 @@ MECHANIZED_12_POINT_BINDINGS[hyper_composed_ceiling.COORDINATE] = {
 }
 
 
+MECHANIZED_12_POINT_BINDINGS[hardware_substrate_observations.COORDINATE] = {
+    "exact_claim": hardware_substrate_observations.registration()["proposition"],
+    "artifact_coordinate": hardware_substrate_observations.COORDINATE,
+    "facet_examined": "Exact HARDWARE subject, retained substrate claims in the five row categories, and observation records' clock, closed freshness interval, trust-root label, value and measured-boot event log.",
+    "translation": "Canonical namespace record and committed claim/observation arrays to bounded qualification at the selected clock and instant, exact canonical value comparison and SHA-256 extend replay to the quoted register values.",
+    "checking_mechanism": "verifier.domains.contracts.hardware_substrate_observations.recheck_hardware_substrate_observations_certificate",
+    "resulting_evidence": hardware_substrate_observations.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "; ".join(hardware_substrate_observations.registration()["exclusions"]),
+    "reproduction_instructions": (
+        "vstd current-object check <cert> --semantic-version "
+        + hardware_substrate_observations.SEMANTIC_VERSION + " --objective "
+        + hardware_substrate_observations.COORDINATE
+        + " --represented-kind HARDWARE --request <req> --policy <pol>"
+    ),
+    "invalidating_dependencies": "Subject, collection, selected clock, instant or admitted trust-root set, retained claims and observation records, limits, native checker or bound specifications change.",
+    "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576, **hardware_substrate_observations._CEILINGS},
+    "public_route_and_tests": "tests/test_current_hardware_substrate_observations.py::test_every_claim_qualified_and_replayed_passes_and_rechecks_from_bytes",
+}
+
+
+MECHANIZED_12_POINT_BINDINGS[hardware_inventory_closure.COORDINATE] = {
+    "exact_claim": hardware_inventory_closure.registration()["proposition"],
+    "artifact_coordinate": hardware_inventory_closure.COORDINATE,
+    "facet_examined": "Exact HARDWARE subject, externally selected scope members, retained inventory author, entries' identity keys and coverage, and evidence records' producer, identity key and coverage.",
+    "translation": "Canonical namespace record, committed member list and inventory to bounded identity-key aliasing, scope coverage, evidence consistency and producer-label independence checks.",
+    "checking_mechanism": "verifier.domains.contracts.hardware_inventory_closure.recheck_hardware_inventory_closure_certificate",
+    "resulting_evidence": hardware_inventory_closure.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "; ".join(hardware_inventory_closure.registration()["exclusions"]),
+    "reproduction_instructions": (
+        "vstd current-object check <cert> --semantic-version "
+        + hardware_inventory_closure.SEMANTIC_VERSION + " --objective "
+        + hardware_inventory_closure.COORDINATE
+        + " --represented-kind HARDWARE --request <req> --policy <pol>"
+    ),
+    "invalidating_dependencies": "Subject, collection, selected member list, retained inventory and evidence records, limits, native checker or bound specifications change.",
+    "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576, **hardware_inventory_closure._CEILINGS},
+    "public_route_and_tests": "tests/test_current_hardware_inventory_closure.py::test_nonaliasing_covered_independent_inventory_passes_and_rechecks",
+}
+
+
 def build_234_inventory() -> list[SlotRequirement]:
     """Construct the complete 234-slot applicability and objective inventory."""
     slots: list[SlotRequirement] = []
@@ -1788,6 +1831,10 @@ def build_234_inventory() -> list[SlotRequirement]:
                 mechanized_coord = hyper_unknown_absorption.COORDINATE
             elif kind == ObjectKind.HYPER and tier == MetaTier.STATICS:
                 mechanized_coord = hyper_composed_ceiling.COORDINATE
+            elif kind == ObjectKind.HARDWARE and tier == MetaTier.STATICS:
+                mechanized_coord = hardware_substrate_observations.COORDINATE
+            elif kind == ObjectKind.HARDWARE and tier == MetaTier.CLOSURE:
+                mechanized_coord = hardware_inventory_closure.COORDINATE
 
             if mechanized_coord is not None and mechanized_coord in MECHANIZED_12_POINT_BINDINGS:
                 binding = MECHANIZED_12_POINT_BINDINGS[mechanized_coord]

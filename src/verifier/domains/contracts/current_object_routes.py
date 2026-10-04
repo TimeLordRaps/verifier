@@ -30,6 +30,7 @@ from verifier.domains.contracts import object_lineage
 from verifier.domains.contracts import arch_schedule
 from verifier.domains.contracts import train_accumulation
 from verifier.domains.contracts import hyper_unknown_absorption, hyper_composed_ceiling
+from verifier.domains.contracts import hardware_substrate_observations, hardware_inventory_closure
 
 
 class CurrentObjectRouteRefusal(ValueError):
@@ -362,6 +363,17 @@ _ROUTES[(object_lineage.SEMANTIC_VERSION, object_lineage.COORDINATE)] = _Route(
     object_lineage.ObjectLineageDescriptor(),
     object_lineage.recheck_object_lineage_certificate,
     None, object_lineage.SCOPE)
+
+for _hardware_module, _hardware_descriptor, _hardware_recheck in (
+    (hardware_substrate_observations, hardware_substrate_observations.HardwareSubstrateObservationsDescriptor,
+     hardware_substrate_observations.recheck_hardware_substrate_observations_certificate),
+    (hardware_inventory_closure, hardware_inventory_closure.HardwareInventoryClosureDescriptor,
+     hardware_inventory_closure.recheck_hardware_inventory_closure_certificate),
+):
+    _key = (_hardware_module.SEMANTIC_VERSION, _hardware_module.COORDINATE)
+    if _key in _ROUTES:
+        raise RuntimeError("duplicate current-object HARDWARE route")
+    _ROUTES[_key] = _Route(_hardware_descriptor(), _hardware_recheck, "HARDWARE", _hardware_module.SCOPE)
 
 
 def select_current_object_route(*, semantic_version: str, objective: str,

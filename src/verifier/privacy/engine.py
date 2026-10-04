@@ -103,6 +103,8 @@ _CANONICAL_CERTIFICATE_SCHEMAS = (
     "verifier-current-train-accumulation-certificate-1",
     "verifier-current-hyper-unknown-absorption-certificate-1",
     "verifier-current-hyper-composed-ceiling-certificate-1",
+    "verifier-current-hardware-substrate-observations-certificate-1",
+    "verifier-current-hardware-inventory-closure-certificate-1",
 )
 
 
