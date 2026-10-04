@@ -1700,7 +1700,7 @@
     },
     {
       "path": "src/verifier/domains/contracts/certificate_dag.py",
-      "sha256": "984903bc0253bc65018ab7ce3f9263f427ca50b530848989fde2468f8d904816",
+      "sha256": "321c4944d27b8724ecb6da740400901a7ac5ea27a0988d3384f8471941c423e4",
       "symbols": [
         "_Exhausted",
         "_assess",
@@ -1714,7 +1714,7 @@
         "artifact_files_digest",
         "assess_certificate_dependencies"
       ],
-      "summary": "Assesses a bounded selected certificate dependency graph under externally supplied approved application profiles. Retained certificates with matching registered proposition/scope are delegated to replay_current_object_certificate within the replay-byte bound; refused replay gives direct FAIL and unreplayed nodes remain direct UNKNOWN. Qualified status is FAIL for direct or prerequisite FAIL, PASS for direct PASS with all prerequisite statuses PASS, no recorded prerequisite incompleteness and an approved profile pin, otherwise UNKNOWN. Missing artifact bindings add global blockers without necessarily changing a node's qualified status; any such blocker prevents overall PASS. Malformed input gives FAIL and exhausted bounds UNKNOWN.",
+      "summary": "Assesses a bounded selected certificate dependency graph under externally supplied approved application profiles. Retained certificates with matching registered proposition/scope are delegated to replay_current_object_certificate within the replay-byte bound; refused replay gives direct FAIL and unreplayed nodes remain direct UNKNOWN. Qualified status is FAIL for direct or prerequisite FAIL, PASS for direct PASS with all prerequisite statuses PASS, no recorded prerequisite incompleteness and an approved profile pin, otherwise UNKNOWN. Missing artifact bindings add global blockers without necessarily changing a node's qualified status; any such blocker prevents overall PASS. Malformed input gives FAIL and exhausted bounds UNKNOWN. Exact subject binding uses the installed native schema fields for governance, receipt chain/authenticity and checker correspondence; it does not insert fields or substitute alias fields for the selected native binding fields; request-schema admission remains in native replay.",
       "limits": "Establishes only the selected claim set while preserving native scope. Object-profile and whole-tier conformance remain NOT_ESTABLISHED. Its declared claim boundary excludes full nine-tier, physical-world, statistical, model-correctness, safety, authority and publication conclusions."
     },
     {

@@ -3,6 +3,7 @@
 directed acyclic graph (DAG); JavaScript Object Notation (JSON); Secure Hash
 Algorithm 256-bit (SHA-256). Nodes are claims, never tier labels. This bounded
 validator establishes only the selected claim set and preserves native scope.
+Subject bindings use each installed native schema's exact fields, without aliases.
 No complete nine-tier profiles, physical or statistical claims are supplied.
 """
 from __future__ import annotations
@@ -367,7 +368,14 @@ def _assess(bundle: dict[str, Any], policy: dict[str, Any], files: dict[str, byt
         if claim is not None and oid in objects:
             route = catalog.get((claim["semantic_version"], claim["objective"]))
             request, native_policy = node["request"], node["checker_policy"]
-            subject_field, record_field = ("object_id", "record_digest") if claim["objective"] == "OBJECT-1.1" else ("subject_id", "object_digest")
+            subject_field, record_field = "subject_id", "object_digest"
+            if (claim["objective"] == "OBJECT-1.1" or route is not None
+                    and route["certificate_schema_version"] == "verifier-current-object-governance-certificate-1"):
+                subject_field, record_field = "object_id", "record_digest"
+            elif claim["objective"] == "VERIFIER-2.1":
+                subject_field = "object_id"
+            elif claim["objective"] in ("RECEIPT-9.1", "RECEIPT-9.2"):
+                subject_field, record_field = "receipt_object_id", "receipt_object_digest"
             if (request.get(subject_field) != oid or request.get(record_field) != selected["record_digest"]
                     or ("object_kind" in request and request["object_kind"] != selected["object_kind"])
                     or ("object_kind" not in request and route is not None
