@@ -160,3 +160,15 @@ The [retained capacity certificate](src/verifier/standard/CURRENT_HARDWARE_CAPAC
 adds current `HARDWARE-2.1` for per-device and per-unit reservation accounting.
 None resolves the legacy/current selection seam, establishes real-world authority
 or enforcement, issues polished status or completes its object and tier.
+
+## Facet sidecar rule-census labels
+
+`src/verifier/standard/FACET_OBLIGATION_DERIVATION.md:12` states 36
+authored source-pinned mappings; its native-rule section at line 81 labels
+the listed rules as 33 without identifying that list as a baseline subset.
+`src/verifier/domains/contracts/facet_coverage.py:62` constructs the
+installed rule inventory and appends the separately specified TOKEN mappings
+from `CURRENT_TOKEN_FACET_MAPPING.md`. Preserve both published labels until
+their complete scope is reconciled. The count-neutral source-feature
+description records this unresolved seam; neither count defines complete
+current objective applicability or the required certificate inventory.
