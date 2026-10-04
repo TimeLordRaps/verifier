@@ -370,11 +370,13 @@ def test_an_unreachable_child_checker_is_unknown_not_fail(monkeypatch):
         pass
 
     def unreachable(*args, **kwargs):
-        raise Unreachable("selected native checker unavailable")
+        raise Unreachable("the registered native checker cannot be reached")
 
     # The route module of the selector migration defines this exception; the integration route module may not, hence raising=False.
     monkeypatch.setattr(routes, "CurrentObjectRouteUnavailable", Unreachable, raising=False)
     monkeypatch.setattr(routes, "replay_current_object_certificate", unreachable)
     result = replay(request, policy, evidence)[1]
     assert result["status"] == "UNKNOWN"
-    assert "unavailable" in result["evaluation"]["details"]
+    # The reason text is the module's own for this branch; the raised error's text is different, so a module that does not
+    # reach the branch (the error then ends as a generic mechanism failure with the error's own text) cannot satisfy this.
+    assert "selected child checker is unavailable" in result["evaluation"]["details"]
