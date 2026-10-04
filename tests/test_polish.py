@@ -13,6 +13,7 @@ import pytest
 from verifier.core.certificate import canonical_bytes
 from verifier.core.namespace import NamespaceObject, composition_digest
 from verifier.domains.contracts import object_facets
+from verifier.domains.contracts.current_object_routes import current_object_route_catalog
 from verifier.runtime.public_cli import main
 
 
@@ -88,9 +89,12 @@ def test_not_applicable_assertions_do_not_discharge_obligations():
 
 
 def test_unregistered_security_objective_remains_unknown():
+    unregistered = "OBJECT-9.999999"
+    assert unregistered not in {row["objective"] for row in current_object_route_catalog()}, (
+        "the negative-control coordinate is now registered; choose one the registry lacks")
     bundle, request = fixture()
     objective = deepcopy(request["requirements"][0]["objectives"][0])
-    objective["coordinate"] = "OBJECT-9.1"
+    objective["coordinate"] = unregistered
     request["requirements"][-1]["objectives"] = [objective]
     report = assess(bundle, request)
     assert report["objectives"][-1]["status"] == "UNKNOWN"
