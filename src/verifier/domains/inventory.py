@@ -51,6 +51,7 @@ from verifier.domains.contracts import actor_replay, actor_decision_record, acto
 from verifier.domains.contracts import human_template_irreversibility
 from verifier.domains.contracts import human_no_composition
 from verifier.domains.contracts import human_population_declaration
+from verifier.domains.contracts import owner_replay, owner_forks
 
 SCHEMA_VERSION = "verifier-current-object-inventory-1"
 
@@ -1940,6 +1941,48 @@ MECHANIZED_12_POINT_BINDINGS[human_population_declaration.COORDINATE] = {
 }
 
 
+MECHANIZED_12_POINT_BINDINGS[owner_replay.COORDINATE] = {
+    "exact_claim": owner_replay.registration()["proposition"],
+    "artifact_coordinate": owner_replay.COORDINATE,
+    "facet_examined": "Exact OWNER subject, typed ACTOR holders and held objects, retained instrument bytes, origin grants, ordered declared events and retained current holding.",
+    "translation": "Committed retained replay inputs to bounded ordered transfer, delegation, revocation and term-lapse replay compared row for row with the retained holding.",
+    "checking_mechanism": "verifier.domains.contracts.owner_replay.recheck_owner_replay_certificate",
+    "resulting_evidence": owner_replay.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "; ".join(owner_replay.registration()["exclusions"]),
+    "reproduction_instructions": (
+        "vstd current-object check <cert> --semantic-version "
+        + owner_replay.SEMANTIC_VERSION + " --objective "
+        + owner_replay.COORDINATE
+        + " --represented-kind OWNER --request <req> --policy <pol>"
+    ),
+    "invalidating_dependencies": "Selected OWNER record, collection, retained replay inputs or instrument bytes, policy, native checker, shared selection helper or current OWNER replay specification changes.",
+    "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576, **owner_replay._CEILINGS},
+    "public_route_and_tests": "tests/test_current_owner_replay.py::test_public_route_and_inventory_select_ordered_replay",
+}
+
+
+MECHANIZED_12_POINT_BINDINGS[owner_forks.COORDINATE] = {
+    "exact_claim": owner_forks.registration()["proposition"],
+    "artifact_coordinate": owner_forks.COORDINATE,
+    "facet_examined": "Exact OWNER subject, typed ACTOR holders and held objects, retained instrument bytes, retained holdings and one declared chain per held object.",
+    "translation": "Committed retained holdings and chains to bounded per-limb interval sweeps reporting every same-limb pair and every chain origin or coverage finding.",
+    "checking_mechanism": "verifier.domains.contracts.owner_forks.recheck_owner_forks_certificate",
+    "resulting_evidence": owner_forks.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "; ".join(owner_forks.registration()["exclusions"]),
+    "reproduction_instructions": (
+        "vstd current-object check <cert> --semantic-version "
+        + owner_forks.SEMANTIC_VERSION + " --objective "
+        + owner_forks.COORDINATE
+        + " --represented-kind OWNER --request <req> --policy <pol>"
+    ),
+    "invalidating_dependencies": "Selected OWNER record, collection, retained holdings, chains or instrument bytes, policy, native checker, shared selection helper or current OWNER fork specification changes.",
+    "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576, **owner_forks._CEILINGS},
+    "public_route_and_tests": "tests/test_current_owner_forks.py::test_public_route_and_inventory_select_fork_detection",
+}
+
+
 def build_234_inventory() -> list[SlotRequirement]:
     """Construct the complete 234-slot applicability and objective inventory."""
     slots: list[SlotRequirement] = []
@@ -2093,6 +2136,10 @@ def build_234_inventory() -> list[SlotRequirement]:
                 mechanized_coord = human_no_composition.COORDINATE
             elif kind == ObjectKind.HUMAN and tier == MetaTier.CLOSURE:
                 mechanized_coord = human_population_declaration.COORDINATE
+            elif kind == ObjectKind.OWNER and tier == MetaTier.DYNAMICS:
+                mechanized_coord = owner_replay.COORDINATE
+            elif kind == ObjectKind.OWNER and tier == MetaTier.CLOSURE:
+                mechanized_coord = owner_forks.COORDINATE
 
             if mechanized_coord is not None and mechanized_coord in MECHANIZED_12_POINT_BINDINGS:
                 binding = MECHANIZED_12_POINT_BINDINGS[mechanized_coord]

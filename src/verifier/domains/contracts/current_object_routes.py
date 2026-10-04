@@ -37,6 +37,7 @@ from verifier.domains.contracts import harness_gap_boundary
 from verifier.domains.contracts import event_dispatch, space_migration, bench_attempts
 from verifier.domains.contracts import actor_replay, actor_decision_record, actor_closure
 from verifier.domains.contracts import human_template_irreversibility, human_no_composition, human_population_declaration
+from verifier.domains.contracts import owner_replay, owner_forks
 
 
 class CurrentObjectRouteRefusal(ValueError):
@@ -431,6 +432,19 @@ for _human_module, _human_descriptor, _human_recheck in (
     if _key in _ROUTES:
         raise RuntimeError("duplicate current-object HUMAN route")
     _ROUTES[_key] = _Route(_human_descriptor(), _human_recheck, "HUMAN", _human_module.SCOPE)
+
+for _key, _owner_route in (
+        ((owner_replay.SEMANTIC_VERSION, owner_replay.COORDINATE), _Route(
+            owner_replay.OwnerReplayDescriptor(),
+            owner_replay.recheck_owner_replay_certificate,
+            "OWNER", owner_replay.SCOPE)),
+        ((owner_forks.SEMANTIC_VERSION, owner_forks.COORDINATE), _Route(
+            owner_forks.OwnerForksDescriptor(),
+            owner_forks.recheck_owner_forks_certificate,
+            "OWNER", owner_forks.SCOPE))):
+    if _key in _ROUTES:
+        raise RuntimeError("duplicate current-object OWNER route")
+    _ROUTES[_key] = _owner_route
 
 
 def select_current_object_route(*, semantic_version: str, objective: str,

@@ -117,6 +117,8 @@ _CANONICAL_CERTIFICATE_SCHEMAS = (
     "verifier-current-human-template-irreversibility-certificate-1",
     "verifier-current-human-no-composition-certificate-1",
     "verifier-current-human-population-declaration-certificate-1",
+    "verifier-current-owner-replay-certificate-1",
+    "verifier-current-owner-forks-certificate-1",
 )
 
 

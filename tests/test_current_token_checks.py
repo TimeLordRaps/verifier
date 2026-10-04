@@ -247,5 +247,5 @@ def test_specs_match_and_central_registry_names_only_scoped_routes() -> None:
     assert not (root / "standard/CURRENT_TOKEN_CHECKS.md").exists()
     from verifier.domains.inventory import slot_inventory
     slots = slot_inventory()
-    assert sum(row["mechanized"] for row in slots) == 219
+    assert sum(row["mechanized"] for row in slots) == 221
     assert all(row["mechanized"] for row in slots if row["object_kind"] == "TOKEN" and row["tier"] in (2, 3, 4))

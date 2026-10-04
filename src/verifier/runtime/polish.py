@@ -145,6 +145,8 @@ def mechanism_digest() -> str:
              "standard/CURRENT_HUMAN_NO_COMPOSITION.md",
              "domains/contracts/human_population_declaration.py",
              "standard/CURRENT_HUMAN_POPULATION_DECLARATION.md",
+             "domains/contracts/owner_replay.py", "standard/CURRENT_OWNER_REPLAY.md",
+             "domains/contracts/owner_forks.py", "standard/CURRENT_OWNER_FORKS.md",
              "privacy/engine.py", "privacy/models.py", "privacy/composition.py",
              "privacy/independence.py", "privacy/adapters.py",
              "standard/NAMESPACE_OBJECTS.md",
