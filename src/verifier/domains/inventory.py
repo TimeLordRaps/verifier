@@ -48,6 +48,9 @@ from verifier.domains.contracts import bot_inherited_ceiling
 from verifier.domains.contracts import harness_gap_boundary
 from verifier.domains.contracts import event_dispatch, space_migration, bench_attempts
 from verifier.domains.contracts import actor_replay, actor_decision_record, actor_closure
+from verifier.domains.contracts import human_template_irreversibility
+from verifier.domains.contracts import human_no_composition
+from verifier.domains.contracts import human_population_declaration
 
 SCHEMA_VERSION = "verifier-current-object-inventory-1"
 
@@ -1888,6 +1891,55 @@ MECHANIZED_12_POINT_BINDINGS[actor_closure.COORDINATE] = {
 }
 
 
+MECHANIZED_12_POINT_BINDINGS[human_template_irreversibility.COORDINATE] = {
+    "exact_claim": human_template_irreversibility.registration()["proposition"],
+    "artifact_coordinate": human_template_irreversibility.COORDINATE,
+    "facet_examined": "Exact typed HUMAN record, finite typed collection and one retained declared biometric template event log.",
+    "translation": "Externally selected subject, collection and event-log digests to native composition replay and a sequential declared-template state check.",
+    "checking_mechanism": "verifier.domains.contracts.human_template_irreversibility.recheck_human_template_irreversibility_certificate",
+    "resulting_evidence": human_template_irreversibility.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "; ".join(human_template_irreversibility.registration()["exclusions"]),
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective HUMAN-2.5 --represented-kind HUMAN --request <req> --policy <pol>",
+    "invalidating_dependencies": "Selected HUMAN record, collection, retained event log, policy or limits, installed checker, NAMESPACE_OBJECTS.md or the current HUMAN-2.5 specification changes.",
+    "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576,
+                        **human_template_irreversibility._CEILINGS},
+    "public_route_and_tests": "tests/test_current_human_template_irreversibility.py::test_public_route_and_command_replay_template_irreversibility",
+}
+
+MECHANIZED_12_POINT_BINDINGS[human_no_composition.COORDINATE] = {
+    "exact_claim": human_no_composition.registration()["proposition"],
+    "artifact_coordinate": human_no_composition.COORDINATE,
+    "facet_examined": "Exact typed HUMAN record, finite typed collection and retained declared arrangement records.",
+    "translation": "Externally selected subject, collection and arrangement digests to native composition replay and least route depth from typed MODEL, AGENT, BOT, SIM and COLLECTIVE records.",
+    "checking_mechanism": "verifier.domains.contracts.human_no_composition.recheck_human_no_composition_certificate",
+    "resulting_evidence": human_no_composition.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "; ".join(human_no_composition.registration()["exclusions"]),
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective HUMAN-3.6 --represented-kind HUMAN --request <req> --policy <pol>",
+    "invalidating_dependencies": "Selected HUMAN record, collection, retained arrangements, policy or limits, installed checker, NAMESPACE_OBJECTS.md or the current HUMAN-3.6 specification changes.",
+    "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576,
+                        **human_no_composition._CEILINGS},
+    "public_route_and_tests": "tests/test_current_human_no_composition.py::test_public_route_and_command_replay_no_composition",
+}
+
+MECHANIZED_12_POINT_BINDINGS[human_population_declaration.COORDINATE] = {
+    "exact_claim": human_population_declaration.registration()["proposition"],
+    "artifact_coordinate": human_population_declaration.COORDINATE,
+    "facet_examined": "Exact typed HUMAN record and the declared evidence class, operating point, error rates and enrollment population of every typed HUMAN assertion in a finite collection; a declared deduplication mechanism and both rates zero are observed, never decided.",
+    "translation": "Externally selected subject and collection digests to native composition replay and exact-rational declaration checks under the policy's admitted evidence classes.",
+    "checking_mechanism": "verifier.domains.contracts.human_population_declaration.recheck_human_population_declaration_certificate",
+    "resulting_evidence": human_population_declaration.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "; ".join(human_population_declaration.registration()["exclusions"]),
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective HUMAN-4.3 --represented-kind HUMAN --request <req> --policy <pol>",
+    "invalidating_dependencies": "Selected HUMAN record, collection, policy or admitted evidence classes, limits, installed checker, NAMESPACE_OBJECTS.md or the current HUMAN-4.3 specification changes.",
+    "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576,
+                        **human_population_declaration._CEILINGS},
+    "public_route_and_tests": "tests/test_current_human_population_declaration.py::test_public_route_and_command_replay_population_declaration",
+}
+
+
 def build_234_inventory() -> list[SlotRequirement]:
     """Construct the complete 234-slot applicability and objective inventory."""
     slots: list[SlotRequirement] = []
@@ -2035,6 +2087,12 @@ def build_234_inventory() -> list[SlotRequirement]:
                 mechanized_coord = actor_decision_record.COORDINATE
             elif kind == ObjectKind.ACTOR and tier == MetaTier.CLOSURE:
                 mechanized_coord = actor_closure.COORDINATE
+            elif kind == ObjectKind.HUMAN and tier == MetaTier.DYNAMICS:
+                mechanized_coord = human_template_irreversibility.COORDINATE
+            elif kind == ObjectKind.HUMAN and tier == MetaTier.STATICS:
+                mechanized_coord = human_no_composition.COORDINATE
+            elif kind == ObjectKind.HUMAN and tier == MetaTier.CLOSURE:
+                mechanized_coord = human_population_declaration.COORDINATE
 
             if mechanized_coord is not None and mechanized_coord in MECHANIZED_12_POINT_BINDINGS:
                 binding = MECHANIZED_12_POINT_BINDINGS[mechanized_coord]

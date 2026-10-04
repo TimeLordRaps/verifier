@@ -36,6 +36,7 @@ from verifier.domains.contracts import bot_inherited_ceiling
 from verifier.domains.contracts import harness_gap_boundary
 from verifier.domains.contracts import event_dispatch, space_migration, bench_attempts
 from verifier.domains.contracts import actor_replay, actor_decision_record, actor_closure
+from verifier.domains.contracts import human_template_irreversibility, human_no_composition, human_population_declaration
 
 
 class CurrentObjectRouteRefusal(ValueError):
@@ -414,6 +415,22 @@ _ROUTES[(actor_closure.SEMANTIC_VERSION, actor_closure.COORDINATE)] = _Route(
     actor_closure.ActorClosureDescriptor(),
     actor_closure.recheck_actor_closure_certificate,
     "ACTOR", actor_closure.SCOPE)
+
+for _human_module, _human_descriptor, _human_recheck in (
+    (human_template_irreversibility,
+     human_template_irreversibility.HumanTemplateIrreversibilityDescriptor,
+     human_template_irreversibility.recheck_human_template_irreversibility_certificate),
+    (human_no_composition,
+     human_no_composition.HumanNoCompositionDescriptor,
+     human_no_composition.recheck_human_no_composition_certificate),
+    (human_population_declaration,
+     human_population_declaration.HumanPopulationDeclarationDescriptor,
+     human_population_declaration.recheck_human_population_declaration_certificate),
+):
+    _key = (_human_module.SEMANTIC_VERSION, _human_module.COORDINATE)
+    if _key in _ROUTES:
+        raise RuntimeError("duplicate current-object HUMAN route")
+    _ROUTES[_key] = _Route(_human_descriptor(), _human_recheck, "HUMAN", _human_module.SCOPE)
 
 
 def select_current_object_route(*, semantic_version: str, objective: str,

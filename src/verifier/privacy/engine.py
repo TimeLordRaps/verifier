@@ -114,6 +114,9 @@ _CANONICAL_CERTIFICATE_SCHEMAS = (
     "verifier-current-actor-replay-certificate-1",
     "verifier-current-actor-decision-record-certificate-1",
     "verifier-current-actor-closure-certificate-1",
+    "verifier-current-human-template-irreversibility-certificate-1",
+    "verifier-current-human-no-composition-certificate-1",
+    "verifier-current-human-population-declaration-certificate-1",
 )
 
 
