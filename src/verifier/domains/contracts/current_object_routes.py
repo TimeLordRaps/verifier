@@ -38,6 +38,8 @@ from verifier.domains.contracts import event_dispatch, space_migration, bench_at
 from verifier.domains.contracts import actor_replay, actor_decision_record, actor_closure
 from verifier.domains.contracts import human_template_irreversibility, human_no_composition, human_population_declaration
 from verifier.domains.contracts import owner_replay, owner_forks
+from verifier.domains.contracts import verifier_run_constraints
+from verifier.domains.contracts import verifier_coverage_closure
 
 
 class CurrentObjectRouteRefusal(ValueError):
@@ -445,6 +447,20 @@ for _key, _owner_route in (
     if _key in _ROUTES:
         raise RuntimeError("duplicate current-object OWNER route")
     _ROUTES[_key] = _owner_route
+
+if (verifier_run_constraints.SEMANTIC_VERSION, verifier_run_constraints.COORDINATE) in _ROUTES:
+    raise RuntimeError("duplicate current-object VERIFIER-3.1 route")
+_ROUTES[(verifier_run_constraints.SEMANTIC_VERSION, verifier_run_constraints.COORDINATE)] = _Route(
+    verifier_run_constraints.VerifierRunConstraintsDescriptor(),
+    verifier_run_constraints.recheck_verifier_run_constraints_certificate,
+    "VERIFIER", verifier_run_constraints.SCOPE)
+
+if (verifier_coverage_closure.SEMANTIC_VERSION, verifier_coverage_closure.COORDINATE) in _ROUTES:
+    raise RuntimeError("duplicate current-object VERIFIER-4.1 route")
+_ROUTES[(verifier_coverage_closure.SEMANTIC_VERSION, verifier_coverage_closure.COORDINATE)] = _Route(
+    verifier_coverage_closure.VerifierCoverageClosureDescriptor(),
+    verifier_coverage_closure.recheck_verifier_coverage_closure_certificate,
+    "VERIFIER", verifier_coverage_closure.SCOPE)
 
 
 def select_current_object_route(*, semantic_version: str, objective: str,

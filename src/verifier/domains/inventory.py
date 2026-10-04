@@ -52,6 +52,8 @@ from verifier.domains.contracts import human_template_irreversibility
 from verifier.domains.contracts import human_no_composition
 from verifier.domains.contracts import human_population_declaration
 from verifier.domains.contracts import owner_replay, owner_forks
+from verifier.domains.contracts import verifier_run_constraints
+from verifier.domains.contracts import verifier_coverage_closure
 
 SCHEMA_VERSION = "verifier-current-object-inventory-1"
 
@@ -1983,6 +1985,37 @@ MECHANIZED_12_POINT_BINDINGS[owner_forks.COORDINATE] = {
 }
 
 
+MECHANIZED_12_POINT_BINDINGS["VERIFIER-3.1"] = {
+    "exact_claim": verifier_run_constraints.registration()["proposition"],
+    "artifact_coordinate": "VERIFIER-3.1",
+    "facet_examined": "Exact VERIFIER record naming one registered child route, exact child request/policy/certificate, declared constraint maxima and the checker's own trace-event and report-byte observations of two replays.",
+    "translation": "Declared constraints to checker-produced observations bound to one run digest; caller declarations are retained and counted but never admitted.",
+    "checking_mechanism": "verifier.domains.contracts.verifier_run_constraints.recheck_verifier_run_constraints_certificate",
+    "resulting_evidence": verifier_run_constraints.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "; ".join(verifier_run_constraints.registration()["exclusions"]),
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective VERIFIER-3.1 --represented-kind VERIFIER --request <req> --policy <pol>",
+    "invalidating_dependencies": "Changed VERIFIER record, child selection or bytes, constraints, limits, policy, route dispatcher, native source or scoped specification; a replay relation that changes between build and recheck.",
+    "resource_limits": {"max_certificate_bytes": 16777216, "max_selection_text_bytes": 1048576, **verifier_run_constraints._CEILINGS},
+    "public_route_and_tests": "tests/test_current_verifier_run_constraints.py::test_public_route_dispatch_reaches_pass",
+}
+
+MECHANIZED_12_POINT_BINDINGS["VERIFIER-4.1"] = {
+    "exact_claim": verifier_coverage_closure.registration()["proposition"],
+    "artifact_coordinate": "VERIFIER-4.1",
+    "facet_examined": "Exact VERIFIER record naming the class objectives, declared finite claim class, retained directed acyclic graph (DAG) bundle/policy/artifact files, member node replays and declared counterexample-boundary certificates.",
+    "translation": "Declared class to the class enumerated from approved retained profiles; member coverage recomputed from certificate DAG node replays; boundary cases replayed through registered routes.",
+    "checking_mechanism": "verifier.domains.contracts.verifier_coverage_closure.recheck_verifier_coverage_closure_certificate",
+    "resulting_evidence": verifier_coverage_closure.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "; ".join(verifier_coverage_closure.registration()["exclusions"]),
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective VERIFIER-4.1 --represented-kind VERIFIER --request <req> --policy <pol>",
+    "invalidating_dependencies": "Changed VERIFIER record, declared class, boundary cases or bytes, DAG bundle/policy/files, limits, policy, certificate DAG, route dispatcher, native source or scoped specification.",
+    "resource_limits": {"max_certificate_bytes": 16777216, "max_selection_text_bytes": 1048576, **verifier_coverage_closure._CEILINGS},
+    "public_route_and_tests": "tests/test_current_verifier_coverage_closure.py::test_public_route_dispatch_reaches_pass",
+}
+
+
 def build_234_inventory() -> list[SlotRequirement]:
     """Construct the complete 234-slot applicability and objective inventory."""
     slots: list[SlotRequirement] = []
@@ -2140,6 +2173,10 @@ def build_234_inventory() -> list[SlotRequirement]:
                 mechanized_coord = owner_replay.COORDINATE
             elif kind == ObjectKind.OWNER and tier == MetaTier.CLOSURE:
                 mechanized_coord = owner_forks.COORDINATE
+            elif kind == ObjectKind.VERIFIER and tier == MetaTier.STATICS:
+                mechanized_coord = verifier_run_constraints.COORDINATE
+            elif kind == ObjectKind.VERIFIER and tier == MetaTier.CLOSURE:
+                mechanized_coord = verifier_coverage_closure.COORDINATE
 
             if mechanized_coord is not None and mechanized_coord in MECHANIZED_12_POINT_BINDINGS:
                 binding = MECHANIZED_12_POINT_BINDINGS[mechanized_coord]

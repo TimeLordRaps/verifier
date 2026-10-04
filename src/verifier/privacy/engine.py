@@ -119,6 +119,8 @@ _CANONICAL_CERTIFICATE_SCHEMAS = (
     "verifier-current-human-population-declaration-certificate-1",
     "verifier-current-owner-replay-certificate-1",
     "verifier-current-owner-forks-certificate-1",
+    "verifier-current-verifier-run-constraints-certificate-1",
+    "verifier-current-verifier-coverage-closure-certificate-1",
 )
 
 
