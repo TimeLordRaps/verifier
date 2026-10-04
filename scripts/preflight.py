@@ -92,19 +92,27 @@ def check_git_signatures(rev_range: str | None = None) -> bool:
     cmd = ["git", "log", rev_range, "--format=%H%x00%G?%x00%an%x00%s"]
     code, stdout, stderr = _run_command(cmd)
     if code != 0:
-        print(f"[SIGNATURE GATE] WARNING: Unable to inspect commit range '{rev_range}': {stderr}")
-        return True
+        print(f"[SIGNATURE GATE] FAIL: Unable to inspect commit range '{rev_range}': {stderr}")
+        print("  Signature status was not established, so the range cannot be cleared.")
+        return False
 
     if not stdout:
+        code, count, stderr = _run_command(["git", "rev-list", "--count", rev_range])
+        if code != 0 or count.strip() != "0":
+            print(f"[SIGNATURE GATE] FAIL: No signature rows were returned for '{rev_range}', but its commit "
+                  f"count is not established as zero ({count.strip() or stderr or 'no output'}).")
+            return False
         print(f"[SIGNATURE GATE] PASS: No unpushed commits in range '{rev_range}'.")
         return True
 
     lines = stdout.splitlines()
     unsigned: list[tuple[str, str, str, str]] = []
+    unparsed = 0
     checked = 0
     for line in lines:
         parts = line.split("\x00")
         if len(parts) != 4:
+            unparsed += 1
             continue
         commit_hash, sig_status, author, subject = parts
         checked += 1
@@ -128,6 +136,11 @@ def check_git_signatures(rev_range: str | None = None) -> bool:
         print("  Every commit entering main must be GPG signed to pass branch protection.")
         print("  Re-sign single commit: git commit --amend -S --no-edit")
         print("  Re-sign branch:        git rebase origin/main --exec 'git commit --amend -S --no-edit'")
+        return False
+
+    if unparsed:
+        print(f"[SIGNATURE GATE] FAIL: {unparsed} log row(s) in {rev_range} could not be parsed as "
+              "signature records, so their signature status was not established.")
         return False
 
     print(f"[SIGNATURE GATE] PASS: All {checked} commit(s) in {rev_range} have verified GPG signatures.")
@@ -156,8 +169,9 @@ def check_presentation_gate() -> bool:
     """Run presentation, documentation, boundary leaks, and public estate sync checks."""
     script = ROOT / "scripts" / "check_presentation.py"
     if not script.exists():
-        print(f"[PRESENTATION GATE] SKIPPED: {script} not found.")
-        return True
+        print(f"[PRESENTATION GATE] FAIL: {script} not found, so the presentation, boundary and estate "
+              "sync checks did not run.")
+        return False
     code, stdout, stderr = _run_command([sys.executable, str(script)])
     if code != 0:
         print(f"[PRESENTATION GATE] FAIL: check_presentation.py failed:")
@@ -533,7 +547,14 @@ def check_test_skips(output: str | None = None) -> bool:
     if output is None:
         cmd = [sys.executable, "-u", "-m", "pytest", "-vv", "-s", "--durations=10", "--timeout=60", "-rs", "tests/"]
         code, stdout, stderr = _run_command(cmd)
+        if code != 0:
+            print(f"[SKIP AUDIT] FAIL: pytest exited with code {code}; skips cannot be audited over a failed run.")
+            return False
         output = stdout + "\n" + stderr
+
+    if not output.strip():
+        print("[SKIP AUDIT] FAIL: the test run produced no output; skips cannot be audited over an empty run.")
+        return False
 
     success, counts, unclassified = audit_test_skips(output)
     total_skips = sum(counts.values()) + len(unclassified)
