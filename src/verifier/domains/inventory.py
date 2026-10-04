@@ -33,6 +33,9 @@ from verifier.domains.contracts import env_executable, env_configuration_surface
 from verifier.domains.contracts import event_closure
 from verifier.domains.contracts import time_strict
 from verifier.domains.contracts import graph_order, graph_lineage
+from verifier.domains.contracts import receipt_statics
+from verifier.domains.contracts import receipt_validation_replay
+from verifier.domains.contracts import receipt_prerequisite_closure
 
 SCHEMA_VERSION = "verifier-current-object-inventory-1"
 
@@ -1479,6 +1482,54 @@ for _token_check, _token_coordinate in token_checks.CHECKS.items():
     }
 
 
+MECHANIZED_12_POINT_BINDINGS["RECEIPT-3.1"] = {
+    "exact_claim": receipt_statics.registration()["proposition"],
+    "artifact_coordinate": receipt_statics.COORDINATE,
+    "facet_examined": "Exact selected RECEIPT namespace record, its receipt commitment and declared prerequisite list, and the exact retained VSTD-1 claim-receipt bytes.",
+    "translation": "Retained bytes to commitment rehash, strict canonical JSON re-serialization, installed VSTD-1 model decode with exact field sets and types, model re-serialization and stable-payload digest recomputation.",
+    "checking_mechanism": "verifier.domains.contracts.receipt_statics.recheck_receipt_statics_certificate",
+    "resulting_evidence": receipt_statics.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "; ".join(receipt_statics.registration()["exclusions"]),
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective RECEIPT-3.1 --represented-kind RECEIPT --request <req> --policy <pol>",
+    "invalidating_dependencies": "Changed selected RECEIPT record, retained receipt bytes, limits, selected policy, installed receipt/checker/provenance/namespace model, VSTD-1 or current RECEIPT statics specification.",
+    "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576, **receipt_statics._CEILINGS},
+    "public_route_and_tests": "tests/test_current_receipt_statics.py::test_public_route_reaches_pass",
+}
+
+
+MECHANIZED_12_POINT_BINDINGS["RECEIPT-2.1"] = {
+    "exact_claim": receipt_validation_replay.registration()["proposition"],
+    "artifact_coordinate": receipt_validation_replay.COORDINATE,
+    "facet_examined": "Exact selected RECEIPT record and retained VSTD-1 receipt bytes: claim identifier, Boolean satisfiability problem (SAT) formula, atomic reasons, assumptions and the retained independent audit report.",
+    "translation": "RECEIPT-3.1 statics re-run, a priori Davis-Putnam-Logemann-Loveland (DPLL) work bound, rerun of the installed IndependentAuditor with the selected expectation, then field-ordered canonical comparison with the retained report.",
+    "checking_mechanism": "verifier.domains.contracts.receipt_validation_replay.recheck_receipt_validation_replay_certificate",
+    "resulting_evidence": receipt_validation_replay.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "; ".join(receipt_validation_replay.registration()["exclusions"]),
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective RECEIPT-2.1 --represented-kind RECEIPT --request <req> --policy <pol>",
+    "invalidating_dependencies": "Changed selected RECEIPT record, retained receipt bytes, selected expected satisfiability, limits, policy, installed checker/receipt/provenance/namespace model, RECEIPT-3.1 mechanism, VSTD-1 or current RECEIPT replay specification.",
+    "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576, **receipt_validation_replay._CEILINGS},
+    "public_route_and_tests": "tests/test_current_receipt_validation_replay.py::test_public_route_reaches_pass",
+}
+
+
+MECHANIZED_12_POINT_BINDINGS["RECEIPT-4.1"] = {
+    "exact_claim": receipt_prerequisite_closure.registration()["proposition"],
+    "artifact_coordinate": receipt_prerequisite_closure.COORDINATE,
+    "facet_examined": "Selected root RECEIPT record and one separately selected RECEIPT-3.1 child per cone member, with each retained record's declared prerequisite identifiers.",
+    "translation": "Replayed exact RECEIPT-3.1 child certificates, then closed reachability from the root over declared prerequisites and Kahn topological ordering.",
+    "checking_mechanism": "verifier.domains.contracts.receipt_prerequisite_closure.recheck_receipt_prerequisite_closure_certificate",
+    "resulting_evidence": receipt_prerequisite_closure.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "; ".join(receipt_prerequisite_closure.registration()["exclusions"]),
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective RECEIPT-4.1 --represented-kind RECEIPT --request <req> --policy <pol>",
+    "invalidating_dependencies": "Changed root selection, any child request, policy or certificate, retained records, limits, selected policy, RECEIPT-3.1 mechanism, namespace model or current RECEIPT specifications.",
+    "resource_limits": {"max_certificate_bytes": 16777216, "max_selection_text_bytes": 1048576, **receipt_prerequisite_closure._CEILINGS},
+    "public_route_and_tests": "tests/test_current_receipt_prerequisite_closure.py::test_public_route_reaches_pass",
+}
+
+
 def build_234_inventory() -> list[SlotRequirement]:
     """Construct the complete 234-slot applicability and objective inventory."""
     slots: list[SlotRequirement] = []
@@ -1584,6 +1635,12 @@ def build_234_inventory() -> list[SlotRequirement]:
                 mechanized_coord = "DATA-2.1"
             elif kind == ObjectKind.DATA and tier == MetaTier.CLOSURE:
                 mechanized_coord = "DATA-4.1"
+            elif kind == ObjectKind.RECEIPT and tier == MetaTier.STATICS:
+                mechanized_coord = receipt_statics.COORDINATE
+            elif kind == ObjectKind.RECEIPT and tier == MetaTier.DYNAMICS:
+                mechanized_coord = receipt_validation_replay.COORDINATE
+            elif kind == ObjectKind.RECEIPT and tier == MetaTier.CLOSURE:
+                mechanized_coord = receipt_prerequisite_closure.COORDINATE
 
             if mechanized_coord is not None and mechanized_coord in MECHANIZED_12_POINT_BINDINGS:
                 binding = MECHANIZED_12_POINT_BINDINGS[mechanized_coord]

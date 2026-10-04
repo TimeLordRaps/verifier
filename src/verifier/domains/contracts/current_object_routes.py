@@ -21,6 +21,9 @@ from verifier.domains.contracts import env_executable, env_configuration_surface
 from verifier.domains.contracts import event_closure
 from verifier.domains.contracts import time_strict
 from verifier.domains.contracts import graph_order, graph_lineage
+from verifier.domains.contracts import receipt_statics
+from verifier.domains.contracts import receipt_validation_replay
+from verifier.domains.contracts import receipt_prerequisite_closure
 
 
 class CurrentObjectRouteRefusal(ValueError):
@@ -295,6 +298,27 @@ for _kind, _scope in independence_checks.KIND_SCOPES.items():
     _ROUTES[_key] = _Route(
         independence_checks.IndependenceChecksDescriptor(_kind),
         independence_checks.recheck_independence_checks_certificate, _kind, _scope)
+
+if (receipt_statics.SEMANTIC_VERSION, receipt_statics.COORDINATE) in _ROUTES:
+    raise RuntimeError("duplicate current-object RECEIPT-3.1 route")
+_ROUTES[(receipt_statics.SEMANTIC_VERSION, receipt_statics.COORDINATE)] = _Route(
+    receipt_statics.ReceiptStaticsDescriptor(),
+    receipt_statics.recheck_receipt_statics_certificate,
+    "RECEIPT", receipt_statics.SCOPE)
+
+if (receipt_validation_replay.SEMANTIC_VERSION, receipt_validation_replay.COORDINATE) in _ROUTES:
+    raise RuntimeError("duplicate current-object RECEIPT-2.1 route")
+_ROUTES[(receipt_validation_replay.SEMANTIC_VERSION, receipt_validation_replay.COORDINATE)] = _Route(
+    receipt_validation_replay.ReceiptValidationReplayDescriptor(),
+    receipt_validation_replay.recheck_receipt_validation_replay_certificate,
+    "RECEIPT", receipt_validation_replay.SCOPE)
+
+if (receipt_prerequisite_closure.SEMANTIC_VERSION, receipt_prerequisite_closure.COORDINATE) in _ROUTES:
+    raise RuntimeError("duplicate current-object RECEIPT-4.1 route")
+_ROUTES[(receipt_prerequisite_closure.SEMANTIC_VERSION, receipt_prerequisite_closure.COORDINATE)] = _Route(
+    receipt_prerequisite_closure.ReceiptPrerequisiteClosureDescriptor(),
+    receipt_prerequisite_closure.recheck_receipt_prerequisite_closure_certificate,
+    "RECEIPT", receipt_prerequisite_closure.SCOPE)
 
 
 def select_current_object_route(*, semantic_version: str, objective: str,

@@ -93,6 +93,9 @@ _CANONICAL_CERTIFICATE_SCHEMAS = (
     "verifier-current-space-closure-certificate-1",
     "verifier-current-event-prerequisites-certificate-1",
     "verifier-current-event-closure-certificate-1",
+    "verifier-current-receipt-statics-certificate-1",
+    "verifier-current-receipt-validation-replay-certificate-1",
+    "verifier-current-receipt-prerequisite-closure-certificate-1",
 )
 
 

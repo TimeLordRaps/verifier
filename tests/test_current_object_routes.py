@@ -127,9 +127,11 @@ def test_catalog_has_registered_objectives_without_profile_stamps():
         (SEMANTIC, kind + "-5.1") for kind in
         "HUMAN ACTOR COLLECTIVE ROLE IDENTITY OWNER HARDWARE RECEIPT OBJECT GRAPH SPACE TIME EVENT ENV DATA VERIFIER BENCH ARCH TRAIN HYPER MODEL HARNESS AGENT BOT TOKEN".split()
     } | {(SEMANTIC, "TOKEN-2.1"), (SEMANTIC, "TOKEN-3.1"), (SEMANTIC, "TOKEN-4.1")}
+    # Keys below are written from the packet RESULT files, never read back from the registry.
+    expected_keys |= {(SEMANTIC, "RECEIPT-2.1"), (SEMANTIC, "RECEIPT-3.1"), (SEMANTIC, "RECEIPT-4.1")}  # w1
     assert {(row["semantic_version"], row["objective"]) for row in rows} == expected_keys
     assert len(rows) == len(expected_keys)
-    assert len(rows) == 368
+    assert len(rows) == 371
     assert len({(row["semantic_version"], row["objective"]) for row in rows}) == len(rows)
     assert all(row["object_profile_conformance"] == "NOT_ESTABLISHED" for row in rows)
 

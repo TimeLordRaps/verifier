@@ -30,10 +30,13 @@ def _expected_primary_coordinates() -> set[str]:
 _existing_expected_primary_coordinates = _expected_primary_coordinates
 
 def _expected_primary_coordinates() -> set[str]:
-    return _existing_expected_primary_coordinates() | {
+    expected = _existing_expected_primary_coordinates() | {
         kind + "-5.1" for kind in
         "HUMAN ACTOR COLLECTIVE ROLE IDENTITY OWNER HARDWARE RECEIPT OBJECT GRAPH SPACE TIME EVENT ENV DATA VERIFIER BENCH ARCH TRAIN HYPER MODEL HARNESS AGENT BOT TOKEN".split()
     } | {"TOKEN-2.1", "TOKEN-3.1", "TOKEN-4.1"}
+    # Coordinates below are written from the packet RESULT files, never read back from the registry.
+    expected |= {"RECEIPT-2.1", "RECEIPT-3.1", "RECEIPT-4.1"}  # w1
+    return expected
 
 
 def test_inventory_total_slot_count_is_exactly_234() -> None:
@@ -123,7 +126,7 @@ def test_registered_objectives_preserve_exact_slot_inventory() -> None:
     # Counts are secondary; exact independently constrained binding identities remain.
     assert {entry["coordinate"] for entry in registered} == set(MECHANIZED_12_POINT_BINDINGS)
     assert len(registered) == len(MECHANIZED_12_POINT_BINDINGS)
-    assert len(registered) == 368
+    assert len(registered) == 371
     assert all(entry["semantic_version"] == "verifier-current-object-obligations-1" for entry in registered)
     assert all(slot["objective_inventory_closure"] == "NOT_ESTABLISHED" for slot in serialized)
 
