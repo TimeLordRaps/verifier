@@ -399,6 +399,11 @@ def run_pipeline(manifest_path: str | Path, output: str | Path, *,
         raise ValueError("receipt destination must be new with existing parent")
     if destination.parent.resolve() != destination.parent:
         raise ValueError("linked receipt parent unsupported")
+    # Relating the manifest to the receipt directory can fail across drives or mounts; refuse before any step runs.
+    try:
+        manifest_relative = os.path.relpath(path, destination.parent).replace("\\", "/")
+    except ValueError as error:
+        raise ValueError("manifest and receipt destination must be on the same drive or mount") from error
     initial = _inventory(root, value["inputs"], destination)
     executables = _executables(value, root)
     manifest_digest = _digest(_read(path))
@@ -433,7 +438,7 @@ def run_pipeline(manifest_path: str | Path, output: str | Path, *,
             final, unchanged = [], False
         receipt = {"schema_version": RECEIPT, "claim_boundary": BOUNDARY,
                    "manifest": value, "manifest_digest": manifest_digest,
-                   "manifest_path": os.path.relpath(path, destination.parent).replace("\\", "/"),
+                   "manifest_path": manifest_relative,
                    "mechanism_digest": mechanism_digest, "python": sys.version, "platform": sys.platform,
                    "inputs": initial, "final_inputs": final, "executables": executables,
                    "inputs_unchanged": unchanged, "steps": results,
