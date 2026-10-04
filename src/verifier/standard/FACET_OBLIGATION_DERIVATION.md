@@ -78,7 +78,7 @@ encoded lengths use bytes, and application values keep their opaque native meani
 No physical units, tolerance, statistical sample contract, or scientific semantics
 are inferred from an opaque value.
 
-The 33 rules cover:
+The 33 base structural and SIM rules cover:
 
 - `canonical_namespace_record`: generic OBJECT-1.1 representation;
 - `declared_operand_structure`: the existing typed 1.1 predicate for each of
@@ -90,6 +90,18 @@ The 33 rules cover:
 - SIM `selected_internal_state`: SIM-2.1 and SIM-2.3;
 - SIM `selected_perspective`: SIM-2.1, SIM-2.3, and SIM-2.5;
 - SIM `selected_shard_coverage`: SIM-2.1 and SIM-4.1.
+
+Three additional TOKEN mappings are specified by CURRENT_TOKEN_FACET_MAPPING.md:
+
+- `selected_capability_token_tenure`: TOKEN-2.1;
+- `selected_capability_token_windows`: TOKEN-3.1;
+- `selected_capability_token_parent_grants`: TOKEN-4.1.
+
+The installed inventory therefore contains 36 authored mappings: 33 base rules
+and these three TOKEN rules. The TOKEN rules require the exact retained scope,
+declared microsecond unit, field anchors, and inline namespace-composition and
+token-inventory replay specified by that mapping. This finite rule census does
+not establish application facet completeness or exhaustive objective applicability.
 
 The existing child-certificate rules are SIM-2.2 requiring SIM-2.1, SIM-2.3
 requiring SIM-2.1, SIM-2.5 requiring SIM-2.3, and SIM-4.1 requiring SIM-2.1,

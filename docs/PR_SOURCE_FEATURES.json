@@ -7235,10 +7235,10 @@
     },
     {
       "path": "src/verifier/standard/FACET_OBLIGATION_DERIVATION.md",
-      "sha256": "08c2644cb3300b56099ec9fc820a00470888e105c310447b3070adaa0b0d468b",
+      "sha256": "ec7800571170f3197353e32831176cef8fbea7a83eb4c00a5a52a7ac64021e43",
       "symbols": [],
-      "summary": "Defines a facet-first sidecar separating namespace-field census, selected properties, authored source-pinned native mappings, derived obligations and certificate evidence. Derivation deduplicates identical predicates while retaining origins and emits a nine-cell classification ledger; completeness assessment recomputes the actual census before matching evidence.",
-      "limits": "Authoritative domain facets, complete interactions and higher-tier applicability remain unknown; complete_domain_facets and complete_applicable_obligations are null. Local preparation remains blocked and no complete approved production profile is claimed. The named file states 36 mappings at line12 and 33 rules at line81; this inconsistency remains unresolved here."
+      "summary": "Defines a facet-first sidecar separating namespace-field census, selected properties, authored source-pinned native mappings, derived obligations and certificate evidence. Its 36 authored mappings comprise 33 base structural and SIM rules plus three separately specified TOKEN rules. Derivation deduplicates identical exact native obligations while retaining origins; completeness assessment recomputes the actual census before matching evidence.",
+      "limits": "Authoritative domain facets, complete interactions and higher-tier applicability remain unknown; complete_domain_facets and complete_applicable_obligations are null. The finite authored-rule census does not define exhaustive objective applicability or certificate requirements. Local preparation remains blocked and no complete approved production profile is claimed."
     },
     {
       "path": "src/verifier/standard/FINITE_AUTHORITY_COMPOSITION.md",
