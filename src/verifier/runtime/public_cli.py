@@ -255,6 +255,8 @@ def build_parser() -> argparse.ArgumentParser:
     add_current_object_parsers(subparsers)
     from verifier.runtime.polish import add_polish_parsers
     add_polish_parsers(subparsers)
+    from verifier.runtime.gates import add_gates_parser
+    add_gates_parser(subparsers)
 
     demo_parser = subparsers.add_parser(
         "demo",
@@ -912,6 +914,9 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "polish":
             from verifier.runtime.polish import handle_polish_command
             return handle_polish_command(args)
+        if args.command == "gates":
+            from verifier.runtime.gates import handle_gates_command
+            return handle_gates_command(args)
         if args.command == "demo":
             results = run_demo(args.scenario)
             report = demo_report(results)

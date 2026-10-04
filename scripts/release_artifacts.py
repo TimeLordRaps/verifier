@@ -91,6 +91,13 @@ PACKAGED_SCHEMA_NAMES = frozenset(
         "verifier-domain-evidence-1.schema.json",
         "verifier-domain-certification-1.schema.json",
         "verifier-source-grounding-1.schema.json",
+        "verifier-prdel-1.schema.json",
+        "verifier-prdel-cli-1.schema.json",
+        "verifier-prdel-compilation-1.schema.json",
+        "verifier-explanation-definitions-1.schema.json",
+        "verifier-quality-profile-1.schema.json",
+        "verifier-polish-workflow-policy-1.schema.json",
+        "verifier-polish-preparation-bundle-1.schema.json",
         "verifier-typed-formation-1.schema.json",
     }
 )

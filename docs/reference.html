@@ -66,6 +66,8 @@
         <p class="section-lead">Each entry point below is imported while this page is built. A
         rename, move, or deletion fails the build instead of publishing a stale map.</p>
         <div class="ref-table"><table><thead><tr><th>Command</th><th>What it does</th><th>Implementation entry points</th></tr></thead><tbody>
+<tr><td><code>vstd gates</code></td><td>Replays applicable installed gates and exact preparation. Workflow reports require a separately pinned contract; local clearance grants no publication authority.</td><td><a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/runtime/gates.py"><code>verifier.runtime.gates:run_gates</code></a><br><a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/runtime/gates.py"><code>verifier.runtime.gates:validate_clearance</code></a><br><a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/runtime/polish_workflow_replay.py"><code>verifier.runtime.polish_workflow_replay:validate_workflow_preparation</code></a></td></tr>
+<tr><td><code>vstd polish prepare</code></td><td>Runs the installed preparation stage catalogue with separately pinned policy and optional quality checks; explicit local apply has a recovery plan. Publication and polished status remain separate. bind-inputs: Bind admitted source and policy bytes. validate-definitions: Validate canonical explanation definitions. project-comments: Stage managed comment projections. compile-explanations: Compile exact committed source facts into explanations. quality: Run independently selected optional quality checks. retain-bundle: Retain an immutable preparation bundle without publication.</td><td><a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/runtime/polish_workflow.py"><code>verifier.runtime.polish_workflow:prepare_workflow</code></a><br><a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/runtime/polish_prepare.py"><code>verifier.runtime.polish_prepare:prepare_artifact</code></a></td></tr>
 <tr><td><code>vstd current-object check</code></td><td>Replays one externally selected current-object certificate without whole-profile promotion.</td><td><a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/domains/contracts/current_object_routes.py"><code>verifier.domains.contracts.current_object_routes:replay_current_object_certificate</code></a></td></tr>
 <tr><td><code>vstd polish assess / check</code></td><td>Assesses declared wiring and registered objective evidence, or recomputes a stored assessment; complete polished-artifact closure remains unestablished.</td><td><a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/runtime/polish.py"><code>verifier.runtime.polish:assess_polish</code></a><br><a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/runtime/polish.py"><code>verifier.runtime.polish:recheck_polish</code></a></td></tr>
 <tr><td><code>vstd polish coverage</code></td><td>Compares a separately pinned finite numbered requirements inventory and replays selected native evidence; exhaustive closure and polished issuance remain unestablished.</td><td><a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/runtime/polish_requirements.py"><code>verifier.runtime.polish_requirements:assess_polish_inventory</code></a></td></tr>
@@ -397,6 +399,51 @@
 <tr><td><code>--request</code></td><td>required option</td><td></td></tr>
 <tr><td><code>--json</code></td><td>optional</td><td></td></tr>
 <tr><td><code>--contract-version</code></td><td>optional</td><td>Select the exact assessment and retained input contract. (one of: 1, 2) [default: 1]</td></tr>
+</tbody></table>
+</article>
+<article class="ref-item" id="cli-vstd-polish-prepare">
+<h3><code>vstd polish prepare</code></h3>
+<p class="ref-help">Prepare selected source, explanations and optional quality checks.</p>
+<table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>artifact</code></td><td>positional</td><td>Ordinary artifact; the workflow format selects files in a directory.</td></tr>
+<tr><td><code>--report-format</code></td><td>optional</td><td>Select the workflow report or the existing gates preparation contract. (one of: verifier-polish-workflow-report-1, verifier-polish-preparation-1) [default: verifier-polish-workflow-report-1]</td></tr>
+<tr><td><code>--normalize-text</code></td><td>optional</td><td>With verifier-polish-preparation-1, select the existing source/prose text fix.</td></tr>
+<tr><td><code>--dry-run</code></td><td>optional</td><td>With verifier-polish-preparation-1, inspect without applying changes.</td></tr>
+<tr><td><code>--policy</code></td><td>optional</td><td>Separately selected closed workflow policy.</td></tr>
+<tr><td><code>--policy-digest</code></td><td>optional</td><td>Exact selected policy byte digest (sha256:...).</td></tr>
+<tr><td><code>--definition</code></td><td>optional</td><td>Canonical versioned authored explanation definitions.</td></tr>
+<tr><td><code>--quality-profile</code></td><td>optional</td><td>Opt-in independently selected quality profile.</td></tr>
+<tr><td><code>--quality-profile-digest</code></td><td>optional</td><td>Exact selected quality profile byte digest.</td></tr>
+<tr><td><code>--requirements</code></td><td>optional</td><td>Independent requirements for committed explanations.</td></tr>
+<tr><td><code>--requirements-digest</code></td><td>optional</td><td>Exact independently selected requirement byte digest.</td></tr>
+<tr><td><code>--git-root</code></td><td>optional</td><td>Repository containing exact committed explanation source.</td></tr>
+<tr><td><code>--base</code></td><td>optional</td><td>Exact committed explanation base.</td></tr>
+<tr><td><code>--commit</code></td><td>optional</td><td>Exact committed explanation head or later association commit.</td></tr>
+<tr><td><code>--output</code></td><td>optional</td><td>External directory for immutable bundles, attempts and apply plans.</td></tr>
+<tr><td><code>--resume</code></td><td>optional</td><td>Prior retained attempt or bundle; rechecks all selected stages.</td></tr>
+<tr><td><code>--apply</code></td><td>optional</td><td>Explicitly apply successful staged comment bytes using a retained recovery plan.</td></tr>
+<tr><td><code>--recover</code></td><td>optional</td><td>Recover a retained local apply plan after comparing current bytes.</td></tr>
+<tr><td><code>--associate</code></td><td>optional</td><td>Compare a retained bundle manifest with the exact later whole Git tree.</td></tr>
+<tr><td><code>--rollback</code></td><td>optional</td><td>With --recover, restore retained prior bytes unless a later edit intervened.</td></tr>
+<tr><td><code>--json</code></td><td>optional</td><td></td></tr>
+</tbody></table>
+</article>
+<article class="ref-item" id="cli-vstd-gates">
+<h3><code>vstd gates</code></h3>
+<p class="ref-help">Run all applicable shipped gates on an exact artifact snapshot.</p>
+<table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>artifact</code></td><td>positional</td><td></td></tr>
+<tr><td><code>--catalog</code></td><td>optional</td><td>List every installed gate and native replay route.</td></tr>
+<tr><td><code>--polish-report</code></td><td>optional</td><td>Exact preparation report. Workflow reports require a separately selected replay contract.</td></tr>
+<tr><td><code>--preparation-contract</code></td><td>optional</td><td>Separately selected verifier-gates-workflow-preparation-contract-1 bytes.</td></tr>
+<tr><td><code>--preparation-contract-digest</code></td><td>optional</td><td>Exact independently selected preparation contract digest (sha256:...).</td></tr>
+<tr><td><code>--git-root</code></td><td>optional</td><td>Git object source for explicitly selected committed preparation analysis.</td></tr>
+<tr><td><code>--policy</code></td><td>optional</td><td>External bounded gate policy; omitted selects installed defaults.</td></tr>
+<tr><td><code>--dependency-bundle</code></td><td>optional</td><td>Exact versioned certificate claim graph; produces clearance version 2.</td></tr>
+<tr><td><code>--dependency-policy</code></td><td>optional</td><td>Independently selected approved profile and exact claim bindings.</td></tr>
+<tr><td><code>--check</code></td><td>optional</td><td>Independently replay an existing clearance under the selected policy.</td></tr>
+<tr><td><code>--output</code></td><td>optional</td><td>Create a new clearance outside the selected artifact.</td></tr>
+<tr><td><code>--json</code></td><td>optional</td><td></td></tr>
 </tbody></table>
 </article>
 <article class="ref-item" id="cli-vstd-demo">

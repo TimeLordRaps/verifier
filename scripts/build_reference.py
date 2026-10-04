@@ -37,25 +37,69 @@ OUTPUT = ROOT / "docs/reference.html"
 MEMBER_SUMMARIES = ROOT / "docs/API_MEMBER_SUMMARIES.json"
 SOURCE_BASE = "https://github.com/TimeLordRaps/verifier/blob/main/"
 
+
+def _preparation_summary() -> str:
+    from verifier.runtime.polish_workflow import STAGES
+
+    return (
+        "Runs the installed preparation stage catalogue with "
+        "separately pinned policy and optional quality checks; "
+        "explicit local apply has a recovery plan. Publication "
+        "and polished status remain separate. "
+    ) + " ".join(row["id"] + ": " + row["description"] for row in STAGES)
+
 # command -> the declared implementation stages it dispatches into. Every target is
 # imported during generation, so a rename or removal breaks the build rather than
 # silently publishing a stale pipeline map.
 PIPELINE: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     (
+        "vstd gates",
+        "Replays applicable installed gates and exact preparation. Workflow reports "
+        "require a separately pinned contract; local clearance grants no publication authority.",
+        (
+            "verifier.runtime.gates:run_gates",
+            "verifier.runtime.gates:validate_clearance",
+            "verifier.runtime.polish_workflow_replay:validate_workflow_preparation",
+        ),
+    ),
+    (
+        "vstd polish prepare",
+        _preparation_summary(),
+        (
+            "verifier.runtime.polish_workflow:prepare_workflow",
+            "verifier.runtime.polish_prepare:prepare_artifact",
+        ),
+    ),
+    (
         "vstd current-object check",
-        "Replays one externally selected current-object certificate without whole-profile promotion.",
-        ("verifier.domains.contracts.current_object_routes:replay_current_object_certificate",),
+        (
+            "Replays one externally selected current-object "
+            "certificate without whole-profile promotion."
+        ),
+        (
+            "verifier.domains.contracts.current_object_routes:replay_current_object_certificate",
+        ),
     ),
     (
         "vstd polish assess / check",
-        "Assesses declared wiring and registered objective evidence, or recomputes a stored assessment; "
-        "complete polished-artifact closure remains unestablished.",
-        ("verifier.runtime.polish:assess_polish", "verifier.runtime.polish:recheck_polish"),
+        (
+            "Assesses declared wiring and registered objective "
+            "evidence, or recomputes a stored assessment; complete "
+            "polished-artifact closure remains unestablished."
+        ),
+        (
+            "verifier.runtime.polish:assess_polish",
+            "verifier.runtime.polish:recheck_polish",
+        ),
     ),
     (
         "vstd polish coverage",
-        "Compares a separately pinned finite numbered requirements inventory and replays "
-        "selected native evidence; exhaustive closure and polished issuance remain unestablished.",
+        (
+            "Compares a separately pinned finite numbered "
+            "requirements inventory and replays selected native "
+            "evidence; exhaustive closure and polished issuance "
+            "remain unestablished."
+        ),
         ("verifier.runtime.polish_requirements:assess_polish_inventory",),
     ),
     (
@@ -72,17 +116,26 @@ PIPELINE: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     ),
     (
         "vstd certification catalog",
-        "Lists the object-profile obligation catalogue and bounded native checker coverage.",
+        (
+            "Lists the object-profile obligation catalogue and "
+            "bounded native checker coverage."
+        ),
         ("verifier.core.profile_obligations:obligation_catalog",),
     ),
     (
         "vstd certification assess",
-        "Executes externally admitted native obligation mechanisms and emits a new grounded certificate.",
+        (
+            "Executes externally admitted native obligation "
+            "mechanisms and emits a new grounded certificate."
+        ),
         ("verifier.core.grounded_certification:build_grounded_certificate",),
     ),
     (
         "vstd certification check",
-        "Rehashes and reruns a certificate against the consumer's expected request and admission policy.",
+        (
+            "Rehashes and reruns a certificate against the "
+            "consumer's expected request and admission policy."
+        ),
         ("verifier.core.grounded_certification:recheck_grounded_certificate",),
     ),
     (
@@ -142,10 +195,13 @@ PIPELINE: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     ),
     (
         "vstd validate",
-        "Dispatches on the receipt's serialized `schema_version` identifier and runs its implemented "
-        "checks. Generic-run validation enforces its required structure and stable "
-        "digest; other receipt kinds enforce their separately documented structure "
-        "and evidence rules.",
+        (
+            "Dispatches on the receipt's serialized `schema_version` "
+            "identifier and runs its implemented checks. Generic-run "
+            "validation enforces its required structure and stable "
+            "digest; other receipt kinds enforce their separately "
+            "documented structure and evidence rules."
+        ),
         (
             "verifier.core.run_validation:validate_run_receipt",
             "verifier.data.receipt:validate_data_receipt",
@@ -213,7 +269,10 @@ PIPELINE: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     ),
     (
         "vstd publish",
-        "Checks local inputs and submits a claim and receipt for authenticated storage pending human review.",
+        (
+            "Checks local inputs and submits a claim and receipt for "
+            "authenticated storage pending human review."
+        ),
         ("verifier.interoperability.claim_garden:publish_claim",),
     ),
 )
