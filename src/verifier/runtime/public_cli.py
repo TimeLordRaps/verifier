@@ -511,6 +511,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     publish_parser.add_argument(
         "receipt",
+        nargs="?",
         help="Path to receipt.json, claim packet JSON, or directory containing receipt and claim.",
     )
     publish_parser.add_argument(
@@ -553,6 +554,11 @@ def build_parser() -> argparse.ArgumentParser:
     publish_parser.add_argument("--source-digest", help="Expected SHA-256 digest of exact bare SIM upload bytes.")
     from verifier.interoperability.gated_publish import add_gated_publish_options
     add_gated_publish_options(publish_parser, subparsers)
+    publish_parser.add_argument("--facet-inventory", help="Independent exact namespace facet inventory for local clearance preparation.")
+    publish_parser.add_argument("--facet-specification", help="Independent versioned abstract facet and interaction requirements.")
+    publish_parser.add_argument("--facet-policy", help="Independent exact facet inventory/specification/native-rule admission policy.")
+    publish_parser.add_argument("--dependency-policy", help="Independent host-selected certificate dependency profile policy for clearance preparation.")
+    publish_parser.add_argument("--clearance", help="Independently replay automatic-gates clearance before local publication preparation.")
     return parser
 
 
@@ -871,6 +877,10 @@ def _handle_artifact_command(args: argparse.Namespace) -> int:
     return 1
 
 
+# The subcommands of "vstd polish"; any other first word after "polish" is taken for a path (a test compares this set with the parser).
+POLISH_SUBCOMMANDS = frozenset({"catalog", "assess", "coverage", "check", "prepare"})
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     # A bare `vstd` is the first thing most people type. argparse's own answer
@@ -879,8 +889,20 @@ def main(argv: list[str] | None = None) -> int:
     if not (sys.argv[1:] if argv is None else argv):
         parser.print_help()
         return 2
-    args = parser.parse_args(argv)
+    arguments = list(sys.argv[1:] if argv is None else argv)
+    if (len(arguments) > 1 and arguments[0] == "polish" and not arguments[1].startswith("-")
+            and arguments[1] not in POLISH_SUBCOMMANDS):
+        # "vstd polish PATH ..." prepares PATH with the gates preparation report; an explicit --report-format after it wins.
+        arguments[1:1] = ["prepare", "--report-format", "verifier-polish-preparation-1"]
+    args = parser.parse_args(arguments)
+    if args.command == "publish" and args.clearance:
+        from verifier.runtime.clearance_publish import handle_clearance_publish
+        return handle_clearance_publish(args)
+    if args.command == "publish" and any((args.dependency_policy, args.facet_inventory, args.facet_specification, args.facet_policy)):
+        parser.error("dependency and facet requirements require --clearance")
     if args.command == "publish":
+        if not args.receipt:
+            parser.error("publish requires a receipt or the --clearance preparation mode")
         if args.sim_artifact:
             if args.gated or args.claim or args.expected_head or args.genesis:
                 parser.error("SIM artifact submission cannot mix with gated, claim, or silo options")
