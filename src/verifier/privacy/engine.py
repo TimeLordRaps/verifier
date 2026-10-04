@@ -105,6 +105,9 @@ _CANONICAL_CERTIFICATE_SCHEMAS = (
     "verifier-current-hyper-composed-ceiling-certificate-1",
     "verifier-current-hardware-substrate-observations-certificate-1",
     "verifier-current-hardware-inventory-closure-certificate-1",
+    "verifier-current-agent-ceiling-fixity-certificate-1",
+    "verifier-current-bot-inherited-ceiling-certificate-1",
+    "verifier-current-harness-gap-boundary-certificate-1",
 )
 
 

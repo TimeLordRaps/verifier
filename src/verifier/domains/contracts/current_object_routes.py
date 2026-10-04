@@ -31,6 +31,9 @@ from verifier.domains.contracts import arch_schedule
 from verifier.domains.contracts import train_accumulation
 from verifier.domains.contracts import hyper_unknown_absorption, hyper_composed_ceiling
 from verifier.domains.contracts import hardware_substrate_observations, hardware_inventory_closure
+from verifier.domains.contracts import agent_ceiling_fixity
+from verifier.domains.contracts import bot_inherited_ceiling
+from verifier.domains.contracts import harness_gap_boundary
 
 
 class CurrentObjectRouteRefusal(ValueError):
@@ -374,6 +377,16 @@ for _hardware_module, _hardware_descriptor, _hardware_recheck in (
     if _key in _ROUTES:
         raise RuntimeError("duplicate current-object HARDWARE route")
     _ROUTES[_key] = _Route(_hardware_descriptor(), _hardware_recheck, "HARDWARE", _hardware_module.SCOPE)
+
+_ROUTES[(agent_ceiling_fixity.SEMANTIC_VERSION, agent_ceiling_fixity.COORDINATE)] = _Route(
+    agent_ceiling_fixity.AgentCeilingFixityDescriptor(), agent_ceiling_fixity.recheck_agent_ceiling_fixity_certificate,
+    "AGENT", agent_ceiling_fixity.SCOPE)
+_ROUTES[(bot_inherited_ceiling.SEMANTIC_VERSION, bot_inherited_ceiling.COORDINATE)] = _Route(
+    bot_inherited_ceiling.BotInheritedCeilingDescriptor(), bot_inherited_ceiling.recheck_bot_inherited_ceiling_certificate,
+    "BOT", bot_inherited_ceiling.SCOPE)
+_ROUTES[(harness_gap_boundary.SEMANTIC_VERSION, harness_gap_boundary.COORDINATE)] = _Route(
+    harness_gap_boundary.HarnessGapBoundaryDescriptor(), harness_gap_boundary.recheck_harness_gap_boundary_certificate,
+    "HARNESS", harness_gap_boundary.SCOPE)
 
 
 def select_current_object_route(*, semantic_version: str, objective: str,

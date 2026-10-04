@@ -43,6 +43,9 @@ from verifier.domains.contracts import arch_schedule
 from verifier.domains.contracts import train_accumulation
 from verifier.domains.contracts import hyper_unknown_absorption, hyper_composed_ceiling
 from verifier.domains.contracts import hardware_substrate_observations, hardware_inventory_closure
+from verifier.domains.contracts import agent_ceiling_fixity
+from verifier.domains.contracts import bot_inherited_ceiling
+from verifier.domains.contracts import harness_gap_boundary
 
 SCHEMA_VERSION = "verifier-current-object-inventory-1"
 
@@ -1706,6 +1709,69 @@ MECHANIZED_12_POINT_BINDINGS[hardware_inventory_closure.COORDINATE] = {
 }
 
 
+MECHANIZED_12_POINT_BINDINGS[agent_ceiling_fixity.COORDINATE] = {
+    "exact_claim": agent_ceiling_fixity.registration()["proposition"],
+    "artifact_coordinate": agent_ceiling_fixity.COORDINATE,
+    "facet_examined": "Exact AGENT subject, its single bound HARNESS operand record and that record's retained observation ceiling against the agent's declared ceiling.",
+    "translation": "Canonical namespace records and typed composition to the native statics:ceiling equality between the bound harness ceiling and the agent declaration.",
+    "checking_mechanism": "verifier.domains.contracts.agent_ceiling_fixity.recheck_agent_ceiling_fixity_certificate",
+    "resulting_evidence": agent_ceiling_fixity.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "; ".join(agent_ceiling_fixity.registration()["exclusions"]),
+    "reproduction_instructions": (
+        "vstd current-object check <cert> --semantic-version "
+        + agent_ceiling_fixity.SEMANTIC_VERSION + " --objective " + agent_ceiling_fixity.COORDINATE
+        + " --represented-kind AGENT --request <req> --policy <pol>"
+    ),
+    "invalidating_dependencies": "Changed AGENT or bound HARNESS record, collection, evidence bytes, limits, policy, statics.py, this mechanism or CURRENT_AGENT_CEILING_FIXITY.md.",
+    "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576,
+                        **agent_ceiling_fixity._CEILINGS},
+    "public_route_and_tests": "tests/test_current_agent_ceiling_fixity.py::test_public_route_and_command_replay_the_selected_objective",
+}
+
+
+MECHANIZED_12_POINT_BINDINGS[bot_inherited_ceiling.COORDINATE] = {
+    "exact_claim": bot_inherited_ceiling.registration()["proposition"],
+    "artifact_coordinate": bot_inherited_ceiling.COORDINATE,
+    "facet_examined": "Exact BOT subject, its single bound AGENT record, that agent's single bound HARNESS record and its retained observation ceiling against every present claim.",
+    "translation": "Canonical namespace records and typed composition to the native statics:inherited comparison through two exact operand bindings.",
+    "checking_mechanism": "verifier.domains.contracts.bot_inherited_ceiling.recheck_bot_inherited_ceiling_certificate",
+    "resulting_evidence": bot_inherited_ceiling.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "; ".join(bot_inherited_ceiling.registration()["exclusions"]),
+    "reproduction_instructions": (
+        "vstd current-object check <cert> --semantic-version "
+        + bot_inherited_ceiling.SEMANTIC_VERSION + " --objective " + bot_inherited_ceiling.COORDINATE
+        + " --represented-kind BOT --request <req> --policy <pol>"
+    ),
+    "invalidating_dependencies": "Changed BOT, bound AGENT or bound HARNESS record, collection, evidence bytes, limits, policy, statics.py, this mechanism or CURRENT_BOT_INHERITED_CEILING.md.",
+    "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576,
+                        **bot_inherited_ceiling._CEILINGS},
+    "public_route_and_tests": "tests/test_current_bot_inherited_ceiling.py::test_public_route_and_command_replay_the_selected_objective",
+}
+
+
+MECHANIZED_12_POINT_BINDINGS[harness_gap_boundary.COORDINATE] = {
+    "exact_claim": harness_gap_boundary.registration()["proposition"],
+    "artifact_coordinate": harness_gap_boundary.COORDINATE,
+    "facet_examined": "Exact HARNESS subject, its declared session window and named gaps, and the retained named instrument placements its commitment selects.",
+    "translation": "Canonical namespace record and committed retained placements to the native statics:gap complement over the window, with named placement anchors per gap.",
+    "checking_mechanism": "verifier.domains.contracts.harness_gap_boundary.recheck_harness_gap_boundary_certificate",
+    "resulting_evidence": harness_gap_boundary.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "; ".join(harness_gap_boundary.registration()["exclusions"]),
+    "reproduction_instructions": (
+        "vstd current-object check <cert> --semantic-version "
+        + harness_gap_boundary.SEMANTIC_VERSION + " --objective " + harness_gap_boundary.COORDINATE
+        + " --represented-kind HARNESS --request <req> --policy <pol>"
+    ),
+    "invalidating_dependencies": "Changed HARNESS record, collection, retained placements, evidence bytes, limits, policy, statics.py, this mechanism or CURRENT_HARNESS_GAP_BOUNDARY.md.",
+    "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576,
+                        **harness_gap_boundary._CEILINGS},
+    "public_route_and_tests": "tests/test_current_harness_gap_boundary.py::test_public_route_and_command_replay_the_selected_objective",
+}
+
+
 def build_234_inventory() -> list[SlotRequirement]:
     """Construct the complete 234-slot applicability and objective inventory."""
     slots: list[SlotRequirement] = []
@@ -1835,6 +1901,12 @@ def build_234_inventory() -> list[SlotRequirement]:
                 mechanized_coord = hardware_substrate_observations.COORDINATE
             elif kind == ObjectKind.HARDWARE and tier == MetaTier.CLOSURE:
                 mechanized_coord = hardware_inventory_closure.COORDINATE
+            elif kind == ObjectKind.AGENT and tier == MetaTier.STATICS:
+                mechanized_coord = agent_ceiling_fixity.COORDINATE
+            elif kind == ObjectKind.BOT and tier == MetaTier.STATICS:
+                mechanized_coord = bot_inherited_ceiling.COORDINATE
+            elif kind == ObjectKind.HARNESS and tier == MetaTier.STATICS:
+                mechanized_coord = harness_gap_boundary.COORDINATE
 
             if mechanized_coord is not None and mechanized_coord in MECHANIZED_12_POINT_BINDINGS:
                 binding = MECHANIZED_12_POINT_BINDINGS[mechanized_coord]
