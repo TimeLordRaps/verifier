@@ -82,17 +82,64 @@ selection descriptor. A mebibyte is 1,048,576 bytes.
 
 The existing [`controlled_emission.py`](../src/verifier/controlled_emission.py)
 already composes native replay with privacy, signed consent and governance
-decisions for legacy domain certificates. It currently admits only
+decisions for legacy domain certificates. Its retained
+`evaluate_controlled_emission` entry point admits only
 `verifier-domain-certification-1` and expects `request.domain`; neither current
-certificate has that legacy shape. A later current-certificate route must reuse
-that **single** consent/governance admission contract: select the exact
-certificate-byte digest as the artifact identity, bind the action's object name
-and observer context externally, evaluate signed consent and governance under
-their own policies, and release the bridge's exact bytes only if the aggregate
-controlled admission passes. A `REPRODUCED` FAIL or UNKNOWN is still subject to
-the controlled route's computational outcome policy. This module does not
-reimplement signatures, grants, quorum, revocation, invocation consumption, or
-privacy authority. It does not authenticate caller-supplied observer facts.
+certificate has that legacy shape. The distinct
+`evaluate_controlled_current_emission` entry point joins current `SIM-5.1` and
+`HYPER-4.1` under `verifier-current-object-obligations-1` to that **single**
+consent/governance admission contract. The caller supplies semantic version,
+objective, represented kind, expected request, computational policy, action,
+disclosure selections, consent and governance evidence, their independently
+trusted policies and current evaluation time. Carried certificates choose none
+of those authorities. Other current routes, including OBJECT and GRAPH, remain
+unsupported by this controlled entry point.
+
+The artifact identity is the lowercase hexadecimal SHA-256 of the complete
+canonical input bytes, including the certificate's own digest. It binds the
+signed action, consent artifact binding and governance decision. The object,
+observer, purpose and exact integral-second disclosure timestamp must match
+that action. All input selections are bounded and captured before any gate.
+Current bridge output is separately captured as exact plain data, then replayed
+through `recheck_current_certificate_emission` against the same external
+selection. A bridge result, digest, numeric equality or carried PASS cannot
+replace that replay. The legacy output guard likewise compares emitted bytes
+against immutable originally authorized bytes, including when a later gate
+mutates its captured source.
+
+`admitted_computational_statuses` defaults to the plain tuple `("PASS",)`.
+Operators may explicitly admit faithfully reproduced FAIL or UNKNOWN for
+disclosure, for example when sharing an unsuccessful computational claim.
+That admission preserves the computational result in both authority receipts;
+it never promotes FAIL or UNKNOWN into computational PASS. Under the default
+policy a reproduced FAIL rejects emission and a reproduced UNKNOWN leaves
+admission UNKNOWN. Revocation, forged authority, missing full-field bounds and
+scope substitution still prevent emission. Missing trusted policy or clock
+remains UNKNOWN unless another check establishes a rejection.
+
+Only aggregate PASS returns `emitted_certificate_bytes`, exactly equal to the
+input. The unsigned `verifier-controlled-current-emission-1` receipt binds
+external selection, captured gate evidence and loaded helper source digests.
+`recheck_controlled_current_emission` captures the carried result before rerunning
+the complete admission flow with external selections and compares the exact wire
+receipt and bytes. New source bytes, policy, observer, signed status or clock
+invalidate old replay evidence where they change the result. Keys remain private
+operator configuration and are not serialized into either aggregate receipt.
+
+The certificate limit is sixteen mebibytes. Aggregate input capture is bounded
+by sixty-four mebibytes, 150,000 nodes, depth 80 and 10,000 entries per container;
+integers are bounded to 4,096 bits. Current bridge output and carried receipt
+captures use their own budgets of that same size. Exact class identity checks
+refuse foreign record, mapping and metaclass callbacks before invoking them.
+These are finite local admission limits, not atomic concurrent-host capture.
+
+The entry points reuse existing signatures, grants, quorum, revocation and
+privacy evaluation; they implement no new authority engine. Invocation
+consumption and external execution remain `NOT_PERFORMED`, while normative
+privacy, consent and governance tier conformance remains UNKNOWN. Receipts are
+private operator audit material until separately disclosure-reviewed. They are
+not permission tokens, publicly checkable proofs, polished-artifact closure or
+publication receipts, and they do not authenticate caller-supplied observer facts.
 
 Full retained evidence must remain private unless that separate controlled
 disclosure decision and destination policy authorize transmission. The bridge
