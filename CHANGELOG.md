@@ -399,6 +399,18 @@ declare the experimental mechanisms complete. See the
   source and had nearly reached the old bound. The total-size and file-count bounds are
   unchanged, and a new test requires a package at the loader's limit to build and verify.
 
+### Artifact-network wire vocabulary and relation uniqueness
+
+- Narrow the standalone `verifier-silo-assessment-1` schema to the six-axis result
+  vocabulary that the combined schema and the Python decoder already admitted, and
+  retain one rejection case per excluded token in the negative wire corpus. The
+  standalone schema, combined schema and decoder now share one exact narrow result
+  vocabulary. Reject duplicate canonical typed-relation records in `SiloCommit` and
+  in the `verifier-artifact-network-1` schema (`uniqueItems`). Relations with equal
+  type, source and target now order by canonical record bytes instead of input
+  order, so two relation sets that differ only in input order serialize identically.
+  These checks establish only the bounded local rejection behavior they execute.
+
 ## 1.5.0 - 2026-09-18
 
 ### Zero-Identity / Zero-Knowledge (ZIZK) Actor Identity Architecture
