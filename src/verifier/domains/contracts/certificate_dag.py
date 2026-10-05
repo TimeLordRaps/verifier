@@ -350,7 +350,8 @@ def _assess(bundle: dict[str, Any], policy: dict[str, Any], files: dict[str, byt
     if set(nodes) - visited:
         raise ValueError("selected claims are outside required dependency closure")
     from verifier.domains.contracts.current_object_routes import (
-        CurrentObjectRouteRefusal, current_object_route_catalog, replay_current_object_certificate)
+        CurrentObjectRouteRefusal, CurrentObjectRouteUnavailable,
+        current_object_route_catalog, replay_current_object_certificate)
     catalog = {(r["semantic_version"], r["objective"]): r for r in current_object_route_catalog()}
     results = {}
     collection = composition_digest(list(objects.values()))
@@ -402,7 +403,7 @@ def _assess(bundle: dict[str, Any], policy: dict[str, Any], files: dict[str, byt
                         replay_digest = _digest(canonical_bytes(replay))
                         direct = replay["computational_status"] if replay["replay_status"] == "REPRODUCED" else "UNKNOWN"
                         reason = "NATIVE_REPLAY"
-                    except (ImportError, OSError):
+                    except (CurrentObjectRouteUnavailable, ImportError, OSError):
                         reason = "CHECKER_UNAVAILABLE"
                     except CurrentObjectRouteRefusal:
                         direct, reason = "FAIL", "NATIVE_REPLAY_REJECTED"

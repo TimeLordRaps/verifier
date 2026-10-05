@@ -14,7 +14,7 @@ from typing import Any
 
 from verifier.core.receipt import strict_json_loads
 from verifier.domains.contracts.current_object_routes import (
-    CurrentObjectRouteRefusal, MAX_CERTIFICATE_BYTES,
+    CurrentObjectRouteRefusal, CurrentObjectRouteUnavailable, MAX_CERTIFICATE_BYTES,
     MAX_SELECTION_TEXT_BYTES, current_object_route_catalog,
     replay_current_object_certificate, select_current_object_route,
 )
@@ -105,6 +105,16 @@ def handle_current_object_command(args: argparse.Namespace) -> int:
             certificate, semantic_version=args.semantic_version,
             objective=args.objective, represented_kind=args.represented_kind,
             expected_request=request, policy=policy)
+    except CurrentObjectRouteUnavailable:
+        if args.json:
+            print(json.dumps({
+                "schema_version": "verifier-current-object-route-replay-1",
+                "replay_status": "UNAVAILABLE", "computational_status": "UNKNOWN",
+                "reason": "CHECKER_UNAVAILABLE",
+            }, sort_keys=True, indent=2))
+        else:
+            print("[UNKNOWN] Selected native checker or input is unavailable.", file=sys.stderr)
+        return 2
     except (CurrentObjectRouteRefusal, OSError, ValueError, TypeError,
             UnicodeError, OverflowError, RecursionError) as exc:
         if args.json:

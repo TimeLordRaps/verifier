@@ -65,9 +65,9 @@ def test_public_route_refuses_rehashed_native_certificate_promotion(coordinate, 
 def test_added_objectives_occupy_only_their_two_selected_slots():
     slots = inventory.build_234_inventory()
     assert len(slots) == 234
-    assert sum(s.mechanized for s in slots) == 228
-    assert sum(not s.mechanized for s in slots) == 6
-    assert len(routes.current_object_route_catalog()) == 401
+    assert sum(s.mechanized for s in slots) == 229
+    assert sum(not s.mechanized for s in slots) == 5
+    assert len(routes.current_object_route_catalog()) == 402
     for coordinate, kind in EXPECTED.items():
         slot = inventory.get_slot(kind, int(coordinate.split("-")[1].split(".")[0]))
         assert slot.mechanized

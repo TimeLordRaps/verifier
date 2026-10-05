@@ -39,13 +39,17 @@ from verifier.domains.contracts import harness_gap_boundary
 from verifier.domains.contracts import event_dispatch, space_migration, bench_attempts
 from verifier.domains.contracts import actor_replay, actor_decision_record, actor_closure
 from verifier.domains.contracts import human_template_irreversibility, human_no_composition, human_population_declaration
-from verifier.domains.contracts import owner_replay, owner_forks
+from verifier.domains.contracts import owner_replay, owner_forks, owner_eligibility
 from verifier.domains.contracts import verifier_run_constraints
 from verifier.domains.contracts import verifier_coverage_closure
 
 
 class CurrentObjectRouteRefusal(ValueError):
     """The external route or replay input is unsupported or inconsistent."""
+
+
+class CurrentObjectRouteUnavailable(CurrentObjectRouteRefusal):
+    """The selected native checker or its required input cannot be reached."""
 
 
 _SEMANTIC_VERSION = "verifier-current-object-obligations-1"
@@ -438,6 +442,10 @@ for _human_module, _human_descriptor, _human_recheck in (
     _ROUTES[_key] = _Route(_human_descriptor(), _human_recheck, "HUMAN", _human_module.SCOPE)
 
 for _key, _owner_route in (
+        ((owner_eligibility.SEMANTIC_VERSION, owner_eligibility.COORDINATE), _Route(
+            owner_eligibility.OwnerEligibilityDescriptor(),
+            owner_eligibility.recheck_owner_eligibility_certificate,
+            "OWNER", owner_eligibility.SCOPE)),
         ((owner_replay.SEMANTIC_VERSION, owner_replay.COORDINATE), _Route(
             owner_replay.OwnerReplayDescriptor(),
             owner_replay.recheck_owner_replay_certificate,
@@ -719,13 +727,15 @@ def replay_current_object_certificate(
                 "one selected computational objective only; no whole tier, object profile, "
                 "authority, privacy, consent, governance, security or physical-world conclusion"),
         }
+    except (ImportError, OSError) as exc:
+        raise CurrentObjectRouteUnavailable("selected native checker or input is unavailable") from exc
     except (ValueError, TypeError, KeyError, UnicodeError, OverflowError,
-            RecursionError, OSError) as exc:
+            RecursionError) as exc:
         if isinstance(exc, CurrentObjectRouteRefusal):
             raise
         raise CurrentObjectRouteRefusal("selected native certificate did not replay") from exc
 
 
-__all__ = ["CurrentObjectRouteRefusal", "MAX_CERTIFICATE_BYTES",
+__all__ = ["CurrentObjectRouteRefusal", "CurrentObjectRouteUnavailable", "MAX_CERTIFICATE_BYTES",
            "MAX_SELECTION_TEXT_BYTES", "select_current_object_route",
            "current_object_route_catalog", "replay_current_object_certificate"]

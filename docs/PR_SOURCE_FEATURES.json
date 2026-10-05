@@ -1700,7 +1700,7 @@
     },
     {
       "path": "src/verifier/domains/contracts/certificate_dag.py",
-      "sha256": "321c4944d27b8724ecb6da740400901a7ac5ea27a0988d3384f8471941c423e4",
+      "sha256": "2ed03d1dc932b97c460f4f1f0e087e3dfb7548e8d7c12ef8b261e5b08fd14a7d",
       "symbols": [
         "_Exhausted",
         "_assess",
@@ -1714,7 +1714,7 @@
         "artifact_files_digest",
         "assess_certificate_dependencies"
       ],
-      "summary": "Assesses a bounded selected certificate dependency graph under externally supplied approved application profiles. Retained certificates with matching registered proposition/scope are delegated to replay_current_object_certificate within the replay-byte bound; refused replay gives direct FAIL and unreplayed nodes remain direct UNKNOWN. Qualified status is FAIL for direct or prerequisite FAIL, PASS for direct PASS with all prerequisite statuses PASS, no recorded prerequisite incompleteness and an approved profile pin, otherwise UNKNOWN. Missing artifact bindings add global blockers without necessarily changing a node's qualified status; any such blocker prevents overall PASS. Malformed input gives FAIL and exhausted bounds UNKNOWN. Exact subject binding uses the installed native schema fields for governance, receipt chain/authenticity and checker correspondence; it does not insert fields or substitute alias fields for the selected native binding fields; request-schema admission remains in native replay.",
+      "summary": "Assesses a bounded selected certificate dependency graph under externally supplied approved application profiles. Retained certificates with matching registered proposition/scope are delegated to replay_current_object_certificate within the replay-byte bound; refused replay gives direct FAIL and unreplayed nodes remain direct UNKNOWN. Qualified status is FAIL for direct or prerequisite FAIL, PASS for direct PASS with all prerequisite statuses PASS, no recorded prerequisite incompleteness and an approved profile pin, otherwise UNKNOWN. Missing artifact bindings add global blockers without necessarily changing a node's qualified status; any such blocker prevents overall PASS. Malformed input gives FAIL and exhausted bounds UNKNOWN. Exact subject binding uses the installed native schema fields for governance, receipt chain/authenticity and checker correspondence; it does not insert fields or substitute alias fields for the selected native binding fields; request-schema admission remains in native replay. Preserves native typed unavailability as direct UNKNOWN/CHECKER_UNAVAILABLE before semantic refusal, which remains FAIL.",
       "limits": "Establishes only the selected claim set while preserving native scope. Object-profile and whole-tier conformance remain NOT_ESTABLISHED. Its declared claim boundary excludes full nine-tier, physical-world, statistical, model-correctness, safety, authority and publication conclusions."
     },
     {
@@ -1808,16 +1808,17 @@
     },
     {
       "path": "src/verifier/domains/contracts/current_object_routes.py",
-      "sha256": "64f1041e685017954230fba140341d551a63bc7b73eebeeed3f46b9d768b6c62",
+      "sha256": "c1f52c033168e98519adf3ecb9ee6eee339438a787f7cf0d64269f9d0d45fd84",
       "symbols": [
         "CurrentObjectRouteRefusal",
+        "CurrentObjectRouteUnavailable",
         "_Route",
         "_capture_plain",
         "current_object_route_catalog",
         "replay_current_object_certificate",
         "select_current_object_route"
       ],
-      "summary": "Constructs current-object route registrations from imported module descriptors, ObjectKind expansions, CHECKS tables and KIND_SCOPES. The local selector requires plain strings, a registered semantic/objective pair and an admitted object kind, including fixed-kind restrictions. The local replay entry captures finite plain values under node/depth/integer/text bounds, delegates to the selected route's replay callable, validates returned status and matching semantic/objective/profile fields, and assigns family-specific or default bounded claim boundaries.",
+      "summary": "Constructs current-object route registrations from imported module descriptors, ObjectKind expansions, CHECKS tables and KIND_SCOPES. The local selector requires plain strings, a registered semantic/objective pair and an admitted object kind, including fixed-kind restrictions. The local replay entry captures finite plain values under node/depth/integer/text bounds, delegates to the selected route's replay callable, validates returned status and matching semantic/objective/profile fields, and assigns family-specific or default bounded claim boundaries. Adds explicit current OWNER-3.1 eligibility routing and an additive native-unavailability exception subclass; native import/input-output failure stays distinct from semantic refusal.",
       "limits": "Only listed objectives are registered, and the catalog lists implemented objectives, not nominal profiles for all object kinds; each catalog row carries object_profile_conformance as NOT_ESTABLISHED. A replay result states its own claim_boundary, whose default text is: one selected computational objective only; no whole tier, object profile, authority, privacy, consent, governance, security or physical-world conclusion. Other route families carry their own claim_boundary wording."
     },
     {
@@ -3063,6 +3064,34 @@
       "limits": "Establishes only the registered proposition over externally selected finite inputs. Its registered exclusions include: typed composition or resolution of operand references; payload meaning, truth, authorship or provenance; revision history, address closure or receipt issuance; 2 further registered exclusions are listed in registration()."
     },
     {
+      "path": "src/verifier/domains/contracts/owner_eligibility.py",
+      "summary": "Registers current OWNER-3.1 under explicit current semantic selection and transports the existing declared hardware-ownership eligibility assessor over exact OWNER/collection/evidence bytes, external finite SIM binding, policy and native source pins. HUMAN, AGENT and BOT kind rules, fresh isolation/resource replay, missing-support UNKNOWN, observed-violation FAIL and byte-for-byte certificate recheck remain explicit.",
+      "limits": "One bounded declaration predicate only; legacy verdict-independence meaning is separate. No title, authority, human authenticity, host containment, enforcement, whole OWNER statics tier, full234 or production profile admission.",
+      "sha256": "6d84fe13dd2957be14b9ed1065c36d762479d81bd74f0a976abfdda16401d8c9",
+      "symbols": [
+        "OwnerEligibilityDescriptor",
+        "OwnerEligibilityError",
+        "_OwnerEligibilityMechanism",
+        "_OwnerEligibilityMechanism.__init__",
+        "_OwnerEligibilityMechanism.evaluate",
+        "_build",
+        "_digest",
+        "_evaluate",
+        "_isolation_binding",
+        "_parameters",
+        "_policy",
+        "_preflight",
+        "_record",
+        "_request",
+        "build_owner_eligibility_certificate",
+        "mechanism_digest",
+        "owner_eligibility_policy",
+        "owner_eligibility_request",
+        "recheck_owner_eligibility_certificate",
+        "registration"
+      ]
+    },
+    {
       "path": "src/verifier/domains/contracts/owner_forks.py",
       "sha256": "e9bd7f4809c8968317bec45f871c0b62f694f39935051ecd892c57a8df6f0ebf",
       "symbols": [
@@ -4229,7 +4258,7 @@
     },
     {
       "path": "src/verifier/domains/inventory.py",
-      "sha256": "81d56a5cc1ae12dfa7f662816f8e76141dbeabbebeb5b35eff91f958af99a4cc",
+      "sha256": "9ab71b0b0d4b594f4ea03b4153e8ad0fd9ab01e368d48b1f13a469a597c861e8",
       "symbols": [
         "SlotRequirement",
         "SlotRequirement.to_dict",
@@ -4237,7 +4266,7 @@
         "get_slot",
         "slot_inventory"
       ],
-      "summary": "Defines the locally documented 26-object by nine-tier, 234-slot planning inventory. build_234_inventory iterates imported ObjectKind/MetaTier values and selects a primary objective through explicit kind/tier branches; membership in MECHANIZED_12_POINT_BINDINGS yields REQUIRED/REPLAYABLE, otherwise a REQUIRED/UNKNOWN kind-tier .1 placeholder. SlotRequirement serializes the governing question, rationale and selected route, and gathers all registered binding keys with that kind-tier prefix. Binding metadata includes named recheckers, declared bounds, reproduction commands and test references; this module builds an inventory rather than executing those checks.",
+      "summary": "Defines the locally documented 26-object by nine-tier, 234-slot planning inventory. build_234_inventory iterates imported ObjectKind/MetaTier values and selects a primary objective through explicit kind/tier branches; membership in MECHANIZED_12_POINT_BINDINGS yields REQUIRED/REPLAYABLE, otherwise a REQUIRED/UNKNOWN kind-tier .1 placeholder. SlotRequirement serializes the governing question, rationale and selected route, and gathers all registered binding keys with that kind-tier prefix. Binding metadata includes named recheckers, declared bounds, reproduction commands and test references; this module builds an inventory rather than executing those checks. Adds one current OWNER-3.1 declared hardware eligibility binding and primary; all234 slots remain REQUIRED, and replayability does not establish objective inventory closure.",
       "limits": "A registered objective occupies a slot without closing its whole tier: every slot serializes objective_inventory_closure as NOT_ESTABLISHED and rationale_status as PLANNING_CONTEXT_NOT_NUMBERED_REQUIREMENTS, so slot rationales are planning context, not numbered requirements. Missing mechanisms and certificates remain explicit UNKNOWN gaps, and no slot may be waived without independent admissible evidence."
     },
     {
@@ -5387,14 +5416,14 @@
     },
     {
       "path": "src/verifier/runtime/current_object_cli.py",
-      "sha256": "6243e59a0c14c496e13661c7b88ee421b7bd52fce518e344033ea6d7d65b40c4",
+      "sha256": "e2797d5c7638c07b1b9d88c887c940db059dae4f4936529fcbb0a674601b5338",
       "symbols": [
         "_read_bounded",
         "_read_selection",
         "add_current_object_parsers",
         "handle_current_object_command"
       ],
-      "summary": "Registers current-object catalog and check. catalog --inventory calls slot_inventory, includes the returned rows and len(inventory) in verifier-current-object-inventory-1 JSON, or prints each returned coordinate/object kind/tier/applicability/status with the literal 234-slot label. check requires external semantic-version/objective/represented-kind/request/policy arguments, selects the imported route before opening certificate bytes, parses request/policy as strict JSON objects through bounded reads and forwards the certificate plus external selection to replay_current_object_certificate. Listed read/selection errors return REJECTED/NOT_CHECKED and exit 1; successful forwarding prints the returned result and maps its computational_status PASS/FAIL/UNKNOWN to 0/1/2.",
+      "summary": "Registers current-object catalog and check. catalog --inventory calls slot_inventory, includes the returned rows and len(inventory) in verifier-current-object-inventory-1 JSON, or prints each returned coordinate/object kind/tier/applicability/status with the literal 234-slot label. check requires external semantic-version/objective/represented-kind/request/policy arguments, selects the imported route before opening certificate bytes, parses request/policy as strict JSON objects through bounded reads and forwards the certificate plus external selection to replay_current_object_certificate. Listed read/selection errors return REJECTED/NOT_CHECKED and exit 1; successful forwarding prints the returned result and maps its computational_status PASS/FAIL/UNKNOWN to 0/1/2. Emits fixed native-unavailability diagnostics with computational UNKNOWN, replay UNAVAILABLE and exit 2; input-selection and semantic refusals retain their rejection path.",
       "limits": "This module renders the imported inventory and does not independently prove it has 234 complete slots or one required certificate per slot. It does not implement the imported route's semantic checks or establish whole-tier/object-profile conformance. Bounded reads mean bound+1 detection using imported size constants; they do not refuse all symlinks/network-backed paths or impose a process-wide resource bound. Unsupported commands and some catalog/output errors occur outside the check refusal block."
     },
     {
@@ -5507,7 +5536,7 @@
     },
     {
       "path": "src/verifier/runtime/gates.py",
-      "sha256": "dbaeceeb6d7ac4bd59adf9cb4dfdaeb1961e60dca09d82a13f75155a009dfa2a",
+      "sha256": "a498a7737b9934f83dbbaf766d0babce564b07e4981a8a126f25daa72e29e0cd",
       "symbols": [
         "_documents",
         "_format",
@@ -5523,7 +5552,7 @@
         "shipped_registry",
         "validate_clearance"
       ],
-      "summary": "Discovers and runs the shipped gates for vstd gates. shipped_registry lists nine installed checkers (artifact-contract, paths, ast, boundary, pr, attest, pipeline-check, polish-assess, domain-check) plus one entry per registered current-object route. run_gates runs every registered applicable gate serially over one snapshot; the status is PASS only when the preparation check, every non-skipped gate and any dependency assessment pass and the artifact inventory and implementation digest are unchanged, and the clearance is CLEAR only on PASS. validate_clearance fully replays under the consumer's policy and raises unless the stored clearance reproduces exactly with status PASS and clearance CLEAR. add_gates_parser and handle_gates_command wire the command, which exits 0, 1 or 2 for PASS, FAIL or UNKNOWN.",
+      "summary": "Discovers and runs the shipped gates for vstd gates. shipped_registry lists nine installed checkers (artifact-contract, paths, ast, boundary, pr, attest, pipeline-check, polish-assess, domain-check) plus one entry per registered current-object route. run_gates runs every registered applicable gate serially over one snapshot; the status is PASS only when the preparation check, every non-skipped gate and any dependency assessment pass and the artifact inventory and implementation digest are unchanged, and the clearance is CLEAR only on PASS. validate_clearance fully replays under the consumer's policy and raises unless the stored clearance reproduces exactly with status PASS and clearance CLEAR. add_gates_parser and handle_gates_command wire the command, which exits 0, 1 or 2 for PASS, FAIL or UNKNOWN. Keeps typed native checker unavailability UNKNOWN in the existing unavailable branch; semantic refusal remains rejected.",
       "limits": "Local technical clearance for the exact declared artifact and installed gates only. No complete nine-tier polished-object issuance, universal quality, safety, rights, provenance, moderation or publication guarantee. Local technical clearance discharges no numbered profile or full polished-object, quality or safety claim. Only installed callbacks run; artifact metadata never authorizes execution. Carried flags and signatures confer no trust. The pr gate cannot clear from a .pr.md description in the snapshot alone (UNKNOWN EXACT_PR_SOURCE_CONTEXT_MISSING), and a self-consistent attestation is not independent execution."
     },
     {
@@ -5537,7 +5566,7 @@
     },
     {
       "path": "src/verifier/runtime/polish.py",
-      "sha256": "3b9bbe2dacf082702ca5cce329352d718886f4d8828b989d854ba6d45ec95083",
+      "sha256": "77ff9f6f9eab2e34309959966e376633ba0e4f88777b1df5e4b55b8162283365",
       "symbols": [
         "_assess",
         "_digest",
@@ -5554,7 +5583,7 @@
         "polish_catalog",
         "recheck_polish"
       ],
-      "summary": "Implements version-1 selected-object polish assessment and exposes catalog/assess/check/coverage/prepare routes. The v1 assessor requires externally selected bundle/collection digests, 1–64 unique object records, a selected existing root, certificate text matching its digest keys, at most 64 certificate/objective entries and object-tier requirements within 64×9 rows. It checks selected objective coordinates/subject bindings before forwarding retained certificates with external request/policy to registered replay; missing evidence/unregistered routes remain UNKNOWN, mismatched bindings/rejected replay FAIL. Shape/workload checks precede replay, with 32 MiB bundle/cumulative-replay and 4 MiB request limits. It reports missing tiers and selected objective results while aggregate v1 stays UNKNOWN unless a checked failure makes FAIL, always polished=false. Recheck rebuilds the assessment and compares canonical bytes. mechanism_digest hashes its literal direct-source path list plus the value returned by the domain implementation digest. Preparation selects explicit report format/pinned workflow policy, separates legacy normalization from workflow inputs, and enforces mutually constrained recovery/association options before delegating; unavailable OSError inputs remain UNKNOWN except confirmed missing preparation files FAIL. Version2 assessment/capacity and coverage inventories are delegated to their named modules.",
+      "summary": "Implements version-1 selected-object polish assessment and exposes catalog/assess/check/coverage/prepare routes. The v1 assessor requires externally selected bundle/collection digests, 1–64 unique object records, a selected existing root, certificate text matching its digest keys, at most 64 certificate/objective entries and object-tier requirements within 64×9 rows. It checks selected objective coordinates/subject bindings before forwarding retained certificates with external request/policy to registered replay; missing evidence/unregistered routes remain UNKNOWN, mismatched bindings/rejected replay FAIL. Shape/workload checks precede replay, with 32 MiB bundle/cumulative-replay and 4 MiB request limits. It reports missing tiers and selected objective results while aggregate v1 stays UNKNOWN unless a checked failure makes FAIL, always polished=false. Recheck rebuilds the assessment and compares canonical bytes. mechanism_digest hashes its literal direct-source path list plus the value returned by the domain implementation digest. Preparation selects explicit report format/pinned workflow policy, separates legacy normalization from workflow inputs, and enforces mutually constrained recovery/association options before delegating; unavailable OSError inputs remain UNKNOWN except confirmed missing preparation files FAIL. Version2 assessment/capacity and coverage inventories are delegated to their named modules. Preserves typed native checker unavailability as UNKNOWN before semantic refusal; no clearance or completeness upgrade follows.",
       "limits": "The literal source-digest list does not prove transitive import closure, and imported route/workflow/capacity/inventory internals are not attributed to this file. All three remaining-gate labels are APPLICABLE_OBJECTIVE_INVENTORY_CLOSURE, PUBLIC_CHECKABILITY_FOR_EVERY_REQUIRED_OBJECTIVE and AUTHENTICATED_AUTHORITY_AND_INAPPLICABILITY. Complete applicable objective inventories, authenticated inapplicability, private-witness public proofs and polished-artifact issuance remain unestablished; selected native results do not clear those gates or prove actor independence. Catalog --inventory renders returned rows/count without establishing 234-slot completeness or one certificate per slot. Freeze, seal, thaw and publication remain separate, and this static source review establishes no executed replay or human acceptance."
     },
     {
@@ -6973,6 +7002,13 @@
       "symbols": [],
       "summary": "Specifies OWNER-4.3 over exact typed ACTOR/held-object bindings, all retained same-object/same-limb overlapping holding pairs and selected gapless origin-to-head instrument chains at inclusive positions. It deterministically reports every fork without choosing a winner. Any fork or contradictory chain FAILS; missing chain/evidence or exhausted selected budgets remains UNKNOWN. Declared-shared-limb exceptions and OWNER-4.6 closed-chain qualification are outside this proposition. Replay binds complete retained holdings, chains, requests and policies rather than legal title or actual ownership.",
       "limits": "Limits stated in this named specification, without execution or qualification credit:\n\nDeclared-shared limbs are not represented. The exception for a limb declared\nshared belongs to the OWNER statics asymmetry row, which this objective does\nnot claim; every same-limb meeting is therefore reported here.\n\n`PASS` establishes only fork freedom over the represented holdings and gapless\nrepresented chains from bound origins. It is not the `OWNER-4.6` closure\nresult: a chain is never reported closed here, and `OWNER-4.4` admissibility\nat issue time and the `OWNER-4.5` accountability floor are not computed. It\ndoes not establish legal title, liens or any law of property; the authority\nof an instrument's issuer; consent; personhood, or that a `HUMAN` record names\na natural person; which side of a fork is legitimate; the holder's own `ACTOR`\ncertificate or the held object's own certificate; the whole OWNER closure\ntier; or object-profile conformance. Privacy, governance, security, spending\nand publication remain `NOT_ESTABLISHED`.\n\nThe certificate retains the exact evidence bytes, request, policy digest,\nmechanism digest and result. Public release of retained contents requires\nseparate disclosure authority. A changed module, shared selection helper,\nnamespace specification, this specification, retained bytes or policy\ninvalidates the pinned mechanism.\n\nExact selected-bound clauses stated by the same named specification:\n\nStatus: experimental, versioned current-object objective. Verifier Standard\n(VSTD) specifies the claim; this Python mechanism is one reference checker.\nJavaScript Object Notation (JSON) gives canonical retained bytes, and Secure\nHash Algorithm 256-bit (SHA-256) names commitments. Positions are\ndimensionless integers in the declared order, and a holding's first and last\npositions are inclusive. Counts and checking budgets are dimensionless.\n\nA holder is admitted only when it is an `ACTOR` record bound by the `OWNER`\n`actor` operand, directly or through a typed `GRAPH` of `ACTOR` records. A held\nobject is admitted only when it is bound by the `object` operand. A holder's\nkind is read from those typed records and never from an identifier or a label\nprefix: a `HUMAN` record, or a text label shaped like a person, is not a holder.\n\nA fork is reported rather than resolved: the checker never names a winning\nholding and never drops either side. Any fork or chain finding is `FAIL`, and\nthe certificate observations carry exactly the list of forks and the list of\nchain findings. With neither, a held object without a selected chain is\n`UNKNOWN`, because its prerequisite chain is unestablished. An exhausted\nholding, chain, instrument, object or operation budget is `UNKNOWN`. Missing\nevidence is `UNKNOWN`. A malformed or substituted certificate is refused with\nthe module error before any verdict is returned.\n\n`PASS` establishes only fork freedom over the represented holdings and gapless\nrepresented chains from bound origins. It is not the `OWNER-4.6` closure\nresult: a chain is never reported closed here, and `OWNER-4.4` admissibility\nat issue time and the `OWNER-4.5` accountability floor are not computed. It\ndoes not establish legal title, liens or any law of property; the authority\nof an instrument's issuer; consent; personhood, or that a `HUMAN` record names\na natural person; which side of a fork is legitimate; the holder's own `ACTOR`\ncertificate or the held object's own certificate; the whole OWNER closure\ntier; or object-profile conformance. Privacy, governance, security, spending\nand publication remain `NOT_ESTABLISHED`."
+    },
+    {
+      "path": "src/verifier/standard/CURRENT_OWNER_HARDWARE_ELIGIBILITY.md",
+      "summary": "Defines the explicit current OWNER-3.1 transport of the already specified namespace hardware eligibility property, independently selected four-field finite SIM binding, required nullable evidence key, exact certificate replay and separate input/composition/SIM checking budgets.",
+      "limits": "One current bounded statics property; matching legacy spelling grants nothing, and non-HARDWARE eligibility or missing support remains UNKNOWN. No legal, physical, authority, whole-tier or full234 conclusion.",
+      "sha256": "73b80ba36d4e30b623fc8212b9b11501a3047b1a1523637155b107fcf19bf244",
+      "symbols": []
     },
     {
       "path": "src/verifier/standard/CURRENT_OWNER_REPLAY.md",

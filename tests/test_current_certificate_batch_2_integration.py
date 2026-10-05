@@ -92,9 +92,9 @@ def test_all_finite_routes_refuse_native_boundary_promotion(monkeypatch: Any, co
 def test_second_batch_occupies_only_five_explicit_selected_slots() -> None:
     slots = inventory.build_234_inventory()
     assert len(slots) == 234
-    assert sum(slot.mechanized for slot in slots) == 228
-    assert sum(not slot.mechanized for slot in slots) == 6
-    assert len(routes.current_object_route_catalog()) == 401
+    assert sum(slot.mechanized for slot in slots) == 229
+    assert sum(not slot.mechanized for slot in slots) == 5
+    assert len(routes.current_object_route_catalog()) == 402
     for coordinate, kind in ALL.items():
         slot = inventory.get_slot(kind, int(coordinate.split("-")[1].split(".")[0]))
         assert slot.coordinate == coordinate

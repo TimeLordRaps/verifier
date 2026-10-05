@@ -20,7 +20,7 @@ from verifier.core.receipt import strict_json_loads
 from verifier.domains import certification as domain_certification
 from verifier.domains.contracts import object_governance, subject_security
 from verifier.domains.contracts.current_object_routes import (
-    CurrentObjectRouteRefusal, current_object_route_catalog,
+    CurrentObjectRouteRefusal, CurrentObjectRouteUnavailable, current_object_route_catalog,
     replay_current_object_certificate, select_current_object_route,
 )
 
@@ -255,6 +255,8 @@ def _objective(selection: dict[str, Any], item: NamespaceObject,
             semantic_version=selection["semantic_version"], objective=coordinate,
             represented_kind=item.kind.value, expected_request=request,
             policy=selection["policy"])
+    except CurrentObjectRouteUnavailable:
+        return {**report, "status": "UNKNOWN", "reason": "CHECKER_UNAVAILABLE"}
     except CurrentObjectRouteRefusal:
         return {**report, "status": "FAIL", "reason": "NATIVE_REPLAY_REJECTED"}
     if replay["replay_status"] == "UNAVAILABLE":

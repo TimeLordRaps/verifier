@@ -369,6 +369,8 @@ def _native(
             "EXTERNAL_REPLAY_SELECTION_MISSING",
             evidence=evidence,
         )
+    from verifier.domains.contracts.current_object_routes import CurrentObjectRouteUnavailable
+
     results = []
     for selection in selected:
         raw = snapshot.files.get(selection["path"])
@@ -430,7 +432,7 @@ def _native(
                     "result_digest": digest(canonical_bytes(result)),
                 }
             )
-        except (ImportError, OSError):
+        except (CurrentObjectRouteUnavailable, ImportError, OSError):
             results.append(
                 {
                     **binding,

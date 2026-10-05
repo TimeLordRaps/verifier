@@ -53,7 +53,7 @@ from verifier.domains.contracts import actor_replay, actor_decision_record, acto
 from verifier.domains.contracts import human_template_irreversibility
 from verifier.domains.contracts import human_no_composition
 from verifier.domains.contracts import human_population_declaration
-from verifier.domains.contracts import owner_replay, owner_forks
+from verifier.domains.contracts import owner_replay, owner_forks, owner_eligibility
 from verifier.domains.contracts import verifier_run_constraints
 from verifier.domains.contracts import verifier_coverage_closure
 
@@ -1945,6 +1945,22 @@ MECHANIZED_12_POINT_BINDINGS[human_population_declaration.COORDINATE] = {
 }
 
 
+MECHANIZED_12_POINT_BINDINGS[owner_eligibility.COORDINATE] = {
+    "exact_claim": owner_eligibility.registration()["proposition"],
+    "artifact_coordinate": owner_eligibility.COORDINATE,
+    "facet_examined": "Exact OWNER, expanded typed ACTOR representation and HARDWARE operands, full collection, retained SIM isolation evidence and external binding.",
+    "translation": "Reconstruct exact typed namespace bytes, then freshly replay the existing declared hardware-ownership eligibility assessor and any selected finite SIM isolation.",
+    "checking_mechanism": "verifier.domains.contracts.owner_eligibility.recheck_owner_eligibility_certificate",
+    "resulting_evidence": owner_eligibility.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "; ".join(owner_eligibility.registration()["exclusions"]),
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version " + owner_eligibility.SEMANTIC_VERSION + " --objective OWNER-3.1 --represented-kind OWNER --request <req> --policy <pol>",
+    "invalidating_dependencies": "Changed OWNER/collection, evidence-byte reference, exact external isolation binding, policy, installed native/shared source or namespace/SIM/OWNER eligibility specifications.",
+    "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 1048576, **owner_eligibility._CEILINGS},
+    "public_route_and_tests": "tests/test_current_owner_eligibility.py::test_versioned_registration_is_current_and_legacy_meaning_is_not_transferred",
+}
+
+
 MECHANIZED_12_POINT_BINDINGS[owner_replay.COORDINATE] = {
     "exact_claim": owner_replay.registration()["proposition"],
     "artifact_coordinate": owner_replay.COORDINATE,
@@ -2496,6 +2512,8 @@ def build_234_inventory() -> list[SlotRequirement]:
                 mechanized_coord = human_population_declaration.COORDINATE
             elif kind == ObjectKind.OWNER and tier == MetaTier.DYNAMICS:
                 mechanized_coord = owner_replay.COORDINATE
+            elif kind == ObjectKind.OWNER and tier == MetaTier.STATICS:
+                mechanized_coord = owner_eligibility.COORDINATE
             elif kind == ObjectKind.OWNER and tier == MetaTier.CLOSURE:
                 mechanized_coord = owner_forks.COORDINATE
             elif kind == ObjectKind.VERIFIER and tier == MetaTier.STATICS:
