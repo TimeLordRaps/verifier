@@ -9,7 +9,7 @@ This guide is organized by task. For exact signatures of every export, read the
 build time. For what is promised to stay stable, read
 [API stability](API_STABILITY.md). This page shows how the pieces fit together.
 
-At this unreleased 2.0.0 source coordinate, the Verifier Standard (VSTD) supported
+At this unreleased 2.0.0a1 source coordinate, the Verifier Standard (VSTD) supported
 Python surface is exactly `verifier.__all__` — 69 names. The generated reference
 also lists public instance methods, class methods, and properties of exported classes,
 plus commands from the live CLI parser. Member descriptions come from source docstrings
@@ -22,7 +22,7 @@ need the optional `seal` extra.
 ```python
 import verifier
 
-verifier.__version__           # source version (2.0.0 in this unreleased checkout)
+verifier.__version__           # source version (2.0.0a1 in this unreleased checkout)
 verifier.__standard__          # 'VSTD-5'
 verifier.__standard_status__   # 'PROJECT SPECIFICATION; EVIDENCE-BOUND REFERENCE MECHANISM'
 ```
@@ -256,7 +256,7 @@ rather than a bound result. If no digestible snapshot can be taken,
 
 ## Assess a grounded domain
 
-The 2.0.0 candidate exposes six top-level domain names: `domain_catalog`,
+The 2.0.0a1 candidate exposes six top-level domain names: `domain_catalog`,
 `domain_policy`, `domain_request`, `build_domain_certificate`,
 `recheck_domain_certificate`, and `NativeDomainAdapter`. Their supported
 inputs and exclusions are in the [domain contract](../src/verifier/standard/DOMAIN_GROUNDING.md).

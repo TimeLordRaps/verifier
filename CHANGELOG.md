@@ -27,7 +27,7 @@
 
 ## Unreleased
 
-## 2.0.0 - UNRELEASED
+## 2.0.0a1 - UNRELEASED
 
 **Release name: The grounded certification release.**
 

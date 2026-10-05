@@ -18,7 +18,7 @@ records and per-device integer capacities. Physical authenticity, live availabil
 cross-device equivalence and credit authority remain unestablished. Current typed
 facets `HARDWARE-1.1` and legacy inventory/topology meanings remain separate.
 
-The unreleased 2.0.0 domain path adds `NativeDomainAdapter`, `domain_catalog`,
+The unreleased 2.0.0a1 domain path adds `NativeDomainAdapter`, `domain_catalog`,
 `domain_policy`, `domain_request`, `build_domain_certificate`, and
 `recheck_domain_certificate` to the supported exports. These functions consume
 the additive [domain contracts](../src/verifier/standard/DOMAIN_GROUNDING.md); they do not
@@ -394,7 +394,7 @@ The follow-on experimental `verifier.interoperability.selected_execution` module
 provides `prepare_digest_validation`, `DigestHostPolicy`, `execute_selected_validation`,
 `replay_selected_validation`, `SelectedExecutionError`, and `DIGEST_FACET_DESCRIPTION`.
 These are direct-module imports, not top-level or interoperability-facade exports, and
-are unreleased 2.0.0 source, not part of any tagged release. One explicitly host-approved builtin
+are unreleased 2.0.0a1 source, not part of any tagged release. One explicitly host-approved builtin
 byte-digest candidate can update its exact coordinate and reassess the complete supplied
 geometry. Other holes remain unresolved. Registry-only records use experimental
 `verifier-selected-digest-execution-1`; the distinct `verifier-selected-digest-execution-2` retains
@@ -426,7 +426,7 @@ provides experimental direct imports for `SignedProposition`, `GeometryClause`,
 `solve_geometry_constraints`, and `recheck_geometry_constraints`. It binds explicit
 Boolean clauses to exact geometry snapshots and declared coordinate identities,
 then checks an assignment or the existing refutation certificate. It is unreleased
-2.0.0 source and not part of either facade. No judgment, seam, or missing
+2.0.0a1 source and not part of either facade. No judgment, seam, or missing
 evidence is automatically translated into a Boolean premise; the caller's
 interpretation and its checked consistency remain separate from geometry closure.
 Rechecking takes a separately selected expected problem digest and does not invoke

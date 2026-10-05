@@ -155,6 +155,8 @@ def mechanism_digest() -> str:
              "standard/CURRENT_HUMAN_POPULATION_DECLARATION.md",
              "domains/contracts/owner_replay.py", "standard/CURRENT_OWNER_REPLAY.md",
              "domains/contracts/owner_forks.py", "standard/CURRENT_OWNER_FORKS.md",
+             "domains/contracts/owner_eligibility.py", "domains/contracts/accountability.py",
+             "standard/CURRENT_OWNER_HARDWARE_ELIGIBILITY.md",
              "domains/contracts/verifier_run_constraints.py", "standard/CURRENT_VERIFIER_RUN_CONSTRAINTS.md", "domains/contracts/verifier_coverage_closure.py", "standard/CURRENT_VERIFIER_COVERAGE_CLOSURE.md",
              "domains/contracts/role_constraints.py", "standard/CURRENT_ROLE_CONSTRAINTS.md",
              "domains/contracts/collective_constraints.py", "standard/CURRENT_COLLECTIVE_CONSTRAINTS.md",

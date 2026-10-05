@@ -18,7 +18,7 @@ Retained artifacts are never executed by any command here.
 
 ## Set up
 
-From the v2.0.0 candidate source checkout identified by this site's source
+From the v2.0.0a1 candidate source checkout identified by this site's source
 coordinate, install the optional sealing dependency:
 
 ```bash

@@ -3,12 +3,12 @@
 Verifier implements the Verifier Standard (VSTD), a verification-domain language for
 portable, bounded, refutable evidence about computational claims.
 
-## Install the v2.0.0 candidate source
+## Install the v2.0.0a1 candidate source
 
 Use Python 3.10 or newer in a fresh virtual environment. The base runtime has no
-required third-party dependencies. Use the v2.0.0 source revision identified in
+required third-party dependencies. Use the v2.0.0a1 source revision identified in
 the GitHub Pages `documentation-coordinate.json` or the portal preview's
-`portal-coordinate.json`. Version 2.0.0 is not yet a
+`portal-coordinate.json`. Version 2.0.0a1 is not yet a
 published Python Package Index (PyPI) release. From that source checkout:
 
 ```bash
@@ -35,7 +35,7 @@ python -c "import verifier; print(verifier.__version__)"
 vstd --help
 ```
 
-The version command should print `2.0.0` for this candidate source. The distribution name is
+The version command should print `2.0.0a1` for this candidate source. The distribution name is
 `verifier-standard`; the Python import is `verifier`; the cross-platform command
 is `vstd`. On Windows, the name `verifier` can resolve to Windows Driver Verifier,
 so use `vstd` for this package.
@@ -72,7 +72,7 @@ See the [API stability policy](API_STABILITY.md) before depending on an export.
 
 ## Choose a documentation coordinate
 
-The root documentation and generated reference describe the v2.0.0 candidate
+The root documentation and generated reference describe the v2.0.0a1 candidate
 source. They are tied to the repository revision in the site's build metadata.
 Read the [candidate scope and migration guide](V2_CANDIDATE.md) and
 [open contradictions](../TIME.md) before relying on candidate behavior.

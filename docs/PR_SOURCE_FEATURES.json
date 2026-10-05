@@ -17,9 +17,9 @@
     },
     {
       "path": "pyproject.toml",
-      "sha256": "0babca00189bb5a3dac6123f33a16b09463ae14881872a429cbd841bce313c3c",
+      "sha256": "3b342fb3eb1841d2d68f7ebe9a46ff78753986620b265643c7290b16a581e655",
       "symbols": [],
-      "summary": "Declares verifier-standard version 2.0.0, Python >=3.10 and an empty base dependency list; registers constraints as llguidance==1.8.0 and torch>=2.2, the canonical vstd command with verifier and verifiable aliases, standard/*.md package data, and a Specification URL under src/verifier/standard.",
+      "summary": "Declares verifier-standard version 2.0.0a1, Python >=3.10 and an empty base dependency list; registers constraints as llguidance==1.8.0 and torch>=2.2, the canonical vstd command with verifier and verifiable aliases, standard/*.md package data, and a Specification URL under src/verifier/standard. Declares the 2.0.0a1 distribution coordinate and Alpha development status; dependencies and build configuration are preserved.",
       "limits": "Package metadata and optional-dependency declarations do not demonstrate dependency installation, command execution or package publication. The metadata declares Alpha development status."
     },
     {
@@ -61,7 +61,7 @@
     },
     {
       "path": "scripts/build_docs_portal.py",
-      "sha256": "6595d994528839054d004239615ff7c80b79e0a9f2e4d9a7eb0b54dcd10350b9",
+      "sha256": "31b75714c3c331ed0fd411958628ccd37df285e9aed83c8efb0d3262ebcf6849",
       "symbols": [
         "assemble",
         "build",
@@ -72,8 +72,8 @@
         "run",
         "shell"
       ],
-      "summary": "Pins the documentation portal release links to version 1.5.0 and its recorded commit, makes the v2.0.0 candidate source the primary edition (home.html.in, with release-home.html.in for the 1.5.0 archive edition) and runs its build commands with an explicit local environment: only named variables are passed, PIP_NO_INDEX=1 is set and the allowlist names no provider credentials (the final git worktree prune still inherits the caller's environment).",
-      "limits": "A link and source pin for the already dated release; it does not make the 2.0.0 candidate public. The passed-variable list is a local build allowlist, not a sandbox."
+      "summary": "Pins the documentation portal release links to version 1.5.0 and its recorded commit, makes the v2.0.0a1 alpha candidate source the primary edition (home.html.in, with release-home.html.in for the 1.5.0 archive edition) and runs its build commands with an explicit local environment: only named variables are passed, PIP_NO_INDEX=1 is set and the allowlist names no provider credentials (the final git worktree prune still inherits the caller's environment). Labels the current alpha source as 2.0.0a1 while preserving the separately pinned historical release archive.",
+      "limits": "A link and source pin for the already dated release; it does not make the 2.0.0a1 alpha candidate public. The passed-variable list is a local build allowlist, not a sandbox."
     },
     {
       "path": "scripts/build_formation_corpus.py",
@@ -369,9 +369,9 @@
     },
     {
       "path": "src/verifier/__init__.py",
-      "sha256": "791e8b10f24de0aed7b43e55cbad926dcd80e0047d76fe3ce1426dedd60df576",
+      "sha256": "43e6e44f5ff87c10fc6c57369ba4792552ad087a9645cc84c83e58f1a12e138a",
       "symbols": [],
-      "summary": "Sets package version to 2.0.0 and lazily exports grounded and domain certification APIs.",
+      "summary": "Sets package version to 2.0.0a1 and lazily exports grounded and domain certification APIs. The version changes from 2.0.0 to 2.0.0a1; lazy exports are preserved.",
       "limits": "A package version and exports are not evidence of a published release or complete VSTD conformance."
     },
     {
@@ -5197,7 +5197,7 @@
     },
     {
       "path": "src/verifier/privacy/engine.py",
-      "sha256": "b9c12ae29c732e8ca6332bcf62990bd187db0ca6617ee503505b6694c68ea32f",
+      "sha256": "bbbc7b1d6d283471311cccc1beaab42ea0e5e6ed71bf55d68325534b9f660b05",
       "symbols": [
         "EmissionEvaluator",
         "EmissionEvaluator.__init__",
@@ -5210,7 +5210,7 @@
         "_mechanism_digest",
         "_snapshot"
       ],
-      "summary": "Local emission-time disclosure evaluator. evaluate_emission refuses with EmissionRefusalError any non-bundled record, an observer lacking actor_id or role, overlapping disclosed and withheld fields, a failed composition delta screen and a disclosure that would move a verdict; each top-level certificate field is emitted only if listed as disclosed, not withheld and permitted by a bound for the observer, and is otherwise redacted with a transparency commitment. A certificate whose schema_version is one of 91 listed canonical certificate ids (verifier-domain-certification-1 and 90 current-object ids, among them SIM, SPACE, graph-closure, env-pin-closure, independence, token, shard, surface-partition and subject-security) is emitted unchanged or refused, so no redacted canonical certificate is produced. The receipt marks level_6_conformance UNKNOWN and observer_authentication and certificate_validation NOT_CHECKED; recheck_emission replays the evaluation under caller-supplied inputs.",
+      "summary": "Local emission-time disclosure evaluator. evaluate_emission refuses with EmissionRefusalError any non-bundled record, an observer lacking actor_id or role, overlapping disclosed and withheld fields, a failed composition delta screen and a disclosure that would move a verdict; each top-level certificate field is emitted only if listed as disclosed, not withheld and permitted by a bound for the observer, and is otherwise redacted with a transparency commitment. A certificate whose schema_version is one of 92 listed canonical certificate ids (verifier-domain-certification-1 and 91 current-object ids, among them SIM, SPACE, graph-closure, env-pin-closure, independence, token, shard, surface-partition and subject-security) is emitted unchanged or refused, so no redacted canonical certificate is produced. The receipt marks level_6_conformance UNKNOWN and observer_authentication and certificate_validation NOT_CHECKED; recheck_emission replays the evaluation under caller-supplied inputs. Refuses selective redaction of the registered canonical OWNER hardware eligibility certificate under the existing canonical-certificate disclosure rule.",
       "limits": "Not normative level 6 conformance or normative privacy conformance: recheck_emission reproduces the local helper only. Bounds cover whole top-level field values; nested-path policy is unsupported. Caller-established observer facts are assumed, not verified; observer declarations are not authenticated, consent is not verified and native certificates are not validated. Existing verdicts are carried over without independent validation. No selective-proof mechanism exists, so canonical certificates are never emitted redacted. The receipt records composition_join_check UNKNOWN and commitment_privacy NOT_ESTABLISHED, and the mechanism digest binds helper source bytes without authenticating them."
     },
     {
@@ -5566,7 +5566,7 @@
     },
     {
       "path": "src/verifier/runtime/polish.py",
-      "sha256": "77ff9f6f9eab2e34309959966e376633ba0e4f88777b1df5e4b55b8162283365",
+      "sha256": "965ce94ebc57eb310d8e0fc67ab3b7efddae26e58aa745bc2d55bf0094badcb1",
       "symbols": [
         "_assess",
         "_digest",
@@ -5583,7 +5583,7 @@
         "polish_catalog",
         "recheck_polish"
       ],
-      "summary": "Implements version-1 selected-object polish assessment and exposes catalog/assess/check/coverage/prepare routes. The v1 assessor requires externally selected bundle/collection digests, 1–64 unique object records, a selected existing root, certificate text matching its digest keys, at most 64 certificate/objective entries and object-tier requirements within 64×9 rows. It checks selected objective coordinates/subject bindings before forwarding retained certificates with external request/policy to registered replay; missing evidence/unregistered routes remain UNKNOWN, mismatched bindings/rejected replay FAIL. Shape/workload checks precede replay, with 32 MiB bundle/cumulative-replay and 4 MiB request limits. It reports missing tiers and selected objective results while aggregate v1 stays UNKNOWN unless a checked failure makes FAIL, always polished=false. Recheck rebuilds the assessment and compares canonical bytes. mechanism_digest hashes its literal direct-source path list plus the value returned by the domain implementation digest. Preparation selects explicit report format/pinned workflow policy, separates legacy normalization from workflow inputs, and enforces mutually constrained recovery/association options before delegating; unavailable OSError inputs remain UNKNOWN except confirmed missing preparation files FAIL. Version2 assessment/capacity and coverage inventories are delegated to their named modules. Preserves typed native checker unavailability as UNKNOWN before semantic refusal; no clearance or completeness upgrade follows.",
+      "summary": "Implements version-1 selected-object polish assessment and exposes catalog/assess/check/coverage/prepare routes. The v1 assessor requires externally selected bundle/collection digests, 1–64 unique object records, a selected existing root, certificate text matching its digest keys, at most 64 certificate/objective entries and object-tier requirements within 64×9 rows. It checks selected objective coordinates/subject bindings before forwarding retained certificates with external request/policy to registered replay; missing evidence/unregistered routes remain UNKNOWN, mismatched bindings/rejected replay FAIL. Shape/workload checks precede replay, with 32 MiB bundle/cumulative-replay and 4 MiB request limits. It reports missing tiers and selected objective results while aggregate v1 stays UNKNOWN unless a checked failure makes FAIL, always polished=false. Recheck rebuilds the assessment and compares canonical bytes. mechanism_digest hashes its literal direct-source path list plus the value returned by the domain implementation digest. Preparation selects explicit report format/pinned workflow policy, separates legacy normalization from workflow inputs, and enforces mutually constrained recovery/association options before delegating; unavailable OSError inputs remain UNKNOWN except confirmed missing preparation files FAIL. Version2 assessment/capacity and coverage inventories are delegated to their named modules. Preserves typed native checker unavailability as UNKNOWN before semantic refusal; no clearance or completeness upgrade follows. Adds domains/contracts/owner_eligibility.py, domains/contracts/accountability.py and standard/CURRENT_OWNER_HARDWARE_ELIGIBILITY.md to mechanism_digest's direct-source hash map.",
       "limits": "The literal source-digest list does not prove transitive import closure, and imported route/workflow/capacity/inventory internals are not attributed to this file. All three remaining-gate labels are APPLICABLE_OBJECTIVE_INVENTORY_CLOSURE, PUBLIC_CHECKABILITY_FOR_EVERY_REQUIRED_OBJECTIVE and AUTHENTICATED_AUTHORITY_AND_INAPPLICABILITY. Complete applicable objective inventories, authenticated inapplicability, private-witness public proofs and polished-artifact issuance remain unestablished; selected native results do not clear those gates or prove actor independence. Catalog --inventory renders returned rows/count without establishing 234-slot completeness or one certificate per slot. Freeze, seal, thaw and publication remain separate, and this static source review establishes no executed replay or human acceptance."
     },
     {

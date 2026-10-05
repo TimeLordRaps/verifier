@@ -453,11 +453,11 @@ def test_noncanonical_disclosure_and_legacy_canonical_boundary_remain_compatible
         EmissionEvaluator().evaluate_emission(legacy, legacy_surface, legacy_bounds, context)
 
 
-@pytest.mark.parametrize('module_name',['hardware_inventory','time_order','space_layout','event_prerequisites','arch_shapes','sim_dynamics','sim_response','sim_internal_state','sim_perspective','sim_external_law'])
+@pytest.mark.parametrize('module_name',['hardware_inventory','time_order','space_layout','event_prerequisites','arch_shapes','sim_dynamics','sim_response','sim_internal_state','sim_perspective','sim_external_law','owner_eligibility'])
 def test_actual_retained_certificate_refuses_evidence_redaction(module_name):
     import importlib
     fixture=importlib.import_module('test_current_'+module_name)
-    module=getattr(fixture,module_name)
+    module=fixture.native if module_name=="owner_eligibility" else getattr(fixture,module_name)
     request,policy,evidence=fixture.selected()
     encoded=getattr(module,'build_'+module_name+'_certificate')(request,evidence,policy=policy)
     assert getattr(module,'recheck_'+module_name+'_certificate')(encoded,expected_request=request,policy=policy)['status']=='PASS'

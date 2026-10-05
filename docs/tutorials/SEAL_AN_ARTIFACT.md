@@ -9,7 +9,7 @@ detect anything.
 
 Every command below belongs to the `vstd artifact` surface, and none of them
 executes the artifact's contents. It requires the
-[v2.0.0 candidate source installation](../INSTALLATION.md).
+[v2.0.0a1 candidate source installation](../INSTALLATION.md).
 
 ## Install the sealing extra
 

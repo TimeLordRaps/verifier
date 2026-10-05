@@ -128,3 +128,10 @@ def test_the_digest_changes_when_an_executed_module_changes(name: str, monkeypat
 def test_the_digest_changes_when_a_standard_of_an_executed_module_changes(key: str, monkeypatch: pytest.MonkeyPatch) -> None:
     before = polish.mechanism_digest()
     assert _digest_with_changed_bytes(STANDARDS[key], monkeypatch) != before, key
+
+
+def test_owner_hardware_eligibility_standard_changes_the_digest(monkeypatch: pytest.MonkeyPatch) -> None:
+    target = PACKAGE / "standard" / "CURRENT_OWNER_HARDWARE_ELIGIBILITY.md"
+    assert target.is_file()
+    before = polish.mechanism_digest()
+    assert _digest_with_changed_bytes(target, monkeypatch) != before
