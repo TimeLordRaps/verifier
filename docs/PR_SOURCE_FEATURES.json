@@ -516,6 +516,29 @@
       "limits": "This changes reference location and lookup only; it does not establish additional checker correctness or conformance."
     },
     {
+      "path": "src/verifier/core/contextual_namespace.py",
+      "sha256": "65af28bb0d54c182c6a2cb5b97578d749d81d975058d076d273f7bd6ab8c4b53",
+      "symbols": [
+        "ContextReference",
+        "ContextReference.__post_init__",
+        "ContextReference.from_dict",
+        "ContextReference.key",
+        "ContextReference.to_dict",
+        "ContextualObject",
+        "ContextualObject.__post_init__",
+        "ContextualObject.digest",
+        "ContextualObject.from_dict",
+        "ContextualObject.to_dict",
+        "_text",
+        "assess_contextual_composition",
+        "contextual_digest",
+        "decode_contextual_collection",
+        "decode_contextual_object"
+      ],
+      "summary": "Adds opt-in closed contextual object/collection wires, canonical decoders, typed role/kind/domain/profile/target commitments, finite operand-plus-context cycle checking and independent required-context selection while preserving namespace version-one operand slots and record digests.",
+      "limits": "These are bounded selected structural/retained-data assessments, not native certificates or numbered-objective conformance. Physical authenticity, actual execution/cost/live enforcement, synchronization, unimplemented direction/transforms/complexity, complete application admission, M1 qualification, human acceptance and release permission remain UNKNOWN or separately unestablished. No old reader or certificate meaning is changed."
+    },
+    {
       "path": "src/verifier/core/evidence.py",
       "sha256": "6f014ca0d2fb7c9525e8b5e9785fdee907c59a51cef138fe5a4addadb72111e7",
       "symbols": [
@@ -4154,6 +4177,50 @@
       "limits": "Establishes only the registered proposition over externally selected finite inputs. Its registered exclusions include: actual host, device or storage allocation, copying or data movement; routing tables, address translation hardware or physical containment; isolation, non-leakage or retention of partition contents; 2 further registered exclusions are listed in registration()."
     },
     {
+      "path": "src/verifier/domains/contracts/spacetime_execution.py",
+      "sha256": "1fc43d343c8b52407aa46ab08d109ab70ad7638275e446f0336361aedd7f3e7b",
+      "symbols": [
+        "assess_cost",
+        "assess_execution_order",
+        "binding"
+      ],
+      "summary": "Adds separately bound implementation, operation, input-size definition, computational model, assumptions, run, domain and unit to retained cost and execution observations. Replays selected finite deny-before-charge decisions, rejects contrary budgets and trace order, and separates declared DAG prerequisites from independently selected TIME observations.",
+      "limits": "These are bounded selected structural/retained-data assessments, not native certificates or numbered-objective conformance. Physical authenticity, actual execution/cost/live enforcement, synchronization, unimplemented direction/transforms/complexity, complete application admission, M1 qualification, human acceptance and release permission remain UNKNOWN or separately unestablished. No old reader or certificate meaning is changed."
+    },
+    {
+      "path": "src/verifier/domains/contracts/spacetime_mapping.py",
+      "sha256": "161f54b638e2438e3327de08cda27f531e12df453c37da17c9b7c1cf21763d18",
+      "symbols": [
+        "assess_mapping"
+      ],
+      "summary": "Adds separately versioned retained HYPER SIM/host point mapping with exact typed roles, subject/collection/evidence/run bindings and finite advance, pause, noninvertible step and fresh-branch rollback replay. Preserves old trajectories and retains unsupported interpolation and clock authenticity as unresolved.",
+      "limits": "These are bounded selected structural/retained-data assessments, not native certificates or numbered-objective conformance. Physical authenticity, actual execution/cost/live enforcement, synchronization, unimplemented direction/transforms/complexity, complete application admission, M1 qualification, human acceptance and release permission remain UNKNOWN or separately unestablished. No old reader or certificate meaning is changed."
+    },
+    {
+      "path": "src/verifier/domains/contracts/spacetime_profiles.py",
+      "sha256": "9f235b2f886ce45c4f859b0b07eb8bc95db814e6884c38d0a826e3e23ebe8d01",
+      "symbols": [
+        "Exhausted",
+        "Unsupported",
+        "_list",
+        "acyclic",
+        "assess_context_capabilities",
+        "assess_profile",
+        "capture",
+        "compare_parsed_time",
+        "compare_time",
+        "fraction",
+        "keys",
+        "query_space",
+        "rational",
+        "space_profile",
+        "text",
+        "time_profile"
+      ],
+      "summary": "Adds exact bounded normalized rational TIME/SPACE capability representation and immutable canonical capture. Replays logical strict trajectories, declared partial order, physical-clock coordinate/uncertainty representation, directed adjacency and finite metric axioms; comparisons require exact domain/profile/unit/epoch/run/branch bindings. Context capability assessment composes selected identity and profile checks.",
+      "limits": "These are bounded selected structural/retained-data assessments, not native certificates or numbered-objective conformance. Physical authenticity, actual execution/cost/live enforcement, synchronization, unimplemented direction/transforms/complexity, complete application admission, M1 qualification, human acceptance and release permission remain UNKNOWN or separately unestablished. No old reader or certificate meaning is changed."
+    },
+    {
       "path": "src/verifier/domains/contracts/subject_security.py",
       "sha256": "5e2d95f9277fd0fa8987645adb38fd29e8dd7bdd6c5ad9de39327b7d7eb9abf3",
       "symbols": [
@@ -6714,6 +6781,13 @@
       "limits": "Schema validation alone proves neither passing lifecycle children nor a permitted point decision. Clock/period selections, exact commitments, handover semantics and parent/child budgets require native replay; real authority, live occupancy and complete history remain NOT_ESTABLISHED."
     },
     {
+      "path": "src/verifier/schemas/spacetime-context-extension-1.schema.json",
+      "sha256": "97345bb1997b9abeaae4b5048de4f748cc5ab24a303638cbd1f38412c056b9b6",
+      "symbols": [],
+      "summary": "Adds a closed installed JSON Schema at its live schema route for separately versioned contextual records/collections, TIME/SPACE profile shapes, retained mappings, computational bindings/policies/cost records, prerequisite graphs and execution observations.",
+      "limits": "These are bounded selected structural/retained-data assessments, not native certificates or numbered-objective conformance. Physical authenticity, actual execution/cost/live enforcement, synchronization, unimplemented direction/transforms/complexity, complete application admission, M1 qualification, human acceptance and release permission remain UNKNOWN or separately unestablished. No old reader or certificate meaning is changed."
+    },
+    {
       "path": "src/verifier/schemas/verifier-aging-token-1.schema.json",
       "sha256": "e8bb5a10f332db0ba5b52380b3b2e102b2bfc914ec96ee9ef9ce0cde47003e59",
       "symbols": [],
@@ -8364,6 +8438,13 @@
       "symbols": [],
       "summary": "Defines experimental replay of one registered canonical-JSON pointer-equality interpretation over exact retained source bytes, separately bound declaration/certificate roles, and complete byte-equal certificate and receipt reconstruction. Outcomes distinguish ESTABLISHED, REFUTED, UNKNOWN and INVALID.",
       "limits": "ESTABLISHED closes one exact pointer-equality proposition over one source object. It does not establish source truth, producer independence, historical execution, denominator completeness, authority, runtime correspondence or numbered-profile conformance. Structural schemas and operational limits do not establish semantic completeness."
+    },
+    {
+      "path": "src/verifier/standard/SPACETIME_CONTEXT_EXTENSION.md",
+      "sha256": "e8e377de45de79db700925cd7f82361b0019a8f91365b93091154803166eb897",
+      "symbols": [],
+      "summary": "Defines the opt-in TIME/SPACE capability, contextual namespace, retained SIM/host mapping, cost and execution contracts, exact bounds and compatibility boundaries. Existing objective meanings, old certificates and digest domains remain unchanged.",
+      "limits": "These are bounded selected structural/retained-data assessments, not native certificates or numbered-objective conformance. Physical authenticity, actual execution/cost/live enforcement, synchronization, unimplemented direction/transforms/complexity, complete application admission, M1 qualification, human acceptance and release permission remain UNKNOWN or separately unestablished. No old reader or certificate meaning is changed."
     },
     {
       "path": "src/verifier/standard/TRAIN_CONTROL.md",
