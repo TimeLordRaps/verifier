@@ -7498,7 +7498,7 @@
     },
     {
       "path": "src/verifier/standard/CORRIGIBILITY_RESEARCH.md",
-      "sha256": "7b52fc4d4086e305d1b41e09c25567eb7a95f186a787dbc43850e06075472c8c",
+      "sha256": "e87fcf50e152bea88842c4d5d1c8f647ea171f5a4049231b192dd764928c00d5",
       "symbols": [],
       "summary": "Records the unvalidated corrigibility research frontier across nine named kinds, category-relative foresight, independent checking, capability-promotion prerequisites, meaningful steps and compute accounting, with explicit UNKNOWN coverage and transparent adversarial evaluation boundaries.",
       "limits": "These are release-boundary declarations and unvalidated research proposals, not certificates, source predicate discharge, core polish, complete corrigibility, independent reasoning, model correctness, overall safety, human acceptance or publication authority."

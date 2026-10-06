@@ -27,7 +27,25 @@ SOURCE_FILES = {
 }
 
 
-def _source_objects(root: Path) -> tuple[Path, str]:
+# A current final-artifact fixture carries its selected core/WIP declaration.
+# Historical source-only fixtures retain their original source map.
+CURRENT_SOURCE_FILES = {
+    **SOURCE_FILES,
+    "src/verifier/standard/CORE_V2_RELEASE_SCOPE.md": (
+        b"Core release target: `2.0.0`.\n"
+        b"Core release scope: `verifier-core-release-scope-1`.\n"
+        b"Core current-object semantics: `verifier-current-object-obligations-1`.\n"
+        b"Included extension: `verifier-corrigibility-extension-wip-1`.\n"
+        b"Extension status: `WIP`.\n"
+        b"Extension native semantics: `verifier-current-ten-tier-object-obligations-1`.\n"
+        b"Extension progression profile: `verifier-current-ten-tier-progression-1`.\n"
+        b"Extension completion: `UNKNOWN`.\n"
+        b"Extension core gate credit: `NONE`.\n"
+    ),
+}
+
+
+def _source_objects(root: Path, source_files: dict[str, bytes]) -> tuple[Path, str]:
     repo = root / "fixture-repository"
     repo.mkdir()
 
@@ -38,7 +56,7 @@ def _source_objects(root: Path) -> tuple[Path, str]:
         ).stdout
 
     git("init")
-    for name, content in SOURCE_FILES.items():
+    for name, content in source_files.items():
         target = repo / name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(content)
@@ -55,14 +73,14 @@ def _source_objects(root: Path) -> tuple[Path, str]:
     return repo, commit
 
 
-def _python_archives(root: Path) -> dict[str, Path]:
+def _python_archives(root: Path, source_files: dict[str, bytes]) -> dict[str, Path]:
     metadata = b"Metadata-Version: 2.4\nName: verifier-standard\nVersion: 2.0.0\n\n"
     entries = "[console_scripts]\n" + "".join(
         name + " = " + target + "\n"
         for name, target in release_artifacts.CONSOLE_SCRIPTS.items()
     )
     members = {name.removeprefix("src/verifier/"): content
-               for name, content in SOURCE_FILES.items()}
+               for name, content in source_files.items()}
     members.update({"schemas/" + name: b"{}\n"
                     for name in release_artifacts.PACKAGED_SCHEMA_NAMES})
     wheel = root / "verifier_standard-2.0.0-py3-none-any.whl"
@@ -88,17 +106,18 @@ def _python_archives(root: Path) -> dict[str, Path]:
 
 def _manifest(root: Path, *, declaration: str, python_artifacts: tuple[str, ...],
               historical: bool = False) -> tuple[Path, Path]:
-    repo, commit = _source_objects(root)
+    source_files = SOURCE_FILES if historical else CURRENT_SOURCE_FILES
+    repo, commit = _source_objects(root, source_files)
     release = "1.1.1" if historical else "2.0.0"
     stem = "verifiable-standard" if historical else "verifier-standard"
     prefix = f"{stem}-{release}/"
     source_archive = root / f"{stem}-{release}.zip"
     with zipfile.ZipFile(source_archive, "w") as bundle:
-        for name, content in SOURCE_FILES.items():
+        for name, content in source_files.items():
             bundle.writestr(prefix + name, content)
     artifacts = {source_archive.name: release_artifacts._file_record(source_archive)}
     if python_artifacts:
-        built = _python_archives(root)
+        built = _python_archives(root, source_files)
         artifacts.update({built[kind].name: release_artifacts._file_record(built[kind])
                           for kind in python_artifacts})
     manifest = {

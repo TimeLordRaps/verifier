@@ -5,8 +5,10 @@ artificial intelligence (AI). This is a research proposal for the included
 `verifier-corrigibility-extension-wip-1`, not a completed checker or evidence of
 model correctness, complete corrigibility or overall safety.
 
-The proposed frontier expands explicit what-if scenarios across MODEL, HARNESS,
-AGENT, BOT, SIM, DATA, ENV, HARDWARE and TIME. A retained scenario must select
+The proposed frontier expands explicit what-if scenarios across
+`MODEL/HARNESS/AGENT/BOT/SIM/DATA/ENV/HARDWARE/TIME`. These are selected research
+entity kinds, with no claim about the published adapter inventory. A retained
+scenario must select
 exact artifact, instruction, context, policy, evidence, revision and run
 coordinates. Its graph records meaningful transitions, prerequisites, declared
 effects, independently checkable expected observations and counterexamples.
