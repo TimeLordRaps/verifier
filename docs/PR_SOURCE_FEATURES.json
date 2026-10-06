@@ -6165,7 +6165,7 @@
     },
     {
       "path": "src/verifier/runtime/polish.py",
-      "sha256": "cf2fe9a08696046a062bd1f991117232555419344bd569c8e60197ea198cda15",
+      "sha256": "5d816eeadb99f8e0793c0d3fbfeaf7a4841fddd7754ca0fa87abc8638cf30a5c",
       "symbols": [
         "_assess",
         "_digest",
@@ -6182,7 +6182,7 @@
         "polish_catalog",
         "recheck_polish"
       ],
-      "summary": "Registers opt-in application assess/check commands alongside unchanged historical polish assessment contracts.",
+      "summary": "Binds opt-in native replacement, composed-security and permission-slot executed code and contracts in the self-polish mechanism digest; complete objective inventory and polished-artifact admission remain unestablished.",
       "limits": "Finite selected claims only. Full mandatory instance census/public checkability/composed security/complete corrigibility/acceptance remain UNKNOWN. Native10.1 is unimplemented. No runtime adoption or publication."
     },
     {

@@ -44,6 +44,12 @@ def mechanism_digest() -> str:
     root = Path(__file__).parents[1]
     paths = ("runtime/polish.py", "runtime/polish_capacity.py", "core/namespace.py", "core/certificate.py",
              "core/receipt.py", "domains/contracts/current_object_routes.py",
+             "runtime/__init__.py", "runtime/permission_slot.py",
+             "standard/CURRENT_PERMISSION_SLOT.md",
+             "domains/contracts/verifier_composed_security.py",
+             "standard/CURRENT_VERIFIER_COMPOSED_SECURITY.md",
+             "domains/contracts/verifier_replacement.py",
+             "standard/CURRENT_VERIFIER_REPLACEMENT.md",
              "domains/inventory.py",
              "domains/contracts/object_facets.py", "domains/contracts/object_grounding.py",
              "domains/contracts/hyper_closure.py", "domains/common.py",

@@ -11,6 +11,7 @@ editing this file. A standard is the document in ``standard/`` named ``CURRENT_<
 from __future__ import annotations
 
 import ast
+import importlib
 from pathlib import Path
 
 import pytest
@@ -135,3 +136,23 @@ def test_owner_hardware_eligibility_standard_changes_the_digest(monkeypatch: pyt
     assert target.is_file()
     before = polish.mechanism_digest()
     assert _digest_with_changed_bytes(target, monkeypatch) != before
+
+
+
+@pytest.mark.parametrize("name", ["polish_requirements", "polish_inventory",
+                                 "polish_inventory_authority", "polish_public_authority"])
+def test_each_wrapper_binds_its_own_source_without_claiming_inner_scope(
+    name: str, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    wrapper = importlib.import_module("verifier.runtime." + name)
+    target = Path(wrapper.__file__)
+    before, inner_before = wrapper.mechanism_digest(), polish.mechanism_digest()
+    original = Path.read_bytes
+
+    def changed(path: Path) -> bytes:
+        data = original(path)
+        return data + b"\nchanged wrapper dependency\n" if path == target else data
+
+    monkeypatch.setattr(Path, "read_bytes", changed)
+    assert wrapper.mechanism_digest() != before
+    assert polish.mechanism_digest() == inner_before
