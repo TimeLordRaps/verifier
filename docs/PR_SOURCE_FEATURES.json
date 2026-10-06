@@ -6409,7 +6409,7 @@
     },
     {
       "path": "src/verifier/runtime/prdel.py",
-      "sha256": "b05f13b144fcde690d2d820589d452c86e82b57f31e0edb4fac4573c4c03a502",
+      "sha256": "61ecc582ee900a3ec537964a41af4d8a22b0f83213bc52e30cb8d2cb13447693",
       "symbols": [
         "PrdelError",
         "PrdelRefuted",
@@ -6441,7 +6441,7 @@
         "render_prdel",
         "validate_prdel"
       ],
-      "summary": "Implements verifier-prdel-1 generation, validation and deterministic Markdown/Mermaid rendering over explicit local commit selectors. Git revisions resolve to exact commits; base must be an ancestor. Snapshot reads select only regular Git blobs/modes, verify object bytes directly and bound each file4 MiB, snapshot64 MiB,10000 files/changed regions, document32 MiB and description64 MiB. Generation computes exact before/after region/mode obligations, source/requirement digests, an imported impact graph and unfilled explanation records; selected requirement/evidence bytes require matching external digests. Validation regenerates bindings/requirements/obligations/graph, requires unique complete records, exact requirement quotations, supported exclusion IDs and summaries equal to supported typed-claim rendering. Predicates cover source deltas/empty diffs, resolved syntactic relationships, exact selected quotes and a restricted finite integer function interpreter (straight-line undecorated return, bounded cases/arity/depth/AST/integer magnitude). Mandatory selected predicates are evaluated even if claims omit them; counterexamples FAIL, unsupported semantics/frontiers stay UNKNOWN. Known absent records/claims/summaries/links and stale bindings FAIL even alongside source unavailability; extra prose remains UNKNOWN unless known selected-source contradiction checks refute it. Coverage is delegated with base facts supplied by current predicates; only regular narrative-documentation/empty diffs receive the local reduced nonbehavioral scope, while executable changes always retain unestablished executed-validation obligations. Recomputed selection checks movement; FAIL dominates UNKNOWN, with PASS confined to supported bounded gate obligations.",
+      "summary": "Trims exact equal line prefixes and suffixes before the existing bounded diff, preserving original coordinates and unsupported binary or oversized inner-window boundaries.",
       "limits": "All five registered exclusions are NO_RUNTIME_CORRECTNESS: Runtime correctness is not established; NO_EXECUTION_PROVENANCE: Historical test execution is not authenticated; NO_REQUIREMENT_AUTHORITY: Selected requirement authority is not established; NO_COMPLETE_OBJECTIVE_CLOSURE: Complete objective and release qualification is not established; EXACT_COMMIT_SCOPE: Only the selected immutable commits are assessed; workspace clearance is not established. No arbitrary narrative meaning, rationale causality, actual Python execution/caller behavior/unselected finite inputs, complete consumer/objective discovery, actor independence or human acceptance is proved. Imported graph/coverage internals are not attributed here. Git calls use30-second subprocess deadlines and spool output, checking query size after completion; these and structural/AST limits are local bounds, not universal wall-time, disk or memory guarantees. A selected-source enum/prose contradiction diagnostic does not establish every objective certificate or overall model correctness. No workspace or publication clearance follows."
     },
     {

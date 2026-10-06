@@ -372,15 +372,28 @@ def _changes(before: dict[str, bytes], after: dict[str, bytes]) -> list[dict[str
             binary = True
             old_lines, new_lines = [], []
         large = len(old_lines) * len(new_lines) > 2_000_000
+        prefix = suffix = 0
+        if large and not binary:
+            # Exact equal edges require linear comparisons, not quadratic diffing.
+            common = min(len(old_lines), len(new_lines))
+            while prefix < common and old_lines[prefix] == new_lines[prefix]:
+                prefix += 1
+            while (suffix < common - prefix
+                   and old_lines[-suffix - 1] == new_lines[-suffix - 1]):
+                suffix += 1
+            large = ((len(old_lines) - prefix - suffix)
+                     * (len(new_lines) - prefix - suffix) > 2_000_000)
         if binary or large:
             intervals = [("replace", 0, len(old_lines), 0, len(new_lines))]
         else:
+            old_end, new_end = len(old_lines) - suffix, len(new_lines) - suffix
             intervals = [
-                row
-                for row in difflib.SequenceMatcher(
-                    None, old_lines, new_lines, autojunk=False
+                (tag, a + prefix, b + prefix, c + prefix, d + prefix)
+                for tag, a, b, c, d in difflib.SequenceMatcher(
+                    None, old_lines[prefix:old_end], new_lines[prefix:new_end],
+                    autojunk=False
                 ).get_opcodes()
-                if row[0] != "equal"
+                if tag != "equal"
             ]
         # Empty added/deleted files still have a source obligation.
         if not intervals:
