@@ -1,4 +1,5 @@
-"""Terminology: identifier (ID); Verifier Standard (VSTD); ZIP archive format (ZIP).
+"""Terminology: identifier (ID); Unicode Transformation Format, 8-bit (UTF-8);
+Verifier Standard (VSTD); ZIP archive format (ZIP).
 
 The public source archive must bind exact, publicly resolvable Git bytes."""
 
@@ -1016,6 +1017,9 @@ def test_declared_core_wip_scope_keeps_extension_completion_unknown() -> None:
 
 
 @pytest.mark.parametrize("line", [
+    b"Core release target: `2.0.0`.",
+    b"Core release scope: `verifier-core-release-scope-1`.",
+    b"Included extension: `verifier-corrigibility-extension-wip-1`.",
     b"Core current-object semantics: `verifier-current-object-obligations-1`.",
     b"Extension status: `WIP`.",
     b"Extension native semantics: `verifier-current-ten-tier-object-obligations-1`.",
@@ -1031,3 +1035,38 @@ def test_core_scope_refuses_omitted_altered_or_duplicate_extension_declarations(
                      raw + line + b"\n", raw + line.split(b":", 1)[0] + b": `PASS`.\n"):
         with pytest.raises(release_artifacts.ReleaseError, match="declarations"):
             release_artifacts._verify_release_scope({name: contrary}, "2.0.0")
+
+
+@pytest.mark.parametrize("suffix", [b"\xff", b"\xc0\x80"])
+def test_core_scope_refuses_invalid_text_after_valid_declarations(suffix: bytes) -> None:
+    name = "src/verifier/standard/CORE_V2_RELEASE_SCOPE.md"
+    raw = (REPO_ROOT / name).read_bytes() + b"\n" + suffix
+    with pytest.raises(release_artifacts.ReleaseError, match="UTF-8"):
+        release_artifacts._verify_release_scope({name: raw}, "2.0.0")
+
+
+def test_core_scope_refuses_a_document_above_its_existing_byte_bound() -> None:
+    name = "src/verifier/standard/CORE_V2_RELEASE_SCOPE.md"
+    raw = (REPO_ROOT / name).read_bytes()
+    assert len(raw) < 16384
+    oversized = raw + b"x" * (16385 - len(raw))
+    with pytest.raises(release_artifacts.ReleaseError, match="byte bound"):
+        release_artifacts._verify_release_scope({name: oversized}, "2.0.0")
+
+
+@pytest.mark.parametrize("before,after", [
+    (b"Core release target: `2.0.0`.", b"Core release target: `2.0.0a1`."),
+    (b"Core current-object semantics: `verifier-current-object-obligations-1`.",
+     b"Core current-object semantics: `verifier-object-obligations-1`."),
+    (b"Extension status: `WIP`.", b"Extension status: `COMPLETE`."),
+    (b"Extension completion: `UNKNOWN`.", b"Extension completion: `true`."),
+    (b"Extension core gate credit: `NONE`.", b"Extension core gate credit: `PASS`."),
+])
+def test_core_scope_refuses_stale_semantics_and_completion_value_aliases(
+    before: bytes, after: bytes,
+) -> None:
+    name = "src/verifier/standard/CORE_V2_RELEASE_SCOPE.md"
+    raw = (REPO_ROOT / name).read_bytes()
+    assert raw.splitlines().count(before) == 1
+    with pytest.raises(release_artifacts.ReleaseError, match="declarations"):
+        release_artifacts._verify_release_scope({name: raw.replace(before, after)}, "2.0.0")

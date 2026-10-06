@@ -601,6 +601,8 @@ def _verify_specification_bytes(
 def _verify_release_scope(source_files: Mapping[str, bytes], release: str) -> None:
     """Check the core/work-in-progress (WIP) declaration, never core qualification.
 
+    Unicode Transformation Format, 8-bit (UTF-8), is the specification encoding.
+
     Historical artifacts without this opt-in scope keep their original contract.
     A final core version 2 artifact must carry the exact declaration; included WIP
     source retains all otherwise applicable source and artifact checks.
@@ -624,6 +626,10 @@ def _verify_release_scope(source_files: Mapping[str, bytes], release: str) -> No
         b"Extension completion: `UNKNOWN`.",
         b"Extension core gate credit: `NONE`.",
     )
+    try:
+        raw.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise ReleaseError("core/WIP release scope must be UTF-8 text") from exc
     lines = raw.splitlines()
     if any([row for row in lines if row.startswith(line.split(b":", 1)[0] + b":")]
            != [line] for line in declarations):

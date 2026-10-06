@@ -165,3 +165,58 @@ def test_known_python_artifacts_require_distribution_declaration(
                                python_artifacts=python_artifacts)
     with pytest.raises(release_artifacts.ReleaseError, match="distribution"):
         release_artifacts.verify_manifest(repo, manifest)
+
+
+def _replace_artifact_member(path: Path, member_name: str, raw: bytes) -> None:
+    """Mutate one disposable artifact, retaining every other selected member."""
+    if path.suffix in {".zip", ".whl"}:
+        with zipfile.ZipFile(path) as bundle:
+            members = [(info, bundle.read(info.filename)) for info in bundle.infolist()]
+        assert sum(info.filename == member_name for info, _ in members) == 1
+        with zipfile.ZipFile(path, "w") as bundle:
+            for info, content in members:
+                bundle.writestr(info, raw if info.filename == member_name else content)
+    else:
+        with tarfile.open(path, "r:gz") as bundle:
+            members = [(info, bundle.extractfile(info).read()) for info in bundle.getmembers()]
+        assert sum(info.name == member_name for info, _ in members) == 1
+        with tarfile.open(path, "w:gz") as bundle:
+            for info, content in members:
+                selected = raw if info.name == member_name else content
+                info.size = len(selected)
+                bundle.addfile(info, io.BytesIO(selected))
+
+
+@pytest.mark.parametrize("surface", ["source", "wheel", "sdist"])
+def test_core_scope_bytes_bind_each_artifact_to_the_selected_source(
+    tmp_path: Path, surface: str,
+) -> None:
+    repo, manifest_path = _manifest(
+        tmp_path, declaration="canonical", python_artifacts=("wheel", "sdist"),
+    )
+    manifest = json.loads(manifest_path.read_bytes())
+    name = "src/verifier/standard/CORE_V2_RELEASE_SCOPE.md"
+    changed = CURRENT_SOURCE_FILES[name].replace(b"Extension status: `WIP`.",
+                                                 b"Extension status: `wip`.")
+    assert len(changed) == len(CURRENT_SOURCE_FILES[name])
+    if surface == "source":
+        path = tmp_path / "verifier-standard-2.0.0.zip"
+        member = manifest["source"]["archive_prefix"] + name
+    elif surface == "wheel":
+        path = tmp_path / "verifier_standard-2.0.0-py3-none-any.whl"
+        member = name.removeprefix("src/")
+    else:
+        path = tmp_path / "verifier_standard-2.0.0.tar.gz"
+        member = "verifier_standard-2.0.0/" + name
+    _replace_artifact_member(path, member, changed)
+    # Recompute producer-supplied hashes: an internally consistent manifest still
+    # cannot replace the specification selected by its actual Git source.
+    manifest["artifacts"][path.name] = release_artifacts._file_record(path)
+    if surface == "source":
+        manifest["files"] = release_artifacts._archive_inventory(
+            path, manifest["source"]["archive_prefix"],
+        )
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    expected = "Git blob" if surface == "source" else "specification bytes differ from selected source"
+    with pytest.raises(release_artifacts.ReleaseError, match=expected):
+        release_artifacts.verify_manifest(repo, manifest_path)
