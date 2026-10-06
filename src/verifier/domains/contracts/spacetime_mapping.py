@@ -107,7 +107,7 @@ def assess_mapping(objects: Sequence[ContextualObject], *, subject_id: str,
                 profile.keys(pair, "sim host")
                 if pair["sim"] not in parsed_sim["points"] or pair["host"] not in parsed_host["points"]:
                     raise profile.Unsupported("selected mapping point absent")
-                retained.append((pair["sim"], parsed_sim["points"][pair["sim"]], parsed_host["points"][pair["host"]]))
+                retained.append((pair["sim"], parsed_sim["points"][pair["sim"]], parsed_host["points"][pair["host"]], pair["host"]))
             if kind == "rollback":
                 rollback = profile.keys(piece["rollback_from"], "sim_time_id point")
                 if previous_sim is None or sim_time in visited_branches or rollback != {"sim_time_id": previous_sim, "point": previous_point}:
@@ -119,22 +119,32 @@ def assess_mapping(objects: Sequence[ContextualObject], *, subject_id: str,
                     raise ValueError("trajectory branch changed without explicit rollback")
                 if previous_sim is not None and retained[0][1] < times[previous_sim]["points"][previous_point]:
                     raise ValueError("same-branch mapping silently rolls back")
-            if previous_host is not None and retained[0][2] < previous_host:
+            def host_relation(left_point: str, right_point: str) -> str:
+                compared = profile.compare_parsed_time(parsed_host, left_point, parsed_host, right_point)
+                if compared["status"] != "PASS":
+                    raise profile.Unsupported(compared.get("reason", "retained host order unestablished"))
+                return compared["relation"]
+
+            if previous_host is not None and host_relation(previous_host, retained[0][3]) == "AFTER":
                 raise ValueError("retained host mapping order decreases")
             rates = []
             for left, right in zip(retained, retained[1:]):
-                sim_delta, host_delta = right[1]-left[1], right[2]-left[2]
+                relation = host_relation(left[3], right[3])
+                if relation == "AFTER":
+                    raise ValueError("retained host mapping order decreases")
+                sim_delta = profile.checked_fraction(right[1] - left[1])
+                host_delta = profile.checked_fraction(right[2] - left[2])
                 if host_delta < 0 or sim_delta < 0 or (kind == "pause" and (sim_delta != 0 or host_delta <= 0)) or (kind in ("advance", "rollback") and (sim_delta <= 0 or host_delta <= 0)) or (kind == "step" and sim_delta <= 0):
                     raise ValueError("retained piece violates selected pause/step/progression meaning")
                 if host_delta == 0:
                     rates.append({"kind": "NONINVERTIBLE_STEP", "ratio": None})
                 else:
-                    rate = sim_delta / host_delta
+                    rate = profile.checked_fraction(sim_delta / host_delta)
                     rates.append({"kind": "FINITE_RETAINED_RATE", "ratio": profile.rational(rate.numerator, rate.denominator)})
             summaries.append({"kind": kind, "sim_time_id": sim_time, "host_time_id": host_id,
                 "pairs": len(retained), "rates": rates,
                 "sim_unit": parsed_sim["descriptor"]["unit"], "host_unit": parsed_host["descriptor"]["unit"]})
-            previous_sim, previous_point, previous_host = sim_time, retained[-1][0], retained[-1][2]
+            previous_sim, previous_point, previous_host = sim_time, retained[-1][0], retained[-1][3]
             visited_branches.add(sim_time)
         result = {**report, "status": "PASS", "pieces": summaries,
             "evidence_digest": expected_evidence_digest, "collection_digest": expected_collection_digest,

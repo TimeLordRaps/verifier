@@ -87,18 +87,17 @@ def assess_cost(evidence_bytes: bytes | None, *, expected_evidence_digest: str |
             charge = profile.fraction(row["charge"])
             if charge < 0:
                 raise ValueError("negative retained cost")
+            tentative = profile.checked_fraction(used + charge)
             if capability == "observed":
                 if row["decision"] is not None:
                     raise ValueError("observed records cannot assert enforcement decisions")
-                used += charge
+                used = tentative
             else:
-                allowed = used + charge <= limit
+                allowed = tentative <= limit
                 if row["decision"] != ("ALLOW" if allowed else "REFUSE"):
                     raise ValueError("retained decision refutes deny-before-charge policy")
                 if allowed:
-                    used += charge
-            if max(used.numerator.bit_length(), used.denominator.bit_length()) > profile.LIMITS["max_integer_bits"]:
-                raise profile.Exhausted("accumulated exact cost representation bound exhausted")
+                    used = tentative
             count += 1
         return {**report, "status": "PASS", "capability": capability, "records": count,
             "retained_total": profile.rational(used.numerator, used.denominator),

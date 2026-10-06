@@ -4178,27 +4178,27 @@
     },
     {
       "path": "src/verifier/domains/contracts/spacetime_execution.py",
-      "sha256": "1fc43d343c8b52407aa46ab08d109ab70ad7638275e446f0336361aedd7f3e7b",
+      "sha256": "704ccb530eae8a6a8a427994b0c302bf3235f7f3c8cc6bebd4b735724febdacb",
       "symbols": [
         "assess_cost",
         "assess_execution_order",
         "binding"
       ],
-      "summary": "Adds separately bound implementation, operation, input-size definition, computational model, assumptions, run, domain and unit to retained cost and execution observations. Replays selected finite deny-before-charge decisions, rejects contrary budgets and trace order, and separates declared DAG prerequisites from independently selected TIME observations.",
+      "summary": "Adds separately bound implementation, operation, input-size definition, computational model, assumptions, run, domain and unit to retained cost and execution observations. Replays selected finite deny-before-charge decisions, rejects contrary budgets and trace order, and separates declared DAG prerequisites from independently selected TIME observations. Bounds every tentative exact charge total before allow/refuse comparison, including refused charges; exhausted finite budget replay remains UNKNOWN.",
       "limits": "These are bounded selected structural/retained-data assessments, not native certificates or numbered-objective conformance. Physical authenticity, actual execution/cost/live enforcement, synchronization, unimplemented direction/transforms/complexity, complete application admission, M1 qualification, human acceptance and release permission remain UNKNOWN or separately unestablished. No old reader or certificate meaning is changed."
     },
     {
       "path": "src/verifier/domains/contracts/spacetime_mapping.py",
-      "sha256": "161f54b638e2438e3327de08cda27f531e12df453c37da17c9b7c1cf21763d18",
+      "sha256": "bc4c8a911c69c4f915ef1e509cb5d1be55ff1f3751d186a711f69e59a6d303c8",
       "symbols": [
         "assess_mapping"
       ],
-      "summary": "Adds separately versioned retained HYPER SIM/host point mapping with exact typed roles, subject/collection/evidence/run bindings and finite advance, pause, noninvertible step and fresh-branch rollback replay. Preserves old trajectories and retains unsupported interpolation and clock authenticity as unresolved.",
+      "summary": "Adds separately versioned retained HYPER SIM/host point mapping with exact typed roles, subject/collection/evidence/run bindings and finite advance, pause, noninvertible step and fresh-branch rollback replay. Preserves old trajectories and retains unsupported interpolation and clock authenticity as unresolved. Checks exact deltas and ratios before use and requires the selected host profile to establish order within and across retained pieces; overlapping physical uncertainty intervals remain UNKNOWN.",
       "limits": "These are bounded selected structural/retained-data assessments, not native certificates or numbered-objective conformance. Physical authenticity, actual execution/cost/live enforcement, synchronization, unimplemented direction/transforms/complexity, complete application admission, M1 qualification, human acceptance and release permission remain UNKNOWN or separately unestablished. No old reader or certificate meaning is changed."
     },
     {
       "path": "src/verifier/domains/contracts/spacetime_profiles.py",
-      "sha256": "9f235b2f886ce45c4f859b0b07eb8bc95db814e6884c38d0a826e3e23ebe8d01",
+      "sha256": "b203e6e8a17fa014a6e0ea3810976eefb6005f995698334c05f3f06e6103dc47",
       "symbols": [
         "Exhausted",
         "Unsupported",
@@ -4207,6 +4207,7 @@
         "assess_context_capabilities",
         "assess_profile",
         "capture",
+        "checked_fraction",
         "compare_parsed_time",
         "compare_time",
         "fraction",
@@ -4217,7 +4218,7 @@
         "text",
         "time_profile"
       ],
-      "summary": "Adds exact bounded normalized rational TIME/SPACE capability representation and immutable canonical capture. Replays logical strict trajectories, declared partial order, physical-clock coordinate/uncertainty representation, directed adjacency and finite metric axioms; comparisons require exact domain/profile/unit/epoch/run/branch bindings. Context capability assessment composes selected identity and profile checks.",
+      "summary": "Adds exact bounded normalized rational TIME/SPACE capability representation and immutable canonical capture. Replays logical strict trajectories, declared partial order, physical-clock coordinate/uncertainty representation, directed adjacency and finite metric axioms; comparisons require exact domain/profile/unit/epoch/run/branch bindings. Context capability assessment composes selected identity and profile checks. Checks normalized exact triangle sums and uncertainty endpoints before establishing results; arithmetic exhaustion remains UNKNOWN.",
       "limits": "These are bounded selected structural/retained-data assessments, not native certificates or numbered-objective conformance. Physical authenticity, actual execution/cost/live enforcement, synchronization, unimplemented direction/transforms/complexity, complete application admission, M1 qualification, human acceptance and release permission remain UNKNOWN or separately unestablished. No old reader or certificate meaning is changed."
     },
     {

@@ -408,3 +408,88 @@ def test_rollback_cannot_reuse_a_previously_advanced_trajectory():
     evidence["pieces"].append({"kind":"rollback","sim_time_id":"TIME","host_time_id":"host-clock",
         "pairs":[{"sim":"p0","host":"p6"}],"rollback_from":{"sim_time_id":"rollback-clock","point":"p1"}})
     assert assess_map(rows,subject,evidence)["status"]=="FAIL"
+
+
+def test_physical_time_endpoint_overflow_remains_unknown():
+    value=time(profile='physical-clock/1',values=(0,1))
+    value['points'][0]['value']=p.rational(1,(1<<127)-1)
+    value['uncertainty']=p.rational(1,(1<<127)-3)
+    result=p.compare_time(value,'p0',value,'p1')
+    assert result['status']=='UNKNOWN', result
+
+
+def test_finite_metric_triangle_sum_overflow_remains_unknown():
+    value=space();value['profile']='finite-metric/1';value['unit']='distance-unit'
+    distances={frozenset(('a','c')):p.rational(1,(1<<128)-1),
+        frozenset(('c','b')):p.rational(1,(1<<128)-3),
+        frozenset(('a','b')):p.rational(1,(1<<127)-1)}
+    value['relations']=[{'source':left,'target':right,'distance':p.rational(0) if left==right else distances[frozenset((left,right))]} for left in value['nodes'] for right in value['nodes']]
+    result=p.assess_profile(canonical_bytes(value),expected_digest=digest(value),kind='SPACE')
+    assert result['status']=='UNKNOWN', result
+
+
+def test_mapping_overlapping_physical_host_intervals_remain_unknown():
+    rows,subject,evidence=mapping_case()
+    host=wrapped('host-clock','TIME',time(domain='host-run-clock',unit='host-step',profile='physical-clock/1',values=(0,1),uncertainty=1))
+    rows=[host if row.record.object_id=='host-clock' else row for row in rows]
+    evidence['pieces']=evidence['pieces'][:1]
+    evidence['collection_digest']=contextual_digest(rows)
+    result=assess_map(rows,subject,evidence)
+    assert result['status']=='UNKNOWN', result
+
+
+def test_refused_tentative_cost_sum_overflow_remains_unknown():
+    selected,policy,evidence=cost_case()
+    small=p.rational(1,(1<<127)-1)
+    policy['limit']=small;evidence['budget']=policy
+    evidence['records'][0]['charge']=small
+    evidence['records'][1]['charge']=p.rational(1,(1<<127)-3)
+    result=execution.assess_cost(canonical_bytes(evidence),expected_evidence_digest=digest(evidence),expected_binding_bytes=canonical_bytes(selected),capability='budget_replay',expected_budget_bytes=canonical_bytes(policy))
+    assert result['status']=='UNKNOWN', result
+
+
+def test_mapping_oversized_delta_cannot_cancel_in_rate_to_pass():
+    rows,subject,evidence=mapping_case()
+    for name in ('TIME','host-clock'):
+        old=next(row for row in rows if row.record.object_id==name)
+        value=time(domain='sim-clock' if name=='TIME' else 'host-run-clock',unit='sim-step' if name=='TIME' else 'host-step',values=(0,1))
+        value['points'][0]['value']=p.rational(1,(1<<127)-1)
+        value['points'][1]['value']=p.rational(1,(1<<127)-3)
+        rows=[wrapped(name,'TIME',value) if row is old else row for row in rows]
+    evidence['pieces']=evidence['pieces'][:1]
+    evidence['pieces'][0]['pairs'][1]['sim']='p1'
+    evidence['collection_digest']=contextual_digest(rows)
+    result=assess_map(rows,subject,evidence)
+    assert result['status']=='UNKNOWN', result
+
+
+def test_checked_arithmetic_bounds_normalized_results_and_allows_reduction():
+    from fractions import Fraction
+    limit=(1<<128)-1
+    assert p.checked_fraction(Fraction(limit,limit))==1
+    assert p.checked_fraction(Fraction(1,limit)+Fraction(-1,limit))==0
+    assert p.checked_fraction(Fraction(limit))==limit
+    with pytest.raises(p.Exhausted):
+        p.checked_fraction(Fraction(limit)+1)
+
+
+@pytest.mark.parametrize("values,expected",[((0,5),"PASS"),((5,0),"FAIL"),((0,1),"UNKNOWN")])
+def test_physical_host_mapping_uses_proven_interval_order(values,expected):
+    rows,subject,evidence=mapping_case()
+    host=wrapped("host-clock","TIME",time(domain="host-run-clock",unit="host-step",profile="physical-clock/1",values=values,uncertainty=1))
+    rows=[host if row.record.object_id=="host-clock" else row for row in rows]
+    evidence["pieces"]=evidence["pieces"][:1]
+    evidence["collection_digest"]=contextual_digest(rows)
+    result=assess_map(rows,subject,evidence)
+    assert result["status"]==expected
+    assert result["clock_authenticity_and_synchronization"]=="UNKNOWN"
+
+
+def test_physical_host_piece_boundary_overlap_remains_unknown():
+    rows,subject,evidence=mapping_case()
+    host=wrapped("host-clock","TIME",time(domain="host-run-clock",unit="host-step",profile="physical-clock/1",values=(0,5,6,11),uncertainty=1))
+    rows=[host if row.record.object_id=="host-clock" else row for row in rows]
+    evidence["pieces"]=evidence["pieces"][:2]
+    evidence["pieces"][1]["pairs"][0]["host"]="p2"
+    evidence["collection_digest"]=contextual_digest(rows)
+    assert assess_map(rows,subject,evidence)["status"]=="UNKNOWN"

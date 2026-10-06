@@ -54,6 +54,13 @@ def rational(numerator: int, denominator: int = 1) -> dict[str, int]:
     return {"numerator": value.numerator, "denominator": value.denominator}
 
 
+def checked_fraction(value: Fraction) -> Fraction:
+    """Bound each normalized exact arithmetic result before relying on it."""
+    if max(value.numerator.bit_length(), value.denominator.bit_length()) > LIMITS["max_integer_bits"]:
+        raise Exhausted("accumulated exact rational representation bound exhausted")
+    return value
+
+
 def fraction(value: Any) -> Fraction:
     keys(value, "numerator denominator")
     numerator, denominator = value["numerator"], value["denominator"]
@@ -210,7 +217,7 @@ def space_profile(value: Any) -> dict:
                     used += 1
                     if used > LIMITS["max_operations"]:
                         raise Exhausted("finite metric checking operation bound exhausted")
-                    if distance > relations[left, via] + relations[via, right]:
+                    if distance > checked_fraction(relations[left, via] + relations[via, right]):
                         raise ValueError("finite metric triangle inequality refuted")
     return {"descriptor": value, "nodes": nodes, "relations": relations}
 
@@ -273,9 +280,9 @@ def compare_parsed_time(first: dict, left_point: str, second: dict, right_point:
             uncertainty = fraction(left["uncertainty"])
             if a == b and uncertainty == 0:
                 relation = "EQUAL"
-            elif a + uncertainty < b - uncertainty:
+            elif checked_fraction(a + uncertainty) < checked_fraction(b - uncertainty):
                 relation = "BEFORE"
-            elif b + uncertainty < a - uncertainty:
+            elif checked_fraction(b + uncertainty) < checked_fraction(a - uncertainty):
                 relation = "AFTER"
             else:
                 return {**report, "reason": "declared uncertainty intervals overlap"}
