@@ -14,6 +14,7 @@ Candidate source is data: it is never imported or executed by this module.
 from __future__ import annotations
 
 import ast
+from collections import Counter
 import difflib
 import hashlib
 import json
@@ -347,6 +348,43 @@ def _symbols(raw: bytes, first: int, last: int) -> list[str]:
     return sorted(set(result))
 
 
+def _bounded_text_intervals(
+    before: list[str], after: list[str], prefix: int, suffix: int,
+) -> list[tuple[str, int, int, int, int]] | None:
+    """Use exact monotonic anchors without increasing aggregate diff work."""
+    old_end, new_end = len(before) - suffix, len(after) - suffix
+    windows = [(prefix, old_end, prefix, new_end)]
+    if (old_end - prefix) * (new_end - prefix) > 2_000_000:
+        old_counts = Counter(before[prefix:old_end])
+        new_counts = Counter(after[prefix:new_end])
+        positions = {line: i for i, line in enumerate(after[prefix:new_end], prefix)
+                     if new_counts[line] == 1}
+        windows = []
+        a = c = prefix
+        for i in range(prefix, old_end):
+            line = before[i]
+            j = positions.get(line)
+            if old_counts[line] != 1 or j is None or j < c:
+                continue
+            if i > a or j > c:
+                windows.append((a, i, c, j))
+            a, c = i + 1, j + 1
+        if a < old_end or c < new_end:
+            windows.append((a, old_end, c, new_end))
+    if (len(windows) > MAX_REGIONS
+            or sum((b - a) * (d - c) for a, b, c, d in windows) > 2_000_000):
+        return None
+    result = []
+    for a, b, c, d in windows:
+        result.extend(
+            (tag, i + a, j + a, k + c, m + c)
+            for tag, i, j, k, m in difflib.SequenceMatcher(
+                None, before[a:b], after[c:d], autojunk=False,
+            ).get_opcodes() if tag != "equal"
+        )
+    return result
+
+
 def _changes(before: dict[str, bytes], after: dict[str, bytes]) -> list[dict[str, Any]]:
     result: list[dict[str, Any]] = []
     for path in sorted(set(before) | set(after)):
@@ -383,18 +421,12 @@ def _changes(before: dict[str, bytes], after: dict[str, bytes]) -> list[dict[str
                 suffix += 1
             large = ((len(old_lines) - prefix - suffix)
                      * (len(new_lines) - prefix - suffix) > 2_000_000)
-        if binary or large:
+        intervals = None if binary else _bounded_text_intervals(
+            old_lines, new_lines, prefix, suffix,
+        )
+        large = not binary and intervals is None
+        if intervals is None:
             intervals = [("replace", 0, len(old_lines), 0, len(new_lines))]
-        else:
-            old_end, new_end = len(old_lines) - suffix, len(new_lines) - suffix
-            intervals = [
-                (tag, a + prefix, b + prefix, c + prefix, d + prefix)
-                for tag, a, b, c, d in difflib.SequenceMatcher(
-                    None, old_lines[prefix:old_end], new_lines[prefix:new_end],
-                    autojunk=False
-                ).get_opcodes()
-                if tag != "equal"
-            ]
         # Empty added/deleted files still have a source obligation.
         if not intervals:
             intervals = [("replace", 0, 0, 0, 0)]

@@ -6409,13 +6409,14 @@
     },
     {
       "path": "src/verifier/runtime/prdel.py",
-      "sha256": "61ecc582ee900a3ec537964a41af4d8a22b0f83213bc52e30cb8d2cb13447693",
+      "sha256": "bfa62f7bd2f7398caf1aaddc141fe63e32d95bff53d76778616a09d6fc9b4d70",
       "symbols": [
         "PrdelError",
         "PrdelRefuted",
         "PrdelUnavailable",
         "SourceSnapshot",
         "SourceSnapshot.__init__",
+        "_bounded_text_intervals",
         "_changes",
         "_finalize",
         "_finding",
@@ -6441,7 +6442,7 @@
         "render_prdel",
         "validate_prdel"
       ],
-      "summary": "Trims exact equal line prefixes and suffixes before the existing bounded diff, preserving original coordinates and unsupported binary or oversized inner-window boundaries.",
+      "summary": "Subdivides text changes at exact monotonic unique line anchors only when aggregate diff work stays within the existing budget; retains original ranges, all changed bytes, unsupported binaries and unresolved oversized windows.",
       "limits": "All five registered exclusions are NO_RUNTIME_CORRECTNESS: Runtime correctness is not established; NO_EXECUTION_PROVENANCE: Historical test execution is not authenticated; NO_REQUIREMENT_AUTHORITY: Selected requirement authority is not established; NO_COMPLETE_OBJECTIVE_CLOSURE: Complete objective and release qualification is not established; EXACT_COMMIT_SCOPE: Only the selected immutable commits are assessed; workspace clearance is not established. No arbitrary narrative meaning, rationale causality, actual Python execution/caller behavior/unselected finite inputs, complete consumer/objective discovery, actor independence or human acceptance is proved. Imported graph/coverage internals are not attributed here. Git calls use30-second subprocess deadlines and spool output, checking query size after completion; these and structural/AST limits are local bounds, not universal wall-time, disk or memory guarantees. A selected-source enum/prose contradiction diagnostic does not establish every objective certificate or overall model correctness. No workspace or publication clearance follows."
     },
     {
