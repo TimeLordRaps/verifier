@@ -160,3 +160,15 @@ The [retained capacity certificate](src/verifier/standard/CURRENT_HARDWARE_CAPAC
 adds current `HARDWARE-2.1` for per-device and per-unit reservation accounting.
 None resolves the legacy/current selection seam, establishes real-world authority
 or enforcement, issues polished status or completes its object and tier.
+
+The separately versioned [selected ten-tier progression](src/verifier/standard/CURRENT_TEN_TIER_PROGRESSION.md)
+adds an explicit cumulative rank overlay with Independence 5, Security 6, Privacy 7,
+Consent 8, Governance 9 and Corrigibility 10. The native nine-tier namespace and
+coordinate parser in `src/verifier/core/namespace.py`, and the current nine-tier
+document `src/verifier/standard/META_TIERS.md`, retain their existing meanings.
+The separately selected [native replacement replay](src/verifier/standard/CURRENT_VERIFIER_REPLACEMENT.md)
+registers bounded `VERIFIER-10.1` under the explicit ten-tier native family.
+There is no automatic old-coordinate conversion or approved complete application
+profile; observer/authority admission, complete actual effect coverage and human
+acceptance remain unavailable. This additive selected gate does not resolve
+the existing runtime version-selection seam or make release semantics agree.

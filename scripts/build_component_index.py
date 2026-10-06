@@ -26,6 +26,27 @@ SOURCE = ROOT / "src"
 DEFAULT_BASE_URL = "https://timelordraps.github.io/verifier/"
 FULL_COMMIT = re.compile(r"[0-9a-fA-F]{40}")
 REVIEWED_CANDIDATE_SOURCE_PATHS = (
+    "src/verifier/domains/contracts/verifier_replacement.py",
+    "src/verifier/standard/CURRENT_VERIFIER_REPLACEMENT.md",
+    "src/verifier/domains/contracts/verifier_composed_security.py",
+    "src/verifier/runtime/permission_slot.py",
+    "src/verifier/standard/CURRENT_PERMISSION_SLOT.md",
+    "src/verifier/standard/CURRENT_VERIFIER_COMPOSED_SECURITY.md",
+    "src/verifier/standard/SEMANTIC_CONTRACT_SELECTION.md",
+    "src/verifier/runtime/native_operation_contracts.py",
+    "src/verifier/runtime/native_operation_cli.py",
+    "src/verifier/standard/CURRENT_NATIVE_OPERATION_CONTRACTS.md",
+    "src/verifier/schemas/native-replay-operation-descriptor-1.schema.json",
+    "src/verifier/schemas/native-replay-operation-lookup-1.schema.json",
+    "src/verifier/runtime/application_release.py",
+    "src/verifier/standard/APPLICATION_RELEASE_CONSUMER.md",
+    "src/verifier/runtime/tier_progression.py",
+    "src/verifier/standard/CURRENT_TEN_TIER_PROGRESSION.md",
+    "src/verifier/runtime/polish_findings.py",
+    "src/verifier/runtime/release_source_binding.py",
+    "src/verifier/corrigibility/train_control.py",
+    "src/verifier/corrigibility/train_profile.py",
+    "src/verifier/standard/TRAIN_CONTROL.md",
     "src/verifier/domains/contracts/subject_security.py",
     "src/verifier/runtime/polish_requirements.py",
     "src/verifier/standard/CURRENT_SUBJECT_SECURITY.md",
@@ -64,6 +85,7 @@ REVIEWED_CANDIDATE_SOURCE_PATHS = (
     "src/verifier/schemas/verifier-bounded-completeness-1.schema.json",
     "src/verifier/schemas/verifier-component-index-1.schema.json",
     "src/verifier/schemas/verifier-component-package-1.schema.json",
+    "src/verifier/schemas/verifier-component-package-2.schema.json",
     "src/verifier/schemas/verifier-deriver-self-status-1.schema.json",
     "src/verifier/schemas/verifier-global-cycle-assessment-1.schema.json",
     "src/verifier/schemas/verifier-graph-assurance-1.schema.json",
@@ -304,9 +326,10 @@ def build(
             ROOT,
             _package_version(source_ref),
             include_untracked=reviewed_untracked,
+            package_schema_version="verifier-component-package-2",
         )
     else:
-        package = exporter.build_package(ROOT, _package_version(source_ref))
+        package = exporter.build_package(ROOT, _package_version(source_ref), package_schema_version="verifier-component-package-2")
     entry = IndexedComponentPackage.from_package(package)
     index = StoredComponentIndex(
         index_id="timelordraps/verifier-reference-components",

@@ -12,6 +12,16 @@ suite does not establish whole-object polish, model correctness or overall safet
 Final release follows integration trials and the ordinary release gates; no alpha
 label waives a publication gate or authorizes publication.
 
+## Verification-Driven Development (VDD)
+
+Define verification contracts, objectives, obligations, dependencies, evidence and
+interoperability before implementation; implement against them and verify execution.
+This project-agnostic workflow extends test-driven development with explicit claim
+and acceptance boundaries. Preflight validates declarations rather than future
+execution or truth. The [VDD guide](VERIFICATION_DRIVEN_DEVELOPMENT.md) distinguishes
+current interfaces, exact revision bindings, runtime outcomes and separate artifact
+acceptance. It does not complete the candidate's open verification or release gates.
+
 ## Release name and grounded certification
 
 **Verifier / `verifier-standard` v2.0.0 — The grounded certification release.**

@@ -66,7 +66,9 @@ def test_disclosure_preserves_native_outcome_and_typed_container_refusals(mutati
             routes.replay_current_object_certificate(canonical_bytes(changed), semantic_version="verifier-current-object-obligations-1",
                 objective="IDENTITY-3.1", represented_kind="IDENTITY", expected_request=request, policy=policy)
         assert isinstance(refused.value.__cause__, identity_scope.IdentityScopeError)
-        assert str(refused.value.__cause__) == "certificate does not reproduce exactly"
+        expected_reason = ("evaluation fields differ" if mutation == "outcome_missing"
+                           else "retained evaluation differs from exact independent proposition")
+        assert str(refused.value.__cause__) == expected_reason
     try:
         assert_verdict_independence(original, changed)
     except Exception as error:

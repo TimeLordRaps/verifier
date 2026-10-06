@@ -265,6 +265,8 @@ def _profile(value: dict[str, Any], meter: _Meter) -> tuple[dict[str, list[dict[
             for item in objectives:
                 _keys(item, "semantic_version coordinate proposition applicability_rule")
                 semantic = _text(item["semantic_version"])
+                if semantic == "verifier-current-ten-tier-object-obligations-1":
+                    raise ValueError("historical nine-tier inventory semantic version differs")
                 address = ObjectCoordinate.parse(_text(item["coordinate"]))
                 identity = (semantic, str(address))
                 if (address.tier.value != tier or address.object_kind.value not in (kind, "OBJECT") or

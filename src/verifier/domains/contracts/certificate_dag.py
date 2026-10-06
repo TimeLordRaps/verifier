@@ -8,10 +8,11 @@ No complete nine-tier profiles, physical or statistical claims are supplied.
 """
 from __future__ import annotations
 
+from asyncio import CancelledError
 from collections import deque
 import hashlib
 import re
-from typing import Any
+from typing import Any, Callable
 
 from verifier.core.certificate import canonical_bytes
 from verifier.core.namespace import NamespaceObject, ObjectKind, composition_digest
@@ -21,6 +22,7 @@ PROFILE = "verifier-certificate-dag-profile-1"
 POLICY = "verifier-certificate-dag-policy-1"
 BUNDLE = "verifier-certificate-dag-bundle-1"
 ASSESSMENT = "verifier-certificate-dag-assessment-1"
+FAULT_ASSESSMENT = "verifier-certificate-dag-assessment-2"
 MAX_BYTES = 8 * 1024 * 1024
 MAX_NODES = 512
 MAX_EDGES = 4096
@@ -127,7 +129,8 @@ def _parse(raw: bytes) -> dict[str, Any]:
     return value
 
 
-def _assess(bundle: dict[str, Any], policy: dict[str, Any], files: dict[str, bytes]) -> tuple[list[dict[str, Any]], list[str]]:
+def _assess(bundle: dict[str, Any], policy: dict[str, Any], files: dict[str, bytes],
+            observe: Callable[[dict[str, Any]], None] | None = None) -> tuple[list[dict[str, Any]], list[str]]:
     _record(policy, {"schema_version", "approved_profiles", "required_objects", "required_roots",
                      "nodes", "artifact_files_digest"})
     _record(bundle, {"schema_version", "profiles", "objects", "nodes", "edges"})
@@ -351,7 +354,7 @@ def _assess(bundle: dict[str, Any], policy: dict[str, Any], files: dict[str, byt
         raise ValueError("selected claims are outside required dependency closure")
     from verifier.domains.contracts.current_object_routes import (
         CurrentObjectRouteRefusal, CurrentObjectRouteUnavailable,
-        current_object_route_catalog, replay_current_object_certificate)
+        current_object_route_catalog, current_ten_tier_route_catalog, replay_current_object_certificate)
     catalog = {(r["semantic_version"], r["objective"]): r for r in current_object_route_catalog()}
     results = {}
     collection = composition_digest(list(objects.values()))
@@ -367,6 +370,13 @@ def _assess(bundle: dict[str, Any], policy: dict[str, Any], files: dict[str, byt
         if certificate is not None and _digest(certificate) != node["certificate_digest"]:
             raise ValueError("selected certificate bytes changed")
         if claim is not None and oid in objects:
+            if claim["semantic_version"] == "verifier-current-ten-tier-object-obligations-1":
+                try:
+                    catalog.update({(r["semantic_version"], r["objective"]): r
+                                    for r in current_ten_tier_route_catalog()})
+                except (ImportError, OSError, MemoryError, CurrentObjectRouteUnavailable):
+                    # Unavailable opt-in support never blocks historical replay.
+                    pass
             route = catalog.get((claim["semantic_version"], claim["objective"]))
             request, native_policy = node["request"], node["checker_policy"]
             subject_field, record_field = "subject_id", "object_digest"
@@ -418,6 +428,8 @@ def _assess(bundle: dict[str, Any], policy: dict[str, Any], files: dict[str, byt
             "profile_digest": profile_pin, "scope": claim["scope"] if claim else None,
             "assumptions": claim["assumptions"] if claim else [], "facet_bindings": node["facet_bindings"],
             "artifact_bindings": node["artifact_bindings"]}
+        if observe is not None:
+            observe(results[nid])
     return [results[nid] for nid in sorted(results)], sorted(set(blockers))
 
 
@@ -456,4 +468,54 @@ def assess_certificate_dependencies(bundle_bytes: bytes, *, expected_policy_byte
     return result
 
 
-__all__ = ["assess_certificate_dependencies", "artifact_files_digest"]
+
+def assess_certificate_dependencies_preserving_faults(bundle_bytes: bytes, *,
+        expected_policy_bytes: bytes | None, artifact_files: dict[str, bytes]) -> dict[str, Any]:
+    """Opt-in version 2 report retains observations across later replay interruption.
+
+    Historical version 1 callers and receipts retain their own contract. This
+    function invokes the same native validator and cannot select a carried verdict.
+    """
+    result: dict[str, Any] = {"schema_version": FAULT_ASSESSMENT, "status": "UNKNOWN", "nodes": [],
+        "blockers": [], "bundle_digest": None, "policy_digest": None,
+        "object_profile_conformance": "NOT_ESTABLISHED", "whole_tier_conformance": "NOT_ESTABLISHED",
+        "claim_boundary": "Exact selected finite native claim closure; interrupted replay retains observed refutations. No complete application, authority, model correctness, safety or publication."}
+    observed: list[dict[str, Any]] = []
+    try:
+        if expected_policy_bytes is None or bundle_bytes is None:
+            result["blockers"] = ["INDEPENDENT_PROFILE_POLICY_MISSING"]
+        else:
+            bundle, policy = _parse(bundle_bytes), _parse(expected_policy_bytes)
+            result.update(bundle_digest=_digest(bundle_bytes), policy_digest=_digest(expected_policy_bytes))
+            if type(artifact_files) is not dict:
+                raise ValueError("plain artifact snapshot required")
+            if len(artifact_files) > 1024:
+                raise _Exhausted()
+            files = dict(artifact_files)
+            for path, value in files.items():
+                if type(path) is not str or len(path) > 256:
+                    raise ValueError("bounded artifact name required")
+                _path(path)
+                if type(value) is not bytes:
+                    raise ValueError("immutable artifact bytes required")
+            if sum(len(value) for value in files.values()) > 64 * 1024 * 1024:
+                raise _Exhausted()
+            result["nodes"], result["blockers"] = _assess(bundle, policy, files, observed.append)
+            statuses = [row["qualified_status"] for row in result["nodes"]]
+            result["status"] = ("FAIL" if "FAIL" in statuses else "PASS" if statuses
+                and not result["blockers"] and all(s == "PASS" for s in statuses) else "UNKNOWN")
+    except (_Exhausted, RecursionError, OverflowError):
+        result["blockers"] = ["DEPENDENCY_RESOURCE_BOUND_EXHAUSTED"]
+    except (CancelledError, ImportError, OSError):
+        result["blockers"] = ["DEPENDENCY_REPLAY_INTERRUPTED"]
+    except (ValueError, TypeError, KeyError, UnicodeError):
+        result["status"], result["blockers"] = "FAIL", ["DEPENDENCY_CONTRACT_REJECTED"]
+    if observed:
+        result["nodes"] = sorted(observed, key=lambda row: row["node_id"])
+        if any(row["qualified_status"] == "FAIL" for row in observed):
+            result["status"] = "FAIL"
+    result["assessment_digest"] = _digest(canonical_bytes(result))
+    return result
+
+
+__all__ = ["assess_certificate_dependencies", "assess_certificate_dependencies_preserving_faults", "artifact_files_digest"]

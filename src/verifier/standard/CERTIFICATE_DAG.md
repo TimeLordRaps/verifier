@@ -131,3 +131,12 @@ Cumulative native replay exhaustion preserves all previously observed native
 outcomes and exact node provenance. Further native callbacks are fenced as UNKNOWN
 with DEPENDENCY_RESOURCE_BOUND_EXHAUSTED; known FAIL and failed prerequisites
 remain FAIL. Exhaustion before any observation still establishes no verdict.
+
+The opt-in `assess_certificate_dependencies_preserving_faults` entry point emits
+`verifier-certificate-dag-assessment-2`. Input selection and native propositions
+remain unchanged. It retains completed node observations across later cancellation,
+capacity exhaustion, unavailable imports or operating-system failures; an observed
+FAIL remains FAIL. An interrupted closure cannot become PASS. Version 1 entry points
+and existing receipt dispatch remain unchanged. The separate
+[ten-tier progression](CURRENT_TEN_TIER_PROGRESSION.md) uses this version 2 report;
+its rank constraints do not change the version 1 dependency contract.

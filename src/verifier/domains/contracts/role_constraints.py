@@ -52,6 +52,10 @@ class RoleConstraintsError(ValueError):
     """Malformed external selection or a certificate that cannot reproduce."""
 
 
+class RoleConstraintsUnavailable(OSError):
+    """Retained checking capacity is unavailable; no semantic refusal."""
+
+
 def registration() -> dict[str, Any]:
     return {
         "schema_version": "verifier-current-object-proposition-1",
@@ -476,7 +480,9 @@ def recheck_role_constraints_certificate(certificate_bytes: bytes, *,
         if rebuilt != certificate_bytes:
             raise RoleConstraintsError("certificate does not reproduce exactly")
         return strict_json_loads(rebuilt.decode("utf-8"))["result"]
-    except (ValueError, TypeError, KeyError, UnicodeError, RecursionError, OverflowError) as exc:
+    except (Unavailable, RecursionError, OverflowError) as exc:
+        raise RoleConstraintsUnavailable("retained certificate checking capacity unavailable") from exc
+    except (ValueError, TypeError, KeyError, UnicodeError) as exc:
         if isinstance(exc, RoleConstraintsError):
             raise
         raise RoleConstraintsError("invalid retained role certificate") from exc
@@ -484,6 +490,6 @@ def recheck_role_constraints_certificate(certificate_bytes: bytes, *,
 
 __all__ = ["SEMANTIC_VERSION", "COORDINATE", "CERTIFICATE_VERSION", "EVIDENCE_VERSION",
     "MATRIX_VERSION", "PROPOSITION_DIGEST", "SCOPE", "RoleConstraintsDescriptor",
-    "RoleConstraintsError", "registration", "mechanism_digest", "role_constraints_policy",
+    "RoleConstraintsError", "RoleConstraintsUnavailable", "registration", "mechanism_digest", "role_constraints_policy",
     "role_constraints_request", "build_role_constraints_certificate",
     "recheck_role_constraints_certificate"]

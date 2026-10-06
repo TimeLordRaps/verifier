@@ -51,6 +51,10 @@ class IdentityScopeError(ValueError):
     """Malformed external selection or substituted identity certificate."""
 
 
+class IdentityScopeUnavailable(OSError):
+    """Retained checking capacity is unavailable; no semantic refusal."""
+
+
 def _record(value: Any, fields: set[str], label: str) -> dict[str, Any]:
     if type(value) is not dict or len(value) != len(fields) or any(type(key) is not str for key in value):
         raise IdentityScopeError(label + " fields differ")
@@ -164,9 +168,12 @@ def _evaluate(data: bytes, request: dict[str, Any]) -> MechanismDecision:
             max_payload_bytes=limits["max_payload_bytes"], max_reference_bytes=limits["max_reference_bytes"])
         return MechanismDecision(MechanismOutcome(result["status"]), result["reason"],
             {"identity_assessment": result})
+    except (RecursionError, OverflowError) as exc:
+        return MechanismDecision(MechanismOutcome.UNKNOWN, str(exc),
+            {"checking_resource_unavailable": True})
     except Unavailable as exc:
         return MechanismDecision(MechanismOutcome.UNKNOWN, str(exc))
-    except (ValueError, TypeError, KeyError, UnicodeError, RecursionError, OverflowError) as exc:
+    except (ValueError, TypeError, KeyError, UnicodeError) as exc:
         return MechanismDecision(MechanismOutcome.FAIL, str(exc))
 
 
@@ -226,6 +233,35 @@ def build_identity_scope_certificate(request: dict[str, Any], evidence_bytes: by
     return _build(selected, admitted, store)
 
 
+def _carried_selection_boundary(value: dict[str, Any], request: dict[str, Any], policy: dict[str, Any]) -> None:
+    """Refuse independently decidable envelope/result contradictions before replay."""
+    if (value["policy_digest"] != request["policy_digest"]
+            or value["mechanism_digest"] != policy["mechanism_digest"]
+            or value["proposition_digest"] != request["proposition_digest"]
+            or value["evidence_refs"] != [request["evidence_ref"]]
+            or value["digest"] != "sha256:" + canonical_digest({k:v for k,v in value.items() if k != "digest"})):
+        raise IdentityScopeError("retained envelope differs from exact independent bindings")
+    result = _record(value["result"], {"status", "semantic_version", "coordinate", "object_kind",
+        "scope", "object_profile_conformance", "authority", "evaluation"}, "result")
+    if (type(result["status"]) is not str or result["status"] not in ("PASS", "FAIL", "UNKNOWN")
+            or result["semantic_version"] != SEMANTIC_VERSION or result["coordinate"] != request["coordinate"]
+            or result["object_kind"] != "IDENTITY" or result["scope"] != SCOPE
+            or result["object_profile_conformance"] != "NOT_ESTABLISHED" or result["authority"] != "NOT_ESTABLISHED"):
+        raise IdentityScopeError("retained result exceeds its selected native claim boundary")
+    evaluated = _record(result["evaluation"], {"binding_digest", "outcome", "mechanism_id", "mechanism_digest",
+        "evidence_refs", "trust_roots", "observed_evidence_bytes", "details", "observations"}, "evaluation")
+    binding = BoundProposition(subject_id=request["subject_id"], predicate=request["coordinate"], expected=True,
+        mechanism_id=MECHANISM_ID, mechanism_digest=policy["mechanism_digest"], evidence_refs=(request["evidence_ref"],),
+        trust_roots=tuple(policy["trust_roots"]), bounds=EvidenceBounds(1, request["limits"]["max_evidence_bytes"]),
+        parameters=_parameters(request))
+    if (evaluated["binding_digest"] != binding.digest() or evaluated["outcome"] != result["status"]
+            or evaluated["mechanism_id"] != MECHANISM_ID or evaluated["mechanism_digest"] != policy["mechanism_digest"]
+            or evaluated["evidence_refs"] != [request["evidence_ref"]] or evaluated["trust_roots"] != policy["trust_roots"]
+            or type(evaluated["observed_evidence_bytes"]) is not int or evaluated["observed_evidence_bytes"] < 0
+            or type(evaluated["details"]) is not str or type(evaluated["observations"]) is not dict):
+        raise IdentityScopeError("retained evaluation differs from exact independent proposition")
+
+
 def recheck_identity_scope_certificate(certificate_bytes: bytes, *, expected_request: dict[str, Any], policy: dict[str, Any]) -> dict[str, Any]:
     selected, admitted = _request(expected_request), _policy(policy)
     if type(certificate_bytes) is not bytes or len(certificate_bytes) > admitted["max_certificate_bytes"]:
@@ -239,17 +275,27 @@ def recheck_identity_scope_certificate(certificate_bytes: bytes, *, expected_req
         payloads = value["evidence_payloads"]
         if type(payloads) is not dict or len(payloads) > 1 or set(payloads) - {selected["evidence_ref"]} or any(type(data) is not str for data in payloads.values()):
             raise IdentityScopeError("retained evidence differs")
+        _carried_selection_boundary(value, selected, admitted)
         store = EvidenceStore(); store.import_base64(payloads)
+        observed_bytes = len(store.resolve(selected["evidence_ref"])) if selected["evidence_ref"] in store else 0
+        if value["result"]["evaluation"]["observed_evidence_bytes"] != observed_bytes:
+            raise IdentityScopeError("retained observed evidence byte count differs from exact imported bytes")
         rebuilt = _build(selected, admitted, store)
         if rebuilt != certificate_bytes:
+            current = strict_json_loads(rebuilt.decode("utf-8"))["result"]
+            if (current["status"] == "UNKNOWN" and
+                    current["evaluation"]["observations"].get("checking_resource_unavailable") is True):
+                raise IdentityScopeUnavailable("native evidence replay capacity unavailable; retained result not reproduced")
             raise IdentityScopeError("certificate does not reproduce exactly")
         return strict_json_loads(rebuilt.decode("utf-8"))["result"]
-    except (ValueError, TypeError, KeyError, UnicodeError, RecursionError, OverflowError) as exc:
+    except (Unavailable, RecursionError, OverflowError) as exc:
+        raise IdentityScopeUnavailable("retained certificate checking capacity unavailable") from exc
+    except (ValueError, TypeError, KeyError, UnicodeError) as exc:
         if isinstance(exc, IdentityScopeError):
             raise
         raise IdentityScopeError("invalid identity scope certificate") from exc
 
 
 __all__ = ["SEMANTIC_VERSION", "COORDINATE", "CERTIFICATE_VERSION", "EVIDENCE_VERSION", "SCOPE",
-           "PROPOSITION", "PROPOSITION_DIGEST", "IdentityScopeError", "identity_scope_policy",
+           "PROPOSITION", "PROPOSITION_DIGEST", "IdentityScopeError", "IdentityScopeUnavailable", "identity_scope_policy",
            "identity_scope_request", "build_identity_scope_certificate", "recheck_identity_scope_certificate"]

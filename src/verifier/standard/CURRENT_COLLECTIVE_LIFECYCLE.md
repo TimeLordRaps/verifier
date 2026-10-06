@@ -68,3 +68,9 @@ authority, actual execution, complete real event capture, physical timing and
 an actual quorum decision as NOT_ESTABLISHED. No actor/human independence is
 inferred. This objective does not close an applicable `.m` inventory or complete
 any object's nine required tiers.
+
+A native static child's typed unavailable checking capacity is accumulated as
+missing endpoint support. Other available exact endpoints remain checked; a later
+genuinely rechecked FAIL or independent present contradiction still refutes the
+selected lifecycle. Unknown endpoint states cannot supply a transition PASS.
+Semantic child reconstruction refusal remains a refutation, not unavailability.

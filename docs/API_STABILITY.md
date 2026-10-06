@@ -163,8 +163,8 @@ Reproduction and current admission remain distinct; missing verification cannot
 erase a detectable receipt-binding mismatch. See [public consent](../src/verifier/standard/CONSENT_PUBLIC_ADMISSION.md).
 This helper does not register the six proposed consent objectives or issue polished artifacts.
 
-`vstd current-object catalog` and `vstd current-object check` expose these 96
-experimental routes with explicit semantic version, objective and represented-kind
+`vstd current-object catalog` and `vstd current-object check` expose the registered
+experimental nine-tier routes with explicit semantic version, objective and represented-kind
 selection. `vstd polish catalog`, `assess` and `check` expose the versioned
 [polished-artifact assessment contract](../src/verifier/standard/POLISHED_ARTIFACTS.md).
 The direct `verifier.runtime.polish` module remains experimental and requires an

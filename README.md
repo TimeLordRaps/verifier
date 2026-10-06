@@ -56,6 +56,22 @@ or external adoption is claimed. See [current maturity](#current-maturity) and
 [Report an ambiguity or counterexample](https://github.com/TimeLordRaps/verifier/issues/new/choose) ·
 [Report a vulnerability privately](SECURITY.md)
 
+## Verification-Driven Development (VDD)
+
+Define the intended verification contracts, objectives, obligations, dependencies,
+evidence and interoperability before implementation. Implement against those
+contracts, then verify execution and assess the resulting artifact under separately
+selected acceptance requirements. Verification-Driven Development (VDD) extends
+test-driven development with exact claim boundaries, evidence and prerequisite closure.
+
+Preflight checks concern the declared plan and its closure, authority requirements
+and evidence expectations. They do not verify future execution or truth. Keep
+`PASS`, `FAIL` and `UNKNOWN` bound to exact revisions and checking mechanisms;
+runtime verification and artifact acceptance remain separate. Consumers build
+their orchestration around these project-agnostic contracts. See the
+[workflow and bounded worked example](docs/VERIFICATION_DRIVEN_DEVELOPMENT.md)
+for the current interfaces and their limits.
+
 ## 30–60 second demonstration
 
 **Source candidate:** 2.0.0a1 is unreleased. Its experimental declarations and local

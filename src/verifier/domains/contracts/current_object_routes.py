@@ -21,7 +21,7 @@ from verifier.domains.contracts import consent_checks, object_governance, hardwa
 from verifier.domains.contracts import subject_security, receipt_authenticity, model_hardware_observation, model_data_citation, model_train_citation, train_data_bridge, model_data_lineage, graph_statics, graph_closure
 from verifier.domains.contracts import env_executable, env_configuration_surface, arch_shapes, env_pin_closure, sim_dynamics, sim_response, sim_internal_state, sim_perspective, sim_external_law, sim_shard_coverage, sim_shard_relations, sim_shard_signatures, sim_surface_partition
 from verifier.domains.contracts import event_closure
-from verifier.domains.contracts import time_strict
+from verifier.domains.contracts import time_strict, time_closure
 from verifier.domains.contracts import graph_order, graph_lineage
 from verifier.domains.contracts import receipt_statics
 from verifier.domains.contracts import receipt_validation_replay
@@ -40,6 +40,9 @@ from verifier.domains.contracts import event_dispatch, space_migration, bench_at
 from verifier.domains.contracts import actor_replay, actor_decision_record, actor_closure
 from verifier.domains.contracts import human_template_irreversibility, human_no_composition, human_population_declaration
 from verifier.domains.contracts import owner_replay, owner_forks, owner_eligibility
+from verifier.domains.contracts import role_closure
+from verifier.domains.contracts import collective_closure
+from verifier.domains.contracts import identity_lifecycle, identity_presentation
 from verifier.domains.contracts import verifier_run_constraints
 from verifier.domains.contracts import verifier_coverage_closure
 
@@ -152,6 +155,9 @@ _ROUTES: dict[tuple[str, str], _Route] = {
     (time_order.SEMANTIC_VERSION, time_order.COORDINATE): _Route(
         time_order.TimeOrderDescriptor(), time_order.recheck_time_order_certificate,
         "TIME", time_order.SCOPE),
+    (time_closure.SEMANTIC_VERSION, time_closure.COORDINATE): _Route(
+        time_closure.TimeClosureDescriptor(), time_closure.recheck_time_closure_certificate,
+        "TIME", time_closure.SCOPE),
     (arch_shapes.SEMANTIC_VERSION, arch_shapes.COORDINATE): _Route(
         arch_shapes.ArchShapesDescriptor(), arch_shapes.recheck_arch_shapes_certificate,
         "ARCH", arch_shapes.SCOPE),
@@ -498,20 +504,73 @@ for _module, _descriptor, _kind, _replay in (
         raise ValueError("second finite objective route collision")
     _ROUTES[_key] = _Route(_descriptor(), _replay, _kind, _module.SCOPE)
 
+_ROUTES[(role_closure.SEMANTIC_VERSION, role_closure.COORDINATE)] = _Route(
+    role_closure.RoleClosureDescriptor(), role_closure.recheck_role_closure_certificate,
+    "ROLE", role_closure.SCOPE)
+_FINITE_CURRENT_BATCH_DESCRIPTORS += (role_closure.RoleClosureDescriptor,)
+
+
+_ROUTES[(collective_closure.SEMANTIC_VERSION, collective_closure.COORDINATE)] = _Route(
+    collective_closure.CollectiveClosureDescriptor(), collective_closure.recheck_collective_closure_certificate,
+    "COLLECTIVE", collective_closure.SCOPE)
+_FINITE_CURRENT_BATCH_DESCRIPTORS += (collective_closure.CollectiveClosureDescriptor,)
+
+
+_ROUTES[(identity_lifecycle.SEMANTIC_VERSION, identity_lifecycle.COORDINATE)] = _Route(
+    identity_lifecycle, identity_lifecycle.recheck_identity_lifecycle_certificate,
+    "IDENTITY", identity_lifecycle.SCOPE)
+
+
+_ROUTES[(identity_presentation.SEMANTIC_VERSION, identity_presentation.COORDINATE)] = _Route(
+    identity_presentation, identity_presentation.recheck_identity_presentation_certificate,
+    "IDENTITY", identity_presentation.SCOPE)
+
+
 def select_current_object_route(*, semantic_version: str, objective: str,
                                 represented_kind: str) -> _Route:
     """Select installed native code from exact external coordinates only."""
     if (type(semantic_version) is not str or type(objective) is not str
             or type(represented_kind) is not str):
         raise CurrentObjectRouteRefusal("external route fields require plain text")
-    selected = _ROUTES.get((semantic_version, objective))
-    if selected is None or semantic_version != _SEMANTIC_VERSION:
+    if semantic_version == "verifier-current-ten-tier-object-obligations-1" and (
+            objective not in ("VERIFIER-6.1", "VERIFIER-10.1") or represented_kind != "VERIFIER"):
+        raise CurrentObjectRouteRefusal("exact native ten-tier objective/kind is unsupported")
+    try:
+        selected = (_ten_tier_routes().get((semantic_version, objective))
+                    if semantic_version == "verifier-current-ten-tier-object-obligations-1"
+                    else _ROUTES.get((semantic_version, objective)))
+    except (ImportError, OSError, MemoryError) as exc:
+        raise CurrentObjectRouteUnavailable("selected native family is unavailable") from exc
+    if selected is None or semantic_version not in (
+            _SEMANTIC_VERSION, "verifier-current-ten-tier-object-obligations-1"):
         raise CurrentObjectRouteRefusal("current semantic version or objective is unsupported")
     if represented_kind not in {kind.value for kind in ObjectKind}:
         raise CurrentObjectRouteRefusal("represented kind is not admitted")
     if selected.fixed_kind is not None and represented_kind != selected.fixed_kind:
         raise CurrentObjectRouteRefusal("represented kind differs from selected objective")
     return selected
+
+
+def _ten_tier_routes() -> dict[tuple[str, str], _Route]:
+    """Closed opt-in native family; no submitted module or fallback is admitted."""
+    from verifier.domains.contracts import verifier_composed_security, verifier_replacement
+    native, replacement = verifier_composed_security, verifier_replacement
+    return {(native.SEMANTIC_VERSION, native.COORDINATE): _Route(
+        native.VerifierComposedSecurityDescriptor(),
+        native.recheck_verifier_composed_security_certificate, "VERIFIER", native.SCOPE),
+        (replacement.SEMANTIC_VERSION, replacement.COORDINATE): _Route(
+        replacement.VerifierReplacementDescriptor(),
+        replacement.recheck_verifier_replacement_certificate, "VERIFIER", replacement.SCOPE)}
+
+
+def current_ten_tier_route_catalog() -> list[dict[str, str]]:
+    """List this distinct native family without extending historical catalogs."""
+    return [{"semantic_version": semantic, "objective": objective,
+             "certificate_schema_version": route.module.CERTIFICATE_VERSION,
+             "proposition_digest": route.module.PROPOSITION_DIGEST,
+             "represented_kind_rule": route.fixed_kind, "scope": route.scope,
+             "object_profile_conformance": "NOT_ESTABLISHED"}
+            for (semantic, objective), route in sorted(_ten_tier_routes().items())]
 
 
 def current_object_route_catalog() -> list[dict[str, str]]:
@@ -648,9 +707,32 @@ def replay_current_object_certificate(
         consent = isinstance(route.module, consent_checks.ConsentDescriptor)
         governance = isinstance(route.module, object_governance.GovernanceDescriptor)
         authenticity = isinstance(route.module, receipt_authenticity.ReceiptAuthenticityDescriptor)
+        ten_tier = semantic_version == "verifier-current-ten-tier-object-obligations-1"
+        composed = ten_tier and objective == "VERIFIER-6.1"
+        replacement = ten_tier and objective == "VERIFIER-10.1"
         replay_status = (native_result.get("certificate_replay_status") if consent
+                         else native_result.get("replay_status") if ten_tier
                          else native_result.get("replay_status", "REPRODUCED") if governance or authenticity
                          else "REPRODUCED")
+        if composed and (replay_status not in ("REPRODUCED", "UNAVAILABLE")
+                or native_result.get("object_kind") != represented_kind
+                or native_result.get("scope") != route.scope
+                or native_result.get("composed_security_admission") != "UNKNOWN"
+                or any(native_result.get(field) != "NOT_ESTABLISHED" for field in
+                       ("whole_security_admission", "authority", "actual_execution",
+                        "human_acceptance", "production_admission"))
+                or replay_status == "UNAVAILABLE" and native_result["status"] != "UNKNOWN"):
+            raise CurrentObjectRouteRefusal("native composed-security replay exceeds its boundary")
+        if replacement and (replay_status not in ("REPRODUCED", "UNAVAILABLE")
+                or native_result.get("object_kind") != represented_kind
+                or native_result.get("scope") != route.scope
+                or native_result.get("complete_corrigibility_admission") != "UNKNOWN"
+                or native_result.get("finite_replacement") != ("PASS" if native_result["status"] == "PASS" else "NOT_ESTABLISHED")
+                or any(native_result.get(field) != "NOT_ESTABLISHED" for field in
+                       ("whole_corrigibility_conformance", "authority", "actual_execution",
+                        "human_acceptance", "production_admission"))
+                or replay_status == "UNAVAILABLE" and native_result["status"] != "UNKNOWN"):
+            raise CurrentObjectRouteRefusal("native replacement replay exceeds its boundary")
         if governance and (replay_status not in ("REPRODUCED", "UNAVAILABLE")
                 or native_result.get("object_kind") != represented_kind
                 or replay_status == "UNAVAILABLE" and native_result["status"] != "UNKNOWN"):
@@ -681,7 +763,7 @@ def replay_current_object_certificate(
                         "holding_completeness", "actual_execution"))):
             raise CurrentObjectRouteRefusal("native TOKEN replay exceeds its retained arithmetic boundary")
         return {
-            "schema_version": "verifier-current-object-route-replay-2" if consent or governance or authenticity else "verifier-current-object-route-replay-1",
+            "schema_version": "verifier-current-object-route-replay-2" if consent or governance or authenticity or ten_tier else "verifier-current-object-route-replay-1",
             "selection": {"semantic_version": semantic_version,
                           "objective": objective,
                           "represented_kind": represented_kind},
@@ -692,6 +774,12 @@ def replay_current_object_certificate(
             "request_sha256": "sha256:" + sha256(canonical_bytes(request)).hexdigest(),
             "policy_sha256": "sha256:" + sha256(canonical_bytes(admitted_policy)).hexdigest(),
             "claim_boundary": (
+                "one exact retained replacement lifecycle within an externally admitted registered callback boundary; "
+                "complete application coverage, actual execution, production authority, whole corrigibility and acceptance remain unestablished"
+                if replacement else
+                "exact externally selected signed VERIFIER association only; complete security, "
+                "authority, actual execution and production admission remain unestablished"
+                if composed else
                 "one selected finite declared constraint, state-transition or reference-closure replay over exact typed bytes only; "
                 "no actual execution, real-world authority, enforcement, domain completeness, whole tier or object profile"
                 if finite_batch else
@@ -738,4 +826,4 @@ def replay_current_object_certificate(
 
 __all__ = ["CurrentObjectRouteRefusal", "CurrentObjectRouteUnavailable", "MAX_CERTIFICATE_BYTES",
            "MAX_SELECTION_TEXT_BYTES", "select_current_object_route",
-           "current_object_route_catalog", "replay_current_object_certificate"]
+           "current_object_route_catalog", "current_ten_tier_route_catalog", "replay_current_object_certificate"]

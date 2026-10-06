@@ -56,6 +56,10 @@ class CollectiveConstraintsError(ValueError):
     """Malformed external selection or substituted retained certificate."""
 
 
+class CollectiveConstraintsUnavailable(OSError):
+    """Retained checking capacity is unavailable; no semantic refusal."""
+
+
 def registration() -> dict[str, Any]:
     return {
         "schema_version": "verifier-current-object-proposition-1",
@@ -293,9 +297,27 @@ def _evaluate(data: bytes, request: dict[str, Any], policy: dict[str, Any]) -> M
             raise Unavailable("unsupported COLLECTIVE static constraint semantics")
         members = policy["selected_members"]
         ids = [member["role_id"] for member in members]
-        if list(dict(subject.operands).get("roles", ())) != ids:
-            raise Refuted("complete declared roles operand differs from selected membership")
         by_id = {obj.object_id: obj for obj in objects}
+        # Composition has already validated graph kinds and acyclicity. Expand
+        # only declared role leaves, charging every visited reference; overlapping
+        # graph paths cannot count the same role as multiple quorum seats.
+        pending = list(dict(subject.operands).get("roles", ()))
+        visited_graphs: set[str] = set()
+        role_ids: set[str] = set()
+        while pending:
+            budget.tick()
+            identifier = pending.pop()
+            item = by_id[identifier]
+            if item.kind.value == "GRAPH":
+                if identifier not in visited_graphs:
+                    visited_graphs.add(identifier)
+                    pending.extend(dict(item.operands)["members"])
+            elif item.kind.value == "ROLE":
+                role_ids.add(identifier)
+            else:
+                raise Refuted("declared membership leaf is not a ROLE")
+        if sorted(role_ids) != ids:
+            raise Refuted("complete declared roles operand differs from selected membership")
         for member in members:
             budget.tick()
             role = by_id.get(member["role_id"])
@@ -457,7 +479,9 @@ def recheck_collective_constraints_certificate(certificate_bytes: bytes, *,
         if rebuilt != certificate_bytes:
             raise CollectiveConstraintsError("certificate does not reproduce exactly")
         return strict_json_loads(rebuilt.decode("utf-8"))["result"]
-    except (ValueError, TypeError, KeyError, UnicodeError, RecursionError, OverflowError) as exc:
+    except (Unavailable, RecursionError, OverflowError) as exc:
+        raise CollectiveConstraintsUnavailable("retained certificate checking capacity unavailable") from exc
+    except (ValueError, TypeError, KeyError, UnicodeError) as exc:
         if isinstance(exc, CollectiveConstraintsError):
             raise
         raise CollectiveConstraintsError("invalid retained COLLECTIVE certificate") from exc
@@ -466,7 +490,7 @@ def recheck_collective_constraints_certificate(certificate_bytes: bytes, *,
 __all__ = [
     "SEMANTIC_VERSION", "COORDINATE", "CERTIFICATE_VERSION", "EVIDENCE_VERSION",
     "CONSTRAINTS_VERSION", "PROPOSITION_DIGEST", "CollectiveConstraintsDescriptor",
-    "CollectiveConstraintsError", "registration", "mechanism_digest",
+    "CollectiveConstraintsError", "CollectiveConstraintsUnavailable", "registration", "mechanism_digest",
     "collective_constraints_policy", "collective_constraints_request",
     "build_collective_constraints_certificate", "recheck_collective_constraints_certificate",
 ]

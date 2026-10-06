@@ -67,6 +67,7 @@
         rename, move, or deletion fails the build instead of publishing a stale map.</p>
         <div class="ref-table"><table><thead><tr><th>Command</th><th>What it does</th><th>Implementation entry points</th></tr></thead><tbody>
 <tr><td><code>vstd gates</code></td><td>Replays applicable installed gates and exact preparation. Workflow reports require a separately pinned contract; local clearance grants no publication authority.</td><td><a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/runtime/gates.py"><code>verifier.runtime.gates:run_gates</code></a><br><a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/runtime/gates.py"><code>verifier.runtime.gates:validate_clearance</code></a><br><a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/runtime/polish_workflow_replay.py"><code>verifier.runtime.polish_workflow_replay:validate_workflow_preparation</code></a></td></tr>
+<tr><td><code>vstd polish report</code></td><td>Displays carried bounded findings, TIME contradictions, explicitly selected report-family and stage omissions, and comparable primary workflow attempt differences. Source and evaluator bindings are required for observed fixes; foreign related reports cannot fulfil candidate requirements. No replay, completeness guarantee or gate clearance.</td><td><a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/runtime/polish_findings.py"><code>verifier.runtime.polish_findings:project_reports</code></a><br><a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/runtime/polish_findings.py"><code>verifier.runtime.polish_findings:render_findings</code></a></td></tr>
 <tr><td><code>vstd polish prepare</code></td><td>Runs the installed preparation stage catalogue with separately pinned policy and optional quality checks; explicit local apply has a recovery plan. Publication and polished status remain separate. bind-inputs: Bind admitted source and policy bytes. validate-definitions: Validate canonical explanation definitions. project-comments: Stage managed comment projections. compile-explanations: Compile exact committed source facts into explanations. quality: Run independently selected optional quality checks. retain-bundle: Retain an immutable preparation bundle without publication.</td><td><a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/runtime/polish_workflow.py"><code>verifier.runtime.polish_workflow:prepare_workflow</code></a><br><a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/runtime/polish_prepare.py"><code>verifier.runtime.polish_prepare:prepare_artifact</code></a></td></tr>
 <tr><td><code>vstd current-object check</code></td><td>Replays one externally selected current-object certificate without whole-profile promotion.</td><td><a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/domains/contracts/current_object_routes.py"><code>verifier.domains.contracts.current_object_routes:replay_current_object_certificate</code></a></td></tr>
 <tr><td><code>vstd polish assess / check</code></td><td>Assesses declared wiring and registered objective evidence, or recomputes a stored assessment; complete polished-artifact closure remains unestablished.</td><td><a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/runtime/polish.py"><code>verifier.runtime.polish:assess_polish</code></a><br><a href="https://github.com/TimeLordRaps/verifier/blob/main/src/verifier/runtime/polish.py"><code>verifier.runtime.polish:recheck_polish</code></a></td></tr>
@@ -171,7 +172,7 @@
 </article>
 <article class="ref-item" id="cli-vstd-certification-domain-assess">
 <h3><code>vstd certification domain-assess</code></h3>
-<p class="ref-help">Execute or replay grounded domain computations under external policy.</p>
+<p class="ref-help">Execute or replay legacy domain v1 computations under external policy.</p>
 <table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
 <tr><td><code>input</code></td><td>positional</td><td>Evidence bundle for assess; certificate for check.</td></tr>
 <tr><td><code>--request</code></td><td>required option</td><td>Externally selected domain request.</td></tr>
@@ -182,7 +183,7 @@
 </article>
 <article class="ref-item" id="cli-vstd-certification-domain-check">
 <h3><code>vstd certification domain-check</code></h3>
-<p class="ref-help">Execute or replay grounded domain computations under external policy.</p>
+<p class="ref-help">Execute or replay legacy domain v1 computations under external policy.</p>
 <table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
 <tr><td><code>input</code></td><td>positional</td><td>Evidence bundle for assess; certificate for check.</td></tr>
 <tr><td><code>--request</code></td><td>required option</td><td>Externally selected domain request.</td></tr>
@@ -370,10 +371,94 @@
 <tr><td><code>--json</code></td><td>optional</td><td></td></tr>
 </tbody></table>
 </article>
+<article class="ref-item" id="cli-vstd-operations">
+<h3><code>vstd operations</code></h3>
+<p class="ref-help">Export finite native replay metadata as JSON; no replay or admission.</p>
+<p class="ref-none">No arguments; this command only groups subcommands.</p>
+</article>
+<article class="ref-item" id="cli-vstd-operations-catalog">
+<h3><code>vstd operations catalog</code></h3>
+<p class="ref-help">Enumerate one explicitly selected semantic family.</p>
+<table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>--semantic-version</code></td><td>optional</td><td>[default: verifier-current-object-obligations-1]</td></tr>
+</tbody></table>
+</article>
+<article class="ref-item" id="cli-vstd-operations-lookup">
+<h3><code>vstd operations lookup</code></h3>
+<p class="ref-help">Describe one exact registered replay and its source pins.</p>
+<table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>--semantic-version</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--objective</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--represented-kind</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--expected-descriptor-digest</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--expected-mechanism-digest</code></td><td>optional</td><td></td></tr>
+</tbody></table>
+</article>
+<article class="ref-item" id="cli-vstd-operations-schema">
+<h3><code>vstd operations schema</code></h3>
+<p class="ref-help">Export the actual packaged descriptor or lookup schema.</p>
+<table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>schema_version</code></td><td>positional</td><td>(one of: verifier-native-replay-operation-descriptor-1, verifier-native-replay-operation-lookup-1)</td></tr>
+</tbody></table>
+</article>
 <article class="ref-item" id="cli-vstd-polish">
 <h3><code>vstd polish</code></h3>
 <p class="ref-help">Assess declared object wiring and polishing gaps.</p>
 <p class="ref-none">No arguments; this command only groups subcommands.</p>
+</article>
+<article class="ref-item" id="cli-vstd-polish-report">
+<h3><code>vstd polish report</code></h3>
+<p class="ref-help">Display retained unresolved findings and compare selected attempts without running checks.</p>
+<table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>report</code></td><td>positional</td><td></td></tr>
+<tr><td><code>--previous</code></td><td>optional</td><td>Previous carried report; absent findings require explicit comparable PASS observations to be fixed.</td></tr>
+<tr><td><code>--history</code></td><td>optional</td><td>Earlier carried report in caller-selected order; repeat up to sixteen times.</td></tr>
+<tr><td><code>--related</code></td><td>optional</td><td>Related current report; repeat up to sixteen times. These are not prior attempts.</td></tr>
+<tr><td><code>--required-report-contract</code></td><td>optional</td><td>Independently selected required report family; completeness covers only this explicit finite list.</td></tr>
+<tr><td><code>--required-stage</code></td><td>optional</td><td>Required report family and stage identifier (ID), supplied as FAMILY:ID, with an explicit required executed PASS; omission and deselection remain unmet.</td></tr>
+<tr><td><code>--time</code></td><td>optional</td><td>Exact TIME file to observe; OPEN or malformed status remains a diagnostic failure, absent bytes remain unassessed.</td></tr>
+<tr><td><code>--json</code></td><td>optional</td><td></td></tr>
+</tbody></table>
+</article>
+<article class="ref-item" id="cli-vstd-polish-application">
+<h3><code>vstd polish application</code></h3>
+<p class="ref-help">Bind a complete application selection and replay available evidence; unresolved full gates deny release.</p>
+<p class="ref-none">No arguments; this command only groups subcommands.</p>
+</article>
+<article class="ref-item" id="cli-vstd-polish-application-assess">
+<h3><code>vstd polish application assess</code></h3>
+<p class="ref-help">Evaluate exact application release inputs.</p>
+<table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>selection</code></td><td>positional</td><td></td></tr>
+<tr><td><code>--membership</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--source-manifest</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--operation-definitions</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--contexts</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--requirements</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--artifacts</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--shards</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--selection-digest</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--mechanism-digest</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--json</code></td><td>optional</td><td></td></tr>
+</tbody></table>
+</article>
+<article class="ref-item" id="cli-vstd-polish-application-check">
+<h3><code>vstd polish application check</code></h3>
+<p class="ref-help">Recompute an application release assessment.</p>
+<table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>selection</code></td><td>positional</td><td></td></tr>
+<tr><td><code>--assessment</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--membership</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--source-manifest</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--operation-definitions</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--contexts</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--requirements</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--artifacts</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--shards</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--selection-digest</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--mechanism-digest</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--json</code></td><td>optional</td><td></td></tr>
+</tbody></table>
 </article>
 <article class="ref-item" id="cli-vstd-polish-catalog">
 <h3><code>vstd polish catalog</code></h3>

@@ -59,3 +59,28 @@ commitment, malformed retained operands, and a rehashed result claiming authorit
 `vstd polish` may replay this objective only for the exact subject and collection.
 Complete objective coverage, authenticated authority, public checkability and polished
 issuance require separate mechanisms and evidence.
+
+Retained-reader capacity availability is a distinct boundary. Decoder recursion,
+overflow and explicitly unavailable checking capacity raise `IdentityScopeUnavailable`,
+an `OSError` subtype, and current public routes preserve UNKNOWN. This capacity
+category does not establish replay or refute the selected predicate. Demonstrated
+selection substitutions, malformed semantic bytes and exact-reconstruction
+contradictions remain `IdentityScopeError` refusals; ordinary `ValueError` is never
+downgraded to unavailability. Evaluator capacity exhaustion remains UNKNOWN.
+An already observed FAIL is retained; no uninspected later predicate is certified.
+Source/mechanism changes require freshly selected policies and certificates;
+previous exact bytes and their genuine verdicts are not rewritten.
+
+A decoder recursion/overflow occurring inside native evidence replay is retained
+as UNKNOWN with the explicit observation `checking_resource_unavailable: true`.
+If that unavailable replay cannot reproduce earlier complete certificate bytes,
+recheck raises IdentityScopeUnavailable and never returns the carried outcome.
+Independent envelope, exact proposition, result-shape and claim-boundary
+contradictions are refused before replay. Ordinary semantic mismatches remain
+IdentityScopeError. A naturally missing or bounded UNKNOWN result that reproduces
+its exact bytes remains a genuine reproduced UNKNOWN; no carried PASS is accepted.
+
+After exact evidence import and before native invocation, the retained evaluation
+byte count equals the actual selected payload length, or zero when absent. This
+independently decidable contradiction refuses even if later decoding capacity is
+unavailable; the carried count is never used as a resource allowance.

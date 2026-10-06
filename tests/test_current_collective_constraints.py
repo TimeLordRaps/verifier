@@ -307,3 +307,36 @@ def test_policy_owns_its_external_membership_selection() -> None:
     members[0]["role_id"] = "mutated"
     assert selected == policy
     assert replay(request, selected, evidence)["status"] == "PASS"
+
+
+@pytest.mark.parametrize("nested", [False, True])
+def test_typed_role_graph_expands_exact_selected_membership(nested: bool) -> None:
+    request, policy, evidence = specimen()
+    value = json.loads(evidence)
+    graphs = []
+    members = ["role-a", "role-b"]
+    if nested:
+        graphs.append(NamespaceObject.create("role-inner", "GRAPH", {"element_kind": "ROLE"},
+                                            {"members": ["role-b"]}).to_dict())
+        members = ["role-a", "role-inner"]
+    graphs.append(NamespaceObject.create("role-set", "GRAPH", {"element_kind": "ROLE"},
+                                        {"members": members}).to_dict())
+    value["objects"][0]["operands"]["roles"] = ["role-set"]
+    value["objects"].extend(graphs)
+    request, evidence = rebound(request, value, select_objects=True)
+    result = replay(request, policy, evidence)
+    assert result["status"] == "PASS"
+    assert result["evaluation"]["observations"]["selected_roles"] == 2
+    assert result["actual_quorum_decision"] == "NOT_ESTABLISHED"
+
+
+def test_typed_role_graph_cannot_hide_unselected_member() -> None:
+    request, policy, evidence = specimen()
+    value = json.loads(evidence)
+    extra = NamespaceObject.create("role-extra", "ROLE", {})
+    graph = NamespaceObject.create("role-set", "GRAPH", {"element_kind": "ROLE"},
+                                   {"members": ["role-a", "role-b", "role-extra"]})
+    value["objects"].extend([extra.to_dict(), graph.to_dict()])
+    value["objects"][0]["operands"]["roles"] = ["role-set"]
+    request, evidence = rebound(request, value, select_objects=True)
+    assert replay(request, policy, evidence)["status"] == "FAIL"

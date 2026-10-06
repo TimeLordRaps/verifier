@@ -63,6 +63,11 @@ PIPELINE: tuple[tuple[str, str, tuple[str, ...]], ...] = (
         ),
     ),
     (
+        "vstd polish report",
+        "Displays carried bounded findings, TIME contradictions, explicitly selected report-family and stage omissions, and comparable primary workflow attempt differences. Source and evaluator bindings are required for observed fixes; foreign related reports cannot fulfil candidate requirements. No replay, completeness guarantee or gate clearance.",
+        ("verifier.runtime.polish_findings:project_reports", "verifier.runtime.polish_findings:render_findings"),
+    ),
+    (
         "vstd polish prepare",
         _preparation_summary(),
         (

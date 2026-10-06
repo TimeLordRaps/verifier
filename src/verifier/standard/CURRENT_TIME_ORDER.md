@@ -44,3 +44,14 @@ or authorize scheduling, spending or publication.
 The installed descriptor also binds `retained_selection.py`, the shared plain-value
 request and policy capture helper. Native evaluation remains specific to this
 objective; shared selection infrastructure does not establish its proposition.
+
+Retained-reader capacity availability is a distinct boundary. Decoder recursion,
+overflow and explicitly unavailable checking capacity raise `TimeOrderUnavailable`,
+an `OSError` subtype, and current public routes preserve UNKNOWN. This capacity
+category does not establish replay or refute the selected predicate. Demonstrated
+selection substitutions, malformed semantic bytes and exact-reconstruction
+contradictions remain `TimeOrderError` refusals; ordinary `ValueError` is never
+downgraded to unavailability. Evaluator capacity exhaustion remains UNKNOWN.
+An already observed FAIL is retained; no uninspected later predicate is certified.
+Source/mechanism changes require freshly selected policies and certificates;
+previous exact bytes and their genuine verdicts are not rewritten.

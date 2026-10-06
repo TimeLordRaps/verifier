@@ -51,6 +51,10 @@ class RoleLifecycleError(ValueError):
     """Malformed selected lifecycle or a certificate that cannot reproduce."""
 
 
+class RoleLifecycleUnavailable(OSError):
+    """Retained checking capacity is unavailable; no semantic refusal."""
+
+
 def registration() -> dict[str, Any]:
     return {
         "schema_version": "verifier-current-object-proposition-1",
@@ -245,6 +249,8 @@ def _endpoint(value: Any, selection: dict[str, str], request: dict[str, Any],
     try:
         result = role_constraints.recheck_role_constraints_certificate(certificate,
             expected_request=child_request, policy=child_policy)
+    except role_constraints.RoleConstraintsUnavailable as exc:
+        raise Unavailable("selected endpoint checking capacity unavailable") from exc
     except ValueError as exc:
         raise Refuted("selected endpoint certificate does not reproduce") from exc
     if (type(result) is not dict or type(result.get("status")) is not str
@@ -485,13 +491,15 @@ def recheck_role_lifecycle_certificate(certificate_bytes: bytes, *, expected_req
         if rebuilt != certificate_bytes:
             raise RoleLifecycleError("lifecycle certificate does not reproduce exactly")
         return strict_json_loads(rebuilt.decode("utf-8"))["result"]
-    except (ValueError, TypeError, KeyError, UnicodeError, RecursionError, OverflowError) as exc:
+    except (Unavailable, RecursionError, OverflowError) as exc:
+        raise RoleLifecycleUnavailable("retained certificate checking capacity unavailable") from exc
+    except (ValueError, TypeError, KeyError, UnicodeError) as exc:
         if isinstance(exc, RoleLifecycleError):
             raise
         raise RoleLifecycleError("invalid retained lifecycle certificate") from exc
 
 
 __all__ = ["SEMANTIC_VERSION", "COORDINATE", "CERTIFICATE_VERSION", "EVIDENCE_VERSION",
-    "PROTOCOL_VERSION", "PROPOSITION_DIGEST", "SCOPE", "RoleLifecycleDescriptor", "RoleLifecycleError",
+    "PROTOCOL_VERSION", "PROPOSITION_DIGEST", "SCOPE", "RoleLifecycleDescriptor", "RoleLifecycleError", "RoleLifecycleUnavailable",
     "registration", "mechanism_digest", "role_lifecycle_policy", "role_lifecycle_request",
     "build_role_lifecycle_certificate", "recheck_role_lifecycle_certificate"]

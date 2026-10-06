@@ -43,11 +43,18 @@ def add_current_object_parsers(subparsers: Any) -> None:
 
 
 def _read_bounded(path: str, bound: int) -> bytes:
+    # Read only finite chunks: a tiny file must not request a maximum-sized buffer.
+    pieces, retained = [], 0
     with Path(path).open("rb") as handle:
-        data = handle.read(bound + 1)
-    if len(data) > bound:
-        raise CurrentObjectRouteRefusal("local input exceeds transport bound")
-    return data
+        while True:
+            data = handle.read(min(8192, bound-retained+1))
+            if not data:
+                break
+            retained += len(data)
+            if retained > bound:
+                raise CurrentObjectRouteRefusal("local input exceeds transport bound")
+            pieces.append(data)
+    return b"".join(pieces)
 
 
 def _read_selection(path: str) -> dict[str, Any]:
@@ -105,7 +112,7 @@ def handle_current_object_command(args: argparse.Namespace) -> int:
             certificate, semantic_version=args.semantic_version,
             objective=args.objective, represented_kind=args.represented_kind,
             expected_request=request, policy=policy)
-    except CurrentObjectRouteUnavailable:
+    except (CurrentObjectRouteUnavailable, MemoryError):
         if args.json:
             print(json.dumps({
                 "schema_version": "verifier-current-object-route-replay-1",
