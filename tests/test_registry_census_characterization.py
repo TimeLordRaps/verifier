@@ -160,16 +160,33 @@ def test_counts_are_computed_from_the_registry() -> None:
     assert replayable == len({c for _, _, m, _, c in view["slots"] if m})
 
 
-def test_an_inflated_registry_is_reported() -> None:
+def test_a_substituted_valid_primary_is_reported() -> None:
     view = production_view()
-    victim = next(row for row in view["slots"] if not row[2])
-    kind, tier = victim[0], victim[1]
-    bogus = f"{kind}-{tier}.9"
+    legacy = _legacy_primary_coordinates()
+    victim = next(row for row in view["slots"] if row[2] and row[4] in legacy)
+    kind, tier, _, _, original_primary = victim
+    bogus = f"{kind}-{tier}.999999"
+    assert bogus not in view["bindings"] | view["routes"] | legacy
+    assert bogus not in {row[2] for row in _declared_by_modules()}
     inflated = {"slots": [(k, t, True, "REPLAYABLE", bogus) if (k, t) == (kind, tier) else (k, t, m, s, c)
                           for k, t, m, s, c in view["slots"]],
                 "bindings": view["bindings"] | {bogus}, "routes": view["routes"] | {bogus}}
     findings = _findings_for(inflated)
+    assert (f"slot {kind}-{tier} expects primary {original_primary}, the registry names {bogus}"
+            in findings)
+
+
+def test_an_inflated_registry_is_reported() -> None:
+    view = production_view()
+    # The synthetic tier exists only in this negative fixture.
+    bogus = "OBJECT-10.999999"
+    assert bogus not in view["bindings"] | view["routes"] | _legacy_primary_coordinates()
+    assert bogus not in {row[2] for row in _declared_by_modules()}
+    inflated = {"slots": view["slots"] + [("OBJECT", 10, True, "REPLAYABLE", bogus)],
+                "bindings": view["bindings"] | {bogus}, "routes": view["routes"] | {bogus}}
+    findings = _findings_for(inflated)
     assert any(bogus in finding and "declared by no module" in finding for finding in findings)
+    assert production_view() == view
 
 
 def test_a_deflated_registry_is_reported() -> None:

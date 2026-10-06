@@ -341,6 +341,10 @@ def _evaluate(data: bytes, request: dict[str, Any], policy: dict[str, Any]) -> M
             try:
                 child = statics.recheck_collective_constraints_certificate(certificate,
                     expected_request=child_request, policy=endpoint["static_policy"])
+            except statics.CollectiveConstraintsUnavailable as exc:
+                states.append(None)
+                missing.append("unavailable static endpoint " + str(position) + ": " + str(exc))
+                continue
             except ValueError as exc:
                 raise Refuted("selected static child does not reproduce exactly") from exc
             if child["status"] == "FAIL":

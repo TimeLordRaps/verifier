@@ -95,3 +95,20 @@ actual occupancy, whole-tier and object-profile conformance remain
 NOT_ESTABLISHED. Physical liveness, human authenticity, actor independence,
 out-of-collection completeness and all other required current `.m` obligations
 remain separate. Trust-root strings are selected labels, not proof of authority.
+
+Retained-reader capacity availability is a distinct boundary. Decoder recursion,
+overflow and explicitly unavailable checking capacity raise `RoleLifecycleUnavailable`,
+an `OSError` subtype, and current public routes preserve UNKNOWN. This capacity
+category does not establish replay or refute the selected predicate. Demonstrated
+selection substitutions, malformed semantic bytes and exact-reconstruction
+contradictions remain `RoleLifecycleError` refusals; ordinary `ValueError` is never
+downgraded to unavailability. Evaluator capacity exhaustion remains UNKNOWN.
+An already observed FAIL is retained; no uninspected later predicate is certified.
+Source/mechanism changes require freshly selected policies and certificates;
+previous exact bytes and their genuine verdicts are not rewritten.
+
+A native static child's typed unavailable checking capacity is accumulated as
+missing endpoint support. Other available exact endpoints remain checked; a later
+genuinely rechecked FAIL or independent present contradiction still refutes the
+selected lifecycle. Unknown endpoint states cannot supply a transition PASS.
+Semantic child reconstruction refusal remains a refutation, not unavailability.

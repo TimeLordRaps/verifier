@@ -78,3 +78,14 @@ inventory completeness does not establish out-of-collection completeness,
 permission meaning, legal or ethical adequacy, full ROLE statics-tier or object
 profile conformance, or privacy, consent, governance or security admission.
 All other required `.m` objectives remain separately unestablished.
+
+Retained-reader capacity availability is a distinct boundary. Decoder recursion,
+overflow and explicitly unavailable checking capacity raise `RoleConstraintsUnavailable`,
+an `OSError` subtype, and current public routes preserve UNKNOWN. This capacity
+category does not establish replay or refute the selected predicate. Demonstrated
+selection substitutions, malformed semantic bytes and exact-reconstruction
+contradictions remain `RoleConstraintsError` refusals; ordinary `ValueError` is never
+downgraded to unavailability. Evaluator capacity exhaustion remains UNKNOWN.
+An already observed FAIL is retained; no uninspected later predicate is certified.
+Source/mechanism changes require freshly selected policies and certificates;
+previous exact bytes and their genuine verdicts are not rewritten.

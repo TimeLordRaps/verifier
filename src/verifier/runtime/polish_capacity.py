@@ -173,6 +173,8 @@ def _prepare(bundle: dict[str, Any], request: dict[str, Any], budget: Budget) ->
         for selected in objectives:
             polish._keys(selected, "semantic_version coordinate request policy certificate_digest")
             semantic = polish._text(selected["semantic_version"])
+            if semantic == "verifier-current-ten-tier-object-obligations-1":
+                raise ValueError("historical nine-tier polish semantic version differs")
             address = ObjectCoordinate.parse(polish._text(selected["coordinate"]))
             if (address.tier.value != tier or address.object_kind.value not in
                     ("OBJECT", objects[object_id].kind.value) or (semantic, str(address)) in unique):

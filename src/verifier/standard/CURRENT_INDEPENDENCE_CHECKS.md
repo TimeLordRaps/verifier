@@ -1,10 +1,11 @@
 # Current retained artifact provenance partition
 
 Verifier Standard (VSTD); JavaScript Object Notation (JSON); Secure Hash Algorithm
-256-bit (SHA-256); Simulation (SIM); mebibytes (MiB). These mechanisms propose `<kind>-5.1` in
+256-bit (SHA-256); Simulation (SIM); mebibytes (MiB). These mechanisms register `<kind>-5.1` in
 `verifier-current-object-obligations-1` for the 25 kinds other than SIM. The
 existing SIM-5.1 finite confinement mechanism is preserved. No legacy adaptation
-result transfers. Registry integration is separately required.
+result transfers. The 25 native routes and their objective-inventory bindings
+are integrated; whole Independence tier conformance remains NOT_ESTABLISHED.
 
 The exact proposition is finite **documentary provenance separation** for the
 selected typed record. Both externally selected production and checking source

@@ -55,6 +55,8 @@ def registered_objective_binding(semantic_version: str, coordinate: str, represe
     No submitted import path, function, module or callback is executed. The native
     checker still validates its policy and evidence during assess_polish.
     """
+    _require(type(semantic_version) is str and semantic_version ==
+             "verifier-current-object-obligations-1", "SEMANTIC_VERSION_UNSUPPORTED")
     route = select_current_object_route(semantic_version=semantic_version,
         objective=coordinate, represented_kind=represented_kind)
     module = inspect.getmodule(route.replay)

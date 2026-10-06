@@ -80,6 +80,7 @@ def _package(version: str) -> StoredComponentPackage:
         claim_boundary="Declared fixture only; no execution or qualification is established.",
     )
     return StoredComponentPackage(
+        schema_version="verifier-component-package-2",
         package_id="package:static-index-fixture",
         package_version=version,
         publisher="Unsigned fixture declaration",
@@ -89,15 +90,19 @@ def _package(version: str) -> StoredComponentPackage:
         artifacts=(PackageArtifact("src/fixture.py", "text/x-python", b"pass\n"),),
         implementations=(ImplementationBinding(
             descriptor.component_id, descriptor.implementation_ref, ("src/fixture.py",),
+            schema_version="verifier-component-package-2",
         ),),
     )
 
 
 def _use_fixture_exporter(module, monkeypatch: pytest.MonkeyPatch) -> None:
+    def build_package(_root, version, *, package_schema_version):
+        assert package_schema_version == "verifier-component-package-2"
+        return _package(version)
+
     monkeypatch.setattr(
-        module,
-        "_reference_exporter",
-        lambda: SimpleNamespace(build_package=lambda _root, version: _package(version)),
+        module, "_reference_exporter",
+        lambda: SimpleNamespace(build_package=build_package),
     )
     monkeypatch.setattr(module, "_worktree_dirty", lambda: False)
 
@@ -277,7 +282,8 @@ def test_worktree_package_archive_retains_every_public_source_byte(tmp_path: Pat
     artifacts = {item.path: item for item in package.artifacts}
     archive = artifacts["source-archive/exact-public-source.zip"]
     assert archive.media_type == "application/zip"
-    assert len(package.artifacts) <= 256
+    assert package.schema_version == "verifier-component-package-2"
+    assert len(package.artifacts) <= 512
 
     tracked = subprocess.check_output(["git", "-C", str(ROOT), "ls-files", "--cached", "--others", "--exclude-standard", "-z"])
     expected = {

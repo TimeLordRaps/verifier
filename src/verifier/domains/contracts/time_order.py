@@ -50,6 +50,10 @@ class TimeOrderError(ValueError):
     """Malformed selection, unsupported policy or substituted certificate."""
 
 
+class TimeOrderUnavailable(OSError):
+    """Retained checking capacity is unavailable; no semantic refusal."""
+
+
 def registration() -> dict[str, Any]:
     return {
         "schema_version": "verifier-current-object-proposition-1",
@@ -253,9 +257,9 @@ def _evaluate(data: bytes, request: dict[str, Any]) -> MechanismDecision:
             MechanismOutcome.PASS, "selected retained time order reproduced",
             {"samples": len(samples), "span_us": end - start, "operations": budget.used},
         )
-    except Unavailable as exc:
+    except (Unavailable, RecursionError, OverflowError) as exc:
         return MechanismDecision(MechanismOutcome.UNKNOWN, str(exc))
-    except (ValueError, TypeError, KeyError, UnicodeError, RecursionError, OverflowError) as exc:
+    except (ValueError, TypeError, KeyError, UnicodeError) as exc:
         return MechanismDecision(MechanismOutcome.FAIL, str(exc))
 
 
@@ -360,7 +364,9 @@ def recheck_time_order_certificate(certificate_bytes: bytes, *,
         if rebuilt != certificate_bytes:
             raise TimeOrderError("certificate does not reproduce exactly")
         return strict_json_loads(rebuilt.decode("utf-8"))["result"]
-    except (ValueError, TypeError, KeyError, UnicodeError, RecursionError, OverflowError) as exc:
+    except (Unavailable, RecursionError, OverflowError) as exc:
+        raise TimeOrderUnavailable("retained certificate checking capacity unavailable") from exc
+    except (ValueError, TypeError, KeyError, UnicodeError) as exc:
         if isinstance(exc, TimeOrderError):
             raise
         raise TimeOrderError("invalid retained time certificate") from exc
@@ -369,7 +375,7 @@ def recheck_time_order_certificate(certificate_bytes: bytes, *,
 __all__ = [
     "SEMANTIC_VERSION", "COORDINATE", "CERTIFICATE_VERSION",
     "EVIDENCE_VERSION", "PROPOSITION_DIGEST", "TimeOrderDescriptor",
-    "TimeOrderError", "registration", "time_order_policy",
+    "TimeOrderError", "TimeOrderUnavailable", "registration", "time_order_policy",
     "time_order_request", "build_time_order_certificate",
     "recheck_time_order_certificate",
 ]

@@ -33,7 +33,7 @@ from verifier.domains.contracts import subject_security, consent_checks, object_
 from verifier.domains.contracts import receipt_authenticity, model_hardware_observation, model_data_citation, model_train_citation, train_data_bridge, model_data_lineage, graph_statics, graph_closure
 from verifier.domains.contracts import env_executable, env_configuration_surface, arch_shapes, env_pin_closure, sim_dynamics, sim_response, sim_internal_state, sim_perspective, sim_external_law, sim_shard_coverage, sim_shard_relations, sim_shard_signatures, sim_surface_partition
 from verifier.domains.contracts import event_closure
-from verifier.domains.contracts import time_strict
+from verifier.domains.contracts import time_strict, time_closure
 from verifier.domains.contracts import graph_order, graph_lineage
 from verifier.domains.contracts import receipt_statics
 from verifier.domains.contracts import receipt_validation_replay
@@ -54,6 +54,9 @@ from verifier.domains.contracts import human_template_irreversibility
 from verifier.domains.contracts import human_no_composition
 from verifier.domains.contracts import human_population_declaration
 from verifier.domains.contracts import owner_replay, owner_forks, owner_eligibility
+from verifier.domains.contracts import role_closure
+from verifier.domains.contracts import collective_closure
+from verifier.domains.contracts import identity_lifecycle, identity_presentation
 from verifier.domains.contracts import verifier_run_constraints
 from verifier.domains.contracts import verifier_coverage_closure
 
@@ -2347,6 +2350,87 @@ for _coordinate, _binding in _FINITE_CURRENT_BATCH_2_BINDINGS.items():
         raise ValueError("second finite objective registration collision")
     MECHANIZED_12_POINT_BINDINGS[_coordinate] = _binding
 
+MECHANIZED_12_POINT_BINDINGS[time_closure.COORDINATE] = {
+    "exact_claim": time_closure.registration()["proposition"],
+    "artifact_coordinate": time_closure.COORDINATE,
+    "facet_examined": "Exact declared TIME clock/span, selected ordered sample inventory and TIME-2.1 native tuple.",
+    "translation": "Independently selected finite inventory and exact native child to ordered sample equality, root/terminal/count and half-open cutoff checks.",
+    "checking_mechanism": "verifier.domains.contracts.time_closure.recheck_time_closure_certificate",
+    "resulting_evidence": time_closure.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "; ".join(time_closure.registration()["exclusions"]),
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective TIME-4.1 --represented-kind TIME --request <req> --policy <pol>",
+    "invalidating_dependencies": "Changed inventory, exact native TIME-2.1 request/policy/certificate, source/specification, external selections or retained evidence.",
+    "resource_limits": {"max_certificate_bytes": 16777216, "max_selection_text_bytes": 1048576, **time_closure._CEILINGS},
+    "public_route_and_tests": "tests/test_current_time_closure.py::test_public_route_inventory_and_polish_preserve_exact_boundary",
+}
+
+
+MECHANIZED_12_POINT_BINDINGS[role_closure.COORDINATE] = {
+    "exact_claim": role_closure.registration()["proposition"],
+    "artifact_coordinate": role_closure.COORDINATE,
+    "facet_examined": "Exact selected ROLE occupancy sets, timed events, point-decision inventory and native ROLE-2.1/inline ROLE-3.1 revision contexts.",
+    "translation": "Fresh exact native lifecycle/static witnesses and independent complete inventories to half-open occupancy cells and exact literal decision attribution.",
+    "checking_mechanism": "verifier.domains.contracts.role_closure.recheck_role_closure_certificate",
+    "resulting_evidence": role_closure.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "; ".join(role_closure.registration()["exclusions"]),
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective ROLE-4.1 --represented-kind ROLE --request <req> --policy <pol>",
+    "invalidating_dependencies": "Changed exact ROLE/collection, endpoint times, events, decisions, child request/policy/certificate or executed native source/spec/schema.",
+    "resource_limits": {"max_certificate_bytes": 16777216, "max_selection_text_bytes": 1048576, **role_closure._CEILINGS},
+    "public_route_and_tests": "tests/test_current_role_closure.py::test_public_route_and_inventory_preserve_finite_scope",
+}
+
+
+MECHANIZED_12_POINT_BINDINGS[collective_closure.COORDINATE] = {
+    "exact_claim": collective_closure.registration()["proposition"],
+    "artifact_coordinate": collective_closure.COORDINATE,
+    "facet_examined": "Exact selected current COLLECTIVE charter/quorum/typed ROLE membership, class protocol and complete point-decision/component inventories.",
+    "translation": "Fresh exact COLLECTIVE-3.1 and member ROLE-4.1 native tuples in their selected contexts to nonreused same-instant/content/class collective assemblies.",
+    "checking_mechanism": "verifier.domains.contracts.collective_closure.recheck_collective_closure_certificate",
+    "resulting_evidence": collective_closure.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "; ".join(collective_closure.registration()["exclusions"]),
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective COLLECTIVE-4.1 --represented-kind COLLECTIVE --request <req> --policy <pol>",
+    "invalidating_dependencies": "Changed exact COLLECTIVE/collection/ROLE revisions, clock/period, protocol/inventories, any native child request/policy/byte certificate, source/spec/schema.",
+    "resource_limits": {"max_certificate_bytes":16777216, "max_selection_text_bytes":1048576, **collective_closure._CEILINGS},
+    "public_route_and_tests": "tests/test_current_collective_closure.py::test_public_route_and_inventory_preserve_finite_scope",
+}
+
+
+MECHANIZED_12_POINT_BINDINGS[identity_lifecycle.COORDINATE] = {
+    "exact_claim": identity_lifecycle.registration()["proposition"],
+    "artifact_coordinate": identity_lifecycle.COORDINATE,
+    "facet_examined": "Exact selected IDENTITY relation, immutable lifecycle binding, complete retained event and presentation inventory.",
+    "translation": "Fresh exact IDENTITY-3.1 tuple to declared single-binding half-open validity, renewal, prospective terminals and presentation ties.",
+    "checking_mechanism": "verifier.domains.contracts.identity_lifecycle.recheck_identity_lifecycle_certificate",
+    "resulting_evidence": identity_lifecycle.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "; ".join(identity_lifecycle.registration()["exclusions"]),
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective IDENTITY-2.1 --represented-kind IDENTITY --request <req> --policy <pol>",
+    "invalidating_dependencies": "Changed exact IDENTITY/collection/child tuple, binding/history/presentation/anchor/head/count/clock, protocol, policies, source/spec/schema.",
+    "resource_limits": {"max_certificate_bytes":8388608, "max_selection_text_bytes":1048576, **identity_lifecycle._CEILINGS},
+    "public_route_and_tests": "tests/test_current_identity_lifecycle.py::test_public_route_cli_and_inventory_preserve_declared_lifecycle_boundary",
+}
+
+
+
+MECHANIZED_12_POINT_BINDINGS[identity_presentation.COORDINATE] = {
+    "exact_claim": identity_presentation.registration()["proposition"],
+    "artifact_coordinate": identity_presentation.COORDINATE,
+    "facet_examined": "Exact native identity relation/lifecycle, complete selected presentation inventory, configured purpose-specific public witnesses and holder-signed terminal probe.",
+    "translation": "Fresh exact selected IDENTITY-2.1/3.1 tuples plus actual configured source/holder signature and finite terminal-interpreter replay to bounded presentation prerequisites.",
+    "checking_mechanism": "verifier.domains.contracts.identity_presentation.recheck_identity_presentation_certificate",
+    "resulting_evidence": identity_presentation.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["PASS", "FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": "; ".join(identity_presentation.registration()["exclusions"]),
+    "reproduction_instructions": "vstd current-object check <cert> --semantic-version verifier-current-object-obligations-1 --objective IDENTITY-4.1 --represented-kind IDENTITY --request <req> --policy <pol>",
+    "invalidating_dependencies": "Changed exact identity/collection/children/binding/presentation inventory, configured purposes/source/holder keys, witness/probe bytes, selected clock/time/limits, source/spec/schema.",
+    "resource_limits": {"max_certificate_bytes": 8388608, "max_selection_text_bytes": 8388608, **identity_presentation._CEILINGS},
+    "public_route_and_tests": "tests/test_current_identity_presentation.py::test_public_route_cli_and_inventory_preserve_configured_scope",
+}
+
+
 def build_234_inventory() -> list[SlotRequirement]:
     """Construct the complete 234-slot applicability and objective inventory."""
     slots: list[SlotRequirement] = []
@@ -2380,8 +2464,12 @@ def build_234_inventory() -> list[SlotRequirement]:
                 mechanized_coord = arch_resolution.COORDINATE
             elif kind == ObjectKind.ROLE and tier == MetaTier.STATICS:
                 mechanized_coord = role_constraints.COORDINATE
+            elif kind == ObjectKind.ROLE and tier == MetaTier.CLOSURE:
+                mechanized_coord = role_closure.COORDINATE
             elif kind == ObjectKind.COLLECTIVE and tier == MetaTier.STATICS:
                 mechanized_coord = collective_constraints.COORDINATE
+            elif kind == ObjectKind.COLLECTIVE and tier == MetaTier.CLOSURE:
+                mechanized_coord = collective_closure.COORDINATE
             elif kind == ObjectKind.OBJECT and tier == MetaTier.DYNAMICS:
                 mechanized_coord = object_lineage.COORDINATE
             elif kind == ObjectKind.TOKEN and tier in (MetaTier.DYNAMICS, MetaTier.STATICS, MetaTier.CLOSURE):
@@ -2400,6 +2488,10 @@ def build_234_inventory() -> list[SlotRequirement]:
                 mechanized_coord = "RECEIPT-9.1"
             elif tier == MetaTier.SECURITY:
                 mechanized_coord = subject_security.coordinate(kind.value)
+            elif kind == ObjectKind.IDENTITY and tier == MetaTier.DYNAMICS:
+                mechanized_coord = identity_lifecycle.COORDINATE
+            elif kind == ObjectKind.IDENTITY and tier == MetaTier.CLOSURE:
+                mechanized_coord = identity_presentation.COORDINATE
             elif kind == ObjectKind.IDENTITY and tier == MetaTier.STATICS:
                 mechanized_coord = "IDENTITY-3.1"
             elif tier == MetaTier.GOVERNANCE:
@@ -2410,6 +2502,8 @@ def build_234_inventory() -> list[SlotRequirement]:
                 mechanized_coord = "TIME-2.1"
             elif kind == ObjectKind.TIME and tier == MetaTier.STATICS:
                 mechanized_coord = time_strict.COORDINATE
+            elif kind == ObjectKind.TIME and tier == MetaTier.CLOSURE:
+                mechanized_coord = time_closure.COORDINATE
             elif kind == ObjectKind.SPACE and tier == MetaTier.STATICS:
                 mechanized_coord = "SPACE-3.1"
             elif kind == ObjectKind.SPACE and tier == MetaTier.CLOSURE:

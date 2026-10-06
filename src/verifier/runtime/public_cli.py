@@ -253,6 +253,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     from verifier.runtime.current_object_cli import add_current_object_parsers
     add_current_object_parsers(subparsers)
+    from verifier.runtime.native_operation_cli import add_native_operation_parsers
+    add_native_operation_parsers(subparsers)
     from verifier.runtime.polish import add_polish_parsers
     add_polish_parsers(subparsers)
     from verifier.runtime.gates import add_gates_parser
@@ -878,7 +880,7 @@ def _handle_artifact_command(args: argparse.Namespace) -> int:
 
 
 # The subcommands of "vstd polish"; any other first word after "polish" is taken for a path (a test compares this set with the parser).
-POLISH_SUBCOMMANDS = frozenset({"catalog", "assess", "coverage", "check", "prepare"})
+POLISH_SUBCOMMANDS = frozenset({"catalog", "assess", "coverage", "check", "prepare", "report", "application"})
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -933,6 +935,9 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "current-object":
             from verifier.runtime.current_object_cli import handle_current_object_command
             return handle_current_object_command(args)
+        if args.command == "operations":
+            from verifier.runtime.native_operation_cli import handle_native_operation_command
+            return handle_native_operation_command(args)
         if args.command == "polish":
             from verifier.runtime.polish import handle_polish_command
             return handle_polish_command(args)

@@ -152,4 +152,6 @@ def handle_prepare_command(args: argparse.Namespace) -> int:
         print("[" + result["status"] + "] " + BOUNDARY)
         for change in result.get("changes", []):
             print(change["diff"])
+        from verifier.runtime.polish_findings import project_reports, render_findings
+        print(render_findings(project_reports(canonical_bytes(result))))
     return {"PASS": 0, "FAIL": 1, "UNKNOWN": 2}[result["status"]]

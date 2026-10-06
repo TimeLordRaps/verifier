@@ -57,6 +57,10 @@ CONSOLE_SCRIPTS = {
 PACKAGED_SCHEMA_NAMES = frozenset(
     {
         "artifact-control-1.schema.json",
+        "collective_closure_evidence.json",
+        "identity_lifecycle_evidence.json",
+        "identity_presentation_evidence.json",
+        "role_closure_evidence.json",
         "graph-topology.schema.json",
         "verifier-aging-token-1.schema.json",
         "verifier-artifact-network-1.schema.json",
@@ -65,6 +69,7 @@ PACKAGED_SCHEMA_NAMES = frozenset(
         "verifier-bounded-completeness-1.schema.json",
         "verifier-component-index-1.schema.json",
         "verifier-component-package-1.schema.json",
+        "verifier-component-package-2.schema.json",
         "verifier-deriver-self-status-1.schema.json",
         "verifier-gate-publication-1.schema.json",
         "verifier-global-cycle-assessment-1.schema.json",

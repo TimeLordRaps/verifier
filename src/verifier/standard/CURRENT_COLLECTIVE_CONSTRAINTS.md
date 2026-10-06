@@ -11,8 +11,12 @@ The external policy selects sorted distinct `{role_id, role_digest}` records,
 one exact charter byte digest and one integer quorum. The request independently
 binds the subject, full typed collection, evidence bytes, policy, proposition and
 finite limits. COLLECTIVE membership follows the namespace's `roles: ROLE`
-contract. Its complete declared `roles` operand must equal the external selection;
+contract. Its complete declared `roles` operand, expanded through explicitly
+typed ROLE graphs to distinct ROLE leaves, must equal the external selection;
 each selected ROLE must occur with its exact kind and digest in that collection.
+Nested graph paths do not create additional quorum seats. Every visited reference
+consumes the predicate-operation budget; composition independently checks graph
+typing, complete retained references and acyclicity before membership expansion.
 This completeness concerns that operand and finite selection. It cannot discover
 omitted real members or determine that the selection is an exhaustive charter.
 
@@ -61,3 +65,14 @@ governance signature/quorum mechanism has its own proposition and evidence;
 this static check grants none of its admissions. Applicable `.m` obligations and
 complete object/tier certification require a separately selected obligation set
 and passing evidence for every requirement.
+
+Retained-reader capacity availability is a distinct boundary. Decoder recursion,
+overflow and explicitly unavailable checking capacity raise `CollectiveConstraintsUnavailable`,
+an `OSError` subtype, and current public routes preserve UNKNOWN. This capacity
+category does not establish replay or refute the selected predicate. Demonstrated
+selection substitutions, malformed semantic bytes and exact-reconstruction
+contradictions remain `CollectiveConstraintsError` refusals; ordinary `ValueError` is never
+downgraded to unavailability. Evaluator capacity exhaustion remains UNKNOWN.
+An already observed FAIL is retained; no uninspected later predicate is certified.
+Source/mechanism changes require freshly selected policies and certificates;
+previous exact bytes and their genuine verdicts are not rewritten.

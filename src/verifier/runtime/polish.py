@@ -109,6 +109,15 @@ def mechanism_digest() -> str:
              "standard/CONSENT_STAGES.md", "standard/CONSENT_PUBLIC_ADMISSION.md",
              "domains/contracts/time_order.py", "standard/CURRENT_TIME_ORDER.md",
              "domains/contracts/time_strict.py", "standard/CURRENT_TIME_STRICT.md",
+             "domains/contracts/time_closure.py", "standard/CURRENT_TIME_CLOSURE.md",
+             "domains/contracts/role_closure.py", "standard/CURRENT_ROLE_DECISION_CLOSURE.md",
+             "schemas/role_closure_evidence.json",
+             "domains/contracts/collective_closure.py", "standard/CURRENT_COLLECTIVE_DECISION_CLOSURE.md",
+             "schemas/collective_closure_evidence.json",
+             "domains/contracts/identity_lifecycle.py", "domains/contracts/identity_lifecycle_replay.py",
+             "standard/CURRENT_IDENTITY_LIFECYCLE.md", "schemas/identity_lifecycle_evidence.json",
+             "domains/contracts/identity_presentation.py", "standard/CURRENT_IDENTITY_PRESENTATION.md",
+             "schemas/identity_presentation_evidence.json",
              "domains/contracts/arch_shapes.py", "standard/CURRENT_ARCH_SHAPES.md",
              "domains/contracts/data_distribution.py",
              "standard/CURRENT_DATA_DISTRIBUTION.md",
@@ -339,6 +348,8 @@ def _assess(bundle: dict[str, Any], request: dict[str, Any], raw: bytes) -> dict
         for selected in objectives:
             _keys(selected, "semantic_version coordinate request policy certificate_digest")
             semantic = _text(selected["semantic_version"])
+            if semantic == "verifier-current-ten-tier-object-obligations-1":
+                raise ValueError("historical nine-tier polish semantic version differs")
             address = ObjectCoordinate.parse(_text(selected["coordinate"]))
             if (address.tier.value != tier or address.object_kind.value not in
                     ("OBJECT", objects[object_id].kind.value) or (semantic, str(address)) in unique):
@@ -420,6 +431,10 @@ def add_polish_parsers(subparsers: Any) -> None:
         "polish", help="Assess declared object wiring and polishing gaps."
     )
     commands = parser.add_subparsers(dest="polish_command", required=True)
+    from verifier.runtime.polish_findings import add_report_parser
+    add_report_parser(commands)
+    from verifier.runtime.application_release import add_application_parser
+    add_application_parser(commands)
     catalog = commands.add_parser(
         "catalog", help="Show installed routes and outstanding closure gates."
     )
@@ -676,6 +691,12 @@ def _handle_preparation(args: argparse.Namespace) -> dict[str, Any]:
 
 
 def handle_polish_command(args: argparse.Namespace) -> int:
+    if args.polish_command == "application":
+        from verifier.runtime.application_release import handle_application_command
+        return handle_application_command(args)
+    if args.polish_command == "report":
+        from verifier.runtime.polish_findings import handle_report_command
+        return handle_report_command(args)
     if args.polish_command == "prepare":
         if args.report_format == "verifier-polish-preparation-1":
             incompatible = any(
@@ -796,4 +817,7 @@ def handle_polish_command(args: argparse.Namespace) -> int:
                 )
             )
         print(result.get("claim_boundary", BOUNDARY))
+        if args.polish_command != "catalog":
+            from verifier.runtime.polish_findings import project_reports, render_findings
+            print(render_findings(project_reports(canonical_bytes(result))))
     return code

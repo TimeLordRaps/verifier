@@ -80,6 +80,7 @@ _CANONICAL_CERTIFICATE_SCHEMAS = (
     "verifier-current-graph-lineage-certificate-1",
     "verifier-current-time-order-certificate-1",
     "verifier-current-time-strict-certificate-1",
+    "verifier-current-time-closure-certificate-1",
     "verifier-current-arch-shapes-certificate-1",
     "verifier-current-data-distribution-certificate-1",
     "verifier-current-model-artifact-bytes-certificate-1",
@@ -125,6 +126,10 @@ _CANONICAL_CERTIFICATE_SCHEMAS = (
     "verifier-current-role-constraints-certificate-1",
     "verifier-current-collective-constraints-certificate-1",
     "verifier-current-role-lifecycle-certificate-1",
+    "verifier-current-role-closure-certificate-1",
+    "verifier-current-collective-closure-certificate-1",
+    "verifier-current-identity-lifecycle-certificate-1",
+    "verifier-current-identity-presentation-certificate-1",
     "verifier-current-collective-lifecycle-certificate-1",
     "verifier-current-arch-resolution-certificate-1",
 )
