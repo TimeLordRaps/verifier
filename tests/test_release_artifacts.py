@@ -994,3 +994,40 @@ def test_schema_inventory_error_names_the_divergence() -> None:
     assert "present but undeclared: vstd-undeclared-9.schema.json" in message
     assert f"declared but absent: {sample}" in message
     assert "PACKAGED_SCHEMA_NAMES" in message
+
+
+def test_final_core_release_requires_its_explicit_wip_scope() -> None:
+    with pytest.raises(release_artifacts.ReleaseError, match="core/WIP release scope"):
+        release_artifacts._verify_release_scope({}, "2.0.0")
+    release_artifacts._verify_release_scope({}, "1.5.0")
+
+
+def test_distribution_verifier_checks_core_scope_before_opening_artifacts(tmp_path: Path) -> None:
+    with pytest.raises(release_artifacts.ReleaseError, match="core/WIP release scope"):
+        release_artifacts._verify_python_distributions(
+            tmp_path / "absent.whl", tmp_path / "absent.tar.gz", "2.0.0", source_files={})
+
+
+def test_declared_core_wip_scope_keeps_extension_completion_unknown() -> None:
+    name = "src/verifier/standard/CORE_V2_RELEASE_SCOPE.md"
+    raw = (REPO_ROOT / name).read_bytes()
+    release_artifacts._verify_release_scope({name: raw}, "2.0.0")
+    release_artifacts._verify_release_scope({name: raw}, "2.0.0a1")
+
+
+@pytest.mark.parametrize("line", [
+    b"Core current-object semantics: `verifier-current-object-obligations-1`.",
+    b"Extension status: `WIP`.",
+    b"Extension native semantics: `verifier-current-ten-tier-object-obligations-1`.",
+    b"Extension progression profile: `verifier-current-ten-tier-progression-1`.",
+    b"Extension completion: `UNKNOWN`.",
+    b"Extension core gate credit: `NONE`.",
+])
+def test_core_scope_refuses_omitted_altered_or_duplicate_extension_declarations(line: bytes) -> None:
+    name = "src/verifier/standard/CORE_V2_RELEASE_SCOPE.md"
+    raw = (REPO_ROOT / name).read_bytes()
+    assert raw.splitlines().count(line) == 1
+    for contrary in (raw.replace(line, b""), raw.replace(line, line + b" PASS"),
+                     raw + line + b"\n", raw + line.split(b":", 1)[0] + b": `PASS`.\n"):
+        with pytest.raises(release_artifacts.ReleaseError, match="declarations"):
+            release_artifacts._verify_release_scope({name: contrary}, "2.0.0")

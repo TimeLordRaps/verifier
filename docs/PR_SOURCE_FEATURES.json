@@ -356,17 +356,19 @@
     },
     {
       "path": "scripts/release_artifacts.py",
-      "sha256": "3c89d45219d5684ac89b4c50b3cd4f03b4cce5bf94f65f560b18662b2ce614b7",
+      "sha256": "050a3a8e25bad61dcf1a1223f00f1435427e825d857cec545262c227379d9251",
       "symbols": [
         "_packaged_specifications",
         "_reject_specification_aliases",
         "_schema_inventory_error",
         "_verify_python_distributions",
+        "_verify_release_scope",
         "_verify_specification_bytes",
         "build_all",
+        "build_source",
         "verify_manifest"
       ],
-      "summary": "Respells the manifest schema string from VSTD-PUBLIC-RELEASE-1.1 to verifier-public-release-1 (verify_manifest refuses any other) and takes PACKAGED_SCHEMA_NAMES from 27 names on origin/main to 43: 24 respelled with verifier- names, artifact-control-1 and graph-topology unchanged, 17 added (grounded, domain, gate, risk, simulation, PRDEL, explanation-definition, quality-profile, polish-workflow-policy and polish-preparation-bundle schemas) and vstd-actor-binding-1.schema.json dropped without a counterpart. Beyond the schema file names origin/main compared, the wheel and sdist check compares the packaged src/verifier/standard markdown with the commit's Git blob bytes and rejects aliases of those files. verify_manifest refuses a wheel or sdist listed without the canonical distribution declaration (origin/main checked distributions only when that field was present) and runs the distribution check last, after the archive-versus-Git-blob comparison, where origin/main ran it mid-function; build_all calls it only through its closing verify_manifest call (origin/main also called it directly before writing the manifest). The canonical release schema inventory additionally includes the existing collective/role closure, identity lifecycle and identity presentation evidence schemas, for 47 exact names. Explicitly versions the direct-source package capacity repair without weakening mandatory direct native-domain retention.",
+      "summary": "Respells the manifest schema string from VSTD-PUBLIC-RELEASE-1.1 to verifier-public-release-1 (verify_manifest refuses any other) and takes PACKAGED_SCHEMA_NAMES from 27 names on origin/main to 43: 24 respelled with verifier- names, artifact-control-1 and graph-topology unchanged, 17 added (grounded, domain, gate, risk, simulation, PRDEL, explanation-definition, quality-profile, polish-workflow-policy and polish-preparation-bundle schemas) and vstd-actor-binding-1.schema.json dropped without a counterpart. Beyond the schema file names origin/main compared, the wheel and sdist check compares the packaged src/verifier/standard markdown with the commit's Git blob bytes and rejects aliases of those files. verify_manifest refuses a wheel or sdist listed without the canonical distribution declaration (origin/main checked distributions only when that field was present) and runs the distribution check last, after the archive-versus-Git-blob comparison, where origin/main ran it mid-function; build_all calls it only through its closing verify_manifest call (origin/main also called it directly before writing the manifest). The canonical release schema inventory additionally includes the existing collective/role closure, identity lifecycle and identity presentation evidence schemas, for 47 exact names. Explicitly versions the direct-source package capacity repair without weakening mandatory direct native-domain retention. Requires final core2.0 source/distributions to declare the separate included WIP corrigibility scope; rejects missing, altered or conflicting declaration fields without granting qualification or changing historical artifact contracts.",
       "limits": "Checks expected artifact names, the packaged standard markdown bytes against Git blobs, and aliases of those files; wheel and sdist schemas are compared by file name only, not by bytes. Alias rejection protects the selected specification paths only: it is not an installer and not a universal filesystem-name safety assertion for unrelated archive files. Nothing here publishes a release or shows that a packaged schema or specification is correct."
     },
     {
@@ -7486,6 +7488,20 @@
       "symbols": [],
       "summary": "Defines six distinct consent predicates for one externally configured holder. Stage 7.1 checks an authenticated matching terminal ALLOW; 7.2 configured root authority and attributed keys; 7.3 half-open grant validity and authorized revocation at independently selected time; 7.4 the bounded nondenying, nonduplicate delegation chain with recomputed 7.2/7.3 prerequisites; 7.5 complete receipt reproduction under external inputs, including FAIL/UNKNOWN reproduction; and 7.6 exhaustive invariance across PASS, FAIL, UNKNOWN, REJECTED and CONFLICTED computational verdict inputs without rerunning the computation. The evaluator captures policy/context, at most 16 grants, status and time; any failed predicate makes admission FAIL, otherwise an unknown predicate makes it UNKNOWN. Carried positives retain their own prerequisites; structural refutations can precede unavailable authentication, and replay unavailability is scoped to affected predicates.",
       "limits": "It does not register current namespace objectives, bind a namespace collection, establish a complete required-holder set, issue a polished artifact, or authorize execution; those integrations remain separate. Holder-set completeness, clock authenticity, actual ownership, voluntary human consent, legal capacity, global registry completeness and runtime enforcement remain external. Multiple holders need independently selected per-holder policies and explicit combination.\n\nExact selected-bound clauses stated by the same named specification:\n\n`evaluate_consent_stages` captures the selected context, public policy, at most\n16 grants, revocation evidence, external time and computational verdict before\nauthentication. Existing public consent capture and encoded-byte bounds apply.\nThe receipt binds all captured inputs, the installed mechanism and these rules."
+    },
+    {
+      "path": "src/verifier/standard/CORE_V2_RELEASE_SCOPE.md",
+      "sha256": "d32fa93a0fb190e7ac0dfe62a8c346718a4f43a9dcb85081dd20cc4f3996f81e",
+      "symbols": [],
+      "summary": "Declares a separately versioned core2.0 release boundary that includes retained corrigibility source as WIP without extension completion or core gate credit. Preserves core polish, exact source and artifact checks, required source explanation predicates, existing semantic profiles and human/promotion gates.",
+      "limits": "These are release-boundary declarations and unvalidated research proposals, not certificates, source predicate discharge, core polish, complete corrigibility, independent reasoning, model correctness, overall safety, human acceptance or publication authority."
+    },
+    {
+      "path": "src/verifier/standard/CORRIGIBILITY_RESEARCH.md",
+      "sha256": "7b52fc4d4086e305d1b41e09c25567eb7a95f186a787dbc43850e06075472c8c",
+      "symbols": [],
+      "summary": "Records the unvalidated corrigibility research frontier across nine named kinds, category-relative foresight, independent checking, capability-promotion prerequisites, meaningful steps and compute accounting, with explicit UNKNOWN coverage and transparent adversarial evaluation boundaries.",
+      "limits": "These are release-boundary declarations and unvalidated research proposals, not certificates, source predicate discharge, core polish, complete corrigibility, independent reasoning, model correctness, overall safety, human acceptance or publication authority."
     },
     {
       "path": "src/verifier/standard/CURRENT_ACTOR_CLOSURE.md",
