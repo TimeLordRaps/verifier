@@ -6567,13 +6567,14 @@
     },
     {
       "path": "src/verifier/runtime/prdel_rules.py",
-      "sha256": "9f8d7c9f63757b3d2e4fea86b7df73edec720d3702b6306e37bc8339b047f065",
+      "sha256": "f490a27dd4b2bf5da5c994199a77be17b3266e8e2428b0fad729dc2ba3bd8be2",
       "symbols": [
         "_Bound",
         "_Work",
         "_Work.__init__",
         "_Work.retain_text",
         "_Work.step",
+        "_compile_prdel",
         "_envelope",
         "_renderer",
         "_residual",
@@ -6582,8 +6583,20 @@
         "rule_catalogue",
         "validate_compilation"
       ],
-      "summary": "Compiles Pull Request Domain Explanation Language (PRDEL) documents deterministically with the eight rules of rule_catalogue, from exact-source facts and selected quotations, without executing candidate code or inventing developer motivation. compile_prdel takes a root, base and head, optional independently selected requirement bytes with their expected digest, and an optional authored definition inventory, and returns a verifier-prdel-compilation-1 envelope holding the generated document, rule_results and residuals: status is FAIL if a required residual is FAIL, else UNKNOWN if any required residual exists, else PASS; operation_status is GENERATED or BLOCKED; gate_status is always NOT_ASSESSED. validate_compilation replays the rules and byte bindings and returns a verifier-prdel-compilation-report-1 report with scope EXPLANATION_COMPILATION_REPLAY_ONLY.",
+      "summary": "Compiles Pull Request Domain Explanation Language (PRDEL) documents deterministically with the eight rules of rule_catalogue, from exact-source facts and selected quotations, without executing candidate code or inventing developer motivation. compile_prdel takes a root, base and head, optional independently selected requirement bytes with their expected digest, and an optional authored definition inventory, and returns a verifier-prdel-compilation-1 envelope holding the generated document, rule_results and residuals: status is FAIL if a required residual is FAIL, else UNKNOWN if any required residual exists, else PASS; operation_status is GENERATED or BLOCKED; gate_status is always NOT_ASSESSED. validate_compilation replays the rules and byte bindings and returns a verifier-prdel-compilation-report-1 report with scope EXPLANATION_COMPILATION_REPLAY_ONLY. Shares unchanged bounded rule compilation with a private retained-document path used solely by the separate shard representation; legacy single-document overflow still blocks.",
       "limits": "The registered envelope limits are: Compilation is not gate, runtime or workspace clearance; Requirement associations and authored intent do not prove behavioral correspondence; Required execution evidence is not generated or authenticated. The module docstring also states that compilation success grants no verification or publication clearance and that authored associations are inputs, not behavioral proof; the replay likewise grants no gate clearance and supplies no missing execution evidence."
+    },
+    {
+      "path": "src/verifier/runtime/prdel_shards.py",
+      "sha256": "453b186f2c3dd97b3327cf71db4b1a2e4bf5600c461ea310c10727c8ae6212fa",
+      "symbols": [
+        "compile_prdel_shards",
+        "partition_compilation",
+        "reconstruct_compilation",
+        "validate_prdel_shards"
+      ],
+      "summary": "Adds a separately versioned bounded explanation manifest and deterministic document shards; retains every selected source obligation and paired record exactly once, all graph frontiers and compiler residuals, exact commitments and independent replay while preserving existing caps and single-document admission.",
+      "limits": "Retention, compilation and replay remain scoped source-data operations. Required UNKNOWN findings and known failures remain blocking; no execution, full objective, human acceptance or release clearance is supplied. Legacy readers retain their meanings."
     },
     {
       "path": "src/verifier/runtime/public_checkability.py",
@@ -6969,6 +6982,13 @@
       "symbols": [],
       "summary": "Strict schema, new relative to the base, for the deterministic PRDEL compilation record, version 1 (PRDEL is the Pull Request Domain Explanation Language). Required fields: schema_version, document (null or a PRDEL document), binding (null or a PRDEL binding), definitions (null or an explanation-definitions record), definition_digest, rule_catalogue (exactly eight entries, each with an id from the closed set exact-region, empty-diff, syntactic-relationship, selected-association, finite-cases, explicit-exclusions, unresolved-frontier, authored-intent), rule_results, residuals, status (PASS, FAIL or UNKNOWN), operation_status (GENERATED or BLOCKED), gate_status (fixed to NOT_ASSESSED), scope (fixed to EXPLANATION_COMPILATION_ONLY), counters and limits (exactly three strings).",
       "limits": "Schema conformance or compilation success supplies no gate clearance, execution evidence or behavioral correctness; every rule and input must be replayed independently. The record fixes gate_status to NOT_ASSESSED, so it never reports a gate as assessed."
+    },
+    {
+      "path": "src/verifier/schemas/verifier-prdel-compilation-shards-1.schema.json",
+      "sha256": "46ea7241a6f2f35c98401096b0be19d10d34f6f2ae42083dec3e65b034576536",
+      "symbols": [],
+      "summary": "Adds closed shape contracts for separate bounded explanation manifests and document shards at the installed schema route; schema conformance supplies no replay or gate clearance.",
+      "limits": "Retention, compilation and replay remain scoped source-data operations. Required UNKNOWN findings and known failures remain blocking; no execution, full objective, human acceptance or release clearance is supplied. Legacy readers retain their meanings."
     },
     {
       "path": "src/verifier/schemas/verifier-proposition-transfer-1.schema.json",
@@ -8383,6 +8403,13 @@
       "symbols": [],
       "summary": "Defines an independently pinned finite numbered-requirements inventory compared with the submitted polish request before native assessment. Exact subjects, applicability rows, objective mechanisms/propositions, requests, policies and certificate bytes must match; capacity preflight precedes native replay.",
       "limits": "Selected declared coverage does not establish an exhaustive or authenticated requirement denominator. Aggregate PASS is unsupported and polished remains false; empty required slots and unregistered objectives remain gaps. Capacity exhaustion is UNKNOWN, contradictions are FAIL, and governance/security certificates cannot bypass these bindings."
+    },
+    {
+      "path": "src/verifier/standard/PRDEL_SHARDS.md",
+      "sha256": "0cb3dd204cd4adf68c1df24934b537450b95da1866f41cbccd9545b6021bd560",
+      "symbols": [],
+      "summary": "Defines separate bounded explanation manifest/shard retention, complete selected scope and unresolved-findings preservation, exact independent replay and compatibility/qualification limits.",
+      "limits": "Retention, compilation and replay remain scoped source-data operations. Required UNKNOWN findings and known failures remain blocking; no execution, full objective, human acceptance or release clearance is supplied. Legacy readers retain their meanings."
     },
     {
       "path": "src/verifier/standard/PROPOSITION_TRANSFER.md",

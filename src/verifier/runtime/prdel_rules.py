@@ -318,6 +318,20 @@ def compile_prdel(
     expected_requirements_digest: str | None = None,
     definition: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    """Compile the unchanged version-one bounded single-document representation."""
+    return _compile_prdel(root, base, head, requirements_bytes,
+        expected_requirements_digest, definition)
+
+
+def _compile_prdel(
+    root: Path,
+    base: str,
+    head: str,
+    requirements_bytes: bytes | None = None,
+    expected_requirements_digest: str | None = None,
+    definition: dict[str, Any] | None = None,
+    *, retain_document: bool = False,
+) -> dict[str, Any]:
     """Lower supported facts, with explicit residuals for missing/unknown inputs.
 
     ``definition`` is the canonical ``verifier-explanation-definitions-1`` authored
@@ -697,7 +711,7 @@ def compile_prdel(
     except _Bound as exc:
         residuals.append(_residual("RULE_OPERATION_BOUND", "UNKNOWN", str(exc)))
 
-    if len(prdel.canonical(document)) > MAX_COMPILED_BYTES:
+    if not retain_document and len(prdel.canonical(document)) > MAX_COMPILED_BYTES:
         residuals.append(
             _residual(
                 "COMPILED_DOCUMENT_BOUND",
