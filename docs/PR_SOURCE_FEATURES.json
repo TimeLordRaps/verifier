@@ -6468,7 +6468,7 @@
     },
     {
       "path": "src/verifier/runtime/prdel_graph.py",
-      "sha256": "55ca58183f0ddf542a0f7545b3d6cd3091b198e7ace8dbe3c8a4187001fc4777",
+      "sha256": "7454b0992d126ae06ee91cef2987fa1b3974f0baecb0014837e1117ff659d19b",
       "symbols": [
         "_Graph",
         "_Graph.__init__",
@@ -6494,7 +6494,7 @@
         "_propagate",
         "build_impact_graph"
       ],
-      "summary": "Builds a data-only PRDEL impact index over supplied before/after byte snapshots without importing candidate source. It records exact path/blob/line references, definitions and dependency-to-consumer imports, calls, registration inputs, inheritance/overrides and annotation relationships. Explicit traversals use positive configurable node/edge/operation caps, default10000/20000/200000, and Python parse input is capped at max_operations\u00d764 bytes per file. Name resolution tracks scopes/imports/shadowing and selected single-write constructor candidates; self/instance dispatch remains syntactic_candidate with an open frontier. Parse failures, oversized/unindexed sources, unsupported languages, unresolved relationships and truncated bounds retain questions/source obligations. Change obligations propagate along retained edges and before/after counterpart frontiers; iterative SCC condensation preserves cycles and original edges while rendering cross-component DAG edges. Reports bind snapshot digests, retain nodes/edges/contract questions/frontier/counters, and return UNKNOWN if incomplete or any frontier remains, otherwise BOUNDED_ANALYSIS_COMPLETE.",
+      "summary": "Retains bounded syntactic relationships and explicit unresolved consumers; a global graph bound binds every selected source-change identifier, including unvisited paths, without claiming relationship closure or complete consumer discovery.",
       "limits": "All three emitted exclusions are: No source execution; syntax is not verified contract evidence. Dynamic, external and unsupported-language relationships require additional evidence. Traversal and parse bounds do not establish complete runtime impact or correctness. Parsing is not interruptible, and counted traversals/parse-size caps are not wall-clock or universal memory guarantees. Resolved syntax and a closed retained frontier do not prove runtime compatibility, complete consumer discovery, contract correctness, actual executed evidence, actor independence or human acceptance."
     },
     {

@@ -728,6 +728,10 @@ def build_impact_graph(
                 "Analysis stopped at a declared bound; omitted "
                 "relationships and condensation remain unresolved."
             ),
+            # A global stop cannot exclude selected producers that were not
+            # reached. Bind the whole selected change scope; this is not a
+            # resolved relationship or complete consumer-discovery claim.
+            changes=sorted({str(change["id"]) for change in changes}),
         )
     obligations = []
     for edge in sorted(graph.edges.values(), key=lambda item: item["id"]):
