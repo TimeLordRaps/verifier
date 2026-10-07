@@ -1809,7 +1809,7 @@
     },
     {
       "path": "src/verifier/domains/contracts/certificate_dag.py",
-      "sha256": "0b35734b1227dcc064c50341574e5be14cda8a607c65b25f8092a99e0fc03dcc",
+      "sha256": "b185b4b32c1dcc36701141b6b0853e8351ee7ed1895c9a27fe5c2e4a26b999d7",
       "symbols": [
         "_Exhausted",
         "_assess",
@@ -1819,12 +1819,13 @@
         "_parse",
         "_path",
         "_record",
+        "_selected_graph_child_matches",
         "_text",
         "artifact_files_digest",
         "assess_certificate_dependencies",
         "assess_certificate_dependencies_preserving_faults"
       ],
-      "summary": "Adds an opt-in version 2 dependency assessment retaining prior native observations across later replay interruption; historical version 1 entry points retain their contract.",
+      "summary": "Adds an opt-in version 2 dependency assessment retaining prior native observations across later replay interruption; historical version 1 entry points retain their contract. Both assessment entry points reject a selected GRAPH-4.1 or GRAPH-9.2 prerequisite edge whose GRAPH-3.1 target differs from the parent's retained child certificate, request or policy. Direct native replay remains separately reported; a contradictory selected child makes the qualified result FAIL.",
       "limits": "Finite selected claims only. Full mandatory instance census/public checkability/composed security/complete corrigibility/acceptance remain UNKNOWN. Native10.1 is unimplemented. No runtime adoption or publication."
     },
     {
@@ -2238,7 +2239,7 @@
     },
     {
       "path": "src/verifier/domains/contracts/facet_coverage.py",
-      "sha256": "f42bc9e42385cdbed52e0926f96a8084a917f94735dd5c943a31c9558a39ffdf",
+      "sha256": "79d09ad0e375bcb4cbc9a9680919af9b408f3428af49671fc8a7379d19fa9500",
       "symbols": [
         "_diagnostic",
         "assess_facet_completeness",
@@ -2247,7 +2248,7 @@
         "namespace_facet_inventory",
         "native_structural_facet_mapping"
       ],
-      "summary": "Censuses every retained nonroot namespace field and container of exact finite NamespaceObject records under the 256-facet bound. installed_facet_derivation_rules constructs source-pinned authored definitions from local declarations plus imported ObjectKind and TOKEN property/check tables, resolving native objectives through current_object_route_catalog. derive_facet_obligations binds a separately supplied facet specification and policy, leaves unsupported, ambiguous or unapproved rules UNKNOWN and rejects substituted bindings as FAIL. assess_facet_completeness recomputes the denominator and census before comparing delegated certificate_dag assessment. native_structural_facet_mapping projects five declared structural facets per object.",
+      "summary": "Censuses every retained nonroot namespace field and container of exact finite NamespaceObject records under the 256-facet bound. installed_facet_derivation_rules constructs 41 source-pinned authored mappings: 33 base structural and SIM rules, three capability TOKEN rules, and five selected DATA and GRAPH rules. The DATA mappings select retained inventory or transformation lineage with inventory replay inline; the GRAPH mappings select statics, closure or direct operand content lineage with exact scope, member and array commitment anchors. derive_facet_obligations binds a separately supplied facet specification and policy, leaves unsupported, ambiguous or unapproved rules UNKNOWN and rejects substituted bindings as FAIL. assess_facet_completeness recomputes the denominator and census and requires each GRAPH parent's exact selected GRAPH-3.1 child even when a partial dependency profile omits that edge. native_structural_facet_mapping projects five declared structural facets per object.",
       "limits": "Domain facet, interaction and higher-tier applicability completeness remain UNKNOWN. The finite JSON census does not inventory every mathematical, physical, behavioral or implementation property. Neither derivation nor completeness assessment returns aggregate PASS; derivation_status may be PASS while qualification, whole-tier conformance and object-profile conformance remain NOT_ESTABLISHED."
     },
     {
@@ -6538,7 +6539,7 @@
     },
     {
       "path": "src/verifier/runtime/prdel_graph.py",
-      "sha256": "7454b0992d126ae06ee91cef2987fa1b3974f0baecb0014837e1117ff659d19b",
+      "sha256": "a91db12b07d38d35c04f07e59e4c6805fa42ac5ac5a1bc879c45659437107ed9",
       "symbols": [
         "_Graph",
         "_Graph.__init__",
@@ -6564,7 +6565,7 @@
         "_propagate",
         "build_impact_graph"
       ],
-      "summary": "Retains bounded syntactic relationships and explicit unresolved consumers; a global graph bound binds every selected source-change identifier, including unvisited paths, without claiming relationship closure or complete consumer discovery.",
+      "summary": "Retains bounded syntactic relationships and explicit unresolved consumers; a global graph bound binds every selected source-change identifier, including unvisited paths. Indexing still charges every visited abstract syntax tree node, while the second relationship pass retains only the seven handled node kinds. Function annotation relationships include positional-only, ordinary, keyword-only, variadic positional and variadic keyword parameters; unsupported annotation syntax and unresolved names remain explicit frontiers. No relationship closure or complete consumer discovery is claimed.",
       "limits": "All three emitted exclusions are: No source execution; syntax is not verified contract evidence. Dynamic, external and unsupported-language relationships require additional evidence. Traversal and parse bounds do not establish complete runtime impact or correctness. Parsing is not interruptible, and counted traversals/parse-size caps are not wall-clock or universal memory guarantees. Resolved syntax and a closed retained frontier do not prove runtime compatibility, complete consumer discovery, contract correctness, actual executed evidence, actor independence or human acceptance."
     },
     {
@@ -7470,9 +7471,9 @@
     },
     {
       "path": "src/verifier/standard/CERTIFICATE_DAG.md",
-      "sha256": "2d62f97db9b36a636c5093ae1b6c3c397b5a0f1dad574856e960b90fc102ada3",
+      "sha256": "ea6415bc162fb488252ed176b6bc6719085b227479c3f8cfe16288d5d838018e",
       "symbols": [],
-      "summary": "Documents the opt-in fault-preserving native assessment version 2 and its separate selected ten-tier consumer.",
+      "summary": "Documents the opt-in fault-preserving native assessment version 2 and its separate selected ten-tier consumer. Specifies exact selected GRAPH-4.1 and GRAPH-9.2 child correlation with GRAPH-3.1: request and policy bindings plus raw certificate digest must agree with the parent's selected child. A different independently passing child cannot discharge the selected edge; this rule introduces no edge into a profile that does not select one.",
       "limits": "Exact externally selected finite instances only. No approved exhaustive application membership, native tier 10 registration, polished status, model correctness, overall safety, human acceptance or promotion."
     },
     {
@@ -8261,9 +8262,9 @@
     },
     {
       "path": "src/verifier/standard/FACET_OBLIGATION_DERIVATION.md",
-      "sha256": "ec7800571170f3197353e32831176cef8fbea7a83eb4c00a5a52a7ac64021e43",
+      "sha256": "15055c4c5cbbab13dc3ea2f6bd52be5e5e3eed240625980f2a6bc802a93b7d29",
       "symbols": [],
-      "summary": "Defines a facet-first sidecar separating namespace-field census, selected properties, authored source-pinned native mappings, derived obligations and certificate evidence. Its 36 authored mappings comprise 33 base structural and SIM rules plus three separately specified TOKEN rules. Derivation deduplicates identical exact native obligations while retaining origins; completeness assessment recomputes the actual census before matching evidence.",
+      "summary": "Defines a facet-first sidecar separating namespace-field census, selected properties, authored source-pinned native mappings, derived obligations and certificate evidence. Its 41 authored mappings comprise 33 base structural and SIM rules, three separately specified capability TOKEN rules and five selected DATA and GRAPH rules. Specifies each new property's objective, scope, origin, selected field anchors and prerequisites; DATA lineage replays inventory inline without inventing a namespace operand edge. GRAPH parents require their exact selected GRAPH-3.1 child independently of a partial dependency profile. Derivation deduplicates identical exact native obligations while retaining origins; completeness assessment recomputes the actual census before matching evidence.",
       "limits": "Authoritative domain facets, complete interactions and higher-tier applicability remain unknown; complete_domain_facets and complete_applicable_obligations are null. The finite authored-rule census does not define exhaustive objective applicability or certificate requirements. Local preparation remains blocked and no complete approved production profile is claimed."
     },
     {

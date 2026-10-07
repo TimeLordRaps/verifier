@@ -9,7 +9,7 @@ define the requirement denominator. One native certificate can support multiple
 facets, one facet can require multiple predicates, and selected interactions can
 add requirements. Tier numbers group results; they do not create dependencies.
 
-This first implementation supplies a finite namespace-field census and 36 authored,
+This first implementation supplies a finite namespace-field census and 41 authored,
 source-pinned mappings to existing native predicates. It does not supply an
 authoritative application facet inventory, complete interaction inventory, or
 complete higher-tier applicability profile for any object kind. Their denominators
@@ -97,8 +97,8 @@ Three additional TOKEN mappings are specified by CURRENT_TOKEN_FACET_MAPPING.md:
 - `selected_capability_token_windows`: TOKEN-3.1;
 - `selected_capability_token_parent_grants`: TOKEN-4.1.
 
-The installed inventory therefore contains 36 authored mappings: 33 base rules
-and these three TOKEN rules. The TOKEN rules require the exact retained scope,
+The installed inventory therefore contains 41 authored mappings: 33 base rules,
+three TOKEN rules, and five selected DATA and GRAPH rules. The TOKEN rules require the exact retained scope,
 declared microsecond unit, field anchors, and inline namespace-composition and
 token-inventory replay specified by that mapping. This finite rule census does
 not establish application facet completeness or exhaustive objective applicability.
@@ -108,6 +108,36 @@ requiring SIM-2.1, SIM-2.5 requiring SIM-2.3, and SIM-4.1 requiring SIM-2.1,
 with the same exact object and selected child evidence. No new HYPER-1.1 to
 HYPER-4.1 certificate dependency is invented. Native request schemas, coordinate
 meanings, evidence stores, and bound propositions remain authoritative.
+
+## Selected DATA and GRAPH rules
+
+Five additional authored property identifiers select existing finite predicates:
+
+- `selected_retained_data_inventory`: DATA-1.2; exact `payload.shards` origin.
+- `selected_retained_data_lineage`: DATA-2.1; exact `payload.transforms` origin.
+- `selected_retained_graph_statics`: GRAPH-3.1.
+- `selected_retained_graph_closure`: GRAPH-3.1 and GRAPH-4.1.
+- `selected_direct_operand_content_lineage`: GRAPH-3.1 and GRAPH-9.2.
+
+GRAPH rules require `retained_directed_graph` scope, direct members and selected
+node/edge commitments, originating at `payload.edges_digest`. DATA lineage
+replays inventory inline; it creates no external DATA-2.1 to DATA-1.2 edge.
+Payload transformation lineage does not create DATA namespace operands.
+GRAPH-4.1 checks reachability of selected edges, separately from DATA integrity.
+GRAPH-9.2 checks only the direct member operand relation and exact endpoint-record
+contents. Primitive DATA members with no operands can have an empty relation
+while their payload transformation sequence remains nonempty.
+
+The two GRAPH parents require the exact selected GRAPH-3.1 child. Byte-identical
+GRAPH-3.1 output metadata deduplicates one obligation while retaining all three
+rule origins. This does not equate distinct request, policy or certificate
+instances: each selected dependency edge must correlate with its parent's actual
+child selections. Authored parent prerequisite correlation also applies when
+a separately selected partial dependency profile omits the edge; that profile
+cannot erase the independently derived requirement. Standalone partial dependency
+replay remains separate. All rule and native dependency source pins require fresh
+independent policy selection when their bytes change. Missing anchors, rules,
+approval or evidence stay UNKNOWN; no complete applicability profile is added.
 
 ## Derivation, retrofit, and deterministic diagnostics
 

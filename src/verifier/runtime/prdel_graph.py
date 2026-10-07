@@ -283,7 +283,19 @@ class _Snapshot:
             while queue:
                 self.graph.step()
                 node, owner, class_name = queue.pop()
-                self.items.append((path, node, owner, class_name))
+                if isinstance(
+                    node,
+                    (
+                        ast.Call,
+                        ast.Import,
+                        ast.ImportFrom,
+                        ast.ClassDef,
+                        ast.FunctionDef,
+                        ast.AsyncFunctionDef,
+                        ast.AnnAssign,
+                    ),
+                ):
+                    self.items.append((path, node, owner, class_name))
                 child_owner, child_class = owner, class_name
                 if isinstance(
                     node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
@@ -539,6 +551,7 @@ class _Snapshot:
                     annotations = [node.annotation]
                 else:
                     args = node.args.posonlyargs + node.args.args + node.args.kwonlyargs
+                    args += [arg for arg in (node.args.vararg, node.args.kwarg) if arg]
                     annotations = [
                         arg.annotation for arg in args if arg.annotation is not None
                     ]

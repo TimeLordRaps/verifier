@@ -86,6 +86,24 @@ def installed_facet_derivation_rules() -> dict[str, Any]:
         ("selected_shard_coverage", "SIM", ["SIM-2.1", "SIM-4.1"], [("SIM-4.1", "SIM-2.1")],
          ["CURRENT_SIM_DYNAMICS.md", "CURRENT_SIM_SHARD_COVERAGE.md"], ["sim_dynamics.py", "sim_shard_coverage.py"]),
     ])
+    shared_modules = ["retained_selection.py", "facet_coverage.py", "certificate_dag.py",
+        "current_object_routes.py", "../common.py", "../../core/certificate.py",
+        "../../core/evidence.py", "../../core/namespace.py", "../../core/receipt.py"]
+    shared_specs = ["NAMESPACE_OBJECTS.md", "FACET_OBLIGATION_DERIVATION.md", "CERTIFICATE_DAG.md"]
+    definitions.extend([
+        ("selected_retained_data_inventory", "DATA", ["DATA-1.2"], [],
+         ["CURRENT_DATA_CHECKS.md", *shared_specs], ["data_checks.py", "../data.py", *shared_modules]),
+        ("selected_retained_data_lineage", "DATA", ["DATA-2.1"], [],
+         ["CURRENT_DATA_CHECKS.md", *shared_specs], ["data_checks.py", "../data.py", *shared_modules]),
+        ("selected_retained_graph_statics", "GRAPH", ["GRAPH-3.1"], [],
+         ["CURRENT_GRAPH_STATICS.md", *shared_specs], ["graph_statics.py", *shared_modules]),
+        ("selected_retained_graph_closure", "GRAPH", ["GRAPH-3.1", "GRAPH-4.1"],
+         [("GRAPH-4.1", "GRAPH-3.1")], ["CURRENT_GRAPH_STATICS.md", "CURRENT_GRAPH_CLOSURE.md", *shared_specs],
+         ["graph_statics.py", "graph_closure.py", *shared_modules]),
+        ("selected_direct_operand_content_lineage", "GRAPH", ["GRAPH-3.1", "GRAPH-9.2"],
+         [("GRAPH-9.2", "GRAPH-3.1")], ["CURRENT_GRAPH_STATICS.md", "CURRENT_GRAPH_LINEAGE.md", *shared_specs],
+         ["graph_statics.py", "graph_lineage.py", *shared_modules]),
+    ])
     from verifier.domains.contracts.token_facets import PROPERTY_CHECKS
     from verifier.domains.contracts.token_checks import CHECKS
     definitions.extend((prop, "TOKEN", [CHECKS[check]], [],
@@ -129,6 +147,21 @@ def installed_facet_derivation_rules() -> dict[str, Any]:
                 output["units"] = {"window_instants_widths_and_skew": "declared-clock microsecond",
                     "epoch_indices_active_epoch_counts_and_invocation_bounds": "dimensionless",
                     "clock_identity_and_key_identifiers": "opaque declarations"}
+        if prop in ("selected_retained_data_inventory", "selected_retained_data_lineage"):
+            origin = "shards" if prop == "selected_retained_data_inventory" else "transforms"
+            row["required_namespace_values"] = []
+            row["required_namespace_paths"] = [["payload", "shards"], ["payload", origin]]
+            row["required_origin_path"] = ["payload", origin]
+            row["inline_prerequisites"] = ["RETAINED_DATA_INVENTORY_PASS"]
+            for output in outputs:
+                output["completion_criteria"].extend(row["inline_prerequisites"])
+        elif prop in ("selected_retained_graph_statics", "selected_retained_graph_closure",
+                      "selected_direct_operand_content_lineage"):
+            row["required_namespace_values"] = [{"path": ["payload", "scope"],
+                "value_digest": dag._digest(canonical_bytes("retained_directed_graph"))}]
+            row["required_namespace_paths"] = [["payload", field]
+                for field in ("element_kind", "nodes_digest", "edges_digest")] + [["operands", "members"]]
+            row["required_origin_path"] = ["payload", "edges_digest"]
         row["rule_digest"] = dag._digest(canonical_bytes(row))
         rows.append(row)
     return {"schema_version": RULES, "rule_set_version": "1", "rules": rows,
@@ -298,9 +331,12 @@ def derive_facet_obligations(inventory_bytes: bytes, specification_bytes: bytes,
                                      for path in rule["required_namespace_paths"])
                 origin_supported = any(facets[f]["path"] == rule["required_origin_path"] for f in related)
                 if not values_supported or not paths_retained or not origin_supported:
-                    result["diagnostics"].append(_diagnostic("TOKEN_SCOPED_PROPERTY_BINDING_UNSUPPORTED", origin,
-                        "Retain the exact capability-token scope/unit/required paths and token-inventory origin; "
-                        "no financial-token, physical-clock or missing-evidence interpretation is inferred."))
+                    code = "TOKEN_SCOPED_PROPERTY_BINDING_UNSUPPORTED" if kind == "TOKEN" else "DATA_GRAPH_SCOPED_PROPERTY_BINDING_UNSUPPORTED"
+                    resolution = ("Retain the exact capability-token scope/unit/required paths and token-inventory origin; "
+                        "no financial-token, physical-clock or missing-evidence interpretation is inferred." if kind == "TOKEN" else
+                        "Retain the selected DATA shard/transform or GRAPH direct-member/array commitment paths and exact origin; "
+                        "payload transformations do not create namespace operand edges or complete applicability.")
+                    result["diagnostics"].append(_diagnostic(code, origin, resolution))
                     continue
             if rule["rule_digest"] not in approved:
                 result["diagnostics"].append(_diagnostic("DERIVATION_RULE_UNAPPROVED", origin,
@@ -411,7 +447,26 @@ def assess_facet_completeness(inventory_bytes: bytes, specification_bytes: bytes
             observations = [native_nodes[nid] for nid in matching if nid in native_nodes]
             direct = "FAIL" if any(n["direct_status"] == "FAIL" for n in observations) else "PASS" if any(n["direct_status"] == "PASS" for n in observations) else "UNKNOWN"
             prerequisites = [checked[p]["completion_status"] for p in obligation["prerequisites"]]
-            completion = "FAIL" if direct == "FAIL" or "FAIL" in prerequisites else "PASS" if observations and obligation["derivation_rule_admission"] == "PASS" and all(n["qualified_status"] == "PASS" for n in observations) and all(v == "PASS" for v in prerequisites) else "UNKNOWN"
+            child_correlated, child_mismatch = True, False
+            if (obligation["semantic_version"] == "verifier-current-object-obligations-1"
+                    and obligation["objective"] in ("GRAPH-4.1", "GRAPH-9.2")):
+                for prerequisite in obligation["prerequisites"]:
+                    if by_id[prerequisite]["objective"] != "GRAPH-3.1":
+                        continue
+                    selected_children = checked[prerequisite]["certificate_nodes"]
+                    for observed in observations:
+                        exact_children = [nid for nid in selected_children
+                            if dag._selected_graph_child_matches(obligation["objective"],
+                                claims[observed["node_id"]]["request"], claims[nid])]
+                        if selected_children and not exact_children:
+                            child_mismatch = True
+                        if not any(nid in native_nodes and native_nodes[nid]["qualified_status"] == "PASS"
+                                   for nid in exact_children):
+                            child_correlated = False
+            completion = "FAIL" if direct == "FAIL" or child_mismatch or "FAIL" in prerequisites else "PASS" if observations and child_correlated and obligation["derivation_rule_admission"] == "PASS" and all(n["qualified_status"] == "PASS" for n in observations) and all(v == "PASS" for v in prerequisites) else "UNKNOWN"
+            if child_mismatch:
+                result["diagnostics"].append(_diagnostic("DERIVED_CHILD_CERTIFICATE_SELECTION_MISMATCH", oid,
+                    "Select the exact GRAPH-3.1 child request, policy and certificate retained by each authored parent obligation.", status="FAIL"))
             checked[oid] = {"obligation_id": oid, "direct_status": direct, "completion_status": completion, "certificate_nodes": matching}
             if not observations:
                 result["diagnostics"].append(_diagnostic("DERIVED_OBLIGATION_EVIDENCE_MISSING", oid,
