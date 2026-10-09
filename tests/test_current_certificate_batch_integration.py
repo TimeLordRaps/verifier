@@ -67,7 +67,7 @@ def test_added_objectives_occupy_only_their_two_selected_slots():
     assert len(slots) == 234
     assert sum(s.mechanized for s in slots) == 234
     assert sum(not s.mechanized for s in slots) == 0
-    assert len(routes.current_object_route_catalog()) == 407
+    assert len(routes.current_object_route_catalog()) == 408
     for coordinate, kind in EXPECTED.items():
         slot = inventory.get_slot(kind, int(coordinate.split("-")[1].split(".")[0]))
         assert slot.mechanized

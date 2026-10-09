@@ -264,7 +264,18 @@ def check_schema_inventory() -> bool:
         "-k",
         "schema",
     ]
-    code, stdout, stderr = _run_command(cmd)
+    nested_env = None
+    if os.environ.get("PYTEST_DISABLE_PLUGIN_AUTOLOAD"):
+        plugins = [
+            name.strip()
+            for name in os.environ.get("PYTEST_PLUGINS", "").split(",")
+            if name.strip()
+        ]
+        if "pytest_timeout" not in plugins:
+            plugins.append("pytest_timeout")
+        nested_env = {"PYTEST_PLUGINS": ",".join(plugins)}
+
+    code, stdout, stderr = _run_command(cmd, env=nested_env)
     if code != 0:
         print(f"[SCHEMA INVENTORY] FAIL: Schema/packaged specification tests failed:")
         print(stdout or stderr)

@@ -880,7 +880,10 @@ def _handle_artifact_command(args: argparse.Namespace) -> int:
 
 
 # The subcommands of "vstd polish"; any other first word after "polish" is taken for a path (a test compares this set with the parser).
-POLISH_SUBCOMMANDS = frozenset({"catalog", "assess", "coverage", "check", "prepare", "report", "application"})
+POLISH_SUBCOMMANDS = frozenset({
+    "catalog", "assess", "coverage", "check", "prepare", "report",
+    "application", "core-application",
+})
 
 
 def main(argv: list[str] | None = None) -> int:

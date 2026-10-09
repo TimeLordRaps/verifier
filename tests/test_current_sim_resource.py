@@ -76,6 +76,15 @@ def replay(request, policy, evidence):
         certificate, expected_request=request, policy=policy)
 
 
+def replay_route(request, policy, evidence):
+    certificate = sim_resource.build_sim_resource_certificate(
+        request, evidence, policy=policy)
+    return current_object_routes.replay_current_object_certificate(
+        certificate, semantic_version=sim_resource.SEMANTIC_VERSION,
+        objective=sim_resource.COORDINATE, represented_kind="SIM",
+        expected_request=request, policy=policy)
+
+
 def resign(value, key):
     signed = {name: item for name, item in value.items() if name != "signature"}
     value["signature"] = base64.b64encode(key.sign(canonical_bytes(signed))).decode()
@@ -163,13 +172,85 @@ def test_collector_refuses_unbounded_or_invalid_timeout(timeout):
             timeout_seconds=timeout)
 
 
-def test_signed_record_is_not_a_registered_sim_resource_route():
+def test_signed_record_is_registered_but_cannot_close_sim_resource():
     request, policy, evidence, _, _ = fixture()
-    certificate = sim_resource.build_sim_resource_certificate(
-        request, evidence, policy=policy)
+    result = replay_route(request, policy, evidence)
+    assert result["replay_status"] == "REPRODUCED"
+    assert result["computational_status"] == "UNKNOWN"
+    assert result["native_result"]["status"] == "UNKNOWN"
+    assert result["native_result"]["signed_record_status"] == "PASS"
+    assert result["native_result"]["actual_consumption_correspondence"] == "NOT_ESTABLISHED"
+    rows = [row for row in current_object_routes.current_object_route_catalog()
+            if row["semantic_version"] == sim_resource.SEMANTIC_VERSION
+            and row["objective"] == sim_resource.COORDINATE]
+    assert len(rows) == 1
+    assert rows[0]["represented_kind_rule"] == "SIM"
+
+
+def test_registered_route_preserves_signed_fail_and_unknown_mapping():
+    request, policy, evidence, _, key = fixture()
+    missing = json.loads(evidence)
+    missing["capture"] = None
+    missing_bytes = resign(missing, key)
+    request["evidence_ref"] = digest(missing)
+    unknown = replay_route(request, policy, missing_bytes)
+    assert unknown["computational_status"] == "UNKNOWN"
+    assert unknown["native_result"]["signed_record_status"] == "UNKNOWN"
+
+    request, policy, evidence, _, key = fixture()
+    contradicted = json.loads(evidence)
+    contradicted["capture"]["steps"][0]["output_state_digest"] = "sha256:" + "0" * 64
+    contradicted_bytes = resign(contradicted, key)
+    request["evidence_ref"] = digest(contradicted)
+    failed = replay_route(request, policy, contradicted_bytes)
+    assert failed["computational_status"] == "FAIL"
+    assert failed["native_result"]["signed_record_status"] == "FAIL"
+
+
+def test_public_route_refuses_installed_callback_outer_pass_promotion(monkeypatch):
+    request, policy, evidence, _, _ = fixture()
+    original = current_object_routes._ROUTES[
+        (sim_resource.SEMANTIC_VERSION, sim_resource.COORDINATE)]
+    native = replay(request, policy, evidence)
+    assert native["status"] == "UNKNOWN" and native["signed_record_status"] == "PASS"
+    promoted = {**native, "status": "PASS"}
+    monkeypatch.setitem(current_object_routes._ROUTES,
+        (sim_resource.SEMANTIC_VERSION, sim_resource.COORDINATE),
+        current_object_routes._Route(original.module, lambda *args, **kwargs: promoted,
+                                     original.fixed_kind, original.scope))
     with pytest.raises(current_object_routes.CurrentObjectRouteRefusal):
         current_object_routes.replay_current_object_certificate(
-            certificate, semantic_version=sim_resource.SEMANTIC_VERSION,
+            b"{}", semantic_version=sim_resource.SEMANTIC_VERSION,
+            objective=sim_resource.COORDINATE, represented_kind="SIM",
+            expected_request=request, policy=policy)
+
+
+@pytest.mark.parametrize("changes", [
+    {"signed_record_status": "REJECTED"},
+    {"signed_record_status": "FAIL"},
+    {"signed_record_status": "UNKNOWN", "status": "FAIL"},
+    {"object_kind": "OBJECT"},
+    {"scope": "other"},
+    {"object_profile_conformance": "PASS"},
+    {"sim_tier_2_conformance": "PASS"},
+    {"historical_device_use": "PASS"},
+    {"collector_honesty": "PASS"},
+    {"actual_consumption_correspondence": "PASS"},
+    {"physical_resource_truth": "PASS"},
+    {"authority": "NOT_ESTABLISHED"},
+])
+def test_public_route_revalidates_sim_resource_result_boundary(monkeypatch, changes):
+    request, policy, evidence, _, _ = fixture()
+    original = current_object_routes._ROUTES[
+        (sim_resource.SEMANTIC_VERSION, sim_resource.COORDINATE)]
+    changed = {**replay(request, policy, evidence), **changes}
+    monkeypatch.setitem(current_object_routes._ROUTES,
+        (sim_resource.SEMANTIC_VERSION, sim_resource.COORDINATE),
+        current_object_routes._Route(original.module, lambda *args, **kwargs: changed,
+                                     original.fixed_kind, original.scope))
+    with pytest.raises(current_object_routes.CurrentObjectRouteRefusal):
+        current_object_routes.replay_current_object_certificate(
+            b"{}", semantic_version=sim_resource.SEMANTIC_VERSION,
             objective=sim_resource.COORDINATE, represented_kind="SIM",
             expected_request=request, policy=policy)
 
@@ -192,7 +273,7 @@ def test_even_authorized_signature_cannot_override_structural_contradiction(muta
     assert replay(request, policy, changed)["status"] == "FAIL"
 
 
-def test_public_command_and_polish_do_not_promote_signed_record(tmp_path, capsys):
+def test_public_command_and_polish_preserve_unknown_signed_record(tmp_path, capsys):
     from verifier.runtime.public_cli import main
     from verifier.runtime.polish import assess_polish
     request, policy, evidence, _, _ = fixture()
@@ -206,8 +287,11 @@ def test_public_command_and_polish_do_not_promote_signed_record(tmp_path, capsys
         "--objective", sim_resource.COORDINATE, "--represented-kind", "SIM",
         "--request", str(tmp_path / "request.json"),
         "--policy", str(tmp_path / "policy.json"), "--json"])
-    assert exit_code == 1
-    assert json.loads(capsys.readouterr().out)["replay_status"] == "REJECTED"
+    assert exit_code == 2
+    replayed = json.loads(capsys.readouterr().out)
+    assert replayed["replay_status"] == "REPRODUCED"
+    assert replayed["computational_status"] == "UNKNOWN"
+    assert replayed["native_result"]["status"] == "UNKNOWN"
     certificate_digest = digest(json.loads(certificate))
     child_raw = base64.b64decode(json.loads(evidence)["trajectory_certificate"])
     child_evidence = json.loads(base64.b64decode(

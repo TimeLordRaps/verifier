@@ -31,7 +31,7 @@ from verifier.domains.contracts import role_lifecycle, collective_lifecycle, arc
 from verifier.domains.contracts import typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, event_prerequisites, space_closure
 from verifier.domains.contracts import subject_security, consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, data_distribution, model_artifact_bytes, model_quantization
 from verifier.domains.contracts import receipt_authenticity, model_hardware_observation, model_data_citation, model_train_citation, train_data_bridge, model_data_lineage, graph_statics, graph_closure
-from verifier.domains.contracts import env_executable, env_configuration_surface, arch_shapes, env_pin_closure, sim_dynamics, sim_response, sim_internal_state, sim_perspective, sim_external_law, sim_shard_coverage, sim_shard_relations, sim_shard_signatures, sim_surface_partition
+from verifier.domains.contracts import env_executable, env_configuration_surface, arch_shapes, env_pin_closure, sim_dynamics, sim_resource, sim_response, sim_internal_state, sim_perspective, sim_external_law, sim_shard_coverage, sim_shard_relations, sim_shard_signatures, sim_surface_partition
 from verifier.domains.contracts import event_closure
 from verifier.domains.contracts import time_strict, time_closure
 from verifier.domains.contracts import graph_order, graph_lineage
@@ -1483,6 +1483,38 @@ for _independence_kind in independence_checks.KIND_SCOPES:
         "public_route_and_tests": "tests/test_current_independence_route_integration.py::test_each_independence_route_preserves_documentary_verdicts",
     }
 
+MECHANIZED_12_POINT_BINDINGS[sim_resource.COORDINATE] = {
+    "exact_claim": sim_resource.registration()["proposition"],
+    "artifact_coordinate": sim_resource.COORDINATE,
+    "facet_examined": (
+        "Exact passing selected SIM-2.1 child, installed fixed meter source, one retained "
+        "per-transition state-bound resource record and its externally admitted collector signature."),
+    "translation": (
+        "Canonical retained child and signed capture bytes to native trajectory replay, exact "
+        "step/state coverage, installed meter-source binding and Ed25519 signature verification."),
+    "checking_mechanism": "verifier.domains.contracts.sim_resource.recheck_sim_resource_certificate",
+    "resulting_evidence": sim_resource.CERTIFICATE_VERSION,
+    "admitted_verdicts": ["FAIL", "UNKNOWN", "REJECTED"],
+    "assumptions_and_exclusions": (
+        "Valid signed records remain overall UNKNOWN: the collector can sign fabricated numbers. "
+        "No collector honesty, host attestation, historical execution or actual-consumption "
+        "correspondence; no whole-device CPU, resident memory, GPU, energy, billing, whole dynamics "
+        "tier, privacy, consent, governance, security, publication or object-profile conformance."),
+    "reproduction_instructions": (
+        "vstd current-object check <cert> --semantic-version " + sim_resource.SEMANTIC_VERSION
+        + " --objective " + sim_resource.COORDINATE
+        + " --represented-kind SIM --request <req> --policy <pol>"),
+    "invalidating_dependencies": (
+        "Changed selected SIM or collection, SIM-2.1 child, trajectory request/policy, capture, "
+        "state commitment, collector key/signature, installed meter/checker source, limits or specification."),
+    "resource_limits": {"max_certificate_bytes": 16777216,
+        "max_selection_text_bytes": 1048576, **sim_resource._CEILINGS},
+    "public_route_and_tests": (
+        "tests/test_current_sim_resource.py::"
+        "test_signed_record_is_registered_but_cannot_close_sim_resource"),
+}
+
+
 for _token_check, _token_coordinate in token_checks.CHECKS.items():
     _token_registration = token_checks.registration(_token_check)
     MECHANIZED_12_POINT_BINDINGS[_token_coordinate] = {
@@ -2191,9 +2223,8 @@ _FINITE_CURRENT_BATCH_2_BINDINGS = {'ARCH-4.1': {'admitted_verdicts': ['PASS', '
                                            'canonicalization/namespace/evidence/selection/budget '
                                            'code or bound specifications.',
               'public_route_and_tests': 'tests/test_current_certificate_batch_2_integration.py::test_real_next_native_certificate_replays_through_selected_public_route',
-              'reproduction_instructions': 'Direct native build/recheck with independently '
-                                           'selected request/policy. Proposed public route, '
-                                           'pending root integration: vstd current-object check '
+              'reproduction_instructions': 'Replay with independently selected request/policy through '
+                                           'the installed public route: vstd current-object check '
                                            '<cert> --semantic-version '
                                            'verifier-current-object-obligations-1 --objective '
                                            'ARCH-4.1 --represented-kind ARCH --request <req> '

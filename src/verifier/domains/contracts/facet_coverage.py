@@ -23,6 +23,8 @@ RULES = "verifier-native-facet-derivation-rules-1"
 POLICY = "verifier-facet-derivation-policy-1"
 MANIFEST = "verifier-derived-facet-obligations-1"
 ASSESSMENT = "verifier-facet-coverage-assessment-1"
+DEPENDENCY_INVENTORY = "verifier-application-native-dependency-lower-bound-1"
+DEPENDENCY_REPLAY = "verifier-application-native-dependency-lower-bound-replay-1"
 MAX_FACETS = 256
 
 
@@ -86,6 +88,24 @@ def installed_facet_derivation_rules() -> dict[str, Any]:
         ("selected_shard_coverage", "SIM", ["SIM-2.1", "SIM-4.1"], [("SIM-4.1", "SIM-2.1")],
          ["CURRENT_SIM_DYNAMICS.md", "CURRENT_SIM_SHARD_COVERAGE.md"], ["sim_dynamics.py", "sim_shard_coverage.py"]),
     ])
+    shared_modules = ["retained_selection.py", "facet_coverage.py", "certificate_dag.py",
+        "current_object_routes.py", "../common.py", "../../core/certificate.py",
+        "../../core/evidence.py", "../../core/namespace.py", "../../core/receipt.py"]
+    shared_specs = ["NAMESPACE_OBJECTS.md", "FACET_OBLIGATION_DERIVATION.md", "CERTIFICATE_DAG.md"]
+    definitions.extend([
+        ("selected_retained_data_inventory", "DATA", ["DATA-1.2"], [],
+         ["CURRENT_DATA_CHECKS.md", *shared_specs], ["data_checks.py", "../data.py", *shared_modules]),
+        ("selected_retained_data_lineage", "DATA", ["DATA-2.1"], [],
+         ["CURRENT_DATA_CHECKS.md", *shared_specs], ["data_checks.py", "../data.py", *shared_modules]),
+        ("selected_retained_graph_statics", "GRAPH", ["GRAPH-3.1"], [],
+         ["CURRENT_GRAPH_STATICS.md", *shared_specs], ["graph_statics.py", *shared_modules]),
+        ("selected_retained_graph_closure", "GRAPH", ["GRAPH-3.1", "GRAPH-4.1"],
+         [("GRAPH-4.1", "GRAPH-3.1")], ["CURRENT_GRAPH_STATICS.md", "CURRENT_GRAPH_CLOSURE.md", *shared_specs],
+         ["graph_statics.py", "graph_closure.py", *shared_modules]),
+        ("selected_direct_operand_content_lineage", "GRAPH", ["GRAPH-3.1", "GRAPH-9.2"],
+         [("GRAPH-9.2", "GRAPH-3.1")], ["CURRENT_GRAPH_STATICS.md", "CURRENT_GRAPH_LINEAGE.md", *shared_specs],
+         ["graph_statics.py", "graph_lineage.py", *shared_modules]),
+    ])
     from verifier.domains.contracts.token_facets import PROPERTY_CHECKS
     from verifier.domains.contracts.token_checks import CHECKS
     definitions.extend((prop, "TOKEN", [CHECKS[check]], [],
@@ -129,10 +149,195 @@ def installed_facet_derivation_rules() -> dict[str, Any]:
                 output["units"] = {"window_instants_widths_and_skew": "declared-clock microsecond",
                     "epoch_indices_active_epoch_counts_and_invocation_bounds": "dimensionless",
                     "clock_identity_and_key_identifiers": "opaque declarations"}
+        if prop in ("selected_retained_data_inventory", "selected_retained_data_lineage"):
+            origin = "shards" if prop == "selected_retained_data_inventory" else "transforms"
+            row["required_namespace_values"] = []
+            row["required_namespace_paths"] = [["payload", "shards"], ["payload", origin]]
+            row["required_origin_path"] = ["payload", origin]
+            row["inline_prerequisites"] = ["RETAINED_DATA_INVENTORY_PASS"]
+            for output in outputs:
+                output["completion_criteria"].extend(row["inline_prerequisites"])
+        elif prop in ("selected_retained_graph_statics", "selected_retained_graph_closure",
+                      "selected_direct_operand_content_lineage"):
+            row["required_namespace_values"] = [{"path": ["payload", "scope"],
+                "value_digest": dag._digest(canonical_bytes("retained_directed_graph"))}]
+            row["required_namespace_paths"] = [["payload", field]
+                for field in ("element_kind", "nodes_digest", "edges_digest")] + [["operands", "members"]]
+            row["required_origin_path"] = ["payload", "edges_digest"]
         row["rule_digest"] = dag._digest(canonical_bytes(row))
         rows.append(row)
     return {"schema_version": RULES, "rule_set_version": "1", "rules": rows,
             "complete_applicability_profiles": 0}
+
+
+_FIXED_NATIVE_DEPENDENCIES = (
+    ("ARCH-3.1", "ARCH-2.1", "arch_schedule.py"),
+    ("COLLECTIVE-3.1", "COLLECTIVE-2.1", "collective_lifecycle.py"),
+    ("COLLECTIVE-3.1", "COLLECTIVE-4.1", "collective_closure.py"),
+    ("EVENT-3.1", "EVENT-4.1", "event_closure.py"),
+    ("GRAPH-3.1", "GRAPH-2.1", "graph_order.py"),
+    ("GRAPH-3.1", "GRAPH-4.1", "graph_closure.py"),
+    ("GRAPH-3.1", "GRAPH-9.2", "graph_lineage.py"),
+    ("IDENTITY-3.1", "IDENTITY-2.1", "identity_lifecycle.py"),
+    ("MODEL-3.1", "MODEL-3.2", "model_hardware_observation.py"),
+    ("MODEL-3.4", "MODEL-3.5", "model_train_citation.py"),
+    ("MODEL-3.4", "MODEL-3.7", "model_data_lineage.py"),
+    ("RECEIPT-3.1", "RECEIPT-4.1", "receipt_prerequisite_closure.py"),
+    ("RECEIPT-9.1", "RECEIPT-9.2", "receipt_authenticity.py"),
+    ("ROLE-2.1", "ROLE-4.1", "role_closure.py"),
+    ("ROLE-3.1", "ROLE-2.1", "role_lifecycle.py"),
+    ("ROLE-3.1", "ROLE-4.1", "role_closure.py"),
+    ("ROLE-4.1", "COLLECTIVE-4.1", "collective_closure.py"),
+    ("SIM-2.1", "SIM-2.2", "sim_response.py"),
+    ("SIM-2.1", "SIM-2.3", "sim_internal_state.py"),
+    ("SIM-2.1", "SIM-2.4", "sim_resource.py"),
+    ("SIM-2.1", "SIM-4.1", "sim_shard_coverage.py"),
+    ("SIM-2.3", "SIM-2.5", "sim_perspective.py"),
+    ("SIM-4.1", "SIM-4.2", "sim_shard_relations.py"),
+    ("SIM-4.2", "SIM-4.3", "sim_shard_signatures.py"),
+    ("SIM-4.3", "SIM-4.4", "sim_surface_partition.py"),
+    ("SPACE-3.1", "SPACE-2.1", "space_migration.py"),
+    ("SPACE-3.1", "SPACE-4.1", "space_closure.py"),
+    ("TIME-2.1", "TIME-3.1", "time_strict.py"),
+    ("TIME-2.1", "TIME-4.1", "time_closure.py"),
+    ("TRAIN-1.5", "MODEL-3.7", "model_data_lineage.py"),
+    ("TRAIN-4.1", "TRAIN-1.5", "train_data_bridge.py"),
+    ("DATA-1.2", "TRAIN-1.5", "train_data_bridge.py"),
+    ("ENV-1.2", "ENV-1.3", "env_executable.py"),
+    ("ENV-1.1", "ENV-1.4", "env_configuration_surface.py"),
+    ("ENV-1.2", "ENV-4.1", "env_pin_closure.py"),
+    ("DATA-1.2", "MODEL-3.4", "model_data_citation.py"),
+)
+_DYNAMIC_NATIVE_DEPENDENCY_FAMILIES = (
+    ("HYPER-2.3:DIRECT_OPERAND_CHILD_SELECTION", "hyper_unknown_absorption.py"),
+    ("VERIFIER-3.1:TRACE_CHILD_SELECTION", "verifier_run_constraints.py"),
+    ("VERIFIER-4.1:APPROVED_PROFILE_BOUNDARY_SELECTION", "verifier_coverage_closure.py"),
+    ("CERTIFICATE-DAG:SELECTED_NODE_PREREQUISITES", "certificate_dag.py"),
+)
+
+
+def installed_native_dependency_inventory() -> dict[str, Any]:
+    """Bind a reviewed native-dependency lower bound without selecting it.
+
+    The returned rows describe source-observed consumers. They do not make every
+    pair applicable to every profile, close the full inventory, or authorize a
+    release. Only an exact externally selected profile instantiates an edge.
+    """
+    from verifier.domains.contracts import current_object_routes, receipt_chain, subject_security
+
+    root = Path(__file__).parents[2]
+    catalog = current_object_routes.current_object_route_catalog()
+    coordinates = {row["objective"] for row in catalog}
+    fixed = []
+    seen = set()
+    for prerequisite, dependent, module_name in _FIXED_NATIVE_DEPENDENCIES:
+        identity = (prerequisite, dependent)
+        if identity in seen or prerequisite not in coordinates or dependent not in coordinates:
+            raise ValueError("fixed native dependency is duplicated or unregistered")
+        seen.add(identity)
+        source_path = root / "domains" / "contracts" / module_name
+        row = {"rule_kind": "FIXED_NATIVE_CHILD", "prerequisite": prerequisite,
+            "dependent": dependent, "binding": "EXACT_SELECTED_NATIVE_CHILD_INSTANCE",
+            "application": "CONDITIONAL_ON_EXTERNAL_PROFILE_SELECTION",
+            "source": {"path": "verifier/domains/contracts/" + module_name,
+                "digest": dag._digest(source_path.read_bytes())}}
+        row["rule_digest"] = dag._digest(canonical_bytes(row))
+        fixed.append(row)
+
+    shared_sources = [{"path": "verifier/domains/contracts/" + name,
+        "digest": dag._digest((root / "domains" / "contracts" / name).read_bytes())}
+        for name in ("receipt_chain.py", "subject_security.py")]
+    parametric = []
+    for kind in ObjectKind:
+        dependent = subject_security.coordinate(kind.value)
+        matching = [row for row in catalog
+            if row["semantic_version"] == subject_security.SEMANTIC_VERSION
+            and row["objective"] == dependent
+            and row["represented_kind_rule"] == kind.value]
+        if len(matching) != 1 or receipt_chain.COORDINATE not in coordinates:
+            raise ValueError("typed subject-security dependency route is absent or ambiguous")
+        row = {"rule_kind": "PARAMETRIC_NATIVE_CHILD",
+            "parameter": {"object_kind": kind.value},
+            "prerequisite": receipt_chain.COORDINATE, "dependent": dependent,
+            "binding": "EXACT_SELECTED_SUBJECT_AND_RECEIPT_CHAIN_INSTANCE",
+            "application": "CONDITIONAL_ON_EXTERNAL_PROFILE_SELECTION",
+            "sources": shared_sources}
+        row["rule_digest"] = dag._digest(canonical_bytes(row))
+        parametric.append(row)
+
+    inline = []
+    for rule in installed_facet_derivation_rules()["rules"]:
+        if not rule.get("inline_prerequisites"):
+            continue
+        row = {"rule_kind": "INLINE_COMPLETION_CRITERION",
+            "source_rule_id": rule["rule_id"], "source_rule_digest": rule["rule_digest"],
+            "dependent_objectives": sorted(output["objective"] for output in rule["outputs"]),
+            "prerequisites": list(rule["inline_prerequisites"]),
+            "application": "CONDITIONAL_ON_EXACT_DERIVED_RULE_SELECTION"}
+        row["rule_digest"] = dag._digest(canonical_bytes(row))
+        inline.append(row)
+
+    dynamic = []
+    for family, module_name in _DYNAMIC_NATIVE_DEPENDENCY_FAMILIES:
+        source_path = root / "domains" / "contracts" / module_name
+        dynamic.append({"family": family,
+            "expansion_status": "UNKNOWN_UNTIL_EXTERNAL_SELECTION",
+            "application": "NO_FIXED_EDGE_INFERRED",
+            "source": {"path": "src/verifier/domains/contracts/" + module_name,
+                "sha256": dag._digest(source_path.read_bytes()).removeprefix("sha256:")}})
+    result = {"schema_version": DEPENDENCY_INVENTORY,
+        "coverage_status": "REVIEWED_SOURCE_LOWER_BOUND",
+        "fixed_pairs": sorted(fixed, key=lambda row: (row["dependent"], row["prerequisite"])),
+        "parametric_pairs": sorted(parametric, key=lambda row: row["parameter"]["object_kind"]),
+        "inline_completion_rules": sorted(inline, key=lambda row: row["source_rule_id"]),
+        "unresolved_dynamic_families": dynamic,
+        "counts": {"fixed_pairs": len(fixed), "parametric_pairs": len(parametric),
+            "inline_completion_rules": len(inline), "unresolved_dynamic_families": len(dynamic)},
+        "full_source_dependency_inventory": "UNKNOWN",
+        "complete_application_profile": "NOT_SELECTED",
+        "release_admissible": False,
+        "claim_boundary": "Source-observed lower bound only; no exhaustive denominator, blanket tier dependency, application selection, native replay result, authority, acceptance or release."}
+    if result["counts"] != {"fixed_pairs": 36, "parametric_pairs": 26,
+            "inline_completion_rules": 5, "unresolved_dynamic_families": 4}:
+        raise ValueError("reviewed native dependency lower bound changed")
+    return result
+
+
+def native_dependency_inventory_digest() -> str:
+    return dag._digest(canonical_bytes(installed_native_dependency_inventory()))
+
+
+def recheck_native_dependency_inventory(inventory_bytes: bytes | None, *,
+        expected_inventory_digest: str) -> dict[str, Any]:
+    """Replay exact inventory identity; never promote application completeness."""
+    result = {"schema_version": DEPENDENCY_REPLAY, "status": "UNKNOWN",
+        "replay_status": "UNAVAILABLE", "full_source_dependency_inventory": "UNKNOWN",
+        "complete_application_profile": "NOT_SELECTED", "release_admissible": False}
+    if inventory_bytes is None:
+        result["reason"] = "INVENTORY_BYTES_UNAVAILABLE"
+        return result
+    try:
+        expected = dag._hash(expected_inventory_digest)
+        observed = dag._digest(inventory_bytes)
+        if observed != expected:
+            raise ValueError("selected inventory digest differs")
+        selected = dag._parse(inventory_bytes)
+        installed = installed_native_dependency_inventory()
+        installed_bytes = canonical_bytes(installed)
+        installed_digest = dag._digest(installed_bytes)
+        if selected != installed or installed_digest != expected:
+            raise ValueError("selected inventory differs from installed source lower bound")
+        result.update(status="PASS", replay_status="REPRODUCED",
+            inventory_digest=installed_digest, counts=installed["counts"],
+            claim_boundary=installed["claim_boundary"])
+    except (OSError, ImportError):
+        result["reason"] = "INSTALLED_SOURCE_UNAVAILABLE"
+    except (dag._Exhausted, RecursionError, OverflowError):
+        result["reason"] = "INVENTORY_RESOURCE_UNAVAILABLE"
+    except (ValueError, TypeError, KeyError, UnicodeError):
+        result.update(status="FAIL", replay_status="REJECTED",
+            reason="INVENTORY_BINDING_REJECTED")
+    return result
 
 
 def native_structural_facet_mapping(objects: list[NamespaceObject]) -> dict[str, Any]:
@@ -298,9 +503,12 @@ def derive_facet_obligations(inventory_bytes: bytes, specification_bytes: bytes,
                                      for path in rule["required_namespace_paths"])
                 origin_supported = any(facets[f]["path"] == rule["required_origin_path"] for f in related)
                 if not values_supported or not paths_retained or not origin_supported:
-                    result["diagnostics"].append(_diagnostic("TOKEN_SCOPED_PROPERTY_BINDING_UNSUPPORTED", origin,
-                        "Retain the exact capability-token scope/unit/required paths and token-inventory origin; "
-                        "no financial-token, physical-clock or missing-evidence interpretation is inferred."))
+                    code = "TOKEN_SCOPED_PROPERTY_BINDING_UNSUPPORTED" if kind == "TOKEN" else "DATA_GRAPH_SCOPED_PROPERTY_BINDING_UNSUPPORTED"
+                    resolution = ("Retain the exact capability-token scope/unit/required paths and token-inventory origin; "
+                        "no financial-token, physical-clock or missing-evidence interpretation is inferred." if kind == "TOKEN" else
+                        "Retain the selected DATA shard/transform or GRAPH direct-member/array commitment paths and exact origin; "
+                        "payload transformations do not create namespace operand edges or complete applicability.")
+                    result["diagnostics"].append(_diagnostic(code, origin, resolution))
                     continue
             if rule["rule_digest"] not in approved:
                 result["diagnostics"].append(_diagnostic("DERIVATION_RULE_UNAPPROVED", origin,
@@ -411,7 +619,26 @@ def assess_facet_completeness(inventory_bytes: bytes, specification_bytes: bytes
             observations = [native_nodes[nid] for nid in matching if nid in native_nodes]
             direct = "FAIL" if any(n["direct_status"] == "FAIL" for n in observations) else "PASS" if any(n["direct_status"] == "PASS" for n in observations) else "UNKNOWN"
             prerequisites = [checked[p]["completion_status"] for p in obligation["prerequisites"]]
-            completion = "FAIL" if direct == "FAIL" or "FAIL" in prerequisites else "PASS" if observations and obligation["derivation_rule_admission"] == "PASS" and all(n["qualified_status"] == "PASS" for n in observations) and all(v == "PASS" for v in prerequisites) else "UNKNOWN"
+            child_correlated, child_mismatch = True, False
+            if (obligation["semantic_version"] == "verifier-current-object-obligations-1"
+                    and obligation["objective"] in ("GRAPH-4.1", "GRAPH-9.2")):
+                for prerequisite in obligation["prerequisites"]:
+                    if by_id[prerequisite]["objective"] != "GRAPH-3.1":
+                        continue
+                    selected_children = checked[prerequisite]["certificate_nodes"]
+                    for observed in observations:
+                        exact_children = [nid for nid in selected_children
+                            if dag._selected_graph_child_matches(obligation["objective"],
+                                claims[observed["node_id"]]["request"], claims[nid])]
+                        if selected_children and not exact_children:
+                            child_mismatch = True
+                        if not any(nid in native_nodes and native_nodes[nid]["qualified_status"] == "PASS"
+                                   for nid in exact_children):
+                            child_correlated = False
+            completion = "FAIL" if direct == "FAIL" or child_mismatch or "FAIL" in prerequisites else "PASS" if observations and child_correlated and obligation["derivation_rule_admission"] == "PASS" and all(n["qualified_status"] == "PASS" for n in observations) and all(v == "PASS" for v in prerequisites) else "UNKNOWN"
+            if child_mismatch:
+                result["diagnostics"].append(_diagnostic("DERIVED_CHILD_CERTIFICATE_SELECTION_MISMATCH", oid,
+                    "Select the exact GRAPH-3.1 child request, policy and certificate retained by each authored parent obligation.", status="FAIL"))
             checked[oid] = {"obligation_id": oid, "direct_status": direct, "completion_status": completion, "certificate_nodes": matching}
             if not observations:
                 result["diagnostics"].append(_diagnostic("DERIVED_OBLIGATION_EVIDENCE_MISSING", oid,
@@ -454,4 +681,5 @@ def assess_facet_completeness(inventory_bytes: bytes, specification_bytes: bytes
 
 
 __all__ = ["namespace_facet_inventory", "native_structural_facet_mapping", "installed_facet_derivation_rules",
-           "derive_facet_obligations", "assess_facet_completeness"]
+           "installed_native_dependency_inventory", "native_dependency_inventory_digest",
+           "recheck_native_dependency_inventory", "derive_facet_obligations", "assess_facet_completeness"]

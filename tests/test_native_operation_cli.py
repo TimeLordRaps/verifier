@@ -13,7 +13,7 @@ from verifier.runtime.native_operation_contracts import DESCRIPTOR, LOOKUP, HIST
 from verifier.runtime.public_cli import main
 
 
-@pytest.mark.parametrize("family,count", [(HISTORICAL, 407), (TEN_TIER, 2)])
+@pytest.mark.parametrize("family,count", [(HISTORICAL, 408), (TEN_TIER, 2)])
 def test_separate_operation_catalogs(family: str, count: int, capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["operations", "catalog", "--semantic-version", family]) == 0
     result = json.loads(capsys.readouterr().out)

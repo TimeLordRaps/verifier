@@ -19,7 +19,7 @@ from verifier.domains.contracts import role_lifecycle, collective_lifecycle, arc
 from verifier.domains.contracts import hyper_closure, object_facets, object_grounding, sim_checker, receipt_chain, typed_facets, identity_scope, data_checks, env_checks, bench_checks, train_checks, model_checks, harness_checks, agent_checks, bot_checks, privacy_checks, hardware_inventory, time_order, space_layout, space_closure, event_prerequisites
 from verifier.domains.contracts import consent_checks, object_governance, hardware_capacity, hardware_topology, hardware_measurements, data_distribution, model_artifact_bytes, model_quantization
 from verifier.domains.contracts import subject_security, receipt_authenticity, model_hardware_observation, model_data_citation, model_train_citation, train_data_bridge, model_data_lineage, graph_statics, graph_closure
-from verifier.domains.contracts import env_executable, env_configuration_surface, arch_shapes, env_pin_closure, sim_dynamics, sim_response, sim_internal_state, sim_perspective, sim_external_law, sim_shard_coverage, sim_shard_relations, sim_shard_signatures, sim_surface_partition
+from verifier.domains.contracts import env_executable, env_configuration_surface, arch_shapes, env_pin_closure, sim_dynamics, sim_resource, sim_response, sim_internal_state, sim_perspective, sim_external_law, sim_shard_coverage, sim_shard_relations, sim_shard_signatures, sim_surface_partition
 from verifier.domains.contracts import event_closure
 from verifier.domains.contracts import time_strict, time_closure
 from verifier.domains.contracts import graph_order, graph_lineage
@@ -88,6 +88,9 @@ _ROUTES: dict[tuple[str, str], _Route] = {
     (sim_dynamics.SEMANTIC_VERSION, sim_dynamics.COORDINATE): _Route(
         sim_dynamics.SimDynamicsDescriptor(), sim_dynamics.recheck_sim_dynamics_certificate,
         "SIM", sim_dynamics.SCOPE),
+    (sim_resource.SEMANTIC_VERSION, sim_resource.COORDINATE): _Route(
+        sim_resource.SimResourceDescriptor(), sim_resource.recheck_sim_resource_certificate,
+        "SIM", sim_resource.SCOPE),
     (sim_response.SEMANTIC_VERSION, sim_response.COORDINATE): _Route(
         sim_response.SimResponseDescriptor(), sim_response.recheck_sim_response_certificate,
         "SIM", sim_response.SCOPE),
@@ -702,6 +705,7 @@ def replay_current_object_certificate(
                 or any(native_result.get(field) != "NOT_ESTABLISHED" for field in
                        ("object_profile_conformance", "whole_tier_conformance", "authority", "actual_execution"))):
             raise CurrentObjectRouteRefusal("native finite replay exceeds its selected boundary")
+        resource = isinstance(route.module, sim_resource.SimResourceDescriptor)
         token = isinstance(route.module, token_checks.TokenDescriptor)
         independence = isinstance(route.module, independence_checks.IndependenceChecksDescriptor)
         consent = isinstance(route.module, consent_checks.ConsentDescriptor)
@@ -741,6 +745,19 @@ def replay_current_object_certificate(
                 or native_result.get("object_kind") != represented_kind
                 or replay_status == "UNAVAILABLE" and native_result["status"] != "UNKNOWN"):
             raise CurrentObjectRouteRefusal("native receipt authenticity replay availability is inconsistent")
+        signed_record_status = native_result.get("signed_record_status")
+        if resource and (native_result.get("object_kind") != represented_kind
+                or native_result.get("scope") != route.scope
+                or type(signed_record_status) is not str
+                or signed_record_status not in ("PASS", "FAIL", "UNKNOWN")
+                or native_result["status"] != (
+                    "FAIL" if signed_record_status == "FAIL" else "UNKNOWN")
+                or any(native_result.get(field) != "NOT_ESTABLISHED" for field in
+                       ("object_profile_conformance", "sim_tier_2_conformance",
+                        "historical_device_use", "collector_honesty",
+                        "actual_consumption_correspondence", "physical_resource_truth"))
+                or native_result.get("authority") != "SELECTED_COLLECTOR_KEY_ONLY"):
+            raise CurrentObjectRouteRefusal("native SIM resource replay exceeds its signed-record boundary")
         if consent and (replay_status not in ("REPRODUCED", "UNAVAILABLE")
                 or native_result.get("object_kind") != represented_kind
                 or replay_status == "UNAVAILABLE" and native_result["status"] != "UNKNOWN"):

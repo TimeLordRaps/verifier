@@ -43,6 +43,7 @@ _CANONICAL_CERTIFICATE_SCHEMAS = (
     "verifier-current-object-facets-certificate-1",
     "verifier-current-sim-checker-certificate-1",
     "verifier-current-sim-dynamics-certificate-1",
+    "verifier-current-sim-resource-certificate-1",
     "verifier-current-sim-response-certificate-1",
     "verifier-current-sim-internal-state-certificate-1",
     "verifier-current-sim-perspective-certificate-1",

@@ -17,9 +17,9 @@
     },
     {
       "path": "pyproject.toml",
-      "sha256": "3b342fb3eb1841d2d68f7ebe9a46ff78753986620b265643c7290b16a581e655",
+      "sha256": "0babca00189bb5a3dac6123f33a16b09463ae14881872a429cbd841bce313c3c",
       "symbols": [],
-      "summary": "Declares verifier-standard version 2.0.0a1, Python >=3.10 and an empty base dependency list; registers constraints as llguidance==1.8.0 and torch>=2.2, the canonical vstd command with verifier and verifiable aliases, standard/*.md package data, and a Specification URL under src/verifier/standard. Declares the 2.0.0a1 distribution coordinate and Alpha development status; dependencies and build configuration are preserved.",
+      "summary": "Declares verifier-standard version 2.0.0, Python >=3.10 and an empty base dependency list; registers constraints as llguidance==1.8.0 and torch>=2.2, the canonical vstd command with verifier and verifiable aliases, standard/*.md package data, and a Specification URL under src/verifier/standard. Declares the 2.0.0 distribution coordinate and Alpha development status; dependencies and build configuration are preserved.",
       "limits": "Package metadata and optional-dependency declarations do not demonstrate dependency installation, command execution or package publication. The metadata declares Alpha development status."
     },
     {
@@ -42,12 +42,12 @@
     },
     {
       "path": "scripts/build_component_index.py",
-      "sha256": "9bc8b398d99dd4ba43fdea3ecab9e6e6ac7cb2a23e6faabeb0aa9f9e5f373353",
+      "sha256": "6058291b4a33b20d50d7759bb417b1742a48bf5784da3ff5ab61fec0a6bb54cf",
       "symbols": [
         "build"
       ],
-      "summary": "Names only the reviewed native replacement source/specification as additional working-tree component sources; unnamed submitted files remain refused.",
-      "limits": "Exact externally selected finite retained operation only. No real production admission, complete application census, whole corrigibility, trusted time, live revocation, one-time grant consumption, public disclosure authority, human acceptance or release permission."
+      "summary": "Admits the exact PRDEL native-v2 selection, checker, specification, runtime and schema surfaces to the reviewed candidate-source allowlist while retaining the separate historical manifest-v2 selection.",
+      "limits": "The allowlist admits source bytes into a worktree component export only. It does not qualify behavior, select a release package, authorize publication, or grant semantic completeness."
     },
     {
       "path": "scripts/build_docs.py",
@@ -63,7 +63,7 @@
     },
     {
       "path": "scripts/build_docs_portal.py",
-      "sha256": "31b75714c3c331ed0fd411958628ccd37df285e9aed83c8efb0d3262ebcf6849",
+      "sha256": "6595d994528839054d004239615ff7c80b79e0a9f2e4d9a7eb0b54dcd10350b9",
       "symbols": [
         "assemble",
         "build",
@@ -74,8 +74,8 @@
         "run",
         "shell"
       ],
-      "summary": "Pins the documentation portal release links to version 1.5.0 and its recorded commit, makes the v2.0.0a1 alpha candidate source the primary edition (home.html.in, with release-home.html.in for the 1.5.0 archive edition) and runs its build commands with an explicit local environment: only named variables are passed, PIP_NO_INDEX=1 is set and the allowlist names no provider credentials (the final git worktree prune still inherits the caller's environment). Labels the current alpha source as 2.0.0a1 while preserving the separately pinned historical release archive.",
-      "limits": "A link and source pin for the already dated release; it does not make the 2.0.0a1 alpha candidate public. The passed-variable list is a local build allowlist, not a sandbox."
+      "summary": "Pins the documentation portal release links to version 1.5.0 and its recorded commit, makes the v2.0.0 alpha candidate source the primary edition (home.html.in, with release-home.html.in for the 1.5.0 archive edition) and runs its build commands with an explicit local environment: only named variables are passed, PIP_NO_INDEX=1 is set and the allowlist names no provider credentials (the final git worktree prune still inherits the caller's environment). Labels the current alpha source as 2.0.0 while preserving the separately pinned historical release archive.",
+      "limits": "A link and source pin for the already dated release; it does not make the 2.0.0 alpha candidate public. The passed-variable list is a local build allowlist, not a sandbox."
     },
     {
       "path": "scripts/build_formation_corpus.py",
@@ -264,6 +264,13 @@
       "limits": "The check proves only that required evidence is complete and that a trusted repository participant accepted the exact record digest and head; it cannot prove comprehension, correctness, independence, merge authority, or release authority. Skip reasons and claim consequences are screened for emptiness and placeholder words such as N/A, NONE, TODO, TBD, PENDING and REPLACE, not judged for truth. Inventory rows are not matched to the individual skips recorded in the test-evidence manifest."
     },
     {
+      "path": "scripts/check_prdel_v2_selection.py",
+      "sha256": "9e91105e3b8653c0ca9b6495f10b7ebf5b57a79f729ca1a3622097d6c3a9fa0c",
+      "symbols": [],
+      "summary": "Checks one closed, source-bound PRDEL native-v2 development-candidate inventory for exact path, role, status, limits, byte length and SHA-256 digest, including the unchanged historical manifest-v2 boundary.",
+      "limits": "Byte admission does not execute PRDEL, authenticate tests, establish semantic completeness, or authorize release. The sealed aggregate coordinate is externally selected rather than recomputed by this checker."
+    },
+    {
       "path": "scripts/check_presentation.py",
       "sha256": "c78d4ac5935f45e8134ba3b10b340faf086463aa4f6a8b9248df1942f03d57e2",
       "symbols": [
@@ -325,7 +332,7 @@
     },
     {
       "path": "scripts/preflight.py",
-      "sha256": "547c3947860019ddb0dbc2eb2464f22c82d5c5f8490a77d4c4b60f6b4f2f92b8",
+      "sha256": "bcbd8dfb8c3c549a390c61f32c1188e2dc7a3cf8f9a08d3310f1fe76c3fbd8a4",
       "symbols": [
         "_run_command",
         "audit_test_skips",
@@ -356,24 +363,26 @@
     },
     {
       "path": "scripts/release_artifacts.py",
-      "sha256": "190592fb8bdb7dc60281e24559f84d8f862541edcdd167c9c63a7c0b15d42950",
+      "sha256": "2865bf29b53d88d03a9547d1e1c4fe697d8de1a36c24553d03089a11ab0e8072",
       "symbols": [
         "_packaged_specifications",
         "_reject_specification_aliases",
         "_schema_inventory_error",
         "_verify_python_distributions",
+        "_verify_release_scope",
         "_verify_specification_bytes",
         "build_all",
+        "build_source",
         "verify_manifest"
       ],
-      "summary": "Respells the manifest schema string from VSTD-PUBLIC-RELEASE-1.1 to verifier-public-release-1 (verify_manifest refuses any other) and takes PACKAGED_SCHEMA_NAMES from 27 names on origin/main to 43: 24 respelled with verifier- names, artifact-control-1 and graph-topology unchanged, 17 added (grounded, domain, gate, risk, simulation, PRDEL, explanation-definition, quality-profile, polish-workflow-policy and polish-preparation-bundle schemas) and vstd-actor-binding-1.schema.json dropped without a counterpart. Beyond the schema file names origin/main compared, the wheel and sdist check compares the packaged src/verifier/standard markdown with the commit's Git blob bytes and rejects aliases of those files. verify_manifest refuses a wheel or sdist listed without the canonical distribution declaration (origin/main checked distributions only when that field was present) and runs the distribution check last, after the archive-versus-Git-blob comparison, where origin/main ran it mid-function; build_all calls it only through its closing verify_manifest call (origin/main also called it directly before writing the manifest). The canonical release schema inventory additionally includes the existing collective/role closure, identity lifecycle and identity presentation evidence schemas, for 47 exact names. Explicitly versions the direct-source package capacity repair without weakening mandatory direct native-domain retention.",
-      "limits": "Checks expected artifact names, the packaged standard markdown bytes against Git blobs, and aliases of those files; wheel and sdist schemas are compared by file name only, not by bytes. Alias rejection protects the selected specification paths only: it is not an installer and not a universal filesystem-name safety assertion for unrelated archive files. Nothing here publishes a release or shows that a packaged schema or specification is correct."
+      "summary": "Retains the exact 57-schema selected package inventory and restores the donor's bounded final-2.0.0 core/work-in-progress release-scope check at source build, distribution verification and manifest verification. The check requires the packaged scope document's exact UTF-8 declarations, including UNKNOWN extension completion and no core gate credit.",
+      "limits": "This validates the selected packaging boundary only. It does not establish core qualification, extension completion, semantic completeness, human acceptance, promotion authority or overall safety."
     },
     {
       "path": "src/verifier/__init__.py",
-      "sha256": "43e6e44f5ff87c10fc6c57369ba4792552ad087a9645cc84c83e58f1a12e138a",
+      "sha256": "791e8b10f24de0aed7b43e55cbad926dcd80e0047d76fe3ce1426dedd60df576",
       "symbols": [],
-      "summary": "Sets package version to 2.0.0a1 and lazily exports grounded and domain certification APIs. The version changes from 2.0.0 to 2.0.0a1; lazy exports are preserved.",
+      "summary": "Sets package version to 2.0.0 and lazily exports grounded and domain certification APIs. The version advances to the unreleased 2.0.0 release candidate; lazy exports are preserved.",
       "limits": "A package version and exports are not evidence of a published release or complete VSTD conformance."
     },
     {
@@ -1161,13 +1170,30 @@
     },
     {
       "path": "src/verifier/data/assurance.py",
-      "sha256": "eee49d3a734adf92919326a2afbfe48ad906a8fe969f608fc031f1906291cd78",
+      "sha256": "5cc117706c1dbd92e36ae0981ea71fd97d2a8ae9becdf83f95c2544c94068f58",
       "symbols": [
         "AssuranceLedger",
+        "AssuranceLedger._append",
+        "AssuranceLedger._require_historical_graph_unchanged",
+        "AssuranceLedger.compose_guilt",
+        "AssuranceLedger.diagnose",
+        "AssuranceLedger.establish_guilt_components",
+        "AssuranceLedger.establish_obligation_applicability",
+        "AssuranceLedger.establish_obligation_violation",
+        "AssuranceLedger.establish_responsibility",
+        "AssuranceLedger.impacted_descendants",
+        "AssuranceLedger.localize_cause",
+        "AssuranceLedger.project_challenges",
+        "AssuranceLedger.record_conflict",
+        "AssuranceLedger.record_rot",
+        "AssuranceLedger.record_rust",
+        "AssuranceLedger.record_status_projection",
+        "AssuranceLedger.record_trust",
+        "AssuranceLedger.resolve_conflict",
         "recheck_assurance_log"
       ],
-      "summary": "Renames the assurance-log wire identifier to verifier-graph-assurance-1 and labels its artifact-state propagation as GRAPH.",
-      "limits": "Old VSTD-GRAPH-ASSURANCE-1 logs are not automatically accepted under the new identifier."
+      "summary": "Makes assurance-ledger graph-dependent writes verify that the historical Graph bytes still match the ledger's captured digest; adds bounded descendant impact, cause-localization, applicability, violation, responsibility and guilt composition records while preserving append-only history and explicit conflict handling.",
+      "limits": "These finite structural and replay checks do not establish factual causality, blame, guilt, responsibility, trustworthiness, source truth, whole-graph completeness, model correctness, safety, authority or release eligibility. Mutated historical graph bytes are refused rather than normalized."
     },
     {
       "path": "src/verifier/data/graph_level.py",
@@ -1784,7 +1810,7 @@
     },
     {
       "path": "src/verifier/domains/contracts/certificate_dag.py",
-      "sha256": "0b35734b1227dcc064c50341574e5be14cda8a607c65b25f8092a99e0fc03dcc",
+      "sha256": "b185b4b32c1dcc36701141b6b0853e8351ee7ed1895c9a27fe5c2e4a26b999d7",
       "symbols": [
         "_Exhausted",
         "_assess",
@@ -1794,6 +1820,7 @@
         "_parse",
         "_path",
         "_record",
+        "_selected_graph_child_matches",
         "_text",
         "artifact_files_digest",
         "assess_certificate_dependencies",
@@ -1927,7 +1954,7 @@
     },
     {
       "path": "src/verifier/domains/contracts/current_object_routes.py",
-      "sha256": "8715d0f57d0bc654c3188798fc8f99798137cf280c2059ce49e39ea439b609e7",
+      "sha256": "1daa659a53bbd22fddb441056363834b40e346607b3143c005fe5214001d4477",
       "symbols": [
         "CurrentObjectRouteRefusal",
         "CurrentObjectRouteUnavailable",
@@ -1939,8 +1966,8 @@
         "replay_current_object_certificate",
         "select_current_object_route"
       ],
-      "summary": "Registers the exact opt-in VERIFIER-10.1 pair beside VERIFIER-6.1 and refuses native result promotion across finite scope, authority, execution, corrigibility or acceptance boundaries. Historical 407 routes retain their meanings.",
-      "limits": "Exact externally selected finite retained operation only. No real production admission, complete application census, whole corrigibility, trusted time, live revocation, one-time grant consumption, public disclosure authority, human acceptance or release permission."
+      "summary": "Registers bounded SIM-2.4 replay alongside the existing current and separately selected ten-tier routes. The SIM guard revalidates exact kind and scope, signed PASS/FAIL/UNKNOWN mapping, retained nonclaims and selected-collector-key-only authority before returning the native result.",
+      "limits": "A valid signed SIM resource record remains overall UNKNOWN; it establishes neither actual consumption correspondence nor whole SIM-2.4/profile conformance. Other finite routes retain their prior meanings, and no release authority is added."
     },
     {
       "path": "src/verifier/domains/contracts/data_checks.py",
@@ -2213,7 +2240,7 @@
     },
     {
       "path": "src/verifier/domains/contracts/facet_coverage.py",
-      "sha256": "f42bc9e42385cdbed52e0926f96a8084a917f94735dd5c943a31c9558a39ffdf",
+      "sha256": "79d09ad0e375bcb4cbc9a9680919af9b408f3428af49671fc8a7379d19fa9500",
       "symbols": [
         "_diagnostic",
         "assess_facet_completeness",
@@ -4355,7 +4382,7 @@
     },
     {
       "path": "src/verifier/domains/contracts/train_checks.py",
-      "sha256": "793ebc19073f082fe04ead598866442ea16e5fd2c60c5c82d111cb0750f7f5d6",
+      "sha256": "75f30a47ad776b7d10ea93d4eb41a49983e1dac208f90bce8e6a36b006ca3a8f",
       "symbols": [
         "TrainChecksError",
         "TrainDescriptor",
@@ -4373,6 +4400,7 @@
         "_policy",
         "_record",
         "_request",
+        "_runtime_identity",
         "build_train_checks_certificate",
         "mechanism_digest",
         "proposition_digest",
@@ -4382,8 +4410,8 @@
         "train_checks_policy",
         "train_checks_request"
       ],
-      "summary": "Five retained training predicates with exact architecture, batch, loss, event, native arithmetic and installed dependency binding. It builds and rechecks certificates for configuration TRAIN-1.2, checkpoints TRAIN-1.3, training TRAIN-2.1, updates TRAIN-2.3 and lineage TRAIN-4.1 by replaying the TRAIN domain checker over one retained evidence bundle; retained steps and batches, when carried, must equal the bound event steps and dataset batches, and the installed mechanism digest pins this file, the modules it depends on and two standard documents.",
-      "limits": "Retained observations do not establish live execution or physical isolation. Registered exclusions: actual training execution, physical event observation or discarded history; accelerator, mixed-precision or distributed arithmetic; empirical utility, generalization, independent observation or authority; unselected objectives, legacy prerequisites or whole tier conformance. Results carry object_profile_conformance and authority as NOT_ESTABLISHED."
+      "summary": "Binds the shared TRAIN-1.2, TRAIN-1.3, TRAIN-2.1, TRAIN-2.3 and TRAIN-4.1 mechanism digest to the direct source set, three normative standard documents and the exact local Python implementation, build, platform, pointer width, byte order and binary64 parameters.",
+      "limits": "A changed dependency or runtime requires policy and certificate readmission for all five shared checks. The binding does not authenticate the interpreter, prove retained execution, establish cross-runtime equivalence, require the optional wrapper, or grant tier/profile/release credit."
     },
     {
       "path": "src/verifier/domains/contracts/train_data_bridge.py",
@@ -4680,7 +4708,7 @@
     },
     {
       "path": "src/verifier/domains/inventory.py",
-      "sha256": "9e36492df2c35d79f085403479d690e38c286438a81847012a155933e101a6a3",
+      "sha256": "f5f591ca37947d804d704e98cc246e89444760ca75834bfb5f471b09a01f0071",
       "symbols": [
         "SlotRequirement",
         "SlotRequirement.to_dict",
@@ -4688,8 +4716,8 @@
         "get_slot",
         "slot_inventory"
       ],
-      "summary": "Defines the 26-kind by nine-tier, 234-slot required planning inventory, selecting primaries through explicit branches and recording registered replayable bindings or explicit UNKNOWN placeholders. SlotRequirement retains governing questions, rationale and matching binding keys; metadata names recheckers, bounds, reproduction commands and tests without executing them. Adds TIME-4.1, ROLE-4.1, COLLECTIVE-4.1, IDENTITY-2.1 and IDENTITY-4.1 bindings and primaries beside existing OWNER-3.1.",
-      "limits": "All 234 mappings remain REQUIRED and objective_inventory_closure remains NOT_ESTABLISHED; slot rationale is planning context rather than numbered requirements. A replayable mapping does not close a tier, a full family/applicability census or all consumer obligations, and missing mechanisms or certificates remain UNKNOWN without independently admissible waiver evidence."
+      "summary": "Registers the bounded SIM-2.4 signed resource replay in the mechanized inventory and corrects ARCH-4.1 reproduction text to the installed current-object route.",
+      "limits": "SIM-2.4 valid signed records remain overall UNKNOWN and retain all collector, historical execution, physical-resource, whole-tier, profile, publication and release exclusions. ARCH-4.1 wording adds no new evidence credit."
     },
     {
       "path": "src/verifier/domains/mainstay_certification.py",
@@ -4864,12 +4892,13 @@
     },
     {
       "path": "src/verifier/domains/verifier_execution.py",
-      "sha256": "2ee20ca124891ae5b20490b17e69d41a27fe9b80a8c686e6b2f510db01f9a987",
+      "sha256": "baa604a4a494e92684fd6e4d5599821acf533896f555f7a68debb031073f6eef",
       "symbols": [
         "_WindowsJob",
         "_WindowsJob.__init__",
         "_WindowsJob._observe_processes",
         "_WindowsJob._retain_process",
+        "_WindowsJob._retire_signaled_processes",
         "_WindowsJob.assign",
         "_WindowsJob.close",
         "_WindowsJob.resume",
@@ -4882,8 +4911,8 @@
         "_worker",
         "evaluate_resources"
       ],
-      "summary": "evaluate_resources observes one fixed, isolated, checker-owned native proof replay under a Windows Job Object job-wide committed-memory limit with kill-on-close, and bounds wall time with a parent-side deadline watchdog (at most MAX_WALL_SECONDS, 60 seconds). Unavailable outcomes include a platform other than Windows CPython, a wall ceiling above 60 seconds, a timeout, an exhausted output or payload bound, and a nonzero child exit or stderr output; Refuted outcomes include a non-positive wall ceiling and a child that reports FAIL. A pass returns the applied job limits, the native work used against its limit and a digest of the proof results. Cleanup holds at most 128 owned job-member process handles (MAX_OWNED_PROCESSES), checks lifetime accounting against that inventory and waits for every held process signal, so zero active accounting alone does not establish process exit.",
-      "limits": "Windows CPython is the only implemented process capability, and this is not a general sandbox or a verifier-soundness proof; a passing result reports arbitrary_verifier_execution and hard_real_time_termination as NOT_ESTABLISHED. The memory limit is a job-wide committed byte cap, not a resident or system-wide bound, and post-run peak counters are not an admission oracle. Wall time is observed by the parent process and is not a hard real-time guarantee. max_loop_iterations counts charged input bytes, structure nodes and conservative native proof work, not every Python or OS loop. Trusted local source, interpreter and operating system integrity are assumptions, and source hashes are not authenticity."
+      "summary": "Keeps the fixed Windows Job Object replay bounds and bounded pre-mutation retry for transient assigned/included membership disagreement. It retires only absent signaled members, requires CloseHandle success before deletion/accounting, and requires the authoritative lifetime aggregate not to regress below the observed retired-plus-retained subset.",
+      "limits": "Successful cleanup requires job termination, zero active accounting and a signal for every retained handle. Point-in-time membership is not a complete lifetime process-identity census, which remains NOT_ESTABLISHED. Windows CPython remains the only implemented process capability; this is not a general sandbox, cross-platform qualification or verifier-soundness proof."
     },
     {
       "path": "src/verifier/environments/__init__.py",
@@ -5636,7 +5665,7 @@
     },
     {
       "path": "src/verifier/privacy/engine.py",
-      "sha256": "08b159b4e5bf2c0af0c262b5ae92ebfc04779cb1a85bc75cc941a82aa6c32941",
+      "sha256": "57fc8678c6e98b1055179953b340f1800640d9a07d44cdc4b5e88653ae4237a4",
       "symbols": [
         "EmissionEvaluator",
         "EmissionEvaluator.__init__",
@@ -5713,6 +5742,20 @@
       "symbols": [],
       "summary": "Declares verifier-deriver-self-status-checker-1 and six required steps: exact declaration/receipt binding; supported exact runtime/executable bytes; completed bounded recorded invocation; rerun in a fresh empty directory; exact transcript reproduction; compare reproduced transcript with declared output. Its declared ESTABLISHED meaning is two bounded invocations reproducing exit/stdout/stderr at one runtime coordinate with exact arguments, input and public non-secret environment.",
       "limits": "The profile declares requirements rather than executing them. Confidential environments are unsupported. It excludes structural self_derivability, source semantics, global behavior, completeness, safety, authorization, sandboxing and another runtime; declaring reproduction does not establish checker actor independence."
+    },
+    {
+      "path": "src/verifier/profiles/prdel-manifest-2-selection.json",
+      "sha256": "41a9387521882b91e736079172cc42d1570841cbb530165cb7939db237ec4875",
+      "symbols": [],
+      "summary": "Selects the exact order-preserving PRDEL manifest-2 schema, runtime, logical validator and specification while binding sanitized predecessor packet commitments, selected producer paths and the reviewed schema-inventory digest.",
+      "limits": "The producer coordinate covers selected paths only and its working-tree completeness remains UNKNOWN. Packet digests are coordinates, not preservation. The historical manifest-1 reader retains only its sorted unique invariant and never receives manifest-2 ordered-vector meaning. This metadata supplies no finance/native credit, semantic completeness or release authority."
+    },
+    {
+      "path": "src/verifier/profiles/prdel-native-v2-selection-1.json",
+      "sha256": "7e2fade8c841873478c1e9066fc38b2b3653b5d12fb11d7688f7adc9483411d1",
+      "symbols": [],
+      "summary": "Selects the exact native-v2 document, graph, private shard transport, CLI boundary, schemas, specification and refutation tests from one sealed non-Git snapshot while keeping the historical manifest-v2 successor separate.",
+      "limits": "Status is DEVELOPMENT_CANDIDATE, semantic completeness is UNKNOWN and release_authorized is false. Packaged-schema owner admission, full applicable evidence and human release authority remain required."
     },
     {
       "path": "src/verifier/profiles/proposition-transfer-rule-0.1.json",
@@ -5811,7 +5854,7 @@
     },
     {
       "path": "src/verifier/runtime/application_release.py",
-      "sha256": "d76ec9b4db5c97a08b285f8790ee96b0a799f81746a81908eb6b4c0703437c5a",
+      "sha256": "b03a1ef7e1ff3c4411ee6b8868630060bcfa61192e4ecb666bc35224fc0da8a9",
       "symbols": [
         "_Refuted",
         "_Unavailable",
@@ -5879,6 +5922,122 @@
       ],
       "summary": "Prepares a local publication from the automatic gate results (prepare_clearance_publication, FacetCoverageIncomplete) and serves vstd publish --clearance through handle_clearance_publish. The handler requires --artifact and --dry-run, refuses mixing with other publication or account modes, and exits 0 for PASS, 1 for FAIL and 2 for UNKNOWN. Preparation requires an independently selected dependency policy, fails if the artifact differs from the clearance replay or changes during preparation, and raises FacetCoverageIncomplete unless facet inventory, specification and policy bytes are supplied and the facet coverage assessment returns PASS; an optional output file must lie outside the artifact and is created exclusively.",
       "limits": "The host must independently replay under its own policy and keep authentication, moderation, rights and provenance checks. The module performs no transport, credential read, approval or production publication."
+    },
+    {
+      "path": "src/verifier/runtime/core_application_authority.py",
+      "sha256": "a456c0685999092d7f5cc472e9e7502fd5c8bc99c9daba372de921149e3d9ef2",
+      "symbols": [
+        "ApplicationAuthorityHostSelection",
+        "_Refuted",
+        "_Unavailable",
+        "_coordinate",
+        "_decode",
+        "_decode_list",
+        "_hash",
+        "_keys",
+        "_load_union_validator",
+        "_outcomes",
+        "_require",
+        "_source",
+        "_text",
+        "_union_members",
+        "assess_application_authority_binding",
+        "bytes_digest",
+        "canonical_bytes",
+        "installed_application_mechanism_digest",
+        "installed_compiler_mechanism_digest",
+        "installed_union_validator_digest",
+        "mechanism_digest",
+        "text_digest",
+        "value_digest"
+      ],
+      "summary": "Adds the installed-only application-authority binder with pre-hash bounds, native union validation and exact compiler-subject reconstruction from compiler inputs, scope, mechanism and closure certificate.",
+      "limits": "A clean structural binding leaves authority, semantic completeness and full-application status UNKNOWN; polish and release remain false."
+    },
+    {
+      "path": "src/verifier/runtime/core_application_release.py",
+      "sha256": "eeef3b465f459ad97c7614fdd07c241bdfea042123fe16e4dac418ba0f8be986",
+      "symbols": [
+        "_Refuted",
+        "_Unavailable",
+        "_available_members",
+        "_hash",
+        "_keys",
+        "_list",
+        "_membership",
+        "_parse",
+        "_path",
+        "_require",
+        "_source_archive",
+        "_source_rows",
+        "_text",
+        "add_application_parser",
+        "assess_core_application_release",
+        "digest",
+        "handle_application_command",
+        "mechanism_digest",
+        "recheck_core_application_release"
+      ],
+      "summary": "Adds a bounded application-release consumer that binds exact source/archive/member, artifact, operation, instruction/context revision, required-instance, shard, policy and checker inputs; invokes the installed authority binder; and replays selected native certificate instances under the named nine-core profile. Security remains in the 26 per-kind Security-9 family cells rather than an unsupported universal gate.",
+      "limits": "Finite structural or native PASS never authorizes release. Application authority and semantic completeness remain UNKNOWN; complete census, self-polish, native PRDEL, required tests, public checkability and human acceptance remain separate UNKNOWN or known-failing gates."
+    },
+    {
+      "path": "src/verifier/runtime/core_obligation_union.py",
+      "sha256": "375eb2c8b0d8ff59e5507a4ed060368de4e86d37941d71309d94898f4de79abc",
+      "symbols": [
+        "_candidate_markers",
+        "_coordinate",
+        "_dependency",
+        "_evidence",
+        "_hash",
+        "_issue",
+        "_keys",
+        "_mechanism",
+        "_normalized_hash",
+        "_requirement",
+        "_source",
+        "_text",
+        "adapt_core_family_slice",
+        "adapt_harness_candidate",
+        "adapt_interaction_map",
+        "adapt_model_train_bundle",
+        "adapt_release_evidence_ledger",
+        "adapt_selected_family_matrix",
+        "bytes_digest",
+        "canonical_bytes",
+        "text_digest",
+        "validate_union",
+        "value_digest"
+      ],
+      "summary": "Adds the private obligation-union validator and source-bound adapters for HARNESS, core-family, selected-family, release-ledger, interaction-map and MODEL/TRAIN candidate contributions, preserving distinct producer and consumer coordinates and exact dependency digests.",
+      "limits": "Contributions cannot self-authenticate the expected-member denominator or semantic completeness. Missing authority or host-selected package/mechanism digests remain explicit issues; structural coverage never grants evidence credit, release admission or source authority."
+    },
+    {
+      "path": "src/verifier/runtime/core_tier_progression.py",
+      "sha256": "69f3ef4e1426d1563a3ffdf57cb96a0993822c795c4625ded1e3b7fbe54ebca2",
+      "symbols": [
+        "CoreTier",
+        "_Exhausted",
+        "_Refused",
+        "_Refused.__init__",
+        "_finish",
+        "_graph",
+        "_hash",
+        "_list",
+        "_parse",
+        "_record",
+        "_require",
+        "_selection",
+        "_text",
+        "_tier",
+        "assess_tier_progression",
+        "core_tier_profile",
+        "digest",
+        "mechanism_digest",
+        "named_core_tier"
+      ],
+      "summary": "Adds strict cumulative progression over the explicitly named FACETS through SECURITY nine-core ranks, binding exact native certificate instances, object facets, artifacts, policies and dependency-DAG replay while keeping historical ten-tier semantics separate.",
+      "limits": "A finite selected prefix is not whole-tier, whole-application or model-correctness evidence. Missing, cancelled or exhausted support remains UNKNOWN; contradictions and native FAIL remain FAIL; no authority, signature, receipt, acceptance, publication or release permission is produced."
     },
     {
       "path": "src/verifier/runtime/current_object_cli.py",
@@ -5963,7 +6122,7 @@
     },
     {
       "path": "src/verifier/runtime/gate.py",
-      "sha256": "b580fc518069cb7a6f0169700750cad48aefff5f71e1b40b9828c3d3ad85bd13",
+      "sha256": "cebd217824149258f20016d4f014c18cd441c52cd74e27cdd619d4582f07d438",
       "symbols": [
         "AstGateVisitor",
         "AstGateVisitor.__init__",
@@ -5973,8 +6132,11 @@
         "AstGateVisitor.visit_For",
         "AstGateVisitor.visit_ListComp",
         "AstGateVisitor.visit_While",
+        "_PrdelReadLimit",
         "_compare_prdel_documents",
         "_handle_prdel_command",
+        "_handle_prdel_shard_command",
+        "_has_shard_selectors",
         "_link_like",
         "_prdel_emit",
         "_prdel_file",
@@ -5996,8 +6158,8 @@
         "scan_paths_in_text",
         "verify_ci_attestation_receipt"
       ],
-      "summary": "Implements selected-input paths/AST/boundary scans, legacy PR metadata diagnostics, versioned PRDEL adapter, caller-metadata CI attestation and routing to imported pipeline/secret gates. Scanners use16 MiB per-read,64 MiB cumulative and10000 entry/file caps, preserving unavailable/malformed/linked/special/oversized inputs as incomplete findings and refusing a zero-applicable clean scan. Path checks match four absolute-path forms; AST checks listed constant-loop/range/allocation patterns without executing source; boundary checks literal forbidden terms and five token/key shapes, including selected zip/wheel/tar text members with archive bounds. CLI path/boundary output suppresses matched private content/unsafe locations. Legacy run_pr_gate checks Coordinate presence, optional host-catalogue adapter-count statements and optional40-hex local HEAD/name binding only. Ordinary file/text/commit argv retain that route. Presence of modern string selectors (including empty values), explicit verifier-prdel-1 contract or modern operations selects PRDEL with no metadata fallback. Modern CLI/direct API require explicit nonempty base/head; shared bounded resolution binds available local commits and retains unavailable selectors only for diagnostics. Selected requirement/evidence file/digest pairs are checked before reading; strict UTF-8 regular-file inputs cap64 MiB. Generation/template/compilation/definition, validation/render/DAG and up to32 recomputed comparison documents route to imported engines; required compilation residuals and known FAIL survive finalization, unavailable tooling remains UNKNOWN where no known failure dominates. Generation/render exits0 indicate artifact production; validation exits0/1/2 map bounded PASS/FAIL/UNKNOWN. CI receipts hash caller-supplied metadata, optionally HMAC-SHA256 it, and verify exact fields/digests/signature/PASS with keyed downgrade refusal; they execute no workflow.",
-      "limits": "Scan heuristics do not prove termination, enforce arbitrary runtime memory limits, discover every secret/path or establish complete representation coverage. Ignored/default/excluded/nontext scope and local archive/byte caps are not universal wall-time/memory guarantees. Legacy metadata PASS does not qualify substantive PRDEL claims or review acceptance; host catalogue counts do not qualify modern selected-tree evidence. Imported compiler/projection/PRDEL/coverage/graph/pipeline/secret internals are not attributed to this adapter. Modern successful binding requires shared-engine recomputation; unresolved selectors are diagnostic data only. Tool-operation exit0 is not clearance, and preventative reports remain undelivered/unresolved. Canonical SHA integrity is unsigned; shared-key HMAC authenticates metadata to key holders without proving workflow execution, actor identity or independence. Static review establishes no native execution, model correctness, whole-profile/publication clearance or human acceptance."
+      "summary": "Adds explicit verifier-prdel-2 command dispatch for native template generation and exact validation with source-bound output; unsupported v2 compile, compare, explicit render/impact and CLI shard selectors return UNKNOWN without v1 fallback.",
+      "limits": "The CLI does not turn the separate private Python shard transport into a public selector. UNKNOWN capabilities, missing evidence and exhausted bounds grant no clearance."
     },
     {
       "path": "src/verifier/runtime/gate_pipeline.py",
@@ -6165,7 +6327,7 @@
     },
     {
       "path": "src/verifier/runtime/polish.py",
-      "sha256": "cf2fe9a08696046a062bd1f991117232555419344bd569c8e60197ea198cda15",
+      "sha256": "2a738e21fdf37252180e1d09b1dd5d280efe54039f6051ae5a62d06ee485de04",
       "symbols": [
         "_assess",
         "_digest",
@@ -6182,7 +6344,7 @@
         "polish_catalog",
         "recheck_polish"
       ],
-      "summary": "Registers opt-in application assess/check commands alongside unchanged historical polish assessment contracts.",
+      "summary": "Binds opt-in native replacement, composed-security and permission-slot executed code and contracts in the self-polish mechanism digest; complete objective inventory and polished-artifact admission remain unestablished.",
       "limits": "Finite selected claims only. Full mandatory instance census/public checkability/composed security/complete corrigibility/acceptance remain UNKNOWN. Native10.1 is unimplemented. No runtime adoption or publication."
     },
     {
@@ -6409,16 +6571,19 @@
     },
     {
       "path": "src/verifier/runtime/prdel.py",
-      "sha256": "b05f13b144fcde690d2d820589d452c86e82b57f31e0edb4fac4573c4c03a502",
+      "sha256": "b0110f2f33b3bae5a8bf1e10eb0fdddd0537dd2af9b0df70e572b701728f05e0",
       "symbols": [
         "PrdelError",
         "PrdelRefuted",
         "PrdelUnavailable",
         "SourceSnapshot",
         "SourceSnapshot.__init__",
+        "_bounded_text_intervals",
         "_changes",
+        "_decode_sharded_document",
         "_finalize",
         "_finding",
+        "_generate_prdel_template",
         "_git",
         "_known_contradictions",
         "_known_missing_structure",
@@ -6430,6 +6595,8 @@
         "_status",
         "_symbols",
         "_unique",
+        "_validate_prdel_document",
+        "_validate_sharded_prdel",
         "assertion_text",
         "canonical",
         "claim_text",
@@ -6441,8 +6608,8 @@
         "render_prdel",
         "validate_prdel"
       ],
-      "summary": "Implements verifier-prdel-1 generation, validation and deterministic Markdown/Mermaid rendering over explicit local commit selectors. Git revisions resolve to exact commits; base must be an ancestor. Snapshot reads select only regular Git blobs/modes, verify object bytes directly and bound each file4 MiB, snapshot64 MiB,10000 files/changed regions, document32 MiB and description64 MiB. Generation computes exact before/after region/mode obligations, source/requirement digests, an imported impact graph and unfilled explanation records; selected requirement/evidence bytes require matching external digests. Validation regenerates bindings/requirements/obligations/graph, requires unique complete records, exact requirement quotations, supported exclusion IDs and summaries equal to supported typed-claim rendering. Predicates cover source deltas/empty diffs, resolved syntactic relationships, exact selected quotes and a restricted finite integer function interpreter (straight-line undecorated return, bounded cases/arity/depth/AST/integer magnitude). Mandatory selected predicates are evaluated even if claims omit them; counterexamples FAIL, unsupported semantics/frontiers stay UNKNOWN. Known absent records/claims/summaries/links and stale bindings FAIL even alongside source unavailability; extra prose remains UNKNOWN unless known selected-source contradiction checks refute it. Coverage is delegated with base facts supplied by current predicates; only regular narrative-documentation/empty diffs receive the local reduced nonbehavioral scope, while executable changes always retain unestablished executed-validation obligations. Recomputed selection checks movement; FAIL dominates UNKNOWN, with PASS confined to supported bounded gate obligations.",
-      "limits": "All five registered exclusions are NO_RUNTIME_CORRECTNESS: Runtime correctness is not established; NO_EXECUTION_PROVENANCE: Historical test execution is not authenticated; NO_REQUIREMENT_AUTHORITY: Selected requirement authority is not established; NO_COMPLETE_OBJECTIVE_CLOSURE: Complete objective and release qualification is not established; EXACT_COMMIT_SCOPE: Only the selected immutable commits are assessed; workspace clearance is not established. No arbitrary narrative meaning, rationale causality, actual Python execution/caller behavior/unselected finite inputs, complete consumer/objective discovery, actor independence or human acceptance is proved. Imported graph/coverage internals are not attributed here. Git calls use30-second subprocess deadlines and spool output, checking query size after completion; these and structural/AST limits are local bounds, not universal wall-time, disk or memory guarantees. A selected-source enum/prose contradiction diagnostic does not establish every objective certificate or overall model correctness. No workspace or publication clearance follows."
+      "summary": "Adds the opt-in PRDEL v2 generator, validator and renderer with exact source-set provenance, source-bound impact recomputation, final materialized-byte accounting and strict cross-version refusal while preserving v1 defaults.",
+      "limits": "Source facts do not establish arbitrary narrative meaning, execution provenance, requirement authority, complete impact, runtime correctness, human acceptance or release clearance. Declared document, snapshot, file, region and AST bounds remain finite."
     },
     {
       "path": "src/verifier/runtime/prdel_coverage.py",
@@ -6467,7 +6634,7 @@
     },
     {
       "path": "src/verifier/runtime/prdel_graph.py",
-      "sha256": "55ca58183f0ddf542a0f7545b3d6cd3091b198e7ace8dbe3c8a4187001fc4777",
+      "sha256": "957d40c3bf383bce445dacb1dcda75efd71740daa4d4f7faaa1a3d759e913207",
       "symbols": [
         "_Graph",
         "_Graph.__init__",
@@ -6493,18 +6660,19 @@
         "_propagate",
         "build_impact_graph"
       ],
-      "summary": "Builds a data-only PRDEL impact index over supplied before/after byte snapshots without importing candidate source. It records exact path/blob/line references, definitions and dependency-to-consumer imports, calls, registration inputs, inheritance/overrides and annotation relationships. Explicit traversals use positive configurable node/edge/operation caps, default10000/20000/200000, and Python parse input is capped at max_operations\u00d764 bytes per file. Name resolution tracks scopes/imports/shadowing and selected single-write constructor candidates; self/instance dispatch remains syntactic_candidate with an open frontier. Parse failures, oversized/unindexed sources, unsupported languages, unresolved relationships and truncated bounds retain questions/source obligations. Change obligations propagate along retained edges and before/after counterpart frontiers; iterative SCC condensation preserves cycles and original edges while rendering cross-component DAG edges. Reports bind snapshot digests, retain nodes/edges/contract questions/frontier/counters, and return UNKNOWN if incomplete or any frontier remains, otherwise BOUNDED_ANALYSIS_COMPLETE.",
-      "limits": "All three emitted exclusions are: No source execution; syntax is not verified contract evidence. Dynamic, external and unsupported-language relationships require additional evidence. Traversal and parse bounds do not establish complete runtime impact or correctness. Parsing is not interruptible, and counted traversals/parse-size caps are not wall-clock or universal memory guarantees. Resolved syntax and a closed retained frontier do not prove runtime compatibility, complete consumer discovery, contract correctness, actual executed evidence, actor independence or human acceptance."
+      "summary": "Adds an opt-in changed-source-bound impact projection with two-phase indexing, transitive changed-reachable cones, explicit UNKNOWN frontiers, bounded output interning and a deterministic all-selected sentinel on frontier overflow; v1 remains the default builder.",
+      "limits": "Syntax is not runtime evidence. Dynamic, external, unsupported, parse-bounded, traversal-bounded and output-bounded relationships remain UNKNOWN; whole-estate diagnostics are not materialized impact obligations."
     },
     {
       "path": "src/verifier/runtime/prdel_rules.py",
-      "sha256": "9f8d7c9f63757b3d2e4fea86b7df73edec720d3702b6306e37bc8339b047f065",
+      "sha256": "f490a27dd4b2bf5da5c994199a77be17b3266e8e2428b0fad729dc2ba3bd8be2",
       "symbols": [
         "_Bound",
         "_Work",
         "_Work.__init__",
         "_Work.retain_text",
         "_Work.step",
+        "_compile_prdel",
         "_envelope",
         "_renderer",
         "_residual",
@@ -6515,6 +6683,49 @@
       ],
       "summary": "Compiles Pull Request Domain Explanation Language (PRDEL) documents deterministically with the eight rules of rule_catalogue, from exact-source facts and selected quotations, without executing candidate code or inventing developer motivation. compile_prdel takes a root, base and head, optional independently selected requirement bytes with their expected digest, and an optional authored definition inventory, and returns a verifier-prdel-compilation-1 envelope holding the generated document, rule_results and residuals: status is FAIL if a required residual is FAIL, else UNKNOWN if any required residual exists, else PASS; operation_status is GENERATED or BLOCKED; gate_status is always NOT_ASSESSED. validate_compilation replays the rules and byte bindings and returns a verifier-prdel-compilation-report-1 report with scope EXPLANATION_COMPILATION_REPLAY_ONLY.",
       "limits": "The registered envelope limits are: Compilation is not gate, runtime or workspace clearance; Requirement associations and authored intent do not prove behavioral correspondence; Required execution evidence is not generated or authenticated. The module docstring also states that compilation success grants no verification or publication clearance and that authored associations are inputs, not behavioral proof; the replay likewise grants no gate clearance and supplies no missing execution evidence."
+    },
+    {
+      "path": "src/verifier/runtime/prdel_shard_index.py",
+      "sha256": "c8ba7726cf3b71558d3ce436d5def501f18643d53886edb8dfa418344aff4fce",
+      "symbols": [
+        "IndexErrorBound",
+        "IndexLimits",
+        "IndexLimits.__post_init__",
+        "_bounded_body",
+        "_packet_index",
+        "_required_rows",
+        "_selected_digest",
+        "_selected_rows",
+        "parse_shard_description_linkage",
+        "render_shard_description_index"
+      ],
+      "summary": "Adds a pure bounded human index for selected PRDEL shard packets. It binds the exact manifest, ordered shard digests, source and requirements coordinates, preserves every required FAIL or UNKNOWN residual, and renders or parses a compact linkage without reassessing source claims.",
+      "limits": "The index never establishes source truth, execution evidence, gate clearance, application admission, human acceptance or publication authority. Existing per-artifact, row and operation bounds remain; required UNKNOWN findings and known failures remain blocking."
+    },
+    {
+      "path": "src/verifier/runtime/prdel_shards.py",
+      "sha256": "d38cf3dec0dc19d00c49c16d6ef0a5664bd2ac2b85be7204f23d08029fe127f3",
+      "symbols": [
+        "_partition_compilation",
+        "_shard_gate_body",
+        "_shard_gate_error",
+        "_shard_gate_packet_admission",
+        "compile_prdel_shards",
+        "evaluate_prdel_shard_description",
+        "partition_compilation",
+        "reconstruct_compilation",
+        "render_prdel_shard_description",
+        "validate_prdel_shards"
+      ],
+      "summary": "Produces the explicit manifest-2 ordered-vector wire and reads either that exact order or a legacy manifest-1 packet under its historical sorted unique invariant; independent replay uses the selected wire version.",
+      "limits": "Dual-wire compatibility preserves historical version-1 meaning without upgrading it. Retention and replay do not establish source truth, semantic completeness, finance/native credit or release authority."
+    },
+    {
+      "path": "src/verifier/runtime/prdel_v2_shards.py",
+      "sha256": "e3ab26d6cb08082e05892f8ed00dc5c6345aee6098a16f958d1d550c469de90d",
+      "symbols": [],
+      "summary": "Provides a private bounded transport for one complete logical PRDEL v2 document by partitioning aligned obligation/record pairs while retaining the complete impact graph and exact source replay in the manifest.",
+      "limits": "Shards have no independent verdict. Transport integrity does not establish source truth, gate clearance or release authority; CLI shard selectors remain unsupported."
     },
     {
       "path": "src/verifier/runtime/public_checkability.py",
@@ -6544,7 +6755,7 @@
     },
     {
       "path": "src/verifier/runtime/public_cli.py",
-      "sha256": "4dc13ac10e8d8b362551c7e4a5f6e1107f32a2dc69c48902d24b39fbf956d84e",
+      "sha256": "fcfb3e294f3ec5be047dabb7c26bc0cd6f3d563ffceeeb43d7964878728deaa0",
       "symbols": [
         "_handle_receipt_command",
         "_inspect_data_receipt",
@@ -6553,7 +6764,7 @@
         "build_parser",
         "main"
       ],
-      "summary": "Recognizes the explicit application polish subcommand without interpreting it as a preparation path. Adds read-only operation metadata catalog, exact lookup and schema commands.",
+      "summary": "Recognizes the distinct historical ten-tier application and current nine-tier core-application polish subcommands without interpreting either as a preparation path. Adds read-only operation metadata catalog, exact lookup and schema commands.",
       "limits": "Finite selected binding and native evidence only. Complete applicability, public checking, composed security, whole corrigibility, full self-polish, human acceptance and publication remain unestablished."
     },
     {
@@ -6763,9 +6974,9 @@
     },
     {
       "path": "src/verifier/schemas/verifier-component-package-2.schema.json",
-      "sha256": "7589330032bd87cbf3eefbfb8316bf31636c2055b204de8020a32eccd6fb6b18",
+      "sha256": "902b5a24f626fdc68c2b56a53e5f2bd63fd1558b7ed12c7882cc0ba80044fec8",
       "symbols": [],
-      "summary": "Adds explicit package-v2 structural capacity for512 artifacts and512 implementation source paths; preserves default package-v1 and other256-item/byte bounds.",
+      "summary": "Adds explicit package-v2 structural capacity for512 artifacts and512 implementation source paths; preserves default package-v1 and other256-item/byte bounds. Stores canonical line-feed bytes for exact Git and installed-source bindings.",
       "limits": "Stored-byte shape/identity only; no native correctness, independence, dependency closure, full polish, authority or promotion."
     },
     {
@@ -6881,6 +7092,13 @@
       "limits": "A structural template contract: exact independent source recomputation and supported predicates are required for bounded clearance, and schema validation alone grants no semantic, execution or release clearance."
     },
     {
+      "path": "src/verifier/schemas/verifier-prdel-2.schema.json",
+      "sha256": "719cf226c053e4448ef2098b7314d14c4757ec516b4d8692029f6431afdae877",
+      "symbols": [],
+      "summary": "Defines the strict development-candidate PRDEL v2 changed-source-bound document shape.",
+      "limits": "Schema validity alone supplies no source recomputation, semantic completeness, runtime correctness or release clearance."
+    },
+    {
       "path": "src/verifier/schemas/verifier-prdel-cli-1.schema.json",
       "sha256": "563732a1634efe765b5c777301c9165398efc21ab9da681be5de3ff5d66b78b9",
       "symbols": [],
@@ -6888,11 +7106,53 @@
       "limits": "Source identities and schema validity alone grant no clearance."
     },
     {
+      "path": "src/verifier/schemas/verifier-prdel-cli-2.schema.json",
+      "sha256": "f9d0aa1699aff5343956ee1ead24f21b079959a6534e9e8e662a7449811233bb",
+      "symbols": [],
+      "summary": "Defines the strict PRDEL v2 command-line result wrapper with PASS, FAIL and UNKNOWN outcomes.",
+      "limits": "Unsupported or unrun capabilities remain UNKNOWN; structure alone grants no clearance."
+    },
+    {
       "path": "src/verifier/schemas/verifier-prdel-compilation-1.schema.json",
       "sha256": "8e1eccb03729d4869263c07dfc105a20f3916ca2fb2591bf5214c160778f08f6",
       "symbols": [],
       "summary": "Strict schema, new relative to the base, for the deterministic PRDEL compilation record, version 1 (PRDEL is the Pull Request Domain Explanation Language). Required fields: schema_version, document (null or a PRDEL document), binding (null or a PRDEL binding), definitions (null or an explanation-definitions record), definition_digest, rule_catalogue (exactly eight entries, each with an id from the closed set exact-region, empty-diff, syntactic-relationship, selected-association, finite-cases, explicit-exclusions, unresolved-frontier, authored-intent), rule_results, residuals, status (PASS, FAIL or UNKNOWN), operation_status (GENERATED or BLOCKED), gate_status (fixed to NOT_ASSESSED), scope (fixed to EXPLANATION_COMPILATION_ONLY), counters and limits (exactly three strings).",
       "limits": "Schema conformance or compilation success supplies no gate clearance, execution evidence or behavioral correctness; every rule and input must be replayed independently. The record fixes gate_status to NOT_ASSESSED, so it never reports a gate as assessed."
+    },
+    {
+      "path": "src/verifier/schemas/verifier-prdel-compilation-shards-1.schema.json",
+      "sha256": "46ea7241a6f2f35c98401096b0be19d10d34f6f2ae42083dec3e65b034576536",
+      "symbols": [],
+      "summary": "Adds closed shape contracts for separate bounded explanation manifests and document shards at the installed schema route; schema conformance supplies no replay or gate clearance.",
+      "limits": "Retention, compilation and replay remain scoped source-data operations. Required UNKNOWN findings and known failures remain blocking; no execution, full objective, human acceptance or release clearance is supplied. Legacy readers retain their meanings."
+    },
+    {
+      "path": "src/verifier/schemas/verifier-prdel-compilation-shards-2.schema.json",
+      "sha256": "19bc1cce0f855aa051be2cb6c9d230336d8a9f1de8e3187079434d355d5a38a7",
+      "symbols": [],
+      "summary": "Defines the closed manifest-2 wire for exact order-preserving PRDEL compilation shards.",
+      "limits": "The schema validates structure only and supplies no authority, semantic completeness, execution evidence or release clearance."
+    },
+    {
+      "path": "src/verifier/schemas/verifier-prdel-shard-description-1.schema.json",
+      "sha256": "e93b3223143e82e3528d3666a42bef55b812ad76e1d9cb2d8117d41d1908e86f",
+      "symbols": [],
+      "summary": "Adds the closed version-1 schema for source-bound PRDEL shard-description linkage, bounded independently replayed gate reports and its command-line result wrapper at the installed schema route.",
+      "limits": "Schema validity supplies no source evidence, execution authentication, application admission, acceptance or publication authority. Required UNKNOWN findings and known failures remain blocking, and legacy readers retain their meanings."
+    },
+    {
+      "path": "src/verifier/schemas/verifier-prdel-v2-document-shard-1.schema.json",
+      "sha256": "a71bf08e46d85c5cb645ecea1b5b9f2752872f8a403c4a6409caeb753e693e33",
+      "symbols": [],
+      "summary": "Defines one bounded aligned obligation/record shard for the private PRDEL v2 transport.",
+      "limits": "A shard has no independent verdict and cannot establish complete packet coverage."
+    },
+    {
+      "path": "src/verifier/schemas/verifier-prdel-v2-shard-manifest-1.schema.json",
+      "sha256": "6836d67d191981d9fd523a82c09a1007dee97d0bc6ce48b6ffe0fec2f121e087",
+      "symbols": [],
+      "summary": "Defines the exact complete-manifest binding for private PRDEL v2 document shards, source coordinates, limits and logical-document identity.",
+      "limits": "Manifest validity and transport integrity do not establish source truth, execution or release clearance."
     },
     {
       "path": "src/verifier/schemas/verifier-proposition-transfer-1.schema.json",
@@ -7372,7 +7632,7 @@
     },
     {
       "path": "src/verifier/standard/CERTIFICATE_DAG.md",
-      "sha256": "2d62f97db9b36a636c5093ae1b6c3c397b5a0f1dad574856e960b90fc102ada3",
+      "sha256": "ea6415bc162fb488252ed176b6bc6719085b227479c3f8cfe16288d5d838018e",
       "symbols": [],
       "summary": "Documents the opt-in fault-preserving native assessment version 2 and its separate selected ten-tier consumer.",
       "limits": "Exact externally selected finite instances only. No approved exhaustive application membership, native tier 10 registration, polished status, model correctness, overall safety, human acceptance or promotion."
@@ -7390,6 +7650,34 @@
       "symbols": [],
       "summary": "Defines six distinct consent predicates for one externally configured holder. Stage 7.1 checks an authenticated matching terminal ALLOW; 7.2 configured root authority and attributed keys; 7.3 half-open grant validity and authorized revocation at independently selected time; 7.4 the bounded nondenying, nonduplicate delegation chain with recomputed 7.2/7.3 prerequisites; 7.5 complete receipt reproduction under external inputs, including FAIL/UNKNOWN reproduction; and 7.6 exhaustive invariance across PASS, FAIL, UNKNOWN, REJECTED and CONFLICTED computational verdict inputs without rerunning the computation. The evaluator captures policy/context, at most 16 grants, status and time; any failed predicate makes admission FAIL, otherwise an unknown predicate makes it UNKNOWN. Carried positives retain their own prerequisites; structural refutations can precede unavailable authentication, and replay unavailability is scoped to affected predicates.",
       "limits": "It does not register current namespace objectives, bind a namespace collection, establish a complete required-holder set, issue a polished artifact, or authorize execution; those integrations remain separate. Holder-set completeness, clock authenticity, actual ownership, voluntary human consent, legal capacity, global registry completeness and runtime enforcement remain external. Multiple holders need independently selected per-holder policies and explicit combination.\n\nExact selected-bound clauses stated by the same named specification:\n\n`evaluate_consent_stages` captures the selected context, public policy, at most\n16 grants, revocation evidence, external time and computational verdict before\nauthentication. Existing public consent capture and encoded-byte bounds apply.\nThe receipt binds all captured inputs, the installed mechanism and these rules."
+    },
+    {
+      "path": "src/verifier/standard/CORE_APPLICATION_AUTHORITY.md",
+      "sha256": "72215b90220e35a5d00117f9760d5e659af4ae2531dbef209b40f6782f726f6b",
+      "symbols": [],
+      "summary": "Defines the bounded installed application-authority binding and its exact union, compiler-subject, source, mechanism and closure-certificate dependencies.",
+      "limits": "Binding PASS never upgrades UNKNOWN authority or completeness and never authorizes polish, acceptance or release."
+    },
+    {
+      "path": "src/verifier/standard/CORE_NINE_TIER_RELEASE.md",
+      "sha256": "f15a0eb47f34b5a01a8a1be8fe943b85c12d40b242ff6844cc7041c95951f81d",
+      "symbols": [],
+      "summary": "Defines the selected current nine-core application profile, exact named ranks, 26-by-9 family-cell conservation, required source/member/context bindings, separate WIP corrigibility extension and mandatory full application gates. It retains Security-9 per kind without importing the ten-tier composed-security label.",
+      "limits": "The 234 family cells are not a certificate count. Required operational instances, applicability authority, self-polish, public checkability, acceptance and release permission remain UNKNOWN or separate; historical ten-tier coordinates are never cast into the core profile."
+    },
+    {
+      "path": "src/verifier/standard/CORE_OBLIGATION_UNION.md",
+      "sha256": "0f88dff7166293e13bcc594835c373600eeb38bfbe40dd5631ccee7c529f5be9",
+      "symbols": [],
+      "summary": "Defines the candidate union interchange with distinct producer and consumer coordinates, exact source/claim/member/evidence bindings, separately selected dependency digests and an external expected-member authority document.",
+      "limits": "The format and validator provide structural omission and mismatch checks only. Authority candidates retain completeness UNKNOWN, evidence credit requires independent bindings, and a structurally complete union is never semantic completeness or release admission."
+    },
+    {
+      "path": "src/verifier/standard/CORE_SECURITY9_REQUIREMENTS.md",
+      "sha256": "7e5c5f37d30d22dbd59fdf4962a5e10f0dc2a787aff0dd6601cc55712e13188d",
+      "symbols": [],
+      "summary": "Defines how all 26 selected Security-9 family rows conserve exact applicable instances, native children, interactions, source and mechanism bindings without inventing a universal composed-security proposition.",
+      "limits": "This selection contract creates no new security objective or PASS. Unknown census, children, interactions, replay or external pins remain UNKNOWN; finite PASS never establishes whole Security-9, authority, execution, acceptance or release."
     },
     {
       "path": "src/verifier/standard/CURRENT_ACTOR_CLOSURE.md",
@@ -7778,10 +8066,10 @@
     },
     {
       "path": "src/verifier/standard/CURRENT_NATIVE_OPERATION_CONTRACTS.md",
-      "sha256": "da395c28252e45d6e05d5eb890249d375d96119c3b5fc9e137e5a3de2c0ff8cd",
+      "sha256": "4473106ebe84907edca1a69332689e4500a30f0376105174e64129e0f9112146",
       "symbols": [],
-      "summary": "Updates exact finite native replacement selection, compatibility controls and public descriptions while retaining legacy semantics and unresolved application gates.",
-      "limits": "Exact externally selected finite retained operation only. No real production admission, complete application census, whole corrigibility, trusted time, live revocation, one-time grant consumption, public disclosure authority, human acceptance or release permission."
+      "summary": "Updates the exact finite native-operation catalog count from 407 to 408 after bounded SIM-2.4 route registration while preserving the separate two-route ten-tier family.",
+      "limits": "Catalog enumeration supplies no mandatory application census, whole-tier admission, execution qualification, human acceptance or release permission."
     },
     {
       "path": "src/verifier/standard/CURRENT_OBJECT_ADDRESS_CLOSURE.md",
@@ -7960,10 +8248,10 @@
     },
     {
       "path": "src/verifier/standard/CURRENT_SIM_RESOURCE.md",
-      "sha256": "a1055b2cb1dd684c9c514073357cc6c91191fb082df743993f943e3c38146b6d",
+      "sha256": "b1b4a40b55a2e93c87d427c924590241748396aa88d10ac55af5f43c72092c27",
       "symbols": [],
-      "summary": "Specifies why SIM-2.4 is held open and describes an experimental helper for one exact passing SIM-2.1 child trace. assess_fresh_sim_resource invokes a fixed worker that runs the finite transition interpreter in an isolated CPython subprocess and records, per selected step, thread CPU time in nanoseconds (time.thread_time_ns) and peak traced Python allocations in bytes (tracemalloc); it never compares them with retained historical producer metrics. capture_sim_resource_evidence may sign one fresh record; an auxiliary checker rechecks the SIM-2.1 child, the per-step state commitments, the meter source digest and the Ed25519 signature under an externally admitted key, and its certificate reports signed_record_status while its overall status is UNKNOWN even for a valid signed record.",
-      "limits": "Not a registered current-object route, so it cannot pass a polished SIM-2.4 objective. The signature and source digest authenticate a statement under an admitted key, not collector honesty or whether that key ran the meter. Real-world collector identity, host attestation, historical execution, physical device attribution, whole-device CPU, total memory, energy, GPU consumption and billing remain NOT_ESTABLISHED; resource caps and the interpreter operation budget are not measurements."
+      "summary": "Documents the registered bounded SIM-2.4 route for one exact passing SIM-2.1 child and a retained per-step state-bound signed resource record. Structural or cryptographic contradictions are FAIL; a valid signed record remains overall UNKNOWN.",
+      "limits": "The signature authenticates a statement under an admitted key, not collector honesty, historical execution, physical device attribution, actual-consumption correspondence, whole-device resource use, whole-tier/profile conformance or release authority."
     },
     {
       "path": "src/verifier/standard/CURRENT_SIM_RESPONSE.md",
@@ -8079,10 +8367,10 @@
     },
     {
       "path": "src/verifier/standard/CURRENT_TRAIN_CHECKS.md",
-      "sha256": "9ae29543b7922de221a6cfe03a9c752f7e78ec440a0d99251237b115eefb46aa",
+      "sha256": "5d4079b5d7002de58fcbeccc4e14363a5a57a0f2377d8e3a2d2eaaa2557e0718",
       "symbols": [],
-      "summary": "Specifies five experimental current-object training propositions under verifier-current-object-obligations-1: TRAIN-1.2 (configuration), TRAIN-1.3 (checkpoints), TRAIN-2.1 (training), TRAIN-2.3 (updates) and TRAIN-4.1 (lineage). Current TRAIN-1.1 means typed structural facets while legacy TRAIN-1.1 means optimizer contract. The supported composition has one ARCH, one DATA, one BENCH and one VERIFIER payload and ordered EVENT operands with exactly specified TIME, SPACE and OBJECT payloads, with numerical replay in ordered Python binary64 (dense linear and ReLU networks, mean squared error, SGD, Adam and AdamW) at the tolerance selected by the request-bound artifact. Defaults admit 256 objects, 4096 items per container, 100000 native and composition operations, 4 MiB of evidence and 8 MiB certificates.",
-      "limits": "The selected propositions do not fulfill every legacy prerequisite or automatically register neighboring objectives. The BENCH binding covers the loss predicate, not a performance benchmark, empirical validity or general checker correctness, and the EVENT, TIME, SPACE and OBJECT records are declarations, not authenticated physical observations or proof that execution occurred. No exact-real, accelerator, mixed-precision, distributed or general convergence claim follows, and a nonzero selected start establishes no earlier history. Full profile conformance, public checkability, authority and polished issuance remain unestablished."
+      "summary": "Documents the five current retained TRAIN propositions and their exact architecture, data, loss, event and numerical replay semantics, now including direct DOMAIN_GROUNDING and local interpreter-identity readmission bindings.",
+      "limits": "The runtime digest does not authenticate the interpreter, prove actual training or physical observation, or establish cross-runtime equivalence. Accelerator, mixed-precision, distributed, empirical utility, generalization, whole-tier/profile, public checkability, authority and polished release claims remain unestablished; the optional wrapper is separately selected."
     },
     {
       "path": "src/verifier/standard/CURRENT_TRAIN_DATA_BRIDGE.md",
@@ -8149,7 +8437,7 @@
     },
     {
       "path": "src/verifier/standard/FACET_OBLIGATION_DERIVATION.md",
-      "sha256": "ec7800571170f3197353e32831176cef8fbea7a83eb4c00a5a52a7ac64021e43",
+      "sha256": "15055c4c5cbbab13dc3ea2f6bd52be5e5e3eed240625980f2a6bc802a93b7d29",
       "symbols": [],
       "summary": "Defines a facet-first sidecar separating namespace-field census, selected properties, authored source-pinned native mappings, derived obligations and certificate evidence. Its 36 authored mappings comprise 33 base structural and SIM rules plus three separately specified TOKEN rules. Derivation deduplicates identical exact native obligations while retaining origins; completeness assessment recomputes the actual census before matching evidence.",
       "limits": "Authoritative domain facets, complete interactions and higher-tier applicability remain unknown; complete_domain_facets and complete_applicable_obligations are null. The finite authored-rule census does not define exhaustive objective applicability or certificate requirements. Local preparation remains blocked and no complete approved production profile is claimed."
@@ -8309,6 +8597,20 @@
       "limits": "Selected declared coverage does not establish an exhaustive or authenticated requirement denominator. Aggregate PASS is unsupported and polished remains false; empty required slots and unregistered objectives remain gaps. Capacity exhaustion is UNKNOWN, contradictions are FAIL, and governance/security certificates cannot bypass these bindings."
     },
     {
+      "path": "src/verifier/standard/PRDEL_NATIVE_V2.md",
+      "sha256": "9310d289e1ae9b46e332f041e01760a1bc8b59070829c6b2b6003acba739c0cc",
+      "symbols": [],
+      "summary": "Specifies the separately selected PRDEL native-v2 functions, exact finite limits, unsupported CLI capabilities and v1/historical-manifest compatibility boundary.",
+      "limits": "The selection remains a development candidate with semantic completeness UNKNOWN and no release authorization, runtime-correctness or overall-safety claim."
+    },
+    {
+      "path": "src/verifier/standard/PRDEL_SHARDS.md",
+      "sha256": "ca43ee89bca606d06a8569ebad26768e691a1bb177761e94eca449e2fe410b5e",
+      "symbols": [],
+      "summary": "Specifies the manifest-2 exact compiled pair-order contract and the strict legacy manifest-1 sorted-reader boundary.",
+      "limits": "Version-1 packets cannot carry version-2 ordered-vector meaning. Order retention and compatibility do not prove carried obligations or authorize promotion."
+    },
+    {
       "path": "src/verifier/standard/PROPOSITION_TRANSFER.md",
       "sha256": "8184f60c6dd09ffbc4687f175c9a922563eebce86e63b640e5b6716af2fefd4d",
       "symbols": [],
@@ -8426,6 +8728,42 @@
       "symbols": [],
       "summary": "Specifies birth, aging and lifetime identity-token mechanics, with actor identity strictly adjacent to computational verification. It declares the actor-binding wire object withdrawn in 2.0.0, describes replacement compositions, and enumerates sixteen prohibited inferences and offline outcome requirements.",
       "limits": "Actor standing, tenure and token validity cannot upgrade an unverified computational claim. Birth commitments establish no civil identity, reputation or target-artifact authorization. Missing coordinates must remain UNKNOWN and contradictory evidence REFUTED/REJECTED; signatures, absent revocation and pseudonyms do not establish the prohibited stronger claims."
+    },
+    {
+      "path": "tests/test_prdel_graph_budget.py",
+      "sha256": "58d3b5737800666220e4b350372fbe811335dfb1adb7b71ded476d50a4d705d6",
+      "symbols": [],
+      "summary": "Refutes stale or repeated frontier-overflow context by requiring one deterministic all-selected, consumerless sentinel and idempotent later overflow.",
+      "limits": "Test source is a refutation surface; retained bytes do not authenticate execution or establish full graph completeness."
+    },
+    {
+      "path": "tests/test_prdel_graph_source_bound.py",
+      "sha256": "f037598c81c96a1c546be6a449fcb5d0cbe44e936dffe5e3b90918570b63bfa8",
+      "symbols": [],
+      "summary": "Refutes omissions, dangling references, false completeness, cross-direction contamination and output-bound errors in the source-bound projection.",
+      "limits": "Test source does not authenticate execution or establish whole-estate runtime impact."
+    },
+    {
+      "path": "tests/test_prdel_v2_native.py",
+      "sha256": "aee1227b57efef45588203690d9e9b6aab4603ec237837737942362f1b95937e",
+      "symbols": [],
+      "summary": "Refutes v1 default drift, source-set substitution, stale recomputation, cross-version casting, output denial errors and false support for unavailable v2 CLI operations.",
+      "limits": "Focused tests do not establish full-suite, installed-wheel, cross-platform, semantic or release qualification."
+    },
+    {
+      "path": "tests/test_prdel_v2_selection.py",
+      "sha256": "412929fc692884ae0b963d86ccfba7c82f2921ec83b2d65a5d8e19f4bed8e484",
+      "symbols": [],
+      "summary": "Refutes stale, mutated, omitted and extra selected paths, rejects the old manifest-v2 selector as a native-v2 selector, and requires UNKNOWN completeness with no release claim.",
+      "limits": "The test checks exact selected bytes only; full runtime and release qualification remain separate."
+    },
+    {
+      "path": "tests/test_prdel_v2_shards.py",
+      "sha256": "3dd7638a1ffdd968250bec6858e05d1e815b99f2bac4265422f7c1f4e406e1d3",
+      "symbols": [],
+      "summary": "Refutes v2 shard omission, duplication, order changes, cross-packet substitution, bound amplification and source-replay mismatch.",
+      "limits": "Private transport tests do not expose CLI shard support or establish release authority."
     }
-  ]
+  ],
+  "target": "WORKTREE:c8f57aa2940c2d801d4b1c8e2c44e0fbd5eff2d5"
 }

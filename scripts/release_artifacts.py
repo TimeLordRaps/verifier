@@ -60,6 +60,8 @@ PACKAGED_SCHEMA_NAMES = frozenset(
         "collective_closure_evidence.json",
         "identity_lifecycle_evidence.json",
         "identity_presentation_evidence.json",
+        "native-replay-operation-descriptor-1.schema.json",
+        "native-replay-operation-lookup-1.schema.json",
         "role_closure_evidence.json",
         "graph-topology.schema.json",
         "verifier-aging-token-1.schema.json",
@@ -97,8 +99,15 @@ PACKAGED_SCHEMA_NAMES = frozenset(
         "verifier-domain-certification-1.schema.json",
         "verifier-source-grounding-1.schema.json",
         "verifier-prdel-1.schema.json",
+        "verifier-prdel-2.schema.json",
         "verifier-prdel-cli-1.schema.json",
+        "verifier-prdel-cli-2.schema.json",
+        "verifier-prdel-v2-document-shard-1.schema.json",
+        "verifier-prdel-v2-shard-manifest-1.schema.json",
         "verifier-prdel-compilation-1.schema.json",
+        "verifier-prdel-compilation-shards-1.schema.json",
+        "verifier-prdel-compilation-shards-2.schema.json",
+        "verifier-prdel-shard-description-1.schema.json",
         "verifier-explanation-definitions-1.schema.json",
         "verifier-quality-profile-1.schema.json",
         "verifier-polish-workflow-policy-1.schema.json",
@@ -594,9 +603,50 @@ def _verify_specification_bytes(
             raise ReleaseError(f"{surface} packaged specification bytes differ from selected source: {name}")
 
 
+def _verify_release_scope(source_files: Mapping[str, bytes], release: str) -> None:
+    """Check the core/work-in-progress (WIP) declaration, never core qualification.
+
+    Unicode Transformation Format, 8-bit (UTF-8), is the specification encoding.
+
+    Historical artifacts without this opt-in scope keep their original contract.
+    A final core version 2 artifact must carry the exact declaration; included WIP
+    source retains all otherwise applicable source and artifact checks.
+    """
+    name = "src/verifier/standard/CORE_V2_RELEASE_SCOPE.md"
+    raw = source_files.get(name)
+    if raw is None:
+        if release == "2.0.0":
+            raise ReleaseError("final core 2.0.0 requires its core/WIP release scope")
+        return
+    if len(raw) > 16 * 1024:
+        raise ReleaseError("core/WIP release scope exceeds its byte bound")
+    declarations = (
+        b"Core release target: `2.0.0`.",
+        b"Core release scope: `verifier-core-release-scope-1`.",
+        b"Core current-object semantics: `verifier-current-object-obligations-1`.",
+        b"Included extension: `verifier-corrigibility-extension-wip-1`.",
+        b"Extension selection schema: `verifier-corrigibility-extension-selection-1`.",
+        b"Extension status: `WIP`.",
+        b"Extension completion: `UNKNOWN`.",
+        b"Extension core gate credit: `NONE`.",
+    )
+    try:
+        raw.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise ReleaseError("core/WIP release scope must be UTF-8 text") from exc
+    lines = raw.splitlines()
+    if any([row for row in lines if row.startswith(line.split(b":", 1)[0] + b":")]
+           != [line] for line in declarations):
+        raise ReleaseError("core/WIP release scope declarations are absent, altered or duplicated")
+    retired = (b"Extension native semantics:", b"Extension progression profile:")
+    if any(row.startswith(retired) for row in lines):
+        raise ReleaseError("core/WIP release scope declarations include retired ten-tier aliases")
+
+
 def _verify_python_distributions(
     wheel: Path, sdist: Path, release: str, *, source_files: Mapping[str, bytes]
 ) -> None:
+    _verify_release_scope(source_files, release)
     expected_name = _canonical_distribution_name(DISTRIBUTION_NAME)
     expected_specs = _packaged_specifications(source_files)
 
@@ -720,6 +770,8 @@ def build_source(repo: Path, ref: str, release: str, output_dir: Path) -> tuple[
     repo = repo.resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
     commit = _resolved_commit(repo, ref)
+    if release == "2.0.0":
+        _verify_release_scope(_git_blob_contents(repo, commit), release)
     prefix = f"{ARCHIVE_STEM}-{release}/"
     archive = output_dir / f"{ARCHIVE_STEM}-{release}.zip"
     manifest_path = output_dir / f"{ARCHIVE_STEM}-{release}.manifest.json"
@@ -1134,6 +1186,7 @@ def verify_manifest(repo: Path, manifest_path: Path, artifact_dir: Path | None =
         raise ReleaseError("source archive member inventory does not match the manifest")
 
     tracked = _git_blob_contents(repo, commit)
+    _verify_release_scope(tracked, manifest["release"])
     if sorted(tracked) != sorted(inventory):
         raise ReleaseError("source archive file set does not match the bound Git commit")
     with zipfile.ZipFile(archive) as bundle:

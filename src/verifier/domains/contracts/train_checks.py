@@ -11,6 +11,8 @@ from dataclasses import dataclass
 import hashlib
 from pathlib import Path
 import re
+import struct
+import sys
 from typing import Any, Sequence
 
 from verifier.core import certificate as certificate_module
@@ -108,13 +110,36 @@ def _hash(value: Any) -> str:
     return value
 
 
+def _runtime_identity() -> dict[str, Any]:
+    """Describe the exact local arithmetic runtime selected by this mechanism."""
+    return {
+        "implementation": sys.implementation.name,
+        "version_info": list(sys.version_info),
+        "version": sys.version,
+        "platform": sys.platform,
+        "pointer_bits": struct.calcsize("P") * 8,
+        "byteorder": sys.byteorder,
+        "float_info": {
+            "radix": sys.float_info.radix,
+            "mant_dig": sys.float_info.mant_dig,
+            "max_exp": sys.float_info.max_exp,
+            "min_exp": sys.float_info.min_exp,
+            "rounds": sys.float_info.rounds,
+        },
+    }
+
+
 def mechanism_digest() -> str:
     modules = (certificate_module, evidence_module, namespace_module, receipt_module, common_module, train_module, numerical_module)
     paths = {module.__name__: Path(module.__file__) for module in modules}
     paths[__name__] = Path(__file__)
-    for name in ("NAMESPACE_OBJECTS.md", "CURRENT_TRAIN_CHECKS.md"):
+    for name in ("NAMESPACE_OBJECTS.md", "CURRENT_TRAIN_CHECKS.md", "DOMAIN_GROUNDING.md"):
         paths[name] = Path(__file__).parents[2] / "standard" / name
-    return "sha256:" + canonical_digest({name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in sorted(paths.items())})
+    return "sha256:" + canonical_digest({
+        "sources": {name: hashlib.sha256(path.read_bytes()).hexdigest()
+                    for name, path in sorted(paths.items())},
+        "runtime": _runtime_identity(),
+    })
 
 
 def _policy(value: Any) -> dict[str, Any]:

@@ -458,7 +458,7 @@ def test_pages_artifact_serves_every_canonical_schema_id(tmp_path: Path) -> None
     )
     assert coordinate == {
         "canonical_base_url": "https://timelordraps.github.io/verifier/",
-        "documentation_version": "2.0.0a1",
+        "documentation_version": "2.0.0",
         "normative_source": "standard/",
         "release_state": "UNRELEASED_CANDIDATE",
         "schema_version": 1,
@@ -466,9 +466,9 @@ def test_pages_artifact_serves_every_canonical_schema_id(tmp_path: Path) -> None
     }
     for page in (output / "index.html", output / "guides.html"):
         text = page.read_text(encoding="utf-8")
-        assert "v2.0.0a1 candidate source" in text
+        assert "v2.0.0 candidate source" in text
         assert "1.5.0" in text
-        assert text.index("v2.0.0a1 candidate source") < text.index("1.5.0")
+        assert text.index("v2.0.0 candidate source") < text.index("1.5.0")
         assert "not a published package" in text or "not yet published as a" in text
     sources = sorted(
         (

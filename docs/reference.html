@@ -35,7 +35,7 @@
 
   <main id="top">
     <div class="wrap ref-hero">
-      <div class="eyebrow">Reference &middot; UNRELEASED SOURCE · base package version 2.0.0a1 &middot; VSTD-5 PROJECT SPECIFICATION; EVIDENCE-BOUND REFERENCE MECHANISM</div>
+      <div class="eyebrow">Reference &middot; UNRELEASED SOURCE · base package version 2.0.0 &middot; VSTD-5 PROJECT SPECIFICATION; EVIDENCE-BOUND REFERENCE MECHANISM</div>
       <h1>Inspect the supported surface.</h1>
       <p class="terms"><strong>Terms used below:</strong> hash-based message authentication
       code (HMAC); International Organization for Standardization (ISO); JavaScript Object
@@ -272,13 +272,13 @@
 </article>
 <article class="ref-item" id="cli-vstd-gate-pr">
 <h3><code>vstd gate pr</code></h3>
-<p class="ref-help">Bounded metadata diagnostics, or explicitly selected verifier-prdel-1 exact-source checks.</p>
+<p class="ref-help">Bounded metadata diagnostics, or explicitly selected versioned PRDEL exact-source checks.</p>
 <table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
-<tr><td><code>--contract</code></td><td>optional</td><td>Select the versioned exact-source PRDEL contract; explicit --base and --commit/--head required. Ordinary --file/--text remains bounded metadata diagnostics. (one of: verifier-prdel-1)</td></tr>
+<tr><td><code>--contract</code></td><td>optional</td><td>Select the versioned exact-source PRDEL contract; explicit --base and --commit/--head required. Ordinary --file/--text remains bounded metadata diagnostics. (one of: verifier-prdel-1, verifier-prdel-2, verifier-prdel-shard-description-1)</td></tr>
 <tr><td><code>--file, -f</code></td><td>optional</td><td>Path to pull-request description markdown file.</td></tr>
 <tr><td><code>--text, -t</code></td><td>optional</td><td>Raw pull-request description markdown text.</td></tr>
-<tr><td><code>--commit, -c, --head</code></td><td>optional</td><td>Explicit reviewed head for verifier-prdel-1; a selected Git revision is resolved to an exact local commit.</td></tr>
-<tr><td><code>--base</code></td><td>optional</td><td>Explicit review base required by verifier-prdel-1; resolves to an exact local commit.</td></tr>
+<tr><td><code>--commit, -c, --head</code></td><td>optional</td><td>Explicit reviewed head for a versioned PRDEL contract; a selected Git revision is resolved to an exact local commit.</td></tr>
+<tr><td><code>--base</code></td><td>optional</td><td>Explicit review base required by a versioned PRDEL contract; resolves to an exact local commit.</td></tr>
 <tr><td><code>--generate</code></td><td>optional</td><td>Compile supported exact-source facts; generation exits 0 when produced, independently of remaining gate obligations.</td></tr>
 <tr><td><code>--template</code></td><td>optional</td><td>With --generate, retain the unfilled manual template fallback.</td></tr>
 <tr><td><code>--compilation</code></td><td>optional</td><td>With --generate, include versioned rule support, bounds and residuals around the document.</td></tr>
@@ -294,6 +294,13 @@
 <tr><td><code>--output, -o</code></td><td>optional</td><td>Write generated document, report or rendering using Unicode Transformation Format, 8-bit (UTF-8) and line feed (LF) endings.</td></tr>
 <tr><td><code>--root</code></td><td>optional</td><td>Repository root (default: current directory). [default: .]</td></tr>
 <tr><td><code>--json</code></td><td>optional</td><td>Emit JSON output.</td></tr>
+<tr><td><code>--manifest</code></td><td>optional</td><td>With the sharded contract, select the immutable compilation manifest file.</td></tr>
+<tr><td><code>--manifest-digest</code></td><td>optional</td><td>Externally selected manifest SHA-256, lowercase hexadecimal.</td></tr>
+<tr><td><code>--shard</code></td><td>optional</td><td>Select each immutable shard file in exact order; repeatable.</td></tr>
+<tr><td><code>--shard-digest</code></td><td>optional</td><td>Externally selected SHA-256 for each ordered shard; repeatable.</td></tr>
+<tr><td><code>--source-digest</code></td><td>optional</td><td>Externally selected exact source digest for the sharded contract.</td></tr>
+<tr><td><code>--compilation-residuals</code></td><td>optional</td><td>Select the complete required compilation residual inventory as JSON.</td></tr>
+<tr><td><code>--packet-budget-bytes</code></td><td>optional</td><td>Explicit aggregate packet allocation within the retained-source receiver profile; required by the sharded contract.</td></tr>
 </tbody></table>
 </article>
 <article class="ref-item" id="cli-vstd-gate-paths">
@@ -422,7 +429,7 @@
 </article>
 <article class="ref-item" id="cli-vstd-polish-application">
 <h3><code>vstd polish application</code></h3>
-<p class="ref-help">Bind a complete application selection and replay available evidence; unresolved full gates deny release.</p>
+<p class="ref-help">Replay the separately versioned historical ten-tier application contract; use core-application for the current nine-tier core.</p>
 <p class="ref-none">No arguments; this command only groups subcommands.</p>
 </article>
 <article class="ref-item" id="cli-vstd-polish-application-assess">
@@ -457,6 +464,50 @@
 <tr><td><code>--shards</code></td><td>required option</td><td></td></tr>
 <tr><td><code>--selection-digest</code></td><td>required option</td><td></td></tr>
 <tr><td><code>--mechanism-digest</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--json</code></td><td>optional</td><td></td></tr>
+</tbody></table>
+</article>
+<article class="ref-item" id="cli-vstd-polish-core-application">
+<h3><code>vstd polish core-application</code></h3>
+<p class="ref-help">Replay the current nine-tier core application contract; absent authority or Security-9 inputs remain UNKNOWN and deny release.</p>
+<p class="ref-none">No arguments; this command only groups subcommands.</p>
+</article>
+<article class="ref-item" id="cli-vstd-polish-core-application-assess">
+<h3><code>vstd polish core-application assess</code></h3>
+<p class="ref-help">Evaluate exact application release inputs.</p>
+<table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>selection</code></td><td>positional</td><td></td></tr>
+<tr><td><code>--membership</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--source-manifest</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--operation-definitions</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--contexts</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--requirements</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--artifacts</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--shards</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--selection-digest</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--mechanism-digest</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--full-gate-selection</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--full-gate-selection-digest</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--json</code></td><td>optional</td><td></td></tr>
+</tbody></table>
+</article>
+<article class="ref-item" id="cli-vstd-polish-core-application-check">
+<h3><code>vstd polish core-application check</code></h3>
+<p class="ref-help">Recompute an application release assessment.</p>
+<table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>selection</code></td><td>positional</td><td></td></tr>
+<tr><td><code>--assessment</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--membership</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--source-manifest</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--operation-definitions</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--contexts</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--requirements</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--artifacts</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--shards</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--selection-digest</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--mechanism-digest</code></td><td>required option</td><td></td></tr>
+<tr><td><code>--full-gate-selection</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--full-gate-selection-digest</code></td><td>optional</td><td></td></tr>
 <tr><td><code>--json</code></td><td>optional</td><td></td></tr>
 </tbody></table>
 </article>

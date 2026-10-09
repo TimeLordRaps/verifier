@@ -1,10 +1,11 @@
 # Current simulation resource capture: selected per-step local measurement
 
-Verifier Standard (VSTD) holds `SIM-2.4` open under
-`verifier-current-object-obligations-1`. Simulation (SIM) is a generative
-simulation specification. This experimental helper investigates one part of
-the legacy numbered-profile wording, “The resources the transition actually
-consumes per step are recorded.” It does not reinterpret legacy receipts.
+Verifier Standard (VSTD) registers a bounded `SIM-2.4` replay under
+`verifier-current-object-obligations-1` while retaining its actual-consumption
+correspondence as UNKNOWN. Simulation (SIM) is a generative simulation
+specification. This mechanism investigates one part of the legacy numbered-profile
+wording, “The resources the transition actually consumes per step are recorded.”
+It does not reinterpret legacy receipts.
 
 ## Proposition and measurement method
 
@@ -46,11 +47,12 @@ Missing selected capture or unavailable child is `UNKNOWN`; a failed child is
 `FAIL`. Malformed external selections and substituted certificates are
 refused. The certificate
 itself is deterministic because it rechecks retained signed measurements;
-it does not demand numerically identical new profiling samples. This is not a
-registered current-object route and cannot pass a polished `SIM-2.4` objective.
-The auxiliary certificate reports `signed_record_status` separately. Its
-overall status remains `UNKNOWN` for a valid signed record because actual
-historical consumption correspondence is unproved.
+it does not demand numerically identical new profiling samples. The current-object
+route replays this exact bounded certificate. The certificate reports
+`signed_record_status` separately, but its overall status remains `UNKNOWN` for
+a valid signed record because actual historical consumption correspondence is
+unproved. It therefore cannot pass a polished `SIM-2.4` objective. A structural
+or cryptographic contradiction remains `FAIL`.
 
 The signature and source digest authenticate a **statement under an admitted
 key**, not the honesty of the collector or whether that key ran this meter.

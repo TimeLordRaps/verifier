@@ -24,8 +24,11 @@ class Accounting(ctypes.Structure):
 class Kernel:
     """Independent process-signal oracle despite an empty accounting snapshot."""
 
-    def __init__(self, *, total: int = 2, completes: bool = True) -> None:
+    def __init__(
+        self, *, total: int = 2, active: int = 0, completes: bool = True
+    ) -> None:
         self.total = total
+        self.active = active
         self.completes = completes
         self.terminated = False
         self.waits: dict[int, int] = {}
@@ -40,7 +43,7 @@ class Kernel:
                                   pointer: object, size: int, returned: object) -> int:
         assert handle == 1 and kind == 1
         pointer._obj.total = self.total
-        pointer._obj.active = 0
+        pointer._obj.active = self.active
         return 1
 
     def WaitForSingleObject(self, handle: int, milliseconds: int) -> int:
@@ -82,10 +85,31 @@ def test_unsignaled_owned_process_cannot_be_confirmed(monkeypatch: pytest.Monkey
     assert kernel.terminated and not kernel.signaled
 
 
-def test_unobserved_lifetime_member_prevents_confirmation(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_unobserved_historical_identity_does_not_hide_an_empty_job(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     kernel = Kernel(total=3)
     job = selected_job(kernel, monkeypatch)
-    with pytest.raises(OSError, match="termination|unobserved"):
+    job.stop()
+    assert kernel.terminated and kernel.signaled == {101, 102}
+
+
+def test_lifetime_accounting_regression_prevents_confirmation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    kernel = Kernel(total=1)
+    job = selected_job(kernel, monkeypatch)
+    with pytest.raises(OSError, match="accounting regressed"):
+        job.stop()
+    assert kernel.terminated
+
+
+def test_active_accounting_member_prevents_confirmation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    kernel = Kernel(active=1)
+    job = selected_job(kernel, monkeypatch)
+    with pytest.raises(OSError, match="deadline"):
         job.stop()
     assert kernel.terminated
 
@@ -123,11 +147,56 @@ def test_retention_bound_prevents_opening_another_handle() -> None:
     job = execution._WindowsJob.__new__(execution._WindowsJob)
     job._process_handles = {pid: pid + 1000 for pid in range(1, 129)}
     def forbidden(*args: object) -> int:
-        pytest.fail("handle opened beyond independently selected 128-member bound")
+        pytest.fail("handle opened beyond the 128-handle observation bound")
     job.kernel = SimpleNamespace(OpenProcess=forbidden)
     with pytest.raises(OSError, match="bound"):
         job._retain_process(129)
     assert len(job._process_handles) == 128
+
+
+def test_only_signaled_nonmembers_are_retired() -> None:
+    job = execution._WindowsJob.__new__(execution._WindowsJob)
+    job._process_handles = {11: 101, 12: 102, 13: 103}
+    job._retired_process_count = 7
+    closed: list[int] = []
+    signals = {101: 0, 102: 258, 103: 0xFFFFFFFF}
+    def close(handle: int) -> int:
+        closed.append(handle)
+        return 1
+    job.kernel = SimpleNamespace(
+        WaitForSingleObject=lambda handle, timeout: signals[handle],
+        CloseHandle=close,
+    )
+    with pytest.raises(OSError, match="retirement signal"):
+        job._retire_signaled_processes(set())
+    assert job._process_handles == {12: 102, 13: 103}
+    assert job._retired_process_count == 8
+    assert closed == [101]
+
+
+def test_failed_retirement_handle_close_is_not_counted() -> None:
+    job = execution._WindowsJob.__new__(execution._WindowsJob)
+    job._process_handles = {11: 101}
+    job._retired_process_count = 7
+    job.kernel = SimpleNamespace(
+        WaitForSingleObject=lambda handle, timeout: 0,
+        CloseHandle=lambda handle: 0,
+    )
+    with pytest.raises(OSError, match="handle close"):
+        job._retire_signaled_processes(set())
+    assert job._process_handles == {11: 101}
+    assert job._retired_process_count == 7
+
+
+def test_retired_members_remain_in_lifetime_accounting(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    kernel = Kernel(total=2)
+    job = selected_job(kernel, monkeypatch)
+    job._process_handles = {12: 102}
+    job._retired_process_count = 1
+    job.stop()
+    assert kernel.terminated and kernel.signaled == {102}
 
 
 def test_incomplete_process_list_never_becomes_a_membership_observation() -> None:
@@ -136,8 +205,10 @@ def test_incomplete_process_list_never_becomes_a_membership_observation() -> Non
                     ("ids", ctypes.c_size_t * 128)]
     job = execution._WindowsJob.__new__(execution._WindowsJob)
     job.ctypes, job.handle, job.process_ids_type = ctypes, 1, ProcessList
+    queries: list[tuple[int, int]] = []
     def partial(handle: int, kind: int, result: object, size: int, returned: object) -> int:
         result._obj.assigned, result._obj.included = 129, 128
+        queries.append((129, 128))
         return 1
     def forbidden(pid: int) -> None:
         pytest.fail("partial process membership was admitted")
@@ -145,6 +216,132 @@ def test_incomplete_process_list_never_becomes_a_membership_observation() -> Non
     job._retain_process = forbidden
     with pytest.raises(OSError, match="incomplete"):
         job._observe_processes()
+    assert queries == [(129, 128)]
+
+
+def test_transient_incomplete_membership_retries_before_inventory_mutation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class ProcessList(ctypes.Structure):
+        _fields_ = [("assigned", w.DWORD), ("included", w.DWORD),
+                    ("ids", ctypes.c_size_t * 128)]
+    job = execution._WindowsJob.__new__(execution._WindowsJob)
+    job.ctypes, job.handle, job.process_ids_type = ctypes, 1, ProcessList
+    snapshots = iter(((2, 1), (1, 1)))
+    events: list[object] = []
+    def query(handle: int, kind: int, result: object, size: int, returned: object) -> int:
+        assigned, included = next(snapshots)
+        result._obj.assigned, result._obj.included = assigned, included
+        result._obj.ids[0] = 77
+        events.append(("query", assigned, included))
+        return 1
+    job.kernel = SimpleNamespace(QueryInformationJobObject=query)
+    job._retire_signaled_processes = lambda active: events.append(
+        ("retire", tuple(sorted(active))))
+    job._retain_process = lambda process_id: events.append(("retain", process_id))
+    monkeypatch.setattr(execution, "time", SimpleNamespace(
+        monotonic=lambda: 0.0, sleep=lambda seconds: None))
+    job._observe_processes()
+    assert events == [
+        ("query", 2, 1),
+        ("query", 1, 1),
+        ("retire", (77,)),
+        ("retain", 77),
+    ]
+
+
+def test_persistent_incomplete_membership_refuses_without_inventory_mutation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class ProcessList(ctypes.Structure):
+        _fields_ = [("assigned", w.DWORD), ("included", w.DWORD),
+                    ("ids", ctypes.c_size_t * 128)]
+    job = execution._WindowsJob.__new__(execution._WindowsJob)
+    job.ctypes, job.handle, job.process_ids_type = ctypes, 1, ProcessList
+    queries: list[tuple[int, int]] = []
+    def query(handle: int, kind: int, result: object, size: int, returned: object) -> int:
+        result._obj.assigned, result._obj.included = 2, 1
+        result._obj.ids[0] = 77
+        queries.append((2, 1))
+        return 1
+    def forbidden(*args: object) -> None:
+        pytest.fail("incomplete process membership mutated the retained inventory")
+    job.kernel = SimpleNamespace(QueryInformationJobObject=query)
+    job._retire_signaled_processes = forbidden
+    job._retain_process = forbidden
+    monkeypatch.setattr(execution, "time", SimpleNamespace(
+        monotonic=lambda: 0.0, sleep=lambda seconds: None))
+    with pytest.raises(OSError, match="incomplete"):
+        job._observe_processes()
+    assert queries == [(2, 1)] * 4
+
+
+def test_incomplete_membership_deadline_refuses_without_inventory_mutation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class ProcessList(ctypes.Structure):
+        _fields_ = [("assigned", w.DWORD), ("included", w.DWORD),
+                    ("ids", ctypes.c_size_t * 128)]
+    job = execution._WindowsJob.__new__(execution._WindowsJob)
+    job.ctypes, job.handle, job.process_ids_type = ctypes, 1, ProcessList
+    queries: list[tuple[int, int]] = []
+    def query(handle: int, kind: int, result: object, size: int, returned: object) -> int:
+        result._obj.assigned, result._obj.included = 2, 1
+        queries.append((2, 1))
+        return 1
+    def forbidden(*args: object) -> None:
+        pytest.fail("expired process membership mutated the retained inventory")
+    job.kernel = SimpleNamespace(QueryInformationJobObject=query)
+    job._retire_signaled_processes = forbidden
+    job._retain_process = forbidden
+    ticks = iter((0.0, 0.051))
+    monkeypatch.setattr(execution, "time", SimpleNamespace(
+        monotonic=lambda: next(ticks), sleep=lambda seconds: None))
+    with pytest.raises(OSError, match="incomplete"):
+        job._observe_processes()
+    assert queries == [(2, 1)]
+
+
+def test_membership_query_failure_is_not_retried() -> None:
+    class ProcessList(ctypes.Structure):
+        _fields_ = [("assigned", w.DWORD), ("included", w.DWORD),
+                    ("ids", ctypes.c_size_t * 128)]
+    job = execution._WindowsJob.__new__(execution._WindowsJob)
+    job.ctypes, job.handle, job.process_ids_type = ctypes, 1, ProcessList
+    queries: list[int] = []
+    def unavailable(*args: object) -> int:
+        queries.append(1)
+        return 0
+    def forbidden(*args: object) -> None:
+        pytest.fail("failed process membership query mutated the retained inventory")
+    job.kernel = SimpleNamespace(QueryInformationJobObject=unavailable)
+    job._retire_signaled_processes = forbidden
+    job._retain_process = forbidden
+    with pytest.raises(OSError, match="query unavailable"):
+        job._observe_processes()
+    assert queries == [1]
+
+
+def test_duplicate_complete_membership_is_not_retried() -> None:
+    class ProcessList(ctypes.Structure):
+        _fields_ = [("assigned", w.DWORD), ("included", w.DWORD),
+                    ("ids", ctypes.c_size_t * 128)]
+    job = execution._WindowsJob.__new__(execution._WindowsJob)
+    job.ctypes, job.handle, job.process_ids_type = ctypes, 1, ProcessList
+    queries: list[int] = []
+    def duplicate(handle: int, kind: int, result: object, size: int, returned: object) -> int:
+        result._obj.assigned, result._obj.included = 2, 2
+        result._obj.ids[0], result._obj.ids[1] = 77, 77
+        queries.append(1)
+        return 1
+    def forbidden(*args: object) -> None:
+        pytest.fail("duplicate process membership mutated the retained inventory")
+    job.kernel = SimpleNamespace(QueryInformationJobObject=duplicate)
+    job._retire_signaled_processes = forbidden
+    job._retain_process = forbidden
+    with pytest.raises(OSError, match="incomplete"):
+        job._observe_processes()
+    assert queries == [1]
 
 
 def test_failed_process_signal_query_cannot_confirm_cleanup(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -200,5 +397,34 @@ def test_real_descendant_handles_are_signaled_before_stop_returns(monkeypatch: p
                                     b"", 128 * 1024 * 1024, 1.0)
     child = int(result["stdout"].strip())
     assert result["timed_out"] is True and result["owned_job_empty"] is True
+    assert result["lifetime_process_identity_census"] == "NOT_ESTABLISHED"
     assert child in {pid for pid, _ in observations}
     assert observations and all(signal == 0 for _, signal in observations)
+
+
+@pytest.mark.skipif(
+    os.name != "nt",
+    reason="OS_CAPABILITY_GUARD: short-lived Windows descendants require Windows",
+)
+def test_real_short_lived_descendants_preserve_bounded_cleanup_scope() -> None:
+    program = "\n".join(
+        (
+            "import os",
+            "import subprocess",
+            "command = [os.path.join(os.environ['SYSTEMROOT'], 'System32', "
+            "'cmd.exe'), '/d', '/c', 'exit', '0']",
+            "for _ in range(300):",
+            "    subprocess.run(command, check=True)",
+            "print('done', flush=True)",
+        )
+    )
+    result = execution._run_windows(
+        [sys.executable, "-I", "-S", "-B", "-u", "-c", program],
+        b"",
+        256 * 1024 * 1024,
+        60.0,
+    )
+    assert result["exit_code"] == 0
+    assert result["owned_job_empty"] is True
+    assert result["lifetime_process_identity_census"] == "NOT_ESTABLISHED"
+    assert result["stdout"] == b"done\r\n"

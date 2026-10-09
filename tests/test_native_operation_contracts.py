@@ -39,11 +39,11 @@ def validator(version: str) -> Draft202012Validator:
     return Draft202012Validator(schema(version))
 
 
-def test_separate_closed_catalogs_preserve_407_and_two_native_routes() -> None:
+def test_separate_closed_catalogs_preserve_408_and_two_native_routes() -> None:
     old = operations.native_replay_operation_catalog()
     new = operations.native_replay_operation_catalog(semantic_version=operations.TEN_TIER)
     assert old["status"] == new["status"] == "PASS"
-    assert len(old["routes"]) == 407 and len(new["routes"]) == 2
+    assert len(old["routes"]) == 408 and len(new["routes"]) == 2
     assert {row["semantic_version"] for row in old["routes"]} == {operations.HISTORICAL}
     assert {r["objective"] for r in new["routes"]} == {"VERIFIER-6.1", "VERIFIER-10.1"}
     assert old["native_replay"] == new["native_replay"] == "NOT_RUN"
@@ -220,7 +220,7 @@ def test_new_catalog_loader_outage_is_unknown_and_old_catalog_stays_available(mo
     monkeypatch.setattr(operations.routes, "current_ten_tier_route_catalog", unavailable)
     result = operations.native_replay_operation_catalog(semantic_version=operations.TEN_TIER)
     assert result["status"] == "UNKNOWN" and result["metadata_status"] == "UNAVAILABLE"
-    assert len(operations.native_replay_operation_catalog()["routes"]) == 407
+    assert len(operations.native_replay_operation_catalog()["routes"]) == 408
 
 
 def test_source_reader_uses_small_chunks_and_enforces_actual_bound(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

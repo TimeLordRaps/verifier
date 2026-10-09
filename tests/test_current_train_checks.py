@@ -262,7 +262,7 @@ def test_train_inventory_preserves_each_registered_objective(check):
 
 @pytest.mark.parametrize("relative", ["domains/contracts/train_checks.py", "domains/train.py", "domains/numerical.py", "domains/common.py",
     "core/namespace.py", "core/certificate.py", "core/evidence.py", "core/receipt.py",
-    "standard/CURRENT_TRAIN_CHECKS.md", "standard/NAMESPACE_OBJECTS.md"])
+    "standard/CURRENT_TRAIN_CHECKS.md", "standard/NAMESPACE_OBJECTS.md", "standard/DOMAIN_GROUNDING.md"])
 def test_changed_direct_dependency_invalidates_training_policy(relative, monkeypatch):
     contract, request, policy, evidence = inputs("configuration")
     certificate = contract.build_train_checks_certificate(request, evidence, policy=policy)
@@ -272,6 +272,17 @@ def test_changed_direct_dependency_invalidates_training_policy(relative, monkeyp
         content = original(path)
         return content + b"\nchanged dependency\n" if path == target else content
     monkeypatch.setattr(Path, "read_bytes", changed)
+    with pytest.raises(ValueError, match="installed mechanism"):
+        contract.recheck_train_checks_certificate(certificate, expected_request=request, policy=policy)
+
+
+def test_runtime_identity_change_requires_policy_readmission_before_native_replay(monkeypatch):
+    contract, request, policy, evidence = inputs("training")
+    certificate = contract.build_train_checks_certificate(request, evidence, policy=policy)
+    changed = deepcopy(contract._runtime_identity())
+    changed["platform"] += "-changed"
+    monkeypatch.setattr(contract, "_runtime_identity", lambda: changed)
+    monkeypatch.setattr(contract, "_evaluate", lambda *_: pytest.fail("native replay ran before policy admission"))
     with pytest.raises(ValueError, match="installed mechanism"):
         contract.recheck_train_checks_certificate(certificate, expected_request=request, policy=policy)
 

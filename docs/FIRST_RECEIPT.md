@@ -2,11 +2,11 @@
 
 This walkthrough uses the Verifier Standard (VSTD) generic-run example: a small
 word-frequency computation with declared input and output files. It requires Git
-and the [v2.0.0a1 candidate source installation](INSTALLATION.md).
+and the [v2.0.0 candidate source installation](INSTALLATION.md).
 
 ## Get the matching example
 
-Use the example from the same v2.0.0a1 candidate checkout as the installed source.
+Use the example from the same v2.0.0 candidate checkout as the installed source.
 Run the commands below from that checkout's root.
 
 The site's source coordinate identifies the candidate revision. The example lives

@@ -661,18 +661,26 @@ def verify_ci_attestation_receipt(
 MAX_PRDEL_INPUT_BYTES = 64 * 1024 * 1024
 
 
-def _prdel_file(path: str) -> bytes:
+class _PrdelReadLimit(ValueError):
+    """Selected input cannot be read within its finite byte allocation."""
+
+
+def _prdel_file(path: str, *, byte_limit: int | None = None) -> bytes:
     """Read bounded regular input without replacement decoding or link traversal."""
+    if byte_limit is None:
+        byte_limit = MAX_PRDEL_INPUT_BYTES
+    if type(byte_limit) is not int or not 0 < byte_limit <= MAX_PRDEL_INPUT_BYTES:
+        raise ValueError("positive bounded input allocation required")
     selected = Path(path)
     mode = selected.lstat()
     if selected.is_symlink() or not stat.S_ISREG(mode.st_mode):
         raise ValueError("input must be a regular file")
-    if mode.st_size > MAX_PRDEL_INPUT_BYTES:
-        raise ValueError("input exceeds the byte bound")
+    if mode.st_size > byte_limit:
+        raise _PrdelReadLimit("input exceeds the selected byte bound")
     with selected.open("rb") as stream:
-        raw = stream.read(MAX_PRDEL_INPUT_BYTES + 1)
-    if len(raw) > MAX_PRDEL_INPUT_BYTES:
-        raise ValueError("input exceeds the byte bound")
+        raw = stream.read(byte_limit + 1)
+    if len(raw) > byte_limit:
+        raise _PrdelReadLimit("input exceeds the selected byte bound")
     raw.decode("utf-8", errors="strict")
     return raw
 
@@ -681,14 +689,18 @@ def _prdel_file(path: str) -> bytes:
 # Parser and CLI Handlers
 # ---------------------------------------------------------------------------
 
-def _resolve_prdel_coordinates(args: argparse.Namespace) -> None:
+def _resolve_prdel_coordinates(
+    args: argparse.Namespace, contract: str = "verifier-prdel-1"
+) -> None:
     """Resolve explicit coordinates; retain unavailable selectors for diagnostics only.
 
     The shared engine always resolves again before a successful byte binding. Its
     diagnostic path retains known missing obligations when source is unavailable.
     """
     if not args.base or not args.commit:
-        raise ValueError("verifier-prdel-1 requires explicit --base and --commit/--head")
+        raise ValueError(
+            f"{contract} requires explicit --base and --commit/--head"
+        )
     from verifier.runtime.prdel import _revision, PrdelUnavailable
 
     resolved = []
@@ -775,11 +787,92 @@ def run_prdel_gate(
                     for row in report.get("findings", [])]
 
 
+def run_prdel_gate_v2(
+    body: str,
+    *,
+    commit: str,
+    base: str,
+    repo_root: Path | None = None,
+    document: dict[str, Any] | None = None,
+    requirements_bytes: bytes | None = None,
+    expected_requirements_digest: str | None = None,
+    evidence_bytes: bytes | None = None,
+    expected_evidence_digest: str | None = None,
+) -> tuple[dict[str, Any], list[str]]:
+    """Run the explicitly selected source-bound version-two description gate."""
+    if not base or not commit:
+        report = _prdel_input_error("verifier-prdel-report-2")
+        report["findings"][0].update(
+            code="PRDEL_COORDINATES_REQUIRED",
+            category="PRDEL_COORDINATES_REQUIRED",
+            reason="verifier-prdel-2 requires explicit nonempty base and head.",
+            question="Select both review base and head, then rerun the bounded check.",
+        )
+        return report, [report["findings"][0]["reason"]]
+    from verifier.runtime.prdel import (
+        evaluate_description_v2,
+        _finalize,
+        assertion_text,
+        _revision,
+        PrdelUnavailable,
+    )
 
-def _prdel_input_error() -> dict[str, Any]:
+    root = repo_root or Path.cwd()
+    report = evaluate_description_v2(
+        body,
+        root,
+        base,
+        commit,
+        document=document,
+        requirements_bytes=requirements_bytes,
+        expected_requirements_digest=expected_requirements_digest,
+        evidence_bytes=evidence_bytes,
+        expected_evidence_digest=expected_evidence_digest,
+    )
+    assertions = assertion_text(body, report)
+    metadata = []
+    if not body.strip():
+        metadata.append("PR description is empty")
+    if not re.search(r"(?i)(?:^|\n)\s*(?:#+\s*coordinate\b|coordinate\s*:)", assertions):
+        metadata.append("missing required Coordinate declaration in PR description")
+    exact = None
+    try:
+        exact = _revision(root, commit)
+    except PrdelUnavailable:
+        report["findings"].append({
+            "code": "SOURCE_UNAVAILABLE", "category": "SOURCE_UNAVAILABLE", "status": "UNKNOWN",
+            "reason": "Selected exact head could not be resolved within the shared bound.",
+            "question": "Retain readable exact commit objects, then rerun validation.",
+        })
+    if exact is not None:
+        if re.search(r"(?<![0-9a-f])" + re.escape(exact) + r"(?![0-9a-f])", assertions) is None:
+            metadata.append("description does not name the selected exact head")
+        named = re.findall(
+            r"(?m)^Current (?:signed )?head:\s*`?([0-9a-f]{40}(?:[0-9a-f]{24})?)(?![0-9a-f])",
+            assertions,
+        )
+        if any(value != exact for value in named):
+            metadata.append("description names a head different from the selected exact commit")
+    report["commit"] = exact
+    report["metadata_findings"] = list(metadata)
+    report["findings"] = list(report.get("findings", [])) + [
+        {"code": "DESCRIPTION_METADATA_MISMATCH", "category": "DESCRIPTION_METADATA_MISMATCH",
+         "status": "FAIL", "reason": row,
+         "question": "Correct the selected description's coordinate/head metadata."}
+        for row in metadata
+    ]
+    report = _finalize(report)
+    return report, [str(row.get("reason") or row.get("question") or row.get("category"))
+                    for row in report.get("findings", [])]
+
+
+
+def _prdel_input_error(
+    report_schema: str = "verifier-prdel-report-1",
+) -> dict[str, Any]:
     """Do not echo malformed input, private filenames, or exception payloads."""
     return {
-        "schema_version": "verifier-prdel-report-1",
+        "schema_version": report_schema,
         "status": "FAIL",
         "source_grounding_status": "FAIL",
         "semantic_status": "FAIL",
@@ -951,8 +1044,600 @@ def _compare_prdel_documents(
 
 
 
+
+
+def _has_shard_selectors(args: argparse.Namespace) -> bool:
+    return any(getattr(args, name, None) is not None for name in (
+        "manifest", "manifest_digest", "source_digest", "compilation_residuals", "packet_budget_bytes"
+    )) or any(bool(getattr(args, name, None)) for name in ("shard", "shard_digest"))
+
+
+def _handle_prdel_shard_command(args: argparse.Namespace) -> int:
+    """Opt-in selected artifact admission; tool rendering never grants clearance."""
+    from verifier.runtime import prdel, prdel_rules, prdel_shards
+    report = None
+    rendered_body = None
+    operation = "render" if args.render else "validate"
+    try:
+        if getattr(args, "contract", None) != "verifier-prdel-shard-description-1":
+            raise ValueError("Shard selectors require the explicit sharded description contract.")
+        if any(bool(getattr(args, name, None)) for name in (
+            "generate", "template", "compilation", "document", "impact_dag", "compare_document"
+        )):
+            raise ValueError("Selected shard rendering or validation required; compilation produces separately retained artifacts.")
+        if not all((args.manifest, args.manifest_digest, args.source_digest,
+                    args.compilation_residuals, args.shard, args.shard_digest)):
+            raise ValueError("Explicit manifest, ordered shards, source and residual selection required.")
+        if len(args.shard) != len(args.shard_digest) or len(args.shard) > prdel.MAX_REGIONS * 4:
+            raise ValueError("Each finite selected shard requires its own ordered digest.")
+        if type(args.packet_budget_bytes) is not int or not 0 < args.packet_budget_bytes <= prdel.MAX_SNAPSHOT_BYTES:
+            raise ValueError("Explicit supported caller packet budget required.")
+        if bool(args.requirements) != bool(args.requirements_digest) or bool(args.evidence) != bool(args.evidence_digest):
+            raise ValueError("Selected requirements/evidence must have their expected digests.")
+        if args.file and args.text is not None:
+            raise ValueError("Choose one complete description input.")
+        if args.render and (args.file or args.text is not None):
+            raise ValueError("Rendering produces the selected canonical description.")
+        if not args.render and not args.file and args.text is None:
+            raise ValueError("Validation requires the complete selected description.")
+        _resolve_prdel_coordinates(args)
+        artifact_limit = min(prdel_rules.MAX_COMPILED_BYTES, prdel.MAX_DOCUMENT_BYTES)
+        manifest_limit = min(artifact_limit, args.packet_budget_bytes)
+        try:
+            manifest = _prdel_file(args.manifest, byte_limit=manifest_limit)
+        except _PrdelReadLimit:
+            if manifest_limit < artifact_limit:
+                raise prdel.PrdelUnavailable("Selected packet budget exhausted.")
+            raise
+        total = len(manifest)
+        shards = []
+        for path in args.shard:
+            # Read at most the remaining selected budget plus one sentinel byte.
+            remaining = args.packet_budget_bytes - total
+            if remaining <= 0:
+                raise prdel.PrdelUnavailable("Selected packet budget exhausted.")
+            selected_limit = min(artifact_limit, remaining)
+            try:
+                raw = _prdel_file(path, byte_limit=selected_limit)
+            except _PrdelReadLimit:
+                if selected_limit < artifact_limit:
+                    raise prdel.PrdelUnavailable("Selected packet budget exhausted.")
+                raise
+            total += len(raw)
+            shards.append(raw)
+        requirements = _prdel_file(args.requirements) if args.requirements else None
+        evidence = _prdel_file(args.evidence) if args.evidence else None
+        residuals = strict_json_loads(_prdel_file(args.compilation_residuals).decode("utf-8"))
+        definitions = None
+        if args.definition:
+            from verifier.runtime.explanation_projection import load_definitions
+            definitions = load_definitions(_prdel_file(args.definition))
+        _, requirements_digest = prdel._requirements(requirements, args.requirements_digest)
+        selection = {"expected_manifest_digest": args.manifest_digest,
+            "expected_shard_digests": args.shard_digest, "expected_source_digest": args.source_digest,
+            "requirements_digest": requirements_digest, "expected_required_residuals": residuals,
+            "packet_budget_bytes": args.packet_budget_bytes, "requirements_bytes": requirements,
+            "evidence_bytes": evidence, "expected_evidence_digest": args.evidence_digest,
+            "definition": definitions}
+        if args.render:
+            rendered = prdel_shards.render_prdel_shard_description(manifest, shards, Path(args.root), args.base, args.commit, **selection)
+            report, rendered_body = rendered["report"], rendered["body"]
+        else:
+            body = _prdel_file(args.file, byte_limit=prdel_shards.SHARD_HUMAN_BODY_BYTES).decode("utf-8") if args.file else args.text
+            report = prdel_shards.evaluate_prdel_shard_description(body, manifest, shards, Path(args.root), args.base, args.commit, **selection)
+    except FileNotFoundError:
+        report = prdel_shards._shard_gate_error("FAIL", "A selected required input is confirmed missing.")
+    except (prdel.PrdelUnavailable, OSError):
+        report = prdel_shards._shard_gate_error("UNKNOWN", "Selected input or complete output is unavailable within its budget.")
+    except (prdel.PrdelError, ValueError, TypeError, KeyError, RecursionError, OverflowError):
+        report = prdel_shards._shard_gate_error("FAIL", "Selected shard input is malformed, incomplete, conflicting or outside its declared profile.")
+    envelope = {"schema_version": "verifier-prdel-shard-cli-1", "operation": operation,
+        "status": report["status"], "body": rendered_body, "report": report}
+    try:
+        _prdel_emit(envelope if args.json or not args.render or rendered_body is None else rendered_body, args)
+    except (OSError, UnicodeError, ValueError):
+        envelope["body"] = None
+        if report["status"] != "FAIL":
+            report["status"] = envelope["status"] = "UNKNOWN"
+        report["required_replay_findings"].append({"code": "SHARDED_OUTPUT_UNAVAILABLE", "status": "UNKNOWN",
+            "reason": "Complete selected output could not be written."})
+        print(json.dumps(envelope, sort_keys=True))
+        return 1 if report["status"] == "FAIL" else 2
+    if args.render and rendered_body is not None:
+        return 0
+    return {"PASS": 0, "FAIL": 1, "UNKNOWN": 2}[report["status"]]
+
+
+def _prdel_v2_capability_report(reason: str) -> dict[str, Any]:
+    report = _prdel_input_error("verifier-prdel-report-2")
+    report["status"] = "UNKNOWN"
+    report["source_grounding_status"] = "UNKNOWN"
+    report["semantic_status"] = "UNKNOWN"
+    report["required_checks_not_run"] = 1
+    report["claim_boundary"] = (
+        "The selected version-two capability is not implemented; no version-one "
+        "fallback, source clearance or proposition verdict is inferred."
+    )
+    report["findings"][0].update(
+        code="PRDEL_V2_CAPABILITY_UNAVAILABLE",
+        category="PRDEL_V2_CAPABILITY_UNAVAILABLE",
+        status="UNKNOWN",
+        reason=reason,
+        question=(
+            "Use the explicit version-two manual template/validation route or "
+            "implement and qualify a separately versioned capability."
+        ),
+    )
+    return report
+
+
+def _has_prdel_v2_shard_selectors(args: argparse.Namespace) -> bool:
+    return any(
+        getattr(args, name, None) is not None
+        for name in (
+            "manifest",
+            "manifest_digest",
+            "source_digest",
+            "packet_budget_bytes",
+        )
+    ) or any(bool(getattr(args, name, None)) for name in ("shard", "shard_digest"))
+
+
+def _prdel_v2_cli_logical_report(
+    shard_report: dict[str, Any],
+) -> tuple[dict[str, Any], list[str]]:
+    """Retain the shard result while exposing the stable CLI report shape."""
+    selected_status = shard_report.get("status")
+    status = selected_status if selected_status in {"PASS", "FAIL", "UNKNOWN"} else "UNKNOWN"
+    logical = shard_report.get("logical_report")
+    report = (
+        dict(logical)
+        if type(logical) is dict
+        and logical.get("schema_version") == "verifier-prdel-report-2"
+        else _prdel_input_error("verifier-prdel-report-2")
+    )
+    report["schema_version"] = "verifier-prdel-report-2"
+    report["status"] = status
+    for field in ("source_grounding_status", "semantic_status"):
+        current = report.get(field)
+        if current not in {"PASS", "FAIL", "UNKNOWN"}:
+            report[field] = status
+    report.setdefault("verdict_scope", "GATE_OBLIGATION_FULFILLMENT")
+    report.setdefault("proposition_truth", "NOT_INFERRED_FROM_MISSING_EVIDENCE")
+    report.setdefault("required_checks_not_run", 1 if status == "UNKNOWN" else 0)
+    report.setdefault(
+        "claim_boundary",
+        (
+            "The selected private version-two packet was checked only for bounded "
+            "transport, exact recomposition, and the existing logical gate. No "
+            "release, correctness, or proposition-truth claim is inferred."
+        ),
+    )
+    reason = shard_report.get("reason")
+    findings = report.get("findings")
+    if type(findings) is not list or not findings:
+        reason_text = (
+            reason
+            if type(reason) is str and reason
+            else "Selected version-two shard validation completed with no detailed finding."
+        )
+        report["findings"] = [
+            {
+                "code": "PRDEL_V2_SHARD_" + status,
+                "category": "PRDEL_V2_SHARD_" + status,
+                "status": status,
+                "reason": reason_text,
+                "question": (
+                    "Retain the complete selected packet and exact source, then rerun "
+                    "the bounded version-two shard validation."
+                ),
+            }
+        ]
+    finding_text = [
+        str(row.get("reason") or row.get("question") or row.get("category"))
+        for row in report["findings"]
+        if type(row) is dict
+    ]
+    return report, finding_text
+
+
+def _prdel_v2_missing_selection(reason: str) -> tuple[dict[str, Any], list[str]]:
+    report = _prdel_input_error("verifier-prdel-report-2")
+    report["status"] = "UNKNOWN"
+    report["source_grounding_status"] = "UNKNOWN"
+    report["semantic_status"] = "UNKNOWN"
+    report["required_checks_not_run"] = 1
+    report["claim_boundary"] = (
+        "A required explicit version-two input was not selected; no validation, "
+        "clearance, proposition verdict, or version-one fallback is inferred."
+    )
+    report["findings"][0].update(
+        code="PRDEL_V2_CAPABILITY_UNAVAILABLE",
+        category="PRDEL_V2_CAPABILITY_UNAVAILABLE",
+        status="UNKNOWN",
+        reason=reason,
+        question="Select every required bounded input and rerun the version-two operation.",
+    )
+    return report, [reason]
+
+
+def _validate_prdel_v2_shard_selection(
+    args: argparse.Namespace,
+    requirements: bytes | None,
+    evidence: bytes | None,
+) -> tuple[dict[str, Any], list[str], dict[str, Any]]:
+    """Read one explicitly selected bounded packet and use the existing validator."""
+    from verifier.runtime import prdel, prdel_v2_shards
+
+    def finish(
+        shard_report: dict[str, Any],
+    ) -> tuple[dict[str, Any], list[str], dict[str, Any]]:
+        logical_report, findings = _prdel_v2_cli_logical_report(shard_report)
+        return logical_report, findings, shard_report
+
+    missing = [
+        name
+        for name, value in (
+            ("manifest", args.manifest),
+            ("manifest digest", args.manifest_digest),
+            ("source digest", args.source_digest),
+            ("packet budget", args.packet_budget_bytes),
+        )
+        if value is None
+    ]
+    if missing or len(args.shard) != len(args.shard_digest):
+        reason = (
+            "The complete ordered version-two manifest, shard, digest, source, and "
+            "packet-budget selection is unavailable."
+        )
+        shard_report = prdel_v2_shards._report("UNKNOWN", "UNKNOWN", reason)
+        report, findings, shard_report = finish(shard_report)
+        report["findings"][0].update(
+            code="PRDEL_V2_CAPABILITY_UNAVAILABLE",
+            category="PRDEL_V2_CAPABILITY_UNAVAILABLE",
+            reason=reason,
+        )
+        return report, findings, shard_report
+    if len(args.shard) > prdel.MAX_REGIONS * 4:
+        return finish(
+            prdel_v2_shards._report(
+                "FAIL", "FAIL", "Selected shard count exceeds the finite profile."
+            )
+        )
+    selected_digests = [args.manifest_digest, args.source_digest, *args.shard_digest]
+    if any(
+        type(value) is not str or re.fullmatch(r"[0-9a-f]{64}", value) is None
+        for value in selected_digests
+    ):
+        return finish(
+            prdel_v2_shards._report(
+                "FAIL", "FAIL", "Every external packet digest must be exact lowercase SHA-256."
+            )
+        )
+    if (
+        type(args.packet_budget_bytes) is not int
+        or isinstance(args.packet_budget_bytes, bool)
+        or not 0 < args.packet_budget_bytes <= prdel.MAX_DESCRIPTION_BYTES
+    ):
+        return finish(
+            prdel_v2_shards._report(
+                "FAIL", "FAIL", "Selected packet budget is outside the supported profile."
+            )
+        )
+
+    try:
+        artifact_limit = min(prdel.MAX_DOCUMENT_BYTES, args.packet_budget_bytes)
+        manifest_bytes = _prdel_file(args.manifest, byte_limit=artifact_limit)
+        total = len(manifest_bytes)
+        shard_bytes: list[bytes] = []
+        for selected_path in args.shard:
+            remaining = args.packet_budget_bytes - total
+            if remaining <= 0:
+                raise prdel.PrdelUnavailable("Selected packet budget exhausted.")
+            raw = _prdel_file(
+                selected_path,
+                byte_limit=min(prdel.MAX_DOCUMENT_BYTES, remaining),
+            )
+            total += len(raw)
+            shard_bytes.append(raw)
+        if prdel.digest(manifest_bytes) != args.manifest_digest:
+            raise prdel.PrdelError("selected manifest digest differs")
+        if any(
+            prdel.digest(raw) != expected
+            for raw, expected in zip(shard_bytes, args.shard_digest)
+        ):
+            raise prdel.PrdelError("selected shard digest differs")
+        manifest = prdel.decode(manifest_bytes)
+        binding = manifest.get("document_header", {}).get("binding", {})
+        if (
+            type(binding) is not dict
+            or binding.get("source_digest") != args.source_digest
+        ):
+            raise prdel.PrdelError("selected source digest differs from packet binding")
+        return finish(
+            prdel_v2_shards.validate_prdel_v2_shards(
+                manifest_bytes,
+                shard_bytes,
+                Path(args.root),
+                args.base,
+                args.commit,
+                requirements_bytes=requirements,
+                expected_requirements_digest=args.requirements_digest,
+                evidence_bytes=evidence,
+                expected_evidence_digest=args.evidence_digest,
+            )
+        )
+    except (_PrdelReadLimit, prdel.PrdelUnavailable, OSError):
+        return finish(
+            prdel_v2_shards._report(
+                "UNKNOWN",
+                "UNKNOWN",
+                "Selected packet input is unavailable within the declared byte budget.",
+            )
+        )
+    except (
+        prdel.PrdelError,
+        UnicodeError,
+        ValueError,
+        TypeError,
+        KeyError,
+        RecursionError,
+        OverflowError,
+    ):
+        return finish(
+            prdel_v2_shards._report(
+                "FAIL",
+                "FAIL",
+                "Selected packet is malformed, reordered, substituted, or cross-bound.",
+            )
+        )
+
+
+def _emit_prdel_v2_report(
+    args: argparse.Namespace,
+    report: dict[str, Any],
+    findings: list[str],
+    *,
+    allow_output: bool = True,
+    operation: str | None = None,
+    rendered: str | None = None,
+    shard_report: dict[str, Any] | None = None,
+) -> int:
+    envelope = {
+        "schema_version": "verifier-prdel-cli-2",
+        "status": report["status"],
+        "report": report,
+        "findings": findings,
+    }
+    if operation is not None:
+        envelope["operation"] = operation
+    if rendered is not None:
+        envelope["rendered"] = rendered
+    if shard_report is not None:
+        envelope["shard_report"] = shard_report
+    if operation == "render" and rendered is not None and not args.json and allow_output:
+        if args.output:
+            _prdel_emit(rendered, args)
+        else:
+            sys.stdout.write(rendered)
+    elif (args.json or args.output) and allow_output:
+        _prdel_emit(envelope, args)
+    elif args.json or args.output:
+        print(json.dumps(envelope, indent=2, sort_keys=True))
+    else:
+        print(f"[{report['status']}] PRDEL v2 exact-source description gate")
+        for finding in report.get("findings", []):
+            print(
+                "  - "
+                + str(finding.get("category", "UNRESOLVED"))
+                + ": "
+                + str(finding.get("reason", ""))
+            )
+        print("Boundary: " + report["claim_boundary"])
+    return {"PASS": 0, "FAIL": 1, "UNKNOWN": 2}.get(report["status"], 2)
+
+
+def _handle_prdel_v2_command(args: argparse.Namespace) -> int:
+    """Expose qualified v2 generation, render equality, validation and shard replay."""
+    report = None
+    try:
+        if bool(args.requirements) != bool(args.requirements_digest):
+            raise ValueError("requirements and their expected digest must be selected together")
+        if bool(args.evidence) != bool(args.evidence_digest):
+            raise ValueError("evidence and their expected digest must be selected together")
+        _resolve_prdel_coordinates(args, "verifier-prdel-2")
+        from verifier.runtime.prdel import (
+            generate_prdel_v2,
+            render_prdel_v2,
+            PrdelUnavailable,
+            _finalize,
+        )
+
+        has_v2_shards = _has_prdel_v2_shard_selectors(args)
+        unsupported = []
+        if not args.generate and args.template:
+            raise ValueError("authoring selectors require generation")
+        if args.generate and not args.template:
+            unsupported.append("version-two compilation is not implemented")
+        if args.compilation or args.definition or args.compilation_residuals:
+            unsupported.append("version-two rule compilation and definitions are not implemented")
+        if args.compare_document:
+            unsupported.append("version-two preventative comparison is not implemented")
+        if args.impact_dag:
+            unsupported.append("version-two impact-DAG tool operations are not implemented")
+        if unsupported:
+            report = _prdel_v2_capability_report("; ".join(sorted(set(unsupported))))
+            return _emit_prdel_v2_report(
+                args, report, [report["findings"][0]["reason"]]
+            )
+
+        if args.file and args.text is not None:
+            raise ValueError("choose one description input")
+        if args.render and has_v2_shards:
+            raise ValueError("rendering and shard validation are separate operations")
+        requirements = _prdel_file(args.requirements) if args.requirements else None
+        evidence = _prdel_file(args.evidence) if args.evidence else None
+
+        if has_v2_shards:
+            if any(
+                (
+                    args.generate,
+                    args.template,
+                    args.file,
+                    args.text is not None,
+                    args.document,
+                    args.render,
+                )
+            ):
+                raise ValueError("shard validation cannot consume another v2 operation")
+            report, findings, shard_report = _validate_prdel_v2_shard_selection(
+                args, requirements, evidence
+            )
+            return _emit_prdel_v2_report(
+                args,
+                report,
+                findings,
+                operation="validate-shards",
+                shard_report=shard_report,
+            )
+
+        document = (
+            strict_json_loads(_prdel_file(args.document).decode("utf-8"))
+            if args.document
+            else None
+        )
+        if document is not None and type(document) is not dict:
+            raise ValueError("document must be an object")
+        if document is not None and str(document.get("schema_version", "")).startswith(
+            "verifier-prdel-compilation-"
+        ):
+            report = _prdel_v2_capability_report(
+                "version-two compilation envelopes are not implemented"
+            )
+            return _emit_prdel_v2_report(
+                args, report, [report["findings"][0]["reason"]]
+            )
+
+        if args.generate:
+            if (
+                args.file
+                or args.text is not None
+                or args.document
+                or args.evidence
+                or args.evidence_digest
+                or args.render
+            ):
+                raise ValueError(
+                    "generation cannot consume description, document rendering, or execution evidence"
+                )
+            try:
+                template = generate_prdel_v2(
+                    Path(args.root),
+                    args.base,
+                    args.commit,
+                    requirements_bytes=requirements,
+                    expected_requirements_digest=args.requirements_digest,
+                )
+            except PrdelUnavailable:
+                report = _prdel_v2_capability_report(
+                    "Exact selected source is unavailable or generation exceeded a declared bound."
+                )
+                report["findings"][0].update(
+                    code="SOURCE_UNAVAILABLE", category="SOURCE_UNAVAILABLE"
+                )
+                return _emit_prdel_v2_report(
+                    args, report, [report["findings"][0]["reason"]]
+                )
+            _prdel_emit(template, args)
+            return 0
+
+        if args.render and document is None:
+            report, findings = _prdel_v2_missing_selection(
+                "An explicit version-two document was not selected for rendering."
+            )
+            return _emit_prdel_v2_report(args, report, findings)
+        if args.render:
+            if args.file or args.text is not None:
+                raise ValueError("rendering accepts only the explicit selected document")
+            rendered = render_prdel_v2(document)
+            report, findings = run_prdel_gate_v2(
+                rendered,
+                commit=args.commit,
+                repo_root=Path(args.root),
+                base=args.base,
+                document=document,
+                requirements_bytes=requirements,
+                expected_requirements_digest=args.requirements_digest,
+                evidence_bytes=evidence,
+                expected_evidence_digest=args.evidence_digest,
+            )
+            return _emit_prdel_v2_report(
+                args,
+                report,
+                findings,
+                operation="render",
+                rendered=rendered,
+            )
+
+        body = _prdel_file(args.file).decode("utf-8") if args.file else args.text
+        if body is None and document is not None:
+            body = render_prdel_v2(document)
+        if body is None:
+            raise ValueError("validation requires a description or document")
+        report, findings = run_prdel_gate_v2(
+            body,
+            commit=args.commit,
+            repo_root=Path(args.root),
+            base=args.base,
+            document=document,
+            requirements_bytes=requirements,
+            expected_requirements_digest=args.requirements_digest,
+            evidence_bytes=evidence,
+            expected_evidence_digest=args.evidence_digest,
+        )
+        return _emit_prdel_v2_report(args, report, findings)
+    except (
+        OSError,
+        UnicodeError,
+        ValueError,
+        TypeError,
+        KeyError,
+        ImportError,
+        SyntaxError,
+        RecursionError,
+        subprocess.SubprocessError,
+    ) as error:
+        assessed = report
+        report = _prdel_input_error("verifier-prdel-report-2")
+        if isinstance(
+            error, (OSError, ImportError, subprocess.SubprocessError)
+        ) and not isinstance(error, FileNotFoundError):
+            report["status"] = "UNKNOWN"
+            report["source_grounding_status"] = "UNKNOWN"
+            report["semantic_status"] = "UNKNOWN"
+            report["findings"][0].update(
+                code="UNAVAILABLE_INPUT",
+                category="UNAVAILABLE_INPUT",
+                status="UNKNOWN",
+                reason="Selected input or trusted tooling is unavailable.",
+            )
+            if assessed is not None:
+                assessed["findings"] = list(assessed["findings"]) + report["findings"]
+                report = _finalize(assessed)
+        return _emit_prdel_v2_report(
+            args,
+            report,
+            [report["findings"][0]["reason"]],
+            allow_output=False,
+        )
+
+
 def _handle_prdel_command(args: argparse.Namespace) -> int:
     """Generate/render are tool operations; only validation can grant clearance."""
+    if getattr(args, "contract", None) == "verifier-prdel-2":
+        return _handle_prdel_v2_command(args)
+    if _has_shard_selectors(args) or getattr(args, "contract", None) == "verifier-prdel-shard-description-1":
+        return _handle_prdel_shard_command(args)
     report = None
     compilation_report = None
     try:
@@ -1277,10 +1962,10 @@ def add_gate_parsers(subparsers: Any) -> None:
     # vstd gate pr
     pr_parser = sub.add_parser(
         "pr",
-        help="Bounded metadata diagnostics, or explicitly selected verifier-prdel-1 exact-source checks.",
+        help="Bounded metadata diagnostics, or explicitly selected versioned PRDEL exact-source checks.",
         description=(
             "Ordinary --file/--text checks bounded metadata only. The explicit "
-            "verifier-prdel-1 contract or modern selectors require base/head and "
+            "verifier-prdel-1 or verifier-prdel-2 contract, or modern selectors, require base/head and "
             "compile exact-diff facts with inspectable expert rules, "
             "validate residual coverage, and render explanations or "
             "impact graphs. Validation exits 0 for bounded PASS, 1 "
@@ -1292,7 +1977,7 @@ def add_gate_parsers(subparsers: Any) -> None:
         ),
     )
     pr_parser.add_argument(
-        "--contract", choices=["verifier-prdel-1"],
+        "--contract", choices=["verifier-prdel-1", "verifier-prdel-2", "verifier-prdel-shard-description-1"],
         help="Select the versioned exact-source PRDEL contract; explicit --base and --commit/--head required. Ordinary --file/--text remains bounded metadata diagnostics.",
     )
     pr_parser.add_argument(
@@ -1306,14 +1991,14 @@ def add_gate_parsers(subparsers: Any) -> None:
         "-c",
         "--head",
         help=(
-            "Explicit reviewed head for verifier-prdel-1; a selected Git "
+            "Explicit reviewed head for a versioned PRDEL contract; a selected Git "
             "revision is resolved to an exact local commit."
         ),
     )
     pr_parser.add_argument(
         "--base",
         default=None,
-        help="Explicit review base required by verifier-prdel-1; resolves to an exact local commit.",
+        help="Explicit review base required by a versioned PRDEL contract; resolves to an exact local commit.",
     )
     pr_parser.add_argument(
         "--generate",
@@ -1404,6 +2089,14 @@ def add_gate_parsers(subparsers: Any) -> None:
     )
     pr_parser.add_argument("--json", action="store_true", help="Emit JSON output.")
 
+    pr_parser.add_argument("--manifest", help="With the sharded contract, select the immutable compilation manifest file.")
+    pr_parser.add_argument("--manifest-digest", help="Externally selected manifest SHA-256, lowercase hexadecimal.")
+    pr_parser.add_argument("--shard", action="append", default=[], help="Select each immutable shard file in exact order; repeatable.")
+    pr_parser.add_argument("--shard-digest", action="append", default=[], help="Externally selected SHA-256 for each ordered shard; repeatable.")
+    pr_parser.add_argument("--source-digest", help="Externally selected exact source digest for the sharded contract.")
+    pr_parser.add_argument("--compilation-residuals", help="Select the complete required compilation residual inventory as JSON.")
+    pr_parser.add_argument("--packet-budget-bytes", type=int, help="Explicit aggregate packet allocation within the retained-source receiver profile; required by the sharded contract.")
+
     # vstd gate paths
     paths_parser = sub.add_parser("paths", help="Scan for forbidden local absolute paths.")
     paths_parser.add_argument("target", nargs="?", default=".", help="Target directory or file to scan (default: current directory).")
@@ -1452,7 +2145,7 @@ def handle_gate_command(args: argparse.Namespace) -> int:
         return handle_pipeline_command(args)
 
     if sub == "pr":
-        modern = getattr(args, "contract", None) is not None or any(
+        modern = _has_shard_selectors(args) or getattr(args, "contract", None) is not None or any(
             getattr(args, name, None) is not None
             for name in (
                 "base", "definition",
@@ -1659,3 +2352,4 @@ def handle_gate_command(args: argparse.Namespace) -> int:
         return 0
 
     return 1
+

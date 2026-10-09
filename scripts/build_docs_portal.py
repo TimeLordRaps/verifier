@@ -171,14 +171,14 @@ def navigation(prefix: str, output: Path) -> list[tuple[str, list[tuple[str, str
     if not prefix:
         return [
             ("Start here", [("Introduction", "index.html"),
-                            ("Install v2.0.0a1 candidate source", "docs/INSTALLATION.html"),
+                            ("Install v2.0.0 candidate source", "docs/INSTALLATION.html"),
                             ("Your first receipt", "docs/FIRST_RECEIPT.html"),
                             ("Typical use cases", "docs/USE_CASES.html")]),
-            ("v2.0.0a1 source reference", [("Commands", "reference.html#cli"),
+            ("v2.0.0 source reference", [("Commands", "reference.html#cli"),
                                         ("Python exports", "reference.html#api"),
                                         ("Python API guide", "docs/PYTHON_API_GUIDE.html"),
                                         ("API stability", "docs/API_STABILITY.html")]),
-            ("Version 2.0.0a1 candidate", [
+            ("Version 2.0.0 candidate", [
                 ("Candidate scope and migration", "docs/V2_CANDIDATE.html"),
                 ("Grounded certification", "docs/GROUNDED_CERTIFICATION.html"),
                 ("Gate automation", "docs/GATE_AUTOMATION.html"),
@@ -259,11 +259,11 @@ def shell(content: str, *, route: str, title: str, outline: list[tuple[str, str]
                       "".join(navlink(name, target) for name, target in entries) + "</section>"
                       for label, entries in groups)
     toc = "".join(f'<a href="#{anchor}">{html.escape(label)}</a>' for anchor, label in outline)
-    coordinate = "Released package " + RELEASE if stable else "v2.0.0a1 candidate source"
+    coordinate = "Released package " + RELEASE if stable else "v2.0.0 candidate source"
     other = route.removeprefix(RELEASE_PATH) if stable else RELEASE_PATH + route
     if not (output / other).is_file():
         other = "index.html" if stable else RELEASE_PATH + "index.html"
-    version_links = navlink("v2.0.0a1 candidate source", other if stable else route) + navlink("Released " + RELEASE + " archive", route if stable else other)
+    version_links = navlink("v2.0.0 candidate source", other if stable else route) + navlink("Released " + RELEASE + " archive", route if stable else other)
     source = REPOSITORY + "/tree/" + source_ref
     known = [target for _, entries in groups for _, target in entries if "#" not in target]
     next_link = ""
@@ -297,8 +297,8 @@ def shell(content: str, *, route: str, title: str, outline: list[tuple[str, str]
 <div class="portal-content">{content}</div>{next_link}
 <footer class="portal-footer"><span>Maintainer-led alpha · No standards-body endorsement claimed.</span><a href="{source}">Source coordinate ↗</a></footer></main>
 <aside class="portal-toc" aria-label="On this page"><p>On this page</p>{toc}<div class="toc-extra"><a href="{REPOSITORY}/issues/new/choose">Improve these docs ↗</a><a href="https://vstd-labs.com">About VSTD Labs ↗</a></div></aside></div>
-<dialog class="search-dialog" aria-label="Search documentation"><form method="dialog"><label class="sr-only" for="docs-search">Search documentation</label><input id="docs-search" type="search" placeholder="Search concepts, commands, Python exports…" autocomplete="off"><button aria-label="Close search">Esc</button></form><div class="search-options"><label for="search-edition">Search in</label><select id="search-edition"><option value="repository"{'' if stable else ' selected'}>v2.0.0a1 candidate source</option><option value="release"{' selected' if stable else ''}>Released {RELEASE} archive</option><option value="all">All documentation</option></select></div><p class="search-status" role="status" aria-live="polite">Type to search.</p><div class="search-results"></div></dialog>
-<noscript><p class="no-script">Search requires JavaScript. Browse the <a href="{link(prefix + 'guides.html')}">guide index</a> and <a href="{link(prefix + 'reference.html')}">{'released package' if stable else 'v2.0.0a1 source'} reference</a>.</p></noscript></body></html>'''
+<dialog class="search-dialog" aria-label="Search documentation"><form method="dialog"><label class="sr-only" for="docs-search">Search documentation</label><input id="docs-search" type="search" placeholder="Search concepts, commands, Python exports…" autocomplete="off"><button aria-label="Close search">Esc</button></form><div class="search-options"><label for="search-edition">Search in</label><select id="search-edition"><option value="repository"{'' if stable else ' selected'}>v2.0.0 candidate source</option><option value="release"{' selected' if stable else ''}>Released {RELEASE} archive</option><option value="all">All documentation</option></select></div><p class="search-status" role="status" aria-live="polite">Type to search.</p><div class="search-results"></div></dialog>
+<noscript><p class="no-script">Search requires JavaScript. Browse the <a href="{link(prefix + 'guides.html')}">guide index</a> and <a href="{link(prefix + 'reference.html')}">{'released package' if stable else 'v2.0.0 source'} reference</a>.</p></noscript></body></html>'''
 
 
 def search_entries(content: str, route: str, title: str) -> list[dict[str, str]]:

@@ -16,9 +16,17 @@ Only fixed, isolated native proof replay is admitted; submitted commands and cod
 are never executed. This is not a general sandbox or verifier-soundness proof.
 Windows CPython is the only implemented process capability. Trusted local source,
 interpreter and OS integrity are assumptions; source hashes are not authenticity.
-Cleanup retains at most 128 job-member process handles (a dimensionless bound),
-checks lifetime accounting against that inventory, and waits for every retained
-process signal. Zero active accounting alone cannot establish process exit.
+Cleanup retains at most 128 unretired job-member process handles (a dimensionless
+bound). Signaled members absent from the current job membership list are counted
+only after their handles close successfully. The authoritative lifetime aggregate
+must not regress below that observed retired-plus-retained subset; point-in-time
+membership is not a complete per-process lifetime identity census. Cleanup requires
+successful job termination, zero active accounting and a signal for every retained
+handle. A successful membership query with a transient assigned/included count
+disagreement is retried at most four times within 0.05 seconds before any handle
+inventory change. ``owned_job_empty`` names that bounded current cleanup result, not
+historical identity completeness. Zero active accounting alone cannot establish exit
+for a process whose exact handle remains retained.
 The Microsoft contracts are JobObjectExtendedLimitInformation (class 9), job-wide
 committed-memory and kill-on-close flags, and documented ResumeThread semantics:
 https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-jobobject_extended_limit_information
@@ -46,6 +54,9 @@ MAX_PAYLOAD_BYTES = 16 * 1024 * 1024
 MAX_OUTPUT_BYTES = 4 * 1024 * 1024
 MAX_WALL_SECONDS = 60.0
 MAX_OWNED_PROCESSES = 128
+MEMBERSHIP_OBSERVATION_ATTEMPTS = 4
+MEMBERSHIP_OBSERVATION_SECONDS = 0.05
+MEMBERSHIP_RETRY_SECONDS = 0.001
 
 
 def _supported_platform() -> bool:
@@ -93,6 +104,7 @@ class _WindowsJob:
         self.ctypes, self.extended_type, self.accounting_type = ctypes, Extended, Accounting
         self.process_ids_type = ProcessIds
         self._process_handles: dict[int, int] = {}
+        self._retired_process_count = 0
         self.kernel = kernel = ctypes.WinDLL("kernel32", use_last_error=True)
         signatures = {
             "CreateJobObjectW": ([ctypes.c_void_p, w.LPCWSTR], w.HANDLE),
@@ -146,14 +158,48 @@ class _WindowsJob:
             raise OSError("selected process membership differs from owned job")
         self._process_handles[process_id] = handle
 
+    def _retire_signaled_processes(self, active_process_ids: set[int]) -> None:
+        """Close only proven-exited handles outside the current job member list."""
+
+        retired = getattr(self, "_retired_process_count", 0)
+        for process_id, handle in tuple(self._process_handles.items()):
+            if process_id in active_process_ids:
+                continue
+            signal = self.kernel.WaitForSingleObject(handle, 0)
+            if signal == 258:
+                # Membership and process signaling can change between the two
+                # native observations. Retain the exact handle until exit is proven.
+                continue
+            if signal != 0:
+                raise OSError("owned native process retirement signal unavailable")
+            if not self.kernel.CloseHandle(handle):
+                raise OSError("owned native process retirement handle close unavailable")
+            del self._process_handles[process_id]
+            retired += 1
+            self._retired_process_count = retired
+
     def _observe_processes(self) -> None:
-        ids = self.process_ids_type()
-        if not self.kernel.QueryInformationJobObject(self.handle, 3, self.ctypes.byref(ids),
-                                                     self.ctypes.sizeof(ids), None):
-            raise OSError("owned native process membership query unavailable")
-        if ids.assigned != ids.included or ids.included > MAX_OWNED_PROCESSES:
+        deadline = time.monotonic() + MEMBERSHIP_OBSERVATION_SECONDS
+        for attempt in range(MEMBERSHIP_OBSERVATION_ATTEMPTS):
+            ids = self.process_ids_type()
+            if not self.kernel.QueryInformationJobObject(
+                self.handle, 3, self.ctypes.byref(ids), self.ctypes.sizeof(ids), None
+            ):
+                raise OSError("owned native process membership query unavailable")
+            if (ids.assigned > MAX_OWNED_PROCESSES
+                    or ids.included > MAX_OWNED_PROCESSES):
+                raise OSError("owned native process membership observation incomplete")
+            if ids.assigned == ids.included:
+                break
+            remaining = deadline - time.monotonic()
+            if attempt + 1 == MEMBERSHIP_OBSERVATION_ATTEMPTS or remaining <= 0:
+                raise OSError("owned native process membership observation incomplete")
+            time.sleep(min(MEMBERSHIP_RETRY_SECONDS, remaining))
+        active_process_ids = tuple(int(process_id) for process_id in ids.ids[:ids.included])
+        if len(set(active_process_ids)) != len(active_process_ids):
             raise OSError("owned native process membership observation incomplete")
-        for process_id in ids.ids[:ids.included]:
+        self._retire_signaled_processes(set(active_process_ids))
+        for process_id in active_process_ids:
             self._retain_process(int(process_id))
 
     def verify_limits(self) -> dict[str, int]:
@@ -187,8 +233,12 @@ class _WindowsJob:
             if not self.kernel.QueryInformationJobObject(self.handle, 1, self.ctypes.byref(accounting),
                                                          self.ctypes.sizeof(accounting), None):
                 raise OSError("owned native job termination could not be observed")
-            if accounting.total != len(self._process_handles):
-                raise OSError("owned native job termination has unobserved lifetime members")
+            observed_lifetime_members = (
+                getattr(self, "_retired_process_count", 0)
+                + len(self._process_handles)
+            )
+            if accounting.total < observed_lifetime_members:
+                raise OSError("owned native job lifetime accounting regressed")
             signals = [self.kernel.WaitForSingleObject(handle, 0)
                        for handle in self._process_handles.values()]
             if any(signal not in (0, 258) for signal in signals):
@@ -208,6 +258,7 @@ class _WindowsJob:
             for handle in self._process_handles.values():
                 self.kernel.CloseHandle(handle)
             self._process_handles.clear()
+            self._retired_process_count = 0
 
 
 def _run_windows(argv: list[str], payload: bytes, memory_bytes: int, wall_seconds: float) -> dict[str, Any]:
@@ -223,7 +274,12 @@ def _run_windows(argv: list[str], payload: bytes, memory_bytes: int, wall_second
     job = _WindowsJob(memory_bytes)
     process_handle = thread_handle = None
     assigned = False
-    result: dict[str, Any] = {"timed_out": False, "output_exhausted": False, "owned_job_empty": False}
+    result: dict[str, Any] = {
+        "timed_out": False,
+        "output_exhausted": False,
+        "owned_job_empty": False,
+        "lifetime_process_identity_census": "NOT_ESTABLISHED",
+    }
     try:
         with tempfile.TemporaryDirectory(prefix="vstd-native-replay-") as folder:
             root = Path(folder)

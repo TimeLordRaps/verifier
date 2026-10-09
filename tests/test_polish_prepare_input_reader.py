@@ -125,3 +125,25 @@ def test_the_reader_refuses_a_linked_file(tmp_path: Path) -> None:
         pytest.skip("OS_CAPABILITY_GUARD: file symlink creation is unavailable")
     with pytest.raises(ValueError, match="regular file"):
         gate._prdel_file(str(link))
+
+
+@pytest.mark.parametrize("byte_limit", [0, -1, False, True, 64 * 1024 * 1024 + 1])
+def test_the_reader_refuses_invalid_explicit_limits_before_open(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, byte_limit: int | bool,
+) -> None:
+    path = tmp_path / "tiny.txt"
+    path.write_bytes(b"x")
+
+    def forbidden(self: Path, *args: object, **kwargs: object) -> None:
+        raise AssertionError("an invalid explicit limit must be refused before opening input")
+
+    monkeypatch.setattr(Path, "open", forbidden)
+    with pytest.raises(ValueError, match="positive bounded input allocation required"):
+        gate._prdel_file(str(path), byte_limit=byte_limit)
+
+
+def test_the_reader_accepts_the_maximum_explicit_limit_with_a_tiny_file(tmp_path: Path) -> None:
+    path = tmp_path / "tiny.txt"
+    path.write_bytes(b"x")
+    assert gate.MAX_PRDEL_INPUT_BYTES == 64 * 1024 * 1024
+    assert gate._prdel_file(str(path), byte_limit=64 * 1024 * 1024) == b"x"

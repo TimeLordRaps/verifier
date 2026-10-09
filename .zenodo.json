@@ -4,7 +4,7 @@
       "name": "Roost, Tyler"
     }
   ],
-  "description": "Unpublished alpha prerelease-candidate metadata. Version 2.0.0a1 of a verification-domain language and Python reference implementation that packages bounded computational claims with explicit evidence, checking mechanisms, limits, refutation conditions, provenance, and reproducibility information. It does not replace native domain verifiers or strengthen their results.",
+  "description": "Unpublished alpha release-candidate metadata. Version 2.0.0 of a verification-domain language and Python reference implementation that packages bounded computational claims with explicit evidence, checking mechanisms, limits, refutation conditions, provenance, and reproducibility information. It does not replace native domain verifiers or strengthen their results.",
   "keywords": [
     "verification",
     "provenance",
@@ -18,6 +18,6 @@
   ],
   "license": "Apache-2.0",
   "title": "Verifier Standard (VSTD): Bounded, Refutable Evidence for Computational Claims",
-  "version": "2.0.0a1",
+  "version": "2.0.0",
   "upload_type": "software"
 }

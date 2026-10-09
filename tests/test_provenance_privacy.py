@@ -98,6 +98,19 @@ def test_a_malformed_remote_does_not_discard_the_rest_of_the_git_record(tmp_path
     assert git["branch"] != "ERROR"
 
 
+def test_an_untracked_only_repository_is_dirty_and_retains_the_exact_inventory(
+    tmp_path: Path,
+) -> None:
+    subprocess.run(["git", "init"], cwd=tmp_path, check=True, capture_output=True)
+    (tmp_path / "untracked.txt").write_bytes(b"untracked")
+
+    git = provenance.discover_git_provenance(tmp_path)
+
+    assert git.is_dirty is True
+    assert git.dirty_files == ()
+    assert git.untracked_files == ("untracked.txt",)
+
+
 def test_an_ipv6_literal_host_keeps_its_brackets() -> None:
     remote = "https://" + "user:secret" + "@[::1]:8080/org/project.git"
     assert provenance.portable_remote_origin(remote) == "https://[::1]:8080/org/project.git"

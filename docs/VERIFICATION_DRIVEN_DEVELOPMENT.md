@@ -8,7 +8,7 @@ verify the execution and resulting artifacts. Verification-Driven Development
 closure, mechanism selection, resource limits and independent acceptance criteria.
 Tests exercise implementations; they are one source of evidence within that contract.
 
-This guide describes the unreleased 2.0.0a1 source surface. The application programming
+This guide describes the unreleased 2.0.0 source surface. The application programming
 interface (API), directed acyclic graph (DAG), JavaScript Object Notation (JSON) and
 Secure Hash Algorithm 256-bit (SHA-256) are used below. The workflow does not supply
 a complete approved application profile or polished-artifact issuance.

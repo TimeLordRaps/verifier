@@ -61,6 +61,18 @@ so omitted or additional files change the binding. For publication, the host's c
 selection cannot replace it. Consumer/host policy selection,
 approval provenance and obligation completeness remain external responsibilities.
 
+## Exact selected GRAPH child correlation
+
+For a selected local GRAPH-4.1 or GRAPH-9.2 prerequisite edge to GRAPH-3.1,
+the edge target must be the parent's exact selected native child. GRAPH-4.1
+matches canonical request and checker-policy digests and raw certificate digest.
+GRAPH-9.2 matches the complete nested child request and policy and raw certificate
+digest. A different child that independently replays PASS for the same object
+cannot discharge that edge. Such a contradictory selection gives qualified FAIL
+while the direct native replay is reported separately. Both parents may share the
+same exact child. This check creates no new prerequisite for profiles that do not
+select such an edge; missing required child evidence still prevents completion.
+
 ## Replay and outcome semantics
 
 `assess_certificate_dependencies(bundle_bytes, expected_policy_bytes=...,

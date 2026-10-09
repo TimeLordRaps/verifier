@@ -10,6 +10,7 @@ from copy import deepcopy
 import hashlib
 import importlib
 import json
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -534,3 +535,26 @@ def test_builder_refuses_fixed_transport_overflow_before_hashing_that_input(tran
     finally:
         sys.setprofile(previous_profiler)
     assert observed_hash_calls == [], "inadmissible raw transport entered the real hashing function"
+
+
+
+def test_wrapper_source_mutation_rejects_stale_inventory_replay(monkeypatch: pytest.MonkeyPatch) -> None:
+    profile, collection, objects = fixture()
+    chosen = request(profile, collection, objects)
+    selected = plan(profile, chosen)
+    gate = mechanism()
+    inputs = {"profile_bytes": canonical_bytes(profile), "collection_bytes": canonical_bytes(collection),
+              "request_bytes": canonical_bytes(chosen)}
+    report = gate.assess_objective_inventory(canonical_bytes(selected), **inputs)
+    assert report["status"] == "PASS" and report["polished"] is False
+    target, original = Path(gate.__file__), Path.read_bytes
+
+    def changed(path: Path) -> bytes:
+        data = original(path)
+        return data + b"\nchanged wrapper source\n" if path == target else data
+
+    monkeypatch.setattr(Path, "read_bytes", changed)
+    assert gate.mechanism_digest() != chosen["mechanism_digest"]
+    replay = gate.recheck_objective_inventory(canonical_bytes(report), plan_bytes=canonical_bytes(selected), **inputs)
+    assert replay["status"] == "FAIL" and replay["replay_status"] == "REJECTED"
+    assert replay["polished"] is False

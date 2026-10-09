@@ -94,7 +94,7 @@ def test_second_batch_occupies_only_five_explicit_selected_slots() -> None:
     assert len(slots) == 234
     assert sum(slot.mechanized for slot in slots) == 234
     assert sum(not slot.mechanized for slot in slots) == 0
-    assert len(routes.current_object_route_catalog()) == 407
+    assert len(routes.current_object_route_catalog()) == 408
     for coordinate, kind in ALL.items():
         slot = inventory.get_slot(kind, int(coordinate.split("-")[1].split(".")[0]))
         assert slot.coordinate == coordinate

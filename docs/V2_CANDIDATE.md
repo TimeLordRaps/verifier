@@ -1,6 +1,6 @@
-# Version 2.0.0a1 alpha candidate boundaries and migration
+# Version 2.0.0 alpha candidate boundaries and migration
 
-Verifier Standard (VSTD) 2.0.0a1 is an **unreleased alpha prerelease candidate** for the 2.0.0 target. The Python Package Index (PyPI)
+Verifier Standard (VSTD) 2.0.0 is an **unreleased alpha release candidate** for the version 2 target. The Python Package Index (PyPI)
 and GitHub release list were checked on 2026-09-19: the latest published package
 was 1.5.0. Recheck those services before publication; this observation expires
 when either changes. Install a candidate from its reviewed source checkout.

@@ -31,12 +31,22 @@ def digest(raw: bytes) -> str:
 
 
 def _private_keys() -> dict[str, Any]:
+    pytest.importorskip(
+        "cryptography",
+        reason="OPTIONAL_DEPENDENCY_ABSENT: seal extra (cryptography); "
+        "exercised by the platform-python-contracts workflow job",
+    )
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
     return {name: Ed25519PrivateKey.from_private_bytes(bytes([number]) * 32)
             for number, name in enumerate(("fixture:admission", "fixture:old", "fixture:new", "fixture:observer"), 1)}
 
 
 def _public(key: Any) -> str:
+    pytest.importorskip(
+        "cryptography",
+        reason="OPTIONAL_DEPENDENCY_ABSENT: seal extra (cryptography); "
+        "exercised by the platform-python-contracts workflow job",
+    )
     from cryptography.hazmat.primitives import serialization
     return key.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw).hex()
 

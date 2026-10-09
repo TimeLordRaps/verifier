@@ -66,8 +66,13 @@ UNKNOWN. Recheck rebuilds the entire canonical certificate and rejects promotion
 or substitutions even when its outer digest has been recomputed.
 
 The implementation commitment includes the training and numerical checkers,
-common primitives, namespace, certificate/evidence/receipt machinery and this
-specification. Changed dependencies invalidate the selected policy. Public
-selection uses `vstd current-object check` with explicit semantic version,
-objective, represented kind, request and policy. Full profile conformance,
-public checkability, authority and polished issuance remain unestablished.
+common primitives, namespace, certificate/evidence/receipt machinery,
+`NAMESPACE_OBJECTS.md`, `DOMAIN_GROUNDING.md`, this specification and the
+local interpreter identity. A dependency or runtime change requires policy
+readmission. The runtime commitment does not authenticate the interpreter,
+prove that retained work executed there or establish equivalence across
+runtimes. The optional runtime-qualified wrapper remains separately selected.
+Public selection uses `vstd current-object check` with explicit semantic
+version, objective, represented kind, request and policy. Full profile
+conformance, public checkability, authority and polished issuance remain
+unestablished.

@@ -134,7 +134,7 @@ def test_integration_inventory_preserves_distinct_receipt_security_obligations()
     registered = [entry for row in inventory_rows for entry in row["registered_objectives"]]
     registered_keys = [(entry["semantic_version"], entry["coordinate"]) for entry in registered]
     assert len(registered_keys) == len(route_rows)
-    assert len(registered_keys) == 407
+    assert len(registered_keys) == 408
     assert len(set(registered_keys)) == len(registered_keys)
     assert set(registered_keys) == {(row["semantic_version"], row["objective"]) for row in route_rows}
     assert all(row["objective_inventory_closure"] == "NOT_ESTABLISHED" for row in slot_inventory())

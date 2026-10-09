@@ -44,6 +44,12 @@ def mechanism_digest() -> str:
     root = Path(__file__).parents[1]
     paths = ("runtime/polish.py", "runtime/polish_capacity.py", "core/namespace.py", "core/certificate.py",
              "core/receipt.py", "domains/contracts/current_object_routes.py",
+             "runtime/__init__.py", "runtime/permission_slot.py",
+             "standard/CURRENT_PERMISSION_SLOT.md",
+             "domains/contracts/verifier_composed_security.py",
+             "standard/CURRENT_VERIFIER_COMPOSED_SECURITY.md",
+             "domains/contracts/verifier_replacement.py",
+             "standard/CURRENT_VERIFIER_REPLACEMENT.md",
              "domains/inventory.py",
              "domains/contracts/object_facets.py", "domains/contracts/object_grounding.py",
              "domains/contracts/hyper_closure.py", "domains/common.py",
@@ -58,6 +64,7 @@ def mechanism_digest() -> str:
              "domains/contracts/sim_checker.py", "domains/sim.py", "core/evidence.py",
              "standard/CURRENT_SIM_CHECKER.md",
              "domains/contracts/sim_dynamics.py", "standard/CURRENT_SIM_DYNAMICS.md",
+             "domains/contracts/sim_resource.py", "standard/CURRENT_SIM_RESOURCE.md",
              "domains/contracts/sim_response.py", "standard/CURRENT_SIM_RESPONSE.md",
              "domains/contracts/sim_internal_state.py", "domains/contracts/sim_internal_core.py",
              "standard/CURRENT_SIM_INTERNAL_STATE.md",
@@ -435,6 +442,10 @@ def add_polish_parsers(subparsers: Any) -> None:
     add_report_parser(commands)
     from verifier.runtime.application_release import add_application_parser
     add_application_parser(commands)
+    from verifier.runtime.core_application_release import (
+        add_application_parser as add_core_application_parser,
+    )
+    add_core_application_parser(commands)
     catalog = commands.add_parser(
         "catalog", help="Show installed routes and outstanding closure gates."
     )
@@ -693,6 +704,9 @@ def _handle_preparation(args: argparse.Namespace) -> dict[str, Any]:
 def handle_polish_command(args: argparse.Namespace) -> int:
     if args.polish_command == "application":
         from verifier.runtime.application_release import handle_application_command
+        return handle_application_command(args)
+    if args.polish_command == "core-application":
+        from verifier.runtime.core_application_release import handle_application_command
         return handle_application_command(args)
     if args.polish_command == "report":
         from verifier.runtime.polish_findings import handle_report_command

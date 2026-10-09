@@ -74,7 +74,7 @@ for the current interfaces and their limits.
 
 ## 30–60 second demonstration
 
-**Source candidate:** 2.0.0a1 is unreleased. Its experimental declarations and local
+**Source candidate:** 2.0.0 is unreleased. Its experimental declarations and local
 checks are described in [candidate boundaries and migration](docs/V2_CANDIDATE.md).
 The published package installation below remains at 1.5.0.
 
@@ -630,7 +630,7 @@ reference](https://timelordraps.github.io/verifier/reference.html).
 
 ## Receipts, Graphs, and grounded certificates
 
-The unreleased 2.0.0a1 candidate adds [grounded certification across object profiles](docs/GROUNDED_CERTIFICATION.md):
+The unreleased 2.0.0 candidate adds [grounded certification across object profiles](docs/GROUNDED_CERTIFICATION.md):
 47 explicit `X.M` obligations, externally selected mechanism policies and portable
 replay. The guide separates native checker coverage from required domain mechanisms.
 
@@ -808,7 +808,7 @@ Additional entry points:
 
 A release contains a canonical artifact set: ZIP archive format (ZIP), wheel, source
 distribution, and external manifest bound to the exact public Git commit and file
-members. At the version 2.0.0a1 source coordinate, the continuous integration (CI)
+members. At the version 2.0.0 source coordinate, the continuous integration (CI)
 workflow builds the artifact set on Linux, Windows, and macOS and rejects cross-platform
 byte differences. It also captures and reruns the portable generic example on three
 GitHub-hosted operating-system virtual machines, then requires a bounded `PASS` over the

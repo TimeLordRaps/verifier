@@ -18,7 +18,7 @@ from typing import Any
 
 from verifier.core.certificate import canonical_bytes
 from verifier.core.namespace import NamespaceObject, ObjectKind, assess_composition, composition_digest
-from verifier.domains.contracts import certificate_dag as dag, object_facets, typed_facets
+from verifier.domains.contracts import certificate_dag as dag, facet_coverage, object_facets, typed_facets
 
 SCHEMA = "verifier-current-application-obligations-1"
 POLICY = "verifier-application-compiler-policy-1"
@@ -77,6 +77,7 @@ def source_bindings() -> dict[str, str]:
     paths = {*_PINS, "domains/contracts/application_requirements.py",
         "domains/contracts/certificate_dag.py", "core/certificate.py", "core/receipt.py",
         "core/evidence.py", "domains/common.py", "standard/CURRENT_APPLICATION_REQUIREMENTS.md"}
+    paths.add("domains/contracts/facet_coverage.py")
     return {name: _digest((root / name).read_bytes()) for name in sorted(paths)}
 
 
@@ -238,12 +239,14 @@ def _discard_census(report: dict[str, Any]) -> None:
     for name in ("source_census", "namespace_census", "normative_family_census",
                  "semantic_facet_census", "interaction_census", "applicability_ledger",
                  "required_objectives", "native_dependency_profiles", "native_projection",
-                 "consumer_requirements", "unresolved_cells"):
+                 "native_dependency_inventory", "consumer_requirements", "unresolved_cells"):
         report[name] = []
     for name in ("derivation_status", "source_census_status", "namespace_census_status",
                  "normative_objective_census_status", "applicability_status", "interaction_census_status",
-                 "native_projection_status", "consumer_census_status"):
+                 "native_projection_status", "native_dependency_inventory_status",
+                 "consumer_census_status"):
         report[name] = "UNKNOWN"
+    report["native_dependency_inventory_digest"] = None
     report["closure_certificate"] = None
     report["scope_admission"] = {"authority_status": "NOT_EVALUATED"}
 
@@ -256,12 +259,14 @@ def derive_current_application_requirements(source_scope_bytes: bytes, collectio
         "source_census_status": "UNKNOWN", "namespace_census_status": "UNKNOWN",
         "normative_objective_census_status": "UNKNOWN", "applicability_status": "UNKNOWN",
         "interaction_census_status": "UNKNOWN", "native_projection_status": "UNKNOWN",
-        "consumer_census_status": "UNKNOWN", "closure_status": "UNKNOWN",
+        "native_dependency_inventory_status": "UNKNOWN", "consumer_census_status": "UNKNOWN",
+        "closure_status": "UNKNOWN",
         "full_application_status": "UNKNOWN", "polished": False,
         "scope_kind": None, "scope_admission": {"authority_status": "NOT_EVALUATED"},
         "source_census": [], "namespace_census": [], "normative_family_census": [],
         "semantic_facet_census": [], "interaction_census": [], "applicability_ledger": [],
         "required_objectives": [], "native_dependency_profiles": [], "native_projection": [],
+        "native_dependency_inventory": [], "native_dependency_inventory_digest": None,
         "consumer_requirements": [], "unresolved_cells": [], "claim_boundary": BOUNDARY,
         "closure_certificate": None, "complete_bounds": False, "resource_usage": {}}
     try:
@@ -272,7 +277,12 @@ def derive_current_application_requirements(source_scope_bytes: bytes, collectio
                 raise _Exhausted("immutable_transport")
         report["input_digests"] = {key: _digest(raw) for key, raw in inputs.items()}
         bindings = source_bindings()
-        report.update(source_bindings=bindings, mechanism_digest=mechanism_digest(), replayable=True)
+        dependency_inventory = facet_coverage.installed_native_dependency_inventory()
+        dependency_inventory_digest = _value_digest(dependency_inventory)
+        report.update(source_bindings=bindings, mechanism_digest=mechanism_digest(), replayable=True,
+            native_dependency_inventory=dependency_inventory,
+            native_dependency_inventory_digest=dependency_inventory_digest,
+            native_dependency_inventory_status="REVIEWED_SOURCE_LOWER_BOUND")
         scope, collection, selection, policy = (dag._parse(inputs[key]) for key in inputs)
         _keys(scope, "schema_version scope_id revision source_units normative_families semantic_mappings interaction_generators census_evidence")
         _keys(collection, "schema_version objects")
@@ -503,7 +513,8 @@ def derive_current_application_requirements(source_scope_bytes: bytes, collectio
             "member_set_digests": {key: _value_digest(report[key]) for key in (
                 "source_census", "namespace_census", "normative_family_census", "semantic_facet_census",
                 "interaction_census", "applicability_ledger", "required_objectives", "native_dependency_profiles",
-                "native_projection", "consumer_requirements", "unresolved_cells")},
+                "native_projection", "native_dependency_inventory", "consumer_requirements",
+                "unresolved_cells")},
             "conservation_status": "PASS" if closed else "UNKNOWN", "complete_bounds": True,
             "full_application_status": "UNKNOWN", "claim_boundary": BOUNDARY}
         certificate["digest"] = _value_digest(certificate)

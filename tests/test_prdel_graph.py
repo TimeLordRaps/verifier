@@ -86,6 +86,45 @@ def test_changed_producer_exposes_unchanged_consumer_and_transitive_caller() -> 
     assert all(edge["evidence_state"] != "verified_contract" for edge in graph["edges"])
 
 
+def test_changed_caller_preserves_transitive_callee_blast_radius() -> None:
+    before = {
+        "leaf.py": b"def leaf(value):\n    return value\n",
+        "middle.py": b"from leaf import leaf\ndef middle(value):\n    return leaf(value)\n",
+        "caller.py": b"from middle import middle\ndef caller(value):\n    return middle(value)\n",
+    }
+    after = dict(
+        before,
+        **{
+            "caller.py": (
+                b"from middle import middle\ndef caller(value):\n"
+                b"    return middle(value) + 1\n"
+            )
+        },
+    )
+    graph = build_impact_graph(
+        before,
+        after,
+        [_change("caller.py", 3, 3, identifier="caller-change")],
+    )
+    nodes = _nodes(graph)
+    after_calls = [
+        edge
+        for edge in graph["edges"]
+        if edge["side"] == "after" and edge["relationship"] == "call"
+    ]
+    by_symbols = {
+        (nodes[edge["source"]]["symbol"], nodes[edge["target"]]["symbol"]): edge
+        for edge in after_calls
+    }
+    assert by_symbols[("middle", "caller")]["source_obligations"] == ["caller-change"]
+    assert by_symbols[("leaf", "middle")]["source_obligations"] == ["caller-change"]
+    assert next(
+        row
+        for row in graph["nodes"]
+        if row["side"] == "after" and row["symbol"] == "leaf"
+    )["source_obligations"] == ["caller-change"]
+
+
 def test_rename_and_removal_preserve_old_relationship_and_new_missing_boundary() -> (
     None
 ):
@@ -269,6 +308,9 @@ def test_self_or_cls_target_requires_runtime_dispatch_evidence(receiver: str) ->
     assert frontier["source_obligations"] == ["change-1"]
     assert "not a resolved runtime target" in frontier["question"]
     assert graph["status"] == "UNKNOWN"
+    assert edges[0]["id"] not in {
+        row["edge_id"] for row in graph["obligations"]
+    }
 
 
 def test_relative_import_and_registration_argument_surface_shared_checker() -> None:
@@ -351,7 +393,9 @@ def test_non_python_and_invalid_source_have_explicit_frontiers() -> None:
     parse_boundary = next(
         item for item in graph["frontier"] if item["kind"] == "parse_failure"
     )
-    assert parse_boundary["source_obligations"] == ["bad"]
+    # Parsing failed before source relationships could exclude the other
+    # selected change, so the malformed path conservatively retains both.
+    assert parse_boundary["source_obligations"] == ["bad", "change-1"]
     assert parse_boundary["consumer_id"] in _nodes(graph)
 
 
@@ -399,3 +443,55 @@ def test_repeated_analysis_and_input_order_are_deterministic() -> None:
 def test_invalid_bounds_rejected(value: Any) -> None:
     with pytest.raises(ValueError, match="positive integers"):
         build_impact_graph({}, {}, [], max_nodes=value)
+
+
+
+@pytest.mark.parametrize("bound", ["max_nodes", "max_edges", "max_operations"])
+def test_global_bound_preserves_every_selected_producer(bound: str) -> None:
+    files = {
+        "a.py": b"def first():\n    return second()\ndef second():\n    return first()\n",
+        "z.py": b"def later():\n    return 1\n",
+    }
+    changes = [
+        _change("z.py", 2, 2, identifier="unvisited-z"),
+        _change("a.py", 2, 2, identifier="visited-a"),
+    ]
+    graph = build_impact_graph({}, files, changes, **{bound: 1})
+    frontier = next(row for row in graph["frontier"] if row["kind"] in {"analysis_bound", "frontier_bound"})
+    assert frontier["source_obligations"] == ["unvisited-z", "visited-a"]
+    assert graph["status"] == "UNKNOWN"
+    assert graph["counters"]["operations"] <= graph["bounds"]["max_operations"]
+    assert graph["counters"]["nodes"] <= graph["bounds"]["max_nodes"]
+    assert graph["counters"]["edges"] <= graph["bounds"]["max_edges"]
+    assert graph["components"] == graph["dag_edges"] == []
+
+
+def test_unvisited_changed_path_cannot_drop_from_global_bound_scope() -> None:
+    files = {"a.py": b"value = 1\n", "z.py": b"value = 2\n"}
+    graph = build_impact_graph({}, files, [_change("z.py", 1, 1, identifier="later")], max_operations=1)
+    assert not any(node["path"] == "z.py" for node in graph["nodes"])
+    frontier = next(row for row in graph["frontier"] if row["kind"] == "analysis_bound")
+    assert frontier["source_obligations"] == ["later"]
+    assert graph["status"] == "UNKNOWN"
+
+
+def test_global_bound_change_scope_is_unique_and_input_order_independent() -> None:
+    files = {"a.py": b"value = 1\n", "z.py": b"value = 2\n"}
+    changes = [
+        _change("z.py", 1, 1, identifier="z"),
+        _change("a.py", 1, 1, identifier="a"),
+        _change("z.py", 1, 1, identifier="z"),
+    ]
+    first = build_impact_graph({}, files, changes, max_operations=1)
+    second = build_impact_graph({}, files, list(reversed(changes)), max_operations=1)
+    assert first == second
+    frontier = next(row for row in first["frontier"] if row["kind"] == "analysis_bound")
+    assert frontier["source_obligations"] == ["a", "z"]
+    assert first["status"] == "UNKNOWN"
+
+
+def test_completed_finite_graph_does_not_invent_a_global_bound() -> None:
+    files = {"a.py": b"def answer():\n    return 1\n"}
+    graph = build_impact_graph({}, files, [_change("a.py", 2, 2)])
+    assert not any(row["kind"] == "analysis_bound" for row in graph["frontier"])
+    assert graph["status"] == "BOUNDED_ANALYSIS_COMPLETE"

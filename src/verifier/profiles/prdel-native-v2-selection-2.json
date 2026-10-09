@@ -1,0 +1,168 @@
+{
+  "schema_version": "verifier-prdel-native-v2-selection-2",
+  "candidate_status": "DEVELOPMENT_CANDIDATE",
+  "authority_scope": "VERIFIER_PRDEL_IMPLEMENTATION_METADATA",
+  "selection_scope": "EXACT_IMPLEMENTATION_MEMBERS_ONLY",
+  "implementation_coordinate": {
+    "schema_version": "verifier-prdel-v2-implementation-coordinate-1",
+    "algorithm": "SHA256_CANONICAL_JSON_LF",
+    "member_scope": "EXACT_EXECUTABLE_CHECKER_SCHEMA_MEMBERS",
+    "profile_and_receipt_bytes_excluded": true,
+    "member_count": 20,
+    "sha256": "c33cb9894e42a09f2b0f9ee56651e80170f6a323abd56d68a54e187141a55588"
+  },
+  "implementation_inventory": [
+    {
+      "path": "scripts/build_component_index.py",
+      "kind": "CHECKER",
+      "bytes": 19517,
+      "sha256": "6058291b4a33b20d50d7759bb417b1742a48bf5784da3ff5ab61fec0a6bb54cf"
+    },
+    {
+      "path": "scripts/check_prdel_v2_selection.py",
+      "kind": "CHECKER",
+      "bytes": 14742,
+      "sha256": "58f2a11755e9ad33b04cb5b7c096e411d65e8f2ef45b6bf524d50a8d8b57ad19"
+    },
+    {
+      "path": "scripts/check_prdel_v2_selection_r2.py",
+      "kind": "CHECKER",
+      "bytes": 20984,
+      "sha256": "7e4ed971a6c804565ea28a652e9fc22ca241e514bc76038ecfd634bedc5d8d65"
+    },
+    {
+      "path": "src/verifier/runtime/gate.py",
+      "kind": "EXECUTABLE",
+      "bytes": 101070,
+      "sha256": "ccb7391da8a8925c7b20f39744eee4321ef5258054b2d09922f8f603d8805462"
+    },
+    {
+      "path": "src/verifier/runtime/prdel.py",
+      "kind": "EXECUTABLE",
+      "bytes": 88474,
+      "sha256": "f469008504571d0572a4dc7cbb4cf8d447f3806a90a639450dce5001c98aeefa"
+    },
+    {
+      "path": "src/verifier/runtime/prdel_graph.py",
+      "kind": "EXECUTABLE",
+      "bytes": 55331,
+      "sha256": "a27f431caacf425ed235b68551a31b59690bd415cf6d8c71a70d4b12a9e13b4a"
+    },
+    {
+      "path": "src/verifier/runtime/prdel_rules.py",
+      "kind": "EXECUTABLE",
+      "bytes": 34293,
+      "sha256": "f490a27dd4b2bf5da5c994199a77be17b3266e8e2428b0fad729dc2ba3bd8be2"
+    },
+    {
+      "path": "src/verifier/runtime/prdel_v2_shards.py",
+      "kind": "EXECUTABLE",
+      "bytes": 26041,
+      "sha256": "707be09675bc8a750f803a9bb725d47ca69eb2d060e7c08a8db7d56fd13f2619"
+    },
+    {
+      "path": "src/verifier/schemas/verifier-prdel-2.schema.json",
+      "kind": "SCHEMA",
+      "bytes": 7787,
+      "sha256": "719cf226c053e4448ef2098b7314d14c4757ec516b4d8692029f6431afdae877"
+    },
+    {
+      "path": "src/verifier/schemas/verifier-prdel-cli-2.schema.json",
+      "kind": "SCHEMA",
+      "bytes": 3750,
+      "sha256": "5aabec8efff97fa7b10450c06e71003ee8bae1ea2ea3afc3556b292ab7583355"
+    },
+    {
+      "path": "src/verifier/schemas/verifier-prdel-v2-document-shard-1.schema.json",
+      "kind": "SCHEMA",
+      "bytes": 1420,
+      "sha256": "a71bf08e46d85c5cb645ecea1b5b9f2752872f8a403c4a6409caeb753e693e33"
+    },
+    {
+      "path": "src/verifier/schemas/verifier-prdel-v2-shard-manifest-1.schema.json",
+      "kind": "SCHEMA",
+      "bytes": 4374,
+      "sha256": "6836d67d191981d9fd523a82c09a1007dee97d0bc6ce48b6ffe0fec2f121e087"
+    },
+    {
+      "path": "tests/test_prdel_frontier_redefinition.py",
+      "kind": "CHECKER",
+      "bytes": 1743,
+      "sha256": "f3d4fe5a3161f00f8f0f66f1c74f002d36fe3772e3ae2a06b64cfa349e9d3cbd"
+    },
+    {
+      "path": "tests/test_prdel_graph_budget.py",
+      "kind": "CHECKER",
+      "bytes": 5848,
+      "sha256": "58d3b5737800666220e4b350372fbe811335dfb1adb7b71ded476d50a4d705d6"
+    },
+    {
+      "path": "tests/test_prdel_graph_source_bound.py",
+      "kind": "CHECKER",
+      "bytes": 9462,
+      "sha256": "f037598c81c96a1c546be6a449fcb5d0cbe44e936dffe5e3b90918570b63bfa8"
+    },
+    {
+      "path": "tests/test_prdel_v2_cli_overlay.py",
+      "kind": "CHECKER",
+      "bytes": 14887,
+      "sha256": "98f60010126bc58d93a43a7a44f8f8cf13522f2c460baafd56587b5dfb3ec5d1"
+    },
+    {
+      "path": "tests/test_prdel_v2_native.py",
+      "kind": "CHECKER",
+      "bytes": 18508,
+      "sha256": "aee1227b57efef45588203690d9e9b6aab4603ec237837737942362f1b95937e"
+    },
+    {
+      "path": "tests/test_prdel_v2_selection.py",
+      "kind": "CHECKER",
+      "bytes": 5161,
+      "sha256": "412929fc692884ae0b963d86ccfba7c82f2921ec83b2d65a5d8e19f4bed8e484"
+    },
+    {
+      "path": "tests/test_prdel_v2_selection_r2.py",
+      "kind": "CHECKER",
+      "bytes": 9582,
+      "sha256": "b050ab317e451bc443186564d2fc25a0cd5cdcd199db5fa511dfbffa0e5cc82c"
+    },
+    {
+      "path": "tests/test_prdel_v2_shards.py",
+      "kind": "CHECKER",
+      "bytes": 14590,
+      "sha256": "3dd7638a1ffdd968250bec6858e05d1e815b99f2bac4265422f7c1f4e406e1d3"
+    }
+  ],
+  "specifications": [
+    {
+      "path": "src/verifier/standard/PRDEL_NATIVE_V2_COORDINATES.md",
+      "bytes": 2288,
+      "sha256": "7f9cccb8274f88fd55c3223f7a4ff14e5577b36d18cec330b9ec3b2e42a5f962"
+    },
+    {
+      "path": "src/verifier/standard/PRDEL_NATIVE_V2.md",
+      "bytes": 3431,
+      "sha256": "9310d289e1ae9b46e332f041e01760a1bc8b59070829c6b2b6003acba739c0cc"
+    }
+  ],
+  "legacy_compatibility": {
+    "path": "src/verifier/profiles/prdel-native-v2-selection-1.json",
+    "sha256": "323aec701ce960e3d5b0c495ca20186a99d8585fa7ff5d3f9e9b107da36f48e8",
+    "meaning": "RETAINED_ANCESTOR_SELECTION_PROFILE"
+  },
+  "release_subject_contract": {
+    "schema_version": "verifier-prdel-v2-release-subject-1",
+    "selection": "EXTERNAL_HOST_REQUIRED",
+    "candidate_self_selection": false,
+    "missing_selection_status": "UNKNOWN"
+  },
+  "semantic_completeness": "UNKNOWN",
+  "release_authorized": false,
+  "claim_boundary": "Coordinate A binds only the exact declared executable, checker and schema members. Profile, specification and receipt bytes remain outside A and require the external host-selected release-subject coordinate B. Neither coordinate establishes semantic completeness, correctness, safety, human acceptance or release authority.",
+  "release_dependencies": [
+    "EXTERNAL_HOST_RELEASE_SUBJECT_SELECTION_REQUIRED",
+    "PACKAGED_SCHEMA_INVENTORY_OWNER_ADMISSION_REQUIRED",
+    "FULL_APPLICABLE_TEST_AND_RELEASE_EVIDENCE_REQUIRED",
+    "HUMAN_ACCEPTANCE_AND_RELEASE_AUTHORITY_REQUIRED"
+  ]
+}

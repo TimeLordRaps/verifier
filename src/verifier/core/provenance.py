@@ -211,6 +211,7 @@ def discover_git_provenance(repo_dir: Path) -> GitProvenance:
         is_dirty = False
 
         if status_res.returncode == 0 and status_res.stdout:
+            is_dirty = True
             for line in status_res.stdout.strip().splitlines():
                 if not line:
                     continue
@@ -220,7 +221,6 @@ def discover_git_provenance(repo_dir: Path) -> GitProvenance:
                     untracked_files.append(fname)
                 else:
                     dirty_files.append(fname)
-                    is_dirty = True
 
         return GitProvenance(
             commit_sha=commit_sha,

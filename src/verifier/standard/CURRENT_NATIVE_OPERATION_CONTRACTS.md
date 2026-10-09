@@ -8,7 +8,7 @@ availability does not establish successful replay or execution qualification.
 `verifier.runtime.native_operation_contracts` exposes three read-only operations:
 
 - `native_replay_operation_catalog(semantic_version=...)` enumerates one exact
-  installed registry. The default historical family retains its 407 routes; the
+  installed registry. The default historical family retains its 408 routes; the
   explicitly selected ten-tier family contains `VERIFIER-6.1` and `VERIFIER-10.1`. These are finite replay predicates; enumeration supplies no whole-tier admission.
   Generic represented-kind rules stay generic. Enumeration is not an exhaustive
   mandatory-obligation census and does not load each operation's support files.

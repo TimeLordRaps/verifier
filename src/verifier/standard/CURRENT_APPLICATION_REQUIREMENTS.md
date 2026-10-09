@@ -98,6 +98,30 @@ author-selected empty list. Full-application consumer census remains UNKNOWN.
 Unsupported native wrappers require authored/pinned selectors before closure;
 SIM response's additive link checker does not by itself establish their census.
 
+The compiler additionally binds an installed native-dependency lower-bound digest.
+Its fixed portion contains 36 distinct source-observed prerequisite/dependent
+coordinate pairs. This includes the separately implemented multi-coordinate
+ENV-1.2 to ENV-4.1 and DATA-1.2 to MODEL-3.4 consumers. Its parametric portion
+contains 26 object-kind-specific subject-security consumers of RECEIPT-9.1. The
+five existing inline completion rules are retained as inline criteria, not cast
+as coordinate edges. HYPER-2.3, VERIFIER-3.1, VERIFIER-4.1 and selected
+certificate-DAG nodes remain unresolved dynamic families until exact external
+selection supplies their instances.
+
+`installed_native_dependency_inventory()` and
+`recheck_native_dependency_inventory(...)` are defined in facet_coverage. Exact
+replay PASS means only that externally selected canonical inventory bytes equal
+the current source-derived lower bound and expected digest. Missing bytes or
+unavailable source stay UNKNOWN; digest, row, source or route substitution is
+FAIL. The inventory is input to candidate profile review. It does not insert an
+edge into a profile, imply applicability, replay a native certificate, close a
+family denominator or authenticate completeness. Certificate DAG continues to
+instantiate and propagate only exact dependencies in an externally selected
+profile. Tier numbers create no edges and a child affects only its authored
+direction. `full_source_dependency_inventory` therefore remains UNKNOWN,
+`complete_application_profile` remains NOT_SELECTED, and this lower bound is not
+an arbitrary release prerequisite.
+
 The reconstructed closure certificate binds the complete exact member-set digests
 at every layer, inputs, compiler, resource completion and residuals. Its scoped
 conservation PASS is not closure of a larger source/application universe.

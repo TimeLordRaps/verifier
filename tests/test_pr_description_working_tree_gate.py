@@ -14,6 +14,7 @@ import importlib.util
 import io
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tarfile
@@ -241,11 +242,57 @@ def test_the_catalogue_and_the_adapter_modules_agree() -> None:
     assert GATE.adapter_modules() == set(GATE.domain_inventory()) | set(GATE.accountable_domain_inventory())
 
 
-def test_the_real_description_is_current() -> None:
-    """The committed description must describe the committed tree.
+GH_DIAGNOSTIC_LIMIT = 256
+GH_LOCAL_TOOL_FATAL_DIAGNOSTIC = (
+    "LOCAL_TOOL_FATAL: tool=gh; "
+    "diagnostic=GH_EXECUTABLE_UNAVAILABLE_OR_BROKEN"
+)
+GH_EXTERNAL_SERVICE_METADATA = (
+    "EXTERNAL_SERVICE_BOUNDARY: service_domain=api.github.com; protocol=https; "
+    "offline_test=tests/test_pr_description_working_tree_gate.py"
+)
+_GH_DIAGNOSTIC_REDACTIONS = (
+    (
+        re.compile(r"(?i)\b(authorization\s*:\s*bearer)\s+[^\s]+"),
+        r"\1 [REDACTED]",
+    ),
+    (
+        re.compile(r"(?i)\b(bearer)\s+[^\s]+"),
+        r"\1 [REDACTED]",
+    ),
+    (
+        re.compile(r"(?i)\b(?:gh[pousr]_[A-Za-z0-9_]+|github_pat_[A-Za-z0-9_]+)\b"),
+        "[REDACTED]",
+    ),
+    (
+        re.compile(r"(?i)\b(token|password|secret|api[_-]?key)\s*[:=]\s*[^\s]+"),
+        r"\1=[REDACTED]",
+    ),
+    (
+        re.compile(r"(?i)(https?://)[^/\s:@]+:[^/\s@]+@"),
+        r"\1[REDACTED]@",
+    ),
+)
 
-    Skipped rather than failed when the description cannot be read, because absence of
-    a description is not evidence that it disagrees.
+
+def _bounded_gh_diagnostic(stdout: str | None, stderr: str | None) -> str:
+    """Redact common credential forms and bound one diagnostic for receipts."""
+
+    diagnostic = str(stderr or stdout or "")
+    for pattern, replacement in _GH_DIAGNOSTIC_REDACTIONS:
+        diagnostic = pattern.sub(replacement, diagnostic)
+    diagnostic = " ".join(diagnostic.split()) or "<no diagnostic>"
+    suffix = "...[truncated]"
+    if len(diagnostic) > GH_DIAGNOSTIC_LIMIT:
+        diagnostic = diagnostic[: GH_DIAGNOSTIC_LIMIT - len(suffix)] + suffix
+    return diagnostic
+
+
+def test_the_real_description_is_current() -> None:
+    """Fail closed when current pull-request readback is unavailable or invalid.
+
+    Unavailable readback cannot establish agreement with the tree. A timeout or
+    nonzero result also cannot establish an external-service cause.
     """
     import subprocess
 
@@ -254,12 +301,33 @@ def test_the_real_description_is_current() -> None:
             ["gh", "pr", "view", "--json", "body,headRefOid"],
             cwd=str(ROOT), capture_output=True, text=True, timeout=60,
         )
-    except (OSError, subprocess.TimeoutExpired) as error:  # pragma: no cover
-        pytest.skip(f"OPTIONAL_DEPENDENCY_ABSENT: gh unavailable ({error})")
-    if result.returncode != 0:  # pragma: no cover
-        pytest.skip("EXTERNAL_SERVICE_BOUNDARY: no readable pull request for this branch")
+    except OSError:  # pragma: no cover - synthetic control below
+        pytest.fail(GH_LOCAL_TOOL_FATAL_DIAGNOSTIC, pytrace=False)
+    except subprocess.TimeoutExpired:  # pragma: no cover - synthetic control below
+        pytest.fail(
+            f"{GH_EXTERNAL_SERVICE_METADATA}; diagnostic=GH_PROCESS_TIMEOUT; "
+            "attribution=UNPROVEN",
+            pytrace=False,
+        )
+    if result.returncode != 0:  # pragma: no cover - synthetic control below
+        diagnostic = _bounded_gh_diagnostic(result.stdout, result.stderr)
+        pytest.fail(
+            f"{GH_EXTERNAL_SERVICE_METADATA}; diagnostic=GH_NONZERO_EXIT; "
+            f"attribution=UNPROVEN; exit_code={result.returncode}; detail={diagnostic}",
+            pytrace=False,
+        )
 
-    pull_request = json.loads(result.stdout)
+    try:
+        pull_request = json.loads(result.stdout)
+    except (json.JSONDecodeError, TypeError):
+        pytest.fail("gh pr view failed: GH_INVALID_JSON", pytrace=False)
+    if (
+        not isinstance(pull_request, dict)
+        or not isinstance(pull_request.get("body"), str)
+        or not isinstance(pull_request.get("headRefOid"), str)
+    ):
+        pytest.fail("gh pr view failed: GH_INVALID_PAYLOAD_FIELDS", pytrace=False)
+
     body = pull_request["body"]
     head = pull_request["headRefOid"]
     findings: list[str] = []
@@ -269,6 +337,87 @@ def test_the_real_description_is_current() -> None:
     GATE.check_head_is_bound(body, findings, head)
     GATE.check_source_grounding(body, findings, target=head)
     assert findings == [], findings
+
+
+def test_missing_or_broken_local_gh_fails_with_fixed_local_tool_diagnostic(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def broken(_command, **_kwargs):
+        raise OSError("Bearer FAKE_OS_ERROR_SECRET")
+
+    monkeypatch.setattr(subprocess, "run", broken)
+    with pytest.raises(pytest.fail.Exception) as failed:
+        test_the_real_description_is_current()
+    message = str(failed.value)
+    assert message == GH_LOCAL_TOOL_FATAL_DIAGNOSTIC
+    assert "LOCAL_TOOL_FATAL: tool=gh" in message
+    assert "diagnostic=GH_EXECUTABLE_UNAVAILABLE_OR_BROKEN" in message
+    assert "OPTIONAL_DEPENDENCY_ABSENT" not in message
+    assert "extra=" not in message
+    assert "ci_job=" not in message
+    assert "FAKE_OS_ERROR_SECRET" not in message
+
+
+def test_gh_timeout_fails_without_claiming_external_service_causation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def timeout(command, **kwargs):
+        raise subprocess.TimeoutExpired(command, kwargs["timeout"])
+
+    monkeypatch.setattr(subprocess, "run", timeout)
+    with pytest.raises(pytest.fail.Exception) as failed:
+        test_the_real_description_is_current()
+    message = str(failed.value)
+    assert GH_EXTERNAL_SERVICE_METADATA in message
+    assert "service_domain=api.github.com" in message
+    assert "protocol=https" in message
+    assert "offline_test=tests/test_pr_description_working_tree_gate.py" in message
+    assert "diagnostic=GH_PROCESS_TIMEOUT" in message
+    assert "attribution=UNPROVEN" in message
+
+
+def test_nonzero_gh_fails_with_bounded_redacted_diagnostic_and_no_causal_credit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    omitted_tail = "FAKE-OMITTED-TAIL"
+    raw = (
+        "Authorization: Bearer FAKE_BEARER_VALUE "
+        "token=FAKE_TOKEN_VALUE github_pat_FAKE_PAT_VALUE "
+        "https://fake-user:fake-password@localhost/path "
+        + "x" * 4000
+        + omitted_tail
+    )
+
+    def nonzero(command, **kwargs):
+        assert command == ["gh", "pr", "view", "--json", "body,headRefOid"]
+        assert kwargs == {
+            "cwd": str(ROOT),
+            "capture_output": True,
+            "text": True,
+            "timeout": 60,
+        }
+        return subprocess.CompletedProcess(command, 17, stdout="", stderr=raw)
+
+    monkeypatch.setattr(subprocess, "run", nonzero)
+    with pytest.raises(pytest.fail.Exception) as failed:
+        test_the_real_description_is_current()
+    message = str(failed.value)
+    assert GH_EXTERNAL_SERVICE_METADATA in message
+    assert "diagnostic=GH_NONZERO_EXIT" in message
+    assert "attribution=UNPROVEN" in message
+    assert "exit_code=17" in message
+    detail = message.split("; detail=", 1)[1]
+    assert len(detail) == GH_DIAGNOSTIC_LIMIT
+    assert detail.endswith("...[truncated]")
+    assert detail.count("[REDACTED]") == 4
+    for secret in (
+        "FAKE_BEARER_VALUE",
+        "FAKE_TOKEN_VALUE",
+        "github_pat_FAKE_PAT_VALUE",
+        "fake-password",
+        omitted_tail,
+    ):
+        assert secret not in detail
 
 
 def test_an_unparseable_run_field_fails() -> None:

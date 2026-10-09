@@ -32,10 +32,10 @@ def replay(cert, request, policy, **changes):
                                                     policy=policy, **selector)
 
 
-def test_closed_catalogs_preserve_historical407_and_two_native_predicates():
+def test_closed_catalogs_preserve_historical408_and_two_native_predicates():
     old = routes.current_object_route_catalog()
     new = routes.current_ten_tier_route_catalog()
-    assert len(old) == 407
+    assert len(old) == 408
     assert {row['semantic_version'] for row in old} == {'verifier-current-object-obligations-1'}
     assert len(new) == 2
     assert {r['objective'] for r in new} == {'VERIFIER-6.1', 'VERIFIER-10.1'}

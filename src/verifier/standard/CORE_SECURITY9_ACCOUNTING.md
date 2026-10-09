@@ -1,0 +1,24 @@
+# Core Security-9 accounting mechanism
+
+Private candidate, version 1. This mechanism binds one exact finite Security-9
+selection to the installed source, core requirements, consumer source coordinate,
+and independently supplied digest pins. It does not authenticate the denominator.
+
+The selection contains exactly one family row for each of the 26 admitted object
+kinds at core rank 9. Each selected native instance binds the complete requirement
+row, threat model, trusted roots, execution scope, checker mechanism, request,
+policy, at least one falsifier, native-child requirements, and interaction
+requirements. Child and interaction records carry their own source, claim,
+checker, and falsifier bindings. Missing, duplicated, substituted, or unassociated
+records are structural failures.
+
+`COMPLETE` is only a conservation claim about a separately selected finite list.
+`UNKNOWN` is retained when the selected source does not establish applicability.
+Even a structurally passing result reports semantic completeness, public
+checkability, human acceptance, overall safety, and release admissibility as
+unknown or false. Capacity exhaustion and cancellation also remain `UNKNOWN`;
+known structural contradictions are `FAIL`.
+
+The native nine-tier contract is distinct from the separately versioned ten-tier
+Security-6 and Corrigibility-10 extension. Neither extension coordinate receives
+core Security-9 credit.

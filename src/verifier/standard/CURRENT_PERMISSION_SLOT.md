@@ -9,8 +9,9 @@ It supplies retained observations to the separately selected
 `verifier-current-ten-tier-object-obligations-1` / `VERIFIER-10.1`.
 The host itself issues no native certificate, authenticates no production
 authority and admits no observer. Neither slice completes any object, tier,
-family census or application profile. No legacy
-coordinate is converted. Repository TIME remains OPEN; release approval is absent.
+family census or application profile. No legacy coordinate is converted. This
+retained finite `VERIFIER-10.1` predicate supplies no current-core or cross-kind
+corrigibility-extension credit. Release approval is absent.
 
 The API is `verifier.runtime.permission_slot`. Runtime dependencies are only the
 Python standard library, compatible with Python 3.10 or later. This source calls

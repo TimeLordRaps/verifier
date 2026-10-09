@@ -14,6 +14,7 @@ Candidate source is data: it is never imported or executed by this module.
 from __future__ import annotations
 
 import ast
+from collections import Counter
 import difflib
 import hashlib
 import json
@@ -25,6 +26,8 @@ from typing import Any
 
 SCHEMA = "verifier-prdel-1"
 REPORT_SCHEMA = "verifier-prdel-report-1"
+SCHEMA_V2 = "verifier-prdel-2"
+REPORT_SCHEMA_V2 = "verifier-prdel-report-2"
 MAX_DOCUMENT_BYTES = 32 * 1024 * 1024
 MAX_DESCRIPTION_BYTES = 64 * 1024 * 1024
 MAX_SNAPSHOT_BYTES = 64 * 1024 * 1024
@@ -347,6 +350,43 @@ def _symbols(raw: bytes, first: int, last: int) -> list[str]:
     return sorted(set(result))
 
 
+def _bounded_text_intervals(
+    before: list[str], after: list[str], prefix: int, suffix: int,
+) -> list[tuple[str, int, int, int, int]] | None:
+    """Use exact monotonic anchors without increasing aggregate diff work."""
+    old_end, new_end = len(before) - suffix, len(after) - suffix
+    windows = [(prefix, old_end, prefix, new_end)]
+    if (old_end - prefix) * (new_end - prefix) > 2_000_000:
+        old_counts = Counter(before[prefix:old_end])
+        new_counts = Counter(after[prefix:new_end])
+        positions = {line: i for i, line in enumerate(after[prefix:new_end], prefix)
+                     if new_counts[line] == 1}
+        windows = []
+        a = c = prefix
+        for i in range(prefix, old_end):
+            line = before[i]
+            j = positions.get(line)
+            if old_counts[line] != 1 or j is None or j < c:
+                continue
+            if i > a or j > c:
+                windows.append((a, i, c, j))
+            a, c = i + 1, j + 1
+        if a < old_end or c < new_end:
+            windows.append((a, old_end, c, new_end))
+    if (len(windows) > MAX_REGIONS
+            or sum((b - a) * (d - c) for a, b, c, d in windows) > 2_000_000):
+        return None
+    result = []
+    for a, b, c, d in windows:
+        result.extend(
+            (tag, i + a, j + a, k + c, m + c)
+            for tag, i, j, k, m in difflib.SequenceMatcher(
+                None, before[a:b], after[c:d], autojunk=False,
+            ).get_opcodes() if tag != "equal"
+        )
+    return result
+
+
 def _changes(before: dict[str, bytes], after: dict[str, bytes]) -> list[dict[str, Any]]:
     result: list[dict[str, Any]] = []
     for path in sorted(set(before) | set(after)):
@@ -372,16 +412,23 @@ def _changes(before: dict[str, bytes], after: dict[str, bytes]) -> list[dict[str
             binary = True
             old_lines, new_lines = [], []
         large = len(old_lines) * len(new_lines) > 2_000_000
-        if binary or large:
+        prefix = suffix = 0
+        if large and not binary:
+            # Exact equal edges require linear comparisons, not quadratic diffing.
+            common = min(len(old_lines), len(new_lines))
+            while prefix < common and old_lines[prefix] == new_lines[prefix]:
+                prefix += 1
+            while (suffix < common - prefix
+                   and old_lines[-suffix - 1] == new_lines[-suffix - 1]):
+                suffix += 1
+            large = ((len(old_lines) - prefix - suffix)
+                     * (len(new_lines) - prefix - suffix) > 2_000_000)
+        intervals = None if binary else _bounded_text_intervals(
+            old_lines, new_lines, prefix, suffix,
+        )
+        large = not binary and intervals is None
+        if intervals is None:
             intervals = [("replace", 0, len(old_lines), 0, len(new_lines))]
-        else:
-            intervals = [
-                row
-                for row in difflib.SequenceMatcher(
-                    None, old_lines, new_lines, autojunk=False
-                ).get_opcodes()
-                if row[0] != "equal"
-            ]
         # Empty added/deleted files still have a source obligation.
         if not intervals:
             intervals = [("replace", 0, 0, 0, 0)]
@@ -438,6 +485,153 @@ def generate_prdel(
     expected_requirements_digest: str | None = None,
     limits: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    """Keep the version-one generated document and its original byte ceiling."""
+    return _generate_prdel_template(root, base, head, requirements_bytes,
+        expected_requirements_digest, limits)
+
+
+def generate_prdel_v2(
+    root: Path,
+    base: str,
+    head: str,
+    requirements_bytes: bytes | None = None,
+    expected_requirements_digest: str | None = None,
+    limits: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Generate the explicit source-bound version-two manual template."""
+    return _generate_prdel_template(
+        root,
+        base,
+        head,
+        requirements_bytes,
+        expected_requirements_digest,
+        limits,
+        contract=SCHEMA_V2,
+        source_bound=True,
+    )
+
+
+def _build_source_bound_impact_graph(
+    before: dict[str, bytes],
+    after: dict[str, bytes],
+    changes: list[dict[str, Any]],
+    **limits: Any,
+) -> dict[str, Any]:
+    """Keep the v2 graph import lazy without exposing it as the v1 default."""
+    from verifier.runtime.prdel_graph import build_source_bound_impact_graph
+
+    return build_source_bound_impact_graph(before, after, changes, **limits)
+
+
+def _source_set_identifier(values: list[str]) -> str:
+    raw = json.dumps((values,), sort_keys=True, separators=(",", ":"))
+    return "source-set:" + hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
+
+
+def _resolved_source_bound_rows(
+    graph: dict[str, Any], changes: list[dict[str, Any]]
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Resolve impact-2 provenance sets for existing v1 obligation consumers."""
+    if graph.get("schema_version") != "verifier-prdel-impact-2":
+        raise PrdelError("source-bound impact graph version required")
+    raw_sets = graph.get("source_obligation_sets")
+    if type(raw_sets) is not list or len(raw_sets) > MAX_REGIONS * 4:
+        raise PrdelError("bounded source obligation set inventory required")
+    selected = {row["id"] for row in changes}
+    source_sets: dict[str, tuple[list[str], int]] = {}
+    for row in raw_sets:
+        if type(row) is not dict or set(row) != {"id", "source_obligations"}:
+            raise PrdelError("exact source obligation set fields required")
+        identifier, values = row["id"], row["source_obligations"]
+        if (
+            type(identifier) is not str
+            or identifier in source_sets
+            or type(values) is not list
+            or any(type(value) is not str or value not in selected for value in values)
+            or values != sorted(set(values))
+            or identifier != _source_set_identifier(values)
+        ):
+            raise PrdelError("invalid or substituted source obligation set")
+        source_sets[identifier] = (values, len(canonical(values)))
+
+    selected_rows: dict[str, list[dict[str, Any]]] = {}
+    expanded_refs = 0
+    expanded_bytes = 0
+    for name in ("nodes", "edges", "obligations", "frontier"):
+        rows = graph.get(name)
+        if type(rows) is not list or len(rows) > MAX_REGIONS * 4:
+            raise PrdelError("bounded source-bound graph rows required")
+        for row in rows:
+            if type(row) is not dict:
+                raise PrdelError("source-bound graph row must be an object")
+            identifier = row.get("source_obligation_set_id")
+            if type(identifier) is not str or identifier not in source_sets:
+                raise PrdelError("unknown source obligation set reference")
+            if name in {"obligations", "frontier"}:
+                values, wire_bytes = source_sets[identifier]
+                expanded_refs += len(values)
+                expanded_bytes += wire_bytes
+                if (
+                    expanded_refs > MAX_DOCUMENT_BYTES // 16
+                    or expanded_bytes > MAX_DOCUMENT_BYTES
+                ):
+                    raise PrdelUnavailable(
+                        "source-bound obligation provenance expansion exceeds bound"
+                    )
+        if name in {"obligations", "frontier"}:
+            selected_rows[name] = rows
+
+    resolved = []
+    for name in ("obligations", "frontier"):
+        expanded = []
+        for row in selected_rows[name]:
+            values, _ = source_sets[row["source_obligation_set_id"]]
+            projected = dict(row)
+            projected.pop("source_obligation_set_id")
+            projected["source_obligations"] = list(values)
+            expanded.append(projected)
+        resolved.append(expanded)
+    return resolved[0], resolved[1]
+
+
+def _finalize_source_bound_graph_size(graph: dict[str, Any]) -> None:
+    """Bind the byte counter to the final nested graph emitted by PRDEL v2."""
+    counters, bounds = graph.get("counters"), graph.get("bounds")
+    if type(counters) is not dict or type(bounds) is not dict:
+        raise PrdelError("source-bound graph counters and bounds required")
+    limit = bounds.get("max_output_bytes")
+    if type(limit) is not int or limit <= 0:
+        raise PrdelError("positive source-bound graph output limit required")
+    for _ in range(16):
+        measured = len(canonical(graph))
+        if counters.get("materialized_bytes") == measured:
+            break
+        counters["materialized_bytes"] = measured
+    else:
+        raise PrdelUnavailable("source-bound graph size counter did not stabilize")
+    measured = len(canonical(graph))
+    if counters.get("materialized_bytes") != measured:
+        raise PrdelUnavailable("source-bound graph size counter is not exact")
+    if measured > limit:
+        raise PrdelUnavailable("source-bound impact graph final byte bound exceeded")
+
+
+def _generate_prdel_template(
+    root: Path,
+    base: str,
+    head: str,
+    requirements_bytes: bytes | None = None,
+    expected_requirements_digest: str | None = None,
+    limits: dict[str, Any] | None = None,
+    *,
+    sharded: bool = False,
+    contract: str = SCHEMA,
+    source_bound: bool = False,
+) -> dict[str, Any]:
+    if sharded and contract not in {SCHEMA, SCHEMA_V2}:
+        raise PrdelUnavailable("unsupported sharded PRDEL contract")
+    if source_bound != (contract == SCHEMA_V2):
+        raise PrdelError("explicit PRDEL generator contract mismatch")
     root = Path(root)
     requirements, requirement_digest = _requirements(
         requirements_bytes, expected_requirements_digest
@@ -446,9 +640,17 @@ def generate_prdel(
     _git(root, "merge-base", "--is-ancestor", start_base, start_head)
     before, after = _snapshot(root, start_base), _snapshot(root, start_head)
     changes = _changes(before, after)
-    from verifier.runtime.prdel_graph import build_impact_graph
+    if source_bound:
+        graph = _build_source_bound_impact_graph(before, after, changes, **(limits or {}))
+        graph_obligations, graph_frontier = _resolved_source_bound_rows(graph, changes)
+    else:
+        from verifier.runtime.prdel_graph import build_impact_graph
 
-    graph = build_impact_graph(before, after, changes, **(limits or {}))
+        graph = build_impact_graph(before, after, changes, **(limits or {}))
+        graph_obligations, graph_frontier = (
+            graph.get("obligations", []),
+            graph.get("frontier", []),
+        )
     binding = {
         "base": start_base,
         "head": start_head,
@@ -494,6 +696,8 @@ def generate_prdel(
                 ),
             }
     graph["selected_predicates"] = predicates
+    if source_bound:
+        _finalize_source_bound_graph_size(graph)
     obligations = [
         {**row, "kind": "source", "change_kind": row["kind"]} for row in changes
     ]
@@ -511,12 +715,12 @@ def generate_prdel(
                 ),
             }
         )
-    obligations += graph.get("obligations", [])
+    obligations += graph_obligations
     # Only boundaries reached by a changed region are required. Unrelated static
     # unknowns remain visible in the graph rather than poisoning a bounded scope.
     obligations += [
         {**row, "kind": "frontier", "path": row.get("path") or "<analysis-frontier>"}
-        for row in graph.get("frontier", [])
+        for row in graph_frontier
         if (
             row.get("source_obligations")
             or row.get("kind") in {"analysis_bound", "frontier_bound"}
@@ -541,7 +745,7 @@ def generate_prdel(
     if _revision(root, base) != start_base or _revision(root, head) != start_head:
         raise PrdelError("revision moved during generation")
     document = {
-        "schema_version": SCHEMA,
+        "schema_version": contract,
         "binding": binding,
         "requirements": requirements,
         "source_obligations": obligations,
@@ -549,6 +753,8 @@ def generate_prdel(
         "records": records,
         "evidence": [],
     }
+    if sharded:
+        return _decode_sharded_document(document)
     if len(canonical(document)) > MAX_DOCUMENT_BYTES:
         raise PrdelUnavailable(
             (
@@ -1008,9 +1214,142 @@ def validate_prdel(
     evidence_bytes: bytes | None = None,
     expected_evidence_digest: str | None = None,
 ) -> dict[str, Any]:
+    """Preserve the version-one whole-document transport and exact-source contract."""
+    return _validate_prdel_document(document, root, base, head, requirements_bytes,
+        expected_requirements_digest, evidence_bytes, expected_evidence_digest)
+
+
+def validate_prdel_v2(
+    document: dict[str, Any],
+    root: Path,
+    base: str,
+    head: str,
+    requirements_bytes: bytes | None = None,
+    expected_requirements_digest: str | None = None,
+    evidence_bytes: bytes | None = None,
+    expected_evidence_digest: str | None = None,
+) -> dict[str, Any]:
+    """Validate the explicit version-two document against exact selected source."""
+    return _validate_prdel_document(
+        document,
+        root,
+        base,
+        head,
+        requirements_bytes,
+        expected_requirements_digest,
+        evidence_bytes,
+        expected_evidence_digest,
+        contract=SCHEMA_V2,
+        report_schema=REPORT_SCHEMA_V2,
+        generator=generate_prdel_v2,
+    )
+
+
+def _validate_sharded_prdel(
+    document: dict[str, Any],
+    root: Path,
+    base: str,
+    head: str,
+    requirements_bytes: bytes | None = None,
+    expected_requirements_digest: str | None = None,
+    evidence_bytes: bytes | None = None,
+    expected_evidence_digest: str | None = None,
+) -> dict[str, Any]:
+    """Internal logical check after separately selected bounded shard transport.
+
+    This does not resolve artifacts or qualify a manifest. The admission caller
+    must first check selected exact manifest/shard bytes and complete membership.
+    Selected source is recomputed here; the shard route preserves the exact
+    ordinary compiled row/record order. Version-one bounds stay unchanged.
+    """
+    return _validate_prdel_document(document, root, base, head, requirements_bytes,
+        expected_requirements_digest, evidence_bytes, expected_evidence_digest,
+        sharded=True)
+
+
+def _validate_sharded_prdel_v2(
+    document: dict[str, Any],
+    root: Path,
+    base: str,
+    head: str,
+    requirements_bytes: bytes | None = None,
+    expected_requirements_digest: str | None = None,
+    evidence_bytes: bytes | None = None,
+    expected_evidence_digest: str | None = None,
+    limits: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Validate one reconstructed v2 logical document under selected limits.
+
+    Artifact admission and exact packet coverage belong to the separately
+    versioned private transport.  This helper only replays its reconstructed
+    logical document against the exact selected source.
+    """
+    return _validate_prdel_document(
+        document,
+        root,
+        base,
+        head,
+        requirements_bytes,
+        expected_requirements_digest,
+        evidence_bytes,
+        expected_evidence_digest,
+        sharded=True,
+        contract=SCHEMA_V2,
+        report_schema=REPORT_SCHEMA_V2,
+        generator=generate_prdel_v2,
+        limits=limits,
+    )
+
+
+def _decode_sharded_document(document: dict[str, Any]) -> dict[str, Any]:
+    """Decode finite individual parts with an unchanged finite aggregate ceiling."""
+    if type(document) is not dict:
+        raise PrdelError("exact sharded document object required")
+    sequences = {"source_obligations", "records", "evidence"}
+    header = {key: value for key, value in document.items() if key not in sequences}
+    raw = canonical(header)
+    total = len(raw)
+    decoded = decode(raw)
+    for key in sorted(sequences):
+        values = document.get(key)
+        if type(values) is not list or len(values) > MAX_REGIONS * 4:
+            raise PrdelError("complete bounded sharded document lists required")
+        items = []
+        for value in values:
+            raw = canonical(value)
+            total += len(raw) + 1
+            if total > MAX_DESCRIPTION_BYTES:
+                raise PrdelUnavailable("sharded evidence aggregate byte bound exhausted")
+            items.append(decode(raw))
+        decoded[key] = items
+    if total > MAX_DESCRIPTION_BYTES:
+        raise PrdelUnavailable("sharded evidence aggregate byte bound exhausted")
+    return decoded
+
+
+def _validate_prdel_document(
+    document: dict[str, Any],
+    root: Path,
+    base: str,
+    head: str,
+    requirements_bytes: bytes | None = None,
+    expected_requirements_digest: str | None = None,
+    evidence_bytes: bytes | None = None,
+    expected_evidence_digest: str | None = None,
+    *,
+    sharded: bool = False,
+    contract: str = SCHEMA,
+    report_schema: str = REPORT_SCHEMA,
+    generator: Any | None = None,
+    limits: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    if sharded and contract not in {SCHEMA, SCHEMA_V2}:
+        raise PrdelUnavailable("unsupported sharded PRDEL validation contract")
+    if generator is None:
+        generator = generate_prdel
     found: list[dict[str, Any]] = []
     report: dict[str, Any] = {
-        "schema_version": REPORT_SCHEMA,
+        "schema_version": report_schema,
         "status": "UNKNOWN",
         "source_grounding_status": "UNKNOWN",
         "semantic_status": "UNKNOWN",
@@ -1023,7 +1362,7 @@ def validate_prdel(
     }
     try:
         # Reject duplicate keys and nonfinite values even for direct Python callers.
-        document = decode(canonical(document))
+        document = _decode_sharded_document(document) if sharded else decode(canonical(document))
         if (
             set(document)
             != {
@@ -1035,7 +1374,7 @@ def validate_prdel(
                 "records",
                 "evidence",
             }
-            or document["schema_version"] != SCHEMA
+            or document["schema_version"] != contract
         ):
             raise PrdelError("unsupported exact PRDEL fields")
         if (
@@ -1120,9 +1459,12 @@ def validate_prdel(
                 )
         elif expected_evidence_digest is not None:
             raise PrdelError("selected evidence bytes missing")
-        expected = generate_prdel(
-            Path(root), base, head, requirements_bytes, expected_requirements_digest
-        )
+        expected = (_generate_prdel_template(
+            Path(root), base, head, requirements_bytes, expected_requirements_digest,
+            limits, sharded=True, contract=contract,
+            source_bound=(contract == SCHEMA_V2)) if sharded else generator(
+            Path(root), base, head, requirements_bytes,
+            expected_requirements_digest, limits))
         report["binding"] = expected["binding"]
         for key in ("binding", "requirements", "source_obligations", "impact_graph"):
             if document[key] != expected[key]:
@@ -1579,9 +1921,10 @@ def validate_prdel(
                     ),
                 )
             )
-        current = generate_prdel(
-            Path(root), base, head, requirements_bytes, expected_requirements_digest
-        )
+        current = (_generate_prdel_template(
+            Path(root), base, head, requirements_bytes, expected_requirements_digest,
+            sharded=True) if sharded else generator(
+            Path(root), base, head, requirements_bytes, expected_requirements_digest))
         if current["binding"] != expected["binding"]:
             found.append(
                 _finding(
@@ -1625,6 +1968,66 @@ def evaluate_description(
     evidence_bytes: bytes | None = None,
     expected_evidence_digest: str | None = None,
 ) -> dict[str, Any]:
+    """Evaluate the historical version-one description contract."""
+    return _evaluate_description(
+        body,
+        root,
+        base,
+        head,
+        document,
+        requirements_bytes,
+        expected_requirements_digest,
+        evidence_bytes,
+        expected_evidence_digest,
+        validator=validate_prdel,
+        renderer=render_prdel,
+        report_schema=REPORT_SCHEMA,
+    )
+
+
+def evaluate_description_v2(
+    body: str,
+    root: Path,
+    base: str,
+    head: str,
+    document: dict[str, Any] | None = None,
+    requirements_bytes: bytes | None = None,
+    expected_requirements_digest: str | None = None,
+    evidence_bytes: bytes | None = None,
+    expected_evidence_digest: str | None = None,
+) -> dict[str, Any]:
+    """Evaluate only an explicitly selected version-two description."""
+    return _evaluate_description(
+        body,
+        root,
+        base,
+        head,
+        document,
+        requirements_bytes,
+        expected_requirements_digest,
+        evidence_bytes,
+        expected_evidence_digest,
+        validator=validate_prdel_v2,
+        renderer=render_prdel_v2,
+        report_schema=REPORT_SCHEMA_V2,
+    )
+
+
+def _evaluate_description(
+    body: str,
+    root: Path,
+    base: str,
+    head: str,
+    document: dict[str, Any] | None,
+    requirements_bytes: bytes | None,
+    expected_requirements_digest: str | None,
+    evidence_bytes: bytes | None,
+    expected_evidence_digest: str | None,
+    *,
+    validator: Any,
+    renderer: Any,
+    report_schema: str,
+) -> dict[str, Any]:
     try:
         if type(body) is not str or len(body.encode("utf-8")) > MAX_DESCRIPTION_BYTES:
             raise PrdelError("description byte bound exceeded")
@@ -1660,7 +2063,7 @@ def evaluate_description(
                     )
                 return _finalize(
                     {
-                        "schema_version": REPORT_SCHEMA,
+                        "schema_version": report_schema,
                         "claim_boundary": BOUNDARY,
                         "coverage": {},
                         "findings": findings,
@@ -1675,7 +2078,7 @@ def evaluate_description(
             )
         if len(re.findall(r"^```vstd-prdel\b", body, re.MULTILINE)) != len(blocks):
             raise PrdelError("malformed PRDEL block")
-        report = validate_prdel(
+        report = validator(
             document,
             root,
             base,
@@ -1693,7 +2096,7 @@ def evaluate_description(
             body,
             flags=re.MULTILINE | re.DOTALL,
         ).strip()
-        expected_body = render_prdel(document, include_document=False).strip()
+        expected_body = renderer(document, include_document=False).strip()
         if outside and outside != expected_body:
             report["findings"].append(
                 _finding(
@@ -1724,7 +2127,7 @@ def evaluate_description(
     except PrdelUnavailable as exc:
         return _finalize(
             {
-                "schema_version": REPORT_SCHEMA,
+                "schema_version": report_schema,
                 "status": "UNKNOWN",
                 "source_grounding_status": "UNKNOWN",
                 "semantic_status": "UNKNOWN",
@@ -1738,7 +2141,7 @@ def evaluate_description(
     except (PrdelError, OSError, ValueError, TypeError, KeyError) as exc:
         return _finalize(
             {
-                "schema_version": REPORT_SCHEMA,
+                "schema_version": report_schema,
                 "status": "FAIL",
                 "source_grounding_status": "UNKNOWN",
                 "semantic_status": "UNKNOWN",
@@ -1757,7 +2160,38 @@ def render_prdel(
     *,
     include_document: bool = True,
 ) -> str:
-    if type(document) is not dict or document.get("schema_version") != SCHEMA:
+    """Render the historical version-one document."""
+    return _render_prdel(
+        document,
+        report,
+        include_document=include_document,
+        contract=SCHEMA,
+    )
+
+
+def render_prdel_v2(
+    document: dict[str, Any],
+    report: dict[str, Any] | None = None,
+    *,
+    include_document: bool = True,
+) -> str:
+    """Render only an explicitly versioned source-bound document."""
+    return _render_prdel(
+        document,
+        report,
+        include_document=include_document,
+        contract=SCHEMA_V2,
+    )
+
+
+def _render_prdel(
+    document: dict[str, Any],
+    report: dict[str, Any] | None,
+    *,
+    include_document: bool,
+    contract: str,
+) -> str:
+    if type(document) is not dict or document.get("schema_version") != contract:
         raise PrdelError("unsupported PRDEL render input")
     binding = document["binding"]
     lines = [

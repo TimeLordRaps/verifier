@@ -9,15 +9,18 @@ an application progression rank are separate selectors.
 | --- | --- | --- |
 | Legacy native computational domains | Closed `verifier-domain-request-1`, `verifier-domain-policy-1`, `verifier-domain-evidence-1`, `verifier-domain-certification-1`; named domain API or certification domain command | Domain adaptation at 5 and disclosure at 6; legacy IDENTITY bearer rules remain fixed. |
 | Current nine-tier native objects | Exact externally selected `verifier-current-object-obligations-1`, objective and represented kind; closed native request and policy | Independence 5, Privacy 6, Consent 7, Governance 8, Security 9. Only registered finite predicates are admitted. |
-| Selected ten-tier progression | `verifier-current-ten-tier-progression-1` and `verifier-ten-tier-progression-selection-1` | Cumulative externally selected ranks: Independence 5, Security 6, Privacy 7, Consent 8, Governance 9, Corrigibility 10. A rank is not native semantic admission. |
-| Additive ten-tier native objects | `verifier-current-ten-tier-object-obligations-1`, one exact registered objective/kind pair and its distinct closed request/policy | Separate finite propositions; no global default, nine-tier parser change or complete-family claim. Unsupported pairs are refused. |
+| Retained historical ten-rank application/progression | `verifier-application-release-selection-1`, `verifier-current-ten-tier-progression-1` and `verifier-ten-tier-progression-selection-1` | Cumulative externally selected ranks: Independence 5, Security 6, Privacy 7, Consent 8, Governance 9, Corrigibility 10. Its application route retains the `COMPLETE_CORRIGIBILITY` full gate. A rank is not native semantic admission or current-core credit. |
+| Additive opt-in ten-tier native objects | `verifier-current-ten-tier-object-obligations-1`, one exact registered objective/kind pair and its distinct closed request/policy | Separate finite `VERIFIER-6.1` and `VERIFIER-10.1` propositions; no global default, nine-tier parser change, complete-family claim or cross-kind extension credit. Unsupported pairs are refused. |
+| Cross-kind corrigibility WIP extension | `verifier-corrigibility-extension-wip-1`; carried by exact `verifier-corrigibility-extension-selection-1` binding | Separate evolving objective across all 26 admitted current object kinds. It is not rank 10. Status is WIP, completion is UNKNOWN, and it supplies no core gate credit. No extension-wide native semantic family or progression schema is selected. |
 
 Consumers MUST select the named contract before interpreting a coordinate. The
 expected request, policy, installed mechanism and artifact/input bindings come
 from the consumer's independent selection, never from the carried certificate.
 No missing selector, bare coordinate, historical PASS or software version chooses
 a different semantic family. Readers MUST NOT fall back between these contracts
-or relabel retained certificate fields to migrate them.
+or relabel retained certificate fields to migrate them. An unversioned caller gets
+only the API's documented refusal or retained default; it never acquires the
+ten-rank route, additive native family or cross-kind extension by inference.
 
 For example, legacy `SIM-5.1` retains mainstay binding while current native
 `SIM-5.1` selects finite model-relative confinement. Legacy `HYPER-4.1` retains

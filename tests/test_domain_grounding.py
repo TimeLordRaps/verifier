@@ -723,7 +723,13 @@ def _number_words() -> dict[str, int]:
 NUMBER_WORDS = _number_words()
 ADAPTER_COUNT = re.compile(r"\b(\w+) (?:(?:executable|grounded|native) )*domain adapters\b", re.IGNORECASE)
 CHECK_COUNT = re.compile(r"\b(\d+) (?:(?:cumulative|separate) )*domain checks\b", re.IGNORECASE)
-NAME_LIST = re.compile(r"\bDATA, ENV(?:, [A-Z]+)*,? and [A-Z]+\b")
+NATIVE_NAME_LIST = re.compile(
+    r"(?:\bnative computational adapter inventory is"
+    r"|\btwelve executable domain adapters(?:\s*—|\",\s*\"why\":\s*\")"
+    r"|\bList native)\s*"
+    r"(?P<names>[A-Z]+(?:, [A-Z]+)*,? and [A-Z]+)\b",
+    re.IGNORECASE,
+)
 COUNT_SURFACES = sorted({ROOT / "README.md", ROOT / "CHANGELOG.md", ROOT / "docs/reference.html",
                          *ROOT.glob("docs/**/*.md"), *ROOT.glob("src/verifier/standard/*.md"),
                          *ROOT.glob("src/verifier/runtime/*.py")})
@@ -740,11 +746,46 @@ def _current_prose(path: Path) -> str:
     return " ".join(text.split())
 
 
+def _native_family_enumerations(prose: str) -> tuple[str, ...]:
+    """Return only lists explicitly labelled as the native-domain family inventory."""
+    return tuple(found.group("names") for found in NATIVE_NAME_LIST.finditer(prose))
+
+
+def _assert_native_family_enumerations(prose: str, expected: str, where: str) -> bool:
+    """Reject a wrong labelled native inventory while ignoring unrelated family lists."""
+    found = _native_family_enumerations(prose)
+    for actual in found:
+        assert actual == expected, (where, actual)
+    return bool(found)
+
+
+def test_native_family_enumeration_oracle_is_scoped_and_fail_closed() -> None:
+    names = list(CHECKS)
+    expected = ", ".join(names[:-1]) + " and " + names[-1]
+    unrelated = (
+        "The fixed mapped kinds are ACTOR, ARCH, BENCH, COLLECTIVE, DATA, ENV, "
+        "GRAPH, HARDWARE, HUMAN, IDENTITY, OBJECT, RECEIPT, ROLE, TIME, and TOKEN."
+    )
+    assert _native_family_enumerations(unrelated) == ()
+
+    wrong = "The native computational adapter inventory is DATA, ENV, GRAPH and TOKEN."
+    assert _native_family_enumerations(wrong) == ("DATA, ENV, GRAPH and TOKEN",)
+    with pytest.raises(AssertionError, match="DATA, ENV, GRAPH and TOKEN"):
+        _assert_native_family_enumerations(wrong, expected, "static-wrong-native-list")
+
+    non_data_first_wrong = "List native GRAPH, DATA and TOKEN checks."
+    assert _native_family_enumerations(non_data_first_wrong) == ("GRAPH, DATA and TOKEN",)
+    with pytest.raises(AssertionError, match="GRAPH, DATA and TOKEN"):
+        _assert_native_family_enumerations(
+            non_data_first_wrong, expected, "static-non-data-first-wrong-native-list"
+        )
+
+
 def test_every_published_adapter_and_check_count_is_measured() -> None:
     """A count of the adapters, their checks or their names is read back from CHECKS.
 
-    The scan is generic, so a surface nobody remembers is covered too; the reach
-    assertions stop it from passing vacuously when a phrasing changes.
+    Counts remain generic. Family lists must carry an explicit native-domain label;
+    the reach assertions stop the scoped scan from passing vacuously.
     """
     names = list(CHECKS)
     enumeration = ", ".join(names[:-1]) + " and " + names[-1]
@@ -761,8 +802,7 @@ def test_every_published_adapter_and_check_count_is_measured() -> None:
         for found in CHECK_COUNT.finditer(prose):
             assert int(found.group(1)) == total, (where, found.group(0))
             totalled.add(where)
-        for found in NAME_LIST.finditer(prose):
-            assert found.group(0) == enumeration, (where, found.group(0))
+        if _assert_native_family_enumerations(prose, enumeration, where):
             listed.add(where)
     assert {"README.md", "CHANGELOG.md", "docs/GROUNDED_CERTIFICATION.md", "docs/QUICKSTART.md",
             "src/verifier/runtime/accessibility_cli.py"} <= counted, counted

@@ -561,7 +561,13 @@ def recheck_application_release(assessment_bytes: bytes, selection_bytes: bytes,
 
 
 def add_application_parser(commands: Any) -> None:
-    parser = commands.add_parser("application", help="Bind a complete application selection and replay available evidence; unresolved full gates deny release.")
+    parser = commands.add_parser(
+        "application",
+        help=(
+            "Replay the separately versioned historical ten-tier application "
+            "contract; use core-application for the current nine-tier core."
+        ),
+    )
     modes = parser.add_subparsers(dest="application_command", required=True)
     for mode in ("assess", "check"):
         action = modes.add_parser(mode, help="Evaluate exact application release inputs." if mode == "assess" else "Recompute an application release assessment.")

@@ -417,8 +417,21 @@ def _assess(bundle: dict[str, Any], policy: dict[str, Any], files: dict[str, byt
                         reason = "CHECKER_UNAVAILABLE"
                     except CurrentObjectRouteRefusal:
                         direct, reason = "FAIL", "NATIVE_REPLAY_REJECTED"
+        child_selection_mismatch = False
+        if claim is not None and claim["semantic_version"] == "verifier-current-object-obligations-1":
+            for parent in dependencies[nid]:
+                child_node = nodes[parent]
+                child_claim = obligations.get(selected_objects[child_node["object_id"]]["profile_digest"], {}).get(child_node["claim_id"])
+                if ((nid, parent, None) in expected_edges and child_claim is not None
+                        and child_claim["semantic_version"] == claim["semantic_version"]
+                        and child_claim["objective"] == "GRAPH-3.1"
+                        and claim["objective"] in ("GRAPH-4.1", "GRAPH-9.2")
+                        and not _selected_graph_child_matches(claim["objective"], node["request"], child_node)):
+                    child_selection_mismatch = True
+        if child_selection_mismatch:
+            reason = "CHILD_CERTIFICATE_SELECTION_MISMATCH"
         prerequisites = [results[parent]["qualified_status"] for parent in sorted(dependencies[nid])]
-        qualified = ("FAIL" if direct == "FAIL" or "FAIL" in prerequisites else
+        qualified = ("FAIL" if direct == "FAIL" or child_selection_mismatch or "FAIL" in prerequisites else
                      "PASS" if direct == "PASS" and all(s == "PASS" for s in prerequisites)
                      and nid not in incomplete and profile_pin in approved else "UNKNOWN")
         results[nid] = {"node_id": nid, "direct_status": direct, "qualified_status": qualified,
@@ -431,6 +444,21 @@ def _assess(bundle: dict[str, Any], policy: dict[str, Any], files: dict[str, byt
         if observe is not None:
             observe(results[nid])
     return [results[nid] for nid in sorted(results)], sorted(set(blockers))
+
+
+def _selected_graph_child_matches(objective: str, request: dict[str, Any], child: dict[str, Any]) -> bool:
+    """Correlate selected local GRAPH edges with the parent's exact native child.
+
+    This supplies no extra dependency to profiles without such a selected edge.
+    Native replay still independently checks the retained embedded child bytes.
+    """
+    if request.get("child_certificate_digest") != child["certificate_digest"]:
+        return False
+    if objective == "GRAPH-4.1":
+        return (request.get("child_request_digest") == _digest(canonical_bytes(child["request"]))
+                and request.get("child_policy_digest") == _digest(canonical_bytes(child["checker_policy"])))
+    return (canonical_bytes(request.get("child_request")) == canonical_bytes(child["request"])
+            and canonical_bytes(request.get("child_policy")) == canonical_bytes(child["checker_policy"]))
 
 
 def assess_certificate_dependencies(bundle_bytes: bytes, *, expected_policy_bytes: bytes | None,

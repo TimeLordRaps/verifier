@@ -31,10 +31,7 @@ COORDINATE_FORM = re.compile(r"^([A-Z]+)-([0-9]+)\.([0-9]+)$")
 # A module that declares a coordinate but is wired into neither the bindings nor the route table. An entry is a
 # recorded exception with its reason, not a permission: the test fails when the module is wired (a stale exception)
 # and when an unlisted module is unwired.
-KNOWN_UNWIRED_MODULES = {
-    "sim_resource": "its module, standard page and test exist at the integration head, but the bindings and the route "
-                    "table do not name its coordinate; wiring it is the owner's decision",
-}
+KNOWN_UNWIRED_MODULES = {}
 
 
 def _declared_by_modules() -> list[tuple[str, str, str, str | None]]:
@@ -114,6 +111,11 @@ def census_findings(view: dict[str, Any], legacy_primary: set[str],
             if certificate in certificates:
                 findings.append(f"{module} and {certificates[certificate]} share certificate version {certificate}")
             certificates.setdefault(certificate, module)
+        # Coordinate spelling is insufficient across separately versioned families.
+        # Keep declaration/certificate collisions above global; wiring and primary
+        # claims below belong only to the selected nine-tier inventory.
+        if semantic != SEMANTIC:
+            continue
         wired = coordinate in bindings and coordinate in routes
         if module in known_unwired:
             if wired:
@@ -149,6 +151,12 @@ def _findings_for(view: dict[str, Any]) -> list[str]:
 
 def test_registry_census_has_no_findings() -> None:
     assert _findings_for(production_view()) == []
+
+
+def test_sim_resource_has_no_wiring_finding() -> None:
+    findings = _findings_for(production_view())
+    assert not [finding for finding in findings
+                if "sim_resource" in finding or "SIM-2.4" in finding]
 
 
 def test_counts_are_computed_from_the_registry() -> None:
@@ -231,3 +239,27 @@ def test_a_stale_unwired_exception_is_reported() -> None:
     findings = census_findings(production_view(), _legacy_primary_coordinates(), rows,
                                dict(KNOWN_UNWIRED_MODULES, **{wired: "listed by mistake"}))
     assert any(wired in finding and "stale exception" in finding for finding in findings)
+
+
+def test_a_separate_semantic_family_is_not_a_nine_tier_wiring_claim() -> None:
+    rows = _declared_by_modules()
+    foreign = [row for row in rows if row[1] != SEMANTIC]
+    assert {row[0] for row in foreign} >= {"verifier_composed_security", "verifier_replacement"}
+    view = production_view()
+    shadow = ("foreign_family", "verifier-independent-family-1", rows[0][2],
+              "verifier-independent-family-certificate-1")
+    assert census_findings(view, _legacy_primary_coordinates(), rows + [shadow], KNOWN_UNWIRED_MODULES) == []
+    assert production_view() == view
+
+
+def test_a_separate_semantic_family_cannot_supply_a_nine_tier_primary() -> None:
+    view = production_view()
+    coordinate = "OBJECT-10.999998"
+    assert coordinate not in view["bindings"] | view["routes"] | _legacy_primary_coordinates()
+    inflated = {"slots": view["slots"] + [("OBJECT", 10, True, "REPLAYABLE", coordinate)],
+                "bindings": view["bindings"] | {coordinate}, "routes": view["routes"] | {coordinate}}
+    foreign = ("foreign_family", "verifier-independent-family-1", coordinate,
+               "verifier-independent-family-certificate-1")
+    findings = census_findings(inflated, _legacy_primary_coordinates(),
+                               _declared_by_modules() + [foreign], KNOWN_UNWIRED_MODULES)
+    assert any(coordinate in finding and "declared by no module" in finding for finding in findings)

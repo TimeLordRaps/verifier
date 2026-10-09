@@ -53,9 +53,9 @@ VSTD elevates `UNKNOWN` to a first-class, honorable result:
 
 You do not need complicated tools or heavy frameworks to use VSTD. The reference library has **zero required third-party dependencies**—it runs on standard Python 3.10+.
 
-### Step 1: Install v2.0.0a1 candidate source
+### Step 1: Install v2.0.0 candidate source
 
-Use the v2.0.0a1 source checkout identified by the documentation site's source
+Use the v2.0.0 source checkout identified by the documentation site's source
 coordinate. This version has not been published to the Python Package Index.
 
 ```bash

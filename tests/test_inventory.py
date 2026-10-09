@@ -103,7 +103,7 @@ def test_registered_objectives_preserve_exact_slot_inventory() -> None:
     assert len(mechanized) == len(_expected_primary_coordinates())
     mechanized_coords = {slot.coordinate for slot in mechanized}
     assert mechanized_coords == _expected_primary_coordinates()
-    assert set(MECHANIZED_12_POINT_BINDINGS) == mechanized_coords | {"RECEIPT-9.2", "SIM-2.2", "SIM-2.3", "SIM-2.5", "SIM-4.2", "SIM-4.3", "SIM-4.4"} | {kind.value + "-7." + str(stage) for kind in ObjectKind for stage in range(2,7)} | {"OBJECT-1.2", "HARDWARE-2.2", "HARDWARE-1.2", "HARDWARE-1.3", "DATA-1.2", "DATA-1.4", "DATA-4.4", "ENV-1.2", "ENV-1.3", "ENV-1.4", "ENV-1.5", "BENCH-1.2", "BENCH-1.4", "TRAIN-1.2", "TRAIN-1.3", "TRAIN-1.5", "TRAIN-2.3", "MODEL-1.5", "MODEL-1.2", "MODEL-3.2", "MODEL-3.3", "MODEL-3.4", "MODEL-3.5", "MODEL-3.7", "MODEL-4.4", "HARNESS-1.6", "HARNESS-2.2", "HARNESS-2.3", "AGENT-1.8", "AGENT-2.3", "AGENT-4.3", "BOT-1.6", "BOT-2.2", "BOT-2.3"} | {"RECEIPT-9.3", "GRAPH-9.2"}
+    assert set(MECHANIZED_12_POINT_BINDINGS) == mechanized_coords | {"RECEIPT-9.2", "SIM-2.2", "SIM-2.3", "SIM-2.4", "SIM-2.5", "SIM-4.2", "SIM-4.3", "SIM-4.4"} | {kind.value + "-7." + str(stage) for kind in ObjectKind for stage in range(2,7)} | {"OBJECT-1.2", "HARDWARE-2.2", "HARDWARE-1.2", "HARDWARE-1.3", "DATA-1.2", "DATA-1.4", "DATA-4.4", "ENV-1.2", "ENV-1.3", "ENV-1.4", "ENV-1.5", "BENCH-1.2", "BENCH-1.4", "TRAIN-1.2", "TRAIN-1.3", "TRAIN-1.5", "TRAIN-2.3", "MODEL-1.5", "MODEL-1.2", "MODEL-3.2", "MODEL-3.3", "MODEL-3.4", "MODEL-3.5", "MODEL-3.7", "MODEL-4.4", "HARNESS-1.6", "HARNESS-2.2", "HARNESS-2.3", "AGENT-1.8", "AGENT-2.3", "AGENT-4.3", "BOT-1.6", "BOT-2.2", "BOT-2.3"} | {"RECEIPT-9.3", "GRAPH-9.2"}
 
     required_12_points = {
         "exact_claim",
@@ -139,7 +139,7 @@ def test_registered_objectives_preserve_exact_slot_inventory() -> None:
     # Counts are secondary; exact independently constrained binding identities remain.
     assert {entry["coordinate"] for entry in registered} == set(MECHANIZED_12_POINT_BINDINGS)
     assert len(registered) == len(MECHANIZED_12_POINT_BINDINGS)
-    assert len(registered) == 407
+    assert len(registered) == 408
     assert all(entry["semantic_version"] == "verifier-current-object-obligations-1" for entry in registered)
     assert all(slot["objective_inventory_closure"] == "NOT_ESTABLISHED" for slot in serialized)
 

@@ -17,6 +17,7 @@ import subprocess
 
 import pytest
 
+from verifier.runtime import gate as _shard_budget_gate
 from verifier.runtime.public_cli import main
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -1232,3 +1233,114 @@ def test_empty_modern_selector_cannot_fall_back_to_metadata(
     monkeypatch.setattr(gate, "run_pr_gate", forbidden_metadata)
     assert main(["gate", "pr", selector, "", "--text", "Coordinate: VSTD.20", "--json"]) == 1
     assert json.loads(capsys.readouterr().out)["status"] == "FAIL"
+
+
+def _shard_cli_arguments(tmp_path, *, executable=False):
+    spec = importlib.util.spec_from_file_location("owned_shard_cli_helpers", ROOT / "tests/test_prdel_shards.py")
+    helpers = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(helpers)
+    rendered, manifest, shards, base, head, selection = helpers._gate_render(tmp_path, executable=executable)
+    manifest_path = tmp_path / 'selected-manifest.json'
+    manifest_path.write_bytes(manifest)
+    residual_path = tmp_path / 'selected-residuals.json'
+    residual_path.write_text(json.dumps(selection['expected_required_residuals']), encoding='utf-8')
+    args = ['--root', str(tmp_path), '--base', base, '--head', head,
+            '--manifest', str(manifest_path), '--manifest-digest', selection['expected_manifest_digest'],
+            '--source-digest', selection['expected_source_digest'], '--compilation-residuals', str(residual_path),
+            '--packet-budget-bytes', str(selection['packet_budget_bytes'])]
+    for index, (raw, digest) in enumerate(zip(shards, selection['expected_shard_digests'])):
+        shard_path = tmp_path / f'selected-shard-{index}.json'
+        shard_path.write_bytes(raw)
+        args += ['--shard', str(shard_path), '--shard-digest', digest]
+    return args, rendered
+
+
+def _shard_cli_invoke(capsys, *args):
+    exit_code = main(['gate', 'pr', *args, '--json'])
+    out = capsys.readouterr()
+    assert 'Traceback' not in out.out + out.err
+    return exit_code, json.loads(out.out)
+
+
+def test_cli_new_contract_renders_and_validates_selected_packet(tmp_path, capsys):
+    args, expected = _shard_cli_arguments(tmp_path)
+    result, rendered = _shard_cli_invoke(capsys, '--contract', 'verifier-prdel-shard-description-1', *args, '--render')
+    assert result == 0 and rendered['operation'] == 'render'
+    from jsonschema import Draft202012Validator
+    schema = json.loads((ROOT / 'src/verifier/schemas/verifier-prdel-shard-description-1.schema.json').read_text(encoding='utf-8'))
+    Draft202012Validator(schema).validate(rendered)
+    assert rendered['body'] == expected['body']
+    assert rendered['report']['status'] == 'PASS'
+    body_path = tmp_path / 'selected-body.md'
+    body_path.write_text(rendered['body'], encoding='utf-8', newline='\n')
+    result, checked = _shard_cli_invoke(capsys, '--contract', 'verifier-prdel-shard-description-1', *args, '--file', str(body_path))
+    assert result == 0 and checked['operation'] == 'validate'
+    assert checked['status'] == checked['report']['status'] == 'PASS'
+
+
+def test_cli_render_success_does_not_change_required_failures(tmp_path, capsys):
+    args, _ = _shard_cli_arguments(tmp_path, executable=True)
+    result, rendered = _shard_cli_invoke(capsys, '--contract', 'verifier-prdel-shard-description-1', *args, '--render')
+    assert result == 0 and rendered['report']['status'] == 'FAIL'
+    result, checked = _shard_cli_invoke(capsys, '--contract', 'verifier-prdel-shard-description-1', *args, '--text', rendered['body'])
+    assert result == 1 and checked['report']['logical_report']['required_checks_not_run'] > 0
+
+
+@pytest.mark.parametrize('selector', ['absent-contract', 'v1-contract', 'missing-shard-digest'])
+def test_shard_selectors_never_fall_back_or_lose_external_pins(tmp_path, capsys, selector):
+    args, expected = _shard_cli_arguments(tmp_path)
+    contract = [] if selector == 'absent-contract' else ['--contract', 'verifier-prdel-1' if selector == 'v1-contract' else 'verifier-prdel-shard-description-1']
+    if selector == 'missing-shard-digest':
+        index = args.index('--shard-digest')
+        del args[index:index+2]
+    result, value = _shard_cli_invoke(capsys, *contract, *args, '--text', expected['body'])
+    assert result == 1 and value['status'] == 'FAIL'
+
+
+def _shard_budget_selectors(tmp_path, budget):
+    manifest = tmp_path / "manifest.json"
+    shard = tmp_path / "shard.json"
+    residuals = tmp_path / "residuals.json"
+    manifest.write_bytes(b"{}")
+    shard.write_bytes(b"{}{}")
+    residuals.write_bytes(b"[]")
+    return ["gate", "pr", "--contract", "verifier-prdel-shard-description-1",
+        "--root", str(tmp_path), "--base", "a" * 40, "--head", "b" * 40,
+        "--manifest", str(manifest), "--manifest-digest", "c" * 64,
+        "--shard", str(shard), "--shard-digest", "d" * 64,
+        "--source-digest", "e" * 64, "--compilation-residuals", str(residuals),
+        "--packet-budget-bytes", str(budget), "--render", "--json"], manifest, shard
+
+
+def test_manifest_read_allocation_obeys_selected_packet_budget(tmp_path, monkeypatch, capsys):
+    args, manifest, _ = _shard_budget_selectors(tmp_path, 1)
+    monkeypatch.setattr(_shard_budget_gate, "_resolve_prdel_coordinates", lambda args: None)
+    original = _shard_budget_gate._prdel_file
+    calls = []
+    def allocated(path, *, byte_limit=_shard_budget_gate.MAX_PRDEL_INPUT_BYTES):
+        calls.append((path, byte_limit))
+        if path == str(manifest):
+            assert byte_limit <= 1, "Manifest allocation exceeded the caller's aggregate packet budget before decoding"
+        return original(path, byte_limit=byte_limit)
+    monkeypatch.setattr(_shard_budget_gate, "_prdel_file", allocated)
+    assert main(args) == 2
+    result = json.loads(capsys.readouterr().out)
+    assert result["status"] == "UNKNOWN" and result["body"] is None
+    assert calls == [(str(manifest), 1)]
+
+
+def test_shard_read_allocation_obeys_remaining_packet_budget(tmp_path, monkeypatch, capsys):
+    args, manifest, shard = _shard_budget_selectors(tmp_path, 4)
+    monkeypatch.setattr(_shard_budget_gate, "_resolve_prdel_coordinates", lambda args: None)
+    original = _shard_budget_gate._prdel_file
+    calls = []
+    def allocated(path, *, byte_limit=_shard_budget_gate.MAX_PRDEL_INPUT_BYTES):
+        calls.append((path, byte_limit))
+        if path == str(shard):
+            assert byte_limit <= 2
+        return original(path, byte_limit=byte_limit)
+    monkeypatch.setattr(_shard_budget_gate, "_prdel_file", allocated)
+    assert main(args) == 2
+    result = json.loads(capsys.readouterr().out)
+    assert result["status"] == "UNKNOWN" and result["body"] is None
+    assert [row[0] for row in calls] == [str(manifest), str(shard)]
