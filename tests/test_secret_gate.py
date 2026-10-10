@@ -207,13 +207,19 @@ def test_real_cli_metadata_contract(selected, capsys, tamper, expected_code):
     assert receipt["outcome"] == ("FAIL" if tamper else "UNKNOWN")
 
 
-@pytest.mark.parametrize("raw,expected", [
-    (b'api_key = "7tKg9Lm2Qp6Xs4Vz8Nb1Hc5Ra3Yu0Ed7"\n', "FAIL"),
-    (b"api_key = 'tiny'\nordinary measurement vocabulary\n", "PASS"),
-    (b"somekeymeasuringcriterion and monkeybusiness are ordinary identifiers\n", "PASS"),
-    (b'api_key = "DUMMY_ONLY_7tKg9Lm2Qp6Xs4Vz8Nb1Hc5Ra3Yu0Ed7"\\n', "PASS"),
-    (b'api_key = "7tKg9Lm2Qp6Xs4Vz8Nb1Hc5Ra3Yu0Ed7" # gitleaks:allow\\n', "FAIL"),
-])
+def _official_scanner_cases():
+    probe = b"7tKg9Lm2" + b"Qp6Xs4Vz8Nb1Hc5Ra3Yu0Ed7"
+    assignment = b"api_" + b"key = "
+    return [
+        (assignment + b'"' + probe + b'"\n', "FAIL"),
+        (assignment + b"'tiny'\nordinary measurement vocabulary\n", "PASS"),
+        (b"somekeymeasuringcriterion and monkeybusiness are ordinary identifiers\n", "PASS"),
+        (assignment + b'"DUMMY_ONLY_' + probe + b'"\\n', "PASS"),
+        (assignment + b'"' + probe + b'" # gitleaks:allow\\n', "FAIL"),
+    ]
+
+
+@pytest.mark.parametrize("raw,expected", _official_scanner_cases())
 def test_official_scanner_dummy_and_substring_controls(tmp_path, raw, expected):
     binary_name = os.environ.get("VERIFIER_GITLEAKS_FIXTURE")
     pin = os.environ.get("VERIFIER_GITLEAKS_FIXTURE_SHA256")

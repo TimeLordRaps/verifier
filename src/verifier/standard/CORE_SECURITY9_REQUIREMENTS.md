@@ -11,6 +11,13 @@ its own threat model, trusted roots, scope, mechanism and falsifier. A hash,
 signature or parser result alone is insufficient. Current per-object Security-9
 propositions are not declared complete by that architecture.
 
+The installed source does completely enumerate its narrower route registry: 26
+Security-9 cells contain 29 distinct registered native route definitions. This is an
+implementation denominator, not a claim that those definitions exhaust security
+meaning or that every route applies to a selected application. Required-instance,
+child and interaction denominators remain properties of the exact independently
+selected application scope.
+
 ## Selection and conservation
 
 For each of the 26 admitted object kinds, the core application requirements contain

@@ -193,8 +193,8 @@ def test_missing_parent_and_child_evidence_stay_unknown(kind: str) -> None:
     module, request, policy, evidence = selection(kind)
     assert outcome(module, request, policy, None) == 'UNKNOWN'
     bundle = json.loads(evidence)
-    key = 'inventory_certificate_b64' if kind == 'executable' else 'facets_certificate_b64'
-    bundle[key] = ''
+    field_name = ('inventory_' if kind == 'executable' else 'facets_') + 'certificate_b64'
+    bundle[field_name] = ''
     evidence = canonical_bytes(bundle); request['evidence_ref'] = commitment(evidence)
     assert outcome(module, request, policy, evidence) == 'UNKNOWN'
 

@@ -8,8 +8,8 @@
     "algorithm": "SHA256_CANONICAL_JSON_LF",
     "member_scope": "EXACT_EXECUTABLE_CHECKER_SCHEMA_MEMBERS",
     "profile_and_receipt_bytes_excluded": true,
-    "member_count": 23,
-    "sha256": "66985cb6fb6c31b1e7b665b53b2c167e31d1730355c4c7cefef75c989234ca88"
+    "member_count": 25,
+    "sha256": "b5ca0d06878cf596408e9a4bf8f7c0fb2777c18f18711834f79fe9d170fc8f1f"
   },
   "implementation_inventory": [
     {
@@ -17,6 +17,12 @@
       "kind": "CHECKER",
       "bytes": 19517,
       "sha256": "6058291b4a33b20d50d7759bb417b1742a48bf5784da3ff5ab61fec0a6bb54cf"
+    },
+    {
+      "path": "scripts/check_pr_description.py",
+      "kind": "CHECKER",
+      "bytes": 52095,
+      "sha256": "b543a64761b7db6d36a92648bd66983fb75e9b871a5256c42dabe7aaa84198d7"
     },
     {
       "path": "scripts/check_prdel_v2_selection.py",
@@ -27,8 +33,8 @@
     {
       "path": "scripts/check_prdel_v2_selection_r2.py",
       "kind": "CHECKER",
-      "bytes": 21160,
-      "sha256": "4b4125d7ec6c52bad16ceefa64390bbf113ef7ae6413a8999f1fd54bfb630b7d"
+      "bytes": 33215,
+      "sha256": "fba660abf8fbdcf444e2608627a5e6b039f7a94d43214d3a5703023cf8db94da"
     },
     {
       "path": "src/verifier/runtime/gate.py",
@@ -83,6 +89,12 @@
       "kind": "SCHEMA",
       "bytes": 1420,
       "sha256": "a71bf08e46d85c5cb645ecea1b5b9f2752872f8a403c4a6409caeb753e693e33"
+    },
+    {
+      "path": "src/verifier/schemas/verifier-prdel-v2-release-subject-2.schema.json",
+      "kind": "SCHEMA",
+      "bytes": 3914,
+      "sha256": "ff6ae310bb0fea81113d538cacb1e60c959c30309488726f2bcef68b6204854a"
     },
     {
       "path": "src/verifier/schemas/verifier-prdel-v2-shard-manifest-1.schema.json",
@@ -141,8 +153,8 @@
     {
       "path": "tests/test_prdel_v2_selection_r2.py",
       "kind": "CHECKER",
-      "bytes": 10017,
-      "sha256": "9646de067c51ad89fcfa4c9720e4a12126be15251f329732f9aea9fc6a677ea9"
+      "bytes": 19321,
+      "sha256": "b4d186550001682bd37a5c61d391c2264d604d987231ef4218bb5cb265094020"
     },
     {
       "path": "tests/test_prdel_v2_shards.py",
@@ -154,13 +166,13 @@
   "specifications": [
     {
       "path": "src/verifier/standard/PRDEL_NATIVE_V2_COORDINATES.md",
-      "bytes": 2288,
-      "sha256": "7f9cccb8274f88fd55c3223f7a4ff14e5577b36d18cec330b9ec3b2e42a5f962"
+      "bytes": 3446,
+      "sha256": "9dd52e393d4fb05a881a188fb8e97b5b1d65471c2b86e86446624f5a94a57428"
     },
     {
       "path": "src/verifier/standard/PRDEL_NATIVE_V2.md",
-      "bytes": 3750,
-      "sha256": "9f1086b04ea835faae381ed312672e91e2ab7041580558187a1708e2661eb01c"
+      "bytes": 4083,
+      "sha256": "a6ba10744a8ef60a5f7526f02382fe4143ae10f4101b49c5c3840e5faf029d2f"
     }
   ],
   "legacy_compatibility": {
@@ -169,10 +181,12 @@
     "meaning": "RETAINED_ANCESTOR_SELECTION_PROFILE"
   },
   "release_subject_contract": {
-    "schema_version": "verifier-prdel-v2-release-subject-1",
+    "schema_version": "verifier-prdel-v2-release-subject-2",
     "selection": "EXTERNAL_HOST_REQUIRED",
     "candidate_self_selection": false,
-    "missing_selection_status": "UNKNOWN"
+    "missing_selection_status": "UNKNOWN",
+    "source_binding": "EXACT_LOCAL_BASE_AND_HEAD_REQUIRED",
+    "description_binding": "EXACT_BYTES_AND_PRODUCTION_GATE_REQUIRED"
   },
   "semantic_completeness": "UNKNOWN",
   "release_authorized": false,

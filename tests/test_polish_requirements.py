@@ -14,6 +14,9 @@ from __future__ import annotations
 from copy import deepcopy
 import hashlib
 import json
+from pathlib import Path
+import shutil
+import subprocess
 
 import pytest
 
@@ -318,3 +321,173 @@ def test_unavailable_installed_binding_is_unknown_not_fabricated(monkeypatch):
     assert all(row["reason"] == "NATIVE_MECHANISM_BINDING_UNAVAILABLE" for row in report["mechanism_binding_gaps"])
     assert [row["status"] for row in report["native_assessment"]["objectives"]] == ["PASS", "PASS"]
     assert_not_closed(report)
+
+
+@pytest.fixture(scope="module")
+def core_self_polish_case(tmp_path_factory):
+    installed = Path(__file__).resolve().parents[1]
+    root = tmp_path_factory.mktemp("core-self-polish-source")
+    selected_paths = {"AGENTS.md", "TIME.md", "pyproject.toml",
+                      *gate.core_self_polish_source_bindings()}
+    for name in sorted(selected_paths):
+        target = root.joinpath(*name.split("/"))
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(installed.joinpath(*name.split("/")), target)
+    for arguments in (("init", "-q"), ("config", "user.name", "Fixture"),
+            ("config", "user.email", "fixture" + chr(64) + "example.invalid"),
+            ("config", "commit.gpgsign", "false"),
+            ("config", "core.autocrlf", "false"), ("add", "."),
+            ("commit", "-qm", "Exact selected self-polish source")):
+        subprocess.run(["git", "-C", str(root), *arguments], check=True,
+                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL, timeout=30)
+    prepared = gate.prepare_core_self_polish_inputs(root)
+    selection = prepared.pop("selection_bytes")
+    expected = prepared.pop("selection_digest")
+    report = gate.assess_core_self_polish(
+        selection, expected_selection_digest=expected, source_root=root, **prepared)
+    return {"root": root, "selection_bytes": selection,
+            "expected_selection_digest": expected, "inputs": prepared,
+            "report": report}
+
+
+def _core_assess(case, *, selection_bytes=None, expected_selection_digest=None, **changes):
+    inputs = dict(case["inputs"])
+    inputs.update(changes)
+    return gate.assess_core_self_polish(
+        selection_bytes or case["selection_bytes"],
+        expected_selection_digest=(expected_selection_digest
+            or case["expected_selection_digest"]),
+        source_root=case["root"], **inputs)
+
+
+def _reselected(case, selection, **changes):
+    raw = canonical_bytes(selection)
+    return _core_assess(case, selection_bytes=raw,
+        expected_selection_digest=digest(raw), **changes)
+
+
+def test_real_core_self_polish_selector_and_source_bound_replay_issue_narrow_receipt(
+        core_self_polish_case):
+    report = core_self_polish_case["report"]
+    coordinate = gate.core_application_release.full_gate_coordinate("CORE_SELF_POLISH")
+    binding = gate.registered_objective_binding(
+        coordinate["semantic_version"], coordinate["objective"], "VERIFIER")
+    assert binding == {"mechanism_id": gate.CORE_SELF_POLISH_MECHANISM_ID,
+                       "mechanism_digest": gate.core_self_polish_mechanism_digest(),
+                       "proposition_digest": coordinate["proposition_digest"]}
+    assert report["status"] == report["gate_status"] == "PASS"
+    assert report["receipt_status"] == "ISSUED"
+    assert report["source_replay"] == report["application_compiler_replay"] == "REPRODUCED"
+    assert report["selected_native_replay"] == "PASS"
+    assert (report["installed_definition_count"], report["installed_membership_count"],
+            report["instantiated_obligation_count"]) == (27, 52, 2)
+    receipt = report["receipt"]
+    assert receipt["semantic_version"] == coordinate["semantic_version"]
+    assert receipt["objective"] == coordinate["objective"]
+    assert receipt["proposition_digest"] == coordinate["proposition_digest"]
+    assert receipt["status"] == "PASS"
+    assert receipt["polished"] is False
+    assert receipt["full_application_status"] == "UNKNOWN"
+    assert receipt["selection_authority"] == "NOT_ESTABLISHED"
+
+    replay = gate.recheck_core_self_polish_receipt(
+        canonical_bytes(report), expected_assessment_digest=report["assessment_digest"],
+        expected_receipt_digest=receipt["receipt_digest"],
+        selection_bytes=core_self_polish_case["selection_bytes"],
+        expected_selection_digest=core_self_polish_case["expected_selection_digest"],
+        source_root=core_self_polish_case["root"], **core_self_polish_case["inputs"])
+    assert replay["status"] == "PASS"
+    assert replay["replay_status"] == "REPRODUCED"
+
+
+def test_core_self_polish_stale_source_manifest_is_refuted_even_when_reselected(
+        core_self_polish_case):
+    source = json.loads(core_self_polish_case["inputs"]["source_manifest_bytes"])
+    source["worktree_clean"] = not source["worktree_clean"]
+    source_bytes = canonical_bytes(source)
+    selection = json.loads(core_self_polish_case["selection_bytes"])
+    selection["source_manifest_digest"] = digest(source_bytes)
+    report = _reselected(core_self_polish_case, selection,
+                         source_manifest_bytes=source_bytes)
+    assert report["status"] == report["gate_status"] == "FAIL"
+    assert report["receipt_status"] == "NOT_ISSUED"
+    assert report["reason"] == "SOURCE_STATE_DIFFERS"
+
+
+def test_core_self_polish_application_identity_substitution_is_refuted_after_reselection(
+        core_self_polish_case):
+    selection = json.loads(core_self_polish_case["selection_bytes"])
+    selection["application_id"] = "substituted-application"
+    report = _reselected(core_self_polish_case, selection)
+    assert report["status"] == "FAIL"
+    assert report["reason"] == "SELF_POLISH_ROOT_PAYLOAD_DIFFERS"
+
+
+def test_core_self_polish_compiler_manifest_substitution_is_refuted_after_reselection(
+        core_self_polish_case):
+    manifest = json.loads(core_self_polish_case["inputs"]["compiler_manifest_bytes"])
+    manifest["status"] = "UNKNOWN"
+    manifest_bytes = canonical_bytes(manifest)
+    selection = json.loads(core_self_polish_case["selection_bytes"])
+    selection["compiler_manifest_digest"] = digest(manifest_bytes)
+    report = _reselected(core_self_polish_case, selection,
+                         compiler_manifest_bytes=manifest_bytes)
+    assert report["status"] == "FAIL"
+    assert report["reason"] == "APPLICATION_COMPILER_REPLAY_DIFFERS"
+
+
+def test_core_self_polish_tampered_native_certificate_cannot_pass_after_reselection(
+        core_self_polish_case):
+    bundle = json.loads(core_self_polish_case["inputs"]["polish_bundle_bytes"])
+    selected = next(iter(bundle["certificates"]))
+    bundle["certificates"][selected]["text"] += " "
+    bundle_bytes = canonical_bytes(bundle)
+    request = json.loads(core_self_polish_case["inputs"]["polish_request_bytes"])
+    request["bundle_digest"] = digest(bundle_bytes)
+    request_bytes = canonical_bytes(request)
+    native = gate.assess_polish_inventory(bundle_bytes, request_bytes=request_bytes,
+        inventory_bytes=core_self_polish_case["inputs"]["polish_inventory_bytes"],
+        expected_inventory_digest=core_self_polish_case["inputs"]["expected_polish_inventory_digest"],
+        contract_version="2")
+    assert native["status"] == "FAIL"
+    selection = json.loads(core_self_polish_case["selection_bytes"])
+    selection["polish_bundle_digest"] = digest(bundle_bytes)
+    selection["polish_request_digest"] = digest(request_bytes)
+    selection["native_assessment_digest"] = native["assessment_digest"]
+    report = _reselected(core_self_polish_case, selection,
+        polish_bundle_bytes=bundle_bytes, polish_request_bytes=request_bytes)
+    assert report["status"] == "FAIL"
+    assert report["reason"] == "SELECTED_NATIVE_REPLAY_NOT_CLOSED"
+
+
+def test_core_self_polish_mechanism_substitution_and_cancellation_never_issue(
+        core_self_polish_case):
+    selection = json.loads(core_self_polish_case["selection_bytes"])
+    selection["self_polish_mechanism_digest"] = ZERO
+    changed = _reselected(core_self_polish_case, selection)
+    assert changed["status"] == "FAIL"
+    assert changed["reason"] == "SELF_POLISH_MECHANISM_DIFFERS"
+    cancelled = _core_assess(core_self_polish_case, cancelled=True)
+    assert cancelled["status"] == cancelled["gate_status"] == "UNKNOWN"
+    assert cancelled["receipt_status"] == "NOT_ISSUED"
+    assert cancelled["reason"] == "SELF_POLISH_REPLAY_CANCELLED"
+
+
+def test_core_self_polish_replay_rejects_rehashed_receipt_substitution(
+        core_self_polish_case):
+    stored = deepcopy(core_self_polish_case["report"])
+    stored["receipt"]["status"] = "UNKNOWN"
+    stored["receipt"]["receipt_digest"] = digest(canonical_bytes({
+        key: value for key, value in stored["receipt"].items()
+        if key != "receipt_digest"}))
+    stored["assessment_digest"] = digest(canonical_bytes({
+        key: value for key, value in stored.items() if key != "assessment_digest"}))
+    replay = gate.recheck_core_self_polish_receipt(
+        canonical_bytes(stored), expected_assessment_digest=stored["assessment_digest"],
+        expected_receipt_digest=stored["receipt"]["receipt_digest"],
+        selection_bytes=core_self_polish_case["selection_bytes"],
+        expected_selection_digest=core_self_polish_case["expected_selection_digest"],
+        source_root=core_self_polish_case["root"], **core_self_polish_case["inputs"])
+    assert replay["status"] == "FAIL"
+    assert replay["replay_status"] == "REJECTED"

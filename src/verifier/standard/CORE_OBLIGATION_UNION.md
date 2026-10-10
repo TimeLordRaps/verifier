@@ -57,6 +57,23 @@ The validator detects:
 
 Even a structurally clean union returns `semantic_completeness=UNKNOWN` and `release_admissible=false`. Skill text, registration, importability, test names, or route presence confer no authority or runtime credit.
 
+## Installed-route denominator
+
+The current nine-core progression mechanism separately enumerates the ordinary
+installed route registry. That source-derived inventory contains exactly 26 object
+kinds by nine core tiers, or 234 family cells, and 408 distinct registered route
+memberships. Every cell has at least one installed replay route. Its `PASS` closes
+only the registry enumeration: it does not assert that the routes exhaust normative
+meaning, are applicable to a concrete application, have selected certificate
+instances, or passed replay.
+
+For the retained structural profile, one concrete `VERIFIER` root has exactly two
+tier-1 obligation identities: `OBJECT-1.1` and `VERIFIER-1.1`. These are instantiated
+by `(object_id, semantic_version, coordinate)`. Native credit additionally requires
+the exact collection, request, checker policy, certificate and retained evidence for
+both identities. The 27 definitions and 52 memberships in the all-kind template
+census do not become 52 instances for one root.
+
 Candidate adapters reject duplicate JavaScript Object Notation (JSON) object keys and non-finite numeric
 extensions. Exact input bytes remain digest-bound, but an ambiguous decoder result
 cannot become a contribution under a last-key-wins interpretation.
@@ -70,5 +87,8 @@ The repository integrates this validator through exactly these files:
 - `src/verifier/standard/CORE_OBLIGATION_UNION.md`
 
 The installed application-authority mechanism invokes the validator over separately
-selected authority and contribution bytes. Integration supplies no expected-member
-denominator, semantic-completeness evidence, human acceptance, or release authority.
+selected authority and contribution bytes. Integration supplies no full normative
+expected-member denominator, semantic-completeness evidence, human acceptance, or
+release authority. This is compatible with the exact installed-route and retained
+structural denominators above; those narrower denominators do not authenticate the
+union authority's completeness.

@@ -18,11 +18,19 @@ from typing import Any
 
 from verifier.core.certificate import canonical_bytes
 from verifier.core.namespace import NamespaceObject, ObjectKind
-from verifier.domains.contracts import certificate_dag as dag
+from verifier.domains.contracts import certificate_dag as dag, current_object_routes
+from verifier.domains.contracts.application_requirements import (
+    SEMANTIC as OBJECT_SEMANTIC,
+    STRUCTURAL as STRUCTURAL_PROFILE,
+    installed_families,
+)
+from verifier.domains.inventory import build_234_inventory
 
 PROFILE = "verifier-current-nine-core-tier-progression-1"
 SELECTION = "verifier-nine-core-tier-progression-selection-1"
 ASSESSMENT = "verifier-nine-core-tier-progression-assessment-1"
+INSTALLED_ROUTE_INVENTORY = "verifier-current-nine-core-installed-route-inventory-1"
+TIER1_SELF_APPLICATION = "verifier-tier1-self-application-obligations-1"
 MAX_SELECTION_BYTES = 1024 * 1024
 MAX_RECORD_BYTES = 8 * 1024 * 1024
 MAX_ARTIFACT_BYTES = 64 * 1024 * 1024
@@ -65,7 +73,9 @@ def digest(raw: bytes) -> str:
 def mechanism_digest() -> str:
     """Bind this gate, its executed dependency helpers and both contracts."""
     root = Path(__file__).parents[1]
-    names = ("runtime/core_tier_progression.py", "domains/contracts/certificate_dag.py",
+    names = ("runtime/core_tier_progression.py", "domains/inventory.py",
+             "domains/contracts/application_requirements.py",
+             "domains/contracts/certificate_dag.py",
              "domains/contracts/current_object_routes.py", "core/certificate.py",
              "core/receipt.py", "core/namespace.py", "standard/CERTIFICATE_DAG.md",
              "standard/CORE_NINE_TIER_RELEASE.md", "standard/CORE_SECURITY9_REQUIREMENTS.md")
@@ -73,12 +83,142 @@ def mechanism_digest() -> str:
     return digest(canonical_bytes({name: digest(((root if name.startswith(("runtime/core_", "standard/CORE_")) else shared) / name).read_bytes()) for name in names}))
 
 
+def installed_core_route_inventory() -> dict[str, Any]:
+    """Enumerate the installed route registry without claiming normative closure."""
+    rows = [slot.to_dict() for slot in build_234_inventory()]
+    expected_cells = {(kind.value, tier.value) for kind in ObjectKind for tier in CoreTier}
+    observed_cells: set[tuple[str, int]] = set()
+    route_identities: set[tuple[str, str]] = set()
+    by_tier = {tier.value: 0 for tier in CoreTier}
+    cells = []
+    for row in rows:
+        kind = ObjectKind(row["object_kind"]).value
+        tier = named_core_tier(row["tier"], row["tier_name"])
+        key = kind, tier
+        if key in observed_cells:
+            raise RuntimeError("duplicate installed core route family cell")
+        observed_cells.add(key)
+        memberships = []
+        for registered in row["registered_objectives"]:
+            semantic = registered["semantic_version"]
+            coordinate = registered["coordinate"]
+            identity = semantic, coordinate
+            if identity in route_identities:
+                raise RuntimeError("installed core route belongs to more than one family cell")
+            try:
+                native = current_object_routes.select_current_object_route(
+                    semantic_version=semantic, objective=coordinate,
+                    represented_kind=kind)
+            except current_object_routes.CurrentObjectRouteRefusal as exc:
+                raise RuntimeError("inventory names an unregistered core route") from exc
+            except current_object_routes.CurrentObjectRouteUnavailable as exc:
+                raise OSError("installed core route registry is unavailable") from exc
+            binding = registered["binding"]
+            if (binding["artifact_coordinate"] != coordinate
+                    or native.module.PROPOSITION_DIGEST is None):
+                raise RuntimeError("installed core route binding differs")
+            route_identities.add(identity)
+            by_tier[tier] += 1
+            memberships.append({
+                "semantic_version": semantic,
+                "coordinate": coordinate,
+                "proposition_digest": native.module.PROPOSITION_DIGEST,
+                "certificate_schema_version": native.module.CERTIFICATE_VERSION,
+                "checking_mechanism": binding["checking_mechanism"],
+                "scope": native.scope,
+            })
+        if (not memberships or row["status"] != "REPLAYABLE"
+                or not row["mechanized"]):
+            raise RuntimeError("installed core route family cell is not replayable")
+        cells.append({
+            "object_kind": kind,
+            "tier": tier,
+            "tier_name": CoreTier(tier).name,
+            "denominator_status": "ESTABLISHED_FOR_INSTALLED_ROUTE_REGISTRY",
+            "registered_route_memberships": memberships,
+            "registered_route_membership_count": len(memberships),
+            "normative_full_family_closure": "NOT_ESTABLISHED",
+            "concrete_instance_status": "NOT_INSTANTIATED",
+        })
+    if observed_cells != expected_cells:
+        raise RuntimeError("installed core route family grid differs")
+    cells.sort(key=lambda row: (row["object_kind"], row["tier"]))
+    return {
+        "schema_version": INSTALLED_ROUTE_INVENTORY,
+        "semantic_version": OBJECT_SEMANTIC,
+        "status": "PASS",
+        "object_kind_count": len(ObjectKind),
+        "tier_count": len(CoreTier),
+        "family_cell_count": len(cells),
+        "registered_route_membership_count": len(route_identities),
+        "registered_route_membership_count_by_tier": {
+            str(tier): by_tier[tier] for tier in sorted(by_tier)},
+        "family_cells": cells,
+        "normative_full_family_closure": "NOT_ESTABLISHED",
+        "concrete_required_certificate_instances": "NOT_INSTANTIATED",
+        "claim_boundary": (
+            "PASS closes enumeration of installed replay routes only. It does not "
+            "establish exhaustive normative meaning, application applicability, "
+            "certificate instances, native outcomes, or release authority."),
+    }
+
+
+def verifier_tier1_self_application_obligations(
+        *, object_id: str | None = None) -> dict[str, Any]:
+    """Derive the retained structural obligations for one concrete VERIFIER root."""
+    family = installed_families([ObjectKind.VERIFIER.value])[0]
+    if (family["represented_kind"] != ObjectKind.VERIFIER.value
+            or family["semantic_version"] != OBJECT_SEMANTIC
+            or family["scope"] != STRUCTURAL_PROFILE
+            or [row["coordinate"] for row in family["members"]]
+            != ["OBJECT-1.1", "VERIFIER-1.1"]):
+        raise RuntimeError("installed VERIFIER tier-1 family differs")
+    if object_id is not None:
+        _text(object_id)
+    definitions = [dict(row) for row in family["members"]]
+    instances = None if object_id is None else [
+        {"object_id": object_id, "semantic_version": family["semantic_version"],
+         "coordinate": row["coordinate"],
+         "instance_identity_digest": digest(canonical_bytes({
+             "object_id": object_id,
+             "semantic_version": family["semantic_version"],
+             "coordinate": row["coordinate"],
+         }))}
+        for row in definitions
+    ]
+    return {
+        "schema_version": TIER1_SELF_APPLICATION,
+        "profile_id": STRUCTURAL_PROFILE,
+        "semantic_version": family["semantic_version"],
+        "family_id": family["family_id"],
+        "object_kind": ObjectKind.VERIFIER.value,
+        "tier": CoreTier.FACETS.value,
+        "tier_name": CoreTier.FACETS.name,
+        "definition_denominator_status": "PASS",
+        "definition_count": len(definitions),
+        "definitions": definitions,
+        "instantiated_obligation_count": None if instances is None else len(instances),
+        "instantiated_obligations": instances,
+        "native_instance_binding_status": (
+            "REQUIRES_EXACT_COLLECTION_REQUEST_POLICY_AND_CERTIFICATE"),
+        "claim_boundary": (
+            "The two obligation identities are exact for one selected VERIFIER root. "
+            "Native PASS still requires the exact collection, request, checker policy, "
+            "certificate and retained evidence for each identity."),
+    }
+
+
 def core_tier_profile() -> dict[str, Any]:
-    """Describe the fixed order, without inventing required family members."""
+    """Describe the fixed order and exact installed-route denominator."""
+    inventory = installed_core_route_inventory()
     return {"semantic_version": PROFILE,
             "tiers": [{"tier": t.value, "name": t.name} for t in CoreTier],
-            "family_membership": "INDEPENDENT_SELECTION_REQUIRED",
-            "full_required_certificate_instances": "UNKNOWN"}
+            "family_membership": "INSTALLED_ROUTE_REGISTRY_ENUMERATED",
+            "family_cell_count": inventory["family_cell_count"],
+            "registered_route_membership_count": inventory["registered_route_membership_count"],
+            "installed_route_inventory_digest": digest(canonical_bytes(inventory)),
+            "normative_full_family_closure": "NOT_ESTABLISHED",
+            "full_required_certificate_instances": "REQUIRES_CONCRETE_SELECTION"}
 
 
 def _require(condition: bool, code: str) -> None:
@@ -183,8 +323,13 @@ def _graph(bundle: dict[str, Any], policy: dict[str, Any], ranks: dict[str, int]
         _require(item.object_id not in objects and item.to_dict() == row,
                  "CORE_NATIVE_OBJECT_RECORD_DIFFERS")
         objects[item.object_id] = item
+    required_kinds: dict[str, str] = {}
     for row in _list(policy["required_objects"], MAX_NODES):
         _record(row, {"object_id", "object_kind", "record_digest", "profile_digest"})
+        oid = _text(row["object_id"])
+        kind = ObjectKind(row["object_kind"]).value
+        _require(oid not in required_kinds, "PROGRESSION_DUPLICATE_OBJECT_SELECTION")
+        required_kinds[oid] = kind
         item = objects.get(row["object_id"])
         _require(item is None or (item.kind.value == row["object_kind"]
                  and item.digest == row["record_digest"]), "CORE_NATIVE_OBJECT_BINDING_DIFFERS")
@@ -211,6 +356,16 @@ def _graph(bundle: dict[str, Any], policy: dict[str, Any], ranks: dict[str, int]
         match = re.fullmatch(r"[A-Z]+-([1-9])\.([1-9][0-9]*)", coordinate) if type(coordinate) is str else None
         _require(match is not None and ranks.get(name) == int(match.group(1)),
                  "CORE_NATIVE_COORDINATE_TIER_DIFFERS")
+        represented_kind = item.kind.value if item is not None else required_kinds.get(node["object_id"])
+        _require(represented_kind is not None, "CORE_NATIVE_OBJECT_BINDING_DIFFERS")
+        try:
+            current_object_routes.select_current_object_route(
+                semantic_version=native_request["semantic_version"],
+                objective=coordinate, represented_kind=represented_kind)
+        except current_object_routes.CurrentObjectRouteRefusal as exc:
+            raise _Refused("CORE_NATIVE_OBJECTIVE_UNREGISTERED") from exc
+        except current_object_routes.CurrentObjectRouteUnavailable as exc:
+            raise OSError("installed core route registry is unavailable") from exc
         identity = canonical_bytes({k: node[k] for k in ("object_id", "request", "checker_policy")})
         _require(name not in names and identity not in identities, "PROGRESSION_DUPLICATE_NATIVE_INSTANCE")
         names.add(name)
@@ -259,11 +414,23 @@ def assess_tier_progression(selection_bytes: bytes, *, bundle_bytes: bytes | Non
     report: dict[str, Any] = {"schema_version": ASSESSMENT, "semantic_version": PROFILE, "status": "UNKNOWN",
         "selected_depth": 0, "selected_target_status": "UNKNOWN", "can_advance_to": None, "tiers": [],
         "native_replay": "NOT_RUN", "native_assessment": None, "blockers": [], "report_complete": True,
+        "installed_route_inventory_status": "UNKNOWN", "installed_route_inventory_digest": None,
+        "installed_route_family_cell_count": None, "installed_route_membership_count": None,
         "polished": False, "full_application_status": "UNKNOWN", "whole_tier_conformance": "NOT_ESTABLISHED",
         "inventory_authority": "NOT_ESTABLISHED", "full_required_certificate_instances": "UNKNOWN",
         "claim_boundary": "Exact externally selected finite rank overlay and native instances only. Census labels and hashes do not authenticate complete application requirements. No historical coordinate reinterpretation, authority, model correctness, safety or publication."}
     report.update(selection_digest=None, expected_selection_digest=None, expected_mechanism_digest=None, subject=None)
     try:
+        try:
+            installed = installed_core_route_inventory()
+        except RuntimeError as exc:
+            raise _Refused("CORE_INSTALLED_ROUTE_INVENTORY_DIFFERS") from exc
+        report.update(
+            installed_route_inventory_status="PASS",
+            installed_route_inventory_digest=digest(canonical_bytes(installed)),
+            installed_route_family_cell_count=installed["family_cell_count"],
+            installed_route_membership_count=installed["registered_route_membership_count"],
+        )
         _require(type(cancelled) is bool, "PROGRESSION_CANCEL_FLAG")
         for label, value in (("expected_selection_digest", expected_selection_digest), ("expected_mechanism_digest", expected_mechanism_digest)):
             if value is not None:
@@ -409,4 +576,8 @@ def _finish(report: dict[str, Any]) -> dict[str, Any]:
     return report
 
 
-__all__ = ["CoreTier", "core_tier_profile", "assess_tier_progression", "mechanism_digest"]
+__all__ = [
+    "CoreTier", "assess_tier_progression", "core_tier_profile",
+    "installed_core_route_inventory", "mechanism_digest",
+    "verifier_tier1_self_application_obligations",
+]

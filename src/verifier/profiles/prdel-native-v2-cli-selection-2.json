@@ -8,19 +8,19 @@
     "algorithm": "SHA256_CANONICAL_JSON_LF",
     "member_scope": "EXACT_EXECUTABLE_CHECKER_SCHEMA_MEMBERS",
     "profile_and_receipt_bytes_excluded": true,
-    "member_count": 23,
-    "sha256": "66985cb6fb6c31b1e7b665b53b2c167e31d1730355c4c7cefef75c989234ca88"
+    "member_count": 25,
+    "sha256": "b5ca0d06878cf596408e9a4bf8f7c0fb2777c18f18711834f79fe9d170fc8f1f"
   },
   "native_profile": {
     "path": "src/verifier/profiles/prdel-native-v2-selection-2.json",
-    "bytes": 6761,
-    "sha256": "dca30ca9721cc4b6a0792b82864b2587a5160fd5b404fe8199e7085af9b8a4d8"
+    "bytes": 7311,
+    "sha256": "d0c0861653c3037220c9b1d7af1758f8f01b107034e7410887fea28bfa18ecb7"
   },
   "specifications": [
     {
       "path": "src/verifier/standard/PRDEL_NATIVE_V2_COORDINATES.md",
-      "bytes": 2288,
-      "sha256": "7f9cccb8274f88fd55c3223f7a4ff14e5577b36d18cec330b9ec3b2e42a5f962"
+      "bytes": 3446,
+      "sha256": "9dd52e393d4fb05a881a188fb8e97b5b1d65471c2b86e86446624f5a94a57428"
     },
     {
       "path": "src/verifier/standard/PRDEL_NATIVE_V2_CLI.md",
@@ -39,10 +39,12 @@
     "core_registration": "OUT_OF_SCOPE"
   },
   "release_subject_contract": {
-    "schema_version": "verifier-prdel-v2-release-subject-1",
+    "schema_version": "verifier-prdel-v2-release-subject-2",
     "selection": "EXTERNAL_HOST_REQUIRED",
     "candidate_self_selection": false,
-    "missing_selection_status": "UNKNOWN"
+    "missing_selection_status": "UNKNOWN",
+    "source_binding": "EXACT_LOCAL_BASE_AND_HEAD_REQUIRED",
+    "description_binding": "EXACT_BYTES_AND_PRODUCTION_GATE_REQUIRED"
   },
   "semantic_completeness": "UNKNOWN",
   "release_authorized": false,

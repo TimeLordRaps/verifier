@@ -272,6 +272,20 @@ def test_assessment_digest_recomputes_exact_report_body():
     assert report["assessment_digest"] == accounting.value_digest(body)
 
 
+def test_security9_mechanism_binds_installed_route_inventory_source(
+        monkeypatch: pytest.MonkeyPatch):
+    before = accounting.mechanism_digest()
+    original = Path.read_bytes
+
+    def changed(path: Path) -> bytes:
+        raw = original(path)
+        return raw + b"\ninstalled-route-substitution" if path.name == "inventory.py" else raw
+
+    monkeypatch.setattr(Path, "read_bytes", changed)
+
+    assert accounting.mechanism_digest() != before
+
+
 def test_core_release_consumes_exact_accounting_without_converting_unknown_to_pass():
     from verifier.runtime import core_application_release as release
     import test_core_release_private as owner

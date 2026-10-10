@@ -166,6 +166,75 @@ digest pins registered propositions; it is neither a closure certificate nor a
 substitute for selected per-objective mechanism bindings. Changes in those
 dependencies invalidate previous binding evidence and require reassessment.
 
+## Exact core self-polish replay
+
+The installed `CORE-SELF-POLISH-1` selector is a separate, narrower production
+path. It is admitted only for a represented `VERIFIER` and binds the fixed
+`verifier-core-application-full-gates-1` proposition published by the core
+application release composer. It does not add that proposition to the current-
+object numbered-inventory denominator.
+
+The path has four exact transports:
+
+- `verifier-core-self-polish-source-manifest-1` enumerates every Git-tracked
+  ordinary working-tree file by repository-relative path, Git mode, byte count,
+  and SHA-256 digest. It also binds HEAD, the HEAD tree, and the raw porcelain-v2
+  worktree-status digest. Untracked files are refused rather than omitted.
+- `verifier-core-self-polish-selection-1` binds the fixed coordinate, application
+  identity, source manifest, selected instruction rows, exact compiler and native
+  inputs, installed mechanism digests, and the structural denominator.
+- `verifier-core-self-polish-receipt-1` is issued only after current source bytes
+  reproduce the manifest, the installed application compiler reproduces a closed
+  `retained-namespace-structure-1` manifest, and both actual selected tier-1
+  native certificates replay PASS.
+- `verifier-core-self-polish-replay-1` re-runs those checks and requires byte-
+  identical assessment and receipt digests.
+
+The Python entry points are:
+
+```python
+prepare_core_self_polish_inputs(root, *, application_id=None,
+    instruction_paths=("AGENTS.md", "TIME.md"), contract_version="2")
+
+assess_core_self_polish(selection_bytes, *, expected_selection_digest,
+    source_manifest_bytes, source_root, source_scope_bytes, collection_bytes,
+    application_selection_bytes, compiler_policy_bytes, compiler_manifest_bytes,
+    polish_bundle_bytes, polish_request_bytes, polish_inventory_bytes,
+    expected_polish_inventory_digest, contract_version="2", cancelled=False)
+
+recheck_core_self_polish_receipt(assessment_bytes, *,
+    expected_assessment_digest, expected_receipt_digest, **assessment_inputs)
+```
+
+Preparation grants no credit. The caller must retain and independently pass the
+exact selection digest into assessment. A receipt binds 27 installed structural
+definitions and 52 per-kind memberships; for its single concrete VERIFIER root,
+exactly two obligations are instantiated: `OBJECT-1.1` and `VERIFIER-1.1`.
+The application identity is derived from the exact selected `[project]` name and
+version in `pyproject.toml`, Git HEAD, and the complete working-source manifest
+digest. An optional caller-supplied `application_id` is an expected value only;
+it is refused if it differs from that derived identity.
+The source manifest must contain byte-identical copies of the installed
+application-compiler source bindings plus this selector/orchestrator, its
+specification, the native polish dispatcher and capacity implementation, the
+current-object router, and the fixed core application coordinate source. The
+selection and root object bind that source-set digest. Consequently, a caller
+cannot assess an unrelated Git tree while executing the checker from another
+installation.
+The compiler's full-application status and the native inventory assessment's
+aggregate status remain UNKNOWN by design; the self-polish gate PASS is only the
+conjunction of exact source replay, selected structural compiler closure, and the
+two selected native PASS outcomes.
+
+Every receipt therefore retains `polished: false`,
+`full_application_status: UNKNOWN`, `selection_authority: NOT_ESTABLISHED`,
+`public_checkability: NOT_ESTABLISHED`, `human_acceptance: NOT_ESTABLISHED`, and
+`release_authorized: false`. Those boundaries do not weaken the fixed selected
+self-replay proposition, but they prohibit recasting this one gate as full
+application completion or release qualification. Source, instruction, selection,
+input, rule, compiler, native route, or mechanism changes invalidate the receipt
+and require a fresh independently selected assessment.
+
 ## Governance and security are bounded mechanisms
 
 OBJECT-8.1 can establish its registered finite namespace-admission quorum

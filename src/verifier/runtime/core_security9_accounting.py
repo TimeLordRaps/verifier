@@ -13,6 +13,7 @@ import re
 from typing import Any
 
 from verifier.core.namespace import ObjectKind
+from verifier.runtime import core_tier_progression
 
 
 SELECTION_SCHEMA = "verifier-core-security9-accounting-selection-1"
@@ -65,7 +66,9 @@ def mechanism_digest() -> str:
     return value_digest({"schema_version": "verifier-core-security9-accounting-mechanism-1",
                          "direct_sources": {
                              name: bytes_digest((root / name).read_bytes()) for name in names
-                         }})
+                         },
+                         "installed_route_inventory_mechanism_digest": (
+                             core_tier_progression.mechanism_digest())})
 
 
 def _require(condition: bool, code: str) -> None:

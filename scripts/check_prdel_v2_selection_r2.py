@@ -6,7 +6,9 @@ JavaScript Object Notation (JSON); Secure Hash Algorithm 256-bit (SHA-256).
 
 The implementation coordinate covers only the declared executable, checker and
 schema members. The release-subject coordinate is an external host selection over
-that coordinate and exact profile bytes. Neither result authorizes release.
+that coordinate, exact profile bytes, a local Git base/head and exact release-
+description bytes. The production description checker must pass those selected
+bytes against the selected commit. Neither result authorizes release.
 """
 
 from __future__ import annotations
@@ -16,19 +18,27 @@ import hashlib
 import json
 import os
 from pathlib import Path, PurePosixPath
+import stat
+import subprocess
+import sys
+import tempfile
 from typing import Any
 
 
 NATIVE_PROFILE_SCHEMA = "verifier-prdel-native-v2-selection-2"
 CLI_PROFILE_SCHEMA = "verifier-prdel-native-v2-cli-selection-2"
 IMPLEMENTATION_COORDINATE_SCHEMA = "verifier-prdel-v2-implementation-coordinate-1"
-RELEASE_SUBJECT_SCHEMA = "verifier-prdel-v2-release-subject-1"
+LEGACY_RELEASE_SUBJECT_SCHEMA = "verifier-prdel-v2-release-subject-1"
+RELEASE_SUBJECT_SCHEMA = "verifier-prdel-v2-release-subject-2"
 REPORT_SCHEMA = "verifier-prdel-v2-selection-report-2"
 MAX_JSON_BYTES = 512 * 1024
 MAX_MEMBER_BYTES = 2 * 1024 * 1024
+MAX_DESCRIPTION_BYTES = 64 * 1024 * 1024
+MAX_OBSERVER_OUTPUT_BYTES = 2 * 1024 * 1024
 
 IMPLEMENTATION_MEMBERS = {
     "scripts/build_component_index.py": "CHECKER",
+    "scripts/check_pr_description.py": "CHECKER",
     "scripts/check_prdel_v2_selection.py": "CHECKER",
     "scripts/check_prdel_v2_selection_r2.py": "CHECKER",
     "src/verifier/runtime/gate.py": "EXECUTABLE",
@@ -40,6 +50,7 @@ IMPLEMENTATION_MEMBERS = {
     "src/verifier/schemas/verifier-prdel-2.schema.json": "SCHEMA",
     "src/verifier/schemas/verifier-prdel-cli-2.schema.json": "SCHEMA",
     "src/verifier/schemas/verifier-prdel-v2-document-shard-1.schema.json": "SCHEMA",
+    "src/verifier/schemas/verifier-prdel-v2-release-subject-2.schema.json": "SCHEMA",
     "src/verifier/schemas/verifier-prdel-v2-shard-manifest-1.schema.json": "SCHEMA",
     "tests/test_prdel_frontier_redefinition.py": "CHECKER",
     "tests/test_prdel_graph_budget.py": "CHECKER",
@@ -118,19 +129,24 @@ COORDINATE_KEYS = {
     "member_count",
     "sha256",
 }
-RELEASE_SUBJECT_KEYS = {
+LEGACY_RELEASE_SUBJECT_KEYS = {
     "schema_version",
     "candidate_status",
     "implementation_coordinate",
     "profiles",
     "declared_metadata",
 }
+RELEASE_SUBJECT_KEYS = LEGACY_RELEASE_SUBJECT_KEYS | {"source", "description"}
 RELEASE_PROFILE_KEYS = {"kind", "path", "bytes", "sha256"}
+RELEASE_SOURCE_KEYS = {"base_commit", "head_commit"}
+RELEASE_DESCRIPTION_KEYS = {"bytes", "sha256"}
 RELEASE_SUBJECT_CONTRACT = {
     "schema_version": RELEASE_SUBJECT_SCHEMA,
     "selection": "EXTERNAL_HOST_REQUIRED",
     "candidate_self_selection": False,
     "missing_selection_status": "UNKNOWN",
+    "source_binding": "EXACT_LOCAL_BASE_AND_HEAD_REQUIRED",
+    "description_binding": "EXACT_BYTES_AND_PRODUCTION_GATE_REQUIRED",
 }
 RELEASE_DEPENDENCIES = [
     "EXTERNAL_HOST_RELEASE_SUBJECT_SELECTION_REQUIRED",
@@ -163,6 +179,14 @@ def _is_sha256(value: Any) -> bool:
     return (
         type(value) is str
         and len(value) == 64
+        and all(character in "0123456789abcdef" for character in value)
+    )
+
+
+def _is_commit(value: Any) -> bool:
+    return (
+        type(value) is str
+        and len(value) == 40
         and all(character in "0123456789abcdef" for character in value)
     )
 
@@ -308,6 +332,181 @@ def _release_profile_rows(native_path: Path, cli_path: Path) -> list[dict[str, A
     return rows
 
 
+def _bounded_regular_bytes(path: Path, maximum: int) -> bytes:
+    selected = path.lstat()
+    if path.is_symlink() or not stat.S_ISREG(selected.st_mode) or selected.st_size > maximum:
+        raise ValueError("selected input is not a bounded regular file")
+    with path.open("rb") as source:
+        raw = source.read(maximum + 1)
+    if len(raw) > maximum:
+        raise ValueError("selected input exceeds its byte bound")
+    return raw
+
+
+def _git(root: Path, *arguments: str, text: bool = True) -> subprocess.CompletedProcess[Any]:
+    return subprocess.run(
+        ["git", "-C", str(root), *arguments],
+        capture_output=True,
+        text=text,
+        timeout=120,
+    )
+
+
+def _full_commit(root: Path, selected: Any) -> str:
+    if not _is_commit(selected):
+        raise ValueError("commit identifier must be 40 lowercase hexadecimal characters")
+    result = _git(root, "rev-parse", "--verify", "--end-of-options", selected + "^{commit}")
+    if result.returncode != 0:
+        raise OSError("selected commit is unavailable")
+    observed = result.stdout.strip()
+    if observed != selected:
+        raise ValueError("selected commit does not resolve to its exact identifier")
+    return observed
+
+
+def _selected_source_paths() -> list[str]:
+    return sorted(
+        set(IMPLEMENTATION_MEMBERS)
+        | {
+            NATIVE_PROFILE_PATH,
+            CLI_PROFILE_PATH,
+            COORDINATE_SPEC_PATH,
+            NATIVE_SPEC_PATH,
+            CLI_SPEC_PATH,
+        }
+    )
+
+
+def _check_source_binding(
+    root: Path,
+    source: Any,
+    findings: list[dict[str, str]],
+    unresolved: list[dict[str, str]],
+) -> dict[str, str] | None:
+    if type(source) is not dict or set(source) != RELEASE_SOURCE_KEYS:
+        findings.append(_finding("RELEASE_SOURCE_FIELDS", "exact base and head fields are required"))
+        return None
+    base = source.get("base_commit")
+    head = source.get("head_commit")
+    try:
+        base = _full_commit(root, base)
+        head = _full_commit(root, head)
+        current = _git(root, "rev-parse", "--verify", "HEAD^{commit}")
+        if current.returncode != 0:
+            raise OSError("checked-out head is unavailable")
+        observed_head = current.stdout.strip()
+    except (OSError, subprocess.SubprocessError) as exc:
+        unresolved.append(_finding("RELEASE_SOURCE_OBSERVER_UNAVAILABLE", str(exc)))
+        return None
+    except ValueError as exc:
+        findings.append(_finding("RELEASE_SOURCE_BINDING", str(exc)))
+        return None
+
+    if observed_head != head:
+        findings.append(
+            _finding(
+                "RELEASE_SOURCE_HEAD",
+                "release subject head differs from the checked-out source head",
+            )
+        )
+        return None
+    ancestor = _git(root, "merge-base", "--is-ancestor", base, head)
+    if ancestor.returncode != 0:
+        findings.append(
+            _finding(
+                "RELEASE_SOURCE_BASE",
+                "release subject base is not an ancestor of the selected head",
+            )
+        )
+        return None
+
+    finding_count = len(findings)
+    for relative in _selected_source_paths():
+        try:
+            working = _safe_file(root, relative).read_bytes()
+        except (OSError, ValueError) as exc:
+            findings.append(_finding("RELEASE_SOURCE_MEMBER", f"{relative}: {exc}"))
+            continue
+        blob = f"{head}:{relative}"
+        size_result = _git(root, "cat-file", "-s", blob)
+        if size_result.returncode != 0:
+            findings.append(_finding("RELEASE_SOURCE_MEMBER", f"{relative}: absent from selected head"))
+            continue
+        try:
+            committed_size = int(size_result.stdout.strip())
+        except ValueError:
+            findings.append(_finding("RELEASE_SOURCE_MEMBER", f"{relative}: selected size is invalid"))
+            continue
+        if committed_size > MAX_MEMBER_BYTES:
+            findings.append(_finding("RELEASE_SOURCE_MEMBER", f"{relative}: selected blob is oversized"))
+            continue
+        committed = _git(root, "show", blob, text=False)
+        if committed.returncode != 0 or len(committed.stdout) != committed_size:
+            findings.append(_finding("RELEASE_SOURCE_MEMBER", f"{relative}: selected blob is unavailable"))
+            continue
+        if working != committed.stdout:
+            findings.append(
+                _finding(
+                    "RELEASE_SOURCE_MEMBER_BINDING",
+                    f"{relative}: checked bytes differ from the selected head",
+                )
+            )
+    if len(findings) != finding_count:
+        return None
+    return {"base_commit": base, "head_commit": head}
+
+
+def _observe_release_description(
+    root: Path,
+    description_raw: bytes,
+    base: str,
+    head: str,
+) -> tuple[str, dict[str, Any] | None]:
+    try:
+        with tempfile.TemporaryDirectory(
+            prefix="vstd-prdel-v2-description-",
+            ignore_cleanup_errors=True,
+        ) as scratch:
+            description_path = Path(scratch) / "description.md"
+            description_path.write_bytes(description_raw)
+            command = [
+                sys.executable,
+                str(_safe_file(root, "scripts/check_pr_description.py")),
+                "--body",
+                str(description_path),
+                "--base",
+                base,
+                "--commit",
+                head,
+                "--json",
+            ]
+            result = subprocess.run(
+                command,
+                cwd=str(root),
+                capture_output=True,
+                text=True,
+                timeout=180,
+            )
+    except (OSError, UnicodeError, subprocess.SubprocessError):
+        return "UNKNOWN", None
+    if len(result.stdout.encode("utf-8")) > MAX_OBSERVER_OUTPUT_BYTES:
+        return "FAIL", None
+    try:
+        report = json.loads(result.stdout, object_pairs_hook=_strict_object)
+    except (UnicodeError, ValueError, json.JSONDecodeError):
+        return "FAIL", None
+    if type(report) is not dict or set(report) != {"findings", "status"}:
+        return "FAIL", None
+    status = report.get("status")
+    report_findings = report.get("findings")
+    if status not in {"PASS", "FAIL"} or type(report_findings) is not list:
+        return "FAIL", None
+    expected_returncode = 0 if status == "PASS" else 1
+    if result.returncode != expected_returncode:
+        return "FAIL", report
+    return status, report
+
+
 def check_selection(
     root: Path,
     native_profile_path: Path,
@@ -315,8 +514,9 @@ def check_selection(
     *,
     host_release_subject: Path | None,
     expected_release_subject_sha256: str | None,
+    release_description: Path | None = None,
 ) -> dict[str, Any]:
-    """Validate coordinates A and B without deriving the host's expected B."""
+    """Validate A, host-selected B, source history and exact description bytes."""
 
     findings: list[dict[str, str]] = []
     unresolved: list[dict[str, str]] = []
@@ -330,6 +530,9 @@ def check_selection(
             "checked_files": 0,
             "implementation_coordinate": None,
             "observed_release_subject_sha256": None,
+            "observed_source": None,
+            "observed_description": None,
+            "release_description_report": None,
             "findings": [_finding("PROFILE_UNREADABLE", str(exc))],
         }
 
@@ -436,6 +639,9 @@ def check_selection(
         findings.append(_finding("CLI_CAPABILITIES", "exact bounded capability map is required"))
 
     observed_b: str | None = None
+    observed_source: dict[str, str] | None = None
+    observed_description: dict[str, Any] | None = None
+    description_report: dict[str, Any] | None = None
     subject: dict[str, Any] | None = None
     subject_raw: bytes | None = None
     if host_release_subject is None:
@@ -448,9 +654,18 @@ def check_selection(
             findings.append(_finding("RELEASE_SUBJECT_UNREADABLE", str(exc)))
 
     if subject is not None:
-        if set(subject) != RELEASE_SUBJECT_KEYS:
+        subject_schema = subject.get("schema_version")
+        expected_keys = (
+            LEGACY_RELEASE_SUBJECT_KEYS
+            if subject_schema == LEGACY_RELEASE_SUBJECT_SCHEMA
+            else RELEASE_SUBJECT_KEYS
+        )
+        if set(subject) != expected_keys:
             findings.append(_finding("RELEASE_SUBJECT_FIELDS", "exact external subject fields are required"))
-        if subject.get("schema_version") != RELEASE_SUBJECT_SCHEMA:
+        if (
+            subject_schema != LEGACY_RELEASE_SUBJECT_SCHEMA
+            and subject_schema != RELEASE_SUBJECT_SCHEMA
+        ):
             findings.append(_finding("RELEASE_SUBJECT_SCHEMA", "release-subject schema differs"))
         if subject.get("candidate_status") != "DEVELOPMENT_CANDIDATE":
             findings.append(_finding("RELEASE_SUBJECT_STATUS", "DEVELOPMENT_CANDIDATE is required"))
@@ -465,6 +680,86 @@ def check_selection(
             findings.append(_finding("RELEASE_PROFILE_BINDING", "release subject profile bytes differ"))
         if subject.get("declared_metadata") != REQUIRED_DECLARED_METADATA:
             findings.append(_finding("RELEASE_METADATA", "exact conservative declared metadata is required"))
+
+        if subject_schema == LEGACY_RELEASE_SUBJECT_SCHEMA:
+            unresolved.append(
+                _finding(
+                    "LEGACY_RELEASE_SUBJECT_SOURCE_BINDING_REQUIRED",
+                    "version-one B does not bind source history or description bytes",
+                )
+            )
+        elif subject_schema == RELEASE_SUBJECT_SCHEMA and set(subject) == RELEASE_SUBJECT_KEYS:
+            observed_source = _check_source_binding(
+                root,
+                subject.get("source"),
+                findings,
+                unresolved,
+            )
+            declared_description = subject.get("description")
+            if (
+                type(declared_description) is not dict
+                or set(declared_description) != RELEASE_DESCRIPTION_KEYS
+                or type(declared_description.get("bytes")) is not int
+                or not 0 <= declared_description.get("bytes") <= MAX_DESCRIPTION_BYTES
+                or not _is_sha256(declared_description.get("sha256"))
+            ):
+                findings.append(
+                    _finding(
+                        "RELEASE_DESCRIPTION_FIELDS",
+                        "exact bounded byte length and lowercase SHA-256 are required",
+                    )
+                )
+            elif release_description is None:
+                unresolved.append(
+                    _finding(
+                        "HOST_RELEASE_DESCRIPTION_REQUIRED",
+                        "exact release-description bytes are absent",
+                    )
+                )
+            else:
+                try:
+                    description_raw = _bounded_regular_bytes(
+                        release_description,
+                        MAX_DESCRIPTION_BYTES,
+                    )
+                    description_raw.decode("utf-8", errors="strict")
+                    observed_description = {
+                        "bytes": len(description_raw),
+                        "sha256": hashlib.sha256(description_raw).hexdigest(),
+                    }
+                except (OSError, UnicodeError, ValueError) as exc:
+                    findings.append(_finding("RELEASE_DESCRIPTION_UNREADABLE", str(exc)))
+                if (
+                    observed_description is not None
+                    and observed_description != declared_description
+                ):
+                    findings.append(
+                        _finding(
+                            "RELEASE_DESCRIPTION_BINDING",
+                            "selected description bytes differ from release subject",
+                        )
+                    )
+                elif observed_description is not None and observed_source is not None:
+                    description_status, description_report = _observe_release_description(
+                        root,
+                        description_raw,
+                        observed_source["base_commit"],
+                        observed_source["head_commit"],
+                    )
+                    if description_status == "FAIL":
+                        findings.append(
+                            _finding(
+                                "RELEASE_DESCRIPTION_GATE",
+                                "production description checker returned FAIL",
+                            )
+                        )
+                    elif description_status == "UNKNOWN":
+                        unresolved.append(
+                            _finding(
+                                "RELEASE_DESCRIPTION_OBSERVER_UNAVAILABLE",
+                                "production description checker was unavailable",
+                            )
+                        )
 
     if expected_release_subject_sha256 is None:
         unresolved.append(
@@ -485,6 +780,9 @@ def check_selection(
         "checked_files": len(actual_inventory),
         "implementation_coordinate": actual_coordinate,
         "observed_release_subject_sha256": observed_b,
+        "observed_source": observed_source,
+        "observed_description": observed_description,
+        "release_description_report": description_report,
         "findings": findings + unresolved,
     }
 
@@ -495,6 +793,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--native-profile", type=Path, required=True)
     parser.add_argument("--cli-profile", type=Path, required=True)
     parser.add_argument("--host-release-subject", type=Path)
+    parser.add_argument("--release-description", type=Path)
     parser.add_argument("--expected-release-subject-sha256")
     selected = parser.parse_args(argv)
     report = check_selection(
@@ -502,6 +801,7 @@ def main(argv: list[str] | None = None) -> int:
         selected.native_profile,
         selected.cli_profile,
         host_release_subject=selected.host_release_subject,
+        release_description=selected.release_description,
         expected_release_subject_sha256=selected.expected_release_subject_sha256,
     )
     print(json.dumps(report, indent=2, sort_keys=True))
