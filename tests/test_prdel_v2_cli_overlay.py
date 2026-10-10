@@ -24,7 +24,17 @@ from verifier.runtime import prdel, prdel_v2_shards
 BASE = "a" * 40
 HEAD = "b" * 40
 SOURCE_DIGEST = "c" * 64
-TARGET_GATE_SHA256 = "ccb7391da8a8925c7b20f39744eee4321ef5258054b2d09922f8f603d8805462"
+V1_COMPATIBILITY_SELECTION = {
+    "coordinate": "bc19a6c0d5f83cc55c37a2009c60eea03966ee7f",
+    "functions": {
+        "gate.run_prdel_gate": "555e2f870beb4b9f8836814a9f6d185376aced15055f4885536864db064c2e2d",
+        "gate._handle_prdel_shard_command": "5e68158b441a450d552714713a8e755d69e3d2a1ac3b6248c2e46d9c4cce4033",
+        "gate._compare_prdel_documents": "8bc09d2bcdb9c75bb08d69c5513001ab599539694420ce0fcc6a7691b7e67c91",
+        "prdel.generate_prdel": "2e2b8b45e80dde1bb803b2bfd42c1f628f431e23631f937d507c7f5be96dce90",
+        "prdel.validate_prdel": "21c531457c4545dd75b2db3495cea645ed9d40efad988fbed6ac39aab7a8f49a",
+        "prdel.render_prdel": "9f0efff708e1ed3df384cd3317a72a916db1278492ef87102a8f29debc6f2991",
+    },
+}
 OVERLAY_ROOT = Path(__file__).resolve().parents[1]
 OVERLAY_GATE = OVERLAY_ROOT / "src/verifier/runtime/gate.py"
 OVERLAY_SCHEMA = (
@@ -406,24 +416,29 @@ def test_shard_cli_refutations_and_unknowns_are_fail_closed(
         assert unresolved in envelope["shard_report"]["reason"]
 
 
-def test_unsupported_v2_capabilities_and_v1_source_remain_unchanged(
+def test_unsupported_v2_capabilities_and_selected_v1_functions_remain_unchanged(
     retained_run: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     _case_dir(retained_run, "compatibility")
-    target_gate = Path(base_gate.__file__).resolve()
-    assert _digest(target_gate.read_bytes()) == TARGET_GATE_SHA256
-    for name in (
-        "run_prdel_gate",
-        "_handle_prdel_shard_command",
-        "_handle_prdel_command",
-        "add_gate_parsers",
-        "handle_gate_command",
-    ):
-        assert inspect.getsource(getattr(gate, name)) == inspect.getsource(
-            getattr(base_gate, name)
-        )
+    assert re.fullmatch(
+        r"[0-9a-f]{40}|[0-9a-f]{64}",
+        V1_COMPATIBILITY_SELECTION["coordinate"],
+    )
+    selected_functions = {
+        "gate.run_prdel_gate": base_gate.run_prdel_gate,
+        "gate._handle_prdel_shard_command": base_gate._handle_prdel_shard_command,
+        "gate._compare_prdel_documents": base_gate._compare_prdel_documents,
+        "prdel.generate_prdel": prdel.generate_prdel,
+        "prdel.validate_prdel": prdel.validate_prdel,
+        "prdel.render_prdel": prdel.render_prdel,
+    }
+    observed = {
+        name: _digest(inspect.getsource(function).encode("utf-8"))
+        for name, function in selected_functions.items()
+    }
+    assert observed == V1_COMPATIBILITY_SELECTION["functions"]
 
     monkeypatch.setattr(gate, "_resolve_prdel_coordinates", lambda *a, **k: None)
     monkeypatch.setattr(

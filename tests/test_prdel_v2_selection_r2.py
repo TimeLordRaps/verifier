@@ -12,6 +12,8 @@ import subprocess
 import sys
 from typing import Any
 
+import pytest
+
 
 ROOT = Path(__file__).resolve().parents[1]
 CHECKER_PATH = ROOT / "scripts/check_prdel_v2_selection_r2.py"
@@ -31,11 +33,13 @@ EXPECTED_MEMBER_PATHS = {
     "src/verifier/runtime/gate.py",
     "src/verifier/runtime/prdel.py",
     "src/verifier/runtime/prdel_coverage.py",
+    "src/verifier/runtime/prdel_evidence.py",
     "src/verifier/runtime/prdel_graph.py",
     "src/verifier/runtime/prdel_rules.py",
     "src/verifier/runtime/prdel_v2_shards.py",
     "src/verifier/schemas/verifier-prdel-2.schema.json",
     "src/verifier/schemas/verifier-prdel-cli-2.schema.json",
+    "src/verifier/schemas/verifier-prdel-replay-plan-1.schema.json",
     "src/verifier/schemas/verifier-prdel-v2-document-shard-1.schema.json",
     "src/verifier/schemas/verifier-prdel-v2-release-subject-2.schema.json",
     "src/verifier/schemas/verifier-prdel-v2-shard-manifest-1.schema.json",
@@ -45,6 +49,7 @@ EXPECTED_MEMBER_PATHS = {
     "tests/test_prdel_graph_variadic_annotations.py",
     "tests/test_prdel_large_window.py",
     "tests/test_prdel_v2_cli_overlay.py",
+    "tests/test_prdel_v2_evidence_replay.py",
     "tests/test_prdel_v2_native.py",
     "tests/test_prdel_v2_selection.py",
     "tests/test_prdel_v2_selection_r2.py",
@@ -142,6 +147,7 @@ def _fixture(tmp_path: Path) -> tuple[Path, Path, Path]:
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, destination)
     for relative in (
+        "src/verifier/profiles/prdel-native-v2-selection-1.json",
         "src/verifier/profiles/prdel-native-v2-selection-2.json",
         "src/verifier/profiles/prdel-native-v2-cli-selection-2.json",
         "src/verifier/standard/PRDEL_NATIVE_V2_COORDINATES.md",
@@ -288,7 +294,7 @@ def test_exact_host_selected_two_coordinate_contract_passes(tmp_path: Path) -> N
         expected_release_subject_sha256=expected_b,
     )
     assert report["status"] == "PASS"
-    assert report["checked_files"] == 25
+    assert report["checked_files"] == 28
     assert report["observed_source"] == {
         "base_commit": base,
         "head_commit": head,
@@ -423,9 +429,27 @@ def test_absent_exact_description_remains_unknown(tmp_path: Path) -> None:
 def test_coordinate_binds_runtime_coverage_and_named_adversarial_checks() -> None:
     assert {
         "src/verifier/runtime/prdel_coverage.py",
+        "src/verifier/runtime/prdel_evidence.py",
+        "src/verifier/schemas/verifier-prdel-replay-plan-1.schema.json",
         "tests/test_prdel_graph_variadic_annotations.py",
         "tests/test_prdel_large_window.py",
+        "tests/test_prdel_v2_evidence_replay.py",
     } <= set(CHECKER.IMPLEMENTATION_MEMBERS)
+
+
+def test_cli_profile_selects_only_bounded_replay_and_closed_frontier_catalogue() -> None:
+    assert _load(CLI_PROFILE)["capabilities"] == {
+        "render_explicit_v2_document": "SELECTED",
+        "validate_complete_private_v2_shards": "SELECTED",
+        "independent_bounded_replay": "SELECTED",
+        "closed_catalogue_frontier_resolvers": "SELECTED",
+        "rule_compilation": "UNSUPPORTED_UNKNOWN",
+        "authored_definitions": "UNSUPPORTED_UNKNOWN",
+        "preventative_comparison": "UNSUPPORTED_UNKNOWN",
+        "impact_dag": "UNSUPPORTED_UNKNOWN",
+        "frontier_discharge": "UNSUPPORTED_UNKNOWN",
+        "core_registration": "OUT_OF_SCOPE",
+    }
 
 
 def test_code_mutation_invalidates_implementation_coordinate(tmp_path: Path) -> None:
@@ -465,6 +489,53 @@ def test_profile_mutation_changes_b_but_not_a_and_stale_binding_fails(tmp_path: 
     assert report["status"] == "FAIL"
     assert {"CLI_NATIVE_PROFILE", "RELEASE_PROFILE_BINDING"} <= _codes(report)
     assert new_subject.is_file()
+
+
+@pytest.mark.parametrize("mutation", ["missing", "changed"])
+def test_retained_r1_profile_live_path_is_observed(
+    tmp_path: Path,
+    mutation: str,
+) -> None:
+    root, native, cli = _fixture(tmp_path)
+    retained = root / CHECKER.R1_NATIVE_PROFILE_PATH
+    if mutation == "missing":
+        retained.unlink()
+    else:
+        retained.write_bytes(retained.read_bytes() + b"\n")
+
+    report = CHECKER.check_selection(
+        root,
+        native,
+        cli,
+        host_release_subject=None,
+        expected_release_subject_sha256=None,
+    )
+
+    assert report["status"] == "FAIL"
+    assert "LEGACY_PROFILE_SOURCE" in _codes(report)
+
+
+def test_retained_r1_profile_is_part_of_exact_head_binding(tmp_path: Path) -> None:
+    root, native, cli, _, _, description, subject, expected_b = _history_fixture(
+        tmp_path
+    )
+    retained = root / CHECKER.R1_NATIVE_PROFILE_PATH
+    retained.write_bytes(retained.read_bytes() + b"\n")
+
+    report = CHECKER.check_selection(
+        root,
+        native,
+        cli,
+        host_release_subject=subject,
+        release_description=description,
+        expected_release_subject_sha256=expected_b,
+    )
+
+    assert report["status"] == "FAIL"
+    assert {
+        "LEGACY_PROFILE_SOURCE",
+        "RELEASE_SOURCE_MEMBER_BINDING",
+    } <= _codes(report)
 
 
 def test_foreign_implementation_coordinate_fails(tmp_path: Path) -> None:

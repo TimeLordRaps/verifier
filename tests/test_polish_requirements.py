@@ -491,3 +491,76 @@ def test_core_self_polish_replay_rejects_rehashed_receipt_substitution(
         source_root=core_self_polish_case["root"], **core_self_polish_case["inputs"])
     assert replay["status"] == "FAIL"
     assert replay["replay_status"] == "REJECTED"
+
+
+def _candidate_source_repository(tmp_path: Path) -> Path:
+    root = tmp_path / "candidate-source"
+    root.mkdir()
+    (root / "pyproject.toml").write_text(
+        '[project]\nname = "candidate-source"\nversion = "1.0.0"\n',
+        encoding="utf-8",
+    )
+    subprocess.run(["git", "init", "-q", str(root)], check=True)
+    subprocess.run(
+        [
+            "git", "-C", str(root), "config", "user.email",
+            "test" + "@" + "example.invalid",
+        ],
+        check=True,
+    )
+    subprocess.run(
+        ["git", "-C", str(root), "config", "user.name", "Verifier Test"],
+        check=True,
+    )
+    subprocess.run(["git", "-C", str(root), "add", "pyproject.toml"], check=True)
+    subprocess.run(
+        ["git", "-C", str(root), "commit", "-q", "-m", "fixture"],
+        check=True,
+    )
+    return root
+
+
+def test_core_source_manifest_binds_nonignored_untracked_candidate_bytes(
+        tmp_path: Path) -> None:
+    root = _candidate_source_repository(tmp_path)
+    candidate = root / "src" / "verifier" / "new_mechanism.py"
+    candidate.parent.mkdir(parents=True)
+    candidate.write_text("VALUE = 1\n", encoding="utf-8")
+
+    first = gate.capture_core_self_polish_source(root)
+    rows = {
+        row["path"]: row
+        for row in first["candidate_source_census"]["files"]
+    }
+    assert first["schema_version"] == gate.CORE_SELF_POLISH_SOURCE
+    assert first["untracked_nonignored_file_count"] == 1
+    assert rows["src/verifier/new_mechanism.py"]["provenance"] \
+        == "WORKTREE_UNTRACKED_NONIGNORED"
+    assert rows["src/verifier/new_mechanism.py"]["git_mode"] \
+        == "UNTRACKED_REGULAR"
+
+    candidate.write_text("VALUE = 2\n", encoding="utf-8")
+    second = gate.capture_core_self_polish_source(root)
+    assert second["candidate_source_census_digest"] \
+        != first["candidate_source_census_digest"]
+
+
+def test_core_source_manifest_rejects_ignored_discoverable_source(
+        tmp_path: Path) -> None:
+    root = _candidate_source_repository(tmp_path)
+    ignore = root / ".gitignore"
+    ignore.write_text("src/verifier/ignored.py\n", encoding="utf-8")
+    subprocess.run(["git", "-C", str(root), "add", ".gitignore"], check=True)
+    subprocess.run(
+        ["git", "-C", str(root), "commit", "-q", "-m", "ignore rule"],
+        check=True,
+    )
+    ignored = root / "src" / "verifier" / "ignored.py"
+    ignored.parent.mkdir(parents=True)
+    ignored.write_text("VALUE = 'hidden'\n", encoding="utf-8")
+
+    with pytest.raises(
+        gate.RequirementRefusal,
+        match="IGNORED_DISCOVERABLE_SOURCE_PRESENT",
+    ):
+        gate.capture_core_self_polish_source(root)

@@ -35,6 +35,12 @@ EVIDENCE_VERSION = "verifier-current-sim-external-law-evidence-1"
 LAW_VERSION = "verifier-external-law-statement-1"
 MECHANISM_ID = "verifier.current-sim.selected-external-law-statement.1"
 SCOPE = "selected_distinct_external_law_statement"
+PAYLOAD_SCOPE = "selected-external-law-statement"
+# Admitted members of a composable retained SIM payload scope, in ascending
+# code-point order. Current SIM-2.1 (sim_dynamics) keeps this identical tuple
+# so one exact SIM record can be selected by both routes separately; neither
+# route's pass establishes the other.
+SCOPE_MEMBERS = (PAYLOAD_SCOPE, "selected-retained-trajectory-replay")
 _CEILINGS = {"max_objects": 64, "max_operations": 20000,
              "max_composition_operations": 20000,
              "max_items": 4096, "max_evidence_bytes": 1024 * 1024,
@@ -88,6 +94,30 @@ def _text(value: Any, label: str, max_length: int) -> str:
     if type(value) is not str or not value.strip() or len(value) > max_length:
         raise SimExternalLawError("bounded nonempty " + label + " required")
     return value
+
+
+def _declares_scope(value: Any) -> bool:
+    """Whether the retained payload ``scope`` declares this route's member.
+
+    A string is the legacy scalar form and declares exactly one member. A
+    list is the composable form: nonempty, string members only, every member
+    admitted, no repeated member, ascending code-point order. A malformed
+    list is refuted as a present contradiction; it is never reordered,
+    deduplicated or otherwise canonicalized by the checker.
+    """
+    if type(value) is str:
+        return value == PAYLOAD_SCOPE
+    if type(value) is not list:
+        return False
+    if not value or any(type(member) is not str for member in value):
+        raise Refuted("composable SIM scope requires nonempty string members")
+    if any(member not in SCOPE_MEMBERS for member in value):
+        raise Refuted("composable SIM scope names an unknown member")
+    if len(set(value)) != len(value):
+        raise Refuted("composable SIM scope repeats a member")
+    if value != sorted(value):
+        raise Refuted("composable SIM scope is not in ascending code-point order")
+    return PAYLOAD_SCOPE in value
 
 
 def mechanism_digest() -> str:
@@ -204,7 +234,7 @@ def _evaluate(data: bytes, request: dict[str, Any]) -> MechanismDecision:
         if (payload.get("scope") is None
                 or payload.get("modelled_law_object_id") is None):
             raise Unavailable("SIM external-law declaration absent")
-        if (payload["scope"] != "selected-external-law-statement"
+        if (not _declares_scope(payload["scope"])
                 or payload["modelled_law_object_id"] != law[0].object_id
                 or law[0].object_id not in dict(subject[0].operands)["objects"]):
             raise Refuted("SIM external-law relation differs")

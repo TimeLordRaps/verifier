@@ -44,11 +44,13 @@ IMPLEMENTATION_MEMBERS = {
     "src/verifier/runtime/gate.py": "EXECUTABLE",
     "src/verifier/runtime/prdel.py": "EXECUTABLE",
     "src/verifier/runtime/prdel_coverage.py": "EXECUTABLE",
+    "src/verifier/runtime/prdel_evidence.py": "EXECUTABLE",
     "src/verifier/runtime/prdel_graph.py": "EXECUTABLE",
     "src/verifier/runtime/prdel_rules.py": "EXECUTABLE",
     "src/verifier/runtime/prdel_v2_shards.py": "EXECUTABLE",
     "src/verifier/schemas/verifier-prdel-2.schema.json": "SCHEMA",
     "src/verifier/schemas/verifier-prdel-cli-2.schema.json": "SCHEMA",
+    "src/verifier/schemas/verifier-prdel-replay-plan-1.schema.json": "SCHEMA",
     "src/verifier/schemas/verifier-prdel-v2-document-shard-1.schema.json": "SCHEMA",
     "src/verifier/schemas/verifier-prdel-v2-release-subject-2.schema.json": "SCHEMA",
     "src/verifier/schemas/verifier-prdel-v2-shard-manifest-1.schema.json": "SCHEMA",
@@ -58,6 +60,7 @@ IMPLEMENTATION_MEMBERS = {
     "tests/test_prdel_graph_variadic_annotations.py": "CHECKER",
     "tests/test_prdel_large_window.py": "CHECKER",
     "tests/test_prdel_v2_cli_overlay.py": "CHECKER",
+    "tests/test_prdel_v2_evidence_replay.py": "CHECKER",
     "tests/test_prdel_v2_native.py": "CHECKER",
     "tests/test_prdel_v2_selection.py": "CHECKER",
     "tests/test_prdel_v2_selection_r2.py": "CHECKER",
@@ -83,7 +86,7 @@ NATIVE_PROFILE_PATH = "src/verifier/profiles/prdel-native-v2-selection-2.json"
 CLI_PROFILE_PATH = "src/verifier/profiles/prdel-native-v2-cli-selection-2.json"
 R1_NATIVE_PROFILE_PATH = "src/verifier/profiles/prdel-native-v2-selection-1.json"
 R1_NATIVE_PROFILE_SHA256 = (
-    "323aec701ce960e3d5b0c495ca20186a99d8585fa7ff5d3f9e9b107da36f48e8"
+    "c44b538287aaf79d5f3b12d948355cbe2cb9174a7038475e576361261923b3cf"
 )
 COORDINATE_SPEC_PATH = "src/verifier/standard/PRDEL_NATIVE_V2_COORDINATES.md"
 NATIVE_SPEC_PATH = "src/verifier/standard/PRDEL_NATIVE_V2.md"
@@ -368,6 +371,7 @@ def _selected_source_paths() -> list[str]:
     return sorted(
         set(IMPLEMENTATION_MEMBERS)
         | {
+            R1_NATIVE_PROFILE_PATH,
             NATIVE_PROFILE_PATH,
             CLI_PROFILE_PATH,
             COORDINATE_SPEC_PATH,
@@ -610,12 +614,29 @@ def check_selection(
         findings,
     )
 
-    if native.get("legacy_compatibility") != {
+    expected_legacy_profile = {
         "path": R1_NATIVE_PROFILE_PATH,
         "sha256": R1_NATIVE_PROFILE_SHA256,
         "meaning": "RETAINED_ANCESTOR_SELECTION_PROFILE",
-    }:
+    }
+    if native.get("legacy_compatibility") != expected_legacy_profile:
         findings.append(_finding("LEGACY_PROFILE", "exact retained r1 profile binding is required"))
+    try:
+        retained_r1 = _bounded_regular_bytes(
+            _safe_file(root, R1_NATIVE_PROFILE_PATH),
+            MAX_MEMBER_BYTES,
+        )
+        retained_r1_digest = hashlib.sha256(retained_r1).hexdigest()
+        if retained_r1_digest != R1_NATIVE_PROFILE_SHA256:
+            findings.append(_finding(
+                "LEGACY_PROFILE_SOURCE",
+                "retained r1 profile bytes differ from the independently pinned digest",
+            ))
+    except (OSError, ValueError) as exc:
+        findings.append(_finding(
+            "LEGACY_PROFILE_SOURCE",
+            f"retained r1 profile is unavailable: {exc}",
+        ))
 
     native_raw = native_profile_path.read_bytes()
     if cli.get("native_profile") != {
@@ -629,6 +650,8 @@ def check_selection(
     if capabilities != {
         "render_explicit_v2_document": "SELECTED",
         "validate_complete_private_v2_shards": "SELECTED",
+        "independent_bounded_replay": "SELECTED",
+        "closed_catalogue_frontier_resolvers": "SELECTED",
         "rule_compilation": "UNSUPPORTED_UNKNOWN",
         "authored_definitions": "UNSUPPORTED_UNKNOWN",
         "preventative_comparison": "UNSUPPORTED_UNKNOWN",

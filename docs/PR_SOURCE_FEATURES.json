@@ -1,5 +1,6 @@
 {
   "base": "f06414feec801c8b44a662d583ddff817ce22a1b",
+  "target": "WORKTREE:bc19a6c0d5f83cc55c37a2009c60eea03966ee7f",
   "files": [
     {
       "path": ".github/workflows/ci.yml",
@@ -17,7 +18,7 @@
     },
     {
       "path": "pyproject.toml",
-      "sha256": "0babca00189bb5a3dac6123f33a16b09463ae14881872a429cbd841bce313c3c",
+      "sha256": "0e8fecf76b64c6693615cfdd8ceb7b4608cf799028086c20e4a9c3b766193d4e",
       "symbols": [],
       "summary": "Declares verifier-standard version 2.0.0, Python >=3.10 and an empty base dependency list; registers constraints as llguidance==1.8.0 and torch>=2.2, the canonical vstd command with verifier and verifiable aliases, standard/*.md package data, and a Specification URL under src/verifier/standard. Declares the 2.0.0 distribution coordinate and Alpha development status; dependencies and build configuration are preserved.",
       "limits": "Package metadata and optional-dependency declarations do not demonstrate dependency installation, command execution or package publication. The metadata declares Alpha development status."
@@ -69,7 +70,7 @@
     },
     {
       "path": "scripts/build_component_index.py",
-      "sha256": "e4097e146df37150e98fe3e107321e251808f6a7e5124d20c71e2116b5d06a3b",
+      "sha256": "96335c47dfa4d6c6cc14d7e66faded707091b61dab9441418e8895259332012b",
       "symbols": [
         "build"
       ],
@@ -159,17 +160,51 @@
     },
     {
       "path": "scripts/build_reference.py",
-      "sha256": "e98156ef31ef8f448956de2f94f7bd3b65be17d51227a2a34888f572c3796d6c",
+      "sha256": "af21043711da0a994c1d88c4f375174880e54aa1bb42d292c05669a46cc06a82",
       "symbols": [
         "_api_section",
+        "_cli_commands",
         "_cli_section",
         "_member_source",
         "_member_summaries",
         "_preparation_summary",
+        "_replace_numeric_polish_stubs",
         "render"
       ],
       "summary": "Generates docs/reference.html. CLI names and options come from the argument parser, built with GITHUB_ environment variables removed so the page shows fallback defaults. Top-level names and signatures come from verifier.__all__, and public methods and properties of exported classes are listed, each with a summary from its docstring or from the reviewed map docs/API_MEMBER_SUMMARIES.json. The pipeline map is a selected, manually described set of import-checked dispatch targets, and PIPELINE gains rows for gates, polish prepare (summary built by _preparation_summary), current-object check, polish assess / check, polish coverage, start, explain, certification catalog, assess and check, and publish. A public member with no reviewed summary, and any unused map entry, raise ReferenceBuildError. Adds the observational polish findings report and its CLI integration; gate verdicts, exact replay boundaries and publication authority are unchanged. Retains exact carried candidate bindings, scoped diagnostic completeness, TIME status observation, or the current registered Independence route boundary.",
       "limits": "The page states the declared public surface of one implementation and does not cover experimental direct submodule imports; it does not establish that an individual claim checked by these commands is true, nor that an external implementation exists. Presentation tests detect generated page drift from these sources; they do not prove the described behaviour correct."
+    },
+    {
+      "path": "scripts/build_self_polish_tier1_ledger.py",
+      "sha256": "a9ec29f19435237f111f3c3516343126db6026f9d33f7795f7f88399aef47c24",
+      "symbols": [
+        "_case_nodes",
+        "_checker_source",
+        "_collected_nodes",
+        "_entry",
+        "_file_digest",
+        "_function_source",
+        "_git_source_coordinate",
+        "_load_coordinate",
+        "_load_json",
+        "_mapping_rows",
+        "_obligation_mapping_digest",
+        "_reject_duplicate_keys",
+        "_require",
+        "_semantic_case_check",
+        "_source_coordinate",
+        "_tier1_identities",
+        "_validated_replay_projection",
+        "_write_json",
+        "build_evidence_manifest",
+        "build_ledger",
+        "compare_candidate_to_fresh_replay",
+        "consume_replay_receipt",
+        "main",
+        "validate_evidence_manifest"
+      ],
+      "summary": "Builds the canonical complete installed FACETS Tier 1 ledger and evidence manifest from the checked nine-tier route inventory, selecting the exact 26 Tier 1 cells and 45 memberships and mapping every membership to one positive, negative, and UNKNOWN-preservation pytest node. It binds source, test, and mechanism bytes, consumes a fresh self-polish replay receipt, projects stable per-membership digests into a candidate ledger and self-representation, and compares the candidate with a fresh replay.",
+      "limits": "The generated ledger, manifest, and comparison are candidate artifacts, not authenticated self-polish. Test-source inspection and digest equality do not establish test adequacy, provider review, semantic applicability, complete repository/package coverage, whole-tier conformance, polished status, or release authority; those require fresh replay and separate authority and estate-closure gates."
     },
     {
       "path": "scripts/build_silo_composition_fixture.py",
@@ -307,7 +342,7 @@
     },
     {
       "path": "scripts/check_prdel_v2_selection_r2.py",
-      "sha256": "fba660abf8fbdcf444e2608627a5e6b039f7a94d43214d3a5703023cf8db94da",
+      "sha256": "ecdf2335ab684780e34ed666c8d92514bfb2bc30b052fcd28bb801b9c8dae123",
       "symbols": [
         "_actual_inventory",
         "_bounded_regular_bytes",
@@ -472,7 +507,7 @@
     },
     {
       "path": "scripts/release_artifacts.py",
-      "sha256": "9961f1acaede7c2b9a774554e94347eebb693adbb00fc5295e1e42891533fa8e",
+      "sha256": "60777926ad767ddf5195d9749cbbee216d843e70cf16ee7fc91b4bf41243a1f9",
       "symbols": [
         "_packaged_specifications",
         "_reject_specification_aliases",
@@ -612,7 +647,7 @@
         "public_consent_policy",
         "recheck_public_consent"
       ],
-      "summary": "Selects bounded public-key authority with separate grant and revocation key roles, artifact bindings and a chain limit of 1–16. It delegates key screening to signature_keys.admit_ed25519_public_key, verifies exact domain-separated Ed25519 envelope bytes through an optional backend, and delegates grant/revocation admission to native._evaluate_authenticated with the public grant/status wire versions. It rechecks complete receipt bytes under independently selected context, policy, evidence, time and computational verdict; exact replay can reproduce PASS, UNKNOWN or REJECTED, while unavailable checking can yield UNAVAILABLE.",
+      "summary": "Selects bounded public-key authority with separate grant and revocation key roles, artifact bindings and a chain limit of 1\u201316. It delegates key screening to signature_keys.admit_ed25519_public_key, verifies exact domain-separated Ed25519 envelope bytes through an optional backend, and delegates grant/revocation admission to native._evaluate_authenticated with the public grant/status wire versions. It rechecks complete receipt bytes under independently selected context, policy, evidence, time and computational verdict; exact replay can reproduce PASS, UNKNOWN or REJECTED, while unavailable checking can yield UNAVAILABLE.",
       "limits": "A signature establishes a configured-key statement only. Human consent, holder authority, registry completeness, clock authenticity and enforcement remain external; enforcement is NOT_ESTABLISHED and no operation is performed. The computational verdict is caller input. Key screening does not verify signatures or prove secure key generation. Missing cryptographic capability yields UNKNOWN; known bindings/signature contradictions reject. Reproduction is not admission."
     },
     {
@@ -2164,6 +2199,64 @@
       "limits": "A valid signed SIM resource record remains overall UNKNOWN; it establishes neither actual consumption correspondence nor whole SIM-2.4/profile conformance. Other finite routes retain their prior meanings, and no release authority is added."
     },
     {
+      "path": "src/verifier/domains/contracts/dangerous_pathway_security.py",
+      "sha256": "2e78156c3256e935a4daa25ce1ded67c9c5e6de7578b74764a59dac7df218010",
+      "symbols": [
+        "DangerousPathwaySecurityError",
+        "DangerousPathwaySecurityUnavailable",
+        "_aggregate_legacy_dangerous_pathway_assessment_record",
+        "_assessment",
+        "_assessment_scope_payload",
+        "_assessment_v2",
+        "_catalog_manifest",
+        "_certificate",
+        "_certificate_from",
+        "_check_results",
+        "_check_selections",
+        "_component_rows",
+        "_coverage_status",
+        "_decode",
+        "_digest_list",
+        "_digest_value",
+        "_digest_without",
+        "_evidence_artifact_manifest",
+        "_evidence_contributor_id",
+        "_evidence_contributors",
+        "_has_full_composition_interaction",
+        "_hash",
+        "_independent_review",
+        "_interaction_rows",
+        "_invalidator_rows",
+        "_limits",
+        "_nullable_hash",
+        "_observation",
+        "_ordinary_polish",
+        "_plain",
+        "_predecessor",
+        "_predecessor_replay_digests",
+        "_r2_evidence",
+        "_record",
+        "_replay_evidence_artifact",
+        "_request",
+        "_required_evidence_replayer_id",
+        "_reviews",
+        "_status",
+        "_text",
+        "aggregate_dangerous_pathway_assessment",
+        "aggregate_dangerous_pathway_assessment_v2",
+        "assessment_scope_digest",
+        "build_dangerous_pathway_certificate",
+        "dangerous_pathway_catalog",
+        "dangerous_pathway_request",
+        "mechanism_digest",
+        "recheck_dangerous_pathway_assessment",
+        "recheck_dangerous_pathway_assessment_v2",
+        "recheck_dangerous_pathway_certificate"
+      ],
+      "summary": "Implements bounded canonical request, certificate, aggregate-assessment, and replay contracts for host-selected dangerous pathways. It binds artifacts and derived surfaces, source and dependency coordinates, catalog and operating-envelope selections, capabilities, checks, residual risk, reviewers, invalidators, component and interaction coverage, predecessor state, five ordinary polish tiers, and the separately derived Security-9 outcome while preserving mechanical PASS, FAIL, and UNKNOWN independently from security outcome.",
+      "limits": "It evaluates only exact host-selected catalog entries and evidence and never executes producer-selected code. It does not supply threat-catalog authority, prove reviewer identity or independence, verify confidential evidence, establish absence of unknown or future pathways, authorize publication, transport an artifact, or implement hosted moderation; publication authority remains NOT_ESTABLISHED."
+    },
+    {
       "path": "src/verifier/domains/contracts/data_checks.py",
       "sha256": "0e799306164671ced01e7a81007d712d52e8ecde8f1ecf024fb4181d58023e3e",
       "symbols": [
@@ -3336,7 +3429,7 @@
         "recheck_model_quantization_certificate",
         "registration"
       ],
-      "summary": "Rehashes canonical retained MODEL quantization specification bytes and exact length, binds the selected weight commitment, and checks affine-per-tensor-v1: storage width 2–16 bits, exact boolean signedness, coprime positive integer scale numerator/denominator each at most 2^31, an in-range integer zero point, ties-to-even rounding and clamp saturation. An unsupported specification version/scheme or absent retained inputs yields UNKNOWN; malformed configuration or commitment mismatch yields FAIL. Invalid external selections raise ModelQuantizationError.",
+      "summary": "Rehashes canonical retained MODEL quantization specification bytes and exact length, binds the selected weight commitment, and checks affine-per-tensor-v1: storage width 2\u201316 bits, exact boolean signedness, coprime positive integer scale numerator/denominator each at most 2^31, an in-range integer zero point, ties-to-even rounding and clamp saturation. An unsupported specification version/scheme or absent retained inputs yields UNKNOWN; malformed configuration or commitment mismatch yields FAIL. Invalid external selections raise ModelQuantizationError.",
       "limits": "Registered exclusions: MODEL-3.1 raw-weight prerequisite and actual weight-byte conformance; weight tensor parsing, quantizer execution, dequantized values or accuracy; hardware requirements, training, format origin and provenance; ownership, disclosure authority and private-weight confidentiality; hash preimage or collision resistance as an observed property; other MODEL statics objectives, whole tier or object profile."
     },
     {
@@ -3367,7 +3460,7 @@
     },
     {
       "path": "src/verifier/domains/contracts/native_child_links.py",
-      "sha256": "4a86e5c25d908f62cd59450427a19edf02d38a868d5bbab129f67353fab6d99f",
+      "sha256": "0924fca6503e75510766fb868bbc82069ea6daa4efa403b889eea848ec4a535a",
       "symbols": [
         "_Unavailable",
         "_capture_files",
@@ -3915,7 +4008,7 @@
     },
     {
       "path": "src/verifier/domains/contracts/reviewed_singleton_projections_batch04_06.py",
-      "sha256": "24704348d3a019a2c615e59572ce1e86e0a699525937d8fe86693c4fa062197c",
+      "sha256": "1c806915594a113fcd2292a43a5947110c42f16da935b2f7333b5286f946a826",
       "symbols": [
         "ReviewedSingletonBatch0406Refusal",
         "accepted_projection",
@@ -4065,7 +4158,7 @@
     },
     {
       "path": "src/verifier/domains/contracts/sim_dynamics.py",
-      "sha256": "4de90cf3da9ebefc6ade7be92a7e72c53998d6cf80a1628b290433f15b3d5474",
+      "sha256": "72c786f691d39658c464c59da94b6f6e1e2d601543340d4bdb0e53c99c9c256e",
       "symbols": [
         "SimDynamicsDescriptor",
         "SimDynamicsError",
@@ -4073,6 +4166,7 @@
         "_SimDynamicsMechanism.__init__",
         "_SimDynamicsMechanism.evaluate",
         "_build",
+        "_declares_scope",
         "_evaluate",
         "_hash",
         "_policy",
@@ -4090,7 +4184,7 @@
     },
     {
       "path": "src/verifier/domains/contracts/sim_external_law.py",
-      "sha256": "5ac847ee821f86d3544c1faeeec76d106fe41a6958b51fc3b92579642b5368a1",
+      "sha256": "1ae09656fdf1405d025145bc79ac7cca30a9f5af67249820b0fbfa7399b90ca5",
       "symbols": [
         "SimExternalLawDescriptor",
         "SimExternalLawError",
@@ -4098,6 +4192,7 @@
         "_SimExternalLawMechanism.__init__",
         "_SimExternalLawMechanism.evaluate",
         "_build",
+        "_declares_scope",
         "_digest",
         "_evaluate",
         "_policy",
@@ -5350,7 +5445,7 @@
         "_object",
         "_same"
       ],
-      "summary": "Provides MixedSuiteMechanism with no producer-module import or submitted-byte execution. Checks digest-selected JSON environment/run/instance fixtures and their public/evaluator input partition, then recomputes exact indexed recall and tokenizer/request/response bindings, satisfaction of a retained finite Boolean assignment, or bounded ±1 counter transitions, termination and optional restoration suffix. Requires exact evaluator/measurement reports; unknown family or missing recall model interaction gives UNKNOWN, malformed or contradictory fixtures FAIL. The docstring describes the fixture checkers as independently written.",
+      "summary": "Provides MixedSuiteMechanism with no producer-module import or submitted-byte execution. Checks digest-selected JSON environment/run/instance fixtures and their public/evaluator input partition, then recomputes exact indexed recall and tokenizer/request/response bindings, satisfaction of a retained finite Boolean assignment, or bounded \u00b11 counter transitions, termination and optional restoration suffix. Requires exact evaluator/measurement reports; unknown family or missing recall model interaction gives UNKNOWN, malformed or contradictory fixtures FAIL. The docstring describes the fixture checkers as independently written.",
       "limits": "The fixtures demonstrate environment contracts only: not model performance, physical simulation validity or independent actors."
     },
     {
@@ -6041,7 +6136,7 @@
         "MalformedRedactionError",
         "assert_verdict_independence"
       ],
-      "summary": "Defines a local verdict-preservation comparison helper that returns None when its checks pass and raises MalformedRedactionError on detected mismatch. From the original certificate it compares any jointly present nonempty object identity, root verdict, result status, evaluation/check outcomes and declared Tier 1–5 verdict projections. For results-map identifiers it compares the whole entry when the suffix after the last hyphen splits into exactly two dot parts and its first part satisfies isdigit() and converts with int() to a tier from 1 through 5; the second part need not be numeric. Entries existing only in the redacted certificate are not examined.",
+      "summary": "Defines a local verdict-preservation comparison helper that returns None when its checks pass and raises MalformedRedactionError on detected mismatch. From the original certificate it compares any jointly present nonempty object identity, root verdict, result status, evaluation/check outcomes and declared Tier 1\u20135 verdict projections. For results-map identifiers it compares the whole entry when the suffix after the last hyphen splits into exactly two dot parts and its first part satisfies isdigit() and converts with int() to a tier from 1 through 5; the second part need not be numeric. Entries existing only in the redacted certificate are not examined.",
       "limits": "This comparison alone does not establish normative obligation 6.6, privacy bounds, observer identity, consent or native certificate validity. It reads no observer or disclosure bound and uses ordinary Python value equality. Later tier projections and other fields are outside these specific checks."
     },
     {
@@ -6112,7 +6207,7 @@
     },
     {
       "path": "src/verifier/profiles/prdel-native-v2-cli-selection-2.json",
-      "sha256": "2d272c6885e8f501d5a41d99bf85892c08fb12178cc92ac1eb842ea7613e048e",
+      "sha256": "5f11aaff290fa10a9226b79da9486495778861f5c06857bf1d4b131ba520efe5",
       "symbols": [],
       "summary": "Selects the current PRDEL native-v2 CLI overlay, exact implementation coordinate, native profile bytes, and external release-subject-v2 requirement.",
       "limits": "Unsupported compiler, comparison, impact-DAG, frontier, and core-registration capabilities remain UNKNOWN or out of scope; no release is authorized."
@@ -6126,7 +6221,7 @@
     },
     {
       "path": "src/verifier/profiles/prdel-native-v2-selection-2.json",
-      "sha256": "921231d94533df0c932147dd976ffcdb0e905ae7a13fcaecb95ad18361ea4f5c",
+      "sha256": "21e9f5aa9179d46bfffd0266ab0e8e5e9b8128eb16e2a0489cccc410632e5add",
       "symbols": [],
       "summary": "Selects the exact 25-member PRDEL native-v2 implementation coordinate and declares source/history/description binding through an external release subject.",
       "limits": "Profile selection does not self-select coordinate B, establish semantic completeness, prove hosted execution, or authorize publication."
@@ -6538,7 +6633,7 @@
     },
     {
       "path": "src/verifier/runtime/gate.py",
-      "sha256": "ccb7391da8a8925c7b20f39744eee4321ef5258054b2d09922f8f603d8805462",
+      "sha256": "c10caecaf9d0ff688aa68b2429095e620144a50c5d5be9e27f399bc474508ed8",
       "symbols": [
         "AstGateVisitor",
         "AstGateVisitor.__init__",
@@ -6562,6 +6657,7 @@
         "_prdel_input_error",
         "_prdel_v2_capability_report",
         "_prdel_v2_cli_logical_report",
+        "_prdel_v2_graph_limits",
         "_prdel_v2_missing_selection",
         "_read_scan_stream",
         "_read_scan_text",
@@ -6612,7 +6708,7 @@
         "plan_pipeline",
         "run_pipeline"
       ],
-      "summary": "Implements gate pipeline init/plan/run/check with versioned manifest/receipt and selected-byte SHA bindings. Manifest validation requires1–128 selected inputs,1–64 unique steps, explicit argv, finite0.05–3600-second deadlines, output cap1–1 MiB and an acyclic dependency order; optional vstd-verdict results must agree with exit codes. Selected inventory traversal caps4096 visits,1024 files and16 MiB aggregate; each regular non-linked read/executable is capped16 MiB and .bat/.cmd executables are refused. Planning inventories without starting commands. Run uses explicit shell=False children, bounded shared output capture, per-step/overall deadlines and dependency blocking, attempting POSIX group or Windows assigned-job cleanup. Receipts bind initial/final inputs, manifest, executable bytes, local mechanism/interpreter/platform and captured results. Changed inputs or FAIL/ERROR/TIMEOUT/OUTPUT_LIMIT dominate aggregate FAIL; reported UNKNOWN remains UNKNOWN if no failure, and all PASS is required for PASS. Check rehashes receipt/current context and verifies result/order/dependency consistency without rerunning commands. Init writes a new project/Python preset manifest without executing it.",
+      "summary": "Implements gate pipeline init/plan/run/check with versioned manifest/receipt and selected-byte SHA bindings. Manifest validation requires1\u2013128 selected inputs,1\u201364 unique steps, explicit argv, finite0.05\u20133600-second deadlines, output cap1\u20131 MiB and an acyclic dependency order; optional vstd-verdict results must agree with exit codes. Selected inventory traversal caps4096 visits,1024 files and16 MiB aggregate; each regular non-linked read/executable is capped16 MiB and .bat/.cmd executables are refused. Planning inventories without starting commands. Run uses explicit shell=False children, bounded shared output capture, per-step/overall deadlines and dependency blocking, attempting POSIX group or Windows assigned-job cleanup. Receipts bind initial/final inputs, manifest, executable bytes, local mechanism/interpreter/platform and captured results. Changed inputs or FAIL/ERROR/TIMEOUT/OUTPUT_LIMIT dominate aggregate FAIL; reported UNKNOWN remains UNKNOWN if no failure, and all PASS is required for PASS. Check rehashes receipt/current context and verifies result/order/dependency consistency without rerunning commands. Init writes a new project/Python preset manifest without executing it.",
       "limits": "The overall execution deadline starts after initial manifest/input/executable reads; process startup, final rehashing and additional cleanup waits are separate, so no total wall-time or universal memory bound is claimed. POSIX group signalling and Windows job termination attempts are recorded outcomes, not a sandbox or unconditional process-tree termination guarantee; uncertain capture/cleanup maps to ERROR and aggregate FAIL. Inherited environment and unselected dependencies are unbound. A self-hashed receipt and consistent command exits do not authenticate history, authorship, producer claims, domain correctness, dependency closure, profile certification or human acceptance. Native execution remains unestablished by this static read."
     },
     {
@@ -6774,7 +6870,7 @@
     },
     {
       "path": "src/verifier/runtime/polish.py",
-      "sha256": "2a738e21fdf37252180e1d09b1dd5d280efe54039f6051ae5a62d06ee485de04",
+      "sha256": "a1c78b9f1df6a1cc9467256e87a01fd08953ee924118e8e2a2372d9d8df0de7a",
       "symbols": [
         "_assess",
         "_digest",
@@ -6950,7 +7046,7 @@
     },
     {
       "path": "src/verifier/runtime/polish_requirements.py",
-      "sha256": "2b440ec79d77f5c5c31bea5d97053f641d3e734f773efaa8b7e0f86074b2a515",
+      "sha256": "e0f230dfc4c3ceb48986571ef437153f644ff6bef7b7aa5d74de1bdfcf257607",
       "symbols": [
         "MechanismBindingUnavailable",
         "RequirementRefusal",
@@ -6961,6 +7057,7 @@
         "_instruction_set_digest",
         "_preflight",
         "_require",
+        "_source_files",
         "_source_manifest",
         "_source_path",
         "assess_core_self_polish",
@@ -7031,7 +7128,7 @@
     },
     {
       "path": "src/verifier/runtime/prdel.py",
-      "sha256": "f469008504571d0572a4dc7cbb4cf8d447f3806a90a639450dce5001c98aeefa",
+      "sha256": "08091a0e117023f673ed93e3dc3a15083f3a295f4b8a5286c9945e1a09b43a1a",
       "symbols": [
         "PrdelError",
         "PrdelRefuted",
@@ -7084,7 +7181,7 @@
     },
     {
       "path": "src/verifier/runtime/prdel_coverage.py",
-      "sha256": "4a0b4ea9475019b5869f99df1a123f8e72d311f389c3c7e9e4b54ecbda4ac528",
+      "sha256": "3a6b30f3e1b374bb54013f7f2ac3e27a294a9ee5d5ed8d79ac1be2f15bc643ac",
       "symbols": [
         "_Budget",
         "_Budget.__init__",
@@ -7100,8 +7197,38 @@
         "assess_coverage",
         "preventative_obligations"
       ],
-      "summary": "Assesses five PRDEL layers—base, unit, integration, regression and preventative—against externally selected obligations, explanation records and retained evidence with exact base/head/source/requirements binding. Missing layer policy defaults to all five; omitted layers need generated nonempty applicability reasons, and agent records cannot waive required layers. It validates unique obligation/record/receipt associations, execution statuses, evidence kind/command/result digest and selected predicate IDs. Invalid/stale/missing/irrelevant evidence, required NOT_RUN/UNRUN coverage, waivers and reported failed receipts FAIL their selected evidence obligations; retained FAIL dispositions survive omission and operation exhaustion. Reported PASS correspondence remains EXECUTED_REPORTED with execution_authentication and semantic_clearance NOT_ESTABLISHED. Overall coverage is FAIL if reached failures exist, otherwise UNKNOWN, with a separate structural completeness result. A second helper validates supplied pinned graph shapes and emits deterministic potential path/symbol, represented metadata and producer/consumer intersection notices, preserving frontier/missing branch inventory and per-branch added/removed relationships. Notices retain exact bindings, UNKNOWN/POTENTIAL, unrun combined-change test obligations and NOT_SENT delivery. Both helpers default to100000 counted traversal operations.",
+      "summary": "Assesses five PRDEL layers\u2014base, unit, integration, regression and preventative\u2014against externally selected obligations, explanation records and retained evidence with exact base/head/source/requirements binding. Missing layer policy defaults to all five; omitted layers need generated nonempty applicability reasons, and agent records cannot waive required layers. It validates unique obligation/record/receipt associations, execution statuses, evidence kind/command/result digest and selected predicate IDs. Invalid/stale/missing/irrelevant evidence, required NOT_RUN/UNRUN coverage, waivers and reported failed receipts FAIL their selected evidence obligations; retained FAIL dispositions survive omission and operation exhaustion. Reported PASS correspondence remains EXECUTED_REPORTED with execution_authentication and semantic_clearance NOT_ESTABLISHED. Overall coverage is FAIL if reached failures exist, otherwise UNKNOWN, with a separate structural completeness result. A second helper validates supplied pinned graph shapes and emits deterministic potential path/symbol, represented metadata and producer/consumer intersection notices, preserving frontier/missing branch inventory and per-branch added/removed relationships. Notices retain exact bindings, UNKNOWN/POTENTIAL, unrun combined-change test obligations and NOT_SENT delivery. Both helpers default to100000 counted traversal operations.",
       "limits": "The coverage exclusion is Receipt correspondence does not authenticate execution or establish semantic truth. Both preventative exclusions are Potential intersections are not runtime conflict proofs; and Only supplied pinned graphs are examined; branch inventory authority is not established. FAIL concerns selected evidence/coverage obligations rather than proving underlying behavior false; NOT_RUN describes selected retained records rather than outside execution. External applicability/predicate selections are not authenticated by these helpers. Counted traversal bounds are not wall-clock/universal-memory guarantees, and exhaustion leaves unexamined inputs unresolved while preserving reached failures. No notifications are sent and no numbered-profile rung, model correctness, actor independence or human acceptance is established."
+    },
+    {
+      "path": "src/verifier/runtime/prdel_evidence.py",
+      "sha256": "c777c20300db63c849bb68d2a00b7ee61057c41f01167208b5718dba05631e23",
+      "symbols": [
+        "ReplayAssessment",
+        "ReplayError",
+        "ReplayIssue",
+        "ReplayResult",
+        "ReplayResult.as_evidence",
+        "_canonical",
+        "_decode",
+        "_digest",
+        "_disk_digest",
+        "_environment",
+        "_exact_keys",
+        "_frontier_statuses",
+        "_junit_counts",
+        "_materialize",
+        "_pairs",
+        "_portable_path",
+        "_run_check",
+        "_snapshot_digest",
+        "_sorted_identifiers",
+        "_strict_json",
+        "_validate_plan",
+        "replay_plan"
+      ],
+      "summary": "Validates a canonical Pull Request Domain Explanation Language replay plan against exact base and head Git snapshots, selected file digests, fixed pytest node identifiers, declared obligation layers, frontier resolutions, and bounded execution limits. It privately materializes the selected head, runs the verifier-controlled pytest profile, parses fresh trace and JUnit outcomes, and derives per-check evidence plus closed-catalog frontier statuses.",
+      "limits": "The replay covers only selected files, nodes, obligations, and resolvers and is not a sandbox. Candidate tests remain candidate code; a green run does not establish test adequacy, runtime correctness outside the replay, checker independence, whole-estate or semantic completeness, release readiness, or authority."
     },
     {
       "path": "src/verifier/runtime/prdel_graph.py",
@@ -7244,12 +7371,13 @@
     },
     {
       "path": "src/verifier/runtime/public_cli.py",
-      "sha256": "fcfb3e294f3ec5be047dabb7c26bc0cd6f3d563ffceeeb43d7964878728deaa0",
+      "sha256": "a71cad45bb6a90209ed65be292c65048acc980e36fd80cda00c3069da857c21c",
       "symbols": [
         "_handle_receipt_command",
         "_inspect_data_receipt",
         "_is_data_receipt",
         "_load_hypergraph",
+        "_memory_unknown",
         "build_parser",
         "main"
       ],
@@ -7332,6 +7460,288 @@
       "limits": "Declared modes do not themselves retrieve Git index/history selections. Coverage concerns the selected raw UTF-8 representation under the pinned compiled scanner rules: binary/archive/decoded representations remain outside, and no universal secret-free, model-correctness, sandbox or profile claim follows. Byte/file/pipe limits and scanner deadlines are local bounds, not universal process memory or total wall-time guarantees; pre-deadline reads and extra cleanup waits are separate. Cleanup targets the direct child and may remain uncertain; no process-tree termination proof is established. This static read establishes neither scanner execution nor artifact publication clearance, actor independence or human acceptance."
     },
     {
+      "path": "src/verifier/runtime/security_cli.py",
+      "sha256": "1b3c5d6dd96f5bd9680525f3104dbf3df443c98207b40ff7a6cfeb168e70c669",
+      "symbols": [
+        "_emit",
+        "_exit",
+        "_read_bounded",
+        "add_security_parsers",
+        "handle_security_command"
+      ],
+      "summary": "Provides read-only command-line parser and handler helpers for dangerous-pathway catalog inspection, exact request/certificate recheck, and aggregate-assessment recheck. It enforces bounded local reads, emits stable JSON or concise status, and maps contradiction or security failure to exit 1 and unresolved security to exit 2.",
+      "limits": "These helpers become reachable only when the shared public command-line interface registers and dispatches them. They perform local bounded replay only, do not select host policy or evidence, transport or publish artifacts, and the informational catalog command establishes no security outcome."
+    },
+    {
+      "path": "src/verifier/runtime/self_polish_estate.py",
+      "sha256": "f67d2c5fb99c4abc2b1963d4cecb72c2b9f659306e31623d781d73118be5e79d",
+      "symbols": [
+        "EstateError",
+        "_candidate",
+        "_candidate_source_census",
+        "_cli_rows",
+        "_domain_rows",
+        "_enumerate",
+        "_git_coordinate",
+        "_git_ignored_paths",
+        "_git_index_state",
+        "_git_status_digest",
+        "_git_tracked_paths",
+        "_git_untracked_paths",
+        "_ignored_exclusion_id",
+        "_ignored_scan",
+        "_installed_route_rows",
+        "_interoperability_rows",
+        "_lazy_export_rows",
+        "_literal_assignment",
+        "_mechanism_source",
+        "_native_compatibility_rows",
+        "_non_route_gate_rows",
+        "_numeric_preparser_values",
+        "_package_data_rows",
+        "_parse_python",
+        "_parser_routes",
+        "_pyproject_rows",
+        "_python_rows",
+        "_require",
+        "_resolve_source",
+        "_run_git",
+        "_runtime_source_binding",
+        "_schema_rows",
+        "_source_file_rows",
+        "_source_refs",
+        "_strict_json",
+        "_structural_rows",
+        "_unresolved_rows",
+        "applicability_ledger_template",
+        "build_candidate_estate",
+        "bytes_digest",
+        "canonical_bytes",
+        "capture_candidate_source_census",
+        "validate_applicability_ledger",
+        "value_digest"
+      ],
+      "summary": "Builds a deterministic fail-closed census of one pinned Verifier source estate, binding the Git coordinate and pre/post census of every tracked byte while enumerating package files, Python modules and candidate functions, installed cells/routes/mechanisms, structural memberships and crosswalks, non-route gates, command-line routes, aliases, lazy exports, domains, interoperability components, schemas, native and compatibility routes, package-data candidates, and unresolved surfaces. It also emits and validates an exact per-candidate applicability-ledger template.",
+      "limits": "A passing census establishes mechanical enumeration and byte integrity only. It refuses untracked or mutating input but does not decide semantic applicability, authenticate authority or caller-authored PASS labels, execute candidate commands or external plugins, provide per-candidate evidence, prove complete repository/package closure, establish Tier 1 or polished status, or authorize release."
+    },
+    {
+      "path": "src/verifier/runtime/self_polish_estate_authority.py",
+      "sha256": "c608aa795e0b987c8a0381d03e17227cb365ee10d93b8b141217d47ebe3b3ee5",
+      "symbols": [
+        "_hash",
+        "_require",
+        "_validated_subject",
+        "estate_authority_subject",
+        "mechanism_digest",
+        "replay_estate_authority"
+      ],
+      "summary": "Constructs an exact digest-bound subject for the self-polish estate selection and replays the existing configured-key application-scope authority mechanism over its source coordinate, byte census, candidate universe, category summaries, applicability ledger, installed inventory, objective catalog, and structural/route crosswalk. It distinguishes absent authority from invalid, stale, revoked, wrong-subject, or insufficient-quorum evidence.",
+      "limits": "A passing replay establishes only configured-key authority over that exact estate selection. It does not authenticate candidate applicability labels, supply per-candidate evidence, close the repository/package estate, establish Tier 1 or polished status, or grant release authority; a missing receipt remains UNKNOWN and definite contradictions fail."
+    },
+    {
+      "path": "src/verifier/runtime/self_polish_estate_evidence.py",
+      "sha256": "5924da70e96bf5ceaca379b94a6fc6ba97bfe029d83c4123e07a0a9f20e9227d",
+      "symbols": [
+        "EstateEvidenceError",
+        "_candidate_result",
+        "_crosswalk_authority_binding",
+        "_decode_canonical",
+        "_estate_bindings",
+        "_hash",
+        "_missing_candidate_replay",
+        "_require",
+        "_validated_authority_subject",
+        "_validated_estate",
+        "_validated_ledger",
+        "_validated_manifest",
+        "bytes_digest",
+        "candidate_evidence_subject",
+        "canonical_bytes",
+        "evidence_manifest_template",
+        "mechanism_digest",
+        "replay_estate_evidence",
+        "value_digest"
+      ],
+      "summary": "Replays semantic evidence for every identifier in an exact self-polish candidate estate. It validates the mechanically recomputed estate, applicability ledger, estate-authority subject and receipt, canonical evidence manifest, complete candidate set, and one independently selected configured-key semantic-completeness receipt per candidate, binding all results to the same source and crosswalk coordinates.",
+      "limits": "It can close only the enumerated candidate universe at one source coordinate. Caller dispositions, digest-shaped values, structural validation, or estate-selection authority alone do not authenticate semantic evidence; missing receipts remain UNKNOWN and malformed, duplicate, substituted, stale, wrong-subject, or revoked evidence fails. It does not establish Tier 1, polished status, release authority, or completeness beyond the enumerator."
+    },
+    {
+      "path": "src/verifier/runtime/self_polish_estate_native_evidence.py",
+      "sha256": "358062789dc7d20c014b6ebc3d586570f7f2211452fe8a15d72990fec255da2b",
+      "symbols": [
+        "NativeEvidenceError",
+        "_candidate_shape",
+        "_decode_artifact",
+        "_expected_artifact",
+        "_prefix",
+        "_require",
+        "_source_backed",
+        "_verify_cli",
+        "_verify_package_file",
+        "_verify_python_function",
+        "_verify_python_module",
+        "_verify_registry",
+        "_verify_schema",
+        "_verify_source_file",
+        "_verify_unresolved",
+        "bytes_digest",
+        "canonical_bytes",
+        "evidence_artifact_template",
+        "mechanism_digest",
+        "native_applicability_status",
+        "prepare_replay_context",
+        "replay_native_evidence",
+        "validate_evidence_artifact",
+        "value_digest"
+      ],
+      "summary": "Re-observes the exact selected repository estate and derives bounded per-candidate native evidence through installed category verifiers instead of trusting caller-carried outcomes.",
+      "limits": "A replay result is bounded to the selected root, candidate census, source bytes and installed verifiers. It does not create authority, authenticate an external reviewer, establish release readiness, or convert missing evidence into PASS."
+    },
+    {
+      "path": "src/verifier/runtime/self_polish_evidence.py",
+      "sha256": "492e32066ffcbcbe8d73d5e4743c6b7be31380dd9595abb2ae483d1cc8f64ef3",
+      "symbols": [
+        "_Refuted",
+        "_RunObservation",
+        "_Unavailable",
+        "_bounded_read",
+        "_check_junit",
+        "_decode",
+        "_finish",
+        "_git_coordinate",
+        "_git_directories",
+        "_manifest",
+        "_node_id",
+        "_observe",
+        "_outside",
+        "_path",
+        "_read_revision",
+        "_read_run_file",
+        "_recursive_test_path",
+        "_resolve_file",
+        "_run_pytest",
+        "_trace_counts",
+        "_valid_hash",
+        "bytes_digest",
+        "canonical_bytes",
+        "mechanism_digest",
+        "replay_self_polish_evidence"
+      ],
+      "summary": "Performs a fresh bounded pytest replay for an independently selected canonical Tier 1 evidence manifest. It binds exact source, test, and mechanism bytes and requires one unique positive, negative, and UNKNOWN-preservation node for every independently supplied obligation, then derives trace, JUnit, run-artifact, stable per-membership, and stable replay-set digests from the fixed run.",
+      "limits": "A passing receipt establishes selected-file mechanical replay only and retains polished false, whole-tier conformance NOT_ESTABLISHED, release authority NONE, and provider states OUT_OF_SCOPE. Selected tests execute Python and are not a sandbox; self-polish tests are ineligible, and replay does not establish test adequacy, independent review, full-estate closure, release, or deployment."
+    },
+    {
+      "path": "src/verifier/runtime/self_polish_facet_reasons.py",
+      "sha256": "3809e7236ed780826d2c01377e257c7cf76072ef9a04256f3a17a154b7d42191",
+      "symbols": [
+        "_byte_digest",
+        "_choice_rows",
+        "_domain_route_reason_rows",
+        "_failed_assessment",
+        "_finish_assessment",
+        "_installed_denominators",
+        "_projection_support",
+        "_reason",
+        "_role_contract",
+        "_selected_data_inventory_property",
+        "_source_coordinate_bindings",
+        "_value_digest",
+        "assess_facet_reason_choices",
+        "installed_facet_reason_assessment",
+        "installed_facet_reason_ledger",
+        "installed_source_bindings",
+        "mechanism_digest",
+        "replay_facet_reason_ledger"
+      ],
+      "summary": "Provides the source-bound Tier-1 reason ledger for 130 five-facet choices and 18 separate domain-route choices, projecting their exact union onto 52 structural memberships, 45 registered routes and 26 slots.",
+      "limits": "Reason completeness does not establish native certificate outcomes, exhaustive normative meaning, whole-tier polish, independent review, release authority, publication or deployment."
+    },
+    {
+      "path": "src/verifier/runtime/self_polish_native_cases.py",
+      "sha256": "4842c9093a450ce028483743b1d9eb42447a42218a7cfb9c73eca94ae17abdee",
+      "symbols": [
+        "_bounded_decompress",
+        "_pairs",
+        "installed_case_inputs"
+      ],
+      "summary": "Carries a versioned, bounded compressed registry of native certificate specimens generated from the selected contract builders for installed self-polish replay.",
+      "limits": "Stored specimens and encoded bytes do not confer PASS. Runtime must decode within bounds and recheck every certificate through the installed mechanism; freshness, independent review and release remain separate gates."
+    },
+    {
+      "path": "src/verifier/runtime/self_polish_native_replay.py",
+      "sha256": "13153fcffc5706cf7f3c84d93a3552155fd8d0adc36a72256804876b896a3976",
+      "symbols": [
+        "NativeReplayError",
+        "_canonical",
+        "_decode_manifest",
+        "_digest",
+        "_installed_case_inputs",
+        "_membership_rows",
+        "_negative_case",
+        "_require",
+        "_resolve_mechanism",
+        "build_installed_replay_manifest",
+        "installed_native_replay_registry",
+        "installed_registry_closure",
+        "mechanism_digest",
+        "replay_native_obligations"
+      ],
+      "summary": "Re-derives installed Tier-1 and Tier-2 memberships and callable locations, replays positive, negative and UNKNOWN native certificate cases, and emits digest-bound manifests and receipts.",
+      "limits": "Native replay establishes only the bounded installed memberships and outcomes it actually rechecks. It does not erase UNKNOWN, establish complete estate authority, supply independent review, or authorize release or deployment."
+    },
+    {
+      "path": "src/verifier/runtime/self_polish_tiers.py",
+      "sha256": "fdd108454411ff624a7d713efa4c763adf88212f620cb2b1edcaf91798a65a17",
+      "symbols": [
+        "_ContractError",
+        "_attempt_tier1",
+        "_authority_summary",
+        "_base_report",
+        "_candidate_estate_authority_selection",
+        "_candidate_estate_evidence_artifacts",
+        "_candidate_estate_evidence_selections",
+        "_candidate_estate_inputs",
+        "_complete_self_representation",
+        "_complete_tier_ledger",
+        "_current_authority_selection",
+        "_denominators",
+        "_dependency_summary",
+        "_derived_application_authority_summary",
+        "_derived_complete_tier_ledger",
+        "_derived_estate_evidence_inputs",
+        "_derived_route_union_summary",
+        "_derived_self_representation",
+        "_digest",
+        "_expected_tier1_obligations",
+        "_finish",
+        "_guard_tier1_report_wire_capacity",
+        "_json_input",
+        "_json_report_wire_bytes",
+        "_objective_inventory_crosscheck",
+        "_parse",
+        "_post_replay_source_recapture",
+        "_read",
+        "_replay_tier_evidence",
+        "_repository_package_estate_summary",
+        "_representation_binds_facet_reasons",
+        "_require",
+        "_retained_tier1",
+        "_structural_route_crosswalk",
+        "_union_summary",
+        "_validated_estate_evidence_result",
+        "_validated_facet_reason_assessment",
+        "_validated_retained_estate_applicability",
+        "_validated_retained_estate_authority",
+        "_validated_retained_estate_census",
+        "assess_self_polish_tier",
+        "build_self_polish_tier_parser",
+        "handle_self_polish_tier_argv",
+        "mechanism_digest"
+      ],
+      "summary": "Implements the source-bound numeric vstd polish 1 and vstd polish 2 adapter over the installed obligation union, tier progression, application authority, Tier 1 evidence replay, candidate-estate census, estate authority, and per-candidate estate evidence. It preserves the ordinary 8 MiB input bound while admitting full retained Tier 1 reports through a dedicated 16 MiB transport bound, requires exact report fields, freshly recaptures the selected full estate, revalidates applicability, authority, nested result digests, and the complete candidate identity/result set, and fails closed when an emitted Tier 1 PASS would exceed the exact JSON wire bound including its newline. Retained estate authority must be either an exact configured-key PASS or the producer's exact absent-receipt UNKNOWN result.",
+      "limits": "The dedicated 16 MiB bound applies only to the retained full Tier 1 report and does not widen ordinary inputs, truncate, or compress evidence. A report digest selects exact bytes but does not authenticate them, so independent external pinning remains required. The admitted absent-receipt UNKNOWN envelope remains non-authoritative and is usable only with separately passing native estate evidence; FAIL and arbitrary or rehashed UNKNOWN authority remain rejected. Missing applicability, replay, census, crosswalk, objective, or estate evidence preserves UNKNOWN and NOT_ESTABLISHED; polished, full-application, and release authorization remain false or unresolved."
+    },
+    {
       "path": "src/verifier/runtime/tier_progression.py",
       "sha256": "c8c30725293e1b357296e6e5b546f937878a98c321b1518fc7d1d15a222ad80a",
       "symbols": [
@@ -7363,6 +7773,20 @@
       "symbols": [],
       "summary": "Declares one of three local strict object shapes: verifier-artifact-freeze-1, verifier-artifact-seal-1 or verifier-artifact-thaw-1. Freeze requires artifact/content/freeze identifiers, file/directory kind, nonempty media type, file-or-directory entries, unique lineage/context identifiers and a fixed vstd-reference-freezer version1/verifier-artifact-canonical-1/PORTABLE_READ_ONLY_TREE mechanism record. File entries require path, nonnegative byte_size and two 64-hex digests; directory paths are nonempty and not '.'. Seal requires its strict closure payload, key/signature strings marked contentEncoding base64 and seal ID; payload fixes Ed25519 and carries freeze-manifest digests. Thaw requires parent coordinates, at least one unique parent seal ID, kind/media type and thaw ID. Local identifier patterns carry both SHA-256 and SHA3-256 tags; artifactIdentifier restricts its kind, while dualIdentifier admits artifact/content/freeze/seal/thaw tags.",
       "limits": "This named schema does not establish that a public-copy file is identical. Shape predicates do not compute identifiers/hashes, check a read-only filesystem, portable-path semantics, signature/closure, actual sealed parent, lineage copying or numbered-profile conformance. Several coordinate fields use generic dualIdentifier rather than enforcing their field-specific kind; contentEncoding labels are not a performed decoding/signature check. No universal byte, entry-count, race or alias guarantee is declared here."
+    },
+    {
+      "path": "src/verifier/schemas/claim-garden-dangerous-pathway-assessment-1.schema.json",
+      "sha256": "fb55a592073df1565f3fb618d53c6e2f983f4103aa8b8d833cf00078be3966d0",
+      "symbols": [],
+      "summary": "Defines the closed Draft 2020-12 JSON shape for a host-selected ClaimGarden dangerous-pathway aggregate assessment, including exact artifact and surface bindings, five ordinary polish rows, policy/catalog/envelope/capability selections, pathway certificates, components and interactions, predecessor and R2 evidence, review and invalidator records, derived aggregate status, claim boundary, and assessment digest.",
+      "limits": "Schema validity establishes field shape only. It does not replay pathways or checks, authenticate reviewers or host policy, prove complete catalog or interaction coverage, establish real-world safety or security clearance, authorize publication, or replace native digest and semantic rechecks."
+    },
+    {
+      "path": "src/verifier/schemas/claim-garden-dangerous-pathway-assessment-2.schema.json",
+      "sha256": "464f2d5c58c71f2176a7ea23009036203d445c5f8c43b49e7096d36576172e74",
+      "symbols": [],
+      "summary": "Defines the closed version-2 ClaimGarden dangerous-pathway assessment shape, including predecessor replay, exact evidence-artifact references, complete component and interaction inventories, review records, invalidators and aggregate eligibility state.",
+      "limits": "Schema validity establishes structural conformance only. It does not authenticate referenced evidence, run semantic replayers, establish reviewer independence, promote UNKNOWN or DENY to eligibility, or authorize publication or release."
     },
     {
       "path": "src/verifier/schemas/collective_closure_evidence.json",
@@ -7417,14 +7841,14 @@
       "path": "src/verifier/schemas/verifier-aging-token-1.schema.json",
       "sha256": "e8bb5a10f332db0ba5b52380b3b2e102b2bfc914ec96ee9ef9ce0cde47003e59",
       "symbols": [],
-      "summary": "Declares a Draft 2020-12 object schema for verifier-aging-token-1, rejecting extra top-level properties and requiring schema/token/birth/genesis/epoch/accumulator/revocation/attester/issued-at/signature fields. Epoch counts/start/end are nonnegative integers; genesis and accumulator digests use lowercase sha256 patterns; revocation_status is ACTIVE or REVOKED. Token/birth/attester text is 1–256 characters, issued_at 1–128 and signature text 1–512.",
+      "summary": "Declares a Draft 2020-12 object schema for verifier-aging-token-1, rejecting extra top-level properties and requiring schema/token/birth/genesis/epoch/accumulator/revocation/attester/issued-at/signature fields. Epoch counts/start/end are nonnegative integers; genesis and accumulator digests use lowercase sha256 patterns; revocation_status is ACTIVE or REVOKED. Token/birth/attester text is 1\u2013256 characters, issued_at 1\u2013128 and signature text 1\u2013512.",
       "limits": "These are structural predicates, not accumulator verification, epoch continuity/order, revocation evidence, signature checking or proof of privacy/unrevoked tenure. There is no declared relation between epoch_start/epoch_end/accumulated_epochs here. No old-path rename equivalence is asserted."
     },
     {
       "path": "src/verifier/schemas/verifier-artifact-network-1.schema.json",
       "sha256": "ea43623c1473490626f744fd1921a9f60ae499a69a75beca23536ab39141c78a",
       "symbols": [],
-      "summary": "Declares nine local strict interchange alternatives: object, silo commit, signed head, publisher, key continuity, directory snapshot, authority model, silo assessment and assessment receipt. It defines lowercase sha256/publisher identifiers and 1–240-character restricted-alphabet paths; objects declare size0–4,194,304 bytes. Commit shapes include up to2 unique parent digests,1–256 census records, up to256 derivations/relations, declared grounds/residuals/exclusions/coverage/authority and a self-derivation record. Relation types are EVIDENCES/CHECKS/REFUTES/CHALLENGES/SUPERSEDES/REVOKES; derivation strength is literal DERIVES. Authority models carry fixed agency/actor-scope version tags, declared universes,1–256 initial/state entries, up to256 transitions, ANY_ACTOR additions/transitions, CLOSED/OPEN status and residuals. Head/continuity/directory forms declare bounded integer sequences, 43-character key and86-character signature alphabets, predecessor coordinates and timestamps; directories cap entries at256. Assessment preserves separate reconstructibility/derivation/self/completeness/grounding/agency axes with explicit UNKNOWN options, and the local receipt wraps commit/mechanism digests plus that assessment.",
+      "summary": "Declares nine local strict interchange alternatives: object, silo commit, signed head, publisher, key continuity, directory snapshot, authority model, silo assessment and assessment receipt. It defines lowercase sha256/publisher identifiers and 1\u2013240-character restricted-alphabet paths; objects declare size0\u20134,194,304 bytes. Commit shapes include up to2 unique parent digests,1\u2013256 census records, up to256 derivations/relations, declared grounds/residuals/exclusions/coverage/authority and a self-derivation record. Relation types are EVIDENCES/CHECKS/REFUTES/CHALLENGES/SUPERSEDES/REVOKES; derivation strength is literal DERIVES. Authority models carry fixed agency/actor-scope version tags, declared universes,1\u2013256 initial/state entries, up to256 transitions, ANY_ACTOR additions/transitions, CLOSED/OPEN status and residuals. Head/continuity/directory forms declare bounded integer sequences, 43-character key and86-character signature alphabets, predecessor coordinates and timestamps; directories cap entries at256. Assessment preserves separate reconstructibility/derivation/self/completeness/grounding/agency axes with explicit UNKNOWN options, and the local receipt wraps commit/mechanism digests plus that assessment.",
       "limits": "These shapes do not verify hashes, signatures, continuity, path safety, census membership/order, graph closure, self-derivation witnesses, authority behavior, identity, semantic/logical completeness or artifact correctness. Some arrays such as ground/retained paths and residuals have no local maximum, so selected caps are not a universal record/resource bound. Declared state universes and ANY_ACTOR labels are not real-world runtime/actor evidence. No historical rename/unchanged-schema comparison or sibling predicates are imported into this description."
     },
     {
@@ -7438,28 +7862,28 @@
       "path": "src/verifier/schemas/verifier-birth-token-1.schema.json",
       "sha256": "ccb7eb96dc925661e019d759119a6c029c1f29326ddd1df2666481378f45bd03",
       "symbols": [],
-      "summary": "Declares a Draft 2020-12 object schema for verifier-birth-token-1, rejecting extra top-level properties and requiring schema_version, token_id, genesis_key_digest, birth_epoch, commitment, issued_at and signature_base64url. It constrains token_id to 1–256 characters, genesis/commitment to lowercase sha256 strings, birth_epoch to a nonnegative integer, issued_at to 1–128 and signature text to 1–512; optional declared_parameters is an otherwise unconstrained object.",
+      "summary": "Declares a Draft 2020-12 object schema for verifier-birth-token-1, rejecting extra top-level properties and requiring schema_version, token_id, genesis_key_digest, birth_epoch, commitment, issued_at and signature_base64url. It constrains token_id to 1\u2013256 characters, genesis/commitment to lowercase sha256 strings, birth_epoch to a nonnegative integer, issued_at to 1\u2013128 and signature text to 1\u2013512; optional declared_parameters is an otherwise unconstrained object.",
       "limits": "Structural validation does not check a commitment, actor-creation event, civil-identity privacy, telemetry absence, trusted issuance time, signature or key ownership. Optional parameter object semantics are not restricted here. No cross-path rename identity or preservation claim is made."
     },
     {
       "path": "src/verifier/schemas/verifier-bounded-completeness-1.schema.json",
       "sha256": "d90d392bc725d3c0d1835348e8aca486139a36ffe3f872491379c19e96c6c33a",
       "symbols": [],
-      "summary": "Defines five local record alternatives: bounded-completeness declaration, externally grounded finite denominator, observations, receipt and mechanism profile. Declarations retain denominator/observation digest-and-size references, denominator-grounding references and declarer coordinates; receipts carry checker coordinates; denominator members number 1–256 and observations/assessments at most 256. Receipt result is COMPLETE/INCOMPLETE/UNKNOWN/INVALID with member disposition and grounding-result vocabularies, six string-valued check fields, reasons and residual obligations. Effectiveness records require byte_limit 8 MiB, member_limit 256, object_byte_limit 1 MiB and TERMINATED. Profile constants additionally declare depth24, nodes16384 and record bytes262144.",
+      "summary": "Defines five local record alternatives: bounded-completeness declaration, externally grounded finite denominator, observations, receipt and mechanism profile. Declarations retain denominator/observation digest-and-size references, denominator-grounding references and declarer coordinates; receipts carry checker coordinates; denominator members number 1\u2013256 and observations/assessments at most 256. Receipt result is COMPLETE/INCOMPLETE/UNKNOWN/INVALID with member disposition and grounding-result vocabularies, six string-valued check fields, reasons and residual obligations. Effectiveness records require byte_limit 8 MiB, member_limit 256, object_byte_limit 1 MiB and TERMINATED. Profile constants additionally declare depth24, nodes16384 and record bytes262144.",
       "limits": "Structural bounds and declared effectiveness/profile constants do not execute replay or establish canonical-byte/digest binding, denominator authority, source grounding, sorted UTF-8 member order, member disposition or complete objective closure. Checks are strings and result/termination fields are declarations; schema validity does not prove those outcomes or actual termination. No human acceptance or global correctness follows."
     },
     {
       "path": "src/verifier/schemas/verifier-component-index-1.schema.json",
       "sha256": "6eaff0fcd8589c6ab83b1af3026b56b50da165224dddf321c2249dad7b31cd85",
       "symbols": [],
-      "summary": "Defines a closed stored-component-index v1 object with nonempty index identity/version/description and 1–4096 package records. Each package declares identity/version, 64-lowercase-hex digest, size1–32 MiB, an exact packages/sha256/<digest>.json path shape, unsigned publisher/license, description, registry and registry digest. Its embedded local catalog-v2 registry has 1–256 descriptors with explicit kind/lifecycle/availability enums, native/planning schema and mechanism declarations, bounded unique text lists and enumerated interaction modes.",
+      "summary": "Defines a closed stored-component-index v1 object with nonempty index identity/version/description and 1\u20134096 package records. Each package declares identity/version, 64-lowercase-hex digest, size1\u201332 MiB, an exact packages/sha256/<digest>.json path shape, unsigned publisher/license, description, registry and registry digest. Its embedded local catalog-v2 registry has 1\u2013256 descriptors with explicit kind/lifecycle/availability enums, native/planning schema and mechanism declarations, bounded unique text lists and enumerated interaction modes.",
       "limits": "This is a non-receipt discovery shape. Path syntax does not establish correspondence to the package digest, availability or file bytes. Cross-record uniqueness/canonical order, registry digest/binding and loading bounds remain separate runtime obligations named in the description. Publisher/license are unsigned declarations; no execution, authorization, identity, native-platform qualification, correctness or ecosystem completeness follows."
     },
     {
       "path": "src/verifier/schemas/verifier-component-package-1.schema.json",
       "sha256": "7c59a57d07c47d890dad8c7238b83ca7d57afd40ad5d64d447e0a5c406269f93",
       "symbols": [],
-      "summary": "Defines a closed stored-component-package v1 record with unsigned publisher/license, catalog-v2 registry/digest, 1–256 retained artifacts, 1–256 implementation bindings and at most256 dependency declarations. Local artifact fields include portable relative path, media type, size0–16 MiB, 64-hex SHA and a base64-pattern string capped at22369624 characters. Portable path rules limit length240, restrict segments and exclude dot endings/reserved Windows device names; implementation/dependency records retain bounded unique path/reference lists. Embedded descriptors declare kind/lifecycle/availability, bounded native/planning lists and explicit interaction modes.",
+      "summary": "Defines a closed stored-component-package v1 record with unsigned publisher/license, catalog-v2 registry/digest, 1\u2013256 retained artifacts, 1\u2013256 implementation bindings and at most256 dependency declarations. Local artifact fields include portable relative path, media type, size0\u201316 MiB, 64-hex SHA and a base64-pattern string capped at22369624 characters. Portable path rules limit length240, restrict segments and exclude dot endings/reserved Windows device names; implementation/dependency records retain bounded unique path/reference lists. Embedded descriptors declare kind/lifecycle/availability, bounded native/planning lists and explicit interaction modes.",
       "limits": "Shape/contentEncoding annotations do not establish decoded size, SHA correspondence, canonical base64 pad bits, total byte bounds, registry digest/order, exact implementation sets, reference resolution or case/file-directory collision checks. Those are separately named runtime obligations. This experimental non-receipt schema neither extracts nor executes retained bytes and proves no publisher/license authenticity, dependency completeness, implementation correctness, availability, platform qualification or authorization."
     },
     {
@@ -7470,10 +7894,24 @@
       "limits": "Stored-byte shape/identity only; no native correctness, independence, dependency closure, full polish, authority or promotion."
     },
     {
+      "path": "src/verifier/schemas/verifier-dangerous-pathway-certificate-1.schema.json",
+      "sha256": "b998fd465e02ebe2abb698569a382594cdee90a9ba0afefe3d043f77057f2ff2",
+      "symbols": [],
+      "summary": "Defines the closed Draft 2020-12 JSON shape for one dangerous-pathway certificate, retaining the complete request and exact artifact, source, policy, catalog, envelope, capability, applicability, verdict, selected-check result, counterexample, mitigation, residual-risk, review, invalidator, mechanical-status, security-outcome, claim-boundary, and certificate-digest fields.",
+      "limits": "Schema validity neither executes nor validates selected checks and does not authenticate evidence or reviewer identity, prove catalog completeness or pathway absence, establish security clearance, authorize publication, or replace canonical native replay."
+    },
+    {
+      "path": "src/verifier/schemas/verifier-dangerous-pathway-request-1.schema.json",
+      "sha256": "0556ad502a928db02f557c60685a512868e5e31f3dc4a41aeff19b2d95d911dc",
+      "symbols": [],
+      "summary": "Defines the closed Draft 2020-12 JSON shape for selecting one dangerous-pathway assessment request, binding the installed mechanism, artifact and derived surface, source and dependencies, object kind, host risk and catalog inputs, operating envelope, capability inventory, pathway and severity, sorted required checks, reviewer and invalidator policies, finite limits, and request digest.",
+      "limits": "Schema validity establishes only structural conformance. It does not establish host selection authority, catalog completeness, check execution, applicability, reviewer identity, security outcome, publication authority, or safety, and it cannot turn digest-shaped fields into evidence."
+    },
+    {
       "path": "src/verifier/schemas/verifier-deriver-self-status-1.schema.json",
       "sha256": "d90a4a2235c57faeb99a34da335278aca5c10ce20bf068b72fc70730504cf03c",
       "symbols": [],
-      "summary": "Defines actual-deriver self-status declaration, receipt and checker-profile shapes. A declaration retains executable/runtime coordinate, subject/stdin/expected output digests, at most64 arguments and32 environment entries, exit0–255, timeout1–60000 ms and output cap1–1 MiB. Runtime executable size is1–64 MiB. Receipts require invocation state including NOT_RUN/time/output/start/capture failures, transcript base64url/digests, nullable exit/signal, elapsed0–65000 ms and reason codes. The profile fixes six rule labels for binding, exact runtime bytes, bounded completed invocation, fresh-directory rerun, transcript reproduction and declared-output comparison.",
+      "summary": "Defines actual-deriver self-status declaration, receipt and checker-profile shapes. A declaration retains executable/runtime coordinate, subject/stdin/expected output digests, at most64 arguments and32 environment entries, exit0\u2013255, timeout1\u201360000 ms and output cap1\u20131 MiB. Runtime executable size is1\u201364 MiB. Receipts require invocation state including NOT_RUN/time/output/start/capture failures, transcript base64url/digests, nullable exit/signal, elapsed0\u201365000 ms and reason codes. The profile fixes six rule labels for binding, exact runtime bytes, bounded completed invocation, fresh-directory rerun, transcript reproduction and declared-output comparison.",
       "limits": "The base64url pattern has no decoded byte cap; canonical encoding and decoded bounds require the mechanism. Environment text annotations do not establish public/non-secret suitability. Fields/rule labels do not invoke a process, authenticate executable/runtime identity or prove completion, elapsed-time enforcement, output reproduction or self-status. This static schema read establishes no executed qualification or human acceptance."
     },
     {
@@ -7501,7 +7939,7 @@
       "path": "src/verifier/schemas/verifier-domain-request-1.schema.json",
       "sha256": "7045c3002a758dcbb2c31da3da94ff1492b4577a20e1dab6af1860d8e457abd9",
       "symbols": [],
-      "summary": "Declares the strict verifier-domain-request-1 envelope requiring schema_version/domain/subject_id/artifact_digest/evidence_ref/target_depth. The domain enum explicitly contains DATA, ENV, BENCH, TRAIN, MODEL, SIM, HARNESS, AGENT, BOT, TOKEN, ACTOR, OWNER, COLLECTIVE, ROLE, IDENTITY, HUMAN, VERIFIER and HARDWARE. Digest/reference strings use sha256 syntax, subject_id is nonempty and target_depth is integer 1–5. Conditional caps lower ENV/BENCH/ACTOR/OWNER to 4, COLLECTIVE/ROLE to 2 and IDENTITY/HUMAN to 3; DATA/TRAIN/MODEL/SIM/HARNESS/AGENT/BOT/TOKEN remain capped at 5, while VERIFIER/HARDWARE use the generic cap.",
+      "summary": "Declares the strict verifier-domain-request-1 envelope requiring schema_version/domain/subject_id/artifact_digest/evidence_ref/target_depth. The domain enum explicitly contains DATA, ENV, BENCH, TRAIN, MODEL, SIM, HARNESS, AGENT, BOT, TOKEN, ACTOR, OWNER, COLLECTIVE, ROLE, IDENTITY, HUMAN, VERIFIER and HARDWARE. Digest/reference strings use sha256 syntax, subject_id is nonempty and target_depth is integer 1\u20135. Conditional caps lower ENV/BENCH/ACTOR/OWNER to 4, COLLECTIVE/ROLE to 2 and IDENTITY/HUMAN to 3; DATA/TRAIN/MODEL/SIM/HARNESS/AGENT/BOT/TOKEN remain capped at 5, while VERIFIER/HARDWARE use the generic cap.",
       "limits": "This file declares request structure and conditional depth predicates, not registry completeness, evaluator behavior, external intent/policy authority, certificate replay or object/profile qualification. Its description expressly separates retained contract semantics and external replay intent/policy. No enum comparison against a sibling registry is claimed."
     },
     {
@@ -7522,7 +7960,7 @@
       "path": "src/verifier/schemas/verifier-global-cycle-assessment-1.schema.json",
       "sha256": "3905499b3bcc590ef1d6069a79d314549d3c1cbba7918e567738ebcca16278b5",
       "symbols": [],
-      "summary": "Defines global-cycle declaration, semantic-source and receipt alternatives. Declarations contain1–512 relation references with grounding/declaration/receipt/semantic digests. Local semantic bodies select dependency support with SOURCE_TO_TARGET direction, SAME/INVERTED polarity constraint, or temporal clock/integer offset with tick/nanosecond unit, binding source/target artifact-proposition endpoints. Receipts declare completion/state, up to512 relation-result objects and separate dependency cycle groups, simultaneous conflicts/loop closers and per-clock temporal/backward relation facets. Checker coordinate is explicitly LOCAL_SOURCE_BYTES_NOT_RUNTIME_ATTESTATION, permitting UNAVAILABLE source digest.",
+      "summary": "Defines global-cycle declaration, semantic-source and receipt alternatives. Declarations contain1\u2013512 relation references with grounding/declaration/receipt/semantic digests. Local semantic bodies select dependency support with SOURCE_TO_TARGET direction, SAME/INVERTED polarity constraint, or temporal clock/integer offset with tick/nanosecond unit, binding source/target artifact-proposition endpoints. Receipts declare completion/state, up to512 relation-result objects and separate dependency cycle groups, simultaneous conflicts/loop closers and per-clock temporal/backward relation facets. Checker coordinate is explicitly LOCAL_SOURCE_BYTES_NOT_RUNTIME_ATTESTATION, permitting UNAVAILABLE source digest.",
       "limits": "Structural semantic alternatives do not solve graphs or establish source grounding, relation replay, role separation, canonical SHA binding, semantic completeness or receipt reproduction. Facet statuses are unconstrained strings; limits/semantics and relation-result object internals have no local closed semantics. Several arrays lack global count bounds. Local source coordinates are not runtime attestation; no actor independence, global consistency or acceptance follows."
     },
     {
@@ -7557,7 +7995,7 @@
       "path": "src/verifier/schemas/verifier-lifetime-token-1.schema.json",
       "sha256": "24016afe1cc3ba10cd11db81f63f2849862447ab6336276ba0c26bad94f82506",
       "symbols": [],
-      "summary": "Declares a strict verifier-lifetime-token-1 object requiring token/actor/delegate/scopes/validity-window/soulbound/issuer/issued-at/signature fields. actor_id uses actor:sha256 syntax and soulbound is literal true. Text limits are token/delegate/issuer 1–256 characters, window/issued-at 1–128 and signature 1–512; permitted_scopes has at least one 1–256-character string. Optional max_invocations is integer at least 1 or null, and parent_grant_id is 1–256-character text or null.",
+      "summary": "Declares a strict verifier-lifetime-token-1 object requiring token/actor/delegate/scopes/validity-window/soulbound/issuer/issued-at/signature fields. actor_id uses actor:sha256 syntax and soulbound is literal true. Text limits are token/delegate/issuer 1\u2013256 characters, window/issued-at 1\u2013128 and signature 1\u2013512; permitted_scopes has at least one 1\u2013256-character string. Optional max_invocations is integer at least 1 or null, and parent_grant_id is 1\u2013256-character text or null.",
       "limits": "The schema does not parse/compare window timestamps, check expiry, enforce soulbinding or invocation counts, verify keys/signatures, authorize scopes or establish actor identity. No scope uniqueness/maximum cardinality is declared. These are shape predicates rather than a completed lease verification or historical rename equivalence."
     },
     {
@@ -7583,7 +8021,7 @@
     },
     {
       "path": "src/verifier/schemas/verifier-prdel-2.schema.json",
-      "sha256": "719cf226c053e4448ef2098b7314d14c4757ec516b4d8692029f6431afdae877",
+      "sha256": "ac81b17b8c42cbd8cbfa2a285b09f9466d990967a5963fd3a4076ca5bfee58d1",
       "symbols": [],
       "summary": "Defines the strict development-candidate PRDEL v2 changed-source-bound document shape.",
       "limits": "Schema validity alone supplies no source recomputation, semantic completeness, runtime correctness or release clearance."
@@ -7624,6 +8062,13 @@
       "limits": "The schema validates structure only and supplies no authority, semantic completeness, execution evidence or release clearance."
     },
     {
+      "path": "src/verifier/schemas/verifier-prdel-replay-plan-1.schema.json",
+      "sha256": "57e3a93ba9903869dab0a93773a41b2bda40221f625f40dd1a273dfd1ad572cf",
+      "symbols": [],
+      "summary": "Defines the closed Draft 2020-12 JSON shape for an exact-source Pull Request Domain Explanation Language fixed replay plan, binding base/head snapshots, selected files, fixed pytest checks and obligation layers, closed-catalog frontier resolutions, and finite execution limits while admitting no command, import, option, executable path, or claimed outcome.",
+      "limits": "Schema validity does not execute the plan or establish selected test adequacy, runtime correctness, checker independence, frontier completeness beyond the declared catalogue, whole-estate or semantic completeness, release clearance, or authority."
+    },
+    {
       "path": "src/verifier/schemas/verifier-prdel-shard-description-1.schema.json",
       "sha256": "e93b3223143e82e3528d3666a42bef55b812ad76e1d9cb2d8117d41d1908e86f",
       "symbols": [],
@@ -7655,14 +8100,14 @@
       "path": "src/verifier/schemas/verifier-proposition-transfer-1.schema.json",
       "sha256": "003ce96f7d5f0ffff55954e2ee757fc71529223794fbdc4074594e0b2561453a",
       "symbols": [],
-      "summary": "Defines proposition-transfer declaration, assessment, receipt, fixed rule-profile and finite-set alternatives. Local proposition shapes bind commit/artifact/path/size up to4 MiB, predicate/facet/parameters and context with semantic/actor scopes, agency/nullable authority digest and bounded unique assumptions/exclusions. Declarations require1–16 unique premises, conclusion, rule/profile and residual obligations. Assessments declare binding/predicate/context/artifact/bound/residual results, conclusion SUPPORTED/NOT_ESTABLISHED and authority_admissibility fixed NOT_ESTABLISHED. The exact finite-set-union profile declares subset predicate, EXACT context, max16 premises/256 items/34 objects,4 MiB evidence, depth32/nodes20000 and record262144/string256 byte constants; finite-set arrays hold up to256 unique strings.",
+      "summary": "Defines proposition-transfer declaration, assessment, receipt, fixed rule-profile and finite-set alternatives. Local proposition shapes bind commit/artifact/path/size up to4 MiB, predicate/facet/parameters and context with semantic/actor scopes, agency/nullable authority digest and bounded unique assumptions/exclusions. Declarations require1\u201316 unique premises, conclusion, rule/profile and residual obligations. Assessments declare binding/predicate/context/artifact/bound/residual results, conclusion SUPPORTED/NOT_ESTABLISHED and authority_admissibility fixed NOT_ESTABLISHED. The exact finite-set-union profile declares subset predicate, EXACT context, max16 premises/256 items/34 objects,4 MiB evidence, depth32/nodes20000 and record262144/string256 byte constants; finite-set arrays hold up to256 unique strings.",
       "limits": "The schema does not execute the union/subset rule, establish membership/context binding, premise truth, transfer preservation or receipt reproduction. String maxLength constrains characters; UTF-8 normalization/byte ordering/byte caps remain mechanism obligations described locally. Artifact path syntax does not enforce the additional decoder traversal/reserved-name/alias checks. Parameters are opaque object shape, and profile budget constants are declarations rather than execution guarantees. Authority remains explicitly unestablished; no actor identity/independence or human acceptance follows."
     },
     {
       "path": "src/verifier/schemas/verifier-push-request-1.schema.json",
       "sha256": "42efa1a8190c5e66fec330e13496a2d96a2ccf19e18199b2ea8380bc2cbf8ce6",
       "symbols": [],
-      "summary": "Declares a strict verifier-push-request-1 object requiring endpoint, publisher/commit/head/expected-head coordinates, transport_performed and claim_boundary. Endpoint/boundary text is 1–4096 characters; publisher/commit/head are lowercase sha256 strings; expected_head_digest is a sha256 string or null. transport_performed is constrained to false.",
+      "summary": "Declares a strict verifier-push-request-1 object requiring endpoint, publisher/commit/head/expected-head coordinates, transport_performed and claim_boundary. Endpoint/boundary text is 1\u20134096 characters; publisher/commit/head are lowercase sha256 strings; expected_head_digest is a sha256 string or null. transport_performed is constrained to false.",
       "limits": "This schema describes an unperformed client request. It neither transmits nor authenticates, accepts, publishes or proves an endpoint/head/digest claim; no old-path preservation claim is made."
     },
     {
@@ -7694,6 +8139,20 @@
       "limits": "Literal rule labels are data rather than performed checks or a semantic self-return/truth/completeness proof. This file supplies no referenced assessor implementation or runtime evidence, and makes no historical rename-equivalence claim."
     },
     {
+      "path": "src/verifier/schemas/verifier-self-polish-native-replay-manifest-2.schema.json",
+      "sha256": "27afa84665704855e5157b4955383668b0f54b0ba295d28562e49d07451541b8",
+      "symbols": [],
+      "summary": "Defines the bounded Tier-1 or Tier-2 native replay manifest with an exact registry binding and 111 to 135 positive, negative and UNKNOWN certificate cases.",
+      "limits": "A schema-valid manifest does not prove that cases came from the selected source, that installed recheckers executed, that outcomes are correct, or that a tier is polished or releasable."
+    },
+    {
+      "path": "src/verifier/schemas/verifier-self-polish-native-replay-receipt-2.schema.json",
+      "sha256": "6a8d915d89a69933f489ff4ab0f5ef6d482f60856508384c4e12be361e9b1a5c",
+      "symbols": [],
+      "summary": "Defines the bounded native replay receipt shape for Tier 1 or Tier 2, including registry closure, membership outcomes, invalidators and explicit no-release boundaries.",
+      "limits": "Schema conformance does not authenticate a receipt or its outcomes. The installed replay mechanism must rederive identities and evidence, and UNKNOWN, whole-tier conformance and release authority remain independently gated."
+    },
+    {
       "path": "src/verifier/schemas/verifier-silo-assessment-1.schema.json",
       "sha256": "809e15c3340a6ec5e2d445f90d8b53f980cff318cd093e0438643f72fff4c49f",
       "symbols": [],
@@ -7711,28 +8170,28 @@
       "path": "src/verifier/schemas/verifier-silo-composition-1.schema.json",
       "sha256": "1e469dde0b1a29859d9f7b09ddfc3760acbefdafe3b36b77cb23d6b2dbde09a4",
       "symbols": [],
-      "summary": "Declares a strict verifier-silo-composition-1 declaration with required member_commit_digests and composite_commit_digest. Members are a unique array of 1–256 sha256 strings; the composite is a sha256 string or null.",
+      "summary": "Declares a strict verifier-silo-composition-1 declaration with required member_commit_digests and composite_commit_digest. Members are a unique array of 1\u2013256 sha256 strings; the composite is a sha256 string or null.",
       "limits": "This is selected coordinate structure only, not composition evidence, member retrieval, authority preservation, independence or correctness. It does not verify member ordering or the referenced bytes, and claims no cross-path rename identity."
     },
     {
       "path": "src/verifier/schemas/verifier-silo-composition-assessment-1.schema.json",
       "sha256": "0b35bf1bf76cf0e4a7d9ac59db3815421f121edbf4141b4d6c31ceaa2b69c54e",
       "symbols": [],
-      "summary": "Declares the strict verifier-silo-composition-assessment-1 object with result ADMISSIBLE/NOT_ADMISSIBLE, three COMPLETE/INCOMPLETE/UNKNOWN axes (composition completeness, member binding and local authority-addition preservation), and authority_axiom_agency PRESERVED/VIOLATED/UNKNOWN. effective_authority_axiom_agency is a unique array of 1–128-character strings; silos contains 1–256 literal references to verifier-silo-assessment-1.schema.json; composite_silo is that reference or null; claim_boundary is 1–4096-character text.",
+      "summary": "Declares the strict verifier-silo-composition-assessment-1 object with result ADMISSIBLE/NOT_ADMISSIBLE, three COMPLETE/INCOMPLETE/UNKNOWN axes (composition completeness, member binding and local authority-addition preservation), and authority_axiom_agency PRESERVED/VIOLATED/UNKNOWN. effective_authority_axiom_agency is a unique array of 1\u2013128-character strings; silos contains 1\u2013256 literal references to verifier-silo-assessment-1.schema.json; composite_silo is that reference or null; claim_boundary is 1\u20134096-character text.",
       "limits": "This file does not compute composition or import the referenced silo's nested predicates into its own body. No cross-axis admissibility condition, changed nested enum, authority preservation, independent actors or correctness is established by schema validity."
     },
     {
       "path": "src/verifier/schemas/verifier-silo-composition-assessment-receipt-1.schema.json",
       "sha256": "ade8744f5fa01fd5ebdc23fb55bcbf2dfe09edfb35bbe1ce91fa8d2e950178ff",
       "symbols": [],
-      "summary": "Declares the strict verifier-silo-composition-assessment-receipt-1 wrapper with declaration/composition-mechanism sha256 strings, 1–256 member-assessment-receipt references, a referenced composite-assessment receipt or null, and a referenced composition assessment. All six properties are required and referenced filenames remain literal schema edges.",
+      "summary": "Declares the strict verifier-silo-composition-assessment-receipt-1 wrapper with declaration/composition-mechanism sha256 strings, 1\u2013256 member-assessment-receipt references, a referenced composite-assessment receipt or null, and a referenced composition assessment. All six properties are required and referenced filenames remain literal schema edges.",
       "limits": "The named wrapper does not contain nested assessment predicates, perform independent member computations, compare bindings, validate receipt replay or establish a transitive enum change. Its description is a declared purpose, not observed execution or actor independence."
     },
     {
       "path": "src/verifier/schemas/verifier-silo-formation-receipt-1.schema.json",
       "sha256": "d9fd6243e79d46b2a99145c2e20aa9c97fea3e64a6280a3da4be2fb0b632c27b",
       "symbols": [],
-      "summary": "Defines portable formation-selection and receipt shapes. Selection binds a commit digest and four portable selected paths; paths have length1–240 with restricted segments/reserved-name exclusions. Receipt retains selection/digest, rule-profile digest, at most256 requested/observed evidence rows with size0–4 MiB and an inspection. Inspection records commit/profile, either empty or all four role coordinates, binding/snapshot/agency states, nullable formation report and up to25 unique reason labels. Empty coordinates require null commit/report. Formation reports declare CHECKED/INVALID/UNKNOWN with status-specific observation/reason constraints; CHECKED requires subject/root/observation and no reasons. Observations retain denotation/formation digests, FORM/PATH and nested CODE type vocabulary through64 levels, rank0–64, depth1–64, up to4096 path steps and1024 dependency/quote-origin nodes; only PATH permits digest endpoints/path steps, other types require null endpoints/empty steps. All eight residual labels remain fixed in every report/inspection.",
+      "summary": "Defines portable formation-selection and receipt shapes. Selection binds a commit digest and four portable selected paths; paths have length1\u2013240 with restricted segments/reserved-name exclusions. Receipt retains selection/digest, rule-profile digest, at most256 requested/observed evidence rows with size0\u20134 MiB and an inspection. Inspection records commit/profile, either empty or all four role coordinates, binding/snapshot/agency states, nullable formation report and up to25 unique reason labels. Empty coordinates require null commit/report. Formation reports declare CHECKED/INVALID/UNKNOWN with status-specific observation/reason constraints; CHECKED requires subject/root/observation and no reasons. Observations retain denotation/formation digests, FORM/PATH and nested CODE type vocabulary through64 levels, rank0\u201364, depth1\u201364, up to4096 path steps and1024 dependency/quote-origin nodes; only PATH permits digest endpoints/path steps, other types require null endpoints/empty steps. All eight residual labels remain fixed in every report/inspection.",
       "limits": "All eight residuals are SOURCE_INTERPRETATION_NOT_ESTABLISHED, GROUND_DERIVATION_NOT_ESTABLISHED, SOURCE_TRACE_RELATION_NOT_ESTABLISHED, SOURCE_LAYER_BOUNDARY_NOT_ESTABLISHED, SELF_STATUS_NOT_ESTABLISHED, GLOBAL_CYCLE_NOT_ESTABLISHED, COMPLETENESS_NOT_ESTABLISHED and AGENCY_NOT_CHECKED. Admission does not establish canonical bytes, sorted sets, requested-digest uniqueness, total byte budgets, actual evidence identity, selection/profile/report correspondence or fresh reproduction. States and observations are shaped declarations, not executed formation proofs, self-derivation, grounding, completeness or authority preservation. No global resource bound, actor independence or human acceptance follows."
     },
     {
@@ -7760,7 +8219,7 @@
       "path": "src/verifier/schemas/verifier-typed-formation-1.schema.json",
       "sha256": "262bd1c209714f82f06c0ac13c2f5ed0dbc3c60888dac62c89f6d87922168933",
       "symbols": [],
-      "summary": "Defines typed-formation subject and certificate alternatives with exact version constants. Local nodes select seven closed tag shapes: ATOM payload digest, APPLY argument, ID at, APPLY_STEP source/target, COMPOSE left/right, QUOTE value and READ code. Integer node/root references are0–1023. Subjects bind profile/context digests for ground artifact and authority-axiom agency, contain1–1024 nodes and a root. Certificates bind subject/profile, contain1–1024 steps with node index, the same seven-rule vocabulary and at most2 premise indices, plus root.",
+      "summary": "Defines typed-formation subject and certificate alternatives with exact version constants. Local nodes select seven closed tag shapes: ATOM payload digest, APPLY argument, ID at, APPLY_STEP source/target, COMPOSE left/right, QUOTE value and READ code. Integer node/root references are0\u20131023. Subjects bind profile/context digests for ground artifact and authority-axiom agency, contain1\u20131024 nodes and a root. Certificates bind subject/profile, contain1\u20131024 steps with node index, the same seven-rule vocabulary and at most2 premise indices, plus root.",
       "limits": "Index ranges do not prove backward-reference ordering or membership in the actual shorter node/step arrays. Schema shape does not establish canonical bytes, exact context/proof binding, formation typing, endpoints, resource budgets or observation preservation. Integer IDs select nodes while ID tags declare identity paths; neither grants source-ground derivation, self-status, completeness or authority-axiom agency. No execution, actor independence or human acceptance follows."
     },
     {
@@ -8124,7 +8583,7 @@
       "path": "src/verifier/standard/BOUNDED_COMPLETENESS.md",
       "sha256": "13b90d9d91593880cbe790d05c3383ad9ba96f2ce99347aebd716f219a87028e",
       "symbols": [],
-      "summary": "Describes an experimental direct-module bounded-completeness profile for decisive dispositions over one exact externally source-grounded finite denominator. verifier-bounded-completeness-1 binds denominator/observation bytes and grounding coordinates; the denominator contains 1–256 members sorted by UTF-8 member-ID bytes with unique grounding/proposition bindings. Its independent census proposition must target member_census_digest and equal canonical {members, subject_id} SHA-256 while remaining distinct from denominator bytes. Observations bind the exact denominator/profile/source-grounding-replay-v1 procedure and a sorted unique member list; extra members are invalid. The document requires member-set agreement and each member receipt replay, distinguishes DISPOSED ESTABLISHED/REFUTED from UNKNOWN NOT_CHECKED and malformed INVALID, and defines COMPLETE/INCOMPLETE/UNKNOWN/INVALID plus six carried check states and exact receipt rebuilding/equality. Evidence exhaustion is UNKNOWN.",
+      "summary": "Describes an experimental direct-module bounded-completeness profile for decisive dispositions over one exact externally source-grounded finite denominator. verifier-bounded-completeness-1 binds denominator/observation bytes and grounding coordinates; the denominator contains 1\u2013256 members sorted by UTF-8 member-ID bytes with unique grounding/proposition bindings. Its independent census proposition must target member_census_digest and equal canonical {members, subject_id} SHA-256 while remaining distinct from denominator bytes. Observations bind the exact denominator/profile/source-grounding-replay-v1 procedure and a sorted unique member list; extra members are invalid. The document requires member-set agreement and each member receipt replay, distinguishes DISPOSED ESTABLISHED/REFUTED from UNKNOWN NOT_CHECKED and malformed INVALID, and defines COMPLETE/INCOMPLETE/UNKNOWN/INVALID plus six carried check states and exact receipt rebuilding/equality. Evidence exhaustion is UNKNOWN.",
       "limits": "These are specified obligations/results, not a performed replay. COMPLETE is limited to that exact finite denominator and supported profile, and excludes absolute universes, source authority, general semantic/logical completeness or decidability, producer independence, proposition truth and numbered profile conformance. Schema validation is structural only. Declared caps are records 262,144 bytes, selected objects 1,048,576 bytes, aggregate evidence 8,388,608 bytes, decoded depth 24, decoded values 16,384 and members 256. No rename identity or successor semantic preservation is asserted."
     },
     {
@@ -8600,14 +9059,14 @@
       "path": "src/verifier/standard/CURRENT_MODEL_HARDWARE_OBSERVATION.md",
       "sha256": "c1d42f4befb405a26a33a6fc7548a92157f1a74eb401b9084ebb15563be2d4ef",
       "symbols": [],
-      "summary": "Defines MODEL-3.2 observed bounded execution for an exact MODEL/HARDWARE selection and canonical retained raw model bytes. The specified checker internally replays MODEL-3.1 byte commitments without a separately selected child certificate, then on Windows CPython uses its fixed suspended worker under queried Job Object committed-memory caps. Each selected trial must show structured admitted exhaustion at the lower cap and exact output at the higher cap; 8–64 MiB caps, at most three trials and five seconds per child are admitted. Lower-cap completion or upper mismatch refutes the bracket; unsupported platforms, ambiguous failure, missing confirmation or interrupted cleanup remain UNKNOWN. Recheck reexecutes and compares exact canonical evidence; this description supplies no execution result.",
-      "limits": "The observation runs only on Windows CPython under an operating-system Job Object, and unsupported platforms remain UNKNOWN. The result does not establish a general minimum hardware requirement or the whole statics tier. The observation is neither the model's intrinsic minimum memory nor an allocator-independent byte threshold. No physical-device identity or sensor authenticity is established. Resident memory, storage, graphics processors, quantum processors, other substrates, every workload, training, quantization, provenance, ownership, disclosure authority, cross-runtime performance and whole-tier conformance remain unestablished. The source-bound policy and trust-root labels are not hardware attestations or permission to publish private weights.\n\nExact selected-bound clauses stated by the same named specification:\n\nOn Windows CPython, the installed fixed worker executes this one selected\nworkload in a child process under an operating-system Job Object. The job-wide\ncommitted-memory caps are queried before the suspended child is resumed;\nthe wall deadline and owned-job cleanup are observed. A selected lower cap\nmust produce a structured resource-exhaustion result after worker admission,\nwhile a selected higher cap must complete with the exact selected output.\nEach pair is repeated the selected finite number of trials. Lower and higher\ncaps are bytes; wall limits are seconds; trial and operation counts are\ndimensionless. The cap range is 8–64 MiB, where MiB is 1,048,576 bytes;\nat most three trials and five seconds per child are admitted.\n\n`PASS` establishes that this exact installed source, runtime, input and\nfixed worker reproduced the selected observed bracket. A lower cap that\ncompletes the workload or an upper-cap output that differs refutes the\nselected bracket. Missing evidence, unsupported platforms, ambiguous child\nfailure, missing resource-limit confirmation or interrupted cleanup remains\n`UNKNOWN`. Recheck reruns the child and requires exact canonical certificate\nreproduction; another machine or changed runtime may not reproduce it.\n\nThe observation is an empirical bracket for the whole Python replay process,\nincluding imports and JSON parsing. It is neither the model's intrinsic\nminimum memory nor an allocator-independent byte threshold. The selected\nHARDWARE operand is compared with the local backend and machine declaration,\nbut no physical-device identity or sensor authenticity is established.\nResident memory, storage, graphics processors, quantum processors, other\nsubstrates, every workload, training, quantization, provenance, ownership,\ndisclosure authority, cross-runtime performance and whole-tier conformance\nremain unestablished. The source-bound policy and trust-root labels are not\nhardware attestations or permission to publish private weights.\n\nThe `current-object` public route selects the exact request and policy and\nretains all evidence bytes. The canonical emission guard refuses disclosure\nthat removes retained raw model bytes while claiming this certificate remains\nreplayable. Public replay still requires the selected runtime, resource bounds\nand evidence; route registration alone does not establish the proposition."
+      "summary": "Defines MODEL-3.2 observed bounded execution for an exact MODEL/HARDWARE selection and canonical retained raw model bytes. The specified checker internally replays MODEL-3.1 byte commitments without a separately selected child certificate, then on Windows CPython uses its fixed suspended worker under queried Job Object committed-memory caps. Each selected trial must show structured admitted exhaustion at the lower cap and exact output at the higher cap; 8\u201364 MiB caps, at most three trials and five seconds per child are admitted. Lower-cap completion or upper mismatch refutes the bracket; unsupported platforms, ambiguous failure, missing confirmation or interrupted cleanup remain UNKNOWN. Recheck reexecutes and compares exact canonical evidence; this description supplies no execution result.",
+      "limits": "The observation runs only on Windows CPython under an operating-system Job Object, and unsupported platforms remain UNKNOWN. The result does not establish a general minimum hardware requirement or the whole statics tier. The observation is neither the model's intrinsic minimum memory nor an allocator-independent byte threshold. No physical-device identity or sensor authenticity is established. Resident memory, storage, graphics processors, quantum processors, other substrates, every workload, training, quantization, provenance, ownership, disclosure authority, cross-runtime performance and whole-tier conformance remain unestablished. The source-bound policy and trust-root labels are not hardware attestations or permission to publish private weights.\n\nExact selected-bound clauses stated by the same named specification:\n\nOn Windows CPython, the installed fixed worker executes this one selected\nworkload in a child process under an operating-system Job Object. The job-wide\ncommitted-memory caps are queried before the suspended child is resumed;\nthe wall deadline and owned-job cleanup are observed. A selected lower cap\nmust produce a structured resource-exhaustion result after worker admission,\nwhile a selected higher cap must complete with the exact selected output.\nEach pair is repeated the selected finite number of trials. Lower and higher\ncaps are bytes; wall limits are seconds; trial and operation counts are\ndimensionless. The cap range is 8\u201364 MiB, where MiB is 1,048,576 bytes;\nat most three trials and five seconds per child are admitted.\n\n`PASS` establishes that this exact installed source, runtime, input and\nfixed worker reproduced the selected observed bracket. A lower cap that\ncompletes the workload or an upper-cap output that differs refutes the\nselected bracket. Missing evidence, unsupported platforms, ambiguous child\nfailure, missing resource-limit confirmation or interrupted cleanup remains\n`UNKNOWN`. Recheck reruns the child and requires exact canonical certificate\nreproduction; another machine or changed runtime may not reproduce it.\n\nThe observation is an empirical bracket for the whole Python replay process,\nincluding imports and JSON parsing. It is neither the model's intrinsic\nminimum memory nor an allocator-independent byte threshold. The selected\nHARDWARE operand is compared with the local backend and machine declaration,\nbut no physical-device identity or sensor authenticity is established.\nResident memory, storage, graphics processors, quantum processors, other\nsubstrates, every workload, training, quantization, provenance, ownership,\ndisclosure authority, cross-runtime performance and whole-tier conformance\nremain unestablished. The source-bound policy and trust-root labels are not\nhardware attestations or permission to publish private weights.\n\nThe `current-object` public route selects the exact request and policy and\nretains all evidence bytes. The canonical emission guard refuses disclosure\nthat removes retained raw model bytes while claiming this certificate remains\nreplayable. Public replay still requires the selected runtime, resource bounds\nand evidence; route registration alone does not establish the proposition."
     },
     {
       "path": "src/verifier/standard/CURRENT_MODEL_QUANTIZATION.md",
       "sha256": "a0358bcdfbd5af4b4f7ca79471102b3deadac71d6f036c2d6d8fe3f456730680",
       "symbols": [],
-      "summary": "Specifies MODEL-3.3 retained quantization configuration bound by exact bytes, hash and length to the selected weight commitment. The supported affine-per-tensor-v1 configuration has exactly storage_bits 2–16, Boolean signed, a positive reduced rational scale with numerator/denominator at most 2^31, a zero point in the selected storage range, ties-to-even rounding and clamp saturation. Canonical mismatch, invalid recognized configuration, changed weight selection, malformed base64 or substituted result FAIL. Missing specification, unsupported schema/scheme or exhausted bounds remain UNKNOWN. The configuration checker does not verify its governing MODEL-3.1 prerequisite or demonstrate actual quantized weights; public-route/disclosure integration remains a qualification hold in this named text.",
+      "summary": "Specifies MODEL-3.3 retained quantization configuration bound by exact bytes, hash and length to the selected weight commitment. The supported affine-per-tensor-v1 configuration has exactly storage_bits 2\u201316, Boolean signed, a positive reduced rational scale with numerator/denominator at most 2^31, a zero point in the selected storage range, ties-to-even rounding and clamp saturation. Canonical mismatch, invalid recognized configuration, changed weight selection, malformed base64 or substituted result FAIL. Missing specification, unsupported schema/scheme or exhausted bounds remain UNKNOWN. The configuration checker does not verify its governing MODEL-3.1 prerequisite or demonstrate actual quantized weights; public-route/disclosure integration remains a qualification hold in this named text.",
       "limits": "This route does not reinterpret historical MODEL certificates, establish the whole statics tier, execute the quantizer, parse weight tensors, compare dequantized values or measure prediction quality, and selection and replay do not establish that the weight artifact has the declared encoding. It does not carry or verify a MODEL-3.1 certificate, so model_3_1_prerequisite is NOT_ESTABLISHED. It makes no claim about raw weight conformance, actual quantized execution, hardware requirements, training, provenance, disclosure authority or full MODEL object conformance. A digest or declaration does not establish a real quantized model or permission to publish private weights.\n\nExact selected-bound clauses stated by the same named specification:\n\nCanonical byte mismatch, an invalid recognized configuration, a changed\nweight-artifact selection, a malformed base64 transport, or substituted\ncertificate result fails. An absent retained specification, exceeded finite\nbound, unsupported schema version or unknown scheme remains `UNKNOWN`.\nThe selected evidence limit is at most 4 MiB, the specification at most\n1 MiB, and the certificate at most 8 MiB (MiB means 1,048,576 bytes)."
     },
     {
@@ -8719,7 +9178,7 @@
       "path": "src/verifier/standard/CURRENT_RECEIPT_PREREQUISITE_CLOSURE.md",
       "sha256": "96628dc554ed7d48e568d4d5af6386a93b9fc7a8eb2914b0dbd57a51c2e0b731",
       "symbols": [],
-      "summary": "Specifies RECEIPT-4.1 exact rooted prerequisite closure over 1–64 separately selected RECEIPT-3.1 children. Each child's installed statics mechanism is replayed under its own request/policy; the selected children form exactly the closed root cone, and Kahn ordering checks acyclicity. Actual child FAIL outranks UNKNOWN after binding/admission; missing/extra cone members or cycles FAIL, while missing/exhausted support and recursion restrictions remain UNKNOWN. Malformed child selection lists are REJECTED. The parent never trusts a stored verdict or constructs a child under invented parent bounds.",
+      "summary": "Specifies RECEIPT-4.1 exact rooted prerequisite closure over 1\u201364 separately selected RECEIPT-3.1 children. Each child's installed statics mechanism is replayed under its own request/policy; the selected children form exactly the closed root cone, and Kahn ordering checks acyclicity. Actual child FAIL outranks UNKNOWN after binding/admission; missing/extra cone members or cycles FAIL, while missing/exhausted support and recursion restrictions remain UNKNOWN. Malformed child selection lists are REJECTED. The parent never trusts a stored verdict or constructs a child under invented parent bounds.",
       "limits": "Limits stated in this named specification, without execution or qualification credit:\n\n## Differences from RECEIPT-9.1 and RECEIPT-9.2\n\n`RECEIPT-9.1` (receipt chain) checks a linear, domain-separated link hash\nchain over opaque receipt bytes ending at a selected tip. This objective\nchecks a declared, possibly branching prerequisite relation between\nnamespace records whose receipt bytes each pass `RECEIPT-3.1`; it computes no\nlink hash and asserts no order of creation. `RECEIPT-9.2` (receipt\nauthenticity) checks an issuer signature; this objective checks none.\n\n## What PASS does not establish\n\n`PASS` means only that the selected children form a closed, acyclic declared\nprerequisite cone rooted at the selected record, and that each member's\nretained receipt bytes satisfy the `RECEIPT-3.1` predicate. It does **not**\nestablish real dependency, causality or derivation between receipts,\ntransformation closure between member claims, completeness of any proof\nbound, claim truth, audit validation replay of any member (`RECEIPT-2.1`),\nexternal referent bytes, hash-chain continuity, issuer authenticity, the\nwhole RECEIPT closure tier or object-profile conformance. Privacy, consent,\ngovernance, security, authority and publication are not claimed; their\nresult fields remain `NOT_ESTABLISHED`.\n\nThe parent certificate retains every exact child request, policy and\ncertificate as evidence, plus the parent request and replay result. Public\nrelease of retained contents requires separate disclosure authority. Changed\nparent or `RECEIPT-3.1` source, the installed namespace or receipt model,\neither specification, retained bytes, child selection or policy invalidates\nthe pinned mechanism digest and therefore the certificate.\n\nExact selected-bound clauses stated by the same named specification:\n\nStatus: experimental, versioned current-object objective. Verifier Standard\n(VSTD) specifies the claim; this Python mechanism is one reference checker.\nJavaScript Object Notation (JSON) gives canonical retained bytes and Secure\nHash Algorithm 256-bit (SHA-256) names commitments. Byte limits measure exact\nretained bytes. Counts and checking budgets are dimensionless.\n\nThe CLOSURE rationale for RECEIPT names refutable transformation closure,\nprerequisite receipt chain validation and complete proof bounds. This\nobjective selects **prerequisite receipt chain validation** alone, in its\ndeclared form. The VSTD-1 claim receipt has no receipt-to-receipt field, and\n`NAMESPACE_OBJECTS.md` says relationships inside a payload are not silently\ninterpreted as composition dependencies. So the relation used here is the\nmechanism-defined `prerequisites` list of the `RECEIPT` namespace record\nadmitted by `RECEIPT-3.1` (sorted, unique, bounded identifiers), following\nthe `EVENT-3.1` precedent of a declared prerequisite list. A declared\nprerequisite is record content: it is not proof that one receipt's claim\nactually depends on, derives from or was caused by another.\n\nMembership is checked through **child certificates, not a re-run**. Each\nmember's statics result is separately selected, retained and replayable on\nits own, and the parent request commits to each child's request, policy and\ncertificate digest. The recheck rebuilds each child certificate from its\nretained evidence, so the parent never trusts a stored child verdict, and a\nchild `UNKNOWN` or `FAIL` propagates instead of being re-decided under the\nparent's limits.\n\nAn exhausted byte, item, operation or child-count limit, a child certificate\nbeyond the `RECEIPT-3.1` certificate ceiling, or the recursion ceiling, is\n`UNKNOWN`. A malformed request, policy, child list (unsorted, duplicated,\nempty or over 64) or limit override, or a substituted certificate, is\n`REJECTED`: `ReceiptPrerequisiteClosureError` is raised before replay.\n\n`PASS` means only that the selected children form a closed, acyclic declared\nprerequisite cone rooted at the selected record, and that each member's\nretained receipt bytes satisfy the `RECEIPT-3.1` predicate. It does **not**\nestablish real dependency, causality or derivation between receipts,\ntransformation closure between member claims, completeness of any proof\nbound, claim truth, audit validation replay of any member (`RECEIPT-2.1`),\nexternal referent bytes, hash-chain continuity, issuer authenticity, the\nwhole RECEIPT closure tier or object-profile conformance. Privacy, consent,\ngovernance, security, authority and publication are not claimed; their\nresult fields remain `NOT_ESTABLISHED`."
     },
     {
@@ -8794,14 +9253,14 @@
     },
     {
       "path": "src/verifier/standard/CURRENT_SIM_DYNAMICS.md",
-      "sha256": "e0b7eb03f39251787b4908a53edaad09c46c8109fe0320ba0155051d34370238",
+      "sha256": "32f5d3576cab0559f08293f1dbf678a476b35decc4eebe4fceca7d90b244f3fa",
       "symbols": [],
       "summary": "Specifies SIM-2.1, the current simulation dynamics objective under verifier-current-object-obligations-1, as a selected finite transition replay: for an externally selected exact SIM object, finite typed collection, transition program and retained state, entropy and causal-time sequence, the installed native interpreter replays every selected transition and returns the selected state and transition counts. The external request selects the record, collection, artifact and input digests, expected positive counts, retained evidence, proposition, mechanism, policy and resource limits. A transition mismatch, contradictory selected byte commitment, mismatched record or wrong count is FAIL; missing selected evidence, unsupported native semantics or exhausted bounds is UNKNOWN; malformed selections and substituted certificates are refused.",
       "limits": "The coordinate does not inherit the same-spelled legacy domain-catalogue result, and no simulation result is promoted from legacy SIM-2.1 by matching spelling. The text states no precedence between FAIL and UNKNOWN conditions that both hold. The selected trajectory says nothing about unselected runs, action responsiveness, observation projection, hidden-state enumeration, computational resource consumption, perspective shifts, physical time, collector authenticity or actual prior execution, which the text calls separate SIM dynamics objectives. The full tier, object profile, privacy, consent, governance, security and publication authority remain NOT_ESTABLISHED."
     },
     {
       "path": "src/verifier/standard/CURRENT_SIM_EXTERNAL_LAW.md",
-      "sha256": "a6f720bd7b490eb97f30c602a1be897fa712ca3626defaf58bbc5af810f3c245",
+      "sha256": "c7d4b64a27c83b44b4631982644fb7f043d5eb61d7f39a6b0d1ced05eece04e8",
       "symbols": [],
       "summary": "Specifies SIM-3.4, a bounded simulation statics objective under the current semantic family: an exact selected SIM record names a distinct OBJECT operand in a complete finite typed collection, and that operand holds a bounded physical-law statement, an applicability declaration and a source reference. The checker reconstructs every record, validates the collection and its operand edges, and compares the law record, statement and source reference to the externally selected values. Absent selected evidence or a missing statement is UNKNOWN; present malformed or mismatched records are FAIL. The native API is sim_external_law_policy, sim_external_law_request, build_sim_external_law_certificate and recheck_sim_external_law_certificate; public replay uses vstd current-object check with objective SIM-3.4 and represented kind SIM.",
       "limits": "PASS establishes only the represented assertion and exact retained text. It does not verify the law, dimensional correctness, empirical applicability, source existence or authority, historical execution, actual simulation correspondence, law independence, whole statics-tier conformance, disclosure permission or publication; a source reference is a citation claim that is neither retrieved nor authenticated, and the law record can be supplied by the same actor as the SIM."
@@ -9003,6 +9462,13 @@
       "limits": "Limits stated in this named specification, without execution or qualification credit:\n\n## Differences from VERIFIER-2.1\n\nVERIFIER-2.1 asks whether the installed SIM checker reproduces independently\nselected expected outcomes on finite cases; its subject is a checker's\nanswers. VERIFIER-3.1 asks whether declared limits on a run were observed by\nthe checker during that run; its subject is the run of a named route and the\nprovenance of each observation. It does not judge the child's outcomes beyond\nrequiring a reproduced `PASS`, and it applies to any registered route except\nits own.\n\n## Recursion\n\nThe child objective may not be `VERIFIER-3.1` or `VERIFIER-4.1`. A run that\nstarts while another VERIFIER-3.1 run is active on the same thread is\n`UNKNOWN`. The route catalog is read when the request is captured, so an\nunregistered child is rejected.\n\n## Exclusions\n\nResults always carry `execution_substrate_identity`,\n`physical_resource_constraints`, `isolation`, `class_wide_soundness`,\n`determinism_on_other_inputs`, `cross_process_or_platform_determinism`,\n`general_termination`, `whole_verifier_statics` and\n`object_profile_conformance` as `NOT_ESTABLISHED`. Trace events are not time,\nmemory, energy or instructions. Native code reached from Python is not\ncounted. Other threads are not traced. A digest or trust-root label is not\nproof of which machine ran the replay. No authority, authenticity, privacy,\nconsent, security or safety conclusion follows.\n\n## Invalidation\n\nThe policy pins this module, `current_object_routes.py`, the core\ncertificate, evidence, receipt and namespace modules, the shared selection\nhelpers, `NAMESPACE_OBJECTS.md` and this specification. A change to any of\nthem, including registering another route, makes the selected policy differ\nfrom the installed mechanism. The child policy separately pins the child\nmechanism. A certificate whose replay relation changes between build and\nrecheck does not reproduce and is rejected.\n\nExact selected-bound clauses stated by the same named specification:\n\n# Current VERIFIER-3.1: run-bound checker observations of declared constraints\n\nStatus: experimental, versioned current-object objective. Verifier Standard\n(VSTD) specifies the claim; this Python mechanism is one reference checker.\nJavaScript Object Notation (JSON) gives canonical retained bytes, and Secure\nHash Algorithm 256-bit (SHA-256) names commitments. Event maxima count CPython\ntrace events and are dimensionless; report maxima are bytes; checking budgets\nare dimensionless.\n\n> Execution-substrate identity, physical resource constraints and isolation require independent observations bound to the actual verifier run; caller declarations alone leave this profile UNKNOWN.\n\nThis objective mechanizes only the part of that row that a checker can decide\nfrom inside one run: a declared constraint is matched by an observation that\nthe checker itself produced, bound to that run. The three named facets stay\n`NOT_ESTABLISHED` in every result.\n\nThe **run** is two in-process replays of the child certificate through the\nregistered route dispatcher, each under a counting `sys.settrace` tracer. Its\nrun digest commits the mechanism identifier, policy digest, subject, child\nselection, limits and replay count. Constraints, declarant and evidence are\nexcluded so a declaration can cite the run it describes.\n\nThe checker produces observations for exactly two quantities, with producer\n`checker:verifier.current-verifier.run-bound-constraint-observations.1` and\nthe run digest:\n\n- `traced_python_events`: trace events per replay. The tracer stops a replay\n  as soon as the count exceeds min(declared maxima, `max_replay_events`). The\n  relation is retained; the count is not, because finalizers and first-call\n  effects make it process-dependent.\n- `replay_report_bytes`: canonical byte length of the route report. Both\n  replays must give identical canonical reports, so this value is retained.\n\n- `PASS`: both replays complete within the allowance, the reports are\n  byte-identical, the child is reproduced with `PASS`, and every declared\n  constraint is observed by the checker within its maximum.\n- `FAIL`: an observed value exceeds its declared maximum (including an event\n  overrun when the declared maximum is within the ceiling), the two reports\n  differ, the route refuses the child, the child replays `FAIL`, or the\n  retained subject or child bytes differ from the selection.\n- `UNKNOWN`: a constraint names a quantity this checker does not observe,\n  reason `CALLER_DECLARATION_ONLY` when only a caller record speaks to it and\n  `NO_INDEPENDENT_OBSERVATION` otherwise; the event ceiling is spent before a\n  larger declared maximum; the child is `UNKNOWN` or unavailable; evidence is\n  missing; or the run is nested in another VERIFIER-3.1 run. An observed\n  violation outranks an unobserved constraint.\n- `REJECTED`: malformed request, policy or certificate, or a substituted\n  selection, raises `VerifierRunConstraintsError`.\n\nVERIFIER-2.1 asks whether the installed SIM checker reproduces independently\nselected expected outcomes on finite cases; its subject is a checker's\nanswers. VERIFIER-3.1 asks whether declared limits on a run were observed by\nthe checker during that run; its subject is the run of a named route and the\nprovenance of each observation. It does not judge the child's outcomes beyond\nrequiring a reproduced `PASS`, and it applies to any registered route except\nits own."
     },
     {
+      "path": "src/verifier/standard/DANGEROUS_PATHWAY_SECURITY.md",
+      "sha256": "83d0b92c18eff4d1c7956f919a36630a5b8241668401a56617239212325181d1",
+      "symbols": [],
+      "summary": "Specifies experimental version 1 dangerous-pathway interoperability: separate mechanical and security outcomes; request, certificate, aggregate, review, invalidator, predecessor, composition, risk-floor, assurance, release-scope, command-line, and exit-code rules; and the distinction between five ordinary polish tiers and Security-9. It documents fail-closed UNKNOWN behavior and exact conditions for selected R2, R2_PENDING, and R3 results.",
+      "limits": "The specification retains a design-only provenance digest and does not implement or select a host threat catalog, capability observer, reviewer identity service, confidential-proof protocol, hosted invalidator monitor, distribution control, human acceptance, publication decision, exhaustive safety proof, or deployed moderation."
+    },
+    {
       "path": "src/verifier/standard/DERIVER_SELF_STATUS.md",
       "sha256": "c65009e624621f8abc3766f9acd3e369b096bbd9e487824920a93fdb71568aa9",
       "symbols": [],
@@ -9186,21 +9652,21 @@
     },
     {
       "path": "src/verifier/standard/POLISH_REQUIREMENTS.md",
-      "sha256": "b7bc55c89c0d5a2f04c4f7aa712b2f696d4919f2b8029a22ad92f087a1495487",
+      "sha256": "da60150d4effb2a2cc885667460a09811d35f0cbe1cc0b74f16c5cb66c9904ff",
       "symbols": [],
       "summary": "Specifies independently selected inventory assessment and the exact source-bound CORE_SELF_POLISH replay over one VERIFIER root, installed compiler inputs, and two tier-1 native certificates.",
       "limits": "CORE_SELF_POLISH PASS is a narrow replay receipt: polished remains false and full application status, selection authority, public checkability, acceptance, safety, publication, and release authority remain unestablished."
     },
     {
       "path": "src/verifier/standard/PRDEL_NATIVE_V2.md",
-      "sha256": "9f1086b04ea835faae381ed312672e91e2ab7041580558187a1708e2661eb01c",
+      "sha256": "28f1822491bd1949417a5c17908cf19a0c6577ebd012656cf6c37df1a85029cc",
       "symbols": [],
       "summary": "Specifies the retained PRDEL native-v2 functions, exact finite limits, unsupported CLI capabilities, and v1/historical-manifest compatibility boundary.",
       "limits": "The selection remains a development candidate with semantic completeness UNKNOWN and no release authorization, runtime-correctness, hosted-run, or safety claim."
     },
     {
       "path": "src/verifier/standard/PRDEL_NATIVE_V2_CLI.md",
-      "sha256": "8b0456076141783d5b16b8594d5b6942b4f3af6bb336ad068cbab224962d64b7",
+      "sha256": "3a41eaa456a628e19e2fefb68e44463cc966c4ac4f218ce414b2e731fa5a7407",
       "symbols": [],
       "summary": "Specifies the bounded PRDEL native-v2 CLI overlay and explicitly unsupported capabilities.",
       "limits": "CLI rendering and shard validation do not establish rule compilation, preventative comparison, impact-DAG discharge, semantic completeness, or release authority."
@@ -9253,6 +9719,34 @@
       "symbols": [],
       "summary": "Defines an exactly selected secret-scanning request and observation receipt binding artifact bytes, explicit coverage and pinned scanner/configuration. It specifies bounded scanning, before-report binding rechecks, suppressed sensitive diagnostics and PASS/FAIL/UNKNOWN/NOOP outcomes with distinct exit codes.",
       "limits": "PASS covers only selected raw UTF-8 text under the pinned rules. Collectors do not establish complete selection; decoded content, binaries and archives are excluded. Cancellation and unavailable or exhausted scanning remain UNKNOWN. The invocation grants no changed-byte authority, security-tier certificate, production approval or sandbox/descendant containment."
+    },
+    {
+      "path": "src/verifier/standard/SELF_POLISH_ESTATE.md",
+      "sha256": "cf62c0b528270886553982b0a6e5d2098bf9c7797f0c5efe65375a964e867ddc",
+      "symbols": [],
+      "summary": "Specifies the deterministic candidate-estate census, its tracked-byte recapture and required candidate categories, the distinct 52-member structural and 45-member installed Tier 1 denominators, exact applicability-ledger binding, and the separate estate-authority and per-candidate evidence requirements used by numeric self-polish.",
+      "limits": "The census is mechanical enumeration only. External plugins, build-backend outputs, installed runtime state, semantic applicability, independent authority, and per-obligation evidence remain explicit UNKNOWN or NOT_ESTABLISHED; census PASS does not establish complete repository/package closure, Tier 1, polished status, or release authority."
+    },
+    {
+      "path": "src/verifier/standard/SELF_POLISH_EVIDENCE.md",
+      "sha256": "4bd97293bb8bf90345f6079fa9cc0810743416634e2c6ac0a5a6bfdbfcb2cd71",
+      "symbols": [],
+      "summary": "Specifies bounded Tier 1 evidence replay over a canonical independently pinned manifest, requiring exact source, test, and mechanism bytes and one positive, negative, and UNKNOWN-preservation pytest node per obligation. It defines the fixed isolated runner profile, fail-closed invalidators, stable membership and replay-set digests, event-level run artifacts, and the receipt boundary.",
+      "limits": "The mechanism is not a sandbox and selected tests remain reviewed executable code. A replay PASS is selected-files-only mechanical evidence; it cannot certify self-polish tests, authenticate selector independence, prove test adequacy or whole-tier/full-estate conformance, establish provider review, mark Verifier polished, or authorize release or deployment."
+    },
+    {
+      "path": "src/verifier/standard/SELF_POLISH_FACET_REASONS.md",
+      "sha256": "03e1c09ed9ef28fe7d58e23e8e141b890716925586f76f10ecbf5e80fa776e99",
+      "symbols": [],
+      "summary": "Documents the version-3 Tier-1 facet and domain-route reason denominators, source bindings, structural and route projections, partition counts, counterfactuals and fail-closed assessment rules.",
+      "limits": "The specification documents the installed reason mechanism; it is not itself replay evidence, certificate correctness, complete normative semantics, independent qualification, polished status or release authority."
+    },
+    {
+      "path": "src/verifier/standard/SELF_POLISH_TIERS.md",
+      "sha256": "0462f8e12d5932beec60adebfb97f54535fc8252ff39988d11242990fde176eb",
+      "symbols": [],
+      "summary": "Specifies numeric vstd polish 1 and vstd polish 2 as complete-tier gates over installed denominators plus structural/objective/estate closure. It defines the ordinary 8 MiB input bound, the retained-report-only 16 MiB raw transport bound including a final newline, exact retained Tier 1 field and nested evidence validation, fresh full-estate recapture, the two exact retained estate-authority envelopes, the 52-to-45 structural crosswalk, complete ledger and self-representation contracts, and strictly gated Tier 2 progression.",
+      "limits": "The 16 MiB report capacity is transport capacity, not evidence compression, semantic proof, or authentication; the selected report still requires an independent external byte pin. The canonical absent-receipt UNKNOWN authority result establishes no independent authority and is retainable only because the native estate verifier is separate. Missing or unauthenticated applicability, replay, objective, registry, crosswalk, estate, or recapture evidence keeps whole-tier conformance NOT_ESTABLISHED, and even complete selected numeric tiers do not establish full application, polished status, release authorization, publication, or deployment."
     },
     {
       "path": "src/verifier/standard/SEMANTIC_CONTRACT_SELECTION.md",
@@ -9347,14 +9841,14 @@
     },
     {
       "path": "src/verifier_standard.egg-info/PKG-INFO",
-      "sha256": "f5740d050e8f64c16282dfaa54aa89a9e5f34602507475a5af4dbf62a6527ec0",
+      "sha256": "4bdae7fdc216899056354a9c5ea9272ae5e8e67df4da8581bcb16d88eb4a9083",
       "symbols": [],
       "summary": "Records generated package metadata for the current source distribution candidate.",
       "limits": "Generated metadata mirrors declared packaging state and is not build reproducibility, installation, runtime, or release evidence."
     },
     {
       "path": "src/verifier_standard.egg-info/SOURCES.txt",
-      "sha256": "eccabd92ce0fd0ccef3a5e48e8d0d121ff6d41f0025633c2da1abab7bedd5349",
+      "sha256": "76c467b7566fca115135ed294a4446259e66d8c13cf1cebd3f9302cba2d0146d",
       "symbols": [],
       "summary": "Records the generated source-distribution file inventory.",
       "limits": "The inventory is packaging metadata only and does not prove file semantics, artifact reproducibility, or release qualification."
@@ -9375,7 +9869,7 @@
     },
     {
       "path": "src/verifier_standard.egg-info/requires.txt",
-      "sha256": "5f475aa6e2752e03636fe2219bc436ed9c66890130144d85e0dcc69d8f9bcc08",
+      "sha256": "0b3e6f18bf8b4734a7d7e25c0f9d625fd8bc85084c7c3f77a2b35643f35325b5",
       "symbols": [],
       "summary": "Records generated dependency requirement metadata for the package candidate.",
       "limits": "Requirement declarations do not establish resolved, installed, secure, or compatible dependencies."

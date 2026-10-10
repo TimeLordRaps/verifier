@@ -36,6 +36,12 @@ CERTIFICATE_VERSION = "verifier-current-sim-dynamics-certificate-1"
 EVIDENCE_VERSION = "verifier-current-sim-dynamics-evidence-1"
 MECHANISM_ID = "verifier.current-sim.selected-transition-replay.1"
 SCOPE = "finite_selected_native_transition_replay"
+PAYLOAD_SCOPE = "selected-retained-trajectory-replay"
+# Admitted members of a composable retained SIM payload scope, in ascending
+# code-point order. Current SIM-3.4 (sim_external_law) keeps this identical
+# tuple so one exact SIM record can be selected by both routes separately;
+# neither route's pass establishes the other.
+SCOPE_MEMBERS = ("selected-external-law-statement", PAYLOAD_SCOPE)
 _CEILINGS = {
     "max_objects": 256, "max_operations": 100000,
     "max_composition_operations": 100000, "max_items": 4096,
@@ -89,6 +95,30 @@ def _record(value: Any, fields: set[str], label: str) -> dict[str, Any]:
 
 def _hash(value: Any) -> str:
     return retained_selection.commitment(value, SimDynamicsError)
+
+
+def _declares_scope(value: Any) -> bool:
+    """Whether the retained payload ``scope`` declares this route's member.
+
+    A string is the legacy scalar form and declares exactly one member. A
+    list is the composable form: nonempty, string members only, every member
+    admitted, no repeated member, ascending code-point order. A malformed
+    list is refuted as a present contradiction; it is never reordered,
+    deduplicated or otherwise canonicalized by the checker.
+    """
+    if type(value) is str:
+        return value == PAYLOAD_SCOPE
+    if type(value) is not list:
+        return False
+    if not value or any(type(member) is not str for member in value):
+        raise Refuted("composable SIM scope requires nonempty string members")
+    if any(member not in SCOPE_MEMBERS for member in value):
+        raise Refuted("composable SIM scope names an unknown member")
+    if len(set(value)) != len(value):
+        raise Refuted("composable SIM scope repeats a member")
+    if value != sorted(value):
+        raise Refuted("composable SIM scope is not in ascending code-point order")
+    return PAYLOAD_SCOPE in value
 
 
 def mechanism_digest() -> str:
@@ -209,7 +239,7 @@ def _evaluate(data: bytes, request: dict[str, Any]) -> MechanismDecision:
         if composition.verdict.value != "PASS":
             return MechanismDecision(MechanismOutcome(composition.verdict.value), composition.reason)
         payload = matches[0].payload
-        if (payload.get("scope") != "selected-retained-trajectory-replay"
+        if (not _declares_scope(payload.get("scope"))
                 or payload.get("artifact_digest") != request["artifact_digest"]
                 or payload.get("inputs_digest") != request["inputs_digest"]):
             raise Refuted("SIM replay declarations differ from external selection")

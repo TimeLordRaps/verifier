@@ -395,10 +395,63 @@ def _walk(parser: argparse.ArgumentParser, help_text: str = "") -> list[dict[str
     return commands
 
 
-def _cli_section() -> str:
-    from verifier.runtime.public_cli import build_parser
+_NUMERIC_POLISH_PROGS = ("vstd polish 1", "vstd polish 2")
 
-    blocks: list[str] = []
+
+def _replace_numeric_polish_stubs(
+    commands: list[dict[str, object]],
+    tier_commands: list[dict[str, object]],
+) -> list[dict[str, object]]:
+    """Replace only the public parser's numeric polish help stubs."""
+
+    targets = set(_NUMERIC_POLISH_PROGS)
+    public_indexes: dict[str, int] = {}
+    for index, command in enumerate(commands):
+        prog = str(command["prog"])
+        if prog not in targets:
+            continue
+        if prog in public_indexes:
+            raise ReferenceBuildError(f"duplicate public command target: {prog}")
+        if command["arguments"]:
+            raise ReferenceBuildError(f"numeric polish target is not a help-only stub: {prog}")
+        public_indexes[prog] = index
+    if set(public_indexes) != targets:
+        missing = sorted(targets - set(public_indexes))
+        raise ReferenceBuildError(f"missing public command targets: {missing}")
+
+    projected: dict[str, dict[str, object]] = {}
+    for command in tier_commands:
+        prog = str(command["prog"])
+        if prog not in targets:
+            continue
+        if prog in projected:
+            raise ReferenceBuildError(f"duplicate tier parser target: {prog}")
+        if not command["arguments"]:
+            raise ReferenceBuildError(f"numeric polish parser has no arguments: {prog}")
+        projected[prog] = command
+    if set(projected) != targets:
+        missing = sorted(targets - set(projected))
+        raise ReferenceBuildError(f"missing tier parser targets: {missing}")
+
+    result = list(commands)
+    for prog in _NUMERIC_POLISH_PROGS:
+        public_command = commands[public_indexes[prog]]
+        result[public_indexes[prog]] = {
+            **projected[prog],
+            # The ordinary public parser owns the reviewed presentation text;
+            # the separately dispatched parser owns the real argument rows.
+            "help": public_command["help"],
+        }
+    progs = [str(command["prog"]) for command in result]
+    if len(progs) != len(set(progs)):
+        raise ReferenceBuildError("duplicate command programs after numeric polish projection")
+    return result
+
+
+def _cli_commands() -> list[dict[str, object]]:
+    from verifier.runtime.public_cli import build_parser
+    from verifier.runtime.self_polish_tiers import build_self_polish_tier_parser
+
     # The gate-attestation parser deliberately reads GitHub's live run metadata.
     # A published reference must show the fallback defaults, not the identity of
     # whichever runner happened to build it. Restore the caller's environment
@@ -407,6 +460,15 @@ def _cli_section() -> str:
                       if not key.startswith("GITHUB_")}
     with patch.dict(os.environ, without_github, clear=True):
         commands = _walk(build_parser())
+    return _replace_numeric_polish_stubs(
+        commands,
+        _walk(build_self_polish_tier_parser()),
+    )
+
+
+def _cli_section() -> str:
+    blocks: list[str] = []
+    commands = _cli_commands()
     for command in commands:
         prog = str(command["prog"])
         anchor = "cli-" + prog.replace(" ", "-")

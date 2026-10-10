@@ -221,6 +221,37 @@ def _receipt_command_failure(args: argparse.Namespace, message: str) -> int:
     return 1
 
 
+_MEMORY_UNKNOWN_SCHEMA = "verifier-public-cli-unknown-1"
+_MEMORY_UNKNOWN_REASON = "LOCAL_MEMORY_UNAVAILABLE"
+_MEMORY_UNKNOWN_BOUNDARY = (
+    "The selected public CLI command did not complete; no command outcome, "
+    "claim truth, or release clearance is established."
+)
+_MEMORY_UNKNOWN_MESSAGE = (
+    "selected command did not complete because local memory was unavailable"
+)
+
+
+def _memory_unknown(args: argparse.Namespace) -> int:
+    if bool(getattr(args, "json", False)):
+        print(
+            json.dumps(
+                {
+                    "schema_version": _MEMORY_UNKNOWN_SCHEMA,
+                    "status": "UNKNOWN",
+                    "reason": _MEMORY_UNKNOWN_REASON,
+                    "command": args.command,
+                    "claim_boundary": _MEMORY_UNKNOWN_BOUNDARY,
+                },
+                indent=2,
+                sort_keys=True,
+            )
+        )
+    else:
+        print(f"[UNKNOWN] {_MEMORY_UNKNOWN_MESSAGE}", file=sys.stderr)
+    return 2
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="vstd",
@@ -257,6 +288,8 @@ def build_parser() -> argparse.ArgumentParser:
     add_native_operation_parsers(subparsers)
     from verifier.runtime.polish import add_polish_parsers
     add_polish_parsers(subparsers)
+    from verifier.runtime.security_cli import add_security_parsers
+    add_security_parsers(subparsers)
     from verifier.runtime.gates import add_gates_parser
     add_gates_parser(subparsers)
 
@@ -879,53 +912,66 @@ def _handle_artifact_command(args: argparse.Namespace) -> int:
     return 1
 
 
-# The subcommands of "vstd polish"; any other first word after "polish" is taken for a path (a test compares this set with the parser).
+# The parser-registered subcommands of "vstd polish"; numeric self-polish tiers
+# are dispatched before argparse so they cannot be mistaken for artifact paths.
+# A test compares this set with the parser.
 POLISH_SUBCOMMANDS = frozenset({
+    "1", "2",
     "catalog", "assess", "coverage", "check", "prepare", "report",
     "application", "core-application",
 })
 
 
 def main(argv: list[str] | None = None) -> int:
+    arguments = list(sys.argv[1:] if argv is None else argv)
+    if (len(arguments) > 1 and arguments[0] == "polish"
+            and arguments[1] in ("1", "2")):
+        numeric_args = argparse.Namespace(
+            command="polish", json="--json" in arguments
+        )
+        try:
+            from verifier.runtime.self_polish_tiers import handle_self_polish_tier_argv
+            return handle_self_polish_tier_argv(arguments[1:])
+        except (ImportError, MemoryError, OSError):
+            return _memory_unknown(numeric_args)
     parser = build_parser()
     # A bare `vstd` is the first thing most people type. argparse's own answer
     # is a usage error on stderr listing every subcommand and naming none of
     # them as the place to begin, which is the least useful moment in the tool.
-    if not (sys.argv[1:] if argv is None else argv):
+    if not arguments:
         parser.print_help()
         return 2
-    arguments = list(sys.argv[1:] if argv is None else argv)
     if (len(arguments) > 1 and arguments[0] == "polish" and not arguments[1].startswith("-")
             and arguments[1] not in POLISH_SUBCOMMANDS):
         # "vstd polish PATH ..." prepares PATH with the gates preparation report; an explicit --report-format after it wins.
         arguments[1:1] = ["prepare", "--report-format", "verifier-polish-preparation-1"]
     args = parser.parse_args(arguments)
-    if args.command == "publish" and args.clearance:
-        from verifier.runtime.clearance_publish import handle_clearance_publish
-        return handle_clearance_publish(args)
-    if args.command == "publish" and any((args.dependency_policy, args.facet_inventory, args.facet_specification, args.facet_policy)):
-        parser.error("dependency and facet requirements require --clearance")
-    if args.command == "publish":
-        if not args.receipt:
-            parser.error("publish requires a receipt or the --clearance preparation mode")
-        if args.sim_artifact:
-            if args.gated or args.claim or args.expected_head or args.genesis:
-                parser.error("SIM artifact submission cannot mix with gated, claim, or silo options")
+    try:
+        if args.command == "publish" and args.clearance:
+            from verifier.runtime.clearance_publish import handle_clearance_publish
+            return handle_clearance_publish(args)
+        if args.command == "publish" and any((args.dependency_policy, args.facet_inventory, args.facet_specification, args.facet_policy)):
+            parser.error("dependency and facet requirements require --clearance")
+        if args.command == "publish":
+            if not args.receipt:
+                parser.error("publish requires a receipt or the --clearance preparation mode")
+            if args.sim_artifact:
+                if args.gated or args.claim or args.expected_head or args.genesis:
+                    parser.error("SIM artifact submission cannot mix with gated, claim, or silo options")
+                if any((args.artifact,args.request,args.certificate,args.policy,args.manifest,args.dry_run,args.output,
+                        args.private_review_consent,args.expected_checker_coordinate)):
+                    parser.error("SIM artifact submission cannot use gated publication options")
+                if not all((args.sim_request, args.sim_policy, args.source_digest,
+                            args.publisher_id, args.credential_file)):
+                    parser.error("SIM artifact submission requires request, policy, source digest, publisher and credential")
+            elif any((args.sim_request, args.sim_policy, args.source_digest)):
+                parser.error("SIM request, policy and source digest require --sim-artifact")
+        if args.command == "publish" and not args.gated:
+            if not args.publisher_id or not args.credential_file:
+                parser.error("publish requires --publisher-id and --credential-file")
             if any((args.artifact,args.request,args.certificate,args.policy,args.manifest,args.dry_run,args.output,
                     args.private_review_consent,args.expected_checker_coordinate)):
-                parser.error("SIM artifact submission cannot use gated publication options")
-            if not all((args.sim_request, args.sim_policy, args.source_digest,
-                        args.publisher_id, args.credential_file)):
-                parser.error("SIM artifact submission requires request, policy, source digest, publisher and credential")
-        elif any((args.sim_request, args.sim_policy, args.source_digest)):
-            parser.error("SIM request, policy and source digest require --sim-artifact")
-    if args.command == "publish" and not args.gated:
-        if not args.publisher_id or not args.credential_file:
-            parser.error("publish requires --publisher-id and --credential-file")
-        if any((args.artifact,args.request,args.certificate,args.policy,args.manifest,args.dry_run,args.output,
-                args.private_review_consent,args.expected_checker_coordinate)):
-            parser.error("gated publication options require --gated")
-    try:
+                parser.error("gated publication options require --gated")
         if args.command in ("start", "explain"):
             from verifier.runtime.accessibility_cli import handle_accessibility_command
             return handle_accessibility_command(args)
@@ -944,6 +990,9 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "polish":
             from verifier.runtime.polish import handle_polish_command
             return handle_polish_command(args)
+        if args.command == "security":
+            from verifier.runtime.security_cli import handle_security_command
+            return handle_security_command(args)
         if args.command == "gates":
             from verifier.runtime.gates import handle_gates_command
             return handle_gates_command(args)
@@ -1135,6 +1184,8 @@ def main(argv: list[str] | None = None) -> int:
             )
         if args.command in {"hardware", "continuity", "fleet", "evidence", "claims"}:
             return handle_vstd3_command(args)
+    except MemoryError:
+        return _memory_unknown(args)
     except (OSError, RunError, ValueError, KeyError) as exc:
         print(f"[FAIL] {exc}", file=sys.stderr)
         return 1

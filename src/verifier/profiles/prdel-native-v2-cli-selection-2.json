@@ -8,13 +8,13 @@
     "algorithm": "SHA256_CANONICAL_JSON_LF",
     "member_scope": "EXACT_EXECUTABLE_CHECKER_SCHEMA_MEMBERS",
     "profile_and_receipt_bytes_excluded": true,
-    "member_count": 25,
-    "sha256": "574f909e2ec96f12f0138af3bcff5c534d60379df22e4caff253b5f4ab0c843b"
+    "member_count": 28,
+    "sha256": "ed9b5e6b2eaeb4a8e6ac2173d81ab12f9c4ebf65f3db44d1e2955bce124d974d"
   },
   "native_profile": {
     "path": "src/verifier/profiles/prdel-native-v2-selection-2.json",
-    "bytes": 7311,
-    "sha256": "921231d94533df0c932147dd976ffcdb0e905ae7a13fcaecb95ad18361ea4f5c"
+    "bytes": 7932,
+    "sha256": "21e9f5aa9179d46bfffd0266ab0e8e5e9b8128eb16e2a0489cccc410632e5add"
   },
   "specifications": [
     {
@@ -24,13 +24,15 @@
     },
     {
       "path": "src/verifier/standard/PRDEL_NATIVE_V2_CLI.md",
-      "bytes": 4245,
-      "sha256": "8b0456076141783d5b16b8594d5b6942b4f3af6bb336ad068cbab224962d64b7"
+      "bytes": 5684,
+      "sha256": "3a41eaa456a628e19e2fefb68e44463cc966c4ac4f218ce414b2e731fa5a7407"
     }
   ],
   "capabilities": {
     "render_explicit_v2_document": "SELECTED",
     "validate_complete_private_v2_shards": "SELECTED",
+    "independent_bounded_replay": "SELECTED",
+    "closed_catalogue_frontier_resolvers": "SELECTED",
     "rule_compilation": "UNSUPPORTED_UNKNOWN",
     "authored_definitions": "UNSUPPORTED_UNKNOWN",
     "preventative_comparison": "UNSUPPORTED_UNKNOWN",

@@ -60,7 +60,8 @@
       {"type": "object", "additionalProperties": false, "required": ["kind", "obligation_id"], "properties": {"kind": {"enum": ["source_delta", "no_source_changes"]}, "obligation_id": {"type": "string"}}},
       {"type": "object", "additionalProperties": false, "required": ["kind", "edge_id"], "properties": {"kind": {"const": "ast_relationship"}, "edge_id": {"type": "string"}}},
       {"type": "object", "additionalProperties": false, "required": ["kind", "requirement_id", "quote"], "properties": {"kind": {"const": "requirement_quote"}, "requirement_id": {"type": "string"}, "quote": {"type": "string"}}},
-      {"type": "object", "additionalProperties": false, "required": ["kind", "requirement_id"], "properties": {"kind": {"const": "finite_function_contract"}, "requirement_id": {"type": "string"}}}
+      {"type": "object", "additionalProperties": false, "required": ["kind", "requirement_id"], "properties": {"kind": {"const": "finite_function_contract"}, "requirement_id": {"type": "string"}}},
+      {"type": "object", "additionalProperties": false, "required": ["kind", "frontier_id", "mechanism_id"], "properties": {"kind": {"const": "frontier_resolution"}, "frontier_id": {"type": "string"}, "mechanism_id": {"enum": ["exact-json-plus-replay-1", "exact-utf8-plus-replay-1", "selected-replay-1"]}}}
     ]}
   }
 }

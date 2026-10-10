@@ -288,6 +288,12 @@
 <tr><td><code>--requirements-digest</code></td><td>optional</td><td>Expected selected requirements digest; binds bytes, not authority.</td></tr>
 <tr><td><code>--evidence</code></td><td>optional</td><td>Selected retained execution evidence file; requires --evidence-digest.</td></tr>
 <tr><td><code>--evidence-digest</code></td><td>optional</td><td>Expected selected evidence digest; execution must still be checked.</td></tr>
+<tr><td><code>--replay-plan</code></td><td>optional</td><td>Version-two only: exact replay-plan JSON selecting fixed pytest node identifiers; requires --replay-plan-digest.</td></tr>
+<tr><td><code>--replay-plan-digest</code></td><td>optional</td><td>Version-two only: expected lowercase SHA-256 of replay-plan bytes.</td></tr>
+<tr><td><code>--prdel-max-nodes</code></td><td>optional</td><td>Version-two graph node limit (default 10000; fixed cap 200000).</td></tr>
+<tr><td><code>--prdel-max-edges</code></td><td>optional</td><td>Version-two graph edge/frontier limit (default 20000; cap 400000).</td></tr>
+<tr><td><code>--prdel-max-operations</code></td><td>optional</td><td>Version-two graph operation limit (default 200000; cap 50000000).</td></tr>
+<tr><td><code>--prdel-max-output-bytes</code></td><td>optional</td><td>Version-two graph output limit (default 8388608; cap 33554432).</td></tr>
 <tr><td><code>--compare-document</code></td><td>optional</td><td>Compare a pinned branch PRDEL document after recomputing its exact source graph; repeatable, at most 32. Produces undelivered preventative notices.</td></tr>
 <tr><td><code>--render</code></td><td>optional</td><td>Render portable source-bound Markdown; --json also carries the separate report. Does not grant clearance.</td></tr>
 <tr><td><code>--impact-dag</code></td><td>optional</td><td>Render the retained impact graph as a Mermaid directed acyclic graph (DAG).</td></tr>
@@ -412,6 +418,76 @@
 <h3><code>vstd polish</code></h3>
 <p class="ref-help">Assess declared object wiring and polishing gaps.</p>
 <p class="ref-none">No arguments; this command only groups subcommands.</p>
+</article>
+<article class="ref-item" id="cli-vstd-polish-1">
+<h3><code>vstd polish 1</code></h3>
+<p class="ref-help">Attempt complete Tier 1 mechanics across the repository/package estate.</p>
+<table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>--union-authority</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--union-contributions</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--union-authority-digest</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--application-authority-assessment</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--application-authority-assessment-digest</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--complete-tier-ledger</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--complete-tier-ledger-digest</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--complete-self-representation</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--complete-self-representation-digest</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--source-root</code></td><td>optional</td><td>[default: .]</td></tr>
+<tr><td><code>--complete-tier-evidence-manifest</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--complete-tier-evidence-manifest-digest</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--evidence-replay-mechanism-digest</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--json</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--selection-digest</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--candidate-estate-repository</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--candidate-estate-revision</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--candidate-estate-digest</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--candidate-estate-applicability-ledger</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--candidate-estate-applicability-ledger-digest</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--candidate-estate-authority-policy</code></td><td>optional</td><td>Independently selected estate-authority policy JSON.</td></tr>
+<tr><td><code>--candidate-estate-authority-policy-digest</code></td><td>optional</td><td>Expected SHA-256 digest of the authority policy bytes.</td></tr>
+<tr><td><code>--candidate-estate-authority-receipt</code></td><td>optional</td><td>Configured-key estate-authority receipt JSON.</td></tr>
+<tr><td><code>--candidate-estate-authority-receipt-digest</code></td><td>optional</td><td>Expected SHA-256 digest of the authority receipt bytes.</td></tr>
+<tr><td><code>--candidate-estate-authority-mechanism-digest</code></td><td>optional</td><td>Expected installed estate-authority mechanism digest.</td></tr>
+<tr><td><code>--candidate-estate-authority-operation-revision-digest</code></td><td>optional</td><td>Pinned authority operation revision digest.</td></tr>
+<tr><td><code>--candidate-estate-authority-instruction-revision-digest</code></td><td>optional</td><td>Pinned authority instruction revision digest.</td></tr>
+<tr><td><code>--candidate-estate-authority-context-revision-digest</code></td><td>optional</td><td>Pinned authority context revision digest.</td></tr>
+<tr><td><code>--candidate-estate-authority-subject-digest</code></td><td>optional</td><td>Expected digest of the exact estate-authority subject.</td></tr>
+<tr><td><code>--candidate-estate-authority-evaluation-time</code></td><td>optional</td><td>Pinned Unix evaluation time for authority freshness.</td></tr>
+<tr><td><code>--candidate-estate-authority-minimum-status-sequence</code></td><td>optional</td><td>Minimum accepted authority status sequence.</td></tr>
+<tr><td><code>--candidate-estate-evidence-manifest</code></td><td>optional</td><td>Exact per-candidate semantic-evidence manifest JSON.</td></tr>
+<tr><td><code>--candidate-estate-evidence-manifest-digest</code></td><td>optional</td><td>Expected digest of the canonical evidence manifest.</td></tr>
+<tr><td><code>--candidate-estate-evidence-mechanism-digest</code></td><td>optional</td><td>Expected installed per-candidate replay mechanism digest.</td></tr>
+<tr><td><code>--candidate-estate-evidence-selection</code></td><td>optional</td><td>Repeatable configured-key replay selection JSON; provide one for each independently replayed candidate.</td></tr>
+<tr><td><code>--candidate-estate-evidence-artifact</code></td><td>optional</td><td>Repeatable JSON carrying candidate_id and base64 native evidence bytes for applicable estate candidates.</td></tr>
+</tbody></table>
+</article>
+<article class="ref-item" id="cli-vstd-polish-2">
+<h3><code>vstd polish 2</code></h3>
+<p class="ref-help">Run Tier 2 dynamics after a mechanically replayed Tier 1 PASS.</p>
+<table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>--union-authority</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--union-contributions</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--union-authority-digest</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--application-authority-assessment</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--application-authority-assessment-digest</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--complete-tier-ledger</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--complete-tier-ledger-digest</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--complete-self-representation</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--complete-self-representation-digest</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--source-root</code></td><td>optional</td><td>[default: .]</td></tr>
+<tr><td><code>--complete-tier-evidence-manifest</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--complete-tier-evidence-manifest-digest</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--evidence-replay-mechanism-digest</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--json</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--tier1-report</code></td><td>optional</td><td>Retained full Tier 1 JSON report; at most 16 MiB including any final newline.</td></tr>
+<tr><td><code>--tier1-report-digest</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--progression-selection</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--bundle</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--policy</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--artifacts</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--progression-selection-digest</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--progression-mechanism-digest</code></td><td>optional</td><td></td></tr>
+</tbody></table>
 </article>
 <article class="ref-item" id="cli-vstd-polish-report">
 <h3><code>vstd polish report</code></h3>
@@ -576,6 +652,35 @@
 <tr><td><code>--recover</code></td><td>optional</td><td>Recover a retained local apply plan after comparing current bytes.</td></tr>
 <tr><td><code>--associate</code></td><td>optional</td><td>Compare a retained bundle manifest with the exact later whole Git tree.</td></tr>
 <tr><td><code>--rollback</code></td><td>optional</td><td>With --recover, restore retained prior bytes unless a later edit intervened.</td></tr>
+<tr><td><code>--json</code></td><td>optional</td><td></td></tr>
+</tbody></table>
+</article>
+<article class="ref-item" id="cli-vstd-security">
+<h3><code>vstd security</code></h3>
+<p class="ref-help">Replay bounded dangerous-pathway records; grant no publication authority.</p>
+<p class="ref-none">No arguments; this command only groups subcommands.</p>
+</article>
+<article class="ref-item" id="cli-vstd-security-catalog">
+<h3><code>vstd security catalog</code></h3>
+<p class="ref-help">Describe the installed mechanical dialect; select no host policy.</p>
+<table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>--json</code></td><td>optional</td><td></td></tr>
+</tbody></table>
+</article>
+<article class="ref-item" id="cli-vstd-security-pathway-check">
+<h3><code>vstd security pathway-check</code></h3>
+<p class="ref-help">Recheck one retained pathway certificate and external request.</p>
+<table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>certificate</code></td><td>positional</td><td>Canonical pathway certificate JSON file.</td></tr>
+<tr><td><code>--request</code></td><td>required option</td><td>Independently selected canonical request JSON file.</td></tr>
+<tr><td><code>--json</code></td><td>optional</td><td></td></tr>
+</tbody></table>
+</article>
+<article class="ref-item" id="cli-vstd-security-aggregate">
+<h3><code>vstd security aggregate</code></h3>
+<p class="ref-help">Recheck one retained host-selected aggregate assessment.</p>
+<table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>assessment</code></td><td>positional</td><td>Canonical aggregate assessment JSON file.</td></tr>
 <tr><td><code>--json</code></td><td>optional</td><td></td></tr>
 </tbody></table>
 </article>

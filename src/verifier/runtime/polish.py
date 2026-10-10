@@ -438,6 +438,21 @@ def add_polish_parsers(subparsers: Any) -> None:
         "polish", help="Assess declared object wiring and polishing gaps."
     )
     commands = parser.add_subparsers(dest="polish_command", required=True)
+    # The public entry point dispatches these two numeric commands before
+    # argparse because their evidence surfaces are intentionally isolated from
+    # the historical artifact-polish parser.  Register help-only entries here
+    # as well so the parent command truthfully advertises the gate sequence.
+    commands.add_parser(
+        "1",
+        help=(
+            "Attempt complete Tier 1 mechanics across the repository/package "
+            "estate."
+        ),
+    )
+    commands.add_parser(
+        "2",
+        help="Run Tier 2 dynamics after a mechanically replayed Tier 1 PASS.",
+    )
     from verifier.runtime.polish_findings import add_report_parser
     add_report_parser(commands)
     from verifier.runtime.application_release import add_application_parser

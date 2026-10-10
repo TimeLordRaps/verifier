@@ -1,8 +1,9 @@
 # Pull Request Domain Explanation Language native version 2 command-line interface (CLI) overlay
 
-This additive development-candidate overlay depends on the exact native-v2 source
-selection whose profile Secure Hash Algorithm 256-bit (SHA-256) digest is
-`323aec701ce960e3d5b0c495ca20186a99d8585fa7ff5d3f9e9b107da36f48e8`.
+This additive development-candidate overlay depends on the retained ancestor
+native-v2 source-selection profile at `profiles/prdel-native-v2-selection-1.json`,
+whose exact Secure Hash Algorithm 256-bit (SHA-256) digest is
+`c44b538287aaf79d5f3b12d948355cbe2cb9174a7038475e576361261923b3cf`.
 It targets only the non-Git snapshot aggregate
 `2312413c8610fc0e4a7f8fd147e3af4ac8c5d6e557ea77bfaadbd3261e6ecade`.
 It does not modify or broaden the historical
@@ -24,6 +25,24 @@ the selected output file contains exactly the rendered string. Rendering grants
 no clearance separate from the carried logical report. An absent explicit
 document remains `UNKNOWN`; a wrong-version or malformed selected document is
 `FAIL`.
+
+## Selected independent replay operation
+
+Version-two render and validation may select `--replay-plan PATH` together with
+`--replay-plan-digest SHA256`. The plan cannot select a command, module import,
+executable, or pytest option. It selects fixed `tests/*.py::test_*` node identifiers,
+exact test-file digests, exact source/requirements binding, closed frontier mechanisms,
+and bounded execution limits. Verifier produces the result from a private exact-head
+materialization. A copied `PASS` receipt in the PRDEL document remains unauthenticated
+and cannot clear any active layer.
+
+The same capped graph-limit selection is passed to generation and validation through
+`--prdel-max-nodes`, `--prdel-max-edges`, `--prdel-max-operations`, and
+`--prdel-max-output-bytes`. Defaults are 10,000, 20,000, 200,000, and 8,388,608;
+hard caps are 200,000, 400,000, 50,000,000, and 33,554,432. The recomputed impact
+graph serializes the selected values. A document generated under different limits is
+stale, not silently regenerated under a larger profile. Supplying any graph selector
+requires all four, and selecting a replay plan requires the complete explicit set.
 
 ## Selected private shard validation operation
 
@@ -63,7 +82,8 @@ envelope. The stable `report` field remains a
 
 This overlay does not implement version-two rule compilation, authored
 definitions, preventative comparison, impact-DAG rendering, compiler residual
-admission, frontier discharge, CORE registration, release selection, or any
+admission, frontier discharge outside the closed replay-resolver catalogue, CORE
+registration, release selection, or any
 optional publication contract. Those selectors remain explicit `UNKNOWN`
 capability results and never fall through to version one.
 
@@ -78,7 +98,9 @@ meaning through this overlay.
 This is a source-bound development candidate with
 `semantic_completeness: UNKNOWN` and `release_authorized: false`. Focused
 local checks establish only the selected wiring, exact byte/digest handling,
-status preservation, schema discrimination, and unchanged selected version-one
-functions. They do not establish whole-suite qualification, full-tree impact
-completeness, model correctness, human risk acceptance, release authority, or
-overall safety.
+status preservation, fixed selected replay, schema discrimination, and unchanged
+selected version-one functions. A replay `PASS` establishes bounded explanation-
+obligation fulfillment only. It does not establish candidate test adequacy, runtime
+correctness, checker independence, whole-estate or objective completeness, workspace
+clearance, whole-suite qualification, publication, release authority, or overall
+safety.

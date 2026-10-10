@@ -6,6 +6,10 @@ the historical `verifier-prdel-compilation-shards-2` ordered-vector successor. T
 selection does not broaden or replace
 `profiles/prdel-manifest-2-selection.json`.
 
+JavaScript Object Notation (JSON), Secure Hash Algorithm 256-bit (SHA-256),
+Unicode Transformation Format, 8-bit (UTF-8), and command-line interface (CLI)
+names below retain their exact bounded meanings.
+
 ## Selected behavior
 
 The selected native document route is:
@@ -29,6 +33,24 @@ impact graph in the manifest. A receiver preflights the per-artifact and aggrega
 packet byte ceilings before shard hashing or decoding. Transport integrity is not gate
 clearance.
 
+Validation may also consume an independently selected
+`verifier-prdel-replay-plan-1`. Its expected SHA-256 is supplied separately. The
+plan contains only exact binding data, fixed pytest node identifiers, selected test
+file digests, closed-catalogue frontier resolvers, and fixed limits. It cannot carry
+an arbitrary command, import, pytest option, or claimed outcome. Verifier materializes
+the exact head into a private temporary directory, runs the fixed node identifiers,
+rejects skips, expected failures, zero tests, failures, errors, source mutation, and
+stale bindings, and produces fresh replay results itself. Carried document evidence
+never authenticates execution.
+
+Every active unit, integration, regression, and preventative layer for every selected
+obligation needs a fresh passing replay. A materialized frontier additionally needs a
+matching claim and one of the closed resolver mechanisms. JSON and UTF-8 mechanisms
+check exact selected bytes; replay selection alone is limited to represented dynamic
+or unresolved relationships. Analysis, traversal, node, edge, source-size, parse,
+frontier, and output bounds are not evidence-dischargeable. They remain `UNKNOWN`
+until the graph is regenerated completely under an explicitly selected bound.
+
 ## Bounds
 
 The selected implementation retains these ceilings:
@@ -39,6 +61,12 @@ The selected implementation retains these ceilings:
 - files and changed regions: 10,000 each;
 - default source-bound graph: 10,000 nodes, 20,000 edges, 200,000 counted
   operations, and 8,388,608 output bytes;
+- version-two CLI graph selectors are capped at 200,000 nodes, 400,000 edges,
+  50,000,000 operations, and 33,554,432 output bytes; the same selection is used
+  for generation and validation and is serialized in the recomputed graph;
+- replay plan: 2,097,152 bytes, 64 checks, 256 total fixed node identifiers,
+  512 selected test files, 1,024 reported tests, 10,000 exact-head files,
+  120 seconds per check, and 2,097,152 output bytes per check;
 - private transport ceilings: 40,000 analysis nodes, 200,000 analysis edges,
   20,000,000 counted operations, 33,554,432 output/artifact bytes, and
   67,108,864 aggregate packet bytes.
@@ -54,7 +82,8 @@ generation and exact validation. The dependent CLI overlay selected in
 `PRDEL_NATIVE_V2_CLI.md` additionally supports exact version-2 rendering and private
 manifest/shard validation. Version-2 rule compilation and authored definitions,
 preventative comparison, impact-directed acyclic-graph tool output, and frontier
-discharge remain unsupported and fail closed as `UNKNOWN`. The version-1 compiler in
+discharge outside the closed replay-resolver catalogue remain unsupported and fail
+closed as `UNKNOWN`. The version-1 compiler in
 `runtime/prdel_rules.py` remains version 1 and must not be cast as a version-2 compiler.
 
 ## Compatibility and claim boundary
@@ -65,7 +94,10 @@ compiler envelope, report, or shard packet cannot carry version-2 source-bound m
 Cross-version substitution is rejected.
 
 This selection binds exact bytes and declares a finite development-candidate surface.
-It does not authenticate historical execution, establish requirement authority,
-semantic completeness, whole-estate impact completeness, complete objective coverage,
-runtime correctness, human acceptance, release authorization, or overall safety.
+Fresh verifier replay authenticates only the bounded selected execution used for
+explanation-obligation fulfillment. Candidate test adequacy remains unestablished.
+The result does not authenticate historical execution, establish independent-checker
+status, requirement authority, semantic completeness, whole-estate impact completeness,
+complete objective coverage, runtime correctness, workspace clearance, publication
+clearance, human acceptance, release authorization, or overall safety.
 Its semantic completeness is `UNKNOWN` and `release_authorized` is false.

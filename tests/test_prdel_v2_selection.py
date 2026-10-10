@@ -8,11 +8,12 @@ import importlib.util
 import json
 import os
 from pathlib import Path
-import shutil
+import subprocess
 
 
 OVERLAY_ROOT = Path(__file__).resolve().parents[1]
 TARGET_ROOT = Path(os.environ.get("PRDEL_V2_TARGET_ROOT", OVERLAY_ROOT))
+RETAINED_FIXTURE_COMMIT = "36790ab3ff14978ec286debc705778de32bcc6ca"
 PROFILE = OVERLAY_ROOT / "src/verifier/profiles/prdel-native-v2-selection-1.json"
 CHECKER_PATH = OVERLAY_ROOT / "scripts/check_prdel_v2_selection.py"
 
@@ -37,17 +38,29 @@ def _write_profile(root: Path, value: dict[str, object]) -> Path:
     return path
 
 
+def _retained_bytes(relative: str) -> bytes:
+    result = subprocess.run(
+        ["git", "-C", str(OVERLAY_ROOT), "show", f"{RETAINED_FIXTURE_COMMIT}:{relative}"],
+        check=False,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        timeout=30,
+    )
+    assert result.returncode == 0, result.stderr.decode("utf-8", errors="replace")
+    return result.stdout
+
+
 def _fixture(tmp_path: Path) -> tuple[Path, Path, Path, dict[str, object]]:
     target = tmp_path / "target"
     selection = tmp_path / "selection"
-    value = _profile()
+    value = json.loads(
+        _retained_bytes("src/verifier/profiles/prdel-native-v2-selection-1.json")
+    )
     for row in value["inventory"]:
-        source_root = TARGET_ROOT if row["origin"] == "target" else OVERLAY_ROOT
-        source = source_root / row["path"]
         destination_root = target if row["origin"] == "target" else selection
         destination = destination_root / row["path"]
         destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source, destination)
+        destination.write_bytes(_retained_bytes(row["path"]))
     profile_path = _write_profile(selection, value)
     return target, selection, profile_path, value
 
@@ -56,14 +69,21 @@ def _codes(report: dict[str, object]) -> set[str]:
     return {finding["code"] for finding in report["findings"]}
 
 
-def test_exact_selection_matches_sealed_target() -> None:
-    report = CHECKER.check_selection(TARGET_ROOT, PROFILE, selection_root=OVERLAY_ROOT)
+def test_exact_selection_matches_sealed_target(tmp_path: Path) -> None:
+    target, selection, profile_path, _ = _fixture(tmp_path)
+    report = CHECKER.check_selection(target, profile_path, selection_root=selection)
     assert report == {
         "schema_version": "verifier-prdel-native-v2-selection-report-1",
         "status": "PASS",
         "checked_files": 17,
         "findings": [],
     }
+
+
+def test_current_checkout_cannot_borrow_retained_selection() -> None:
+    report = CHECKER.check_selection(OVERLAY_ROOT, PROFILE, selection_root=OVERLAY_ROOT)
+    assert report["status"] == "FAIL"
+    assert {"SELECTED_BYTES", "SELECTED_SHA256"} <= _codes(report)
 
 
 def test_old_manifest_v2_selection_is_not_native_v2_selection() -> None:

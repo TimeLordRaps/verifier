@@ -998,6 +998,144 @@ def test_generated_reference_covers_commands_and_top_level_exports() -> None:
     assert "Monotone reproduction-fidelity states" in page
 
 
+def test_generated_reference_projects_numeric_polish_tier_arguments_exactly() -> None:
+    """Numeric polish dispatch must publish its real parser, not help-only stubs."""
+
+    expected = {
+        "1": (
+            "--union-authority",
+            "--union-contributions",
+            "--union-authority-digest",
+            "--application-authority-assessment",
+            "--application-authority-assessment-digest",
+            "--complete-tier-ledger",
+            "--complete-tier-ledger-digest",
+            "--complete-self-representation",
+            "--complete-self-representation-digest",
+            "--source-root",
+            "--complete-tier-evidence-manifest",
+            "--complete-tier-evidence-manifest-digest",
+            "--evidence-replay-mechanism-digest",
+            "--json",
+            "--selection-digest",
+            "--candidate-estate-repository",
+            "--candidate-estate-revision",
+            "--candidate-estate-digest",
+            "--candidate-estate-applicability-ledger",
+            "--candidate-estate-applicability-ledger-digest",
+            "--candidate-estate-authority-policy",
+            "--candidate-estate-authority-policy-digest",
+            "--candidate-estate-authority-receipt",
+            "--candidate-estate-authority-receipt-digest",
+            "--candidate-estate-authority-mechanism-digest",
+            "--candidate-estate-authority-operation-revision-digest",
+            "--candidate-estate-authority-instruction-revision-digest",
+            "--candidate-estate-authority-context-revision-digest",
+            "--candidate-estate-authority-subject-digest",
+            "--candidate-estate-authority-evaluation-time",
+            "--candidate-estate-authority-minimum-status-sequence",
+            "--candidate-estate-evidence-manifest",
+            "--candidate-estate-evidence-manifest-digest",
+            "--candidate-estate-evidence-mechanism-digest",
+            "--candidate-estate-evidence-selection",
+            "--candidate-estate-evidence-artifact",
+        ),
+        "2": (
+            "--union-authority",
+            "--union-contributions",
+            "--union-authority-digest",
+            "--application-authority-assessment",
+            "--application-authority-assessment-digest",
+            "--complete-tier-ledger",
+            "--complete-tier-ledger-digest",
+            "--complete-self-representation",
+            "--complete-self-representation-digest",
+            "--source-root",
+            "--complete-tier-evidence-manifest",
+            "--complete-tier-evidence-manifest-digest",
+            "--evidence-replay-mechanism-digest",
+            "--json",
+            "--tier1-report",
+            "--tier1-report-digest",
+            "--progression-selection",
+            "--bundle",
+            "--policy",
+            "--artifacts",
+            "--progression-selection-digest",
+            "--progression-mechanism-digest",
+        ),
+    }
+
+    path = ROOT / "scripts/build_reference.py"
+    spec = importlib.util.spec_from_file_location("build_reference_tier_cli", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    page = module.render()
+
+    from verifier.runtime.self_polish_tiers import build_self_polish_tier_parser
+
+    projected = {
+        str(command["prog"]).rsplit(" ", 1)[-1]: tuple(
+            argument["name"] for argument in command["arguments"]
+        )
+        for command in module._walk(build_self_polish_tier_parser())
+        if str(command["prog"]) in {"vstd polish 1", "vstd polish 2"}
+    }
+    assert projected == expected
+    commands = module._cli_commands()
+    progs = [str(command["prog"]) for command in commands]
+    assert len(progs) == len(set(progs)) == 112
+
+    for tier, names in expected.items():
+        article = page.split(f'id="cli-vstd-polish-{tier}"', 1)[1].split(
+            "</article>", 1
+        )[0]
+        assert "No arguments" not in article
+        rendered_names = tuple(
+            row.split("</code>", 1)[0]
+            for row in article.split("<tr><td><code>")[1:]
+        )
+        assert rendered_names == names
+
+
+@pytest.mark.parametrize(
+    ("public_progs", "tier_progs", "message"),
+    (
+        (("vstd polish 1",), ("vstd polish 1", "vstd polish 2"),
+         "missing public command targets"),
+        (("vstd polish 1", "vstd polish 2", "vstd polish 1"),
+         ("vstd polish 1", "vstd polish 2"), "duplicate public command target"),
+        (("vstd polish 1", "vstd polish 2"), ("vstd polish 1",),
+         "missing tier parser targets"),
+        (("vstd polish 1", "vstd polish 2"),
+         ("vstd polish 1", "vstd polish 2", "vstd polish 2"),
+         "duplicate tier parser target"),
+    ),
+)
+def test_numeric_polish_reference_projection_fails_closed(
+    public_progs: tuple[str, ...], tier_progs: tuple[str, ...], message: str,
+) -> None:
+    path = ROOT / "scripts/build_reference.py"
+    spec = importlib.util.spec_from_file_location("build_reference_tier_guard", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    public_commands = [
+        {"prog": prog, "help": "stub", "arguments": []} for prog in public_progs
+    ]
+    tier_commands = [
+        {
+            "prog": prog,
+            "help": "tier",
+            "arguments": [{"name": "--example"}],
+        }
+        for prog in tier_progs
+    ]
+    with pytest.raises(module.ReferenceBuildError, match=message):
+        module._replace_numeric_polish_stubs(public_commands, tier_commands)
+
+
 def test_generated_reference_explains_every_public_class_member() -> None:
     """A public class member needs a reachable entry and a source-grounded summary."""
     import verifier

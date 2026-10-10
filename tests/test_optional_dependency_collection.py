@@ -2,7 +2,7 @@
 
 Terminology: abstract syntax tree (AST); continuous integration (CI). The CI jobs named ``base`` and ``coverage`` install
 only the ``test`` extra of ``pyproject.toml``, so the packages of every other extra (``cryptography``, ``cbor2``,
-``scitt_cose``, ``llguidance``, ``torch``, ``build`` and ``twine``) and ``transformers`` are absent there, while a developer
+``scitt_cose``, ``llguidance``, ``torch`` and ``twine``) and ``transformers`` are absent there, while a developer
 environment usually has some of them. A test module that imports one of them while it is being imported, without a guard,
 is a collection error there, and one collection error interrupts the whole pytest run before any test starts (exit
 status 2). A test that imports one inside a function, without a guard, fails there instead. The first kind is found by
@@ -258,7 +258,8 @@ def _write(directory: Path, name: str, text: str) -> Path:
 
 def test_the_refused_names_are_the_optional_extras_that_the_test_extra_does_not_install() -> None:
     names = optional_import_names(PYPROJECT.read_text(encoding="utf-8"))
-    assert {"cryptography", "cbor2", "scitt_cose", "llguidance", "torch", "transformers", "build", "twine"} <= names
+    assert {"cryptography", "cbor2", "scitt_cose", "llguidance", "torch", "transformers", "twine"} <= names
+    assert "build" not in names
     assert not names & {"yaml", "jsonschema", "pytest", "pytest_timeout", "coverage"}
     assert all(name.isidentifier() for name in names)
 

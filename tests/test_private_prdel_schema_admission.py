@@ -31,6 +31,15 @@ NATIVE_V2_OVERLAY_SCHEMAS = {
     "verifier-prdel-v2-release-subject-2.schema.json",
     "verifier-prdel-v2-shard-manifest-1.schema.json",
 }
+R31_ADDITIONAL_SCHEMAS = {
+    "claim-garden-dangerous-pathway-assessment-1.schema.json",
+    "claim-garden-dangerous-pathway-assessment-2.schema.json",
+    "verifier-dangerous-pathway-certificate-1.schema.json",
+    "verifier-dangerous-pathway-request-1.schema.json",
+    "verifier-prdel-replay-plan-1.schema.json",
+    "verifier-self-polish-native-replay-manifest-2.schema.json",
+    "verifier-self-polish-native-replay-receipt-2.schema.json",
+}
 
 
 def _sha256(path: Path) -> str:
@@ -165,7 +174,11 @@ def test_release_inventory_is_exact_50_plus_named_additions() -> None:
     }
     declared = _release_names(ROOT / "scripts" / "release_artifacts.py")
     old_names = (
-        declared - set(SELECTED) - {SUCCESSOR} - NATIVE_V2_OVERLAY_SCHEMAS
+        declared
+        - set(SELECTED)
+        - {SUCCESSOR}
+        - NATIVE_V2_OVERLAY_SCHEMAS
+        - R31_ADDITIONAL_SCHEMAS
     )
     canonical_old_names = json.dumps(
         sorted(old_names), ensure_ascii=False, separators=(",", ":")
@@ -174,9 +187,14 @@ def test_release_inventory_is_exact_50_plus_named_additions() -> None:
     assert len(old_names) == inventory["count"]
     assert hashlib.sha256(canonical_old_names).hexdigest() == inventory["sha256"]
     assert len(old_names) == 50
+    assert R31_ADDITIONAL_SCHEMAS <= declared
+    assert R31_ADDITIONAL_SCHEMAS <= actual
     assert actual == declared
     assert declared - old_names == (
-        set(SELECTED) | {SUCCESSOR} | NATIVE_V2_OVERLAY_SCHEMAS
+        set(SELECTED)
+        | {SUCCESSOR}
+        | NATIVE_V2_OVERLAY_SCHEMAS
+        | R31_ADDITIONAL_SCHEMAS
     )
     assert old_names - declared == set()
     assert SPACETIME not in declared

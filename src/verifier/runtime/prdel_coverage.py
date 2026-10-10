@@ -107,6 +107,7 @@ def assess_coverage(
     binding: dict,
     *,
     max_operations: int = 100000,
+    replayed_evidence: tuple[Any, ...] = (),
 ) -> dict:
     """Assess five independent coverage layers without promoting reported receipts.
 
@@ -117,7 +118,9 @@ def assess_coverage(
     not authenticate it. Legacy UNRUN and explicit NOT_RUN input statuses both
     describe nonexecuted coverage.
 
-    Valid reported PASS evidence establishes receipt correspondence only. Every
+    Valid reported PASS evidence establishes receipt correspondence only. Fresh
+    verifier-produced replay results may establish execution for their exact
+    selected obligation and layer, but not test adequacy or behavioral truth. Every
     valid retained failed receipt receives a disposition, even if its explanation
     omits it or the selected policy does not require that layer. Failed reports
     and invalid schemas fail closed. Known missing coverage and unrun required
@@ -162,6 +165,7 @@ def assess_coverage(
         or max_operations < 1
         or not _valid_binding(binding)
         or any(not isinstance(value, list) for value in (required, records, evidence))
+        or type(replayed_evidence) is not tuple
     ):
         findings.append(
             _finding(
@@ -176,6 +180,8 @@ def assess_coverage(
     obligations: dict[str, dict[str, Any]] = {}
     explanations: dict[str, dict[str, Any]] = {}
     receipts: dict[str, dict[str, Any]] = {}
+    verifier_produced: set[str] = set()
+    verifier_replayed: set[str] = set()
     retained_failures: dict[tuple[str, str], list[str]] = {}
     failed_layers: set[str] = set()
 
@@ -420,6 +426,68 @@ def assess_coverage(
                     retained_failures.setdefault(
                         (obligation_id, item["layer"]), []
                     ).append(identifier)
+        # This channel is populated only by the caller's just-completed fixed
+        # replay. JSON-carried receipts never enter it and cannot authenticate
+        # themselves by copying these fields.
+        from verifier.runtime.prdel_evidence import ReplayResult
+
+        for result in replayed_evidence:
+            budget.step()
+            if type(result) is not ReplayResult:
+                invalid(
+                    "INVALID_REPLAY_RESULT",
+                    "Use only results produced by the fixed verifier replay.",
+                )
+                continue
+            item = result.as_evidence()
+            identifier = item["id"]
+            if identifier in receipts:
+                invalid(
+                    "AMBIGUOUS_REPLAY_EVIDENCE",
+                    "Do not reuse a carried evidence identity for verifier replay.",
+                    evidence_id=identifier,
+                )
+                continue
+            if (
+                not _same_binding(item, binding)
+                or item["layer"] not in LAYERS
+                or item["status"] not in ("PASS", "FAIL", "UNKNOWN")
+                or not item["obligation_ids"]
+                or any(value not in obligations for value in item["obligation_ids"])
+            ):
+                invalid(
+                    "INVALID_REPLAY_RESULT",
+                    "Replay must retain the exact binding, layer and obligations.",
+                    evidence_id=identifier,
+                )
+                continue
+            receipts[identifier] = item
+            verifier_produced.add(identifier)
+            if item["status"] in {"PASS", "FAIL"}:
+                verifier_replayed.add(identifier)
+            if item["status"] == "FAIL":
+                failed_layers.add(item["layer"])
+                findings.append(
+                    _finding(
+                        "VERIFIER_REPLAY_FAILURE",
+                        "Resolve the fixed replay failure and rerun the exact plan.",
+                        verdict="FAIL",
+                        evidence_id=identifier,
+                        layer=item["layer"],
+                        execution_status="EXECUTED_VERIFIER_REPLAY",
+                        obligation_id=(
+                            item["obligation_ids"][0]
+                            if len(item["obligation_ids"]) == 1
+                            else None
+                        ),
+                        obligation_ids=item["obligation_ids"],
+                    )
+                )
+                for obligation_id in item["obligation_ids"]:
+                    budget.step()
+                    retained_failures.setdefault(
+                        (obligation_id, item["layer"]), []
+                    ).append(identifier)
         for layer in LAYERS:
             entries: list[dict[str, Any]] = []
             # Keep reached entries visible if a later obligation exhausts the
@@ -467,17 +535,6 @@ def assess_coverage(
                         )
                     continue
                 entry["applicability"] = "REQUIRED"
-                if obligation["kind"] == "frontier":
-                    findings.append(
-                        _finding(
-                            "ANALYSIS_FRONTIER",
-                            obligation["question"],
-                            obligation_id=identifier,
-                            layer=layer,
-                            execution_status="UNRESOLVED",
-                        )
-                    )
-                    continue
                 record = explanations.get(identifier, {}).get("coverage", {}).get(layer)
                 if record is None:
                     entry["verdict"] = "FAIL"
@@ -582,33 +639,75 @@ def assess_coverage(
                     set(failed_ids) | {item["id"] for item in related}
                 )
                 outcomes = {item["status"] for item in related}
+                authenticated = {
+                    item["id"] for item in related if item["id"] in verifier_replayed
+                }
+                if authenticated:
+                    entry["execution_authentication"] = "VERIFIER_REPLAYED"
+                if obligation["kind"] == "frontier" and not authenticated:
+                    entry["execution_status"] = (
+                        entry["execution_status"]
+                        if entry["verdict"] == "FAIL"
+                        else "UNRESOLVED"
+                    )
+                    findings.append(
+                        _finding(
+                            "ANALYSIS_FRONTIER",
+                            obligation["question"],
+                            obligation_id=identifier,
+                            layer=layer,
+                            execution_status="UNRESOLVED",
+                        )
+                    )
+                    continue
                 if failed_ids or "FAIL" in outcomes:
                     entry.update(
                         verdict="FAIL",
                         recorded_verdict="FAIL",
-                        execution_status="EXECUTED_REPORTED",
+                        execution_status=(
+                            "EXECUTED_VERIFIER_REPLAY"
+                            if authenticated
+                            else "EXECUTED_REPORTED"
+                        ),
                     )
                 elif related and outcomes == {"PASS"}:
                     entry["recorded_verdict"] = "PASS"
-                    if entry["execution_status"] != "NOT_RUN":
-                        entry["execution_status"] = "EXECUTED_REPORTED"
-                    findings.append(
-                        _finding(
-                            "EXECUTION_NOT_ESTABLISHED",
-                            (
-                                "Independently authenticate "
-                                "execution or replay the selected "
-                                "predicate; a receipt digest alone "
-                                "is insufficient."
-                            ),
-                            obligation_id=identifier,
-                            layer=layer,
-                            execution_status="EXECUTED_REPORTED",
+                    if authenticated:
+                        entry.update(
+                            verdict="PASS",
+                            execution_status="EXECUTED_VERIFIER_REPLAY",
                         )
-                    )
+                    else:
+                        if entry["execution_status"] != "NOT_RUN":
+                            entry["execution_status"] = "EXECUTED_REPORTED"
+                        findings.append(
+                            _finding(
+                                "EXECUTION_NOT_ESTABLISHED",
+                                (
+                                    "Independently authenticate "
+                                    "execution or replay the selected "
+                                    "predicate; a receipt digest alone "
+                                    "is insufficient."
+                                ),
+                                obligation_id=identifier,
+                                layer=layer,
+                                execution_status="EXECUTED_REPORTED",
+                            )
+                        )
                 elif related:
                     if entry["execution_status"] != "NOT_RUN":
-                        entry["execution_status"] = "EXECUTED_REPORTED"
+                        entry["execution_status"] = (
+                            "EXECUTED_VERIFIER_REPLAY"
+                            if authenticated
+                            else (
+                                "VERIFIER_REPLAY_INCOMPLETE"
+                                if any(
+                                    item["id"] in verifier_produced
+                                    for item in related
+                                )
+                                else "EXECUTED_REPORTED"
+                            )
+                        )
                     findings.append(
                         _finding(
                             "UNKNOWN_TEST_RESULT",
@@ -675,10 +774,29 @@ def assess_coverage(
         if failures
         else ("PASS" if report["bounds"]["complete"] else "NOT_ESTABLISHED")
     )
-    report["verdict"] = "FAIL" if failures else "UNKNOWN"
+    complete_pass = (
+        report["bounds"]["complete"]
+        and bool(obligations)
+        and all(
+            layer["verdict"] == "PASS" for layer in report["layers"].values()
+        )
+    )
+    report["verdict"] = "FAIL" if failures else ("PASS" if complete_pass else "UNKNOWN")
     report["execution_status"] = _execution_summary(
         [layer["execution_status"] for layer in report["layers"].values()]
     )
+    required_entries = [
+        entry
+        for layer in report["layers"].values()
+        for entry in layer["obligations"]
+        if entry.get("applicability") == "REQUIRED"
+    ]
+    if required_entries and all(
+        entry["verdict"] == "PASS"
+        and entry.get("execution_authentication") == "VERIFIER_REPLAYED"
+        for entry in required_entries
+    ):
+        report["execution_authentication"] = "VERIFIER_REPLAYED"
     return report
 
 

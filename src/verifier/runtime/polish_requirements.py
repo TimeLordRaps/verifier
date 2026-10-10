@@ -14,7 +14,6 @@ import inspect
 import json
 import os
 from pathlib import Path
-import stat
 import subprocess
 from typing import Any
 
@@ -39,7 +38,7 @@ BOUNDARY = (
     "Native replay, authority, public checkability and polished issuance remain distinct."
 )
 CORE_SELF_POLISH_SELECTION = "verifier-core-self-polish-selection-1"
-CORE_SELF_POLISH_SOURCE = "verifier-core-self-polish-source-manifest-1"
+CORE_SELF_POLISH_SOURCE = "verifier-core-self-polish-source-manifest-2"
 CORE_SELF_POLISH_RECEIPT = "verifier-core-self-polish-receipt-1"
 CORE_SELF_POLISH_REPLAY = "verifier-core-self-polish-replay-1"
 CORE_SELF_POLISH_MECHANISM_ID = "verifier.core-self-polish.exact-selected-structural-replay.1"
@@ -142,6 +141,9 @@ def core_self_polish_source_bindings() -> dict[str, str]:
             Path(__file__).parents[1] / "standard" / "POLISH_REQUIREMENTS.md"),
         "src/verifier/runtime/polish.py": Path(polish.__file__),
         "src/verifier/runtime/polish_capacity.py": Path(__file__).with_name("polish_capacity.py"),
+        "src/verifier/runtime/self_polish_estate.py": Path(__file__).with_name(
+            "self_polish_estate.py"
+        ),
         "src/verifier/runtime/core_application_release.py": Path(core_application_release.__file__),
         "src/verifier/domains/contracts/current_object_routes.py": (
             Path(__file__).parents[1] / "domains" / "contracts" / "current_object_routes.py"),
@@ -184,12 +186,13 @@ def _source_path(value: bytes) -> str:
 
 
 def capture_core_self_polish_source(root: str | Path) -> dict[str, Any]:
-    """Capture every Git-tracked working byte plus the exact repository state.
+    """Capture the exact candidate-source census plus repository state.
 
-    Untracked, staged, and unstaged states are not silently normalized. Tracked
-    edits are admitted only as exact working bytes and remain visible through the
-    status digest and ``worktree_clean`` flag. Untracked files are refused because
-    Python/import/test behavior could otherwise depend on bytes outside the census.
+    The shared estate selector binds every Git-tracked working byte and every
+    bounded nonignored untracked ordinary file. It also binds index modes, exact
+    porcelain status, and the ignored-path exclusion boundary. Candidate bytes
+    therefore do not need to be staged to become visible, and no untracked source
+    is silently admitted outside the census.
     """
     selected = Path(root).resolve()
     _require(selected.is_dir(), "SOURCE_ROOT_INVALID")
@@ -205,49 +208,51 @@ def capture_core_self_polish_source(root: str | Path) -> dict[str, Any]:
     _require(len(head) == 40 and len(tree) == 40
              and all(char in "0123456789abcdef" for char in head + tree),
              "SOURCE_GIT_COORDINATE_INVALID")
-    untracked = [row for row in _git(
-        selected, "ls-files", "--others", "--exclude-standard", "-z",
-    ).split(b"\0") if row]
-    _require(not untracked, "UNTRACKED_SOURCE_PRESENT")
-    entries = [row for row in _git(selected, "ls-files", "--stage", "-z").split(b"\0") if row]
-    if len(entries) > MAX_SOURCE_FILES:
-        raise MechanismBindingUnavailable("source file capacity unavailable")
-    files, total = [], 0
-    for entry in entries:
-        try:
-            metadata, raw_name = entry.split(b"\t", 1)
-            mode, _blob, stage = metadata.split(b" ")
-        except ValueError as exc:
-            raise RequirementRefusal("SOURCE_INDEX_INVALID") from exc
-        _require(mode in (b"100644", b"100755") and stage == b"0",
-                 "SOURCE_INDEX_MODE_OR_STAGE_UNSUPPORTED")
-        name = _source_path(raw_name)
-        path = selected.joinpath(*name.split("/"))
-        try:
-            details = path.lstat()
-            _require(stat.S_ISREG(details.st_mode) and not path.is_symlink(),
-                     "SOURCE_FILE_NOT_ORDINARY")
-            raw = path.read_bytes()
-        except OSError as exc:
-            raise MechanismBindingUnavailable("source bytes unavailable") from exc
-        total += len(raw)
-        if total > MAX_SOURCE_BYTES:
-            raise MechanismBindingUnavailable("source byte capacity unavailable")
-        files.append({"path": name, "git_mode": mode.decode("ascii"),
-                      "bytes": len(raw), "digest": polish._digest(raw)})
-    _require(bool(files), "SOURCE_SET_EMPTY")
+    try:
+        from verifier.runtime import self_polish_estate
+    except ImportError as exc:
+        raise MechanismBindingUnavailable(
+            "candidate source census unavailable"
+        ) from exc
+    try:
+        census = self_polish_estate.capture_candidate_source_census(selected)
+    except self_polish_estate.EstateError as exc:
+        raise RequirementRefusal(str(exc)) from exc
+    except (OSError, RuntimeError) as exc:
+        raise MechanismBindingUnavailable(
+            "candidate source census unavailable"
+        ) from exc
+    _require(
+        type(census) is dict
+        and census.get("schema_version")
+            == "verifier-self-polish-candidate-source-census-1",
+        "CANDIDATE_SOURCE_CENSUS_INVALID",
+    )
     status = _git(selected, "status", "--porcelain=v2", "-z", "--untracked-files=all")
+    _require(
+        census.get("git_status_digest") == polish._digest(status),
+        "CANDIDATE_SOURCE_STATUS_DIFFERS",
+    )
+    counts = census["provenance_counts"]
     return {"schema_version": CORE_SELF_POLISH_SOURCE,
             "git_head": head, "git_tree": tree,
             "worktree_clean": status == b"",
             "worktree_status_digest": polish._digest(status),
-            "tracked_file_count": len(files), "tracked_bytes": total,
-            "files": files}
+            "candidate_source_census_digest": census["census_digest"],
+            "candidate_source_file_count": census["file_count"],
+            "candidate_source_bytes": census["total_bytes"],
+            "tracked_file_count": counts["GIT_TRACKED"],
+            "untracked_nonignored_file_count":
+                counts["WORKTREE_UNTRACKED_NONIGNORED"],
+            "candidate_source_census": census}
 
 
 def _source_manifest(value: Any) -> dict[str, Any]:
     polish._keys(value, "schema_version git_head git_tree worktree_clean "
-                 "worktree_status_digest tracked_file_count tracked_bytes files")
+                 "worktree_status_digest candidate_source_census_digest "
+                 "candidate_source_file_count candidate_source_bytes "
+                 "tracked_file_count untracked_nonignored_file_count "
+                 "candidate_source_census")
     _require(value["schema_version"] == CORE_SELF_POLISH_SOURCE,
              "SOURCE_MANIFEST_VERSION_UNSUPPORTED")
     for field in ("git_head", "git_tree"):
@@ -257,32 +262,94 @@ def _source_manifest(value: Any) -> dict[str, Any]:
     _require(type(value["worktree_clean"]) is bool,
              "SOURCE_WORKTREE_STATE_INVALID")
     polish._hash(value["worktree_status_digest"])
-    _require(type(value["tracked_file_count"]) is int
-             and 1 <= value["tracked_file_count"] <= MAX_SOURCE_FILES
-             and type(value["tracked_bytes"]) is int
-             and 0 <= value["tracked_bytes"] <= MAX_SOURCE_BYTES,
+    polish._hash(value["candidate_source_census_digest"])
+    _require(type(value["candidate_source_file_count"]) is int
+             and 1 <= value["candidate_source_file_count"] <= 20_000
+             and type(value["candidate_source_bytes"]) is int
+             and 0 <= value["candidate_source_bytes"] <= 1024 * 1024 * 1024
+             and type(value["tracked_file_count"]) is int
+             and value["tracked_file_count"] >= 1
+             and type(value["untracked_nonignored_file_count"]) is int
+             and value["untracked_nonignored_file_count"] >= 0,
              "SOURCE_CAPACITY_DECLARATION_INVALID")
-    _require(type(value["files"]) is list
-             and len(value["files"]) == value["tracked_file_count"],
+    census = value["candidate_source_census"]
+    polish._keys(census, "schema_version file_count total_bytes "
+                 "provenance_counts git_index_digest git_status_digest "
+                 "files ignored_scan census_digest")
+    _require(census["schema_version"]
+                 == "verifier-self-polish-candidate-source-census-1",
+             "CANDIDATE_SOURCE_CENSUS_VERSION_UNSUPPORTED")
+    polish._hash(census["git_index_digest"])
+    polish._hash(census["git_status_digest"])
+    polish._hash(census["census_digest"])
+    _require(census["census_digest"] == polish._digest(canonical_bytes({
+                 key: item for key, item in census.items()
+                 if key != "census_digest"
+             })), "CANDIDATE_SOURCE_CENSUS_DIGEST_DIFFERS")
+    counts = census["provenance_counts"]
+    _require(type(counts) is dict
+             and set(counts) == {
+                 "GIT_TRACKED", "WORKTREE_UNTRACKED_NONIGNORED"
+             }
+             and counts["GIT_TRACKED"] == value["tracked_file_count"]
+             and counts["WORKTREE_UNTRACKED_NONIGNORED"]
+                 == value["untracked_nonignored_file_count"]
+             and sum(counts.values()) == value["candidate_source_file_count"],
+             "CANDIDATE_SOURCE_PROVENANCE_COUNT_DIFFERS")
+    ignored = census["ignored_scan"]
+    polish._keys(ignored, "ignored_path_count ignored_path_set_digest "
+                 "exclusion_taxonomy_digest excluded_cache_build_path_count "
+                 "excluded_cache_build_paths_digest inert_ignored_path_count "
+                 "inert_ignored_paths_digest excluded_bytes_status")
+    for field in ("ignored_path_set_digest", "exclusion_taxonomy_digest",
+                  "excluded_cache_build_paths_digest",
+                  "inert_ignored_paths_digest"):
+        polish._hash(ignored[field])
+    _require(ignored["excluded_bytes_status"] == "NOT_VERIFIED",
+             "IGNORED_SOURCE_BOUNDARY_DIFFERS")
+    files = census["files"]
+    _require(type(files) is list
+             and len(files) == census["file_count"]
+             == value["candidate_source_file_count"]
+             and census["total_bytes"] == value["candidate_source_bytes"],
              "SOURCE_FILE_COUNT_DIFFERS")
     seen, total = set(), 0
-    for row in value["files"]:
-        polish._keys(row, "path git_mode bytes digest")
+    for row in files:
+        polish._keys(row, "path size sha256 provenance git_mode")
         name = _source_path(row["path"].encode("utf-8"))
-        _require(name not in seen and row["git_mode"] in ("100644", "100755")
-                 and type(row["bytes"]) is int and row["bytes"] >= 0,
+        provenance = row["provenance"]
+        _require(name not in seen
+                 and provenance in {
+                     "GIT_TRACKED", "WORKTREE_UNTRACKED_NONIGNORED"
+                 }
+                 and row["git_mode"] == (
+                     row["git_mode"] if provenance == "GIT_TRACKED"
+                     else "UNTRACKED_REGULAR"
+                 )
+                 and (provenance != "GIT_TRACKED"
+                      or row["git_mode"] in ("100644", "100755"))
+                 and type(row["size"]) is int and row["size"] >= 0,
                  "SOURCE_FILE_RECORD_INVALID")
-        polish._hash(row["digest"])
-        seen.add(name); total += row["bytes"]
-    _require(total == value["tracked_bytes"] and value["files"] == sorted(
-        value["files"], key=lambda row: row["path"]), "SOURCE_FILE_SET_DIFFERS")
+        polish._hash(row["sha256"])
+        seen.add(name); total += row["size"]
+    _require(total == census["total_bytes"] and files == sorted(
+        files, key=lambda row: row["path"]), "SOURCE_FILE_SET_DIFFERS")
+    _require(value["candidate_source_census_digest"] == census["census_digest"]
+             and value["worktree_status_digest"] == census["git_status_digest"],
+             "CANDIDATE_SOURCE_BINDING_DIFFERS")
     return value
+
+
+def _source_files(source: dict[str, Any]) -> list[dict[str, Any]]:
+    return [{
+        "path": row["path"], "bytes": row["size"], "digest": row["sha256"],
+    } for row in source["candidate_source_census"]["files"]]
 
 
 def _instruction_set_digest(source: dict[str, Any], paths: list[str]) -> str:
     _require(type(paths) is list and bool(paths) and paths == sorted(set(paths)),
              "INSTRUCTION_PATH_SET_INVALID")
-    rows = {row["path"]: row for row in source["files"]}
+    rows = {row["path"]: row for row in _source_files(source)}
     selected = []
     for name in paths:
         _require(type(name) is str and name in rows, "INSTRUCTION_SOURCE_MISSING")
@@ -324,7 +391,7 @@ def core_self_polish_application_id(root: str | Path,
     selected = Path(root).resolve()
     source = (capture_core_self_polish_source(selected) if source_manifest is None
               else _source_manifest(source_manifest))
-    indexed = {row["path"]: row for row in source["files"]}
+    indexed = {row["path"]: row for row in _source_files(source)}
     _require("pyproject.toml" in indexed, "PROJECT_IDENTITY_SOURCE_MISSING")
     try:
         raw = (selected / "pyproject.toml").read_bytes()
@@ -374,7 +441,7 @@ def prepare_core_self_polish_inputs(root: str | Path, *, application_id: str | N
     source = capture_core_self_polish_source(root)
     source_bytes = canonical_bytes(source)
     mechanism_sources = core_self_polish_source_bindings()
-    source_index = {row["path"]: row["digest"] for row in source["files"]}
+    source_index = {row["path"]: row["digest"] for row in _source_files(source)}
     _require(all(source_index.get(name) == pin for name, pin in mechanism_sources.items()),
              "SELECTED_SOURCE_DOES_NOT_BIND_EXECUTED_MECHANISM")
     mechanism_source_set_digest = polish._digest(canonical_bytes(mechanism_sources))
@@ -639,7 +706,7 @@ def assess_core_self_polish(selection_bytes: bytes, *, expected_selection_digest
         _require(canonical_bytes(observed_source) == source_manifest_bytes,
                  "SOURCE_STATE_DIFFERS")
         mechanism_sources = core_self_polish_source_bindings()
-        source_index = {row["path"]: row["digest"] for row in source["files"]}
+        source_index = {row["path"]: row["digest"] for row in _source_files(source)}
         _require(selection["mechanism_source_set_digest"]
                     == polish._digest(canonical_bytes(mechanism_sources))
                  and all(source_index.get(name) == pin

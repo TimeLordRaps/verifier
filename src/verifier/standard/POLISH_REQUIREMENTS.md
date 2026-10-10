@@ -176,10 +176,15 @@ object numbered-inventory denominator.
 
 The path has four exact transports:
 
-- `verifier-core-self-polish-source-manifest-1` enumerates every Git-tracked
-  ordinary working-tree file by repository-relative path, Git mode, byte count,
-  and SHA-256 digest. It also binds HEAD, the HEAD tree, and the raw porcelain-v2
-  worktree-status digest. Untracked files are refused rather than omitted.
+- `verifier-core-self-polish-source-manifest-2` embeds the shared candidate-source
+  census. It enumerates every Git-tracked working byte and every bounded,
+  nonignored untracked ordinary file by repository-relative path, provenance,
+  Git mode or `UNTRACKED_REGULAR`, byte count, and SHA-256 digest. It also binds
+  HEAD, the HEAD tree, the exact Git index digest, raw porcelain-v2 status digest,
+  and the ignored-path exclusion taxonomy. Ignored discoverable source/control
+  files, symlinks, reparse points, special files, path escapes, capacity overflow,
+  or pre/post drift are refused. Ignored cache/build paths are path-bound but their
+  bytes remain explicitly unverified.
 - `verifier-core-self-polish-selection-1` binds the fixed coordinate, application
   identity, source manifest, selected instruction rows, exact compiler and native
   inputs, installed mechanism digests, and the structural denominator.
@@ -217,7 +222,8 @@ it is refused if it differs from that derived identity.
 The source manifest must contain byte-identical copies of the installed
 application-compiler source bindings plus this selector/orchestrator, its
 specification, the native polish dispatcher and capacity implementation, the
-current-object router, and the fixed core application coordinate source. The
+candidate-source selector, current-object router, and the fixed core application
+coordinate source. The
 selection and root object bind that source-set digest. Consequently, a caller
 cannot assess an unrelated Git tree while executing the checker from another
 installation.

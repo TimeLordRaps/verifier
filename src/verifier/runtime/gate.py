@@ -798,6 +798,9 @@ def run_prdel_gate_v2(
     expected_requirements_digest: str | None = None,
     evidence_bytes: bytes | None = None,
     expected_evidence_digest: str | None = None,
+    replay_plan_bytes: bytes | None = None,
+    expected_replay_plan_digest: str | None = None,
+    limits: dict[str, int] | None = None,
 ) -> tuple[dict[str, Any], list[str]]:
     """Run the explicitly selected source-bound version-two description gate."""
     if not base or not commit:
@@ -828,6 +831,9 @@ def run_prdel_gate_v2(
         expected_requirements_digest=expected_requirements_digest,
         evidence_bytes=evidence_bytes,
         expected_evidence_digest=expected_evidence_digest,
+        replay_plan_bytes=replay_plan_bytes,
+        expected_replay_plan_digest=expected_replay_plan_digest,
+        limits=limits,
     )
     assertions = assertion_text(body, report)
     metadata = []
@@ -1437,6 +1443,39 @@ def _emit_prdel_v2_report(
     return {"PASS": 0, "FAIL": 1, "UNKNOWN": 2}.get(report["status"], 2)
 
 
+def _prdel_v2_graph_limits(
+    args: argparse.Namespace, *, require_explicit: bool = False
+) -> dict[str, int]:
+    """Return one capped selection used identically by generation and validation."""
+    defaults = {
+        "max_nodes": 10000,
+        "max_edges": 20000,
+        "max_operations": 200000,
+        "max_output_bytes": 8 * 1024 * 1024,
+    }
+    caps = {
+        "max_nodes": 200000,
+        "max_edges": 400000,
+        "max_operations": 50000000,
+        "max_output_bytes": 32 * 1024 * 1024,
+    }
+    selected: dict[str, int] = {}
+    supplied = {
+        key: getattr(args, "prdel_" + key, None) for key in defaults
+    }
+    if (require_explicit or any(value is not None for value in supplied.values())) and any(
+        value is None for value in supplied.values()
+    ):
+        raise ValueError("all four PRDEL graph limits must be selected together")
+    for key, default in defaults.items():
+        value = supplied[key]
+        value = default if value is None else value
+        if type(value) is not int or not 1 <= value <= caps[key]:
+            raise ValueError("selected PRDEL graph limit is outside its fixed cap")
+        selected[key] = value
+    return selected
+
+
 def _handle_prdel_v2_command(args: argparse.Namespace) -> int:
     """Expose qualified v2 generation, render equality, validation and shard replay."""
     report = None
@@ -1445,6 +1484,15 @@ def _handle_prdel_v2_command(args: argparse.Namespace) -> int:
             raise ValueError("requirements and their expected digest must be selected together")
         if bool(args.evidence) != bool(args.evidence_digest):
             raise ValueError("evidence and their expected digest must be selected together")
+        if bool(getattr(args, "replay_plan", None)) != bool(
+            getattr(args, "replay_plan_digest", None)
+        ):
+            raise ValueError(
+                "replay plan and its expected digest must be selected together"
+            )
+        limits = _prdel_v2_graph_limits(
+            args, require_explicit=bool(getattr(args, "replay_plan", None))
+        )
         _resolve_prdel_coordinates(args, "verifier-prdel-2")
         from verifier.runtime.prdel import (
             generate_prdel_v2,
@@ -1477,8 +1525,28 @@ def _handle_prdel_v2_command(args: argparse.Namespace) -> int:
             raise ValueError("rendering and shard validation are separate operations")
         requirements = _prdel_file(args.requirements) if args.requirements else None
         evidence = _prdel_file(args.evidence) if args.evidence else None
+        replay_plan = (
+            _prdel_file(
+                args.replay_plan,
+                byte_limit=2 * 1024 * 1024,
+            )
+            if getattr(args, "replay_plan", None)
+            else None
+        )
 
         if has_v2_shards:
+            if replay_plan is not None or any(
+                getattr(args, name, None) is not None
+                for name in (
+                    "prdel_max_nodes",
+                    "prdel_max_edges",
+                    "prdel_max_operations",
+                    "prdel_max_output_bytes",
+                )
+            ):
+                raise ValueError(
+                    "replay and graph-limit selectors do not apply to shard admission"
+                )
             if any(
                 (
                     args.generate,
@@ -1525,6 +1593,7 @@ def _handle_prdel_v2_command(args: argparse.Namespace) -> int:
                 or args.document
                 or args.evidence
                 or args.evidence_digest
+                or replay_plan is not None
                 or args.render
             ):
                 raise ValueError(
@@ -1537,6 +1606,7 @@ def _handle_prdel_v2_command(args: argparse.Namespace) -> int:
                     args.commit,
                     requirements_bytes=requirements,
                     expected_requirements_digest=args.requirements_digest,
+                    limits=limits,
                 )
             except PrdelUnavailable:
                 report = _prdel_v2_capability_report(
@@ -1570,6 +1640,11 @@ def _handle_prdel_v2_command(args: argparse.Namespace) -> int:
                 expected_requirements_digest=args.requirements_digest,
                 evidence_bytes=evidence,
                 expected_evidence_digest=args.evidence_digest,
+                replay_plan_bytes=replay_plan,
+                expected_replay_plan_digest=getattr(
+                    args, "replay_plan_digest", None
+                ),
+                limits=limits,
             )
             return _emit_prdel_v2_report(
                 args,
@@ -1594,6 +1669,9 @@ def _handle_prdel_v2_command(args: argparse.Namespace) -> int:
             expected_requirements_digest=args.requirements_digest,
             evidence_bytes=evidence,
             expected_evidence_digest=args.evidence_digest,
+            replay_plan_bytes=replay_plan,
+            expected_replay_plan_digest=getattr(args, "replay_plan_digest", None),
+            limits=limits,
         )
         return _emit_prdel_v2_report(args, report, findings)
     except (
@@ -1641,6 +1719,18 @@ def _handle_prdel_command(args: argparse.Namespace) -> int:
     report = None
     compilation_report = None
     try:
+        if any(
+            getattr(args, name, None) is not None
+            for name in (
+                "replay_plan",
+                "replay_plan_digest",
+                "prdel_max_nodes",
+                "prdel_max_edges",
+                "prdel_max_operations",
+                "prdel_max_output_bytes",
+            )
+        ):
+            raise ValueError("replay and graph-limit selectors require verifier-prdel-2")
         if bool(args.requirements) != bool(args.requirements_digest):
             raise ValueError('requirements and their expected digest must be selected together')
         if bool(args.evidence) != bool(args.evidence_digest):
@@ -2050,6 +2140,37 @@ def add_gate_parsers(subparsers: Any) -> None:
         help="Expected selected evidence digest; execution must still be checked.",
     )
     pr_parser.add_argument(
+        "--replay-plan",
+        help=(
+            "Version-two only: exact replay-plan JSON selecting fixed pytest "
+            "node identifiers; requires --replay-plan-digest."
+        ),
+    )
+    pr_parser.add_argument(
+        "--replay-plan-digest",
+        help="Version-two only: expected lowercase SHA-256 of replay-plan bytes.",
+    )
+    pr_parser.add_argument(
+        "--prdel-max-nodes",
+        type=int,
+        help="Version-two graph node limit (default 10000; fixed cap 200000).",
+    )
+    pr_parser.add_argument(
+        "--prdel-max-edges",
+        type=int,
+        help="Version-two graph edge/frontier limit (default 20000; cap 400000).",
+    )
+    pr_parser.add_argument(
+        "--prdel-max-operations",
+        type=int,
+        help="Version-two graph operation limit (default 200000; cap 50000000).",
+    )
+    pr_parser.add_argument(
+        "--prdel-max-output-bytes",
+        type=int,
+        help="Version-two graph output limit (default 8388608; cap 33554432).",
+    )
+    pr_parser.add_argument(
         "--compare-document",
         action="append",
         default=[],
@@ -2150,7 +2271,9 @@ def handle_gate_command(args: argparse.Namespace) -> int:
             for name in (
                 "base", "definition",
                 "document", "requirements", "requirements_digest", "evidence",
-                "evidence_digest", "output",
+                "evidence_digest", "replay_plan", "replay_plan_digest",
+                "prdel_max_nodes", "prdel_max_edges", "prdel_max_operations",
+                "prdel_max_output_bytes", "output",
             )
         ) or any(
             bool(getattr(args, name, None))

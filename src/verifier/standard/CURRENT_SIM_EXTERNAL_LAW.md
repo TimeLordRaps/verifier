@@ -35,3 +35,23 @@ The native application programming interface (API) is
 kind `SIM`, and the selected request and policy. A public checker needs the
 installed mechanism and packaged specifications; public disclosure of the
 retained law record requires separate authority.
+
+## Scope declaration
+
+The retained SIM payload field `scope` takes one of two forms. The legacy
+scalar form is the exact string `selected-external-law-statement`. The
+composable form is one nonempty array of distinct admitted member strings in
+strictly ascending code-point order; the admitted members are exactly
+`selected-external-law-statement` (this route) and
+`selected-retained-trajectory-replay` (current `SIM-2.1`), so the complete
+composable declaration is
+`["selected-external-law-statement", "selected-retained-trajectory-replay"]`.
+This route passes only when its own member is declared. A repeated member, a
+member out of that order, an empty array, a non-string member or an unknown
+member is a present contradiction and is `FAIL`; the checker never reorders,
+deduplicates or otherwise canonicalizes the declaration. A scalar naming any
+other string or any other value type remains `FAIL`; an absent or null `scope`
+remains `UNKNOWN`, as before. One exact SIM record and complete collection can
+therefore be selected by `SIM-3.4` and `SIM-2.1` separately. Each route issues
+its own certificate under its own request, policy, mechanism and certificate
+versions, and a `PASS` from one route establishes nothing about the other.

@@ -719,7 +719,12 @@ def _generate_prdel_template(
     # Only boundaries reached by a changed region are required. Unrelated static
     # unknowns remain visible in the graph rather than poisoning a bounded scope.
     obligations += [
-        {**row, "kind": "frontier", "path": row.get("path") or "<analysis-frontier>"}
+        {
+            **row,
+            "frontier_kind": row.get("kind"),
+            "kind": "frontier",
+            "path": row.get("path") or "<analysis-frontier>",
+        }
         for row in graph_frontier
         if (
             row.get("source_obligations")
@@ -809,6 +814,30 @@ def claim_text(claim: dict[str, Any], document: dict[str, Any]) -> str:
             f"{_quoted(start['path'] + '::' + start['symbol'])} → "
             f"{_quoted(end['path'] + '::' + end['symbol'])}. "
             "This establishes syntactic endpoints, not a behavioral invariant."
+        )
+    if kind == "frontier_resolution" and set(claim) == {
+        "kind",
+        "frontier_id",
+        "mechanism_id",
+    }:
+        rows = {r["id"]: r for r in document["source_obligations"]}
+        row = rows.get(claim["frontier_id"])
+        if row is None or row.get("kind") != "frontier":
+            raise PrdelError("selected frontier is absent")
+        if claim["mechanism_id"] not in {
+            "exact-json-plus-replay-1",
+            "exact-utf8-plus-replay-1",
+            "selected-replay-1",
+        }:
+            raise PrdelError("frontier mechanism is outside the closed catalogue")
+        return (
+            "Selected bounded frontier replay "
+            + _quoted(claim["frontier_id"])
+            + " uses closed mechanism "
+            + _quoted(claim["mechanism_id"])
+            + ". This represents only the replayed explanation obligation; "
+            + "whole-estate completeness and runtime correctness remain "
+            + "unestablished."
         )
     if kind == "requirement_quote" and set(claim) == {
         "kind",
@@ -1228,6 +1257,9 @@ def validate_prdel_v2(
     expected_requirements_digest: str | None = None,
     evidence_bytes: bytes | None = None,
     expected_evidence_digest: str | None = None,
+    replay_plan_bytes: bytes | None = None,
+    expected_replay_plan_digest: str | None = None,
+    limits: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Validate the explicit version-two document against exact selected source."""
     return _validate_prdel_document(
@@ -1242,6 +1274,9 @@ def validate_prdel_v2(
         contract=SCHEMA_V2,
         report_schema=REPORT_SCHEMA_V2,
         generator=generate_prdel_v2,
+        replay_plan_bytes=replay_plan_bytes,
+        expected_replay_plan_digest=expected_replay_plan_digest,
+        limits=limits,
     )
 
 
@@ -1342,6 +1377,8 @@ def _validate_prdel_document(
     report_schema: str = REPORT_SCHEMA,
     generator: Any | None = None,
     limits: dict[str, Any] | None = None,
+    replay_plan_bytes: bytes | None = None,
+    expected_replay_plan_digest: str | None = None,
 ) -> dict[str, Any]:
     if sharded and contract not in {SCHEMA, SCHEMA_V2}:
         raise PrdelUnavailable("unsupported sharded PRDEL validation contract")
@@ -1359,8 +1396,19 @@ def _validate_prdel_document(
         "execution_provenance": "NOT_ESTABLISHED",
         "requirement_authority": "NOT_ESTABLISHED",
         "checker_independence": "NOT_ESTABLISHED",
+        "runtime_correctness": "NOT_ESTABLISHED",
+        "whole_estate_completeness": "NOT_ESTABLISHED",
+        "release_clearance": "NOT_ESTABLISHED",
+        "publication_clearance": "NOT_ESTABLISHED",
+        "workspace_clearance": "NOT_ESTABLISHED",
     }
     try:
+        if bool(replay_plan_bytes) != bool(expected_replay_plan_digest):
+            raise PrdelError(
+                "replay plan bytes and their expected digest must be selected together"
+            )
+        if replay_plan_bytes is not None and contract != SCHEMA_V2:
+            raise PrdelError("independent replay plans require verifier-prdel-2")
         # Reject duplicate keys and nonfinite values even for direct Python callers.
         document = _decode_sharded_document(document) if sharded else decode(canonical(document))
         if (
@@ -1485,6 +1533,60 @@ def _validate_prdel_document(
                 )
         if any(r["status"] == "FAIL" for r in found):
             return _finalize(report)
+        replay_assessment = None
+        if replay_plan_bytes is not None:
+            from verifier.runtime.prdel_evidence import replay_plan
+
+            before_replay = _snapshot(Path(root), expected["binding"]["base"])
+            after_replay = _snapshot(Path(root), expected["binding"]["head"])
+            replay_assessment = replay_plan(
+                replay_plan_bytes,
+                expected_replay_plan_digest or "",
+                expected["binding"],
+                expected["source_obligations"],
+                before_replay,
+                after_replay,
+            )
+            report["replay"] = {
+                "schema_version": "verifier-prdel-replay-report-1",
+                "plan_digest": replay_assessment.plan_digest,
+                "result_provenance": "VERIFIER_PRODUCED",
+                "execution_authentication": (
+                    "VERIFIER_REPLAYED"
+                    if replay_assessment.results
+                    and all(
+                        result.status == "PASS"
+                        for result in replay_assessment.results
+                    )
+                    else "NOT_ESTABLISHED"
+                ),
+                "results": [
+                    {
+                        "id": result.identifier,
+                        "layer": result.layer,
+                        "status": result.status,
+                        "result_digest": result.result_digest,
+                        "reason_code": result.reason_code,
+                        "obligation_ids": list(result.obligation_ids),
+                    }
+                    for result in replay_assessment.results
+                ],
+                "frontier_statuses": dict(replay_assessment.frontier_statuses),
+                "frontier_mechanisms": dict(replay_assessment.frontier_mechanisms),
+                "issues": [
+                    {
+                        "code": issue.code,
+                        "status": issue.status,
+                        "frontier_id": issue.frontier_id,
+                    }
+                    for issue in replay_assessment.issues
+                ],
+                "claim_boundary": (
+                    "Fresh fixed replay against the private exact-head snapshot; "
+                    "test adequacy, runtime correctness, checker independence and "
+                    "whole-estate completeness remain NOT_ESTABLISHED."
+                ),
+            }
         if (
             type(document["records"]) is not list
             or len(document["records"]) > MAX_REGIONS * 4
@@ -1658,6 +1760,17 @@ def _validate_prdel_document(
                         and claim.get("edge_id") == row.get("edge_id")
                     ):
                         represents = True
+                    if (
+                        row["kind"] == "frontier"
+                        and claim.get("kind") == "frontier_resolution"
+                        and claim.get("frontier_id") == identifier
+                        and replay_assessment is not None
+                        and replay_assessment.frontier_statuses.get(identifier)
+                        == "PASS"
+                        and replay_assessment.frontier_mechanisms.get(identifier)
+                        == claim.get("mechanism_id")
+                    ):
+                        represents = True
                     predicate_results.append(
                         {
                             "obligation_id": identifier,
@@ -1698,11 +1811,21 @@ def _validate_prdel_document(
                             "UNSUPPORTED_CLAIM", "UNKNOWN", row=row, reason=str(exc)
                         )
                     )
-            if not represents and row["kind"] != "frontier":
+            if not represents:
+                representation_status = "UNKNOWN" if unresolved else "FAIL"
+                if row["kind"] == "frontier":
+                    replayed_frontier = (
+                        replay_assessment.frontier_statuses.get(identifier, "UNKNOWN")
+                        if replay_assessment is not None
+                        else "UNKNOWN"
+                    )
+                    representation_status = (
+                        "FAIL" if replayed_frontier == "FAIL" else "UNKNOWN"
+                    )
                 found.append(
                     _finding(
                         "UNREPRESENTED_CHANGE",
-                        "UNKNOWN" if unresolved else "FAIL",
+                        representation_status,
                         row=row,
                         reason=(
                             "No supported typed claim represents "
@@ -1749,18 +1872,27 @@ def _validate_prdel_document(
                     )
                 )
             if row["kind"] == "frontier":
-                found.append(
-                    _finding(
-                        "UNRESOLVED_CONTRACT_BOUNDARY",
-                        "UNKNOWN",
-                        row=row,
-                        reason=(
-                            "Dynamic, external or bounded-analysis "
-                            "frontier lacks a supported resolution "
-                            "predicate."
-                        ),
-                    )
+                frontier_status = (
+                    replay_assessment.frontier_statuses.get(identifier, "UNKNOWN")
+                    if replay_assessment is not None
+                    else "UNKNOWN"
                 )
+                if frontier_status != "PASS":
+                    found.append(
+                        _finding(
+                            (
+                                "FRONTIER_REPLAY_REFUTED"
+                                if frontier_status == "FAIL"
+                                else "UNRESOLVED_CONTRACT_BOUNDARY"
+                            ),
+                            frontier_status,
+                            row=row,
+                            reason=(
+                                "The materialized frontier was not discharged by "
+                                "a matching closed-catalogue verifier replay."
+                            ),
+                        )
+                    )
         for identifier in sorted(set(required) - set(observed)):
             found.append(
                 _finding(
@@ -1862,13 +1994,21 @@ def _validate_prdel_document(
                 {**row, "required_layers": active, "applicability_reasons": reasons}
             )
         coverage = assess_coverage(
-            coverage_rows, list(observed.values()), evidence, expected["binding"]
+            coverage_rows,
+            list(observed.values()),
+            evidence,
+            expected["binding"],
+            replayed_evidence=(
+                replay_assessment.results if replay_assessment is not None else ()
+            ),
         )
         # Base evidence is produced by the current deterministic predicates, never
         # by a carried PASS field or a candidate-authored test result.
         base_status = _status(found)
         report["predicate_results"] = predicate_results
         report["coverage"] = coverage
+        if coverage["execution_authentication"] == "VERIFIER_REPLAYED":
+            report["execution_provenance"] = "VERIFIER_REPLAYED_EXACT_HEAD"
         report["coverage"]["base_predicate_status"] = base_status
         for item in coverage["findings"]:
             if item.get("layer") == "base" and item["verdict"] != "FAIL":
@@ -1904,7 +2044,7 @@ def _validate_prdel_document(
                 for key in sorted(required)
             ],
         }
-        if executable:
+        if executable and coverage["execution_authentication"] != "VERIFIER_REPLAYED":
             found.append(
                 _finding(
                     "EXECUTED_VALIDATION_NOT_ESTABLISHED",
@@ -1923,8 +2063,10 @@ def _validate_prdel_document(
             )
         current = (_generate_prdel_template(
             Path(root), base, head, requirements_bytes, expected_requirements_digest,
-            sharded=True) if sharded else generator(
-            Path(root), base, head, requirements_bytes, expected_requirements_digest))
+            limits, sharded=True, contract=contract,
+            source_bound=(contract == SCHEMA_V2)) if sharded else generator(
+            Path(root), base, head, requirements_bytes, expected_requirements_digest,
+            limits))
         if current["binding"] != expected["binding"]:
             found.append(
                 _finding(
@@ -1995,6 +2137,9 @@ def evaluate_description_v2(
     expected_requirements_digest: str | None = None,
     evidence_bytes: bytes | None = None,
     expected_evidence_digest: str | None = None,
+    replay_plan_bytes: bytes | None = None,
+    expected_replay_plan_digest: str | None = None,
+    limits: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Evaluate only an explicitly selected version-two description."""
     return _evaluate_description(
@@ -2007,6 +2152,9 @@ def evaluate_description_v2(
         expected_requirements_digest,
         evidence_bytes,
         expected_evidence_digest,
+        replay_plan_bytes,
+        expected_replay_plan_digest,
+        limits,
         validator=validate_prdel_v2,
         renderer=render_prdel_v2,
         report_schema=REPORT_SCHEMA_V2,
@@ -2023,6 +2171,9 @@ def _evaluate_description(
     expected_requirements_digest: str | None,
     evidence_bytes: bytes | None,
     expected_evidence_digest: str | None,
+    replay_plan_bytes: bytes | None = None,
+    expected_replay_plan_digest: str | None = None,
+    limits: dict[str, Any] | None = None,
     *,
     validator: Any,
     renderer: Any,
@@ -2087,6 +2238,15 @@ def _evaluate_description(
             expected_requirements_digest,
             evidence_bytes,
             expected_evidence_digest,
+            *(
+                (
+                    replay_plan_bytes,
+                    expected_replay_plan_digest,
+                    limits,
+                )
+                if report_schema == REPORT_SCHEMA_V2
+                else ()
+            ),
         )
         # Arbitrary prose outside the exact rendering is not certified by source
         # identities. A caller may use the canonical rendering without the fence.
