@@ -63,8 +63,11 @@ epoch or wrong ledger identity FAIL. Finite parser/checker capacity exhaustion i
 UNKNOWN. Missing/inaccessible/locked database or uncertain COMMIT is UNKNOWN; no PASS
 is returned from uncertainty. The full issuer maps cancellation/interruption to a
 bounded UNKNOWN, with no fabricated receipt; the helper rolls back an active transaction
-when control returns. A kill/power loss can leave an uncertain durable commit, which
-requires read-only recovery rather than automatic reissue.
+when control returns. Explicit asynchronous cancellation and keyboard interruption of
+commit are `LEDGER_COMMIT_CANCELLED_OR_UNCERTAIN`; interrupted recheck and recovery are
+`LEDGER_REPLAY_CANCELLED` and `LEDGER_RECOVERY_CANCELLED`. None carries an earlier PASS.
+A kill/power loss can leave an uncertain durable commit, which requires read-only recovery
+rather than automatic reissue.
 
 `recheck_issuance_commit(receipt_bytes, *, proposal_bytes, expected_proposal_digest,
 selection)` performs a read-only snapshot of the same entry, verifies exact bytes,

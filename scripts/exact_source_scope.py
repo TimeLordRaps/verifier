@@ -4,6 +4,8 @@ The reader consumes exact manifest bytes and an injected callback for named
 members.  It deliberately has no repository-root, Git, glob, walk, network, or
 provider interface.  A successful local validation therefore remains bounded
 to the selected manifest and cannot establish repository completeness.
+Member paths must be Unicode scalar text in Unicode Normalization Form C (NFC);
+portable comparison keys detect aliases but never rewrite accepted path bytes.
 """
 
 from __future__ import annotations
@@ -13,6 +15,7 @@ import json
 from pathlib import PurePosixPath
 import re
 from typing import Any, Callable, Mapping
+import unicodedata
 
 
 SCHEMA_VERSION = "verifier-selected-source-scope-1"
@@ -84,9 +87,23 @@ def _valid_sha256(value: Any) -> bool:
     return type(value) is str and SHA256.fullmatch(value) is not None
 
 
+def _portable_path_key(value: str) -> str:
+    """Return a portable comparison key; accepted path bytes are never rewritten."""
+
+    return unicodedata.normalize("NFC", value.casefold())
+
+
 def _validate_path(value: Any) -> str:
     if type(value) is not str or not value or "\x00" in value or "\\" in value:
         _reject("MEMBER_PATH_INVALID", "member path is not canonical bounded text")
+    try:
+        value.encode("utf-8", "strict")
+    except UnicodeEncodeError as error:
+        raise ScopeInputError(
+            "MEMBER_PATH_INVALID", "member path is not Unicode scalar text"
+        ) from error
+    if unicodedata.normalize("NFC", value) != value:
+        _reject("MEMBER_PATH_INVALID", "member path is not NFC-normalized text")
     if value.startswith("/") or ":" in value:
         _reject("MEMBER_PATH_INVALID", "member path is absolute or drive-qualified")
     path = PurePosixPath(value)
@@ -97,6 +114,15 @@ def _validate_path(value: Any) -> str:
     ):
         _reject("MEMBER_PATH_INVALID", "member path is noncanonical or traversing")
     return value
+
+
+def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            _reject("MANIFEST_JSON_INVALID", "manifest contains a duplicate object key")
+        result[key] = value
+    return result
 
 
 def _parse_manifest(
@@ -126,7 +152,7 @@ def _parse_manifest(
     ):
         _reject("BYTE_BOUND_INVALID", "byte bounds must be nonnegative integers")
     try:
-        document = json.loads(manifest_bytes)
+        document = json.loads(manifest_bytes, object_pairs_hook=_unique_object)
     except (UnicodeDecodeError, json.JSONDecodeError) as error:
         raise ScopeInputError("MANIFEST_JSON_INVALID", "manifest is not valid JSON") from error
     document = _exact_object(
@@ -176,7 +202,7 @@ def _parse_manifest(
             "MEMBER_SHAPE_INVALID",
         )
         path = _validate_path(member["path"])
-        folded = path.casefold()
+        folded = _portable_path_key(path)
         if folded in seen:
             _reject("MEMBER_PATH_COLLISION", "member paths collide under case folding")
         seen.add(folded)

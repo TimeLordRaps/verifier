@@ -2,6 +2,8 @@
 
 This module never discovers members.  It receives one already validated relative
 path, checks only that path and its exact parent chain, and returns exact bytes.
+Paths must be Unicode scalar text in Unicode Normalization Form C (NFC); the
+adapter rejects noncanonical text rather than normalizing or rewriting it.
 Reading additionally requires a reviewed anchored-open capability.  No such
 capability is currently implemented here, so the production path fails closed
 before opening a file instead of falling back to pathname-based ``os.open``.
@@ -13,6 +15,7 @@ import os
 from pathlib import Path, PurePosixPath
 import stat
 from typing import Callable
+import unicodedata
 
 from exact_source_scope import MemberObservation
 
@@ -41,6 +44,14 @@ def _reject(code: str, message: str) -> None:
 def _canonical_parts(value: str) -> tuple[str, ...]:
     if type(value) is not str or not value or "\x00" in value or "\\" in value:
         _reject("MEMBER_PATH_INVALID", "member path is not canonical relative text")
+    try:
+        value.encode("utf-8", "strict")
+    except UnicodeEncodeError as error:
+        raise MaterializedMemberError(
+            "MEMBER_PATH_INVALID", "member path is not Unicode scalar text"
+        ) from error
+    if unicodedata.normalize("NFC", value) != value:
+        _reject("MEMBER_PATH_INVALID", "member path is not NFC-normalized text")
     if value.startswith("/") or ":" in value:
         _reject("MEMBER_PATH_INVALID", "member path is absolute or drive-qualified")
     path = PurePosixPath(value)

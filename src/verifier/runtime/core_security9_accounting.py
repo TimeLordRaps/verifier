@@ -147,7 +147,7 @@ def _falsifiers(value: Any, code: str, *, checker_identifier: str) -> None:
                  "SECURITY9_FALSIFIER_CHECKER_DIFFERS")
 
 
-def _dependency(value: Any, code: str) -> None:
+def _dependency(value: Any, code: str) -> str:
     _keys(value, {"requirement_id", "required_status", "source", "claim_sha256",
                   "checker", "falsifiers"}, code)
     _text(value["requirement_id"], code)
@@ -157,6 +157,7 @@ def _dependency(value: Any, code: str) -> None:
     _checker(value["checker"], code)
     _falsifiers(value["falsifiers"], code,
                 checker_identifier=value["checker"]["identifier"])
+    return value["required_status"]
 
 
 def _initial_report() -> dict[str, Any]:
@@ -370,7 +371,8 @@ def assess_security9_accounting(selection_bytes: bytes, *, requirements_bytes: b
             _keys(row, {"subject_instance_id", "requirement"}, "SECURITY9_CHILD_FIELDS")
             subject = _text(row["subject_instance_id"], "SECURITY9_CHILD_FIELDS")
             _require(subject in selected_instances, "SECURITY9_CHILD_SUBJECT_DIFFERS")
-            _dependency(row["requirement"], "SECURITY9_CHILD_FIELDS")
+            dependency_unknown |= (_dependency(
+                row["requirement"], "SECURITY9_CHILD_FIELDS") == "UNKNOWN")
             identifier = row["requirement"]["requirement_id"]
             _require(identifier not in children, "SECURITY9_DUPLICATE_CHILD_REQUIREMENT")
             children[identifier] = subject
@@ -387,7 +389,8 @@ def assess_security9_accounting(selection_bytes: bytes, *, requirements_bytes: b
             _require(bool(participants) and len(participants) == len(set(participants))
                      and all(value in selected_instances for value in participants),
                      "SECURITY9_INTERACTION_PARTICIPANTS_DIFFER")
-            _dependency(row["requirement"], "SECURITY9_INTERACTION_FIELDS")
+            interaction_unknown |= (_dependency(
+                row["requirement"], "SECURITY9_INTERACTION_FIELDS") == "UNKNOWN")
             identifier = row["requirement"]["requirement_id"]
             _require(identifier not in interactions, "SECURITY9_DUPLICATE_INTERACTION_REQUIREMENT")
             interactions[identifier] = set(participants)

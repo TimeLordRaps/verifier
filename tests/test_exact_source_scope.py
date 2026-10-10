@@ -212,6 +212,47 @@ def test_case_colliding_paths_fail_before_member_io(reader: ModuleType) -> None:
     assert _rejected(reader, raw, observations, "MEMBER_PATH_COLLISION") == []
 
 
+@pytest.mark.parametrize(
+    "path",
+    ("bad-\ud800.txt", "docs/cafe\u0301.txt"),
+    ids=("unpaired-surrogate", "non-nfc"),
+)
+def test_nonportable_unicode_paths_fail_before_member_io(
+    reader: ModuleType, path: str
+) -> None:
+    payload = b"x"
+    raw = _manifest(_member(path, payload))
+    assert _rejected(reader, raw, {path: payload}, "MEMBER_PATH_INVALID") == []
+
+
+def test_normalization_aliases_fail_before_member_io(reader: ModuleType) -> None:
+    payload = b"x"
+    composed = "docs/caf\u00e9.txt"
+    decomposed = "docs/cafe\u0301.txt"
+    raw = _manifest(
+        _member(composed, payload, role="DOCUMENT"),
+        _member(decomposed, payload, role="DOCUMENT"),
+    )
+    observations = {composed: payload, decomposed: payload}
+    assert _rejected(reader, raw, observations, "MEMBER_PATH_INVALID") == []
+
+
+def test_duplicate_json_keys_are_rejected_before_member_io(reader: ModuleType) -> None:
+    payload = b"x"
+    raw = _manifest(_member("src/verifier/a.py", payload))
+    raw = raw.replace(
+        b'"candidate_status":"CANDIDATE"',
+        b'"candidate_status":"REJECTED","candidate_status":"CANDIDATE"',
+        1,
+    )
+    assert _rejected(
+        reader,
+        raw,
+        {"src/verifier/a.py": payload},
+        "MANIFEST_JSON_INVALID",
+    ) == []
+
+
 @pytest.mark.parametrize("kind", ("LINK", "REPARSE", "DIRECTORY"))
 def test_nonregular_member_kinds_are_rejected(reader: ModuleType, kind: str) -> None:
     payload = b"x"

@@ -1,4 +1,7 @@
-"""Tiny synthetic tests for the private core obligation union validator."""
+"""Tiny synthetic tests for the private core obligation union validator.
+
+JavaScript Object Notation (JSON) supplies the candidate source encoding.
+"""
 from __future__ import annotations
 
 from copy import deepcopy
@@ -380,6 +383,24 @@ def test_release_ledger_adapter_rejects_internal_member_omission_and_source_mism
     with pytest.raises(ValueError, match="source binding"):
         validator.adapt_release_evidence_ledger(
             raw,
+            consumer_source_coordinate=coord,
+            expected_package_digest=None,
+            expected_mechanism_digest=None,
+        )
+
+
+@pytest.mark.parametrize("ambiguous_prefix", [
+    b'{"schema_version":"forged-duplicate",',
+    b'{"non_finite_extension":NaN,',
+])
+def test_release_ledger_adapter_rejects_ambiguous_json(ambiguous_prefix):
+    coord = coordinate()
+    raw = json.dumps(release_ledger(), sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ambiguous = ambiguous_prefix + raw[1:]
+
+    with pytest.raises(ValueError, match="JSON unavailable"):
+        validator.adapt_release_evidence_ledger(
+            ambiguous,
             consumer_source_coordinate=coord,
             expected_package_digest=None,
             expected_mechanism_digest=None,

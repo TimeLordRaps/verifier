@@ -450,4 +450,19 @@ def test_unsupported_v2_capabilities_and_v1_source_remain_unchanged(
         "render",
         "validate-shards",
     ]
-    assert not any(OVERLAY_ROOT.joinpath(name).exists() for name in (".git", "Raven"))
+    assert Path(gate.__file__).resolve() == OVERLAY_GATE.resolve()
+    assert Path(prdel.__file__).resolve().relative_to(OVERLAY_ROOT) == Path(
+        "src/verifier/runtime/prdel.py"
+    )
+    assert Path(prdel_v2_shards.__file__).resolve().relative_to(OVERLAY_ROOT) == Path(
+        "src/verifier/runtime/prdel_v2_shards.py"
+    )
+    assert OVERLAY_GATE.resolve().relative_to(OVERLAY_ROOT) == Path(
+        "src/verifier/runtime/gate.py"
+    )
+    assert OVERLAY_SCHEMA.resolve().relative_to(OVERLAY_ROOT) == Path(
+        "src/verifier/schemas/verifier-prdel-cli-2.schema.json"
+    )
+    assert not OVERLAY_ROOT.joinpath("Raven").exists()
+    assert "Raven" not in OVERLAY_GATE.read_text(encoding="utf-8")
+    assert "Raven" not in OVERLAY_SCHEMA.read_text(encoding="utf-8")

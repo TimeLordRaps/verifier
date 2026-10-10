@@ -441,6 +441,26 @@ def _normalized_hash(value: Any) -> str | None:
     return value
 
 
+def _json_document(raw: bytes, unavailable: str) -> Any:
+    """Decode portable JSON without last-key-wins or non-finite extensions."""
+    def pairs(items: list[tuple[str, Any]]) -> dict[str, Any]:
+        result: dict[str, Any] = {}
+        for key, value in items:
+            if key in result:
+                raise ValueError(unavailable)
+            result[key] = value
+        return result
+
+    def non_finite(_: str) -> Any:
+        raise ValueError(unavailable)
+
+    try:
+        return json.loads(raw.decode("utf-8"), object_pairs_hook=pairs,
+                          parse_constant=non_finite)
+    except (UnicodeError, ValueError) as exc:
+        raise ValueError(unavailable) from exc
+
+
 def adapt_harness_candidate(candidate_bytes: bytes, *, consumer_source_coordinate: Any,
                             expected_package_digest: str | None,
                             expected_mechanism_digest: str | None) -> dict[str, Any]:
@@ -449,10 +469,7 @@ def adapt_harness_candidate(candidate_bytes: bytes, *, consumer_source_coordinat
         raise ValueError("bounded candidate bytes required")
     if not _coordinate(consumer_source_coordinate):
         raise ValueError("consumer source coordinate required")
-    try:
-        candidate = json.loads(candidate_bytes.decode("utf-8"))
-    except (UnicodeError, ValueError) as exc:
-        raise ValueError("candidate JSON unavailable") from exc
+    candidate = _json_document(candidate_bytes, "candidate JSON unavailable")
     required = {"schema_version", "source_coordinate", "candidate_member_count",
                 "claim_sources", "members", "completeness"}
     if type(candidate) is not dict or not required <= set(candidate) \
@@ -532,10 +549,7 @@ def adapt_release_evidence_ledger(candidate_bytes: bytes, *, consumer_source_coo
         raise ValueError("bounded release ledger bytes required")
     if not _coordinate(consumer_source_coordinate):
         raise ValueError("consumer source coordinate required")
-    try:
-        ledger = json.loads(candidate_bytes.decode("utf-8"))
-    except (UnicodeError, ValueError) as exc:
-        raise ValueError("release ledger JSON unavailable") from exc
+    ledger = _json_document(candidate_bytes, "release ledger JSON unavailable")
     required = {"schema_version", "source_coordinate", "selection", "inventory", "rows",
                 "source_bindings", "gap_summary"}
     if type(ledger) is not dict or not required <= set(ledger) \
@@ -660,10 +674,7 @@ def adapt_core_family_slice(candidate_bytes: bytes, *, consumer_source_coordinat
         raise ValueError("bounded core family slice bytes required")
     if not _coordinate(consumer_source_coordinate):
         raise ValueError("consumer source coordinate required")
-    try:
-        candidate = json.loads(candidate_bytes.decode("utf-8"))
-    except (UnicodeError, ValueError) as exc:
-        raise ValueError("core family slice JSON unavailable") from exc
+    candidate = _json_document(candidate_bytes, "core family slice JSON unavailable")
     required = {"record_type", "status", "partition", "rows", "source_observations",
                 "counterexample", "claim_limits"}
     if type(candidate) is not dict or not required <= set(candidate) \
@@ -794,10 +805,7 @@ def adapt_selected_family_matrix(candidate_bytes: bytes, *, consumer_source_coor
         raise ValueError("bounded selected family matrix bytes required")
     if not _coordinate(consumer_source_coordinate):
         raise ValueError("consumer source coordinate required")
-    try:
-        matrix = json.loads(candidate_bytes.decode("utf-8"))
-    except (UnicodeError, ValueError) as exc:
-        raise ValueError("selected family matrix JSON unavailable") from exc
+    matrix = _json_document(candidate_bytes, "selected family matrix JSON unavailable")
     required = {"schema", "generated_from", "owned_object_kinds", "rows"}
     if type(matrix) is not dict or not required <= set(matrix) \
             or matrix.get("schema") != "verifier-v2-selected-family-obligation-matrix-1" \
@@ -907,10 +915,7 @@ def adapt_interaction_map(candidate_bytes: bytes, *, consumer_source_coordinate:
         raise ValueError("bounded interaction map bytes required")
     if not _coordinate(consumer_source_coordinate):
         raise ValueError("consumer source coordinate required")
-    try:
-        candidate = json.loads(candidate_bytes.decode("utf-8"))
-    except (UnicodeError, ValueError) as exc:
-        raise ValueError("interaction map JSON unavailable") from exc
+    candidate = _json_document(candidate_bytes, "interaction map JSON unavailable")
     required = {"schema_version", "status", "claim_boundary", "counts", "slot_rows",
                 "registered_candidate_member_rows", "source_binding", "source_snapshot"}
     if type(candidate) is not dict or not required <= set(candidate) \
@@ -1046,10 +1051,7 @@ def adapt_model_train_bundle(census_bytes: bytes, reconciliation_bytes: bytes,
             type(value) is not bytes or not value or len(value) > 16 * 1024 * 1024
             for value in [*raw.values(), sealed_manifest_bytes]):
         raise ValueError("bounded MODEL/TRAIN bundle and consumer coordinate required")
-    try:
-        sealed = json.loads(sealed_manifest_bytes.decode("utf-8"))
-    except (UnicodeError, ValueError) as exc:
-        raise ValueError("sealed manifest JSON unavailable") from exc
+    sealed = _json_document(sealed_manifest_bytes, "sealed manifest JSON unavailable")
     if (type(sealed) is not dict
             or sealed.get("schema_version") != "private-verifier-core-v2-census-sealed-manifest-1"
             or sealed.get("outcome") != "NOT_READY" or type(sealed.get("members")) is not list
@@ -1061,12 +1063,10 @@ def adapt_model_train_bundle(census_bytes: bytes, reconciliation_bytes: bytes,
         if (type(member) is not dict or member.get("sha256") != sha256(value).hexdigest()
                 or member.get("bytes") != len(value)):
             raise ValueError(f"sealed manifest mismatch for {name}")
-    try:
-        census = json.loads(census_bytes.decode("utf-8"))
-        reconciliation = json.loads(reconciliation_bytes.decode("utf-8"))
-        public = json.loads(public_release_bytes.decode("utf-8"))
-    except (UnicodeError, ValueError) as exc:
-        raise ValueError("MODEL/TRAIN bundle JSON unavailable") from exc
+    census = _json_document(census_bytes, "MODEL/TRAIN bundle JSON unavailable")
+    reconciliation = _json_document(reconciliation_bytes,
+                                    "MODEL/TRAIN bundle JSON unavailable")
+    public = _json_document(public_release_bytes, "MODEL/TRAIN bundle JSON unavailable")
     if (type(census) is not dict
             or census.get("schema_version") != "private-verifier-core-v2-model-train-tier-census-1"
             or census.get("candidate_completeness_claim") != "NONE"

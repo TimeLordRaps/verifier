@@ -1,6 +1,6 @@
 # Admitted trusted-root binding: test-first design
 
-Terminology: identifier (ID); operating system (OS).
+Terminology: identifier (ID); JavaScript Object Notation (JSON); operating system (OS).
 
 Status: REPAIRED OWNER GREEN, PENDING INDEPENDENT SUCCESSOR REVIEW. The original
 14-member coordinate was independently rejected: its frozen suite passed
@@ -25,8 +25,10 @@ returns a binding only if all of the following hold:
    reused (`admission_id` not already in the caller-owned ledger);
 4. the manifest bytes match `manifest_sha256` and the manifest's source
    coordinate equals `source_coordinate` (accepted reader checks);
-5. the manifest members contain no exact or case-folded path collision (accepted
-   reader check, before any member I/O);
+5. the manifest contains no duplicate JSON object key, every member path is
+   Unicode scalar text in Unicode Normalization Form C (NFC), and the members
+   contain no exact or portable case-folded path collision (accepted reader
+   checks, before any member I/O; path bytes are never normalized or rewritten);
 6. `materialization_coordinate` equals the specification digest over the parsed
    members (below);
 7. the borrowed root handle is a positive integer, is a disk directory, is not a

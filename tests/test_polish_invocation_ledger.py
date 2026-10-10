@@ -11,6 +11,7 @@ fixtures establish no complete polish, public execution or real operator authori
 """
 from __future__ import annotations
 
+import asyncio
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 import hashlib
@@ -171,3 +172,40 @@ def test_known_receipt_proposal_contradiction_precedes_database_availability(tmp
         expected_proposal_digest=ledger._digest(proposal), selection=selected)
     assert result["status"] == "FAIL" and result["replay_status"] == "REJECTED"
     assert not (tmp_path / "not-created.sqlite").exists()
+
+
+@pytest.mark.parametrize("interruption", [asyncio.CancelledError, KeyboardInterrupt])
+def test_commit_interruption_is_bounded_unknown_without_consumption(selected, monkeypatch, interruption):
+    choice, raw = selected
+
+    def cancelled(*args, **kwargs):
+        raise interruption()
+
+    monkeypatch.setattr(ledger, "_connect", cancelled)
+    result = commit(choice, raw)
+    assert result == {"schema_version": ledger.RECEIPT, "status": "UNKNOWN", "polished": False,
+        "invocation_consumption": "NOT_ESTABLISHED", "reason": "LEDGER_COMMIT_CANCELLED_OR_UNCERTAIN"}
+
+
+@pytest.mark.parametrize(("operation", "reason", "replay_status"), [
+    ("recheck", "LEDGER_REPLAY_CANCELLED", "REJECTED"),
+    ("recover", "LEDGER_RECOVERY_CANCELLED", "UNAVAILABLE"),
+])
+@pytest.mark.parametrize("interruption", [asyncio.CancelledError, KeyboardInterrupt])
+def test_read_interruption_is_bounded_unknown_not_carried_pass(
+        selected, monkeypatch, operation, reason, replay_status, interruption):
+    choice, raw = selected
+    receipt = commit(choice, raw)
+
+    def cancelled(*args, **kwargs):
+        raise interruption()
+
+    monkeypatch.setattr(ledger, "_connect", cancelled)
+    if operation == "recheck":
+        result = ledger.recheck_issuance_commit(canonical_bytes(receipt), proposal_bytes=raw,
+            expected_proposal_digest=digest(raw), selection=choice)
+    else:
+        result = ledger.recover_issuance_commit(raw, expected_proposal_digest=digest(raw),
+            invocation_id="test:one", selection=choice)
+    assert result == {"schema_version": ledger.REPLAY, "status": "UNKNOWN",
+        "replay_status": replay_status, "polished": False, "reason": reason}

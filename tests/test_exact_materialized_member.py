@@ -20,8 +20,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
 READER_PATH = SCRIPTS / "exact_source_scope.py"
 ADAPTER_PATH = SCRIPTS / "exact_materialized_member.py"
-FROZEN_READER_SHA256 = "dd9d95a8d35d1ba0795d0c3a27824c0f431635d8452e1cd399cc0c6f1d7ea9e3"
-FROZEN_READER_TEST_SHA256 = "66eab44af027ff0dd313a92927f3c8e44824c8f2084703eb4487c52b94bc4024"
+FROZEN_READER_SHA256 = "0304ca0eaf2f0dda052b205cf724fb22e7be959b1e1190c58c68733c06e6659b"
+FROZEN_READER_TEST_SHA256 = "d796f0ffad805fa660f04a0eaa9604f0a2f3b558bf69e2d2912a5a3dd1ef3464"
 SOURCE_COORDINATE = "ab" * 32
 
 
@@ -140,6 +140,29 @@ def test_exact_validated_member_is_the_only_opened_path(
     assert scope.member_paths == ("allowed/a.txt",)
     assert scope.completeness == "UNKNOWN"
     assert scope.release_admissible is False
+
+
+@pytest.mark.parametrize(
+    "path",
+    ("bad-\ud800.txt", "cafe\u0301.txt"),
+    ids=("unpaired-surrogate", "non-nfc"),
+)
+def test_nonportable_unicode_member_path_is_refused_before_filesystem_io(
+    modules: tuple[ModuleType, ModuleType],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    path: str,
+) -> None:
+    _, adapter = modules
+    root = tmp_path / "root"
+    root.mkdir()
+
+    def forbidden(*args: Any, **kwargs: Any) -> Any:
+        raise AssertionError("nonportable member path reached filesystem inspection")
+
+    monkeypatch.setattr(adapter, "_inspect_parent_chain", forbidden)
+    callback = adapter.exact_materialized_member_reader(root, max_member_bytes=16)
+    _adapter_error(adapter, "MEMBER_PATH_INVALID", lambda: callback(path))
 
 
 @pytest.mark.parametrize("position", ("ROOT", "PARENT"))

@@ -12,6 +12,11 @@ requirements. Child and interaction records carry their own source, claim,
 checker, and falsifier bindings. Missing, duplicated, substituted, or unassociated
 records are structural failures.
 
+A child or interaction record whose `required_status` remains `UNKNOWN` keeps the
+corresponding dependency or interaction census explicitly blocked even when the
+owning instance labels its selected finite list `COMPLETE`. List conservation does
+not establish applicability.
+
 `COMPLETE` is only a conservation claim about a separately selected finite list.
 `UNKNOWN` is retained when the selected source does not establish applicability.
 Even a structurally passing result reports semantic completeness, public

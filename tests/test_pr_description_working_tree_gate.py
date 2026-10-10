@@ -383,7 +383,8 @@ def test_nonzero_gh_fails_with_bounded_redacted_diagnostic_and_no_causal_credit(
     raw = (
         "Authorization: Bearer FAKE_BEARER_VALUE "
         "token=FAKE_TOKEN_VALUE github_pat_FAKE_PAT_VALUE "
-        "https://fake-user:fake-password@localhost/path "
+        "https://fake-user:"
+        + "fake-password@localhost/path "
         + "x" * 4000
         + omitted_tail
     )

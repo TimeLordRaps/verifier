@@ -27,6 +27,7 @@ EXPECTED_MEMBER_PATHS = {
     "scripts/check_prdel_v2_selection_r2.py",
     "src/verifier/runtime/gate.py",
     "src/verifier/runtime/prdel.py",
+    "src/verifier/runtime/prdel_coverage.py",
     "src/verifier/runtime/prdel_graph.py",
     "src/verifier/runtime/prdel_rules.py",
     "src/verifier/runtime/prdel_v2_shards.py",
@@ -37,6 +38,8 @@ EXPECTED_MEMBER_PATHS = {
     "tests/test_prdel_frontier_redefinition.py",
     "tests/test_prdel_graph_budget.py",
     "tests/test_prdel_graph_source_bound.py",
+    "tests/test_prdel_graph_variadic_annotations.py",
+    "tests/test_prdel_large_window.py",
     "tests/test_prdel_v2_cli_overlay.py",
     "tests/test_prdel_v2_native.py",
     "tests/test_prdel_v2_selection.py",
@@ -144,8 +147,16 @@ def test_exact_host_selected_two_coordinate_contract_passes(tmp_path: Path) -> N
         expected_release_subject_sha256=expected_b,
     )
     assert report["status"] == "PASS"
-    assert report["checked_files"] == 20
+    assert report["checked_files"] == 23
     assert report["findings"] == []
+
+
+def test_coordinate_binds_runtime_coverage_and_named_adversarial_checks() -> None:
+    assert {
+        "src/verifier/runtime/prdel_coverage.py",
+        "tests/test_prdel_graph_variadic_annotations.py",
+        "tests/test_prdel_large_window.py",
+    } <= set(CHECKER.IMPLEMENTATION_MEMBERS)
 
 
 def test_code_mutation_invalidates_implementation_coordinate(tmp_path: Path) -> None:

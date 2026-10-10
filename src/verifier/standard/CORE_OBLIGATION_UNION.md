@@ -57,6 +57,10 @@ The validator detects:
 
 Even a structurally clean union returns `semantic_completeness=UNKNOWN` and `release_admissible=false`. Skill text, registration, importability, test names, or route presence confer no authority or runtime credit.
 
+Candidate adapters reject duplicate JavaScript Object Notation (JSON) object keys and non-finite numeric
+extensions. Exact input bytes remain digest-bound, but an ambiguous decoder result
+cannot become a contribution under a last-key-wins interpretation.
+
 ## Repository integration boundary
 
 The repository integrates this validator through exactly these files:

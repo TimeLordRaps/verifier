@@ -2,6 +2,8 @@
 
 The caller supplies a trusted directory handle.  This module never derives the
 root from a path and has no pathname fallback.
+Every component must be Unicode scalar text in Unicode Normalization Form C
+(NFC); invalid or noncanonical text is refused before a native operation.
 """
 
 from __future__ import annotations
@@ -11,6 +13,7 @@ from dataclasses import dataclass
 import os
 import sys
 from typing import Callable, Protocol
+import unicodedata
 
 
 FILE_ATTRIBUTE_DIRECTORY = 0x00000010
@@ -272,6 +275,7 @@ def _validate_inputs(root_handle: int, parts: tuple[str, ...]) -> None:
             ) from error
         if (
             component in {".", ".."}
+            or unicodedata.normalize("NFC", component) != component
             or any(character in component for character in ("/", "\\", ":", "\x00"))
             or len(encoded) // 2 > 255
         ):

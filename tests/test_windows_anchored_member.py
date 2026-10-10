@@ -222,7 +222,17 @@ def test_failure_paths_close_each_owned_handle_once(opener: ModuleType, failure:
 
 @pytest.mark.parametrize(
     "parts",
-    ((), ("",), (".",), ("..",), ("a/b",), ("a\\b",), ("C:",), ("nul\x00x",)),
+    (
+        (),
+        ("",),
+        (".",),
+        ("..",),
+        ("a/b",),
+        ("a\\b",),
+        ("C:",),
+        ("nul\x00x",),
+        ("cafe\u0301.txt",),
+    ),
 )
 def test_malformed_components_fail_before_native_operations(
     opener: ModuleType, parts: tuple[str, ...]
@@ -296,11 +306,11 @@ def test_failed_close_is_reported_and_other_owned_handle_is_cleaned(
 
 
 @pytest.mark.skipif(os.name != "nt", reason="Windows-only native synthetic control")
-def test_actual_native_backend_reads_only_synthetic_member(
+def test_actual_native_backend_preserves_spaces_and_windows_case_behavior(
     opener: ModuleType, tmp_path: Path
 ) -> None:
     root = tmp_path / "root"
-    target = root / "parent" / "a.txt"
+    target = root / "Parent With Spaces" / "Case File.TXT"
     target.parent.mkdir(parents=True)
     target.write_bytes(b"anchored-synthetic")
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -328,7 +338,7 @@ def test_actual_native_backend_reads_only_synthetic_member(
     assert handle not in (None, ctypes.c_void_p(-1).value)
     try:
         descriptor = opener.open_anchored_member(
-            int(handle), ("parent", "a.txt")
+            int(handle), ("parent with spaces", "case file.txt")
         )
         try:
             assert os.read(descriptor, 64) == b"anchored-synthetic"

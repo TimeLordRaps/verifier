@@ -105,6 +105,38 @@ def test_release_roles_cannot_be_satisfied_by_one_reused_artifact():
     assert assess(selection,files)["status"] == "FAIL"
 
 
+def test_release_roles_cannot_use_casefold_alias_paths():
+    selection, files = fixture()
+    files["WHEEL.ARTIFACT"] = files["wheel.artifact"]
+    selection["release_tuple"]["sdist"] = {
+        "path": "WHEEL.ARTIFACT",
+        "sha256": binding.digest(files["WHEEL.ARTIFACT"]),
+    }
+    assert assess(selection, files)["status"] == "FAIL"
+
+
+def test_source_inventory_rejects_casefold_alias_paths():
+    selection, files = fixture()
+    for name in ("Docs/A.txt", "docs/a.txt"):
+        files[name] = name.encode("utf-8")
+        selection["source_inventory"].append(
+            {"path": name, "sha256": binding.digest(files[name])}
+        )
+    selection["source_inventory"].sort(key=lambda row: row["path"])
+    assert assess(selection, files)["status"] == "FAIL"
+
+
+def test_source_inventory_rejects_non_nfc_path_instead_of_rewriting_it():
+    selection, files = fixture()
+    path = "docs/cafe\u0301.txt"
+    files[path] = b"decomposed path"
+    selection["source_inventory"].append(
+        {"path": path, "sha256": binding.digest(files[path])}
+    )
+    selection["source_inventory"].sort(key=lambda row: row["path"])
+    assert assess(selection, files)["status"] == "FAIL"
+
+
 def test_capacity_exhaustion_is_unknown(monkeypatch):
     selection, files = fixture()
     monkeypatch.setattr(binding,"MAX_FILE_BYTES",3)

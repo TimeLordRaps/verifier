@@ -306,7 +306,7 @@ class _Snapshot:
                 )
                 continue
             try:
-                tree = ast.parse(data, filename=path)
+                tree = ast.parse(data, filename=path, type_comments=True)
             except (
                 SyntaxError,
                 ValueError,
@@ -325,7 +325,7 @@ class _Snapshot:
                 if isinstance(exc, SyntaxError) and exc.lineno and exc.lineno > 1:
                     prefix = b"".join(data.splitlines(keepends=True)[: exc.lineno - 1])
                     try:
-                        tree = ast.parse(prefix, filename=path)
+                        tree = ast.parse(prefix, filename=path, type_comments=True)
                     except (SyntaxError, ValueError, TypeError, RecursionError, MemoryError):
                         tree = None
                 if tree is None:
@@ -345,7 +345,7 @@ class _Snapshot:
                         ast.AsyncFunctionDef,
                         ast.AnnAssign,
                     ),
-                ):
+                ) or (isinstance(node, ast.Assign) and node.type_comment is not None):
                     self.items.append((path, node, owner, class_name))
                 child_owner, child_class = owner, class_name
                 if isinstance(
@@ -649,23 +649,67 @@ class _Snapshot:
                                         self.ref(path, child),
                                     )
             elif isinstance(
-                node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.AnnAssign)
+                node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.AnnAssign, ast.Assign)
             ):
-                annotations: list[ast.AST] = []
+                annotation_owner = owner
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    annotation_owner = owner + "." + node.name if owner else node.name
+                annotations: list[tuple[ast.AST, ast.AST, bool]] = []
+
+                def append_type_comment(
+                    value: str, mode: str, location: ast.AST
+                ) -> None:
+                    self.graph.step()
+                    try:
+                        parsed = ast.parse(value, mode=mode)
+                    except (
+                        SyntaxError,
+                        ValueError,
+                        TypeError,
+                        RecursionError,
+                        MemoryError,
+                    ) as exc:
+                        target = self.definitions.get(
+                            (path, annotation_owner), self.file_nodes[path]
+                        )
+                        self.graph.boundary(
+                            "unresolved_annotation",
+                            path,
+                            self.side,
+                            self.ref(path, location),
+                            (
+                                "Parse the retained type comment and establish its "
+                                "annotation relationships: " + type(exc).__name__
+                            ),
+                            self.graph.nodes[target]["source_obligations"],
+                            consumer_id=target,
+                            relationship="annotation",
+                            expression_identity=_identifier("type-comment", value),
+                        )
+                        return
+                    annotations.append((parsed, location, True))
+
                 if isinstance(node, ast.AnnAssign):
-                    annotations = [node.annotation]
+                    annotations = [(node.annotation, node.annotation, False)]
+                elif isinstance(node, ast.Assign):
+                    if node.type_comment is not None:
+                        append_type_comment(node.type_comment, "eval", node)
                 else:
                     args = node.args.posonlyargs + node.args.args + node.args.kwonlyargs
                     args += [arg for arg in (node.args.vararg, node.args.kwarg) if arg]
                     annotations = [
-                        arg.annotation for arg in args if arg.annotation is not None
+                        (arg.annotation, arg.annotation, False)
+                        for arg in args
+                        if arg.annotation is not None
                     ]
                     if node.returns is not None:
-                        annotations.append(node.returns)
-                annotation_owner = owner
-                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                    annotation_owner = owner + "." + node.name if owner else node.name
-                for annotation in annotations:
+                        annotations.append((node.returns, node.returns, False))
+                    for arg in args:
+                        if arg.type_comment is not None:
+                            append_type_comment(arg.type_comment, "eval", arg)
+                    if node.type_comment is not None:
+                        append_type_comment(node.type_comment, "func_type", node)
+                for annotation, location, from_type_comment in annotations:
                     pending = [annotation]
                     while pending:
                         self.graph.step()
@@ -673,6 +717,8 @@ class _Snapshot:
                         if isinstance(
                             expression, (ast.Name, ast.Attribute, ast.Constant)
                         ):
+                            if from_type_comment:
+                                expression = ast.copy_location(expression, location)
                             self.connection(
                                 path,
                                 annotation_owner,

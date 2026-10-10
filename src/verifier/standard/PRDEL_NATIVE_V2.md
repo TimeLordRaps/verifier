@@ -21,9 +21,13 @@ The selected native document route is:
 Generation and validation recompute exact selected source and requirement bindings.
 The source-bound impact projection keeps changed-reachable relationships and required
 unresolved frontiers. Missing, dynamic, external, parse-bounded, traversal-bounded,
-or output-bounded relationships remain `UNKNOWN`; prose cannot close them. The private
-shard transport partitions aligned obligation/record pairs while retaining the complete
-impact graph in the manifest. Transport integrity is not gate clearance.
+or output-bounded relationships remain `UNKNOWN`; prose cannot close them. Resolved
+Python annotations include function, argument, and assignment type comments; an
+unresolved or malformed annotation remains an explicit frontier. The private shard
+transport partitions aligned obligation/record pairs while retaining the complete
+impact graph in the manifest. A receiver preflights the per-artifact and aggregate
+packet byte ceilings before shard hashing or decoding. Transport integrity is not gate
+clearance.
 
 ## Bounds
 
@@ -45,11 +49,12 @@ does not become a passing result.
 
 ## Unsupported capabilities
 
-The version-2 command-line interface (CLI) supports native template generation and
-exact validation. It fail-closes as `UNKNOWN` for version-2 rule compilation and
-definitions, preventative comparison, explicit render or impact-directed acyclic-graph
-tool operations, and manifest/shard selectors. The separately selected private Python
-shard transport does not make those CLI selectors available. The version-1 compiler in
+The base version-2 command-line interface (CLI) route supports native template
+generation and exact validation. The dependent CLI overlay selected in
+`PRDEL_NATIVE_V2_CLI.md` additionally supports exact version-2 rendering and private
+manifest/shard validation. Version-2 rule compilation and authored definitions,
+preventative comparison, impact-directed acyclic-graph tool output, and frontier
+discharge remain unsupported and fail closed as `UNKNOWN`. The version-1 compiler in
 `runtime/prdel_rules.py` remains version 1 and must not be cast as a version-2 compiler.
 
 ## Compatibility and claim boundary

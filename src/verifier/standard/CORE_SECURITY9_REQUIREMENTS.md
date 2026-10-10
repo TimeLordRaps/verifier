@@ -40,6 +40,9 @@ instances or native dependency nodes. Until their applicability and complete set
 independently established, the affected Security-9 family census remains `UNKNOWN`.
 A passing subject association, issuer signature, hash or neighboring family cannot
 silently discharge an unselected interaction.
+Likewise, a selected child or interaction whose own required status is `UNKNOWN`
+keeps its corresponding census unresolved; a parent `COMPLETE` label cannot promote
+that applicability uncertainty.
 
 ## Source and mechanism binding
 

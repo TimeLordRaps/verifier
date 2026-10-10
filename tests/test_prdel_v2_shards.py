@@ -308,6 +308,29 @@ def test_v2_transport_enforces_exact_packet_bound(
         )
 
 
+def test_v2_reader_preflights_aggregate_bound_before_shard_hashing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    document = _cross_partition_document(monkeypatch)
+    packet = prdel_v2_shards.partition_prdel_v2_document(
+        document, max_artifact_bytes=65536
+    )
+    manifest = copy.deepcopy(packet["manifest"])
+    manifest["max_packet_bytes"] = 1
+    manifest_bytes = prdel.canonical(manifest)
+    shard_bytes = [prdel.canonical(shard) for shard in packet["shards"]]
+
+    monkeypatch.setattr(
+        prdel,
+        "digest",
+        lambda raw: pytest.fail("over-budget shard was hashed before admission"),
+    )
+    with pytest.raises(prdel.PrdelError, match="aggregate packet byte bound"):
+        prdel_v2_shards.reconstruct_prdel_v2_document(
+            manifest_bytes, shard_bytes
+        )
+
+
 def test_v2_transport_enforces_one_row_artifact_bound(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

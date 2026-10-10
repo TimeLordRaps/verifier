@@ -8,8 +8,8 @@
     "algorithm": "SHA256_CANONICAL_JSON_LF",
     "member_scope": "EXACT_EXECUTABLE_CHECKER_SCHEMA_MEMBERS",
     "profile_and_receipt_bytes_excluded": true,
-    "member_count": 20,
-    "sha256": "c33cb9894e42a09f2b0f9ee56651e80170f6a323abd56d68a54e187141a55588"
+    "member_count": 23,
+    "sha256": "66985cb6fb6c31b1e7b665b53b2c167e31d1730355c4c7cefef75c989234ca88"
   },
   "implementation_inventory": [
     {
@@ -27,8 +27,8 @@
     {
       "path": "scripts/check_prdel_v2_selection_r2.py",
       "kind": "CHECKER",
-      "bytes": 20984,
-      "sha256": "7e4ed971a6c804565ea28a652e9fc22ca241e514bc76038ecfd634bedc5d8d65"
+      "bytes": 21160,
+      "sha256": "4b4125d7ec6c52bad16ceefa64390bbf113ef7ae6413a8999f1fd54bfb630b7d"
     },
     {
       "path": "src/verifier/runtime/gate.py",
@@ -43,10 +43,16 @@
       "sha256": "f469008504571d0572a4dc7cbb4cf8d447f3806a90a639450dce5001c98aeefa"
     },
     {
+      "path": "src/verifier/runtime/prdel_coverage.py",
+      "kind": "EXECUTABLE",
+      "bytes": 41769,
+      "sha256": "4a0b4ea9475019b5869f99df1a123f8e72d311f389c3c7e9e4b54ecbda4ac528"
+    },
+    {
       "path": "src/verifier/runtime/prdel_graph.py",
       "kind": "EXECUTABLE",
-      "bytes": 55331,
-      "sha256": "a27f431caacf425ed235b68551a31b59690bd415cf6d8c71a70d4b12a9e13b4a"
+      "bytes": 57744,
+      "sha256": "5e18b7f2e5b0b9e47e211ae72ae2fc1cd68df6845d5610f03684beba1dcde4cc"
     },
     {
       "path": "src/verifier/runtime/prdel_rules.py",
@@ -57,8 +63,8 @@
     {
       "path": "src/verifier/runtime/prdel_v2_shards.py",
       "kind": "EXECUTABLE",
-      "bytes": 26041,
-      "sha256": "707be09675bc8a750f803a9bb725d47ca69eb2d060e7c08a8db7d56fd13f2619"
+      "bytes": 26392,
+      "sha256": "1ac48d9cfae380f039b1de19bdc3a6f43becfb504a7445f49455baacc3466786"
     },
     {
       "path": "src/verifier/schemas/verifier-prdel-2.schema.json",
@@ -103,10 +109,22 @@
       "sha256": "f037598c81c96a1c546be6a449fcb5d0cbe44e936dffe5e3b90918570b63bfa8"
     },
     {
+      "path": "tests/test_prdel_graph_variadic_annotations.py",
+      "kind": "CHECKER",
+      "bytes": 3500,
+      "sha256": "872f600a359647b22f62dd01b7633431fb8f267437381199122ab4e9a023f7b4"
+    },
+    {
+      "path": "tests/test_prdel_large_window.py",
+      "kind": "CHECKER",
+      "bytes": 5811,
+      "sha256": "5fd04ebcbdf26f213accc5663c40f2b325b45b3851d8652f272b59c8315ce524"
+    },
+    {
       "path": "tests/test_prdel_v2_cli_overlay.py",
       "kind": "CHECKER",
-      "bytes": 14887,
-      "sha256": "98f60010126bc58d93a43a7a44f8f8cf13522f2c460baafd56587b5dfb3ec5d1"
+      "bytes": 15579,
+      "sha256": "2c16e4773bf376fe8d10fe9438b066678a99a1710cee7d3995e5fab804fdca68"
     },
     {
       "path": "tests/test_prdel_v2_native.py",
@@ -123,14 +141,14 @@
     {
       "path": "tests/test_prdel_v2_selection_r2.py",
       "kind": "CHECKER",
-      "bytes": 9582,
-      "sha256": "b050ab317e451bc443186564d2fc25a0cd5cdcd199db5fa511dfbffa0e5cc82c"
+      "bytes": 10017,
+      "sha256": "9646de067c51ad89fcfa4c9720e4a12126be15251f329732f9aea9fc6a677ea9"
     },
     {
       "path": "tests/test_prdel_v2_shards.py",
       "kind": "CHECKER",
-      "bytes": 14590,
-      "sha256": "3dd7638a1ffdd968250bec6858e05d1e815b99f2bac4265422f7c1f4e406e1d3"
+      "bytes": 15406,
+      "sha256": "f6b6658adaebb8f95ea092bd0488fcb5af1302b450cab32ddc718ec443e166e8"
     }
   ],
   "specifications": [
@@ -141,8 +159,8 @@
     },
     {
       "path": "src/verifier/standard/PRDEL_NATIVE_V2.md",
-      "bytes": 3431,
-      "sha256": "9310d289e1ae9b46e332f041e01760a1bc8b59070829c6b2b6003acba739c0cc"
+      "bytes": 3750,
+      "sha256": "9f1086b04ea835faae381ed312672e91e2ab7041580558187a1708e2661eb01c"
     }
   ],
   "legacy_compatibility": {

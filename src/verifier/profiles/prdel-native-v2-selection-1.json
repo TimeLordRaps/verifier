@@ -85,8 +85,8 @@
         "Defaults: nodes 10000, edges 20000, operations 200000, output bytes 8388608.",
         "Incomplete discovery, projection, condensation, or output remains UNKNOWN."
       ],
-      "bytes": 55331,
-      "sha256": "a27f431caacf425ed235b68551a31b59690bd415cf6d8c71a70d4b12a9e13b4a"
+      "bytes": 57744,
+      "sha256": "5e18b7f2e5b0b9e47e211ae72ae2fc1cd68df6845d5610f03684beba1dcde4cc"
     },
     {
       "path": "src/verifier/runtime/prdel_rules.py",
@@ -118,8 +118,8 @@
         "Private Python transport only; CLI shard selectors remain unsupported.",
         "Packet bytes <= 67108864 and artifact bytes <= 33554432."
       ],
-      "bytes": 26041,
-      "sha256": "707be09675bc8a750f803a9bb725d47ca69eb2d060e7c08a8db7d56fd13f2619"
+      "bytes": 26392,
+      "sha256": "1ac48d9cfae380f039b1de19bdc3a6f43becfb504a7445f49455baacc3466786"
     },
     {
       "path": "src/verifier/schemas/verifier-prdel-2.schema.json",
@@ -178,8 +178,8 @@
       "limits": [
         "Development-candidate contract; semantic completeness remains UNKNOWN."
       ],
-      "bytes": 3431,
-      "sha256": "9310d289e1ae9b46e332f041e01760a1bc8b59070829c6b2b6003acba739c0cc"
+      "bytes": 3750,
+      "sha256": "9f1086b04ea835faae381ed312672e91e2ab7041580558187a1708e2661eb01c"
     },
     {
       "path": "src/verifier/standard/PRDEL_SHARDS.md",
@@ -238,8 +238,8 @@
       "limits": [
         "Test bytes are a refutation surface, not authenticated execution evidence."
       ],
-      "bytes": 14590,
-      "sha256": "3dd7638a1ffdd968250bec6858e05d1e815b99f2bac4265422f7c1f4e406e1d3"
+      "bytes": 15406,
+      "sha256": "f6b6658adaebb8f95ea092bd0488fcb5af1302b450cab32ddc718ec443e166e8"
     }
   ],
   "semantic_completeness": "UNKNOWN",

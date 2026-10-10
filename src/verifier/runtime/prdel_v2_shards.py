@@ -437,6 +437,13 @@ def reconstruct_prdel_v2_document(
         raise prdel.PrdelUnavailable("missing selected shard bytes")
     if len(shard_bytes) > len(entries):
         raise prdel.PrdelError("extraneous selected shard bytes")
+    aggregate = len(manifest_bytes)
+    for raw in shard_bytes:
+        if type(raw) is not bytes or len(raw) > max_artifact_bytes:
+            raise prdel.PrdelError("shard artifact byte bound exceeded")
+        aggregate += len(raw)
+        if aggregate > max_packet_bytes:
+            raise prdel.PrdelError("aggregate packet byte bound exceeded")
     header = manifest.get("document_header")
     if (
         type(header) is not dict

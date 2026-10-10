@@ -223,6 +223,21 @@ def test_unknown_dependency_and_interaction_censuses_remain_explicit_blockers():
     assert report["status"] == "UNKNOWN"
 
 
+@pytest.mark.parametrize(("collection", "blocker"), [
+    ("child_requirements", "SECURITY9_DEPENDENCY_CENSUS_UNKNOWN"),
+    ("interaction_requirements", "SECURITY9_INTERACTION_CENSUS_UNKNOWN"),
+])
+def test_unknown_requirement_status_cannot_hide_behind_complete_census(collection, blocker):
+    selection, requirements, coordinate = fixture()
+    selection[collection][0]["requirement"]["required_status"] = "UNKNOWN"
+
+    report = assess(selection, requirements, coordinate)
+
+    assert report["structural_status"] == "PASS"
+    assert blocker in report["blockers"]
+    assert report["status"] == "UNKNOWN"
+
+
 def test_cancellation_is_unknown_and_grants_no_structural_credit():
     selection, requirements, coordinate = fixture()
     report = assess(selection, requirements, coordinate, cancelled=True)

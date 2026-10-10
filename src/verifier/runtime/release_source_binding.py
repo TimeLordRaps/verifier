@@ -3,6 +3,8 @@
 Terminology: command-line interface (CLI); application programming interface (API);
 JavaScript Object Notation (JSON); Secure Hash Algorithm 256-bit (SHA-256);
 Software Bill of Materials (SBOM); mebibytes (MiB); ZIP archive format (ZIP).
+Unicode Normalization Form C (NFC) is required for every selected path; portable
+case-folded comparison detects aliases without rewriting selected path bytes.
 One selected VERIFIER subject binds the source ZIP, wheel, source distribution,
 SBOM and external manifest, the full selected source inventory, public surface
 inventory and selected actual harness-execution records. Console aliases share
@@ -18,6 +20,7 @@ import hashlib
 from pathlib import Path, PurePosixPath
 import re
 from typing import Any
+import unicodedata
 
 from verifier.core.certificate import canonical_bytes
 from verifier.core.receipt import strict_json_loads
@@ -58,6 +61,12 @@ def _hash(value: Any) -> bool:
     return type(value) is str and len(value) == 71 and re.fullmatch(r"sha256:[0-9a-f]{64}", value) is not None
 
 
+def _portable_path_key(value: str) -> str:
+    """Return a comparison key only; selected path bytes are never rewritten."""
+
+    return unicodedata.normalize("NFC", value.casefold())
+
+
 def _reference(value: Any) -> dict[str, str]:
     if type(value) is not dict or set(value) != {"path", "sha256"} or not _hash(value["sha256"]):
         raise ValueError("exact path/digest reference required")
@@ -66,7 +75,9 @@ def _reference(value: Any) -> dict[str, str]:
             or name.startswith("/") or any(part in {"", ".", ".."} for part in name.split("/"))
             or str(PurePosixPath(name)) != name):
         raise ValueError("bounded canonical relative path required")
-    name.encode("utf-8")
+    name.encode("utf-8", "strict")
+    if unicodedata.normalize("NFC", name) != name:
+        raise ValueError("NFC-normalized path required")
     return value
 
 
@@ -177,7 +188,10 @@ def assess_release_source_binding(selection_bytes: bytes, file_bytes: dict[str, 
             raise ValueError("one exact VERIFIER subject and revision binding required")
         if type(value["release_tuple"]) is not dict or set(value["release_tuple"]) != RELEASE_ROLES:
             raise ValueError("complete five-artifact release tuple required")
-        if len({_reference(row)["path"] for row in value["release_tuple"].values()}) != len(RELEASE_ROLES):
+        release_references = {
+            role: _reference(value["release_tuple"][role]) for role in sorted(RELEASE_ROLES)
+        }
+        if len({_portable_path_key(row["path"]) for row in release_references.values()}) != len(RELEASE_ROLES):
             raise ValueError("release artifact roles require distinct paths")
         if value["console_scripts"] != ALIASES:
             raise ValueError("all three console aliases must bind the same supported entrypoint")
@@ -190,10 +204,13 @@ def assess_release_source_binding(selection_bytes: bytes, file_bytes: dict[str, 
         if len(sources) > MAX_FILES or len(runs) > 256:
             raise _Exhausted("selected source or harness count bound exhausted")
         references = [("/subject/record", _reference(subject["record"]))]
-        references += [("/release_tuple/" + role, _reference(value["release_tuple"][role])) for role in sorted(RELEASE_ROLES)]
-        references += [("/source_inventory/" + str(index), _reference(row)) for index, row in enumerate(sources)]
-        paths = [row["path"] for row in sources]
-        if paths != sorted(set(paths)) or not {"pyproject.toml", "src/verifier/__init__.py", "src/verifier/runtime/public_cli.py"} <= set(paths):
+        references += [("/release_tuple/" + role, release_references[role]) for role in sorted(RELEASE_ROLES)]
+        source_references = [_reference(row) for row in sources]
+        references += [("/source_inventory/" + str(index), row) for index, row in enumerate(source_references)]
+        paths = [row["path"] for row in source_references]
+        if (paths != sorted(set(paths))
+                or len({_portable_path_key(path) for path in paths}) != len(paths)
+                or not {"pyproject.toml", "src/verifier/__init__.py", "src/verifier/runtime/public_cli.py"} <= set(paths)):
             raise ValueError("source inventory omits release/entrypoint/API declaration anchors or has ambiguous paths")
         references += [("/" + name, _reference(value[name])) for name in ("public_surface_inventory", "applicability_inventory")]
         for index, run in enumerate(runs):

@@ -8,13 +8,13 @@
     "algorithm": "SHA256_CANONICAL_JSON_LF",
     "member_scope": "EXACT_EXECUTABLE_CHECKER_SCHEMA_MEMBERS",
     "profile_and_receipt_bytes_excluded": true,
-    "member_count": 20,
-    "sha256": "c33cb9894e42a09f2b0f9ee56651e80170f6a323abd56d68a54e187141a55588"
+    "member_count": 23,
+    "sha256": "66985cb6fb6c31b1e7b665b53b2c167e31d1730355c4c7cefef75c989234ca88"
   },
   "native_profile": {
     "path": "src/verifier/profiles/prdel-native-v2-selection-2.json",
-    "bytes": 6160,
-    "sha256": "46585e4e512628126c18a2fa7997912b1fc3392a7b3495dea1677b227514f499"
+    "bytes": 6761,
+    "sha256": "dca30ca9721cc4b6a0792b82864b2587a5160fd5b404fe8199e7085af9b8a4d8"
   },
   "specifications": [
     {

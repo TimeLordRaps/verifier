@@ -50,12 +50,17 @@ contract and must be treated as `UNKNOWN`, not accepted behavior.
 
 Member text is independently required to be a nonempty tuple of canonical
 single components: no empty, dot, dot-dot, slash, backslash, colon or NUL. Each
-component must encode as strict UTF-16LE and contain no more than 255 UTF-16 code
-units. `UNICODE_STRING.Length` is derived from the encoded bytes, never Python
-character count, so non-BMP characters cannot truncate native selection.
+component must be Unicode scalar text in Unicode Normalization Form C (NFC),
+encode as strict UTF-16LE, and contain no more than 255 UTF-16 code units. The
+opener rejects rather than normalizes non-NFC text. `UNICODE_STRING.Length` is
+derived from the encoded bytes, never Python character count, so non-BMP
+characters cannot truncate native selection.
 
 Each component is passed alone as an `UNICODE_STRING` to `NtCreateFile`, with
 `OBJECT_ATTRIBUTES.RootDirectory` set to the currently held parent handle.
+The native object lookup retains Windows case-insensitive behavior while the
+selected-source parser rejects two portable case-fold aliases in one manifest;
+spaces are literal component text and are never shell-quoted or split.
 Every open uses `FILE_OPEN_REPARSE_POINT`; parent components additionally use
 `FILE_DIRECTORY_FILE`, and the leaf uses `FILE_NON_DIRECTORY_FILE`. The opener
 never joins an absolute or root-relative pathname.

@@ -1,7 +1,7 @@
 # Exact selected-source reader: test-first design
 
-Terminology: application programming interface (API); Secure Hash Algorithm 256-bit
-(SHA-256).
+Terminology: application programming interface (API); JavaScript Object Notation
+(JSON); Secure Hash Algorithm 256-bit (SHA-256); Unicode Normalization Form C (NFC).
 
 Status: private test-first candidate; production reader intentionally absent.
 
@@ -34,13 +34,18 @@ glob, enumerate Git, or infer completeness.
    completeness `UNKNOWN`, and `release_admissible: false`.
 3. Require a separately supplied source coordinate equal to the manifest value.
 4. Reject noncanonical, absolute, drive-qualified, traversing, backslash,
-   duplicate, and case-colliding paths before member I/O.
+   non-Unicode-scalar, non-NFC, duplicate, and portable case-fold-colliding
+   paths before member I/O. Never normalize or rewrite a path into acceptance.
 5. Reject missing, linked, reparsed, directory, oversized, size-mismatched, and
    digest-mismatched members.
 6. Never request an unlisted member and never invoke discovery operations.
 7. A set of local PASS results produces bounded PASS but global `UNKNOWN`, with
    repository and semantic completeness `UNKNOWN` and release admissibility false.
 8. Any local FAIL remains FAIL.
+
+The JSON object model is strict: a duplicate key at any nesting depth is
+ambiguous and fails before member I/O rather than allowing last-key-wins
+interpretation.
 
 ## Explicit non-claims
 

@@ -8,6 +8,10 @@ provide only the reader's exact-member callback. It receives one synthetic root
 and one already validated relative path at a time. It has no walk, glob, Git,
 network, provider, package or repository-completeness interface.
 
+Member paths are Unicode scalar text in Unicode Normalization Form C (NFC).
+The adapter independently rejects invalid or non-NFC text before filesystem
+inspection and never normalizes or rewrites path identity.
+
 For each named path it must:
 
 1. inspect the root and each exact parent component with `lstat`;

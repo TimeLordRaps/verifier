@@ -15,6 +15,7 @@ its path or policy epoch. Integer timestamps are host observations, not time tru
 """
 from __future__ import annotations
 
+import asyncio
 from contextlib import closing
 from dataclasses import dataclass
 import hashlib
@@ -224,7 +225,7 @@ def commit_issuance(proposal_bytes: bytes, *, expected_proposal_digest: str,
                 raise
     except (codec._Exhausted, RecursionError, OverflowError):
         result["reason"] = "LEDGER_RESOURCE_BOUND_EXHAUSTED"
-    except KeyboardInterrupt:
+    except (asyncio.CancelledError, KeyboardInterrupt):
         result["reason"] = "LEDGER_COMMIT_CANCELLED_OR_UNCERTAIN"
     except (OSError, sqlite3.Error, ImportError):
         result["reason"] = "LEDGER_COMMIT_UNAVAILABLE_OR_UNCERTAIN"
@@ -283,6 +284,8 @@ def recheck_issuance_commit(receipt_bytes: bytes, *, proposal_bytes: bytes,
                 "receipt_digest": actual["receipt_digest"], "proposal_digest": expected_proposal_digest}
     except (codec._Exhausted, RecursionError, OverflowError):
         return {**result, "status": "UNKNOWN", "reason": "LEDGER_RESOURCE_BOUND_EXHAUSTED"}
+    except (asyncio.CancelledError, KeyboardInterrupt):
+        return {**result, "status": "UNKNOWN", "reason": "LEDGER_REPLAY_CANCELLED"}
     except (OSError, sqlite3.Error, ImportError):
         return {**result, "status": "UNKNOWN", "reason": "LEDGER_REPLAY_UNAVAILABLE"}
     except (ValueError, TypeError, KeyError, UnicodeError):
@@ -309,6 +312,8 @@ def recover_issuance_commit(proposal_bytes: bytes, *, expected_proposal_digest: 
         return {**result, "status": "PASS", "replay_status": "REPRODUCED", "commit": _receipt(selected, invocation, row)}
     except (codec._Exhausted, RecursionError, OverflowError):
         return {**result, "reason": "LEDGER_RESOURCE_BOUND_EXHAUSTED"}
+    except (asyncio.CancelledError, KeyboardInterrupt):
+        return {**result, "reason": "LEDGER_RECOVERY_CANCELLED"}
     except (OSError, sqlite3.Error, ImportError):
         return {**result, "reason": "LEDGER_RECOVERY_UNAVAILABLE"}
     except (ValueError, TypeError, KeyError, UnicodeError):
