@@ -53,6 +53,7 @@ REVIEWED_CANDIDATE_SOURCE_PATHS = (
     "src/verifier/schemas/verifier-prdel-2.schema.json",
     "src/verifier/schemas/verifier-prdel-cli-2.schema.json",
     "src/verifier/schemas/verifier-prdel-v2-document-shard-1.schema.json",
+    "src/verifier/schemas/verifier-prdel-v2-release-subject-2.schema.json",
     "src/verifier/schemas/verifier-prdel-v2-shard-manifest-1.schema.json",
     "src/verifier/standard/PRDEL_NATIVE_V2.md",
     "src/verifier/runtime/core_application_release.py",

@@ -103,6 +103,7 @@ PACKAGED_SCHEMA_NAMES = frozenset(
         "verifier-prdel-cli-1.schema.json",
         "verifier-prdel-cli-2.schema.json",
         "verifier-prdel-v2-document-shard-1.schema.json",
+        "verifier-prdel-v2-release-subject-2.schema.json",
         "verifier-prdel-v2-shard-manifest-1.schema.json",
         "verifier-prdel-compilation-1.schema.json",
         "verifier-prdel-compilation-shards-1.schema.json",

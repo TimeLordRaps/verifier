@@ -9,12 +9,12 @@
     "member_scope": "EXACT_EXECUTABLE_CHECKER_SCHEMA_MEMBERS",
     "profile_and_receipt_bytes_excluded": true,
     "member_count": 25,
-    "sha256": "b5ca0d06878cf596408e9a4bf8f7c0fb2777c18f18711834f79fe9d170fc8f1f"
+    "sha256": "574f909e2ec96f12f0138af3bcff5c534d60379df22e4caff253b5f4ab0c843b"
   },
   "native_profile": {
     "path": "src/verifier/profiles/prdel-native-v2-selection-2.json",
     "bytes": 7311,
-    "sha256": "d0c0861653c3037220c9b1d7af1758f8f01b107034e7410887fea28bfa18ecb7"
+    "sha256": "921231d94533df0c932147dd976ffcdb0e905ae7a13fcaecb95ad18361ea4f5c"
   },
   "specifications": [
     {

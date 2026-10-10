@@ -65,10 +65,6 @@ compiler envelope, report, or shard packet cannot carry version-2 source-bound m
 Cross-version substitution is rejected.
 
 This selection binds exact bytes and declares a finite development-candidate surface.
-Release-subject version two additionally selects an exact history-bearing base/head
-and exact description bytes, then requires the repository's production description
-checker to pass those bytes against the selected commit. The historical version-one
-release subject does not carry that binding and therefore remains non-qualifying.
 It does not authenticate historical execution, establish requirement authority,
 semantic completeness, whole-estate impact completeness, complete objective coverage,
 runtime correctness, human acceptance, release authorization, or overall safety.

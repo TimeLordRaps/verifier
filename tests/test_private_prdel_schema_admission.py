@@ -28,6 +28,7 @@ NATIVE_V2_OVERLAY_SCHEMAS = {
     "verifier-prdel-2.schema.json",
     "verifier-prdel-cli-2.schema.json",
     "verifier-prdel-v2-document-shard-1.schema.json",
+    "verifier-prdel-v2-release-subject-2.schema.json",
     "verifier-prdel-v2-shard-manifest-1.schema.json",
 }
 

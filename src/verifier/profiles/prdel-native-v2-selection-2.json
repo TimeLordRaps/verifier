@@ -9,14 +9,14 @@
     "member_scope": "EXACT_EXECUTABLE_CHECKER_SCHEMA_MEMBERS",
     "profile_and_receipt_bytes_excluded": true,
     "member_count": 25,
-    "sha256": "b5ca0d06878cf596408e9a4bf8f7c0fb2777c18f18711834f79fe9d170fc8f1f"
+    "sha256": "574f909e2ec96f12f0138af3bcff5c534d60379df22e4caff253b5f4ab0c843b"
   },
   "implementation_inventory": [
     {
       "path": "scripts/build_component_index.py",
       "kind": "CHECKER",
-      "bytes": 19517,
-      "sha256": "6058291b4a33b20d50d7759bb417b1742a48bf5784da3ff5ab61fec0a6bb54cf"
+      "bytes": 19593,
+      "sha256": "e4097e146df37150e98fe3e107321e251808f6a7e5124d20c71e2116b5d06a3b"
     },
     {
       "path": "scripts/check_pr_description.py",
@@ -171,8 +171,8 @@
     },
     {
       "path": "src/verifier/standard/PRDEL_NATIVE_V2.md",
-      "bytes": 4083,
-      "sha256": "a6ba10744a8ef60a5f7526f02382fe4143ae10f4101b49c5c3840e5faf029d2f"
+      "bytes": 3750,
+      "sha256": "9f1086b04ea835faae381ed312672e91e2ab7041580558187a1708e2661eb01c"
     }
   ],
   "legacy_compatibility": {
