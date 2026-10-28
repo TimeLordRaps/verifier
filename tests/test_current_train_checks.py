@@ -7,7 +7,6 @@ from __future__ import annotations
 
 from copy import deepcopy
 import hashlib
-import importlib
 import json
 from pathlib import Path
 from typing import Any
@@ -18,6 +17,7 @@ from verifier.core.certificate import canonical_bytes
 from verifier.core.namespace import NamespaceObject, composition_digest
 from verifier.domains import train
 from verifier.domains.common import Budget, Refuted, Unavailable
+from verifier.domains.contracts import train_checks as train_checks_contract
 from verifier.domains.contracts import current_object_routes as routes
 
 SEMANTIC = "verifier-current-object-obligations-1"
@@ -98,7 +98,7 @@ def test_unknown_selection_refuses_before_evidence_access():
 
 
 def inputs(check: str, *, artifact=None, retained=None, objects=None, **limits):
-    contract = importlib.import_module("verifier.domains.contracts.train_checks")
+    contract = train_checks_contract
     if artifact is None:
         artifact, retained = specimen()
     if objects is None:

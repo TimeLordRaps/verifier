@@ -8,7 +8,6 @@ from __future__ import annotations
 from copy import deepcopy
 from dataclasses import replace
 import hashlib
-import importlib
 import importlib.util
 import json
 import os
@@ -20,6 +19,7 @@ import pytest
 
 pytest.importorskip("cryptography.hazmat.primitives.asymmetric.ed25519",
     reason="OPTIONAL_DEPENDENCY_ABSENT: the consent signature tests need the Ed25519 primitives of the seal extra (cryptography); the platform-python-contracts workflow job installs it; the checks that need no signing backend are in test_consent_capabilities.py")
+from verifier.consent import public as public_consent
 from verifier.consent.engine import ConsentContext
 
 PREFIX=b"vstd-consent-ed25519-1\0"
@@ -29,13 +29,15 @@ def encoded(value):
 
 def module():
     assert importlib.util.find_spec("verifier.consent.public") is not None, "Public-key consent capability is absent"
-    return importlib.import_module("verifier.consent.public")
+    return public_consent
 
 @pytest.fixture
 def specimen():
     candidate=module()
-    crypto=pytest.importorskip("cryptography.hazmat.primitives.asymmetric.ed25519")
-    serialization=pytest.importorskip("cryptography.hazmat.primitives.serialization")
+    crypto=pytest.importorskip("cryptography.hazmat.primitives.asymmetric.ed25519",
+        reason="OPTIONAL_DEPENDENCY_ABSENT: cryptography.hazmat.primitives.asymmetric.ed25519 (seal extra) is absent, so the Ed25519 private-key specimen of the public consent fixture stays unexecuted here; the platform-python-contracts workflow job installs the seal extra and runs the complete suite, including this file")
+    serialization=pytest.importorskip("cryptography.hazmat.primitives.serialization",
+        reason="OPTIONAL_DEPENDENCY_ABSENT: cryptography.hazmat.primitives.serialization (seal extra) is absent, so the raw public-key serialization of the public consent fixture stays unexecuted here; the platform-python-contracts workflow job installs the seal extra and runs the complete suite, including this file")
     private={name:crypto.Ed25519PrivateKey.from_private_bytes(bytes([index])*32)
         for index,name in enumerate(("root","delegate","status"),1)}
     actors={"root":"holder","delegate":"operator","status":"registry"}

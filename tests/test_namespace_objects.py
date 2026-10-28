@@ -2,13 +2,15 @@
 from __future__ import annotations
 
 from dataclasses import replace
-import importlib
 
 import pytest
 
+from verifier.core import namespace as namespace_contract
+from verifier.domains.contracts import accountability
+
 
 def namespace():
-    return importlib.import_module("verifier.core.namespace")
+    return namespace_contract
 
 
 def test_exact_names_and_general_meta_tier_meanings():
@@ -97,6 +99,25 @@ def test_full_composition_is_order_independent_and_bounded_structural_only():
     assert result.object_profile_conformance == "NOT_ESTABLISHED"
     assert result.scope == "finite typed object composition"
     assert assess(objects, max_objects=2).verdict.value == "UNKNOWN"
+
+
+def test_verifier_may_bind_one_typed_governing_harness() -> None:
+    make = namespace().NamespaceObject.create
+    objects = specimen()
+    index = next(
+        position
+        for position, item in enumerate(objects)
+        if item.object_id == "verifier"
+    )
+    objects[index] = make(
+        "verifier", "VERIFIER", {}, {"harness": ["harness"]}
+    )
+
+    assert assess(objects).verdict.value == "PASS"
+    objects[index] = make(
+        "verifier", "VERIFIER", {}, {"harness": ["data"]}
+    )
+    assert assess(objects).verdict.value == "FAIL"
 
 
 def test_typed_nested_graph_can_replace_an_environment_but_not_an_architecture():
@@ -210,8 +231,7 @@ def ownership_specimen(actor_kind, realm):
 
 
 def ownership(objects, evidence=None, binding=None):
-    module = importlib.import_module("verifier.domains.contracts.accountability")
-    return module.assess_hardware_ownership(
+    return accountability.assess_hardware_ownership(
         objects, owner_id="owner", expected_digest=namespace().composition_digest(objects),
         isolation_evidence=evidence, isolation_binding=binding)
 

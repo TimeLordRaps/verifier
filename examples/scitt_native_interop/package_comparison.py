@@ -28,9 +28,16 @@ from verifier.interoperability.storage import (
     load_component_package, save_component_package,
 )
 
-from native_runner import (
-    EXPECTED_SPECIMEN, PYTHON_DISTRIBUTION_PINS, PYTHON_SOURCE_PINS, build_corpus, read_regular,
-)
+if __package__:
+    from .native_runner import (
+        EXPECTED_SPECIMEN, PYTHON_DISTRIBUTION_PINS, PYTHON_SOURCE_PINS,
+        build_corpus, read_regular,
+    )
+else:
+    from native_runner import (
+        EXPECTED_SPECIMEN, PYTHON_DISTRIBUTION_PINS, PYTHON_SOURCE_PINS,
+        build_corpus, read_regular,
+    )
 
 
 HERE = Path(__file__).resolve().parent
@@ -121,6 +128,7 @@ def build_package(capture_dir: Path, upstream_dir: Path) -> StoredComponentPacka
             raise ValueError("pinned upstream Go source/license differs")
         artifacts["sources/go/" + name] = content
     dist = distribution("scitt-cose")
+    dist_files = tuple(dist.files or ())
     for name, expected in runtime["python_source_sha256"].items():
         if not re.fullmatch(r"scitt_cose/[A-Za-z_][A-Za-z_0-9]*\.py", name):
             raise ValueError("unsupported Python source path")
@@ -129,7 +137,7 @@ def build_package(capture_dir: Path, upstream_dir: Path) -> StoredComponentPacka
             raise ValueError("captured Python source differs from observed runtime source")
         artifacts["sources/python/" + name] = content
     for name in ("LICENSE", "NOTICE"):
-        candidates = [item for item in dist.files or () if str(item).endswith("/licenses/" + name)]
+        candidates = [item for item in dist_files if str(item).endswith("/licenses/" + name)]
         if len(candidates) != 1:
             raise ValueError("Python distribution license inventory is ambiguous")
         content = read_regular(Path(dist.locate_file(candidates[0])), 1024 * 1024)

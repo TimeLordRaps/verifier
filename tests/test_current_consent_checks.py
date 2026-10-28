@@ -7,7 +7,6 @@ from __future__ import annotations
 
 from copy import deepcopy
 from dataclasses import replace
-import importlib
 import json
 from typing import Any
 
@@ -17,6 +16,7 @@ from verifier.consent import public, stages
 from verifier.consent.engine import ConsentContext
 from verifier.core.certificate import canonical_bytes, canonical_digest
 from verifier.core.namespace import composition_digest
+from verifier.domains.contracts import consent_checks as consent_checks_contract
 from verifier.domains.contracts.current_object_routes import replay_current_object_certificate
 from test_current_typed_facets import KINDS, collection
 # test_public_consent skips this whole module where the signing backend is absent (see its module-level guard).
@@ -24,15 +24,15 @@ from test_public_consent import sign
 
 
 def contract() -> Any:
-    return importlib.import_module("verifier.domains.contracts.consent_checks")
+    return consent_checks_contract
 
 
 def inputs(kind: str = "OBJECT", stage: int = 1, *, holders: int = 2,
            missing: str | None = None, revoked: str | None = None,
            verdict: str = "FAIL", **limits: int) -> tuple[Any, dict, dict, bytes]:
     candidate = contract()
-    crypto = pytest.importorskip("cryptography.hazmat.primitives.asymmetric.ed25519")
-    serialization = pytest.importorskip("cryptography.hazmat.primitives.serialization")
+    crypto = pytest.importorskip("cryptography.hazmat.primitives.asymmetric.ed25519", reason="OPTIONAL_DEPENDENCY_ABSENT: cryptography.hazmat.primitives.asymmetric.ed25519 (seal extra) is absent, so the Ed25519 primitives of the inputs() consent-check fixture and every test that calls it stay unexecuted here; the platform-python-contracts workflow job installs the seal extra and runs the complete suite, including this file")
+    serialization = pytest.importorskip("cryptography.hazmat.primitives.serialization", reason="OPTIONAL_DEPENDENCY_ABSENT: cryptography.hazmat.primitives.serialization (seal extra) is absent, so the key-serialization step of the inputs() consent-check fixture and every test that calls it stay unexecuted here; the platform-python-contracts workflow job installs the seal extra and runs the complete suite, including this file")
     objects = collection()
     subject = next(obj for obj in objects if obj.object_id == kind.lower())
     context = ConsentContext(subject.object_id, subject.digest.removeprefix("sha256:"),

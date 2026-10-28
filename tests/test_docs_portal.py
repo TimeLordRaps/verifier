@@ -7,7 +7,6 @@ Validate assembled navigation, release boundaries and source-preserving presenta
 
 from __future__ import annotations
 
-import importlib.util
 import json
 import re
 from html.parser import HTMLParser
@@ -15,12 +14,17 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 import pytest
+import verifier as verifier_package
+from scripts import build_docs_portal as PORTAL
 
 ROOT = Path(__file__).resolve().parents[1]
-SPEC = importlib.util.spec_from_file_location("docs_portal_test", ROOT / "scripts/build_docs_portal.py")
-assert SPEC and SPEC.loader
-PORTAL = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(PORTAL)
+
+
+def test_home_renderer_consumes_exact_source_binding_and_all_tokens() -> None:
+    for stable in (False, True):
+        rendered = PORTAL.home(stable)
+        assert "vstd-template-binding" not in rendered
+        assert "{{" not in rendered and "{%" not in rendered and "<%" not in rendered
 
 
 def test_repository_checks_fetch_the_pinned_documentation_release() -> None:
@@ -88,7 +92,7 @@ def test_release_and_repository_editions_remain_distinct(site: Path) -> None:
     released = (site / PORTAL.RELEASE_PATH / "reference.html").read_text(encoding="utf-8")
     released_commands = set(re.findall(r'id="(cli-[a-z0-9-]+)"', released))
     assert released_commands and released_commands <= set(re.findall(r'id="(cli-[a-z0-9-]+)"', current))
-    repository_version = importlib.import_module("verifier").__version__
+    repository_version = verifier_package.__version__
     assert f"package version {repository_version}" in current
     assert f"package version {PORTAL.RELEASE}" in released
     assert "UNRELEASED SOURCE" not in released

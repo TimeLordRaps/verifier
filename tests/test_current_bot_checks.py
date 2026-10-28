@@ -7,7 +7,6 @@ from __future__ import annotations
 
 from copy import deepcopy
 from functools import lru_cache
-import importlib
 import importlib.util
 import json
 from pathlib import Path
@@ -19,6 +18,7 @@ from verifier.core.certificate import canonical_bytes
 from verifier.core.namespace import NamespaceObject, composition_digest
 from verifier.domains.certification import build_domain_certificate, domain_policy, domain_request
 from verifier.domains.common import digest
+from verifier.domains.contracts import bot_checks as bot_checks_contract
 from verifier.domains.contracts import current_object_routes as routes
 from test_current_typed_facets import collection as typed_collection
 
@@ -82,7 +82,7 @@ def collection(artifact: dict, retained: dict) -> list[NamespaceObject]:
 
 def inputs(check: str, *, artifact: dict | None = None, retained: dict | None = None,
            objects: list[NamespaceObject] | None = None, **limits: int) -> tuple[Any, dict, dict, bytes]:
-    contract = importlib.import_module("verifier.domains.contracts.bot_checks")
+    contract = bot_checks_contract
     if artifact is None:
         artifact, retained = specimen()
     artifact, retained = deepcopy(artifact), deepcopy(retained)
@@ -244,7 +244,7 @@ def test_external_current_policy_controls_child_numerical_tolerance(tolerance: f
 
 @pytest.mark.parametrize("tolerance", [True, -1, 0.01, float("inf"), float("nan"), "0"])
 def test_unsupported_policy_tolerance_is_refused(tolerance: Any) -> None:
-    contract = importlib.import_module("verifier.domains.contracts.bot_checks")
+    contract = bot_checks_contract
     with pytest.raises(ValueError, match="tolerance"):
         contract.bot_checks_policy(trust_roots=["test:current-external-bot"], max_tolerance=tolerance)
 

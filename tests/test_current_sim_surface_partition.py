@@ -10,7 +10,6 @@ from __future__ import annotations
 import base64
 from copy import deepcopy
 import hashlib
-import importlib
 import json
 from pathlib import Path
 import subprocess
@@ -22,7 +21,7 @@ from verifier.core.certificate import canonical_bytes
 from verifier.core.namespace import NamespaceObject, composition_digest
 from verifier.domains.contracts import current_object_routes as routes
 from verifier.domains.contracts import (sim_dynamics, sim_shard_coverage,
-    sim_shard_relations, sim_shard_signatures)
+    sim_shard_relations, sim_shard_signatures, sim_surface_partition)
 
 
 def digest(value: object) -> str:
@@ -148,7 +147,7 @@ def signed_child(*, row_change: str | None = None, unavailable: bool = False,
 
 def selected(*, row_change: str | None = None, unavailable: bool = False,
              forged: bool = False, limits: dict | None = None):
-    module = importlib.import_module("verifier.domains.contracts.sim_surface_partition")
+    module = sim_surface_partition
     child_request, child_policy, child, program = signed_child(
         row_change=row_change, unavailable=unavailable, forged=forged)
     surface = {"schema_version": "verifier-current-sim-surface-map-1", "partitions": [
@@ -289,7 +288,7 @@ def test_exhausted_selected_bounds_stay_unknown(limits):
 @pytest.mark.parametrize("source", ["CURRENT_SIM_SURFACE_PARTITION.md", "CURRENT_SIM_SHARD_SIGNATURES.md",
     "sim_shard_signatures.py", "sim_dynamics.py"])
 def test_installed_dependency_bytes_are_bound(monkeypatch, source):
-    module = importlib.import_module("verifier.domains.contracts.sim_surface_partition")
+    module = sim_surface_partition
     before = module.mechanism_digest()
     original = Path.read_bytes
     def changed(path):

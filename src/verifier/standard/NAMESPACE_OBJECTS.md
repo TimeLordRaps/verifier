@@ -9,12 +9,19 @@ increment toward the governing hierarchy in pull request
 
 ## Names and coordinates
 
-The hierarchy contains HUMAN, ACTOR, COLLECTIVE, ROLE, IDENTITY, OWNER, HARDWARE,
-RECEIPT, OBJECT, GRAPH, SPACE, TIME, EVENT, ENV, DATA, VERIFIER, BENCH, ARCH, TRAIN,
-HYPER, MODEL, HARNESS, AGENT, SIM, BOT and retained TOKEN. ENV means computational
-environment, ARCH means computational model architecture, BENCH means a verifier
-and data bound to an evaluation objective, TRAIN means a training computation,
-and SIM means a simulation. Other uppercase names are object names, not acronyms.
+The retained native `ObjectKind` hierarchy contains HUMAN, ACTOR, COLLECTIVE,
+ROLE, IDENTITY, OWNER, HARDWARE, RECEIPT, OBJECT, GRAPH, SPACE, TIME, EVENT, ENV,
+DATA, VERIFIER, BENCH, ARCH, TRAIN, HYPER, MODEL, HARNESS, AGENT, SIM, BOT and
+retained TOKEN. The installed extensible namespace additionally admits LEDGER,
+TRANSACTION, ASSET, MARKET, MEASUREMENT, SENSOR, CONTROLLER, ACTUATOR, PROTOCOL,
+POLICY, ROBOT and FINBOT as accumulating consequential roles: 38 kinds in total.
+Those 12 roles do not alter the retained 26-value enum, native wire set, or
+234-slot core grid. `OBJECT` labeling never exempts an applicable role; BOT is
+simulation-situated, while real physical or financial effects additionally demand
+ROBOT or FINBOT respectively. ENV means computational environment, ARCH means
+computational model architecture, BENCH means a verifier and data bound to an
+evaluation objective, TRAIN means a training computation, and SIM means a
+simulation. Other uppercase names are object names, not acronyms.
 
 `ObjectCoordinate` parses `SIM-3.6` as objective six within SIM's third meta-tier.
 The objective index is not prerequisite-chain depth, adapter count, confidence,
@@ -106,8 +113,9 @@ GRAPH has an explicit `element_kind` payload and nonempty `members`. A typed
 GRAPH of a required kind can replace that operand, including nested graphs of
 the same kind. The checker verifies every leaf and every intermediate declared
 type. A generic GRAPH of OBJECT cannot implicitly become a GRAPH of ENV, even
-if its present leaves happen to be environments. OBJECT slots accept any admitted
-kind. Finite nonempty nesting preserves the operand's kind, not its certification.
+if its present leaves happen to be environments. Native OBJECT slots accept any
+retained `ObjectKind`; package admission separately retains applicable added-role
+obligations. Finite nonempty nesting preserves the operand's kind, not its certification.
 
 Each ACTOR has exactly one represented decision maker and one responsible HUMAN
 after graph expansion. A represented HUMAN must be its own root. AGENT and BOT
@@ -251,8 +259,9 @@ The [generic OBJECT facets route](CURRENT_OBJECT_FACETS.md) selects current
 `OBJECT-1.1`: exact canonical representation and a deterministic record address.
 It retains and reconstructs one complete record, independently binding its
 identifier, admitted kind, payload, ordered operand map and address commitments.
-Any admitted kind can be represented, but generic representation does not
-establish that kind's own tier-1 objectives or typed composition. Unresolved
+Any retained native `ObjectKind` can be represented by this route, but generic
+representation does not establish that kind's own tier-1 objectives, typed
+composition, or absence of an applicable accumulating role. Unresolved
 operand names can remain representable without being resolved or authorized.
 The address is a future citation target, not an issued RECEIPT or evidence that
 an artifact ran on HARDWARE. Whole OBJECT tier 1 remains unestablished.

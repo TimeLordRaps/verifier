@@ -1,50 +1,21 @@
 # Acronyms: American Standard Code for Information Interchange (ASCII);
 # JavaScript Object Notation (JSON); Unicode Transformation Format, 8-bit (UTF-8).
-"""Load and invoke exact vendored AlgoTune verifier objects without modifying them."""
+"""Invoke three exact, source-visible vendored AlgoTune verifier objects."""
 
 from __future__ import annotations
 
-import importlib.util
 import io
 import logging
-import sys
-import types
 from dataclasses import dataclass
 from pathlib import Path
 from time import perf_counter_ns
-from typing import Any, Callable
+from typing import Any
 
 from .canonical import canonical_digest, file_digest
 from .contracts import NativeVerdict, VerificationObservation, VerifierObjectContract
 
 
 SOURCE_COMMIT = "dff9914c10800c7a031c9e8c3d4d1c8cd1b38906"
-
-
-class _Task:
-    """Minimal constructor-compatible base used only to load exact task files."""
-
-    def __init__(self, **_: Any) -> None:
-        pass
-
-
-def _register_task(_: str) -> Callable[[type], type]:
-    def decorator(cls: type) -> type:
-        return cls
-
-    return decorator
-
-
-def _install_import_shim() -> None:
-    package = sys.modules.get("AlgoTuneTasks")
-    if package is None:
-        package = types.ModuleType("AlgoTuneTasks")
-        package.__path__ = []  # type: ignore[attr-defined]
-        sys.modules["AlgoTuneTasks"] = package
-    base = types.ModuleType("AlgoTuneTasks.base")
-    base.Task = _Task  # type: ignore[attr-defined]
-    base.register_task = _register_task  # type: ignore[attr-defined]
-    sys.modules["AlgoTuneTasks.base"] = base
 
 
 @dataclass(frozen=True)
@@ -99,8 +70,6 @@ _DOMAIN_CLASS = {
     "graph_isomorphism": "GraphIsomorphism",
     "integer_factorization": "IntegerFactorization",
 }
-
-
 def _contract(domain: str, source_path: Path) -> VerifierObjectContract:
     common_neither = (
         "global nonexistence of a witness",
@@ -164,15 +133,22 @@ def load_verifier(experiment_root: Path, domain: str) -> ExternalVerifier:
 
     if domain not in _DOMAIN_CLASS:
         raise KeyError(f"unsupported external verifier domain: {domain}")
-    _install_import_shim()
+    selected_root = experiment_root.resolve()
+    source_root = Path(__file__).resolve().parents[1]
+    if selected_root != source_root:
+        raise ValueError("external verifier root differs from selected source package")
     source_path = experiment_root / "vendor" / "algotune" / domain / f"{domain}.py"
-    module_name = f"vgsat_vendor_{domain}"
-    spec = importlib.util.spec_from_file_location(module_name, source_path)
-    if spec is None or spec.loader is None:
-        raise RuntimeError(f"cannot load external verifier source for {domain}")
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[module_name] = module
-    spec.loader.exec_module(module)
-    task_class = getattr(module, _DOMAIN_CLASS[domain])
+    if domain == "stable_matching":
+        from vendor.algotune.stable_matching.stable_matching import StableMatchingTask
+
+        task_class = StableMatchingTask
+    elif domain == "graph_isomorphism":
+        from vendor.algotune.graph_isomorphism.graph_isomorphism import GraphIsomorphism
+
+        task_class = GraphIsomorphism
+    else:
+        from vendor.algotune.integer_factorization.integer_factorization import IntegerFactorization
+
+        task_class = IntegerFactorization
     task = task_class()
     return ExternalVerifier(domain, task, source_path, _contract(domain, source_path))

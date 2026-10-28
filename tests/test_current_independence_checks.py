@@ -6,7 +6,7 @@ Different retained sources do not establish real-world independent witnesses.
 from __future__ import annotations
 
 import base64
-import importlib
+import hashlib
 import json
 from pathlib import Path
 from typing import Any
@@ -16,13 +16,14 @@ import pytest
 from verifier.core.certificate import canonical_bytes
 from verifier.core.namespace import NamespaceObject, composition_digest
 from verifier.domains.common import digest
+from verifier.domains.contracts import independence_checks
 from test_current_typed_facets import collection
 
 KINDS = "HUMAN ACTOR COLLECTIVE ROLE IDENTITY OWNER HARDWARE RECEIPT OBJECT GRAPH SPACE TIME EVENT ENV DATA VERIFIER BENCH ARCH TRAIN HYPER MODEL HARNESS AGENT BOT TOKEN".split()
 
 
 def contract() -> Any:
-    return importlib.import_module("verifier.domains.contracts.independence_checks")
+    return independence_checks
 
 
 def facets(objects: list[NamespaceObject], kind: str) -> dict[str, Any]:
@@ -55,7 +56,7 @@ def inputs(kind: str, objects: list[NamespaceObject] | None = None,
     cd = composition_digest(objects)
     artifacts = {}
     def retain(data: bytes) -> str:
-        ref = "sha256:" + __import__("hashlib").sha256(data).hexdigest()
+        ref = "sha256:" + hashlib.sha256(data).hexdigest()
         artifacts[ref] = base64.b64encode(data).decode("ascii")
         return ref
     sources = {}
@@ -394,7 +395,7 @@ def test_evidence_parser_capacity_exhaustion_is_unknown(case: str) -> None:
             value = json.loads(data)
             value["collection"]["objects"][0]["payload"]["numeric"] = 12345
             data = canonical_bytes(value)
-    request["evidence_ref"] = "sha256:" + __import__("hashlib").sha256(data).hexdigest()
+    request["evidence_ref"] = "sha256:" + hashlib.sha256(data).hexdigest()
     cert = c.build_independence_checks_certificate(request, data, policy=policy)
     result = c.recheck_independence_checks_certificate(cert, expected_request=request, policy=policy)
     assert result["status"] == "UNKNOWN"
@@ -404,7 +405,7 @@ def test_evidence_parser_capacity_exhaustion_is_unknown(case: str) -> None:
 @pytest.mark.parametrize("data", [b'{"schema_version":1,"schema_version":2}', b'{"n":NaN}', b'{', b'\xff'])
 def test_malformed_evidence_within_parser_capacity_is_fail(data: bytes) -> None:
     c, request, policy, evidence = inputs("MODEL")
-    request["evidence_ref"] = "sha256:" + __import__("hashlib").sha256(data).hexdigest()
+    request["evidence_ref"] = "sha256:" + hashlib.sha256(data).hexdigest()
     cert = c.build_independence_checks_certificate(request, data, policy=policy)
     assert c.recheck_independence_checks_certificate(cert, expected_request=request, policy=policy)["status"] == "FAIL"
 

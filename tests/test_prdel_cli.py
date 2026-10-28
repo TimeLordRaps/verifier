@@ -10,13 +10,14 @@ from __future__ import annotations
 
 import copy
 import hashlib
-import importlib.util
 import json
 from pathlib import Path
 import subprocess
 
 import pytest
+import test_prdel_shards as shard_helpers
 
+from scripts import check_pr_description as pr_description_script
 from verifier.runtime import gate as _shard_budget_gate
 from verifier.runtime.public_cli import main
 
@@ -660,13 +661,10 @@ def unavailable_coordinates():
 
 
 def load_script():
-    specification = importlib.util.spec_from_file_location(
-        "shared_prdel_consumer", ROOT / "scripts/check_pr_description.py"
+    assert Path(pr_description_script.__file__).resolve() == (
+        ROOT / "scripts/check_pr_description.py"
     )
-    module = importlib.util.module_from_spec(specification)
-    assert specification.loader is not None
-    specification.loader.exec_module(module)
-    return module
+    return pr_description_script
 
 
 def test_script_uses_same_engine_for_new_document_without_old_manifest(
@@ -1236,10 +1234,9 @@ def test_empty_modern_selector_cannot_fall_back_to_metadata(
 
 
 def _shard_cli_arguments(tmp_path, *, executable=False):
-    spec = importlib.util.spec_from_file_location("owned_shard_cli_helpers", ROOT / "tests/test_prdel_shards.py")
-    helpers = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(helpers)
-    rendered, manifest, shards, base, head, selection = helpers._gate_render(tmp_path, executable=executable)
+    rendered, manifest, shards, base, head, selection = shard_helpers._gate_render(
+        tmp_path, executable=executable
+    )
     manifest_path = tmp_path / 'selected-manifest.json'
     manifest_path.write_bytes(manifest)
     residual_path = tmp_path / 'selected-residuals.json'

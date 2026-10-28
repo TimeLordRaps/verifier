@@ -11,13 +11,12 @@ from __future__ import annotations
 
 import base64
 import hashlib
-import importlib
 from itertools import product
 import json
 from typing import Any
 
 from verifier.core.namespace import NamespaceObject, composition_digest
-from verifier.domains.contracts import time_order
+from verifier.domains.contracts import time_order, time_strict
 
 
 SPAN = (0, 4)
@@ -53,7 +52,7 @@ class Builder:
     """Build real child and parent certificates from public builders only."""
 
     def __init__(self) -> None:
-        self.strict = importlib.import_module("verifier.domains.contracts.time_strict")
+        self.strict = time_strict
         self.child_policy = time_order.time_order_policy(trust_roots=["oracle-clock"])
         self.parent_policy = self.strict.time_strict_policy(trust_roots=["oracle-strict"])
 

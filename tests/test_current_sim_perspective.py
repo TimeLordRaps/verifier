@@ -4,7 +4,6 @@ from __future__ import annotations
 import base64
 from copy import deepcopy
 import hashlib
-import importlib
 import json
 
 import pytest
@@ -28,7 +27,7 @@ def _raw_digest(value: bytes) -> str:
 
 
 def _perspective():
-    return importlib.import_module("verifier.domains.contracts.sim_perspective")
+    return sim_perspective
 
 
 def _child(*, macro_states: list | None = None, projection: object = None,

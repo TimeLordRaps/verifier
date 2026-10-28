@@ -4,24 +4,19 @@ from __future__ import annotations
 uniform resource locator (URL); Python Package Index (PyPI); Verifier Standard (VSTD).
 """
 
-import importlib.util
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 import urllib.error
 
 import pytest
+from scripts import check_public_estate_sync as public_estate_sync
 
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def _load_module():
-    path = ROOT / "scripts/check_public_estate_sync.py"
-    spec = importlib.util.spec_from_file_location("check_public_estate_sync", path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    return public_estate_sync
 
 
 def test_mandatory_documentation_coverage_passes_on_repo():

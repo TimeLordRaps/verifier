@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import importlib.metadata
 import importlib.util
 import json
 import os
@@ -26,6 +25,8 @@ import sys
 import threading
 import time
 from typing import Any
+
+from importlib.metadata import distribution, version
 
 
 PROCESS_TIMEOUT_SECONDS = 20
@@ -272,24 +273,41 @@ def _python_inventory() -> dict[str, Any]:
     """Run only in the current interpreter's isolated preflight child."""
     if not sys.flags.isolated or not sys.flags.dont_write_bytecode:
         raise NativeCaptureError("Python preflight must use isolated no-bytecode mode")
-    versions = {name: importlib.metadata.version(name) for name in PYTHON_DISTRIBUTION_PINS}
+    versions = {
+        "scitt-cose": version("scitt-cose"),
+        "cbor2": version("cbor2"),
+        "cryptography": version("cryptography"),
+    }
     if versions != PYTHON_DISTRIBUTION_PINS:
         raise NativeCaptureError("Python distribution version mismatch")
-    distribution = importlib.metadata.distribution("scitt-cose")
-    inventory = {str(item).replace("\\", "/") for item in distribution.files or () if str(item).replace("\\", "/").startswith("scitt_cose/") and str(item).endswith(".py")}
+    scitt_distribution = distribution("scitt-cose")
+    scitt_files = tuple(scitt_distribution.files or ())
+    inventory = {str(item).replace("\\", "/") for item in scitt_files if str(item).replace("\\", "/").startswith("scitt_cose/") and str(item).endswith(".py")}
     if inventory != set(PYTHON_SOURCE_PINS):
         raise NativeCaptureError("Python source inventory differs from fixed pins")
-    sources = {name: sha256(read_regular(Path(distribution.locate_file(name)), MAX_SOURCE_BYTES)) for name in sorted(inventory)}
+    sources = {}
+    for name in sorted(inventory):
+        sources[name] = sha256(
+            read_regular(
+                Path(scitt_distribution.locate_file(name)), MAX_SOURCE_BYTES
+            )
+        )
     if sources != PYTHON_SOURCE_PINS:
         raise NativeCaptureError("Python source digest mismatch")
     for distribution_name, module_name in (("scitt-cose", "scitt_cose"), ("cbor2", "cbor2"), ("cryptography", "cryptography")):
-        dist = importlib.metadata.distribution(distribution_name)
+        dist = distribution(distribution_name)
+        dist_files = tuple(dist.files or ())
         spec = importlib.util.find_spec(module_name)
         if spec is None or spec.origin is None:
             raise NativeCaptureError("Python native import location is unavailable")
         origin = Path(os.path.abspath(spec.origin))
         _ordinary(origin, directory=False)
-        if not any(Path(os.path.abspath(dist.locate_file(item))) == origin for item in dist.files or ()):
+        supplied = False
+        for item in dist_files:
+            if Path(os.path.abspath(dist.locate_file(item))) == origin:
+                supplied = True
+                break
+        if not supplied:
             raise NativeCaptureError("Python import does not match the installed distribution")
     return {"python_version": platform.python_version(), "python_executable_sha256": sha256(read_regular(Path(sys.executable), MAX_BINARY_BYTES)),
         "python_distributions": versions, "python_source_sha256": sources}
@@ -394,7 +412,7 @@ def main(argv: list[str] | None = None) -> int:
     if arguments == ["--python-preflight"]:
         try:
             print(json.dumps(_python_inventory(), sort_keys=True), flush=True)
-        except (OSError, ValueError, importlib.metadata.PackageNotFoundError):
+        except (OSError, ValueError, ImportError):
             print("Python runtime preflight failed.", file=sys.stderr, flush=True)
             return 1
         return 0

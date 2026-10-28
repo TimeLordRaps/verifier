@@ -11,13 +11,18 @@ editing this file. A standard is the document in ``standard/`` named ``CURRENT_<
 from __future__ import annotations
 
 import ast
-import importlib
 from pathlib import Path
 
 import pytest
 
 from verifier.domains.contracts import current_object_routes
-from verifier.runtime import polish
+from verifier.runtime import (
+    polish,
+    polish_inventory,
+    polish_inventory_authority,
+    polish_public_authority,
+    polish_requirements,
+)
 
 PACKAGE = Path(polish.__file__).parents[1]
 
@@ -68,6 +73,12 @@ def _standards(modules: dict[str, Path]) -> dict[str, Path]:
 
 MODULES = _executed_modules()
 STANDARDS = _standards(MODULES)
+WRAPPERS = {
+    "polish_requirements": polish_requirements,
+    "polish_inventory": polish_inventory,
+    "polish_inventory_authority": polish_inventory_authority,
+    "polish_public_authority": polish_public_authority,
+}
 
 
 def _digest_with_changed_bytes(target: Path, monkeypatch: pytest.MonkeyPatch) -> str:
@@ -144,7 +155,7 @@ def test_owner_hardware_eligibility_standard_changes_the_digest(monkeypatch: pyt
 def test_each_wrapper_binds_its_own_source_without_claiming_inner_scope(
     name: str, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    wrapper = importlib.import_module("verifier.runtime." + name)
+    wrapper = WRAPPERS[name]
     target = Path(wrapper.__file__)
     before, inner_before = wrapper.mechanism_digest(), polish.mechanism_digest()
     original = Path.read_bytes

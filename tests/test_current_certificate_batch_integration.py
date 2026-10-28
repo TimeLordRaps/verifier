@@ -5,10 +5,9 @@ describe replayable propositions and never complete object certification.
 """
 from __future__ import annotations
 
-import importlib.util
-from pathlib import Path
-
 import pytest
+import test_current_collective_constraints as collective_constraints_fixture
+import test_current_role_constraints as role_constraints_fixture
 
 from verifier.domains import inventory
 from verifier.domains.contracts import current_object_routes as routes
@@ -18,22 +17,23 @@ SEMANTIC = "verifier-current-object-obligations-1"
 
 
 def _selected_native(coordinate: str, status: str):
-    module_name = {"ROLE-3.1": "role_constraints", "COLLECTIVE-3.1": "collective_constraints"}[coordinate]
-    source = Path(__file__).with_name("test_current_" + module_name + ".py")
-    spec = importlib.util.spec_from_file_location("_finite_fixture_" + module_name, source)
-    fixture = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(fixture)
     if coordinate == "ROLE-3.1":
         def exceed(rows):
             next(row for row in rows if row["object_id"] == "author")["payload"]["permissions"] = ["admin"]
-        request, policy, data = fixture.selected(mutate_objects=exceed if status == "FAIL" else None)
-        module = fixture.role
+        request, policy, data = role_constraints_fixture.selected(
+            mutate_objects=exceed if status == "FAIL" else None
+        )
+        module = role_constraints_fixture.role
+        builder = module.build_role_constraints_certificate
     else:
-        request, policy, data = fixture.specimen(quorum=3 if status == "FAIL" else 2)
-        module = fixture.contract
+        request, policy, data = collective_constraints_fixture.specimen(
+            quorum=3 if status == "FAIL" else 2
+        )
+        module = collective_constraints_fixture.contract
+        builder = module.build_collective_constraints_certificate
     if status == "UNKNOWN":
         data = None
-    certificate = getattr(module, "build_" + module_name + "_certificate")(request, data, policy=policy)
+    certificate = builder(request, data, policy=policy)
     return certificate, request, policy
 
 

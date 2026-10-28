@@ -7,19 +7,17 @@ exercise transport/admission, not native verifier qualification.
 
 from __future__ import annotations
 
-import importlib
-import importlib.util
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
-import sys
 import threading
 import time
 from types import ModuleType
 from typing import Any, Iterator
 
 import pytest
+from examples.scitt_native_interop import fetch_distribution
 
 from test_scitt_catalog_entry import entry, files
 from test_scitt_package_comparison import comparison, specimen
@@ -32,12 +30,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @pytest.fixture
 def fetch(entry: ModuleType, monkeypatch: pytest.MonkeyPatch) -> ModuleType:
-    monkeypatch.syspath_prepend(str(ROOT / "examples/scitt_native_interop"))
-    sys.modules["catalog_entry"] = entry
-    spec = importlib.util.spec_from_file_location("scitt_fetch_test", ROOT / "examples/scitt_native_interop/fetch_distribution.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    assert fetch_distribution.catalog_entry is entry
+    return fetch_distribution
 
 
 @pytest.fixture
@@ -121,8 +115,7 @@ def fake_transport(fetch: ModuleType, bodies: dict[str, bytes], monkeypatch: pyt
 
 
 def test_fetch_module_exists(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.syspath_prepend(str(ROOT / "examples/scitt_native_interop"))
-    assert callable(importlib.import_module("fetch_distribution").fetch_distribution)
+    assert callable(fetch_distribution.fetch_distribution)
 
 
 @pytest.mark.parametrize("mode", ["normal", "chunked", "no_length"])

@@ -8,20 +8,17 @@ from __future__ import annotations
 from copy import deepcopy
 from dataclasses import replace
 import hashlib
-import importlib
-import importlib.util
 import json
 
 import pytest
 
 # test_public_consent skips this whole module where the signing backend is absent (see its module-level guard).
 from test_public_consent import specimen, sign
-from verifier.consent import public
+from verifier.consent import public, stages as consent_stages_module
 
 
 def module():
-    assert importlib.util.find_spec("verifier.consent.stages") is not None, "Distinct consent stages are absent"
-    return importlib.import_module("verifier.consent.stages")
+    return consent_stages_module
 
 
 def selected(specimen, **changes):

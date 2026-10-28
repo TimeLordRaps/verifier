@@ -8,10 +8,10 @@ These tests do not use the candidate signing-bytes helper as their oracle.
 """
 from __future__ import annotations
 
-import builtins
 from copy import deepcopy
 import hashlib
 import json
+import sys
 from typing import Any
 
 import pytest
@@ -186,14 +186,7 @@ def test_rehashed_carried_kind_relabel_is_rejected(field: str, value: str) -> No
 def test_typed_backend_unavailability_preserves_kind_and_rejects_carried_relabel(monkeypatch: pytest.MonkeyPatch) -> None:
     request, policy, evidence = specimen("HUMAN")
     certificate, _ = replay(request, policy, evidence)
-    original_import = builtins.__import__
-
-    def unavailable(name: str, *args: Any, **kwargs: Any) -> Any:
-        if name.startswith("cryptography"):
-            raise ImportError("test-only absent optional signature backend")
-        return original_import(name, *args, **kwargs)
-
-    monkeypatch.setattr(builtins, "__import__", unavailable)
+    monkeypatch.setitem(sys.modules, "cryptography.exceptions", None)
     result = governance.recheck_governance_certificate(certificate, expected_request=request, policy=policy)
     assert result["status"] == "UNKNOWN"
     assert result["replay_status"] == "UNAVAILABLE"

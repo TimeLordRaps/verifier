@@ -3,7 +3,6 @@ from __future__ import annotations
 
 from copy import deepcopy
 import hashlib
-import importlib
 import json
 
 import pytest
@@ -21,7 +20,7 @@ def _digest(value: object) -> str:
 
 
 def _module():
-    return importlib.import_module("verifier.domains.contracts.sim_external_law")
+    return sim_external_law
 
 
 def _selected(*, statement: object = "A declared closed-system energy balance.",

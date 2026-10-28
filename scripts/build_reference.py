@@ -17,9 +17,9 @@ committed page drifts from the code."""
 from __future__ import annotations
 
 import argparse
+import ast
 import enum
 import html
-import importlib
 import inspect
 import json
 import os
@@ -33,6 +33,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE_ROOT = ROOT / "src"
 if str(SOURCE_ROOT) not in sys.path:
     sys.path.insert(0, str(SOURCE_ROOT))
+import verifier as verifier_package
 OUTPUT = ROOT / "docs/reference.html"
 MEMBER_SUMMARIES = ROOT / "docs/API_MEMBER_SUMMARIES.json"
 SOURCE_BASE = "https://github.com/TimeLordRaps/verifier/blob/main/"
@@ -49,8 +50,8 @@ def _preparation_summary() -> str:
     ) + " ".join(row["id"] + ": " + row["description"] for row in STAGES)
 
 # command -> the declared implementation stages it dispatches into. Every target is
-# imported during generation, so a rename or removal breaks the build rather than
-# silently publishing a stale pipeline map.
+# checked against its selected source declaration during generation, so a rename
+# or removal breaks the build without executing every internal pipeline module.
 PIPELINE: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     (
         "vstd gates",
@@ -287,15 +288,41 @@ class ReferenceBuildError(RuntimeError):
     pass
 
 
-def _resolve(target: str) -> tuple[object, str]:
+def _resolve(target: str) -> tuple[str, str]:
     module_name, _, attribute = target.partition(":")
+    if not module_name.startswith("verifier.") or not attribute.isidentifier():
+        raise ReferenceBuildError(f"invalid pipeline target: {target}")
+    relative = Path(*module_name.split("."))
+    candidates = (
+        SOURCE_ROOT / relative.with_suffix(".py"),
+        SOURCE_ROOT / relative / "__init__.py",
+    )
+    sources = [path for path in candidates if path.is_file()]
+    if len(sources) != 1:
+        raise ReferenceBuildError(f"pipeline target is not source-bound: {target}")
     try:
-        module = importlib.import_module(module_name)
-    except ImportError as exc:
-        raise ReferenceBuildError(f"pipeline target is not importable: {target}: {exc}") from exc
-    if not hasattr(module, attribute):
+        tree = ast.parse(sources[0].read_bytes(), filename=str(sources[0]))
+    except (OSError, SyntaxError, UnicodeError, ValueError) as exc:
+        raise ReferenceBuildError(
+            f"pipeline target source is unavailable: {target}: {exc}"
+        ) from exc
+    declarations = set()
+    for statement in tree.body:
+        if isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            declarations.add(statement.name)
+        elif isinstance(statement, (ast.Assign, ast.AnnAssign)):
+            targets = statement.targets if isinstance(statement, ast.Assign) else [statement.target]
+            declarations.update(
+                item.id for item in targets if isinstance(item, ast.Name)
+            )
+        elif isinstance(statement, (ast.Import, ast.ImportFrom)):
+            declarations.update(
+                alias.asname or alias.name.split(".")[0]
+                for alias in statement.names
+            )
+    if attribute not in declarations:
         raise ReferenceBuildError(f"pipeline target no longer exists: {target}")
-    return getattr(module, attribute), module_name
+    return attribute, module_name
 
 
 def _source_link(module_name: str) -> str:
@@ -395,7 +422,7 @@ def _walk(parser: argparse.ArgumentParser, help_text: str = "") -> list[dict[str
     return commands
 
 
-_NUMERIC_POLISH_PROGS = ("vstd polish 1", "vstd polish 2")
+_NUMERIC_POLISH_PROGS = tuple(f"vstd polish {tier}" for tier in range(4))
 
 
 def _replace_numeric_polish_stubs(
@@ -505,12 +532,16 @@ def _cli_section() -> str:
 
 
 def _api_section() -> str:
-    package = importlib.import_module("verifier")
+    package = verifier_package
     blocks: list[str] = []
     member_summaries = _member_summaries()
     used_summaries: set[tuple[str, str]] = set()
     for name in sorted(package.__all__):
-        value = getattr(package, name)
+        # ``verifier`` deliberately exposes a statically checked lazy table.
+        # Asking that exact dispatcher for names from its finite ``__all__``
+        # materializes the public API without opening a general import route.
+        value = (package.__dict__[name] if name in package.__dict__
+                 else package.__getattr__(name))
         module_name = value.__module__
         if inspect.isclass(value):
             kind = "enum" if issubclass(value, enum.Enum) else "class"
@@ -631,7 +662,7 @@ def _source_coordinate(version: str, changelog: str) -> str:
 
 
 def render() -> str:
-    package = importlib.import_module("verifier")
+    package = verifier_package
     version = package.__version__
     standard = package.__standard__
     standard_status = package.__standard_status__

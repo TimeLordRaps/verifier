@@ -32,7 +32,10 @@ import re
 import sys
 from typing import Any
 
-from native_runner import _ordinary, read_regular
+if __package__:
+    from .native_runner import _ordinary, read_regular
+else:
+    from native_runner import _ordinary, read_regular
 
 
 PARSER_VERSION = "26.3"
@@ -88,10 +91,18 @@ def _parser() -> tuple[Any, Any, Any]:
 def _parser_coordinate() -> dict[str, Any]:
     _parser()
     import packaging
+    import packaging.requirements
+    import packaging.specifiers
+    import packaging.version
     root = Path(packaging.__file__).absolute().parent
     _ordinary(root, directory=True)
-    for name, module in tuple(sys.modules.items()):
-        if name != "packaging" and not name.startswith("packaging."): continue
+    parser_modules = (
+        ("packaging", packaging),
+        ("packaging.requirements", packaging.requirements),
+        ("packaging.specifiers", packaging.specifiers),
+        ("packaging.version", packaging.version),
+    )
+    for name, module in parser_modules:
         location = getattr(module, "__file__", None)
         base = root if name == "packaging" else root.joinpath(*name.split(".")[1:])
         allowed = (base / "__init__.py",) if name == "packaging" else (base.with_suffix(".py"), base / "__init__.py")

@@ -8,7 +8,6 @@ from __future__ import annotations
 
 from copy import deepcopy
 import hashlib
-import importlib
 import json
 from pathlib import Path
 from typing import Any
@@ -17,6 +16,7 @@ import pytest
 
 from verifier.core.certificate import canonical_bytes
 from verifier.core.namespace import NamespaceObject, assess_composition, composition_digest
+from verifier.runtime import polish_inventory
 
 
 SEMANTIC = "verifier-current-object-obligations-1"
@@ -30,7 +30,7 @@ def digest(raw: bytes) -> str:
 
 
 def mechanism() -> Any:
-    return importlib.import_module("verifier.runtime.polish_inventory")
+    return polish_inventory
 
 
 def fixture(*, payload: dict[str, Any] | None = None, child: bool = False) -> tuple[dict[str, Any], dict[str, Any], list[NamespaceObject]]:

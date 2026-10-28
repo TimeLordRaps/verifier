@@ -5,12 +5,13 @@ to object-profile or whole-tier conformance. Prior routes remain exact.
 """
 from __future__ import annotations
 
-import importlib.util
 import json
-from pathlib import Path
 from typing import Any
 
 import pytest
+import test_current_arch_resolution as arch_resolution_fixture
+import test_current_collective_lifecycle as collective_lifecycle_fixture
+import test_current_role_lifecycle as role_lifecycle_fixture
 
 from verifier.core.certificate import canonical_bytes, canonical_digest
 from verifier.domains import inventory
@@ -22,15 +23,15 @@ NEXT = {"ROLE-2.1": ("ROLE", "role_lifecycle"),
         "ARCH-4.1": ("ARCH", "arch_resolution")}
 ALL = {"ROLE-3.1": "ROLE", "COLLECTIVE-3.1": "COLLECTIVE",
        **{coordinate: kind for coordinate, (kind, _) in NEXT.items()}}
+FIXTURES = {
+    "ROLE-2.1": role_lifecycle_fixture,
+    "COLLECTIVE-2.1": collective_lifecycle_fixture,
+    "ARCH-4.1": arch_resolution_fixture,
+}
 
 
 def selected(coordinate: str, status: str) -> tuple[bytes, dict[str, Any], dict[str, Any]]:
-    name = NEXT[coordinate][1]
-    spec = importlib.util.spec_from_file_location("_second_batch_fixture_" + name,
-        Path(__file__).with_name("test_current_" + name + ".py"))
-    fixture = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(fixture)
-    return fixture.fixture_for_integration(status)
+    return FIXTURES[coordinate].fixture_for_integration(status)
 
 
 @pytest.mark.parametrize("coordinate", NEXT)

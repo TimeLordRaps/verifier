@@ -11,15 +11,14 @@ it could mistake for the reference.
 
 from __future__ import annotations
 
-import importlib.util
 import json
 from pathlib import Path
 import subprocess
 
 import pytest
+from scripts import check_pr_description_revision as CHANGED
 
 
-ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = "Owner/verifier"
 HEAD = "a" * 40
 NEXT = "b" * 40
@@ -28,20 +27,6 @@ NEXT_PUSHED_AT = "2026-09-23T11:00:00Z"
 # A branch name is not a URL: unquoted, the `&` would end the query parameter.
 BRANCH = "feature/binds & describes"
 QUOTED_BRANCH = "branch=feature%2Fbinds%20%26%20describes&"
-
-
-def _load():
-    spec = importlib.util.spec_from_file_location(
-        "check_pr_description_revision", ROOT / "scripts" / "check_pr_description_revision.py"
-    )
-    module = importlib.util.module_from_spec(spec)
-    assert spec.loader is not None
-    spec.loader.exec_module(module)
-    return module
-
-
-CHANGED = _load()
-
 
 def _run(created_at: str, event: str = "pull_request", pulls: tuple[int, ...] = (7,)) -> dict:
     return {"created_at": created_at, "event": event, "pull_requests": list(pulls)}

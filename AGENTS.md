@@ -267,6 +267,12 @@ alias: receipts in the `v0.1.0` and `v0.2.0` release artifacts bind it in falsif
 instructions, so removing it would render already-published refutation steps unrunnable.
 The evidence is the published releases, not a file in the current checkout.
 
+**Numeric package polish.** From a repository root, `vstd polish 1`, `2`, or `3`
+must select that root's `objects.vstd` and assess its package GRAPH through its
+declared VERIFIER. Native specimen diagnostics require `--native-specimens` and
+never establish package conformance. Preserve this distinction in dispatch,
+reports, tests and completion claims; see `standard/PACKAGE_POLISH.md`.
+
 **Wire identifiers.** Current readers dispatch on the exact identifiers and required
 profile discriminators in [`standard/WIRE_IDENTIFIERS.md`](src/verifier/standard/WIRE_IDENTIFIERS.md),
 not on filenames or field resemblance. VSTD-1 and VSTD-2 use their full numbered-profile identifiers;

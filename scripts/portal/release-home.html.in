@@ -1,3 +1,4 @@
+<!-- vstd-template-binding {"mode":"literal-replacement","reason":"The documentation portal builder substitutes the selected release, release path, and repository-root link tokens before publishing generated markup.","renderer":"scripts/build_docs_portal.py","tokens":["@/","{{release_path}}","{{release}}"]} -->
 <!-- Build template. Terminology: application programming interface (API); command-line interface (CLI); Python Package Index (PyPI); Verifier Standard (VSTD). -->
 <div class="home-intro"><div class="eyebrow">VERIFIER STANDARD · DEVELOPER DOCUMENTATION</div>
 <h1>Make computational claims<br><em>checkable.</em></h1>

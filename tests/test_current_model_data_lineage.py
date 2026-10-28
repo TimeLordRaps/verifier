@@ -9,7 +9,6 @@ from __future__ import annotations
 import base64
 from copy import deepcopy
 import hashlib
-import importlib
 import json
 from pathlib import Path
 import runpy
@@ -20,7 +19,8 @@ import pytest
 
 from verifier.core.certificate import canonical_bytes
 from verifier.core.namespace import NamespaceObject, composition_digest
-from verifier.domains.contracts import data_checks, model_data_citation, train_checks, train_data_bridge
+from verifier.domains.contracts import (data_checks, model_data_citation,
+    model_data_lineage, train_checks, train_data_bridge)
 
 
 def digest_bytes(raw: bytes) -> str:
@@ -34,7 +34,7 @@ def digest(value: object) -> str:
 def selected(*, substituted_shard: bool = False, other_model_train: bool = False,
              missing_bridge: bool = False, limits: dict[str, Any] | None = None
              ) -> tuple[ModuleType, dict[str, Any], dict[str, Any], bytes]:
-    lineage = importlib.import_module("verifier.domains.contracts.model_data_lineage")
+    lineage = model_data_lineage
     specimen = runpy.run_path(str(Path(__file__).with_name("test_current_train_checks.py")))
     _, _, _, original = specimen["inputs"]("lineage")
     original_bundle = json.loads(original)

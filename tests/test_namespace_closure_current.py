@@ -1,10 +1,10 @@
 """The Verifier Standard (VSTD) namespace gate must check current admission."""
 from __future__ import annotations
 
-import importlib.util
 from pathlib import Path
 import subprocess
 import sys
+from scripts import check_namespace_closure as namespace_gate
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -14,6 +14,8 @@ CURRENT_OBJECTS = {
     "RECEIPT", "OBJECT", "GRAPH", "SPACE", "TIME", "EVENT", "ENV", "DATA",
     "VERIFIER", "BENCH", "ARCH", "TRAIN", "HYPER", "MODEL", "HARNESS",
     "AGENT", "SIM", "BOT", "TOKEN",
+    "LEDGER", "TRANSACTION", "ASSET", "MARKET", "MEASUREMENT", "SENSOR",
+    "CONTROLLER", "ACTUATOR", "PROTOCOL", "POLICY", "ROBOT", "FINBOT",
 }
 CURRENT_TIERS = {
     1: "FACETS", 2: "DYNAMICS", 3: "STATICS", 4: "CLOSURE",
@@ -23,14 +25,10 @@ CURRENT_TIERS = {
 
 
 def gate():
-    spec = importlib.util.spec_from_file_location("check_namespace_closure", GATE)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    return namespace_gate
 
 
-def test_gate_binds_current_26_objects_and_nine_meanings() -> None:
+def test_gate_binds_current_38_objects_and_nine_meanings() -> None:
     checker = gate()
     assert checker.OBJECTS == CURRENT_OBJECTS
     assert checker.CURRENT_TIERS == CURRENT_TIERS
@@ -69,7 +67,8 @@ def test_gate_reports_structural_admission_without_full_certification() -> None:
     result = subprocess.run([sys.executable, str(GATE)], capture_output=True,
                             text=True, check=False)
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "26 object kinds" in result.stdout
+    assert "38 object kinds" in result.stdout
+    assert "26-kind wire enum" in result.stdout
     assert "nine meta-tiers" in result.stdout
     assert "structural admission only" in result.stdout
     assert "objective certification NOT_ESTABLISHED" in result.stdout

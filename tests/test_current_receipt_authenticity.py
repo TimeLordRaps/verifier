@@ -7,11 +7,11 @@ keys are ephemeral test values generated in memory, never retained as artifacts.
 """
 from __future__ import annotations
 
-import builtins
 from copy import deepcopy
 import hashlib
 import json
 from pathlib import Path
+import sys
 from typing import Any
 
 import pytest
@@ -285,12 +285,7 @@ def test_foreign_selection_values_are_rejected_before_equality_callbacks(field: 
 
 
 def unavailable_backend(monkeypatch: pytest.MonkeyPatch) -> None:
-    original = builtins.__import__
-    def blocked(name: str, *args: Any, **kwargs: Any) -> Any:
-        if name.startswith("cryptography"):
-            raise ImportError("test backend unavailable")
-        return original(name, *args, **kwargs)
-    monkeypatch.setattr(builtins, "__import__", blocked)
+    monkeypatch.setitem(sys.modules, "cryptography.exceptions", None)
 
 
 def test_missing_backend_does_not_reproduce_carried_pass(monkeypatch: pytest.MonkeyPatch) -> None:

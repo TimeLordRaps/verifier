@@ -1,7 +1,6 @@
-"""Independent worktree-source admission controls for the reviewed increment.
+"""Independent current-worktree admission controls for the reviewed increment.
 
-Private execution: set VSTD_TEST_SOURCE_ROOT to the candidate checkout. The
-positive runs the real builder/exporter against that checkout without source
+The positive runs the directly imported current builder/exporter without source
 writes. Negative cases use a newly created private Git fixture with real files,
 real index and real untracked enumeration; no capture/admission result is mocked.
 Fixture-only commits and origin labels have no network or public repository effect.
@@ -9,18 +8,17 @@ Fixture-only commits and origin labels have no network or public repository effe
 from __future__ import annotations
 
 import hashlib
-import importlib.util
 import io
 import json
-import os
 from pathlib import Path
 import subprocess
 import sys
 import zipfile
 
 import pytest
+from scripts import build_component_index as component_builder
 
-ROOT = Path(os.environ.get("VSTD_TEST_SOURCE_ROOT", str(Path(__file__).resolve().parents[1]))).resolve()
+ROOT = Path(component_builder.__file__).resolve().parents[1]
 REVIEWED = (
     "src/verifier/domains/contracts/subject_security.py",
     "src/verifier/runtime/polish_requirements.py",
@@ -32,13 +30,9 @@ FIXED = ("pyproject.toml", "LICENSE", "NOTICE", "README.md")
 
 
 def _builder():
-    name = "reviewed_increment_actual_component_builder"
-    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts/build_component_index.py")
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[name] = module
-    spec.loader.exec_module(module)
-    return module
+    assert Path(component_builder.__file__).resolve() == (
+        ROOT / "scripts/build_component_index.py").resolve()
+    return component_builder
 
 
 def _git(root: Path, *args: str) -> bytes:

@@ -39,9 +39,12 @@ MECHANISM_ID = "verifier.current-graph.retained-edge-statics.1"
 SCOPE = "finite_retained_directed_graph"
 _HASH = re.compile(r"sha256:[0-9a-f]{64}\Z")
 _CEILINGS = {
-    "max_objects": 256, "max_operations": 100000,
-    "max_composition_operations": 100000, "max_items": 4096,
-    "max_nodes": 256, "max_edges": 4096,
+    # The admitted Verifier package already exceeds 256 records. Keep the
+    # checker finite while covering a practical repository graph without
+    # slicing away nodes or edges that the GRAPH claims to represent.
+    "max_objects": 4096, "max_operations": 100000,
+    "max_composition_operations": 100000, "max_items": 65536,
+    "max_nodes": 4096, "max_edges": 16384,
     "max_evidence_bytes": 4 * 1024 * 1024,
     "max_reference_bytes": 4 * 1024 * 1024,
     "max_payload_bytes": 4 * 1024 * 1024,

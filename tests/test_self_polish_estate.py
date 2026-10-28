@@ -151,6 +151,7 @@ def test_python_callable_census_includes_methods_and_nested_functions(
 
 def test_runtime_providers_are_byte_bound_to_selected_root(
     candidate_estate: dict[str, object], monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     bound = estate_module._runtime_source_binding(
         ROOT, candidate_estate["pre_source_census"]
@@ -170,11 +171,21 @@ def test_runtime_providers_are_byte_bound_to_selected_root(
 
     monkeypatch.setattr(estate_module.public_cli, "__file__", __file__)
     with pytest.raises(
-        EstateError, match="^RUNTIME_PROVIDER_SOURCE_ROOT_DIFFERS$"
+        EstateError, match="^RUNTIME_PROVIDER_SOURCE_BYTES_DIFFER$"
     ):
         estate_module._runtime_source_binding(
             ROOT, candidate_estate["pre_source_census"]
         )
+
+    installed_copy = tmp_path / "public_cli.py"
+    installed_copy.write_bytes((
+        ROOT / "src" / "verifier" / "runtime" / "public_cli.py"
+    ).read_bytes())
+    monkeypatch.setattr(estate_module.public_cli, "__file__", installed_copy)
+    rebound = estate_module._runtime_source_binding(
+        ROOT, candidate_estate["pre_source_census"]
+    )
+    assert rebound["status"] == "PASS"
 
 
 def test_all_unknown_applicability_template_validates_without_closure(
@@ -339,6 +350,21 @@ def test_public_candidate_source_capture_refuses_ignored_discoverable_source(
         estate_module.capture_candidate_source_census(ROOT)
 
 
+def test_ignored_scan_excludes_root_local_generated_analysis_output() -> None:
+    ignored_path = ".vstd-work/reasons-assessment/assessment.json"
+    result = estate_module._ignored_scan((ignored_path,))
+    assert result["ignored_path_count"] == 1
+    assert result["excluded_cache_build_path_count"] == 1
+    assert result["excluded_cache_build_paths_digest"] == estate_module.value_digest([
+        {
+            "path": ignored_path,
+            "taxonomy_id": "root-prefix:.vstd-work/",
+        },
+    ])
+    assert result["inert_ignored_path_count"] == 0
+    assert result["excluded_bytes_status"] == "NOT_VERIFIED"
+
+
 @pytest.mark.parametrize("mode,stage", (("120000", "0"), ("100644", "1")))
 def test_git_index_refuses_nonordinary_or_nonzero_stage(
         monkeypatch: pytest.MonkeyPatch, mode: str, stage: str) -> None:
@@ -432,8 +458,8 @@ def test_numeric_preparser_drift_is_observable() -> None:
     source = (ROOT / "src/verifier/runtime/public_cli.py").read_text(encoding="utf-8")
     tree = ast.parse(source)
     baseline = estate_module._numeric_preparser_values(tree)
-    assert baseline == ("1", "2")
-    changed = source.replace('arguments[1] in ("1", "2")',
+    assert baseline == ("0", "1", "2", "3")
+    changed = source.replace('arguments[1] in ("0", "1", "2", "3")',
                              'arguments[1] in ("1",)')
     assert changed != source
     assert estate_module._numeric_preparser_values(ast.parse(changed)) == ("1",)

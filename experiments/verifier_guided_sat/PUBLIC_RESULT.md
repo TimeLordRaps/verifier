@@ -99,22 +99,24 @@ The prompt, compiler, harness, verifier contract, solver configuration, timing r
 
 | Frozen surface | SHA-256 |
 |---|---|
-| Complete freeze manifest payload | `685db0205e191462f7830379f94733c94c48847c56ad30e6c1c66602db3883c5` |
+| Complete freeze manifest payload | `d1ea211530c5c13568b155630d2db32e9f9fa5ee43fc223773fa204dbab81056` |
 | Solver configuration | `50c07335ed45f08f93c942a278cf2f19cb7c59891f40bd760e5fa759af796e10` |
 | Stable-matching verifier contract | `75cc5ce5df220bcbcff3221656a833844dc615a50e2afd1e3759dfac6585de5b` |
 | Graph-isomorphism verifier contract | `501c8c9e6d7c8be6055cf7c46844e504f04d1c8a0de9c679b21f074ce1447ee9` |
 | Integer-factorization verifier contract | `a39bf7e115629a674e192430d30359a85217afec5b9c1ad4ab85de026f11fe66` |
 
-The current `freeze_digest` is `sha256:685db0205e191462f7830379f94733c94c48847c56ad30e6c1c66602db3883c5`; individual frozen file hashes remain in the machine-readable manifest.
+The current `freeze_digest` is `sha256:d1ea211530c5c13568b155630d2db32e9f9fa5ee43fc223773fa204dbab81056`; individual frozen file hashes remain in the machine-readable manifest.
 
 ### Freeze lineage
 
-The freeze was renewed once, before any held-out evaluation, so the digest above is the second freeze of this experiment.
+The freeze was renewed twice, before any held-out evaluation, so the digest above is the third freeze of this experiment.
 The first freeze, dated 2026-08-24, has `freeze_digest` `sha256:ad3cf35cbcb6f785a5b9ee0b9090036c7e58ebe040f7b74cb58ab216c62df74b`.
-Thirteen of the thirty frozen files were then conformed to the public-reader acronym and namespace gates, which this experiment's base commit predates.
+The second freeze, dated 2026-10-03, has `freeze_digest` `sha256:685db0205e191462f7830379f94733c94c48847c56ad30e6c1c66602db3883c5`.
+Thirteen of its thirty frozen files were conformed to the public-reader acronym and namespace gates, which this experiment's base commit predates.
 Eleven Python files gained only a leading comment block and are syntax-tree identical.
 `vstd_binding.py` differs in three string constants.
 The Markdown files gained acronym blockquotes, and `metrics.schema.json` gained an annotation-only `description`.
+The third freeze replaces runtime module synthesis with exact source-visible imports, binds the selected experiment root before loading, and freezes the two compatibility sources that make those imports explicit. The verifier contract digests remain unchanged.
 No pin of the verifier contracts, solver configuration, timing rule, or success threshold changed.
 `freeze-lineage.json` records each digest, and the previous and current hash of every changed frozen file.
 A test fails if that record stops accounting for every frozen file.

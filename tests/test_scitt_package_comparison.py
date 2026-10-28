@@ -7,13 +7,12 @@ Synthetic process outputs test reconstruction only, not native interoperability.
 from __future__ import annotations
 
 from dataclasses import replace
-import importlib.util
 import json
 from pathlib import Path
-import sys
 from types import SimpleNamespace
 
 import pytest
+from examples.scitt_native_interop import package_comparison as comparison
 
 from verifier.interoperability.storage import ImplementationBinding, PackageArtifact, PackageDependency, StoredComponentPackage
 from test_scitt_native_runner import public_specimen, runner
@@ -21,10 +20,6 @@ from test_scitt_native_runner import public_specimen, runner
 
 ROOT = Path(__file__).resolve().parents[1]
 HERE = ROOT / "examples/scitt_native_interop"
-sys.modules["native_runner"] = runner
-SPEC = importlib.util.spec_from_file_location("scitt_package_comparison_test", HERE / "package_comparison.py")
-comparison = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(comparison)
 
 
 def native_output(language: str, facet: str, accepted: bool, root: str) -> dict:

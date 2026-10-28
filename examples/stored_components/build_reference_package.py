@@ -33,7 +33,7 @@ from verifier.interoperability.storage import (
 
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE_SUFFIXES = {".py", ".json", ".md"}
+SOURCE_SUFFIXES = {".py", ".json", ".md", ".mjs"}
 FIXED_FILES = {"pyproject.toml", "LICENSE", "NOTICE", "README.md"}
 # Keep the previously reviewed hardware source directly addressable.
 DIRECT_SOURCE_FILES = {"src/verifier/domains/hardware.py"}

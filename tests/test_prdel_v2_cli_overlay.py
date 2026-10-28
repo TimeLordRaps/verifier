@@ -4,14 +4,11 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import importlib.util
 import inspect
 import json
 import os
 from pathlib import Path
 import re
-import sys
-from types import ModuleType
 from typing import Any
 
 import pytest
@@ -42,18 +39,7 @@ OVERLAY_SCHEMA = (
 )
 
 
-def _load_overlay_gate() -> ModuleType:
-    spec = importlib.util.spec_from_file_location(
-        "prdel_v2_cli_overlay_gate", OVERLAY_GATE
-    )
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
-    return module
-
-
-gate = _load_overlay_gate()
+gate = base_gate
 CLI_SCHEMA = json.loads(OVERLAY_SCHEMA.read_text(encoding="utf-8"))
 
 

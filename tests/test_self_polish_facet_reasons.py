@@ -151,6 +151,21 @@ def test_every_kind_facet_identity_is_present_once() -> None:
     }
 
 
+def test_installed_reasons_have_no_unexpanded_template_markers() -> None:
+    ledger = reasons.installed_facet_reason_ledger()
+    texts = [
+        row[field]
+        for row in ledger["choices"]
+        for field in ("reason", "counterfactual_consequence")
+    ] + [
+        row[field]
+        for row in ledger["domain_route_reasons"]
+        for field in ("reason", "counterfactual_consequence")
+    ]
+
+    assert all("{" not in text and "}" not in text for text in texts)
+
+
 def test_primitive_composition_reasons_bind_explicit_empty_role_constraint() -> None:
     choices = reasons.installed_facet_reason_ledger()["choices"]
     primitive_composition = [

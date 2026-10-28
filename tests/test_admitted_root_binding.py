@@ -11,15 +11,14 @@ from __future__ import annotations
 
 import ctypes
 import hashlib
-import importlib.util
 import json
 from pathlib import Path
 import subprocess
-import sys
 from types import ModuleType
 from typing import Any
 
 import pytest
+from scripts import admitted_root_binding, exact_materialized_member, exact_source_scope
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -53,25 +52,15 @@ class _ByHandleFileInformation(ctypes.Structure):
     ]
 
 
-def _load(name: str, path: Path) -> ModuleType:
-    spec = importlib.util.spec_from_file_location(name, path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[name] = module
-    spec.loader.exec_module(module)
-    return module
-
-
 @pytest.fixture(scope="module")
 def modules() -> tuple[ModuleType, ModuleType, ModuleType]:
-    reader = _load("exact_source_scope", SCRIPTS / "exact_source_scope.py")
-    _load("windows_anchored_member", SCRIPTS / "windows_anchored_member.py")
-    adapter = _load("exact_materialized_member", SCRIPTS / "exact_materialized_member.py")
+    reader = exact_source_scope
+    adapter = exact_materialized_member
     assert BINDING.is_file(), (
         "ADMITTED_ROOT_BINDING_MISSING: preserve this pre-edit RED before adding "
         "scripts/admitted_root_binding.py"
     )
-    binding = _load("admitted_root_binding", BINDING)
+    binding = admitted_root_binding
     return reader, adapter, binding
 
 
@@ -612,9 +601,7 @@ def test_descriptor_close_failure_keeps_unclosed_handles_visible(
 def test_legacy_pathname_route_remains_fail_closed(tmp_path: Path) -> None:
     # Characterization guard for the accepted adapter; it does not depend on the
     # binding module, so it is expected GREEN independently of the RED above.
-    _load("exact_source_scope", SCRIPTS / "exact_source_scope.py")
-    _load("windows_anchored_member", SCRIPTS / "windows_anchored_member.py")
-    adapter = _load("exact_materialized_member", SCRIPTS / "exact_materialized_member.py")
+    adapter = exact_materialized_member
     root = _write_tree(tmp_path / "root", {"a.txt": b"legacy"})
     callback = adapter.exact_materialized_member_reader(root, max_member_bytes=32)
     with pytest.raises(adapter.MaterializedMemberError) as captured:

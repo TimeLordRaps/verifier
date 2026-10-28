@@ -12,12 +12,15 @@ Supply Chain Integrity, Transparency, and Trust (SCITT);
 Supply-chain Levels for Software Artifacts (SLSA);
 Unicode Transformation Format, 8-bit (UTF-8); Verifier Standard (VSTD).
 
-This module defines the complete 26-object by nine-tier inventory (234 slots)
-governed by META_TIERS.md, DOMAIN_OBLIGATIONS.md, and POLISHED_ARTIFACTS.md.
-Under the Verifier Standard, every admitted object requires explicit assessment
-across all nine positive meta-tiers. Security is tier 9; Governance is tier 8.
-No slot may be waived without independent admissible evidence. Missing mechanisms
-and certificates remain explicit UNKNOWN gaps.
+This module defines the complete retained 26-``ObjectKind`` by nine-tier native
+inventory (234 slots) governed by META_TIERS.md, DOMAIN_OBLIGATIONS.md, and
+POLISHED_ARTIFACTS.md. The installed extensible namespace separately admits 12
+accumulating consequential roles, for 38 kinds in total; this native inventory
+does not discharge their obligations. Under the Verifier Standard, every
+retained native object requires explicit assessment across all nine positive
+meta-tiers. Security is tier 9; Governance is tier 8. No slot may be waived
+without independent admissible evidence. Missing mechanisms and certificates
+remain explicit UNKNOWN gaps.
 """
 from __future__ import annotations
 

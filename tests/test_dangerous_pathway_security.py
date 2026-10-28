@@ -1140,8 +1140,8 @@ def test_v2_predecessor_depth_and_manifest_bounds_fail_closed() -> None:
 
 
 def test_schemas_are_strict_meta_schema_valid_and_match_runtime_versions() -> None:
-    jsonschema = pytest.importorskip("jsonschema")
-    referencing = pytest.importorskip("referencing")
+    import jsonschema
+    import referencing
     root = Path(__file__).parents[1] / "src" / "verifier" / "schemas"
     expected = {
         "verifier-dangerous-pathway-request-1.schema.json": security.REQUEST_VERSION,

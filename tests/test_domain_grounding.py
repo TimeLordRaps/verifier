@@ -7,7 +7,6 @@ Terminology: unsatisfiable (UNSAT).
 from __future__ import annotations
 
 from copy import deepcopy
-import importlib.util
 import json
 import os
 from pathlib import Path
@@ -18,6 +17,8 @@ from types import ModuleType
 
 import pytest
 
+from examples import domain_grounding as domain_example
+from scripts import check_pr_description
 from verifier.domains.catalog import CHECKS, COORDINATES
 from verifier.domains.certification import (NativeDomainAdapter, build_domain_certificate,
     domain_policy, domain_request, recheck_domain_certificate)
@@ -29,10 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @pytest.fixture(scope="module")
 def example() -> ModuleType:
-    spec = importlib.util.spec_from_file_location("domain_example", ROOT / "examples/domain_grounding.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    return domain_example
 
 
 @pytest.fixture(scope="module")
@@ -713,11 +711,7 @@ def test_token_readings_that_narrow_or_reach_outside_still_hold(example: ModuleT
 
 def _number_words() -> dict[str, int]:
     """The pull-request gate's vocabulary, so these surfaces and the description read numbers alike."""
-    spec = importlib.util.spec_from_file_location(
-        "check_pr_description", ROOT / "scripts" / "check_pr_description.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return {word: value for value, word in module.NUMBER_WORDS.items()}
+    return {word: value for value, word in check_pr_description.NUMBER_WORDS.items()}
 
 
 NUMBER_WORDS = _number_words()

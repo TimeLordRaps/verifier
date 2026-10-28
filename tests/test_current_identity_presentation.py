@@ -11,6 +11,7 @@ import copy
 import base64
 import json
 from pathlib import Path
+import sys
 
 import pytest
 
@@ -430,10 +431,10 @@ def test_actual_resource_unavailability_is_unknown_and_old_replay_is_typed_unava
     certificate = native.build_identity_presentation_certificate(request, canonical_bytes(evidence), policy=policy)
     def unavailable(*_, **__):
         raise error("checking capacity unavailable")
-    if target in ("child3", "child2"):
-        module = native.identity_scope if target == "child3" else native.identity_lifecycle
-        name = "recheck_identity_scope_certificate" if target == "child3" else "recheck_identity_lifecycle_certificate"
-        monkeypatch.setattr(module, name, unavailable)
+    if target == "child3":
+        monkeypatch.setattr(native.identity_scope, "recheck_identity_scope_certificate", unavailable)
+    elif target == "child2":
+        monkeypatch.setattr(native.identity_lifecycle, "recheck_identity_lifecycle_certificate", unavailable)
     elif target == "signature":
         monkeypatch.setattr(native, "_verify_signature", unavailable)
     else:
@@ -569,14 +570,8 @@ def test_schema_is_canonical_route_and_structural_witness_grammar_only():
 
 
 def test_actual_optional_backend_import_absence_is_unknown(monkeypatch):
-    import builtins
     request, policy, evidence, _ = fixture()
-    original = builtins.__import__
-    def absent(name, *args, **kwargs):
-        if name in ("cryptography.exceptions", "cryptography.hazmat.primitives.asymmetric.ed25519"):
-            raise ImportError("actual optional public signature backend import unavailable")
-        return original(name, *args, **kwargs)
-    monkeypatch.setattr(builtins, "__import__", absent)
+    monkeypatch.setitem(sys.modules, "cryptography.exceptions", None)
     assert replay(request, policy, evidence)["status"] == "UNKNOWN"
 
 

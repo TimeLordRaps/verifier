@@ -1,6 +1,5 @@
 {
   "base": "f06414feec801c8b44a662d583ddff817ce22a1b",
-  "target": "WORKTREE:bc19a6c0d5f83cc55c37a2009c60eea03966ee7f",
   "files": [
     {
       "path": ".github/workflows/ci.yml",
@@ -70,11 +69,11 @@
     },
     {
       "path": "scripts/build_component_index.py",
-      "sha256": "96335c47dfa4d6c6cc14d7e66faded707091b61dab9441418e8895259332012b",
+      "sha256": "4147ee08378bd9224d45302b78243e7bfa58fa7478d461278faf3d3900c070ab",
       "symbols": [
         "build"
       ],
-      "summary": "Admits the exact PRDEL native-v2 selection, checker, release-subject schema, specification, runtime, and schema surfaces to the reviewed candidate-source allowlist while retaining historical selections.",
+      "summary": "Admits the exact PRDEL native-v2 surfaces, the independent package self-polish report rechecker and schema, and the prepared native self-polish Tier 3 through Tier 9 registries, adapters, extension replay and full-candidate builder to the reviewed candidate-source allowlist while retaining historical selections.",
       "limits": "The allowlist admits source bytes into a worktree component export only; it does not qualify behavior, select a release subject, authorize publication, or establish semantic completeness."
     },
     {
@@ -175,6 +174,26 @@
       "limits": "The page states the declared public surface of one implementation and does not cover experimental direct submodule imports; it does not establish that an individual claim checked by these commands is true, nor that an external implementation exists. Presentation tests detect generated page drift from these sources; they do not prove the described behaviour correct."
     },
     {
+      "path": "scripts/build_self_polish_sim_case_patch.py",
+      "sha256": "678772de1ed9b51d5c6ac0bf90a332c54702c3232952759678ed9524bc0ac191",
+      "symbols": [
+        "_canonical",
+        "_decode_base",
+        "_digest",
+        "_one_embedded_payload",
+        "_rebind",
+        "_refresh_direct",
+        "_refresh_perspective",
+        "_refresh_trajectory",
+        "_refresh_trajectory_parent",
+        "_validate_entry",
+        "build_patch",
+        "main"
+      ],
+      "summary": "Builds a deterministic bounded five-entry SIM native-case dependency patch from the retained registry after composable-scope mechanism changes, revalidating nested certificate and policy bindings before emitting the compressed patch module.",
+      "limits": "The generated patch is source-bound repair data, not independent evidence, semantic qualification, whole-tier closure, owner adoption, release authorization, or deployment proof."
+    },
+    {
       "path": "scripts/build_self_polish_tier1_ledger.py",
       "sha256": "a9ec29f19435237f111f3c3516343126db6026f9d33f7795f7f88399aef47c24",
       "symbols": [
@@ -217,12 +236,14 @@
     },
     {
       "path": "scripts/check_acronyms.py",
-      "sha256": "7ce51cf1e619972f8a63102200a8fa92f3a9f0c3f272eeb7512cacb582880363",
+      "sha256": "656fc4afcd518d25a63e2f1c0e560c9d4fb6b3a082e07cad188a7baf83f8536c",
       "symbols": [
         "_definition_pattern",
+        "_public_reader_text",
         "_required_terms",
         "_term_pattern",
-        "public_reader_files"
+        "public_reader_files",
+        "validate_repo"
       ],
       "summary": "Caches compiled acronym patterns and prefilters candidate terms before regular-expression matching. Prunes already-excluded directory trees before traversal while preserving the exact public-file selection.",
       "limits": "This optimizes the existing public prose scan; it does not inspect runtime semantics or unregistered terminology."
@@ -507,7 +528,7 @@
     },
     {
       "path": "scripts/release_artifacts.py",
-      "sha256": "60777926ad767ddf5195d9749cbbee216d843e70cf16ee7fc91b4bf41243a1f9",
+      "sha256": "ca6bff8951ff665f51d8a6df5b5d41979dadf791aca8e6efd908f03fc5cb4dae",
       "symbols": [
         "_packaged_specifications",
         "_reject_specification_aliases",
@@ -519,7 +540,7 @@
         "build_source",
         "verify_manifest"
       ],
-      "summary": "Maintains the exact 58-schema package inventory, including the PRDEL release-subject-v2 schema, and enforces bounded source, wheel, source-distribution, and manifest checks.",
+      "summary": "Maintains the exact 59-schema package inventory, including the package self-polish recheck and PRDEL release-subject-v2 schemas, and enforces bounded source, wheel, source-distribution, and manifest checks.",
       "limits": "This validates the selected packaging boundary only; it does not establish core qualification, hosted execution, semantic completeness, human acceptance, promotion authority, or safety."
     },
     {
@@ -1157,7 +1178,7 @@
     },
     {
       "path": "src/verifier/corrigibility/ontology.py",
-      "sha256": "c737807daf207c1ba131f4abd133811b7ba4b1d22444a7387a0b3ee04c142a1f",
+      "sha256": "26fc2d221218d03d053840515567e22cb56d67c018951a5aff1a725c0029edfc",
       "symbols": [
         "CausalTimeKind",
         "ComputationalEvent",
@@ -6802,6 +6823,142 @@
       "limits": "Finite closure over selected records is not global semantic closure, application completeness, or release qualification."
     },
     {
+      "path": "src/verifier/runtime/package_obligation_candidate.py",
+      "sha256": "594c9d5139be38608057a9ba2aa4452a970fb1d78fae5485105aff9933932b09",
+      "symbols": [
+        "CandidateLedgerError",
+        "CandidateLedgerUnavailable",
+        "_checking_mechanism_digest",
+        "_installed_routes",
+        "_manifest_card_digests",
+        "_obligation_semantic_identity",
+        "_read_bounded",
+        "_reason_ledger",
+        "_reason_row",
+        "_require",
+        "_selected_source_root",
+        "_slot_semantic_identity",
+        "_strict_json",
+        "_unique_object",
+        "_validate_condition",
+        "_validate_definition",
+        "_validate_facet_coverage",
+        "_validate_facets",
+        "_validate_findings",
+        "_validate_obligation",
+        "failed_candidate_obligation_ledger",
+        "load_candidate_obligation_ledger",
+        "not_selected_candidate_obligation_ledger",
+        "unavailable_candidate_obligation_ledger"
+      ],
+      "summary": "Validates an exactly pinned 26-card candidate obligation bundle, joins all 408 rows to the installed route inventory, binds optional reason identities to checker bytes under the selected source root, and retains 110 unresolved owner decisions without promotion.",
+      "limits": "Candidate validity and semantic-identity binding do not establish normative correctness, owner adoption, full family closure, polished status, release authorization, publication, or deployment."
+    },
+    {
+      "path": "src/verifier/runtime/package_owner_decision.py",
+      "sha256": "a9f7596b18c13d1869da3d4622fee0f1f1f2d1cbff0dac5294f1637a76e1054d",
+      "symbols": [
+        "OwnerDecisionError",
+        "OwnerDecisionUnavailable",
+        "_base_admission",
+        "_canonical",
+        "_digest",
+        "_hash",
+        "_read",
+        "_require",
+        "_strict_json",
+        "_text",
+        "_time",
+        "decision_signing_bytes",
+        "expected_owner_decisions",
+        "failed_owner_decision_admission",
+        "load_owner_decision_admission",
+        "mechanism_digest",
+        "not_selected_owner_decision_admission",
+        "unavailable_owner_decision_admission"
+      ],
+      "summary": "Authenticates an exact 110-decision package-owner adoption statement against separately selected, digest-pinned Ed25519 policy bytes and binds it to the candidate selection and source coordinate.",
+      "limits": "Configured-key PASS authenticates the selected statement only; it does not establish personhood, legal authority, candidate truth, normative closure, corrigibility, release authorization, publication, or deployment."
+    },
+    {
+      "path": "src/verifier/runtime/package_self_polish.py",
+      "sha256": "e49b13e592b71efa0caa073a012db2b035a0a217e1f4e3c45afb6d705f23412a",
+      "symbols": [
+        "PackageAssessmentContradiction",
+        "PackageAssessmentUnavailable",
+        "PackageAssessmentUnavailable.__init__",
+        "_available_mechanism_digest",
+        "_candidate_obligation_ledger",
+        "_core_cells",
+        "_core_route_memberships",
+        "_corrigibility_cells",
+        "_corrigibility_extension_selection",
+        "_corrigibility_research_evidence",
+        "_fallback_blocker_implies_failure",
+        "_installed_native_case_replay",
+        "_native_facets_replay",
+        "_owner_decision_admission",
+        "_payload",
+        "_round_trip_composition",
+        "_selected_owner_decision_ids",
+        "_self_verifier_result",
+        "_source_coordinate",
+        "_source_evidence_summary",
+        "_source_recapture_binding",
+        "_tier_zero_cells",
+        "assess_package_self_polish",
+        "build_package_graph",
+        "mechanism_digest",
+        "package_assessment_contradiction_report",
+        "package_assessment_unavailable_report",
+        "package_report_capacity_exhausted_report",
+        "unavailable_package_report"
+      ],
+      "summary": "Implements the fail-closed project gate that represents the selected Verifier package as one 26-kind typed GRAPH, replays generic and typed facet discrimination plus installed Tier 1 and Tier 2 specimens, projects all 408 routes into the 234-cell nine-tier grid, and keeps tier-zero admission, numeric VERIFIER retention, source recapture, candidate selection, and corrigibility distinct.",
+      "limits": "Structural composition, local replay, source equality, and mechanically valid candidates do not close tier-zero semantics, the 234 core family cells, owner adoption, independent application authority, corrigibility, release authorization, publication, or deployment."
+    },
+    {
+      "path": "src/verifier/runtime/package_self_polish_recheck.py",
+      "sha256": "db1db50a7863f98e008b438e91e3d586e74fb1f9973ac5a86324ce3537f9408c",
+      "symbols": [
+        "_blocker_implies_failure",
+        "_body_digest",
+        "_branch_status",
+        "_check_blockers_and_status",
+        "_check_candidate_and_owner",
+        "_check_denominators",
+        "_check_fallback_report",
+        "_check_graph_bindings",
+        "_check_pinned_constants",
+        "_check_replay_sections",
+        "_check_route_projection",
+        "_check_source_recapture",
+        "_check_stable_project_envelope",
+        "_check_tier_zero_and_corrigibility",
+        "_current_package_mechanism_digest",
+        "_fail",
+        "_installed_case_statuses",
+        "_installed_replay_mismatch_is_resource_explained",
+        "_member_mismatch_is_resource_explained",
+        "_native_row_mismatch_is_resource_explained",
+        "_package_root",
+        "_reconstruct_graph",
+        "_reproduce_installed_replay",
+        "_reproduce_native_results",
+        "_required_blockers",
+        "_result",
+        "_source_evidence_valid",
+        "_source_observation_valid",
+        "_strict_number_types",
+        "_valid_source_coordinate",
+        "mechanism_digest",
+        "recheck_package_self_polish_report",
+        "unavailable_package_self_polish_recheck"
+      ],
+      "summary": "Independently rechecks retained package GRAPH self-polish reports without importing the producer, reconstructing the 26-kind graph and the 234-cell, 408-route denominator while verifying cross-section digests, replay counts, blocker monotonicity, and project-status preservation.",
+      "limits": "Recheck PASS establishes report integrity under current installed mechanisms only; it preserves the retained FAIL or UNKNOWN project verdict and grants no semantic closure, polish, release, publication, or deployment authority."
+    },
+    {
       "path": "src/verifier/runtime/permission_slot.py",
       "sha256": "4701356b43fafb60ac2ecb126ed115890e608590a6b587955513fe99299bfbdf",
       "symbols": [
@@ -6870,7 +7027,7 @@
     },
     {
       "path": "src/verifier/runtime/polish.py",
-      "sha256": "a1c78b9f1df6a1cc9467256e87a01fd08953ee924118e8e2a2372d9d8df0de7a",
+      "sha256": "3826754a1a3692a84aa371d779ff865308637c368cce3f308414d70e05dff472",
       "symbols": [
         "_assess",
         "_digest",
@@ -6887,7 +7044,7 @@
         "polish_catalog",
         "recheck_polish"
       ],
-      "summary": "Binds opt-in native replacement, composed-security and permission-slot executed code and contracts in the self-polish mechanism digest; complete objective inventory and polished-artifact admission remain unestablished.",
+      "summary": "Binds opt-in native replacement, composed-security and permission-slot mechanisms and exposes a bounded recheck-package route for independently validating retained package GRAPH reports.",
       "limits": "Finite selected claims only. Full mandatory instance census/public checkability/composed security/complete corrigibility/acceptance remain UNKNOWN. Native10.1 is unimplemented. No runtime adoption or publication."
     },
     {
@@ -7046,7 +7203,7 @@
     },
     {
       "path": "src/verifier/runtime/polish_requirements.py",
-      "sha256": "e0f230dfc4c3ceb48986571ef437153f644ff6bef7b7aa5d74de1bdfcf257607",
+      "sha256": "9db0cdd5c87ac777fc8e5ef97f52820c345eee57f36c64995f381732421001cb",
       "symbols": [
         "MechanismBindingUnavailable",
         "RequirementRefusal",
@@ -7070,7 +7227,8 @@
         "prepare_core_self_polish_inputs",
         "recheck_core_self_polish_receipt",
         "registered_objective_binding",
-        "requirements_catalog_digest"
+        "requirements_catalog_digest",
+        "source_manifest_digest"
       ],
       "summary": "Implements exact source-bound CORE_SELF_POLISH preparation, native replay, receipt issuance, and receipt recheck for one concrete VERIFIER root with OBJECT-1.1 and VERIFIER-1.1, while retaining the separate external inventory assessment.",
       "limits": "The receipt keeps polished false and full application status UNKNOWN; it does not establish selection authority, public checkability, exhaustive applicability, human acceptance, safety, publication, or release authority."
@@ -7371,7 +7529,7 @@
     },
     {
       "path": "src/verifier/runtime/public_cli.py",
-      "sha256": "a71cad45bb6a90209ed65be292c65048acc980e36fd80cda00c3069da857c21c",
+      "sha256": "714bbbef25e3dbedfdc615cab7460caab41b518ffd3b16953f4873a8980de5b7",
       "symbols": [
         "_handle_receipt_command",
         "_inspect_data_receipt",
@@ -7381,7 +7539,7 @@
         "build_parser",
         "main"
       ],
-      "summary": "Recognizes the distinct historical ten-tier application and current nine-tier core-application polish subcommands without interpreting either as a preparation path. Adds read-only operation metadata catalog, exact lookup and schema commands.",
+      "summary": "Recognizes distinct numeric, application, core-application, and package-report-recheck polish subcommands without interpreting them as preparation paths, and retains read-only operation metadata catalog, lookup, and schema commands.",
       "limits": "Finite selected binding and native evidence only. Complete applicability, public checking, composed security, whole corrigibility, full self-polish, human acceptance and publication remain unestablished."
     },
     {
@@ -7474,7 +7632,7 @@
     },
     {
       "path": "src/verifier/runtime/self_polish_estate.py",
-      "sha256": "f67d2c5fb99c4abc2b1963d4cecb72c2b9f659306e31623d781d73118be5e79d",
+      "sha256": "3ebacc7486c3b99736fd2bf48dde900c954b5dd262679ed99385c48d03bb01e2",
       "symbols": [
         "EstateError",
         "_candidate",
@@ -7632,7 +7790,7 @@
     },
     {
       "path": "src/verifier/runtime/self_polish_facet_reasons.py",
-      "sha256": "3809e7236ed780826d2c01377e257c7cf76072ef9a04256f3a17a154b7d42191",
+      "sha256": "a0d40d183740688057e1bf9ad6a9f9196c262b20b95aaf12979bc80f04d691b8",
       "symbols": [
         "_byte_digest",
         "_choice_rows",
@@ -7658,7 +7816,7 @@
     },
     {
       "path": "src/verifier/runtime/self_polish_native_cases.py",
-      "sha256": "4842c9093a450ce028483743b1d9eb42447a42218a7cfb9c73eca94ae17abdee",
+      "sha256": "cfcd486ede03c7d327c69ee79e24a7b7b65d0cad27c88da49662514c2b1e5a14",
       "symbols": [
         "_bounded_decompress",
         "_pairs",
@@ -7669,9 +7827,11 @@
     },
     {
       "path": "src/verifier/runtime/self_polish_native_replay.py",
-      "sha256": "13153fcffc5706cf7f3c84d93a3552155fd8d0adc36a72256804876b896a3976",
+      "sha256": "feaae71f44b868e26b2b4d03d5ab6a41309c3423ad44c14a468fbc37258feb34",
       "symbols": [
         "NativeReplayError",
+        "NativeReplayResourceError",
+        "NativeReplayResourceError.__init__",
         "_canonical",
         "_decode_manifest",
         "_digest",
@@ -7690,8 +7850,18 @@
       "limits": "Native replay establishes only the bounded installed memberships and outcomes it actually rechecks. It does not erase UNKNOWN, establish complete estate authority, supply independent review, or authorize release or deployment."
     },
     {
+      "path": "src/verifier/runtime/self_polish_native_sim_case_patch.py",
+      "sha256": "2fe659b82d52d546917bc09641c372f101fa29877e1a5681e39d8e85ac2f8f5d",
+      "symbols": [
+        "_bounded_decompress",
+        "installed_case_patch"
+      ],
+      "summary": "Carries the generated bounded five-entry SIM specimen dependency patch and applies it only to the exact retained base-registry digest before canonical patch validation.",
+      "limits": "Compressed retained specimen repair data grants no native PASS, semantic correspondence, independent review, whole-tier closure, release authorization, or deployment status."
+    },
+    {
       "path": "src/verifier/runtime/self_polish_tiers.py",
-      "sha256": "fdd108454411ff624a7d713efa4c763adf88212f620cb2b1edcaf91798a65a17",
+      "sha256": "986ff4222f12190519f97681855212e6e5ea5bee48a3d2436117725cf26ca669",
       "symbols": [
         "_ContractError",
         "_attempt_tier1",
@@ -7718,6 +7888,7 @@
         "_json_input",
         "_json_report_wire_bytes",
         "_objective_inventory_crosscheck",
+        "_package_numeric_blockers",
         "_parse",
         "_post_replay_source_recapture",
         "_read",
@@ -7997,6 +8168,27 @@
       "symbols": [],
       "summary": "Declares a strict verifier-lifetime-token-1 object requiring token/actor/delegate/scopes/validity-window/soulbound/issuer/issued-at/signature fields. actor_id uses actor:sha256 syntax and soulbound is literal true. Text limits are token/delegate/issuer 1\u2013256 characters, window/issued-at 1\u2013128 and signature 1\u2013512; permitted_scopes has at least one 1\u2013256-character string. Optional max_invocations is integer at least 1 or null, and parent_grant_id is 1\u2013256-character text or null.",
       "limits": "The schema does not parse/compare window timestamps, check expiry, enforce soulbinding or invocation counts, verify keys/signatures, authorize scopes or establish actor identity. No scope uniqueness/maximum cardinality is declared. These are shape predicates rather than a completed lease verification or historical rename equivalence."
+    },
+    {
+      "path": "src/verifier/schemas/verifier-package-graph-self-polish-assessment-1.schema.json",
+      "sha256": "f18be2f2af3f7976fb8f4039e172184eea876a748c10dd5ee2502c1b7699ee10",
+      "symbols": [],
+      "summary": "Defines the strict machine-readable package GRAPH assessment shape, including the exact 26-kind graph, 26 tier-zero cells, 408 route memberships, 234 core family cells, 26 corrigibility cells, source recapture, and retained numeric VERIFIER boundary.",
+      "limits": "Schema validity establishes structure only; it does not recompute digests, execute mechanisms, establish semantic closure, authenticate authority, authorize release, or prove deployment."
+    },
+    {
+      "path": "src/verifier/schemas/verifier-package-graph-self-polish-recheck-1.schema.json",
+      "sha256": "7e8a3fd42ba5fc48c61be14fc58e4a124e42dc22e2c47520f3511a69ec5df6f0",
+      "symbols": [],
+      "summary": "Defines the strict independent package-report recheck result, separating recheck PASS, FAIL, or UNKNOWN from the retained FAIL or UNKNOWN project status and binding selected bytes, semantic report identity, current and reported mechanisms, invalidators, and unknowns.",
+      "limits": "Schema validity does not execute the rechecker or establish package semantics, polish, authority, release, publication, or deployment."
+    },
+    {
+      "path": "src/verifier/schemas/verifier-package-obligation-candidate-selection-1.schema.json",
+      "sha256": "85069889aae32656d0cafba96dc413360eac19f33447e6550f1afb553a776bef",
+      "symbols": [],
+      "summary": "Defines the machine-readable candidate obligation selection ledger for 26 pinned cards, 408 installed objectives, optional reason identities, candidate classifications, and unresolved owner decisions.",
+      "limits": "Schema validity does not establish card truth, normative adoption, semantic completeness, owner authority, release qualification, publication, or deployment."
     },
     {
       "path": "src/verifier/schemas/verifier-polish-preparation-bundle-1.schema.json",
@@ -9616,6 +9808,20 @@
       "limits": "Selected closure is not global semantic closure, exhaustive context coverage, or release authority."
     },
     {
+      "path": "src/verifier/standard/PACKAGE_OWNER_DECISIONS.md",
+      "sha256": "272dc1e51a93c308bb2156051ce2e485c129067f95ed55151df438c43087acde",
+      "symbols": [],
+      "summary": "Specifies the separately pinned configured-key contract for adopting the exact package owner-decision denominator.",
+      "limits": "The contract authenticates a selected statement only; it does not establish the signer's personhood or legal authority, candidate truth, normative closure, corrigibility, release authorization, publication, or deployment."
+    },
+    {
+      "path": "src/verifier/standard/PACKAGE_SELF_POLISH.md",
+      "sha256": "a2202a895ed40bb05586aa571a536c106d4b1bea7ff1e8bf1f5a0df5510d5b32",
+      "symbols": [],
+      "summary": "Specifies project-level recursive self-polish over the exact 26-kind package GRAPH, the 26-by-9 core grid, candidate and owner binding, retained evidence and source recapture, research-only corrigibility, and an independent retained-report recheck boundary.",
+      "limits": "The specification preserves fail-closed UNKNOWN and FAIL boundaries; it is not execution evidence, independent qualification, owner adoption, semantic closure, release authorization, publication, or deployment."
+    },
+    {
       "path": "src/verifier/standard/POLISHED_ARTIFACTS.md",
       "sha256": "d29aef2e55e7cb33ea19e57dba2337717c05e8511e575cc746b900fc0c8eea11",
       "symbols": [],
@@ -9743,7 +9949,7 @@
     },
     {
       "path": "src/verifier/standard/SELF_POLISH_TIERS.md",
-      "sha256": "0462f8e12d5932beec60adebfb97f54535fc8252ff39988d11242990fde176eb",
+      "sha256": "29468032da050b021c9c1b6178d875b3f3ae8516687d6b41ae46a4edf6224d65",
       "symbols": [],
       "summary": "Specifies numeric vstd polish 1 and vstd polish 2 as complete-tier gates over installed denominators plus structural/objective/estate closure. It defines the ordinary 8 MiB input bound, the retained-report-only 16 MiB raw transport bound including a final newline, exact retained Tier 1 field and nested evidence validation, fresh full-estate recapture, the two exact retained estate-authority envelopes, the 52-to-45 structural crosswalk, complete ledger and self-representation contracts, and strictly gated Tier 2 progression.",
       "limits": "The 16 MiB report capacity is transport capacity, not evidence compression, semantic proof, or authentication; the selected report still requires an independent external byte pin. The canonical absent-receipt UNKNOWN authority result establishes no independent authority and is retainable only because the native estate verifier is separate. Missing or unauthenticated applicability, replay, objective, registry, crosswalk, estate, or recapture evidence keeps whole-tier conformance NOT_ESTABLISHED, and even complete selected numeric tiers do not establish full application, polished status, release authorization, publication, or deployment."
@@ -9848,7 +10054,7 @@
     },
     {
       "path": "src/verifier_standard.egg-info/SOURCES.txt",
-      "sha256": "76c467b7566fca115135ed294a4446259e66d8c13cf1cebd3f9302cba2d0146d",
+      "sha256": "8808b415d06096e6a0bf19ae9ba66412cbe268285c405e2c63af30567ea046a0",
       "symbols": [],
       "summary": "Records the generated source-distribution file inventory.",
       "limits": "The inventory is packaging metadata only and does not prove file semantics, artifact reproducibility, or release qualification."

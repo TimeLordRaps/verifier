@@ -8,7 +8,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from hashlib import sha256
+import inspect
 import math
+from types import ModuleType
 from typing import Any, Callable
 
 from verifier.core.certificate import canonical_bytes
@@ -592,6 +594,37 @@ def current_object_route_catalog() -> list[dict[str, str]]:
     return rows
 
 
+def registered_mechanism_module(dotted: str) -> ModuleType:
+    """Resolve only a callable owner already present in the finite route table.
+
+    The accepted builder spelling is derived from its registered rechecker;
+    no caller-selected module is imported and no fallback registry is searched.
+    """
+
+    if type(dotted) is not str:
+        raise CurrentObjectRouteRefusal("registered mechanism name is not text")
+    for route in (*_ROUTES.values(), *_ten_tier_routes().values()):
+        recheck = route.replay
+        recheck_name = recheck.__module__ + "." + recheck.__name__
+        builder_name = recheck_name.rsplit(".", 1)[0] + "." + (
+            recheck.__name__.replace("recheck_", "build_", 1)
+        )
+        if dotted not in (recheck_name, builder_name):
+            continue
+        module = inspect.getmodule(recheck)
+        if type(module) is not ModuleType:
+            raise CurrentObjectRouteUnavailable(
+                "registered mechanism owner module is unavailable"
+            )
+        if dotted == builder_name and not callable(
+                getattr(module, builder_name.rsplit(".", 1)[1], None)):
+            raise CurrentObjectRouteUnavailable(
+                "registered mechanism builder is unavailable"
+            )
+        return module
+    raise CurrentObjectRouteRefusal("mechanism is not registered")
+
+
 def _capture_plain(value: Any) -> Any:
     """Bound exact built-in JSON-compatible selections before native callbacks."""
     nodes = text_bytes = 0
@@ -843,4 +876,5 @@ def replay_current_object_certificate(
 
 __all__ = ["CurrentObjectRouteRefusal", "CurrentObjectRouteUnavailable", "MAX_CERTIFICATE_BYTES",
            "MAX_SELECTION_TEXT_BYTES", "select_current_object_route",
-           "current_object_route_catalog", "current_ten_tier_route_catalog", "replay_current_object_certificate"]
+           "current_object_route_catalog", "current_ten_tier_route_catalog",
+           "registered_mechanism_module", "replay_current_object_certificate"]

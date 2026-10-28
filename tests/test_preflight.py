@@ -12,12 +12,70 @@ import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from scripts import preflight
+
+
+def _ci_job(name: str) -> dict:
+    workflow = yaml.safe_load(
+        (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    )
+    return workflow["jobs"][name]
+
+
+def _job_commands(job: dict) -> str:
+    return "\n".join(str(step.get("run", "")) for step in job["steps"])
+
+
+@pytest.mark.parametrize(
+    ("job_name", "report_stem"),
+    (("base", "base-contracts"), ("optional-discovery", "optional-discovery")),
+)
+def test_protected_ci_audits_the_same_pytest_output_it_publishes(
+    job_name: str,
+    report_stem: str,
+) -> None:
+    """Hosted suppression prevention consumes the actual protected test run.
+
+    Summarizing JUnit skip elements is not sufficient: pytest serializes expected
+    failures as skipped elements too.  The preflight audit must therefore inspect
+    the verbose ``-r`` terminal evidence that distinguishes skip, xfail and xpass.
+    """
+    job = _ci_job(job_name)
+    commands = _job_commands(job)
+
+    assert job_name in _ci_job("conformance-gate")["needs"]
+    assert f"--junitxml={report_stem}.xml" in commands
+    assert "-rsxX" in commands
+    assert f"{report_stem}.pytest.txt" in commands
+    assert "from scripts.preflight import check_test_skips" in commands
+    assert f"check_test_skips(Path('{report_stem}.pytest.txt').read_text" in commands
+
+
+def test_optional_discovery_runs_every_declared_parser_fixture_suite() -> None:
+    job = _ci_job("optional-discovery")
+    commands = _job_commands(job)
+
+    for extra in (
+        "discovery-javascript",
+        "discovery-rust",
+        "discovery-shell",
+        "discovery-workflows",
+    ):
+        assert extra in commands
+    for test_file in (
+        "tests/test_namespace_javascript.py",
+        "tests/test_namespace_systems.py",
+        "tests/test_namespace_documents.py",
+        "tests/test_namespace_html.py",
+        "tests/test_polish0_interface_adversary.py",
+    ):
+        assert test_file in commands
 
 
 def test_stdlib_smoke_conforms() -> None:
@@ -193,6 +251,135 @@ def test_audit_test_skips_detects_summary_count_discrepancy() -> None:
     assert counts["OS_CAPABILITY_GUARD"] == 5
     assert any("PYTEST_SUMMARY_DISCREPANCY" in item[0] for item in unclassified)
     assert any("pytest reported 39 skipped tests, but audit parsed only 5" in item[1] for item in unclassified)
+
+
+def test_audit_test_skips_rejects_summary_that_undercounts_details() -> None:
+    sample_output = (
+        "SKIPPED [2] tests/test_links.py:12: OS_CAPABILITY_GUARD: symlink unavailable\n"
+        "=========================== 8 passed, 1 skipped in 0.10s ===========================\n"
+    )
+
+    success, counts, unclassified = preflight.audit_test_skips(sample_output)
+
+    assert success is False
+    assert counts["OS_CAPABILITY_GUARD"] == 2
+    assert any(item[0] == "PYTEST_SUMMARY_DISCREPANCY" for item in unclassified)
+
+
+def test_audit_test_skips_rejects_xfailed_test_as_unclosed_suppression(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    sample_output = (
+        "XFAIL tests/test_policy.py::test_required_behavior - known defect\n"
+        "==================== 8 passed, 1 xfailed in 0.10s ====================\n"
+    )
+
+    success, counts, unclassified = preflight.audit_test_skips(sample_output)
+
+    assert success is False
+    assert sum(counts.values()) == 0
+    assert any(item[0] == "PYTEST_XFAIL_PRESENT" for item in unclassified)
+    assert preflight.check_test_skips(sample_output) is False
+    rendered = capsys.readouterr().out
+    assert "complete clean run" not in rendered
+    assert "XFAIL and XPASS have no passing-coverage rubric" in rendered
+
+
+def test_audit_test_skips_rejects_non_strict_xpass() -> None:
+    sample_output = (
+        "XPASS tests/test_policy.py::test_required_behavior - defect unexpectedly passed\n"
+        "==================== 8 passed, 1 xpassed in 0.10s ====================\n"
+    )
+
+    success, counts, unclassified = preflight.audit_test_skips(sample_output)
+
+    assert success is False
+    assert sum(counts.values()) == 0
+    assert any(item[0] == "PYTEST_XPASS_PRESENT" for item in unclassified)
+
+
+def test_audit_test_skips_rejects_strict_xpass_failure() -> None:
+    sample_output = (
+        "FAILED tests/test_policy.py::test_required_behavior\n"
+        "[XPASS(strict)] known defect\n"
+        "==================== 1 failed, 8 passed in 0.10s ====================\n"
+    )
+
+    success, counts, unclassified = preflight.audit_test_skips(sample_output)
+
+    assert success is False
+    assert sum(counts.values()) == 0
+    assert any(item[0] == "PYTEST_STRICT_XPASS_PRESENT" for item in unclassified)
+
+
+def test_audit_test_skips_preserves_skip_counts_while_rejecting_xfail() -> None:
+    sample_output = (
+        "SKIPPED [2] tests/test_links.py:12: OS_CAPABILITY_GUARD: symlink unavailable\n"
+        "XFAIL tests/test_policy.py::test_required_behavior - known defect\n"
+        "==================== 8 passed, 2 skipped, 1 xfailed in 0.10s ====================\n"
+    )
+
+    success, counts, unclassified = preflight.audit_test_skips(sample_output)
+
+    assert success is False
+    assert counts["OS_CAPABILITY_GUARD"] == 2
+    assert any(item[0] == "PYTEST_XFAIL_PRESENT" for item in unclassified)
+
+
+def test_xfail_finding_cannot_mask_a_missing_skip_detail() -> None:
+    sample_output = (
+        "SKIPPED [1] tests/test_links.py:12: OS_CAPABILITY_GUARD: symlink unavailable\n"
+        "XFAIL tests/test_policy.py::test_required_behavior - known defect\n"
+        "==================== 8 passed, 2 skipped, 1 xfailed in 0.10s ====================\n"
+    )
+
+    success, counts, unclassified = preflight.audit_test_skips(sample_output)
+
+    assert success is False
+    assert counts["OS_CAPABILITY_GUARD"] == 1
+    assert any(item[0] == "PYTEST_XFAIL_PRESENT" for item in unclassified)
+    assert any(item[0] == "PYTEST_SUMMARY_DISCREPANCY" for item in unclassified)
+
+
+@pytest.mark.parametrize(
+    "sample_output,code",
+    (
+        (
+            "==================== 8 passed, 1 xfailed in 0.10s ====================\n",
+            "PYTEST_XFAIL_SUMMARY_DISCREPANCY",
+        ),
+        (
+            "==================== 8 passed, 1 xpassed in 0.10s ====================\n",
+            "PYTEST_XPASS_SUMMARY_DISCREPANCY",
+        ),
+        (
+            "XFAIL tests/test_policy.py::test_required_behavior - known defect\n",
+            "PYTEST_XFAIL_PRESENT",
+        ),
+    ),
+)
+def test_audit_test_skips_rejects_truncated_suppression_reporting(
+    sample_output: str,
+    code: str,
+) -> None:
+    success, _, unclassified = preflight.audit_test_skips(sample_output)
+
+    assert success is False
+    assert any(item[0] == code for item in unclassified)
+
+
+def test_audit_test_skips_accepts_a_clean_pytest_run() -> None:
+    sample_output = (
+        "tests/test_policy.py::test_required_behavior PASSED\n"
+        "==================== 9 passed in 0.10s ====================\n"
+    )
+
+    success, counts, unclassified = preflight.audit_test_skips(sample_output)
+
+    assert success is True
+    assert sum(counts.values()) == 0
+    assert unclassified == []
+    assert preflight.check_test_skips(sample_output) is True
 
 
 

@@ -82,7 +82,8 @@ The 33 base structural and SIM rules cover:
 
 - `canonical_namespace_record`: generic OBJECT-1.1 representation;
 - `declared_operand_structure`: the existing typed 1.1 predicate for each of
-  the 26 kinds, with OBJECT-1.2 for OBJECT;
+  the 26 retained native `ObjectKind` values, with OBJECT-1.2 for OBJECT; this
+  is not coverage of the 12 added roles in the 38-kind extensible namespace;
 - HYPER `finite_declared_operand_cone`: existing HYPER-4.1, whose composition
   evidence is consumed inline;
 - SIM `selected_transition_replay`: SIM-2.1;

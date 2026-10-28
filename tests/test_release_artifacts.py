@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import csv
 from datetime import datetime, timezone
-import importlib.util
 import io
 import json
 import subprocess
@@ -17,6 +16,10 @@ from pathlib import Path
 import zipfile
 
 import pytest
+from scripts import classify_release_version as release_version_classifier
+from scripts import check_release_metadata as release_metadata
+from scripts import extract_release_notes as release_notes
+from scripts import release_artifacts
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -26,31 +29,6 @@ TIME_GATE = REPO_ROOT / "scripts" / "check_time_status.py"
 RELEASE_METADATA_GATE = REPO_ROOT / "scripts" / "check_release_metadata.py"
 RELEASE_NOTES = REPO_ROOT / "scripts" / "extract_release_notes.py"
 RELEASE_VERSION_CLASSIFIER = REPO_ROOT / "scripts" / "classify_release_version.py"
-
-SPEC = importlib.util.spec_from_file_location("vstd_release_artifacts", SCRIPT)
-assert SPEC is not None and SPEC.loader is not None
-release_artifacts = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(release_artifacts)
-
-METADATA_SPEC = importlib.util.spec_from_file_location(
-    "vstd_release_metadata", RELEASE_METADATA_GATE
-)
-assert METADATA_SPEC is not None and METADATA_SPEC.loader is not None
-release_metadata = importlib.util.module_from_spec(METADATA_SPEC)
-METADATA_SPEC.loader.exec_module(release_metadata)
-
-NOTES_SPEC = importlib.util.spec_from_file_location("vstd_release_notes", RELEASE_NOTES)
-assert NOTES_SPEC is not None and NOTES_SPEC.loader is not None
-release_notes = importlib.util.module_from_spec(NOTES_SPEC)
-NOTES_SPEC.loader.exec_module(release_notes)
-
-CLASSIFIER_SPEC = importlib.util.spec_from_file_location(
-    "vstd_release_version_classifier", RELEASE_VERSION_CLASSIFIER
-)
-assert CLASSIFIER_SPEC is not None and CLASSIFIER_SPEC.loader is not None
-release_version_classifier = importlib.util.module_from_spec(CLASSIFIER_SPEC)
-CLASSIFIER_SPEC.loader.exec_module(release_version_classifier)
-
 
 def _git_object_fixture(root: Path, files: dict[str, bytes]) -> tuple[Path, str]:
     """Build unreferenced synthetic objects, never a commit in project history."""

@@ -6,7 +6,6 @@ Verifier Standard (VSTD); JavaScript Object Notation (JSON); Secure Hash Algorit
 
 from __future__ import annotations
 
-import importlib.util
 import json
 import os
 from pathlib import Path
@@ -18,6 +17,7 @@ from types import ModuleType
 from typing import Any
 
 import pytest
+from examples.scitt_native_interop import freeze_reconstruction
 
 from test_scitt_catalog_entry import entry, files
 from test_scitt_distribution import staging
@@ -31,12 +31,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @pytest.fixture
 def reconstruction(entry: ModuleType, staging: ModuleType) -> ModuleType:
-    sys.modules["catalog_entry"] = entry
-    sys.modules["stage_distribution"] = staging
-    spec = importlib.util.spec_from_file_location("scitt_reconstruction_test", ROOT / "examples/scitt_native_interop/freeze_reconstruction.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    assert freeze_reconstruction.catalog_entry is entry
+    assert freeze_reconstruction._refuse_existing_child is staging._refuse_existing_child
+    return freeze_reconstruction
 
 
 @pytest.fixture

@@ -92,15 +92,31 @@ def _implementation_coordinates(
 ) -> tuple[dict[str, Any], list[dict[str, str]]]:
     """Observe and strictly qualify the external runtime used by this process."""
 
-    distributions: dict[str, importlib_metadata.Distribution] = {}
-    for name, expected_version in EXPECTED_NATIVE_DISTRIBUTIONS.items():
-        try:
-            distribution = importlib_metadata.distribution(name)
-        except importlib_metadata.PackageNotFoundError as exc:
-            raise RuntimeError(
-                f"required native distribution {name}=={expected_version} is not installed"
-            ) from exc
-        metadata_name = distribution.metadata.get("Name")
+    try:
+        scitt_distribution = importlib_metadata.distribution("scitt-cose")
+        cbor_distribution = importlib_metadata.distribution("cbor2")
+        cryptography_distribution = importlib_metadata.distribution("cryptography")
+    except ImportError as exc:
+        raise RuntimeError("required native distribution is not installed") from exc
+
+    distribution_rows = (
+        (
+            "scitt-cose",
+            scitt_distribution.metadata.get("Name"),
+            scitt_distribution.version,
+        ),
+        (
+            "cbor2",
+            cbor_distribution.metadata.get("Name"),
+            cbor_distribution.version,
+        ),
+        (
+            "cryptography",
+            cryptography_distribution.metadata.get("Name"),
+            cryptography_distribution.version,
+        ),
+    )
+    for name, metadata_name, observed_version in distribution_rows:
         if (
             not isinstance(metadata_name, str)
             or _canonical_distribution_name(metadata_name)
@@ -110,33 +126,35 @@ def _implementation_coordinates(
                 f"native distribution metadata name mismatch for {name!r}: "
                 f"{metadata_name!r}"
             )
-        if distribution.version != expected_version:
+        expected_version = EXPECTED_NATIVE_DISTRIBUTIONS[name]
+        if observed_version != expected_version:
             raise RuntimeError(
                 f"native distribution version mismatch for {name}: expected "
-                f"{expected_version}, observed {distribution.version}"
+                f"{expected_version}, observed {observed_version}"
             )
-        distributions[name] = distribution
 
-    module_version = getattr(scitt_cose, "__version__", None)
+    module_version = scitt_cose.__version__
     if module_version != EXPECTED_NATIVE_DISTRIBUTIONS["scitt-cose"]:
         raise RuntimeError(
             "scitt_cose module version does not match the required scitt-cose "
             f"distribution version: {module_version!r}"
         )
-    providers = importlib_metadata.packages_distributions().get("scitt_cose", [])
-    if [_canonical_distribution_name(item) for item in providers] != ["scitt-cose"]:
-        raise RuntimeError(
-            "scitt_cose import package is not mapped uniquely to the scitt-cose "
-            f"distribution: {providers!r}"
+    scitt_files = tuple(scitt_distribution.files or ())
+    cbor_files = tuple(cbor_distribution.files or ())
+    cryptography_files = tuple(cryptography_distribution.files or ())
+    installed_files = {"scitt-cose": set(), "cbor2": set(), "cryptography": set()}
+    for item in scitt_files:
+        installed_files["scitt-cose"].add(
+            Path(scitt_distribution.locate_file(item)).resolve()
         )
-
-    installed_files = {
-        name: {
-            Path(distribution.locate_file(item)).resolve()
-            for item in (distribution.files or ())
-        }
-        for name, distribution in distributions.items()
-    }
+    for item in cbor_files:
+        installed_files["cbor2"].add(
+            Path(cbor_distribution.locate_file(item)).resolve()
+        )
+    for item in cryptography_files:
+        installed_files["cryptography"].add(
+            Path(cryptography_distribution.locate_file(item)).resolve()
+        )
     imported_modules = (
         ("scitt_cose", scitt_cose, "scitt-cose"),
         ("cbor2", cbor2, "cbor2"),
@@ -144,14 +162,13 @@ def _implementation_coordinates(
         ("cryptography Ed25519", ed25519, "cryptography"),
     )
     for label, module, distribution_name in imported_modules:
-        source = getattr(module, "__file__", None)
+        source = module.__file__
         if source is None or Path(source).resolve() not in installed_files[distribution_name]:
             raise RuntimeError(
                 f"imported {label} module is not supplied by the installed "
                 f"{distribution_name} distribution"
             )
 
-    distribution = distributions["scitt-cose"]
     rendered_entrypoints: dict[str, str] = {}
     for name, entrypoint in sorted(entrypoints.items()):
         source = inspect.getsourcefile(entrypoint)
@@ -167,7 +184,7 @@ def _implementation_coordinates(
     verifier_runtime = {
         "coordinate_status": "MATCHED",
         "distribution_name": "scitt-cose",
-        "distribution_version": distribution.version,
+        "distribution_version": scitt_distribution.version,
         "import_package": "scitt_cose",
         "module_version": module_version,
         "verification_entrypoints": [
@@ -187,12 +204,12 @@ def _implementation_coordinates(
     dependencies = [
         {
             "distribution_name": "cbor2",
-            "distribution_version": distributions["cbor2"].version,
+            "distribution_version": cbor_distribution.version,
             "role": "Concise Binary Object Representation codec",
         },
         {
             "distribution_name": "cryptography",
-            "distribution_version": distributions["cryptography"].version,
+            "distribution_version": cryptography_distribution.version,
             "role": "Edwards-curve Digital Signature Algorithm primitives",
         },
     ]

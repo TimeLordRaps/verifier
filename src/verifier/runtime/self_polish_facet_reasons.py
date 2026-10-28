@@ -727,7 +727,7 @@ def _reason(
             "contract while OBJECT-1.1 separately commits the recoverable kind field. "
             + role_contract["contract_text"],
             f"Without the admitted {kind} tag, replay could apply another object's rule or "
-            "treat an unadmitted kind as if it had the {kind} contract.",
+            f"treat an unadmitted kind as if it had the {kind} contract.",
         )
     if facet == "canonical_payload":
         return (

@@ -1,20 +1,15 @@
 """Terminology: abstract syntax tree (AST).
 
 Every `from verifier.<module> import <name>` statement in the shipped source must name something that
-exists, including the statements inside function bodies that importing the package never executes. A
-carried module that imports a helper from a module whose own change was not carried fails only when the
-command that reaches that function runs, as an ImportError and not as a refusal. This test reads the
-AST of every source file, imports the target module of each such statement and checks each name; the
-same function is run on small packages that hold a missing name, a missing module and clean imports, so
-a pass is not the absence of a finding by a function that cannot find anything."""
+exists, including statements inside function bodies. This test resolves modules and their declared
+top-level names from abstract syntax trees (ASTs) without importing repository code. The same resolver
+is run on small packages with a missing name, a missing module and clean imports, so a pass is not the
+absence of a finding by a function that cannot find anything."""
 
 from __future__ import annotations
 
 import ast
-import importlib
-import importlib.util
 from pathlib import Path
-import sys
 from typing import Iterator
 
 import pytest
@@ -23,11 +18,45 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "src"
 
 
-def _is_module(name: str) -> bool:
-    try:
-        return importlib.util.find_spec(name) is not None
-    except (ImportError, ValueError):
-        return False
+def _module_file(source: Path, name: str) -> Path | None:
+    stem = source.joinpath(*name.split("."))
+    candidates = [path for path in (stem.with_suffix(".py"), stem / "__init__.py")
+                  if path.is_file()]
+    if stem.is_dir() and not (stem / "__init__.py").exists():
+        candidates.append(stem)
+    return candidates[0] if len(candidates) == 1 else None
+
+
+def _declared_names(path: Path) -> set[str]:
+    if path.is_dir():
+        return {child.stem if child.is_file() else child.name for child in path.iterdir()
+                if (child.is_file() and child.suffix == ".py") or child.is_dir()}
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    names: set[str] = set()
+    lazy_names: set[str] = set()
+    for statement in tree.body:
+        if isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            names.add(statement.name)
+        elif isinstance(statement, (ast.Import, ast.ImportFrom)):
+            names.update(alias.asname or alias.name.split(".")[0]
+                         for alias in statement.names if alias.name != "*")
+        elif isinstance(statement, ast.Assign):
+            names.update(target.id for target in statement.targets if isinstance(target, ast.Name))
+            if (len(statement.targets) == 1 and isinstance(statement.targets[0], ast.Name)
+                    and statement.targets[0].id == "_LAZY_EXPORTS"
+                    and isinstance(statement.value, ast.Dict)):
+                lazy_names = {key.value for key in statement.value.keys
+                              if isinstance(key, ast.Constant) and type(key.value) is str}
+            if (len(statement.targets) == 1 and isinstance(statement.targets[0], ast.Name)
+                    and statement.targets[0].id == "__all__"
+                    and isinstance(statement.value, (ast.List, ast.Tuple))):
+                names.update(item.value for item in statement.value.elts
+                             if isinstance(item, ast.Constant) and type(item.value) is str)
+        elif isinstance(statement, ast.AnnAssign) and statement.value is not None \
+                and isinstance(statement.target, ast.Name):
+            names.add(statement.target.id)
+    names.update(lazy_names)
+    return names
 
 
 def _runtime_imports(tree: ast.AST) -> Iterator[ast.ImportFrom]:
@@ -59,41 +88,28 @@ def unresolved_imports(source: Path, package: str) -> list[str]:
             if module.split(".")[0] != package:
                 continue
             where = relative.as_posix() + ":" + str(node.lineno)
-            try:
-                imported = importlib.import_module(module)
-            except ModuleNotFoundError as error:
-                if error.name and error.name.split(".")[0] != package:
-                    continue  # a third-party package that this environment does not have installed
+            target = _module_file(source, module)
+            if target is None:
                 problems.append(where + ": module " + module + " does not exist")
                 continue
-            except Exception as error:  # a module of the package that fails on import is a finding too
-                problems.append(where + ": module " + module + " does not import (" + type(error).__name__ + ")")
-                continue
+            declared = _declared_names(target)
             for alias in node.names:
-                if alias.name != "*" and not hasattr(imported, alias.name) and not _is_module(module + "." + alias.name):
+                if (alias.name != "*" and alias.name not in declared
+                        and _module_file(source, module + "." + alias.name) is None):
                     problems.append(where + ": from " + module + " import " + alias.name)
     return problems
 
 
 @pytest.fixture
-def fixture_package(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    """Write a small package under tmp_path, make it importable and forget it afterwards."""
-    created: list[str] = []
-
+def fixture_package(tmp_path: Path):
+    """Write a small package under tmp_path for non-executing resolution."""
     def make(name: str, files: dict[str, str]) -> str:
         for relative, text in files.items():
             target = tmp_path / name / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(text, encoding="utf-8", newline="\n")
-        monkeypatch.syspath_prepend(str(tmp_path))
-        importlib.invalidate_caches()
-        created.append(name)
         return name
-
-    yield make
-    for name in created:
-        for loaded in [key for key in sys.modules if key == name or key.startswith(name + ".")]:
-            del sys.modules[loaded]
+    return make
 
 
 def test_every_verifier_import_in_the_shipped_source_resolves() -> None:

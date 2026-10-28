@@ -2043,7 +2043,11 @@ def add_gate_parsers(subparsers: Any) -> None:
         "gate",
         help="Plan and run bounded automation, scan selected inputs, and check retained receipts.",
     )
-    sub = gate_parser.add_subparsers(dest="gate_subcommand", required=True)
+    gate_parser.add_argument("--object", help="Exact object identifier in the selected root objects.vstd.")
+    gate_parser.add_argument("--obligation", help="Exact readable obligation identifier printed by package polish.")
+    gate_parser.add_argument("--source-root", help="Repository root for a manifest-object gate (default: current directory).")
+    gate_parser.add_argument("--json", action="store_true", help="Emit a structured manifest-object gate result.")
+    sub = gate_parser.add_subparsers(dest="gate_subcommand")
     from verifier.runtime.gate_pipeline import add_pipeline_parsers
     add_pipeline_parsers(sub)
     from verifier.runtime.secret_gate import add_secret_parser
@@ -2258,6 +2262,11 @@ def add_gate_parsers(subparsers: Any) -> None:
 
 def handle_gate_command(args: argparse.Namespace) -> int:
     sub = args.gate_subcommand
+    if sub is None:
+        from verifier.runtime.manifest_gate import handle_manifest_gate
+        return handle_manifest_gate(args)
+    if any(getattr(args, name, None) is not None for name in ("object", "obligation", "source_root")):
+        raise ValueError("Manifest-object selectors cannot be combined with a gate subcommand.")
     if sub == "secrets":
         from verifier.runtime.secret_gate import handle_secret_command
         return handle_secret_command(args)

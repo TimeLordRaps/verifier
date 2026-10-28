@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import copy
 import hashlib
-import importlib.util
 import json
 from pathlib import Path
 import shutil
@@ -14,16 +13,15 @@ from typing import Any
 
 import pytest
 
+from scripts import check_prdel_v2_selection_r2 as CHECKER
+
 
 ROOT = Path(__file__).resolve().parents[1]
 CHECKER_PATH = ROOT / "scripts/check_prdel_v2_selection_r2.py"
 NATIVE_PROFILE = ROOT / "src/verifier/profiles/prdel-native-v2-selection-2.json"
 CLI_PROFILE = ROOT / "src/verifier/profiles/prdel-native-v2-cli-selection-2.json"
 
-SPEC = importlib.util.spec_from_file_location("prdel_v2_selection_checker_r2", CHECKER_PATH)
-assert SPEC is not None and SPEC.loader is not None
-CHECKER = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(CHECKER)
+assert Path(CHECKER.__file__).resolve() == CHECKER_PATH
 
 EXPECTED_MEMBER_PATHS = {
     "scripts/build_component_index.py",

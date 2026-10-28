@@ -14,6 +14,8 @@ from .sat_backend import CadicalBackend
 FROZEN_FILES = (
     "PREREGISTRATION.md",
     "RESEARCH.md",
+    "AlgoTuneTasks/__init__.py",
+    "AlgoTuneTasks/base.py",
     "metrics.schema.json",
     "requirements-experiment.txt",
     "prompts/system.txt",

@@ -33,6 +33,9 @@ RELEASE_TAG = "v" + RELEASE
 RELEASE_COMMIT = "117ab2b1d92eb6f72b06386b88a8f9b02ff1d55a"
 RELEASE_PATH = "releases/" + RELEASE + "/"
 ASSETS = ROOT / "scripts" / "portal"
+_VSTD_TEMPLATE_BINDING = re.compile(
+    r"<!--\s*vstd-template-binding\s+\{.*?\}\s*-->\s*", re.DOTALL
+)
 
 
 # Documentation builds use local tools and require no provider credentials.
@@ -234,6 +237,11 @@ def navigation(prefix: str, output: Path) -> list[tuple[str, list[tuple[str, str
 def home(stable: bool) -> str:
     template = "release-home.html.in" if stable else "home.html.in"
     content = (ASSETS / template).read_text(encoding="utf-8")
+    # The source-only binding is consumed by repository admission. It is not
+    # part of the generated page and must not perturb prior presentation bytes.
+    content, count = _VSTD_TEMPLATE_BINDING.subn("", content, count=1)
+    if count != 1:
+        raise ValueError("documentation template binding missing or ambiguous")
     if stable:
         for section in ("docs/", "project/"):
             content = content.replace('href="@/' + section, 'href="@/{{release_path}}' + section)

@@ -488,8 +488,8 @@ def test_public_cli_main_check_rejected_cases(tmp_path, capsys):
     assert report["replay_status"] == "REJECTED"
 
 
-def test_installed_wheel_current_object_qualification(tmp_path):
-    repo_root = Path(__file__).resolve().parents[1]
+def test_installed_wheel_current_object_qualification(tmp_path, wheel_source):
+    repo_root = wheel_source
     wheel_dir = tmp_path / "dist"
     wheel_dir.mkdir()
     subprocess.check_call(

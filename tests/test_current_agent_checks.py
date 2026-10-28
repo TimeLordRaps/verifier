@@ -6,7 +6,6 @@ indices are dimensionless. These fixtures execute no model, tool or training job
 from __future__ import annotations
 
 from copy import deepcopy
-import importlib
 import json
 from pathlib import Path
 from typing import Any
@@ -18,6 +17,7 @@ from verifier.core.namespace import NamespaceObject,composition_digest
 from verifier.domains import agent
 from verifier.domains.common import Budget,Refuted,Unavailable,digest
 from verifier.domains.certification import build_domain_certificate,domain_policy,domain_request,implementation_digest
+from verifier.domains.contracts import agent_checks as agent_checks_contract
 from verifier.domains.contracts import current_object_routes as routes
 from test_current_harness_checks import specimen as harness_specimen
 from test_current_typed_facets import collection as typed_collection
@@ -104,7 +104,7 @@ def test_outcome_inventory_preserves_exact_value_types(expected,reported):
 
 
 def inputs(check: str, *, artifact=None, retained=None, objects=None, **limits):
-    contract=importlib.import_module('verifier.domains.contracts.agent_checks')
+    contract=agent_checks_contract
     if artifact is None: artifact,retained=specimen()
     artifact,retained=deepcopy(artifact),deepcopy(retained)
     if objects is None:

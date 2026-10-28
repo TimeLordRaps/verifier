@@ -16,17 +16,22 @@ import ast
 from fnmatch import fnmatch
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import re
+import shutil
 import stat
 import subprocess
 import sys
 import tomllib
 from typing import Any
 
+import verifier as verifier_package
+from verifier.core import namespace as core_namespace_module
 from verifier.core.namespace import ObjectKind
 from verifier.domains import catalog as domain_catalog_module
 from verifier.domains.contracts import application_requirements
+from verifier.interoperability import reference_catalog as reference_catalog_module
 from verifier.interoperability.reference_catalog import reference_component_registry
 from verifier.runtime import core_tier_progression, public_cli
 
@@ -49,6 +54,15 @@ MAX_CLI_DEPTH = 16
 MAX_CLI_ROUTES = 16_384
 _SHA256 = re.compile(r"sha256:[0-9a-f]{64}\Z")
 _REVISION = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}\Z")
+_RUNTIME_PROVIDER_MODULES = (
+    verifier_package,
+    core_namespace_module,
+    domain_catalog_module,
+    application_requirements,
+    reference_catalog_module,
+    core_tier_progression,
+    public_cli,
+)
 
 REQUIRED_CATEGORIES = (
     "candidate_source_file",
@@ -80,7 +94,8 @@ CLAIM_BOUNDARY = (
     "Mechanical enumeration PASS means only that every declared estate category was "
     "enumerated from one unchanged candidate-source snapshot containing Git-tracked "
     "working bytes and bounded nonignored untracked ordinary files. Ignored cache/build "
-    "artifact paths are classified and path-bound under an explicit exclusion taxonomy, "
+    "artifact and generated local-analysis paths are classified and path-bound under an "
+    "explicit exclusion taxonomy, "
     "but their bytes are not verified. Candidate presence, a "
     "caller-authored applicability PASS, a digest, importability, or parser reachability "
     "does not establish semantic applicability, authority, evidence sufficiency, complete "
@@ -88,19 +103,20 @@ CLAIM_BOUNDARY = (
 )
 
 IGNORED_EXCLUSION_TAXONOMY = {
-    "schema_version": "verifier-self-polish-ignored-exclusion-taxonomy-1",
+    "schema_version": "verifier-self-polish-ignored-exclusion-taxonomy-2",
     "root_prefixes": [
         ".eggs/", ".hypothesis/", ".mypy_cache/", ".nox/",
-        ".pytest_cache/", ".ruff_cache/", ".tox/", ".venv/",
+        ".pytest_cache/", ".ruff_cache/", ".tox/", ".venv/", ".vstd-work/",
         "build/", "dist/", "htmlcov/", "node_modules/", "venv/",
     ],
     "directory_names": ["__pycache__"],
     "directory_suffixes": [".egg-info"],
     "root_files": [".coverage"],
     "boundary": (
-        "Only ignored cache, environment, dependency, coverage, and build-artifact "
-        "paths match this taxonomy. Their path identities are bound; their bytes are "
-        "excluded and remain unverified."
+        "Only ignored cache, environment, dependency, coverage, build-artifact, and "
+        "root-local generated analysis-output paths match this taxonomy. Their path "
+        "identities are bound; their bytes are excluded and remain unverified. Generated "
+        "analysis output confers no evidence on the source census that excludes it."
     ),
 }
 
@@ -134,11 +150,99 @@ def bytes_digest(raw: bytes) -> str:
     return "sha256:" + sha256(raw).hexdigest()
 
 
+_GIT_PROCESS_ENVIRONMENT_KEYS = frozenset({
+    # The executable is resolved from PATH before launch.  These remaining
+    # variables are process/runtime plumbing, not Git repository selectors.
+    "PATH", "PATHEXT", "SYSTEMROOT", "WINDIR", "COMSPEC",
+    "TEMP", "TMP", "TMPDIR",
+})
+
+
+def _git_process_environment() -> dict[str, str]:
+    """Build a closed observer environment without ambient Git authority.
+
+    Git treats many ``GIT_*`` variables as command-line authority: they can
+    redirect the repository, index, object store, worktree, configuration, or
+    executable helpers.  Copying the caller environment would therefore let a
+    verifier request about root A observe root B.  Start from a small process
+    allowlist and add only fixed observer controls.
+    """
+
+    environment = {
+        key: value
+        for key, value in os.environ.items()
+        if key.upper() in _GIT_PROCESS_ENVIRONMENT_KEYS
+    }
+    environment.update({
+        "GIT_CONFIG_NOSYSTEM": "1",
+        # Explicitly name the platform null device so Git never consults the
+        # caller's user-level configuration, even when HOME is synthesized by
+        # Git for Windows.
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_OPTIONAL_LOCKS": "0",
+        "GIT_TERMINAL_PROMPT": "0",
+        "GIT_PAGER": "cat",
+        "LC_ALL": "C",
+        "LANG": "C",
+    })
+    return environment
+
+
+def _git_executable(environment: dict[str, str]) -> str:
+    """Resolve one absolute Git executable or fail closed."""
+
+    executable = shutil.which("git", path=environment.get("PATH"))
+    if executable is None:
+        raise EstateError("GIT_STATE_UNAVAILABLE")
+    try:
+        selected = Path(executable).resolve(strict=True)
+    except OSError as exc:
+        raise EstateError("GIT_STATE_UNAVAILABLE") from exc
+    _require(selected.is_file() and selected.is_absolute(),
+             "GIT_STATE_UNAVAILABLE")
+    return str(selected)
+
+
 def _run_git(root: Path, *arguments: str) -> bytes:
     try:
+        selected_root = Path(root).resolve(strict=True)
+    except (OSError, TypeError) as exc:
+        raise EstateError("GIT_STATE_UNAVAILABLE") from exc
+    _require(selected_root.is_dir(), "GIT_STATE_UNAVAILABLE")
+    _require(
+        bool(arguments) and all(type(argument) is str and argument for argument in arguments),
+        "GIT_STATE_UNAVAILABLE",
+    )
+    environment = _git_process_environment()
+    executable = _git_executable(environment)
+    argv = [
+        executable,
+        "--no-optional-locks",
+        # A repository-owned fsmonitor is executable code, not observation.
+        # Disable it before every status/index query.  Also prevent untracked
+        # cache policy inherited from local feature bundles from making the
+        # observer depend on a mutable cached view.
+        "-c", "core.fsmonitor=false",
+        "-c", "core.untrackedCache=false",
+        "-c", "feature.manyFiles=false",
+        # System/global safe.directory policy is intentionally absent from the
+        # closed environment.  The caller selected this exact root for bounded
+        # observation, so preserve legitimate cross-volume Windows worktrees
+        # with one request-local exception instead of ambient configuration.
+        "-c", f"safe.directory={selected_root}",
+        "-c", "core.longpaths=true",
+        "-C", str(selected_root),
+        *arguments,
+    ]
+    try:
         completed = subprocess.run(
-            ["git", *arguments], cwd=root, capture_output=True,
-            timeout=30, check=False,
+            argv,
+            cwd=selected_root,
+            env=environment,
+            capture_output=True,
+            timeout=30,
+            check=False,
+            shell=False,
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise EstateError("GIT_STATE_UNAVAILABLE") from exc
@@ -163,13 +267,13 @@ def _git_coordinate(root: Path) -> dict[str, str]:
     return {"repository": repository, "revision": revision}
 
 
-def _git_tracked_paths(root: Path) -> tuple[str, ...]:
+def _git_tracked_paths(root: Path, *, allow_empty: bool = False) -> tuple[str, ...]:
     raw = _run_git(root, "ls-files", "-z")
     try:
         paths = tuple(item for item in raw.decode("utf-8").split("\0") if item)
     except UnicodeError as exc:
         raise EstateError("TRACKED_PATH_INVALID") from exc
-    _require(0 < len(paths) <= MAX_SOURCE_FILES,
+    _require((0 if allow_empty else 1) <= len(paths) <= MAX_SOURCE_FILES,
              "CANDIDATE_SOURCE_FILE_CAPACITY_EXHAUSTED")
     _require(len(set(paths)) == len(paths), "CANDIDATE_SOURCE_PATH_DUPLICATED")
     _require(paths == tuple(sorted(paths)), "CANDIDATE_SOURCE_PATH_ORDER_DIFFERS")
@@ -426,7 +530,8 @@ def _candidate_source_census(root: Path, tracked_paths: tuple[str, ...],
     return {**body, "census_digest": value_digest(body)}
 
 
-def capture_candidate_source_census(root: str | Path) -> dict[str, Any]:
+def capture_candidate_source_census(root: str | Path, *,
+                                    allow_untracked_only: bool = False) -> dict[str, Any]:
     """Capture the exact v3 candidate-source selection or fail closed.
 
     This is the public selector shared by the estate and its downstream gates.
@@ -438,7 +543,10 @@ def capture_candidate_source_census(root: str | Path) -> dict[str, Any]:
 
     selected = Path(root).resolve(strict=True)
     _require(selected.is_dir(), "REPOSITORY_ROOT_INVALID")
-    tracked = _git_tracked_paths(selected)
+    # New repository admission may precede the first git add. Retained estate
+    # profiles keep their original nonempty tracked-set contract by default.
+    tracked = (_git_tracked_paths(selected, allow_empty=True) if allow_untracked_only
+               else _git_tracked_paths(selected))
     tracked_modes, index_digest = _git_index_state(selected, tracked)
     return _candidate_source_census(
         selected, tracked, _git_untracked_paths(selected),
@@ -456,41 +564,35 @@ def _source_refs(snapshot: dict[str, Any], *paths: str) -> list[dict[str, str]]:
 
 def _runtime_source_binding(root: Path,
                             snapshot: dict[str, Any]) -> dict[str, Any]:
-    """Prove imported Verifier providers are the selected root's exact bytes.
+    """Prove imported Verifier providers equal the selected root's exact bytes.
 
-    The estate enumerator deliberately uses installed Python objects for a few
-    registries and for the public parser.  Their names are not a source binding:
+    The estate enumerator deliberately uses installed Python objects from the
+    finite provider tuple above for registries and the public parser. Their
+    names are not a source binding:
     without this check a caller could select root A while Python resolves those
-    objects from root B.  Bind every loaded ``verifier`` source module before
-    any such object contributes a candidate.
+    objects from different bytes in root B or an installed wheel.  Bind every
+    loaded ``verifier`` module to the corresponding selected source path and
+    byte digest before any such object contributes a candidate.  An installed
+    wheel is therefore admissible only when its executing module bytes exactly
+    reproduce the selected repository bytes.
     """
 
     expected = {row["path"]: row["sha256"] for row in snapshot["files"]}
-    package_root = (root / "src" / "verifier").resolve(strict=True)
-    required = {
-        "verifier.core.namespace",
-        "verifier.domains.catalog",
-        "verifier.domains.contracts.application_requirements",
-        "verifier.interoperability.reference_catalog",
-        "verifier.runtime.core_tier_progression",
-        "verifier.runtime.public_cli",
-    }
-    _require(required.issubset(sys.modules), "RUNTIME_PROVIDER_NOT_LOADED")
     bindings: list[dict[str, str]] = []
-    for name, module in sorted(sys.modules.items()):
-        if not (name == "verifier" or name.startswith("verifier.")):
-            continue
+    for module in _RUNTIME_PROVIDER_MODULES:
+        name = module.__name__
         origin = getattr(module, "__file__", None)
-        if origin is None:
-            continue
-        try:
-            selected = Path(origin).resolve(strict=True)
-            selected.relative_to(package_root)
-            relative = selected.relative_to(root).as_posix()
-        except (OSError, ValueError) as exc:
-            raise EstateError("RUNTIME_PROVIDER_SOURCE_ROOT_DIFFERS") from exc
+        _require(origin is not None, "RUNTIME_PROVIDER_SOURCE_INVALID")
+        suffix = name.split(".")[1:]
+        relative = "src/verifier" + ("/" + "/".join(suffix) if suffix else "")
+        relative += "/__init__.py" if hasattr(module, "__path__") else ".py"
         _require(relative in expected, "RUNTIME_PROVIDER_SOURCE_UNTRACKED")
-        raw = selected.read_bytes()
+        try:
+            runtime_source = Path(origin).resolve(strict=True)
+            _require(runtime_source.is_file(), "RUNTIME_PROVIDER_SOURCE_INVALID")
+            raw = runtime_source.read_bytes()
+        except OSError as exc:
+            raise EstateError("RUNTIME_PROVIDER_SOURCE_UNAVAILABLE") from exc
         _require(bytes_digest(raw) == expected[relative],
                  "RUNTIME_PROVIDER_SOURCE_BYTES_DIFFER")
         bindings.append({
@@ -498,8 +600,6 @@ def _runtime_source_binding(root: Path,
             "path": relative,
             "sha256": expected[relative],
         })
-    observed = {row["module"] for row in bindings}
-    _require(required.issubset(observed), "RUNTIME_PROVIDER_NOT_LOADED")
     return {
         "status": "PASS",
         "module_count": len(bindings),

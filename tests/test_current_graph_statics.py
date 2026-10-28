@@ -62,6 +62,16 @@ def test_selected_acyclic_edges_pass_with_bounded_meaning() -> None:
     assert status(request, policy, evidence) == "PASS"
 
 
+def test_default_bounds_cover_large_repository_graphs_without_becoming_unbounded() -> None:
+    request, _, _ = selected_case([])
+    assert request["limits"]["max_objects"] == 4096
+    assert request["limits"]["max_nodes"] == 4096
+    assert request["limits"]["max_edges"] == 16384
+    assert request["limits"]["max_items"] == 65536
+    assert all(type(value) is int and 0 < value <= 4 * 1024 * 1024
+               for value in request["limits"].values())
+
+
 @pytest.mark.parametrize("edges", [
     [{"source": "a", "target": "b"}, {"source": "b", "target": "a"}],
     [{"source": "a", "target": "a"}],
@@ -165,8 +175,8 @@ def test_graph_dependency_change_invalidates_polish_digest(
     assert polish.mechanism_digest() != before
 
 
-def test_installed_wheel_replays_graph_statics_without_source_tree(tmp_path: Path) -> None:
-    root = Path(__file__).resolve().parents[1]
+def test_installed_wheel_replays_graph_statics_without_source_tree(tmp_path: Path, wheel_source: Path) -> None:
+    root = wheel_source
     wheel_dir = tmp_path / "dist"
     wheel_dir.mkdir()
     subprocess.run([sys.executable, "-m", "pip", "wheel", "--no-deps",

@@ -313,8 +313,8 @@ def test_public_command_and_polish_preserve_unknown_signed_record(tmp_path, caps
     assert report["status"] == "UNKNOWN" and report["polished"] is False
 
 
-def test_source_excluded_wheel_captures_and_replays(tmp_path):
-    root = Path(__file__).resolve().parents[1]
+def test_source_excluded_wheel_captures_and_replays(tmp_path, wheel_source):
+    root = wheel_source
     wheels = tmp_path / "wheels"
     wheels.mkdir()
     built = subprocess.run([sys.executable, "-m", "pip", "wheel", ".",

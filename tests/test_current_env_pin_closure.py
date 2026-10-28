@@ -9,14 +9,13 @@ from __future__ import annotations
 import base64
 from copy import deepcopy
 import hashlib
-import importlib
 import json
 
 import pytest
 
 from verifier.core.certificate import canonical_bytes
 from verifier.core.namespace import NamespaceObject, composition_digest
-from verifier.domains.contracts import env_checks
+from verifier.domains.contracts import env_checks, env_pin_closure
 
 
 def digest(raw: bytes) -> str:
@@ -24,7 +23,7 @@ def digest(raw: bytes) -> str:
 
 
 def selected(*, pins=None, observations=None, missing_child=False, limits=None):
-    module = importlib.import_module("verifier.domains.contracts.env_pin_closure")
+    module = env_pin_closure
     raw_files = {"program.py": b"import library\n", "library.py": b"ANSWER = 42\n"}
     files = {name: {"base64": base64.b64encode(raw).decode("ascii"),
                     "sha256": digest(raw)} for name, raw in raw_files.items()}

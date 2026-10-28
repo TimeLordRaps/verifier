@@ -25,6 +25,7 @@ from verifier.domains.contracts.application_requirements import (
     installed_families,
 )
 from verifier.domains.inventory import build_234_inventory
+from verifier.runtime.tier_zero_profile import applicability_declaration, applicability_digest
 
 PROFILE = "verifier-current-nine-core-tier-progression-1"
 SELECTION = "verifier-nine-core-tier-progression-selection-1"
@@ -161,6 +162,78 @@ def installed_core_route_inventory() -> dict[str, Any]:
             "establish exhaustive normative meaning, application applicability, "
             "certificate instances, native outcomes, or release authority."),
     }
+
+
+def installed_core_route_declarations(
+) -> dict[tuple[str, int, str], dict[str, Any]]:
+    """Declare applicability for each installed native route.
+
+    Slot rationale and route applicability are deliberately separate.  The
+    former explains why the object/tier family exists.  The latter partitions
+    the exact admitted subject between a retained runtime-domain instance and
+    its necessary source-representation adaptation.  This is not a waiver:
+    every selected variant keeps a necessary executable path.
+    """
+    family_reasons: dict[tuple[str, int], str] = {}
+    for row in (slot.to_dict() for slot in build_234_inventory()):
+        kind = ObjectKind(row["object_kind"]).value
+        tier = named_core_tier(row["tier"], row["tier_name"])
+        if row["applicability"] != "REQUIRED" or (kind, tier) in family_reasons:
+            raise RuntimeError("installed core route applicability differs")
+        family_reasons[kind, tier] = row["rationale"]
+    expected_families = {
+        (kind.value, tier.value) for kind in ObjectKind for tier in CoreTier
+    }
+    if set(family_reasons) != expected_families:
+        raise RuntimeError("installed core route applicability grid differs")
+
+    inventory = installed_core_route_inventory()
+    result: dict[tuple[str, int, str], dict[str, Any]] = {}
+    for cell in inventory["family_cells"]:
+        kind = cell["object_kind"]
+        tier = cell["tier"]
+        family_reason = family_reasons[kind, tier]
+        for route in cell["registered_route_memberships"]:
+            coordinate = route["coordinate"]
+            universal = coordinate == "OBJECT-1.1"
+            declaration = applicability_declaration(
+                mode="NECESSARY" if universal else "CONDITIONAL",
+                condition=(
+                    "Every admitted object requires the universal canonical "
+                    "representation and address route."
+                    if universal else
+                    "The exact admitted subject is the retained runtime-domain "
+                    f"instance selected for {coordinate}; a source-representation "
+                    "subject instead requires the corresponding necessary .90 "
+                    "adaptation at this tier."
+                ),
+                reason=(
+                    family_reason
+                    if universal else
+                    f"{family_reason} This {coordinate} native proposition is "
+                    "necessary exactly for the retained runtime-domain variant; "
+                    "source representation does not erase the family and must "
+                    "execute its necessary adapted route."
+                ),
+            )
+            key = kind, tier, coordinate
+            if key in result:
+                raise RuntimeError("installed core route declaration duplicated")
+            result[key] = {
+                # Keep the family-owned reason stable; the declaration above
+                # owns the more specific variant-selection reason.
+                "reason": family_reason,
+                "applicability": declaration,
+                "applicability_digest": applicability_digest(declaration),
+            }
+    expected_routes = {
+        (cell["object_kind"], cell["tier"], route["coordinate"])
+        for cell in inventory["family_cells"]
+        for route in cell["registered_route_memberships"]
+    }
+    if set(result) != expected_routes:
+        raise RuntimeError("installed core route declaration set differs")
+    return result
 
 
 def verifier_tier1_self_application_obligations(
@@ -578,6 +651,6 @@ def _finish(report: dict[str, Any]) -> dict[str, Any]:
 
 __all__ = [
     "CoreTier", "assess_tier_progression", "core_tier_profile",
-    "installed_core_route_inventory", "mechanism_digest",
+    "installed_core_route_declarations", "installed_core_route_inventory", "mechanism_digest",
     "verifier_tier1_self_application_obligations",
 ]

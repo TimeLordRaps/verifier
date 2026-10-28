@@ -7,7 +7,6 @@ from __future__ import annotations
 
 from copy import deepcopy
 import hashlib
-import importlib
 import json
 from pathlib import Path
 from typing import Any
@@ -18,6 +17,7 @@ from verifier.core.certificate import canonical_bytes
 from verifier.core.namespace import NamespaceObject, composition_digest
 from verifier.domains import harness
 from verifier.domains.common import Budget, Refuted, Unavailable
+from verifier.domains.contracts import harness_checks
 from verifier.domains.contracts import current_object_routes as routes
 
 SEMANTIC = 'verifier-current-object-obligations-1'
@@ -117,7 +117,7 @@ def test_record_indices_cannot_pass_by_numeric_coercion(check, position, value):
 
 
 def inputs(check: str, *, artifact=None, retained=None, objects=None, **limits):
-    contract = importlib.import_module("verifier.domains.contracts.harness_checks")
+    contract = harness_checks
     if artifact is None: artifact, retained = specimen()
     artifact, retained = deepcopy(artifact), deepcopy(retained)
     if objects is None: objects = [NamespaceObject.create("harness", "HARNESS", artifact)]

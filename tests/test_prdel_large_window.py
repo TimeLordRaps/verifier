@@ -1,10 +1,39 @@
 """Exact bounded large-file source regions; no semantic or binary waiver."""
 from __future__ import annotations
 
+from pathlib import Path
+import subprocess
 from typing import Any
 
 import pytest
 from verifier.runtime import prdel
+
+
+def _git(root: Path, *arguments: str) -> str:
+    completed = subprocess.run(
+        [
+            "git",
+            "-c",
+            "commit.gpgsign=false",
+            "-c",
+            "user.name=PRDEL Test",
+            "-c",
+            "user.email=prdel-test@example.invalid",
+            *arguments,
+        ],
+        cwd=root,
+        check=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    return completed.stdout.strip()
+
+
+def _commit(root: Path, message: str) -> str:
+    _git(root, "add", "--all")
+    _git(root, "commit", "-m", message)
+    return _git(root, "rev-parse", "HEAD")
 
 
 @pytest.mark.parametrize("ending", ["\n", "\r\n"])
@@ -116,3 +145,34 @@ def test_anchor_window_count_bound_refuses_without_partial_diff(monkeypatch: pyt
     monkeypatch.setattr(prdel.difflib, "SequenceMatcher", lambda *a, **k: pytest.fail("window count bypass"))
     row, = prdel._changes({"source.txt": "".join(before).encode()}, {"source.txt": "".join(after).encode()})
     assert row["analysis_boundary"] == "LARGE_REGION_REQUIRES_SUBDIVISION"
+
+
+def test_v2_binds_large_exact_artifact_without_inlining_it(tmp_path: Path) -> None:
+    _git(tmp_path, "init", "--quiet")
+    (tmp_path / "marker.py").write_bytes(b"VALUE = 1\n")
+    base = _commit(tmp_path, "base")
+    payload = b'{"payload":"' + b"x" * (5 * 1024 * 1024) + b'"}\n'
+    (tmp_path / "objects.vstd").write_bytes(payload)
+    head = _commit(tmp_path, "add large exact artifact")
+
+    with pytest.raises(prdel.PrdelError, match="snapshot resource bound exceeded"):
+        prdel.generate_prdel(tmp_path, base, head)
+
+    document = prdel.generate_prdel_v2(tmp_path, base, head)
+    row = next(
+        item
+        for item in document["source_obligations"]
+        if item["kind"] == "source" and item["path"] == "objects.vstd"
+    )
+    assert row["analysis_boundary"] == "LARGE_EXACT_ARTIFACT_NOT_INLINED"
+    assert row["before_text"] == row["after_text"] == ""
+    assert row["before_bytes"] is None
+    assert row["after_bytes"] == len(payload)
+    assert row["after_sha256"] == prdel.digest(payload)
+    assert len(prdel.canonical(document)) < prdel.MAX_DOCUMENT_BYTES
+    rendered = prdel.claim_text(
+        {"kind": "exact_artifact_delta", "obligation_id": row["id"]}, document
+    )
+    assert "Large exact artifact" in rendered
+    assert str(len(payload)) in rendered
+    assert prdel.digest(payload) in rendered

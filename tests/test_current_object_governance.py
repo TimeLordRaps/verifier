@@ -8,7 +8,6 @@ exist only in memory during these tests.
 from __future__ import annotations
 
 from copy import deepcopy
-import builtins
 import hashlib
 import json
 import sys
@@ -291,14 +290,7 @@ def test_missing_public_signature_backend_is_unavailable_not_forgery(monkeypatch
     request, policy, evidence, _, _ = selected()
     certificate = object_governance.build_governance_certificate(
         request, evidence, policy=policy)
-    original_import = builtins.__import__
-
-    def without_backend(name, *args, **kwargs):
-        if name.startswith("cryptography"):
-            raise ImportError("simulated absent optional backend")
-        return original_import(name, *args, **kwargs)
-
-    monkeypatch.setattr(builtins, "__import__", without_backend)
+    monkeypatch.setitem(sys.modules, "cryptography.exceptions", None)
     result = routes.replay_current_object_certificate(
         certificate, semantic_version=object_governance.SEMANTIC_VERSION,
         objective=object_governance.COORDINATE, represented_kind="OBJECT",
@@ -323,14 +315,7 @@ def test_carried_governance_invariants_reject_without_signature_backend(
     forged["result"][field] = value
     forged["certificate_digest"] = digest({
         key: item for key, item in forged.items() if key != "certificate_digest"})
-    original_import = builtins.__import__
-
-    def without_backend(name, *args, **kwargs):
-        if name.startswith("cryptography"):
-            raise ImportError("simulated absent optional backend")
-        return original_import(name, *args, **kwargs)
-
-    monkeypatch.setattr(builtins, "__import__", without_backend)
+    monkeypatch.setitem(sys.modules, "cryptography.exceptions", None)
     with pytest.raises(object_governance.ObjectGovernanceError,
                        match="certificate result invariant differs"):
         object_governance.recheck_governance_certificate(
@@ -367,11 +352,7 @@ def test_decidable_carried_observations_cannot_hide_behind_unavailable_backend(f
     if field in ('observations','reason','details'):evaluation[field]=value
     else:evaluation['observations'][field]=value
     cert['certificate_digest']='sha256:'+hashlib.sha256(canonical_bytes({k:v for k,v in cert.items() if k!='certificate_digest'})).hexdigest()
-    original=builtins.__import__
-    def absent(name,*args,**kwargs):
-        if name.startswith('cryptography'):raise ImportError('test unavailable optional backend')
-        return original(name,*args,**kwargs)
-    monkeypatch.setattr(builtins,'__import__',absent)
+    monkeypatch.setitem(sys.modules, "cryptography.exceptions", None)
     with pytest.raises(object_governance.ObjectGovernanceError):
         object_governance.recheck_governance_certificate(canonical_bytes(cert),expected_request=request,policy=policy)
 
@@ -398,12 +379,18 @@ def _paired_dependency_refutation(request: dict, policy: dict, good: bytes,
     good_certificate, good_prior = replay(request, policy, good)
     assert bad_prior["computational_status"] == "FAIL"
     assert good_prior["computational_status"] == "PASS"
-    original = builtins.__import__
-    def unavailable(name, *args, **kwargs):
-        if name.startswith("cryptography") and (mode == "all" or sys._getframe(1).f_locals.get("role") == "status"):
-            raise ImportError("selected production signature dependency unavailable")
-        return original(name, *args, **kwargs)
-    monkeypatch.setattr(builtins, "__import__", unavailable)
+    if mode == "all":
+        monkeypatch.setitem(sys.modules, "cryptography.exceptions", None)
+    else:
+        original_verify = object_governance._verify_envelope
+
+        def unavailable(value, *, role, key_id, public_key):
+            if role == "status":
+                raise object_governance._SignatureBackendUnavailable(
+                    "selected production signature dependency unavailable")
+            return original_verify(value, role=role, key_id=key_id, public_key=public_key)
+
+        monkeypatch.setattr(object_governance, "_verify_envelope", unavailable)
     results = []
     for certificate, selected_request in ((bad_certificate, bad_request), (good_certificate, request)):
         results.append(routes.replay_current_object_certificate(certificate,

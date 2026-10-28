@@ -1,17 +1,62 @@
 from __future__ import annotations
 
 import copy
-import importlib
 from pathlib import Path
 
 import pytest
 
-from verifier.domains.contracts import reviewed_singleton_projections as projections
+from verifier.domains.contracts import (
+    actor_closure, actor_decision_record, actor_replay, arch_resolution,
+    arch_schedule, arch_shapes, bench_attempts, collective_closure,
+    collective_constraints, collective_lifecycle, data_distribution,
+    env_configuration_surface, env_executable, env_pin_closure, graph_closure,
+    graph_order, graph_statics, hardware_capacity, hardware_inventory,
+    hardware_inventory_closure, hardware_measurements,
+    hardware_substrate_observations, hardware_topology, human_no_composition,
+    human_population_declaration, human_template_irreversibility,
+    identity_lifecycle, identity_presentation, identity_scope,
+    object_address_closure, reviewed_singleton_projections as projections,
+)
+
+
+# The reviewed pins admit exactly these source modules. A literal map keeps the
+# test closed over that finite set instead of turning a manifest path into code.
+_MODULES = {
+    "src/verifier/domains/contracts/actor_closure.py": actor_closure,
+    "src/verifier/domains/contracts/actor_decision_record.py": actor_decision_record,
+    "src/verifier/domains/contracts/actor_replay.py": actor_replay,
+    "src/verifier/domains/contracts/arch_resolution.py": arch_resolution,
+    "src/verifier/domains/contracts/arch_schedule.py": arch_schedule,
+    "src/verifier/domains/contracts/arch_shapes.py": arch_shapes,
+    "src/verifier/domains/contracts/bench_attempts.py": bench_attempts,
+    "src/verifier/domains/contracts/collective_closure.py": collective_closure,
+    "src/verifier/domains/contracts/collective_constraints.py": collective_constraints,
+    "src/verifier/domains/contracts/collective_lifecycle.py": collective_lifecycle,
+    "src/verifier/domains/contracts/data_distribution.py": data_distribution,
+    "src/verifier/domains/contracts/env_configuration_surface.py": env_configuration_surface,
+    "src/verifier/domains/contracts/env_executable.py": env_executable,
+    "src/verifier/domains/contracts/env_pin_closure.py": env_pin_closure,
+    "src/verifier/domains/contracts/graph_closure.py": graph_closure,
+    "src/verifier/domains/contracts/graph_order.py": graph_order,
+    "src/verifier/domains/contracts/graph_statics.py": graph_statics,
+    "src/verifier/domains/contracts/hardware_capacity.py": hardware_capacity,
+    "src/verifier/domains/contracts/hardware_inventory.py": hardware_inventory,
+    "src/verifier/domains/contracts/hardware_inventory_closure.py": hardware_inventory_closure,
+    "src/verifier/domains/contracts/hardware_measurements.py": hardware_measurements,
+    "src/verifier/domains/contracts/hardware_substrate_observations.py": hardware_substrate_observations,
+    "src/verifier/domains/contracts/hardware_topology.py": hardware_topology,
+    "src/verifier/domains/contracts/human_no_composition.py": human_no_composition,
+    "src/verifier/domains/contracts/human_population_declaration.py": human_population_declaration,
+    "src/verifier/domains/contracts/human_template_irreversibility.py": human_template_irreversibility,
+    "src/verifier/domains/contracts/identity_lifecycle.py": identity_lifecycle,
+    "src/verifier/domains/contracts/identity_presentation.py": identity_presentation,
+    "src/verifier/domains/contracts/identity_scope.py": identity_scope,
+    "src/verifier/domains/contracts/object_address_closure.py": object_address_closure,
+}
 
 
 def _registration(pin: dict[str, object]) -> dict[str, object]:
-    module_name = str(pin["module_path"])[4:-3].replace("/", ".")
-    module = importlib.import_module(module_name)
+    module = _MODULES[str(pin["module_path"])]
     registration = getattr(module, "registration", None)
     return registration() if callable(registration) else dict(module.PROPOSITION)
 

@@ -62,6 +62,18 @@ def public_reader_files() -> list[Path]:
     return sorted(files)
 
 
+def _public_reader_text(path: Path) -> str:
+    """Return readable source while excluding generated binary-data literals."""
+    text = path.read_text(encoding="utf-8")
+    marker = "\n_PAYLOAD_B85 = (\n"
+    if path.suffix == ".py" and marker in text:
+        start = text.index(marker) + 1
+        end = text.find("\n)\n", start)
+        if end >= 0:
+            text = text[:start] + "_PAYLOAD_B85 = <generated-data>\n" + text[end + 3:]
+    return text
+
+
 @functools.lru_cache(maxsize=None)
 def _term_pattern(term: str) -> re.Pattern[str]:
     return re.compile(
@@ -105,7 +117,7 @@ def validate_repo() -> list[str]:
     expansions = load_expansions()
     errors: list[str] = []
     for path in public_reader_files():
-        text = path.read_text(encoding="utf-8")
+        text = _public_reader_text(path)
         for term in sorted(_required_terms(text, expansions)):
             definition = f"{expansions[term]} ({term})"
             definition_match = _definition_pattern(expansions[term], term).search(text)

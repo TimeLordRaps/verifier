@@ -8,12 +8,14 @@ from __future__ import annotations
 
 from copy import deepcopy
 from dataclasses import replace
-import importlib.util
 from pathlib import Path
-import sys
 
 import pytest
 
+import test_current_certificate_emission as emission_tests
+import test_current_object_routes as route_tests
+import test_inventory as inventory_tests
+import test_subject_security_disclosure_guard as disclosure_tests
 from test_current_subject_security import fixture
 from verifier.domains.contracts import current_object_routes as routes
 from verifier.domains.contracts import subject_security, receipt_chain
@@ -21,24 +23,14 @@ from verifier.domains.inventory import SlotRequirement
 from verifier.privacy import engine
 
 
-def _live_test_module(filename):
-    # Private proposal copies must never shadow the unchanged public tests in
-    # before characterization. Resolve exact tests beside the selected source.
-    source_root = Path(routes.__file__).resolve().parents[4]
-    location = source_root / "tests" / filename
-    assert location.is_file()
-    spec = importlib.util.spec_from_file_location("registration_live_" + location.stem, location)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
-    return module
-
-
-route_tests = _live_test_module("test_current_object_routes.py")
-inventory_tests = _live_test_module("test_inventory.py")
-emission_tests = _live_test_module("test_current_certificate_emission.py")
-disclosure_tests = _live_test_module("test_subject_security_disclosure_guard.py")
+_SELECTED_TEST_ROOT = Path(routes.__file__).resolve().parents[4] / "tests"
+for _module, _filename in (
+    (route_tests, "test_current_object_routes.py"),
+    (inventory_tests, "test_inventory.py"),
+    (emission_tests, "test_current_certificate_emission.py"),
+    (disclosure_tests, "test_subject_security_disclosure_guard.py"),
+):
+    assert Path(_module.__file__).resolve() == (_SELECTED_TEST_ROOT / _filename).resolve()
 
 
 SEMANTIC = "verifier-current-object-obligations-1"

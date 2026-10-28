@@ -2,27 +2,17 @@
 
 from __future__ import annotations
 
-import importlib.util
 from pathlib import Path
 import stat
-import sys
-from types import ModuleType, SimpleNamespace
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from scripts import exact_materialized_member
 
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
-
-
-def _load(name: str, path: Path) -> ModuleType:
-    spec = importlib.util.spec_from_file_location(name, path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[name] = module
-    spec.loader.exec_module(module)
-    return module
 
 
 def _metadata(*, mode: int, device: int, inode: int, size: int = 0) -> Any:
@@ -40,11 +30,7 @@ def _metadata(*, mode: int, device: int, inode: int, size: int = 0) -> Any:
 def test_parent_substitution_is_refused_before_open_or_read(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _load("exact_source_scope", SCRIPTS / "exact_source_scope.py")
-    adapter = _load(
-        "exact_materialized_member_parent_swap_candidate",
-        SCRIPTS / "exact_materialized_member.py",
-    )
+    adapter = exact_materialized_member
     root = tmp_path / "root"
     parent = root / "parent"
     target = parent / "a.txt"

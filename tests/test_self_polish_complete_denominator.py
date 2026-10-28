@@ -417,7 +417,7 @@ def test_cli_returns_unknown_for_retained_subset_without_complete_evidence(
         tiers, "assess_self_polish_tier", lambda *_args, **_kwargs: report
     )
 
-    code = tiers.handle_self_polish_tier_argv(["1", "--json"])
+    code = tiers.handle_self_polish_tier_argv(["1", "--native-specimens", "--json"])
     emitted = json.loads(capsys.readouterr().out)
 
     assert code == 2

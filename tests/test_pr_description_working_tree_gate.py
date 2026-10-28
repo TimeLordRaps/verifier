@@ -10,7 +10,6 @@ mismatches it exists to catch.
 
 from __future__ import annotations
 
-import importlib.util
 import io
 import json
 from pathlib import Path
@@ -20,40 +19,29 @@ import sys
 import tarfile
 
 import pytest
+from scripts import check_pr_description as description_gate
 
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def _load_gate():
-    spec = importlib.util.spec_from_file_location(
-        "check_pr_description", ROOT / "scripts" / "check_pr_description.py"
-    )
-    module = importlib.util.module_from_spec(spec)
-    assert spec.loader is not None
-    spec.loader.exec_module(module)
-    return module
+    return description_gate
 
 
 GATE = _load_gate()
 
 
 def test_namespace_fallback_keeps_current_objects_without_admitting_unknown_names(monkeypatch):
-    import builtins
+    import sys
     from verifier.core.namespace import ObjectKind
 
     gate = _load_gate()
     monkeypatch.setattr(gate, "domain_inventory", lambda: {})
     monkeypatch.setattr(gate, "accountable_domain_inventory", lambda: {})
     monkeypatch.setattr(gate, "adapter_modules", lambda: set())
-    real_import = builtins.__import__
-
-    def without_namespace_script(name, *args, **kwargs):
-        if name in {"scripts.check_namespace_closure", "check_namespace_closure"}:
-            raise ModuleNotFoundError(name)
-        return real_import(name, *args, **kwargs)
-
-    monkeypatch.setattr(builtins, "__import__", without_namespace_script)
+    monkeypatch.setitem(sys.modules, "scripts.check_namespace_closure", None)
+    monkeypatch.setitem(sys.modules, "check_namespace_closure", None)
     findings = []
     gate.check_domains_are_described(" ".join(f"{kind.value}-1.1" for kind in ObjectKind), findings)
     assert findings == []

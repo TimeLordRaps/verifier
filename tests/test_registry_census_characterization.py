@@ -14,7 +14,6 @@ by two modules are each reported. Every count is computed from the registry; no 
 from __future__ import annotations
 
 import ast
-import importlib.util
 import json
 import re
 from pathlib import Path
@@ -22,6 +21,7 @@ from typing import Any
 
 import verifier.domains.inventory as inventory
 from verifier.domains.contracts.current_object_routes import current_object_route_catalog
+from test_inventory import _expected_primary_coordinates
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTRACTS = ROOT / "src" / "verifier" / "domains" / "contracts"
@@ -54,12 +54,7 @@ def _legacy_primary_coordinates() -> set[str]:
     """The expectation recorded before the change: the independently written literal of tests/test_inventory.py,
     loaded by path and not copied. A revision whose census test holds counts and no coordinate set gets a golden file
     recorded from the registry of the revision before the change (tests/census_legacy_primary.json)."""
-    spec = importlib.util.spec_from_file_location("census_expectation_source", ROOT / "tests" / "test_inventory.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    if hasattr(module, "_expected_primary_coordinates"):
-        return module._expected_primary_coordinates()
-    return set(json.loads((ROOT / "tests" / "census_legacy_primary.json").read_text(encoding="utf-8")))
+    return _expected_primary_coordinates()
 
 
 def _slot_of(coordinate: str) -> tuple[str, int] | None:

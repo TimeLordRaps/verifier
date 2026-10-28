@@ -129,6 +129,23 @@
 <tr><td><code>--json</code></td><td>optional</td><td>Emit the same explanation as structured data.</td></tr>
 </tbody></table>
 </article>
+<article class="ref-item" id="cli-vstd-template">
+<h3><code>vstd template</code></h3>
+<p class="ref-help">Discover source objects and draft an extensible objects.vstd.</p>
+<table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>--source-root</code></td><td>optional</td><td>Git repository to discover without executing its code. [default: .]</td></tr>
+<tr><td><code>--json</code></td><td>optional</td><td>Preview the draft, evidence references and suggestions without writing.</td></tr>
+<tr><td><code>--namespace-extension</code></td><td>optional</td><td>Add a declarative kind contract; repeat in parent-before-child order. No extension code executes.</td></tr>
+</tbody></table>
+</article>
+<article class="ref-item" id="cli-vstd-format">
+<h3><code>vstd format</code></h3>
+<p class="ref-help">Canonicalize a JSON declaration without changing its meaning or evidence digests.</p>
+<table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>manifest</code></td><td>positional</td><td>[default: objects.vstd]</td></tr>
+<tr><td><code>--write</code></td><td>optional</td><td>Replace this exact file after verifying its original bytes are unchanged.</td></tr>
+</tbody></table>
+</article>
 <article class="ref-item" id="cli-vstd-certification">
 <h3><code>vstd certification</code></h3>
 <p class="ref-help">Inspect and replay grounded object-profile obligations.</p>
@@ -222,7 +239,12 @@
 <article class="ref-item" id="cli-vstd-gate">
 <h3><code>vstd gate</code></h3>
 <p class="ref-help">Plan and run bounded automation, scan selected inputs, and check retained receipts.</p>
-<p class="ref-none">No arguments; this command only groups subcommands.</p>
+<table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>--object</code></td><td>optional</td><td>Exact object identifier in the selected root objects.vstd.</td></tr>
+<tr><td><code>--obligation</code></td><td>optional</td><td>Exact readable obligation identifier printed by package polish.</td></tr>
+<tr><td><code>--source-root</code></td><td>optional</td><td>Repository root for a manifest-object gate (default: current directory).</td></tr>
+<tr><td><code>--json</code></td><td>optional</td><td>Emit a structured manifest-object gate result.</td></tr>
+</tbody></table>
 </article>
 <article class="ref-item" id="cli-vstd-gate-init">
 <h3><code>vstd gate init</code></h3>
@@ -358,6 +380,64 @@
 <tr><td><code>--json</code></td><td>optional</td><td>Emit JSON output to stdout.</td></tr>
 </tbody></table>
 </article>
+<article class="ref-item" id="cli-vstd-runner">
+<h3><code>vstd runner</code></h3>
+<p class="ref-help">Discover languages and select explicit language runners; no implied sandbox.</p>
+<p class="ref-none">No arguments; this command only groups subcommands.</p>
+</article>
+<article class="ref-item" id="cli-vstd-runner-catalog">
+<h3><code>vstd runner catalog</code></h3>
+<p class="ref-help">List the default runner and detection/extension targets.</p>
+<table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>--json</code></td><td>optional</td><td></td></tr>
+</tbody></table>
+</article>
+<article class="ref-item" id="cli-vstd-runner-detect">
+<h3><code>vstd runner detect</code></h3>
+<p class="ref-help">Detect filename language candidates without executing repository code.</p>
+<table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>root</code></td><td>positional</td><td>[default: .]</td></tr>
+<tr><td><code>--json</code></td><td>optional</td><td></td></tr>
+</tbody></table>
+</article>
+<article class="ref-item" id="cli-vstd-runner-plan">
+<h3><code>vstd runner plan</code></h3>
+<p class="ref-help">Plan or run an explicit language entry; protected profiles require an optional sandbox backend.</p>
+<table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>entry</code></td><td>positional</td><td></td></tr>
+<tr><td><code>--root</code></td><td>optional</td><td>[default: .]</td></tr>
+<tr><td><code>--language</code></td><td>optional</td><td>[default: python]</td></tr>
+<tr><td><code>--object-kind</code></td><td>optional</td><td>(one of: OBJECT, MODEL, AGENT, BOT, SIM) [default: OBJECT]</td></tr>
+<tr><td><code>--activity</code></td><td>optional</td><td>(one of: check, train) [default: check]</td></tr>
+<tr><td><code>--continuity-required</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--sandbox</code></td><td>optional</td><td>(one of: none, openshell) [default: none]</td></tr>
+<tr><td><code>--sandbox-config</code></td><td>optional</td><td>Explicit optional backend configuration; no automatic gateway selection.</td></tr>
+<tr><td><code>--input</code></td><td>optional</td><td>Additional repository-relative file to copy into a fresh sandbox; no implicit whole-repository upload.</td></tr>
+<tr><td><code>--trusted-local</code></td><td>optional</td><td>Explicitly allow unsandboxed trusted code for the basic profile only.</td></tr>
+<tr><td><code>--timeout</code></td><td>optional</td><td>[default: 60]</td></tr>
+<tr><td><code>--argument</code></td><td>optional</td><td>One entry argument; use --argument=VALUE for leading hyphens.</td></tr>
+<tr><td><code>--json</code></td><td>optional</td><td></td></tr>
+</tbody></table>
+</article>
+<article class="ref-item" id="cli-vstd-runner-run">
+<h3><code>vstd runner run</code></h3>
+<p class="ref-help">Plan or run an explicit language entry; protected profiles require an optional sandbox backend.</p>
+<table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>entry</code></td><td>positional</td><td></td></tr>
+<tr><td><code>--root</code></td><td>optional</td><td>[default: .]</td></tr>
+<tr><td><code>--language</code></td><td>optional</td><td>[default: python]</td></tr>
+<tr><td><code>--object-kind</code></td><td>optional</td><td>(one of: OBJECT, MODEL, AGENT, BOT, SIM) [default: OBJECT]</td></tr>
+<tr><td><code>--activity</code></td><td>optional</td><td>(one of: check, train) [default: check]</td></tr>
+<tr><td><code>--continuity-required</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--sandbox</code></td><td>optional</td><td>(one of: none, openshell) [default: none]</td></tr>
+<tr><td><code>--sandbox-config</code></td><td>optional</td><td>Explicit optional backend configuration; no automatic gateway selection.</td></tr>
+<tr><td><code>--input</code></td><td>optional</td><td>Additional repository-relative file to copy into a fresh sandbox; no implicit whole-repository upload.</td></tr>
+<tr><td><code>--trusted-local</code></td><td>optional</td><td>Explicitly allow unsandboxed trusted code for the basic profile only.</td></tr>
+<tr><td><code>--timeout</code></td><td>optional</td><td>[default: 60]</td></tr>
+<tr><td><code>--argument</code></td><td>optional</td><td>One entry argument; use --argument=VALUE for leading hyphens.</td></tr>
+<tr><td><code>--json</code></td><td>optional</td><td></td></tr>
+</tbody></table>
+</article>
 <article class="ref-item" id="cli-vstd-current-object">
 <h3><code>vstd current-object</code></h3>
 <p class="ref-help">Replay an explicitly selected current OBJECT objective.</p>
@@ -419,9 +499,20 @@
 <p class="ref-help">Assess declared object wiring and polishing gaps.</p>
 <p class="ref-none">No arguments; this command only groups subcommands.</p>
 </article>
+<article class="ref-item" id="cli-vstd-polish-0">
+<h3><code>vstd polish 0</code></h3>
+<p class="ref-help">Refresh a recognized Verifier root manifest, then assess source-owned repository admission before numbered self-polish tiers.</p>
+<table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>--source-root</code></td><td>optional</td><td>[default: .]</td></tr>
+<tr><td><code>--manifest</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--json</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--manifest-refresh</code></td><td>optional</td><td>Refresh Verifier's root objects.vstd from current exact source before assessment, or use check to refuse drift without writing. (one of: auto, check) [default: auto]</td></tr>
+<tr><td><code>--manifest-refresh-journal</code></td><td>optional</td><td>External recovery-journal directory for an automatic refresh; locations inside the selected repository are refused.</td></tr>
+</tbody></table>
+</article>
 <article class="ref-item" id="cli-vstd-polish-1">
 <h3><code>vstd polish 1</code></h3>
-<p class="ref-help">Attempt complete Tier 1 mechanics across the repository/package estate.</p>
+<p class="ref-help">Refresh and evaluate root objects.vstd package GRAPH through Tier 1 Facets.</p>
 <table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
 <tr><td><code>--union-authority</code></td><td>optional</td><td></td></tr>
 <tr><td><code>--union-contributions</code></td><td>optional</td><td></td></tr>
@@ -433,10 +524,24 @@
 <tr><td><code>--complete-self-representation</code></td><td>optional</td><td></td></tr>
 <tr><td><code>--complete-self-representation-digest</code></td><td>optional</td><td></td></tr>
 <tr><td><code>--source-root</code></td><td>optional</td><td>[default: .]</td></tr>
+<tr><td><code>--native-specimens</code></td><td>optional</td><td>Select the historical source-native diagnostic contract, not package polish.</td></tr>
+<tr><td><code>--cancelled</code></td><td>optional</td><td>Return a cancelled package assessment without executing checks.</td></tr>
 <tr><td><code>--complete-tier-evidence-manifest</code></td><td>optional</td><td></td></tr>
 <tr><td><code>--complete-tier-evidence-manifest-digest</code></td><td>optional</td><td></td></tr>
 <tr><td><code>--evidence-replay-mechanism-digest</code></td><td>optional</td><td></td></tr>
 <tr><td><code>--json</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--manifest-refresh</code></td><td>optional</td><td>Refresh Verifier's root objects.vstd from current exact source before assessment, or use check to refuse drift without writing. (one of: auto, check) [default: auto]</td></tr>
+<tr><td><code>--manifest-refresh-journal</code></td><td>optional</td><td>External recovery-journal directory for an automatic refresh; locations inside the selected repository are refused.</td></tr>
+<tr><td><code>--package-graph</code></td><td>optional</td><td>Wrap the exact numeric Tier-1 result in the fail-closed 38-kind whole-package VSTD package GRAPH project gate rooted in objects.vstd.</td></tr>
+<tr><td><code>--package-obligation-cards</code></td><td>optional</td><td>Directory containing a candidate JSON card for every admitted package object kind.</td></tr>
+<tr><td><code>--package-obligation-manifest</code></td><td>optional</td><td>Hash manifest binding every selected candidate card's bytes.</td></tr>
+<tr><td><code>--package-obligation-manifest-digest</code></td><td>optional</td><td>Required expected SHA-256 digest of the manifest bytes.</td></tr>
+<tr><td><code>--package-obligation-reasons</code></td><td>optional</td><td>Optional candidate reason ledger binding all installed obligations and kind-tier slots to current semantics.</td></tr>
+<tr><td><code>--package-obligation-reasons-digest</code></td><td>optional</td><td>Required expected SHA-256 digest when a candidate reason ledger is selected.</td></tr>
+<tr><td><code>--package-owner-policy</code></td><td>optional</td><td>Separately selected configured-key package owner policy JSON.</td></tr>
+<tr><td><code>--package-owner-policy-digest</code></td><td>optional</td><td>Required expected SHA-256 digest of owner policy bytes.</td></tr>
+<tr><td><code>--package-owner-decisions</code></td><td>optional</td><td>Signed exact adoption statement for every applicable package owner decision.</td></tr>
+<tr><td><code>--package-owner-decisions-digest</code></td><td>optional</td><td>Required expected SHA-256 digest of owner decision envelope bytes.</td></tr>
 <tr><td><code>--selection-digest</code></td><td>optional</td><td></td></tr>
 <tr><td><code>--candidate-estate-repository</code></td><td>optional</td><td></td></tr>
 <tr><td><code>--candidate-estate-revision</code></td><td>optional</td><td></td></tr>
@@ -463,7 +568,7 @@
 </article>
 <article class="ref-item" id="cli-vstd-polish-2">
 <h3><code>vstd polish 2</code></h3>
-<p class="ref-help">Run Tier 2 dynamics after a mechanically replayed Tier 1 PASS.</p>
+<p class="ref-help">Refresh and evaluate root objects.vstd package GRAPH through Tier 2 Dynamics.</p>
 <table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
 <tr><td><code>--union-authority</code></td><td>optional</td><td></td></tr>
 <tr><td><code>--union-contributions</code></td><td>optional</td><td></td></tr>
@@ -475,10 +580,14 @@
 <tr><td><code>--complete-self-representation</code></td><td>optional</td><td></td></tr>
 <tr><td><code>--complete-self-representation-digest</code></td><td>optional</td><td></td></tr>
 <tr><td><code>--source-root</code></td><td>optional</td><td>[default: .]</td></tr>
+<tr><td><code>--native-specimens</code></td><td>optional</td><td>Select the historical source-native diagnostic contract, not package polish.</td></tr>
+<tr><td><code>--cancelled</code></td><td>optional</td><td>Return a cancelled package assessment without executing checks.</td></tr>
 <tr><td><code>--complete-tier-evidence-manifest</code></td><td>optional</td><td></td></tr>
 <tr><td><code>--complete-tier-evidence-manifest-digest</code></td><td>optional</td><td></td></tr>
 <tr><td><code>--evidence-replay-mechanism-digest</code></td><td>optional</td><td></td></tr>
 <tr><td><code>--json</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--manifest-refresh</code></td><td>optional</td><td>Refresh Verifier's root objects.vstd from current exact source before assessment, or use check to refuse drift without writing. (one of: auto, check) [default: auto]</td></tr>
+<tr><td><code>--manifest-refresh-journal</code></td><td>optional</td><td>External recovery-journal directory for an automatic refresh; locations inside the selected repository are refused.</td></tr>
 <tr><td><code>--tier1-report</code></td><td>optional</td><td>Retained full Tier 1 JSON report; at most 16 MiB including any final newline.</td></tr>
 <tr><td><code>--tier1-report-digest</code></td><td>optional</td><td></td></tr>
 <tr><td><code>--progression-selection</code></td><td>optional</td><td></td></tr>
@@ -487,6 +596,28 @@
 <tr><td><code>--artifacts</code></td><td>optional</td><td></td></tr>
 <tr><td><code>--progression-selection-digest</code></td><td>optional</td><td></td></tr>
 <tr><td><code>--progression-mechanism-digest</code></td><td>optional</td><td></td></tr>
+</tbody></table>
+</article>
+<article class="ref-item" id="cli-vstd-polish-3">
+<h3><code>vstd polish 3</code></h3>
+<p class="ref-help">Refresh and evaluate the root objects.vstd package GRAPH through Tier 3 Statics, including the fresh source-bound package-root GRAPH-3.1 projection.</p>
+<table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>--source-root</code></td><td>optional</td><td>[default: .]</td></tr>
+<tr><td><code>--cancelled</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--json</code></td><td>optional</td><td></td></tr>
+<tr><td><code>--native-specimens</code></td><td>optional</td><td>Run source-native diagnostic controls only, not package GRAPH polish.</td></tr>
+<tr><td><code>--manifest-refresh</code></td><td>optional</td><td>Refresh Verifier's root objects.vstd from current exact source before assessment, or use check to refuse drift without writing. (one of: auto, check) [default: auto]</td></tr>
+<tr><td><code>--manifest-refresh-journal</code></td><td>optional</td><td>External recovery-journal directory for an automatic refresh; locations inside the selected repository are refused.</td></tr>
+</tbody></table>
+</article>
+<article class="ref-item" id="cli-vstd-polish-recheck-package">
+<h3><code>vstd polish recheck-package</code></h3>
+<p class="ref-help">Independently recheck one retained package GRAPH report; exit 0 means report-integrity PASS, not package polish.</p>
+<table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>report</code></td><td>positional</td><td></td></tr>
+<tr><td><code>--report-digest</code></td><td>required option</td><td>Expected semantic report digest (sha256:...).</td></tr>
+<tr><td><code>--report-bytes-digest</code></td><td>required option</td><td>Expected digest of the exact retained report bytes (sha256:...).</td></tr>
+<tr><td><code>--json</code></td><td>optional</td><td></td></tr>
 </tbody></table>
 </article>
 <article class="ref-item" id="cli-vstd-polish-report">

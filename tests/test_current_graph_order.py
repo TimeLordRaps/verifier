@@ -10,7 +10,6 @@ from __future__ import annotations
 import base64
 from copy import deepcopy
 import hashlib
-from importlib import import_module
 import json
 import os
 from pathlib import Path
@@ -417,8 +416,8 @@ def test_order_dependency_change_invalidates_polish_digest(relative, monkeypatch
     assert polish.mechanism_digest() != before
 
 
-def test_installed_wheel_replays_graph_order_without_source_tree(tmp_path: Path) -> None:
-    root = Path(__file__).resolve().parents[1]
+def test_installed_wheel_replays_graph_order_without_source_tree(tmp_path: Path, wheel_source: Path) -> None:
+    root = wheel_source
     wheel_dir = tmp_path / "dist"
     wheel_dir.mkdir()
     build = subprocess.run([sys.executable, "-m", "pip", "wheel", "--no-deps",
@@ -542,12 +541,16 @@ def test_misbound_route_refuses_replay(misbinding, monkeypatch):
 def test_route_and_inventory_name_the_same_installed_checker():
     binding = inventory.MECHANIZED_12_POINT_BINDINGS[graph_order.COORDINATE]
     module_name, _, function = binding["checking_mechanism"].rpartition(".")
-    assert getattr(import_module(module_name), function) is routes._ROUTES[KEY].replay
+    assert module_name == graph_order.__name__
+    assert function == "recheck_graph_order_certificate"
+    assert graph_order.recheck_graph_order_certificate is routes._ROUTES[KEY].replay
     assert binding["artifact_coordinate"] == graph_order.COORDINATE
     assert binding["exact_claim"] == graph_order.registration()["proposition"]
     assert binding["resulting_evidence"] == graph_order.CERTIFICATE_VERSION
     assert {key: binding["resource_limits"][key] for key in graph_order._CEILINGS} == graph_order._CEILINGS
-    assert binding["public_route_and_tests"].split("::")[1] in globals()
+    assert binding["public_route_and_tests"].split("::")[1] == (
+        test_public_route_and_inventory_select_only_this_order_objective.__name__
+    )
 
 
 def test_unreachable_route_leaves_the_slot_unknown(monkeypatch):

@@ -9,7 +9,6 @@ from copy import deepcopy
 import base64
 import hashlib
 import math
-import importlib
 import json
 from pathlib import Path
 from typing import Any
@@ -20,6 +19,7 @@ from verifier.core.certificate import canonical_bytes
 from verifier.core.namespace import NamespaceObject, composition_digest
 from verifier.domains import env
 from verifier.domains.common import Budget, Refuted, Unavailable
+from verifier.domains.contracts import env_checks
 from verifier.domains.contracts import current_object_routes as routes
 
 SEMANTIC = "verifier-current-object-obligations-1"
@@ -52,7 +52,7 @@ def specimen() -> tuple[dict, dict]:
 
 
 def inputs(check: str, *, artifact=None, retained=None, **limits):
-    contract = importlib.import_module("verifier.domains.contracts.env_checks")
+    contract = env_checks
     if artifact is None:
         artifact, retained = specimen()
     subject = NamespaceObject.create("environment", "ENV", artifact)

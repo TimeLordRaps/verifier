@@ -1,5 +1,7 @@
 {
   "files": {
+    "AlgoTuneTasks/__init__.py": "sha256:d1a44f20bce0a4db0964124013f887d8d1bf97453f6a5087f893d7b7429c0441",
+    "AlgoTuneTasks/base.py": "sha256:67dd27baff0ce7e215886c7be12b00f3b17f8d051114ad35409ae03236ce9775",
     "PREREGISTRATION.md": "sha256:df70019c80f267a49c964aeb7fde460e3424e49e26f65afc13f9fbb25267c0a4",
     "RESEARCH.md": "sha256:2f38e0169d5d307c46e744ecb139871c6c8b9145b0806ef9eeef6fe53b9d9078",
     "development-noise.json": "sha256:b8299ba370673f29523c7b58401d80201a434fbe5162e7ce7acb66783ab84632",
@@ -15,8 +17,8 @@
     "verifier_guided_sat/benchmark.py": "sha256:c2676ee3a61ded6fd18475fee769077289cb6ddff2efeeabb7328baadbf12048",
     "verifier_guided_sat/canonical.py": "sha256:241fdd1d836046383521d1ce868d9753687df1aa42745a80de1f60ff12fc7186",
     "verifier_guided_sat/contracts.py": "sha256:dd106dfcce0ea0c9a7e86393e4c21dacc4df02c191d189fef65e794f36f72928",
-    "verifier_guided_sat/external_verifiers.py": "sha256:fd7e017309c8d24213fd4cbcd16d2e4ee7abe70005f385f7d75ad7bfa4dd55dc",
-    "verifier_guided_sat/freeze.py": "sha256:1c796fefdd14691ff4fb1f60a636cc5cd4c0691c4ca78e543213203a47437286",
+    "verifier_guided_sat/external_verifiers.py": "sha256:7b3e9a95713a698c63654e2197fa6709c1d748611ef104bc6c1f94fedc0df460",
+    "verifier_guided_sat/freeze.py": "sha256:51bee8cfbfa7e5c4ec7ff0356f02df5a7b59c433061e7397773afa2afcc1a4a3",
     "verifier_guided_sat/harness.py": "sha256:0e0fd2bc6055a80e85cc2f8d9279962168e7850661b7142cda78ec47901d7677",
     "verifier_guided_sat/independent_validation.py": "sha256:d56bb8fd4bcc9041f59020a705dd9dd36532403e7e470cb990245992e92957a3",
     "verifier_guided_sat/instances.py": "sha256:77b6ecddc7b2988233b45d7be0cb8c91fa93ccd814c7581edd9262ccbdeaebec",
@@ -30,8 +32,8 @@
     "verifier_guided_sat/sat_backend.py": "sha256:96ec2984917af36e85783f7e0a738e116a5cc751f70de7ed947fc68de33684ae",
     "verifier_guided_sat/vstd_binding.py": "sha256:b0484a2bc039be55560247bd88ab51cb72d228d1b0aae4453ae17c16769b92a3"
   },
-  "freeze_date_utc": "2026-10-03",
-  "freeze_digest": "sha256:685db0205e191462f7830379f94733c94c48847c56ad30e6c1c66602db3883c5",
+  "freeze_date_utc": "2026-10-14",
+  "freeze_digest": "sha256:d1ea211530c5c13568b155630d2db32e9f9fa5ee43fc223773fa204dbab81056",
   "freeze_state": "FROZEN_BEFORE_HELD_OUT",
   "freeze_version": "vgsat-freeze-0.1",
   "generic_code_changed_after_live_held_out_start": 0,

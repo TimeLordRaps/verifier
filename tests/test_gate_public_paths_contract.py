@@ -8,19 +8,19 @@ from __future__ import annotations
 from io import BytesIO
 import json
 from pathlib import Path
-import sys
 import tarfile
 import zipfile
 
 import pytest
 
-from verifier.runtime import gate
-from verifier.runtime.public_cli import main
+from verifier.runtime import gate, public_cli
+
+main = public_cli.main
 
 ROOT = Path(__file__).resolve().parents[1]
 # Bind native imports to this checkout rather than an installed shadow package.
 assert Path(gate.__file__).resolve() == ROOT / "src/verifier/runtime/gate.py"
-assert Path(sys.modules[main.__module__].__file__).resolve() == ROOT / "src/verifier/runtime/public_cli.py"
+assert Path(public_cli.__file__).resolve() == ROOT / "src/verifier/runtime/public_cli.py"
 
 
 def _marker():

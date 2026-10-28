@@ -7,7 +7,6 @@ from __future__ import annotations
 import base64
 from copy import deepcopy
 import hashlib
-import importlib
 import json
 from pathlib import Path
 import runpy
@@ -16,7 +15,7 @@ import pytest
 
 from verifier.core.certificate import canonical_bytes
 from verifier.core.namespace import NamespaceObject, composition_digest
-from verifier.domains.contracts import data_checks
+from verifier.domains.contracts import data_checks, train_data_bridge
 
 
 def digest_bytes(raw: bytes) -> str:
@@ -30,7 +29,7 @@ def digest(value: object) -> str:
 def selection(*, substituted_data: bool = False, missing_child: bool = False,
               false_inventory: bool = False, unknown_data_child: bool = False,
               limits: dict | None = None):
-    bridge = importlib.import_module("verifier.domains.contracts.train_data_bridge")
+    bridge = train_data_bridge
     specimen = runpy.run_path(str(Path(__file__).with_name("test_current_train_checks.py")))
     train, train_request, train_policy, train_evidence = specimen["inputs"]("lineage")
     train_certificate = train.build_train_checks_certificate(

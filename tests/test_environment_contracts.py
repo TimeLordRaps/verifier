@@ -7,7 +7,6 @@ Algorithm 256-bit (SHA-256) identity never establishes runtime correctness.
 from __future__ import annotations
 
 from dataclasses import FrozenInstanceError, replace
-import importlib
 import json
 import os
 from pathlib import Path
@@ -257,9 +256,7 @@ def test_hostile_entrypoints_remain_inert_during_inspect_and_transport(monkeypat
     component = replace(component, descriptor=replace(component.descriptor, implementation_ref="hostile:execute"),
                         artifacts=(replace(component.artifacts[0], digest=store.add(content)[7:]),))
     definition = replace(definition, components=(component, definition.components[1]))
-    def forbidden(*args, **kwargs):
-        raise AssertionError("submitted import attempted")
-    monkeypatch.setattr(importlib, "import_module", forbidden)
+    monkeypatch.setitem(sys.modules, "hostile", None)
     package = package_environment(definition, store, publisher="fixture", license="Apache-2.0")
     path = tmp_path / "package.json"
     save_component_package(package, path)

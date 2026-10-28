@@ -597,23 +597,20 @@ def test_tool_inventory_reconstructs_distribution_bytes_and_rejects_candidate_su
     base.mkdir()
     (base / "ruff").mkdir()
     (base / "ruff" / "__main__.py").write_bytes(b"# retained tool implementation\n")
-
-    class Distribution:
-        metadata = {"Name": "ruff"}
-        version = "1.2.3"
-        files = [Path("ruff/__main__.py")]
-
-        def locate_file(self, entry: str | Path) -> Path:
-            return base / entry
-
-    monkeypatch.setattr(
-        quality.importlib.metadata, "distributions", lambda **_kwargs: [Distribution()]
+    info = base / "ruff-1.2.3.dist-info"
+    info.mkdir()
+    (info / "METADATA").write_bytes(b"Name: ruff\nVersion: 1.2.3\n\n")
+    (info / "RECORD").write_bytes(
+        b"ruff/__main__.py,,\n"
+        b"ruff-1.2.3.dist-info/METADATA,,\n"
+        b"ruff-1.2.3.dist-info/RECORD,,\n"
     )
+    monkeypatch.setattr(quality, "_distribution_locations", lambda: (base,))
     selected_root = tmp_path / "candidate"
     selected_root.mkdir()
     first = quality._tool_identity("ruff", selected_root)
     assert first["version"] == "1.2.3"
-    assert first["distribution_files"] == 1
+    assert first["distribution_files"] == 3
     (base / "ruff" / "__main__.py").write_bytes(b"# changed tool implementation\n")
     assert (
         quality._tool_identity("ruff", selected_root)["distribution_digest"]

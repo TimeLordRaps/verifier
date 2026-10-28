@@ -9,7 +9,6 @@ from parts, so this source never contains the shapes it refuses.
 
 from __future__ import annotations
 
-import importlib.util
 import os
 from pathlib import Path
 import subprocess
@@ -18,6 +17,8 @@ from types import SimpleNamespace
 
 import pytest
 
+import conftest as repository
+
 CONFTEST = Path(__file__).with_name("conftest.py")
 BACKSLASH = chr(92)
 ADDRESS = "user" + "@" + "example.invalid"
@@ -25,17 +26,6 @@ CREDENTIAL_URL = "https://user:pass" + "@" + "example.com/entry.json"
 UNIX_HOME = "/home/" + "someone/work"
 WINDOWS_HOME = "C:" + BACKSLASH + "Users" + BACKSLASH + "someone"
 SAFE_NAMES = ("docs/guide.md", "userinfo-in-authority", "prefix/home/example", "https://example.invalid/Users/example")
-
-
-def _load_conftest():
-    spec = importlib.util.spec_from_file_location("_repository_test_conftest", CONFTEST)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-repository = _load_conftest()
 
 
 def _item(name: str, filename: str = "test_module.py") -> SimpleNamespace:

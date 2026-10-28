@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import importlib.util
 import io
 import json
 from pathlib import Path
@@ -11,15 +10,10 @@ import time
 from types import SimpleNamespace
 
 import pytest
+from examples.scitt_native_interop import native_runner as runner
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SPEC = importlib.util.spec_from_file_location("native_runner_test", ROOT / "examples/scitt_native_interop/native_runner.py")
-runner = importlib.util.module_from_spec(SPEC)
-sys.modules[SPEC.name] = runner
-SPEC.loader.exec_module(runner)
-
-
 def public_specimen() -> dict[str, bytes]:
     root = ROOT / "examples/scitt_interop"
     return {name: (root / name if name == "artifact.txt" else root / "generated" / name).read_bytes() for name in runner.EXPECTED_SPECIMEN}

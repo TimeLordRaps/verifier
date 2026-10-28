@@ -7,7 +7,6 @@ from __future__ import annotations
 
 from copy import deepcopy
 import hashlib
-import importlib
 import json
 from pathlib import Path
 from typing import Any
@@ -17,6 +16,7 @@ import pytest
 from verifier.core.certificate import canonical_bytes
 from verifier.core.namespace import NamespaceObject, composition_digest
 from verifier.domains.common import digest
+from verifier.domains.contracts import sim_checker as sim_checker_contract
 from verifier.domains.contracts.current_object_routes import current_object_route_catalog, replay_current_object_certificate
 from verifier.runtime.public_cli import main
 
@@ -34,7 +34,7 @@ def test_native_checker_dynamics_objective_is_publicly_registered() -> None:
 
 @pytest.fixture
 def contract() -> Any:
-    return importlib.import_module("verifier.domains.contracts.sim_checker")
+    return sim_checker_contract
 
 
 def case() -> dict[str, Any]:

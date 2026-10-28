@@ -6,7 +6,6 @@ neither transmit records nor authenticate the declared observer.
 from __future__ import annotations
 
 from copy import deepcopy
-import importlib
 import json
 from pathlib import Path
 from typing import Any
@@ -16,6 +15,7 @@ import pytest
 from verifier.core.certificate import canonical_bytes
 from verifier.core.namespace import NamespaceObject, composition_digest
 from verifier.domains.common import digest
+from verifier.domains.contracts import privacy_checks
 from verifier.domains.contracts.current_object_routes import current_object_route_catalog, replay_current_object_certificate
 from test_current_typed_facets import KINDS, collection
 
@@ -35,7 +35,7 @@ def policy_inputs() -> dict:
 
 def inputs(kind: str = "MODEL", *, objects: list[NamespaceObject] | None = None,
            selection: dict | None = None, **limits: int) -> tuple[Any, dict, dict, bytes]:
-    contract = importlib.import_module("verifier.domains.contracts.privacy_checks")
+    contract = privacy_checks
     objects = collection() if objects is None else objects
     subject = next(item for item in objects if item.object_id == kind.lower())
     evidence = canonical_bytes({"schema_version": "verifier-current-privacy-checks-evidence-1",
@@ -245,7 +245,7 @@ def test_payload_verdict_is_not_promoted_or_validated(status: str) -> None:
 
 @pytest.mark.parametrize("case", ["bool-limit", "duplicate-bound", "duplicate-co-id", "custom-list", "cyclic-policy", "overdeep-policy", "nonfinite-policy"])
 def test_malformed_external_selection_refuses_before_native_work(case: str) -> None:
-    contract = importlib.import_module("verifier.domains.contracts.privacy_checks")
+    contract = privacy_checks
     selected = policy_inputs()
     if case == "bool-limit":
         with pytest.raises(ValueError): inputs(max_operations=True)

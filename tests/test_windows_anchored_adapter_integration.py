@@ -4,16 +4,15 @@ from __future__ import annotations
 
 import ctypes
 import hashlib
-import importlib.util
 import json
 import os
 from pathlib import Path
 import subprocess
-import sys
 from types import ModuleType
 from typing import Any
 
 import pytest
+from scripts import exact_materialized_member, exact_source_scope
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,23 +20,10 @@ SCRIPTS = ROOT / "scripts"
 SOURCE_COORDINATE = "cd" * 32
 
 
-def _load(name: str, path: Path) -> ModuleType:
-    spec = importlib.util.spec_from_file_location(name, path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[name] = module
-    spec.loader.exec_module(module)
-    return module
-
-
 @pytest.fixture(scope="module")
 def modules() -> tuple[ModuleType, ModuleType]:
-    reader = _load("exact_source_scope", SCRIPTS / "exact_source_scope.py")
-    _load("windows_anchored_member", SCRIPTS / "windows_anchored_member.py")
-    adapter = _load(
-        "exact_materialized_member_anchored_candidate",
-        SCRIPTS / "exact_materialized_member.py",
-    )
+    reader = exact_source_scope
+    adapter = exact_materialized_member
     assert hasattr(adapter, "exact_windows_anchored_member_reader"), (
         "WINDOWS_ANCHORED_ADAPTER_INTEGRATION_MISSING: retain this RED before "
         "adding a trusted-root-handle reader"

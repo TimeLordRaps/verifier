@@ -7,9 +7,10 @@ dimensionless. Encoded byte bounds measure bytes. A mebibyte (MiB) is 1,048,576 
 ## Registered proposition
 
 Semantic version `verifier-current-object-obligations-1` registers `<kind>-6.7`
-for each of the 26 admitted object kinds through
+for each of the 26 retained native `ObjectKind` values through
 `verifier.domains.contracts.privacy_checks`. This additional current objective
-does not reinterpret legacy disclosure coordinates 6.1 through 6.6.
+does not reinterpret legacy disclosure coordinates 6.1 through 6.6 or claim
+coverage of the 12 added consequential roles in the 38-kind extensible namespace.
 
 The exact selected namespace record must occur in its bound, structurally valid
 collection. Its complete canonical record must remain unchanged after the native

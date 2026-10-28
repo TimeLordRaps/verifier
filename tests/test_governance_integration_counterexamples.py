@@ -6,8 +6,8 @@ Unix seconds; counts are dimensionless. No test here was run by its author.
 """
 from __future__ import annotations
 
-import builtins
 import json
+import sys
 from typing import Any
 
 import pytest
@@ -52,14 +52,7 @@ def test_nonexact_carried_numeric_fields_reject_even_when_signature_backend_is_u
     changed["certificate_digest"] = digest({key: value for key, value in changed.items()
                                             if key != "certificate_digest"})
     if backend_missing:
-        original_import = builtins.__import__
-
-        def unavailable(name: str, *args: Any, **kwargs: Any) -> Any:
-            if name.startswith("cryptography"):
-                raise ImportError("test-only signature backend removal after certificate construction")
-            return original_import(name, *args, **kwargs)
-
-        monkeypatch.setattr(builtins, "__import__", unavailable)
+        monkeypatch.setitem(sys.modules, "cryptography.exceptions", None)
     # This is an exact-selection refusal, not a demand for a cryptographic
     # verdict when the backend is unavailable. The external request/policy
     # still contain integers; only carried certificate fields were changed.

@@ -82,9 +82,14 @@ def _network_child(argv: list[str]) -> int:
 if __name__ == "__main__" and sys.argv[1:2] == ["--network-body"]:
     raise SystemExit(_network_child(sys.argv[2:]))
 
-import catalog_entry
-from native_runner import _ordinary, _write_new, read_regular
-from stage_distribution import _exact_names, _refuse_existing_child
+if __package__:
+    from . import catalog_entry
+    from .native_runner import _ordinary, _write_new, read_regular
+    from .stage_distribution import _exact_names, _refuse_existing_child
+else:
+    import catalog_entry
+    from native_runner import _ordinary, _write_new, read_regular
+    from stage_distribution import _exact_names, _refuse_existing_child
 from verifier.core.receipt import strict_json_loads
 
 

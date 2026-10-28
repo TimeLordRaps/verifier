@@ -8,16 +8,16 @@ is public data, not a secret key; it must never authenticate an arbitrary messag
 from __future__ import annotations
 
 import base64
-import builtins
 from copy import deepcopy
 from dataclasses import replace
 import hashlib
-import importlib.util
 import json
 from pathlib import Path
+import sys
 from typing import Any
 
 import pytest
+from examples import domain_grounding as domain_example
 
 pytest.importorskip("cryptography", reason="OPTIONAL_DEPENDENCY_ABSENT: signature admission requires the seal extra")
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -88,12 +88,9 @@ def test_sim_shard_key_admission(forged: bool, backend_missing: bool, monkeypatc
 @pytest.mark.parametrize("forged,backend_missing", [(False, False), (True, False), (True, True)],
     ids=["generated-key-control", "identity-key-forgery", "bad-key-without-backend"])
 def test_token_issuer_key_admission(forged: bool, backend_missing: bool, monkeypatch: Any) -> None:
-    spec = importlib.util.spec_from_file_location("key_admission_example", Path(__file__).parents[1] / "examples/domain_grounding.py")
-    example = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(example)
-    bundle = deepcopy(example.specimens()["TOKEN"])
+    bundle = deepcopy(domain_example.specimens()["TOKEN"])
     artifact, inputs = bundle["artifact"], bundle["inputs"]
-    keys = example.token_witness_keys()
+    keys = domain_example.token_witness_keys()
     if forged:
         key_id = digest(IDENTITY_KEY.hex())
         artifact["issuing_keys"] = [{"key_id": key_id, "key_bytes": IDENTITY_KEY.hex()}]
@@ -213,12 +210,7 @@ def test_shared_key_admission_source_invalidates_mechanism(surface: str, monkeyp
 
 
 def deny_backend_imports(monkeypatch: Any) -> None:
-    original = builtins.__import__
-    def denied(name: str, *args: Any, **kwargs: Any) -> Any:
-        if name == "cryptography" or name.startswith("cryptography."):
-            raise ImportError("independent missing-backend fixture")
-        return original(name, *args, **kwargs)
-    monkeypatch.setattr(builtins, "__import__", denied)
+    monkeypatch.setitem(sys.modules, "cryptography", None)
 
 
 @pytest.mark.parametrize("raw", [None, "00" * 32, b"", b"x" * 31, b"x" * 33,

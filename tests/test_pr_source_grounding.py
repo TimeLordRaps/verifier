@@ -1,7 +1,6 @@
 """Source-grounded pull request (PR) coverage, independent omission controls."""
 from __future__ import annotations
 
-import importlib.util
 import hashlib
 import json
 from pathlib import Path
@@ -9,10 +8,10 @@ import subprocess
 
 import pytest
 
+from scripts import check_pr_description as gate
+
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location("source_gate", ROOT / "scripts/check_pr_description.py")
-gate = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(gate)
+assert Path(gate.__file__).resolve() == ROOT / "scripts/check_pr_description.py"
 
 
 def git(root, *args):
@@ -47,6 +46,11 @@ def check(repo, body):
     findings = []
     gate.check_source_grounding(body, findings, root=root, base=base)
     return findings
+
+
+def test_repository_manifest_uses_locator_document_shape():
+    document = json.loads((ROOT / "docs/PR_SOURCE_FEATURES.json").read_text(encoding="utf-8"))
+    assert set(document) == {"base", "files"}
 
 
 def test_changed_function_cannot_hide_behind_domain_names(repo):

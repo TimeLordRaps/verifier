@@ -24,9 +24,19 @@ from typing import Any
 from verifier.core.receipt import strict_json_loads
 from verifier.interoperability.storage import MAX_PACKAGE_BYTES, StoredComponentPackage
 
-import package_comparison as comparison
-import native_runner
-from native_runner import _ordinary, _write_new, read_regular
+if __package__:
+    from . import package_comparison as comparison
+    from . import native_runner
+    from .native_runner import _ordinary, _write_new, read_regular
+else:
+    import package_comparison as comparison
+    import native_runner
+    from native_runner import _ordinary, _write_new, read_regular
+import verifier
+import verifier.core
+import verifier.core.receipt as receipt_module
+import verifier.interoperability
+import verifier.interoperability.storage as storage_module
 
 
 FORMAT = "SCITT-COMPARISON-ENTRY-1"
@@ -50,9 +60,14 @@ def _check_import_locations() -> None:
         if type(location) is not str or Path(os.path.abspath(location)) != expected:
             raise ValueError("reconstruction tool import is outside the selected checkout")
         _ordinary(expected, directory=False)
-    for name, module in tuple(sys.modules.items()):
-        if name != "verifier" and not name.startswith("verifier."):
-            continue
+    verifier_modules = (
+        ("verifier", verifier),
+        ("verifier.core", verifier.core),
+        ("verifier.core.receipt", receipt_module),
+        ("verifier.interoperability", verifier.interoperability),
+        ("verifier.interoperability.storage", storage_module),
+    )
+    for name, module in verifier_modules:
         location = getattr(module, "__file__", None)
         base = ROOT / "src" / Path(*name.split("."))
         if location is None and getattr(getattr(module, "__spec__", None), "origin", None) is None:

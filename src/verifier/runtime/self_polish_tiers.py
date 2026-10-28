@@ -3,18 +3,21 @@
 JavaScript Object Notation (JSON) and Secure Hash Algorithm 256-bit (SHA-256)
 bind retained inputs.  Tier status is narrower than whole-tier conformance: the
 adapter enumerates installed obligations, delegates replay to the existing core
-mechanisms, and keeps missing applicability or authority as ``UNKNOWN``.
+mechanisms, and keeps missing applicability or authority as ``UNKNOWN``. A
+conditional authority obligation blocks only when triggered or unresolved;
+its exact source-bound native non-trigger does not establish authority.
+Unicode Transformation Format, 8-bit (UTF-8) output is preferred; deterministic
+American Standard Code for Information Interchange (ASCII) escapes are the fallback.
 """
 from __future__ import annotations
 
 import argparse
 import base64
 import binascii
-import dataclasses
 import json
 from pathlib import Path
 import re
-import time
+import sys
 from typing import Any, Mapping
 
 from verifier.core.namespace import ObjectKind
@@ -32,11 +35,58 @@ from verifier.runtime import self_polish_estate_native_evidence
 from verifier.runtime import self_polish_evidence
 from verifier.runtime import self_polish_facet_reasons
 from verifier.runtime import self_polish_native_replay
+from verifier.runtime import self_polish_dynamics
 
 
-REPORT_SCHEMA = "verifier-self-polish-tier-assessment-4"
+REPORT_SCHEMA = "verifier-self-polish-tier-assessment-7"
 TIER_LEDGER_SCHEMA = "verifier-self-polish-complete-tier-ledger-2"
 SELF_REPRESENTATION_SCHEMA = "verifier-self-polish-complete-representation-4"
+POLISH_REFRESH_BLOCKED_SCHEMA = "verifier-polish-manifest-refresh-blocked-1"
+# Estate refusals that mean the active source moved or was re-pinned while it
+# was being read. Currency is then unknown and retryable, not a contract FAIL.
+LIVE_SOURCE_DRIFT_CODES = frozenset({
+    "CANDIDATE_SOURCE_MUTATED",
+    "SOURCE_COORDINATE_MUTATED",
+    "SOURCE_COORDINATE_DIFFERS",
+})
+# A broken or unimportable artifact is an outage of the mechanism, not a
+# verdict about the selected repository. Only these import-time failures map to
+# the command envelope; runtime errors keep their existing classification.
+_MECHANISM_IMPORT_ERRORS = (ImportError, AssertionError, SyntaxError)
+_NATIVE_TIER_NAMES = {0: "ADMISSION", 1: "FACETS", 2: "DYNAMICS", 3: "STATICS"}
+LIVE_SOURCE_DRIFT_EXPLANATION = (
+    "The active source changed or moved while this command read it, so "
+    "currency for the selected source is not established. This is retryable "
+    "and does not refute the source contract."
+)
+LIVE_SOURCE_DRIFT_ACTION = (
+    "Keep the selected source tree and root objects.vstd unchanged until this "
+    "command finishes, then rerun: vstd polish {tier} --json"
+)
+_MECHANISM_UNAVAILABLE_ACTIONS = {
+    **{
+        code: (LIVE_SOURCE_DRIFT_EXPLANATION, LIVE_SOURCE_DRIFT_ACTION)
+        for code in LIVE_SOURCE_DRIFT_CODES
+    },
+    "MANIFEST_REFRESH_MECHANISM_UNAVAILABLE": (
+        "The root manifest refresh mechanism could not be imported, so no "
+        "refresh outcome exists and no assessment ran.",
+        "Restore the installed refresh mechanism from reviewed source without "
+        "editing objects.vstd, then rerun: vstd polish {tier} --json",
+    ),
+    "PACKAGE_POLISH_MECHANISM_UNAVAILABLE": (
+        "The package polish mechanism could not be imported after manifest "
+        "refresh, so no package assessment ran.",
+        "Restore the installed package polish mechanism from reviewed source, "
+        "then rerun: vstd polish {tier} --json",
+    ),
+    "MANIFEST_REFRESH_BLOCKED_ENVELOPE_INVALID": (
+        "The manifest refresh outcome failed the blocked-report contract, so "
+        "the command rebuilt the envelope without trusting that outcome.",
+        "Repair the manifest refresh outcome producer, then rerun: "
+        "vstd polish {tier} --json",
+    ),
+}
 MAX_INPUT_BYTES = 8 * 1024 * 1024
 MAX_TIER1_REPORT_BYTES = 16 * 1024 * 1024
 BOUNDARY = (
@@ -48,6 +98,7 @@ BOUNDARY = (
     "and human acceptance remain separate."
 )
 _SHA256 = re.compile(r"sha256:[0-9a-f]{64}\Z")
+_FOCUS_IDENTIFIER = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,511}\Z")
 _ESTATE_EVIDENCE_RESULT_FIELDS = {
     "schema_version", "status", "mechanical_validation_status",
     "estate_authority_status", "independent_authority_status",
@@ -168,6 +219,7 @@ def mechanism_digest() -> str:
         ),
         "complete_tier_evidence_replay": self_polish_evidence.mechanism_digest(),
         "native_tier_replay": self_polish_native_replay.mechanism_digest(),
+        "native_dynamics_progression": self_polish_dynamics.mechanism_digest(),
         "tier1_facet_choice_reasons": (
             self_polish_facet_reasons.mechanism_digest()
         ),
@@ -420,12 +472,7 @@ def _validated_facet_reason_assessment(
 
 
 def _current_authority_selection(selection: Any) -> Any:
-    """Replace trusted-selection evaluation time when it is a typed record."""
-    if isinstance(
-        selection,
-        core_application_authority.QualifiedAuthorityReplaySelection,
-    ):
-        return dataclasses.replace(selection, evaluation_time=int(time.time()))
+    """Preserve the caller-selected evaluation coordinate exactly."""
     return selection
 
 
@@ -607,6 +654,15 @@ def _denominators(object_id: str) -> dict[str, Any]:
             if type(member) is dict
         ]
         identities.sort(key=lambda row: (row["object_kind"], row["coordinate"]))
+        # Numeric self-polish selects an explicitly versioned fresh SIM variant;
+        # the historical signed-record route remains in the general inventory.
+        if tier == 2:
+            identities = [
+                {key: value for key, value in row.items()
+                 if key not in {"obligation_id", "required_case_kinds"}}
+                for row in self_polish_native_replay.installed_native_replay_registry(
+                    fresh_execution=True)["tiers"]["2"]
+            ]
         expected_count = inventory["registered_route_membership_count_by_tier"][
             str(tier)
         ]
@@ -675,7 +731,7 @@ def _denominators(object_id: str) -> dict[str, Any]:
     crosswalk = _structural_route_crosswalk(
         families, complete_tiers["1"]["membership_identities"]
     )
-    installed_closure = self_polish_native_replay.installed_registry_closure()
+    installed_closure = self_polish_native_replay.installed_registry_closure(fresh_execution=True)
     _require(installed_closure.get("status") == "PASS"
              and installed_closure.get("structural_membership_count")
                  == memberships
@@ -1082,6 +1138,7 @@ def _replay_tier_evidence(manifest_bytes: bytes | None, *, tier: int,
                 source_coordinate_digest=(
                     core_obligation_union.value_digest(source_coordinate)
                 ),
+                fresh_execution=True,
             )
         )
         expected_manifest_digest = _digest(manifest_bytes)
@@ -1108,6 +1165,7 @@ def _replay_tier_evidence(manifest_bytes: bytes | None, *, tier: int,
         expected_source_coordinate_digest=core_obligation_union.value_digest(
             source_coordinate
         ),
+        fresh_execution=True,
     )
     _require(type(receipt) is dict
              and receipt.get("schema_version")
@@ -1119,7 +1177,7 @@ def _replay_tier_evidence(manifest_bytes: bytes | None, *, tier: int,
         return receipt
 
     expected = denominators["complete_tiers"][str(tier)]
-    registry = self_polish_native_replay.installed_native_replay_registry()
+    registry = self_polish_native_replay.installed_native_replay_registry(fresh_execution=True)
     _require(receipt["invalidators"] == []
              and receipt.get("tier") == tier
              and receipt.get("polished") is False
@@ -1143,17 +1201,26 @@ def _replay_tier_evidence(manifest_bytes: bytes | None, *, tier: int,
         f"{row['object_kind']}:{row['coordinate']}": row
         for row in expected["membership_identities"]
     }
+    expected_reviews = self_polish_native_replay._source_review_binding(
+        tier, fresh_execution=True
+    )["entries"]
+    _require(set(expected_reviews) == set(expected_by_id),
+             "COMPLETE_TIER_EVIDENCE_SOURCE_REVIEW_DIFFERS")
     observed: dict[str, str] = {}
     for membership in memberships:
         _require(type(membership) is dict
                  and set(membership) == {"obligation_id", "membership",
-                                        "cases", "status",
+                                         "cases", "status", "source_review",
+                                         "conformance_status",
                                         "native_replay_digest"},
                  "COMPLETE_TIER_EVIDENCE_MEMBERSHIP_INVALID")
         identifier = membership["obligation_id"]
         _require(identifier in expected_by_id
                  and identifier not in observed
                  and membership["status"] == "PASS"
+                  and membership["conformance_status"] == "PASS"
+                  and membership["source_review"] == expected_reviews[identifier]
+                  and membership["source_review"]["accepted"] is True
                  and membership["membership"] == expected_by_id[identifier]
                  and type(membership["native_replay_digest"]) is str
                  and _SHA256.fullmatch(membership["native_replay_digest"])
@@ -1166,19 +1233,44 @@ def _replay_tier_evidence(manifest_bytes: bytes | None, *, tier: int,
                      == list(self_polish_native_replay.CASE_KINDS),
                  "COMPLETE_TIER_EVIDENCE_CASE_DIFFERS")
         for case in cases:
-            _require(set(case) == {"case_kind", "expected_native_status",
-                                   "native_status", "status",
-                                   "native_result_digest",
+            _require(set(case) == ({"case_kind", "coordinate",
+                                   "expected_native_status",
+                                   "intended_refusal_codes", "policy_digest",
+                                   "request_digest", "evidence_digest",
+                                   "native_status", "refusal_detail", "reason",
+                                   "status", "native_result_digest",
                                    "mechanism_source_path",
-                                   "mechanism_source_digest"}
+                                   "mechanism_source_digest"} | (
+                                       {"fresh_execution_result"}
+                                       if membership["membership"]["checking_mechanism"]
+                                       == self_polish_native_replay.sim_resource_fresh.CHECKING_MECHANISM else set()))
                      and case["status"] == "PASS"
+                      and case["coordinate"] == membership["membership"]["coordinate"]
                      and case["native_status"]
                          == case["expected_native_status"]
                      and case["expected_native_status"] in (
                          "PASS", "FAIL", "UNKNOWN"
                      )
+                      and case["intended_refusal_codes"] == (
+                          [self_polish_native_replay.self_polish_native_cases
+                           .NEGATIVE_REFUSAL_CODES[identifier]]
+                          if case["case_kind"] == "NEGATIVE" else []
+                      )
+                      and case["reason"] is None
+                      and all(
+                          type(case[field]) is str
+                          and _SHA256.fullmatch(case[field]) is not None
+                          for field in ("policy_digest", "request_digest",
+                                        "evidence_digest", "native_result_digest",
+                                        "mechanism_source_digest")
+                      )
                      and type(case["mechanism_source_path"]) is str
-                     and type(case["mechanism_source_digest"]) is str,
+                      and (
+                          "fresh_execution_result" not in case
+                          or core_obligation_union.value_digest(
+                              case["fresh_execution_result"]
+                          ) == case["native_result_digest"]
+                      ),
                      "COMPLETE_TIER_EVIDENCE_CASE_DIFFERS")
         observed[identifier] = membership["native_replay_digest"]
     _require(set(observed) == set(expected_by_id),
@@ -2318,7 +2410,18 @@ def _post_replay_source_recapture(
         observed = polish_requirements.capture_core_self_polish_source(
             source_root
         )
-    except polish_requirements.MechanismBindingUnavailable:
+        observed_coordinate = {
+            "source_head": observed["git_head"],
+            "source_tree": observed["git_tree"],
+            "source_worktree_status_digest": observed[
+                "worktree_status_digest"
+            ],
+            "source_manifest_digest": (
+                polish_requirements.source_manifest_digest(observed)
+            ),
+        }
+    except (polish_requirements.MechanismBindingUnavailable, OSError,
+            ImportError, MemoryError, RecursionError, OverflowError):
         return {
             "status": "NOT_ESTABLISHED",
             "matches_selected_source": "UNKNOWN",
@@ -2326,7 +2429,8 @@ def _post_replay_source_recapture(
             "source_coordinate_digest": None,
             "claim_boundary": "Post-replay source recapture was unavailable.",
         }
-    except polish_requirements.RequirementRefusal:
+    except (polish_requirements.RequirementRefusal, RuntimeError, TypeError,
+            ValueError, UnicodeError, KeyError, AttributeError):
         return {
             "status": "FAIL",
             "matches_selected_source": False,
@@ -2337,14 +2441,6 @@ def _post_replay_source_recapture(
                 "whole-source capture contract."
             ),
         }
-    observed_coordinate = {
-        "source_head": observed["git_head"],
-        "source_tree": observed["git_tree"],
-        "source_worktree_status_digest": observed["worktree_status_digest"],
-        "source_manifest_digest": _digest(
-            core_obligation_union.canonical_bytes(observed)
-        ),
-    }
     matches = observed_coordinate == selected_coordinate
     return {
         "status": "PASS" if matches else "FAIL",
@@ -2433,7 +2529,7 @@ def _derived_route_union_summary(*, source_coordinate: dict[str, Any],
         denominators: dict[str, Any]) -> dict[str, Any]:
     """Derive exact route-union closure from the installed registries."""
 
-    closure = self_polish_native_replay.installed_registry_closure()
+    closure = self_polish_native_replay.installed_registry_closure(fresh_execution=True)
     expected = denominators["complete_tiers"][str(tier)]
     _require(
         closure.get("status") == "PASS"
@@ -2465,9 +2561,29 @@ def _derived_route_union_summary(*, source_coordinate: dict[str, Any],
     return body
 
 
+def _application_authority_obligation(*, condition_status: str,
+        claim_scope: str, assessment_reason: str) -> dict[str, str]:
+    """Reason the obligation and its application separately; never offer a waiver."""
+    return {
+        "obligation_id": "INDEPENDENT_APPLICATION_AUTHORITY",
+        "classification": "CONDITIONAL",
+        "condition": "EXTERNAL_APPLICATION_SCOPE_OR_SEMANTIC_COMPLETENESS_CLAIM",
+        "necessity_reason": (
+            "A claim that an independently selected application scope is admitted "
+            "or semantically complete depends on evidence from that authority. "
+            "Source self-observation cannot establish another authority's adoption "
+            "of requirements, exclusions, or completeness."
+        ),
+        "condition_status": condition_status,
+        "claim_scope": claim_scope,
+        "assessment_reason": assessment_reason,
+    }
+
+
 def _authority_summary(raw: bytes | None, *, expected_digest: str | None,
                        union_summary: dict[str, Any] | None,
                        expected_instances: int) -> dict[str, Any] | None:
+    """Retain a selected assessment without authenticating its carried claims."""
     if raw is None and expected_digest is None:
         return None
     _require(raw is not None and expected_digest is not None,
@@ -2497,20 +2613,42 @@ def _authority_summary(raw: bytes | None, *, expected_digest: str | None,
             "interaction_status", "semantic_completeness",
         )
     }
+    _require(value.get("status") in ("PASS", "FAIL", "UNKNOWN")
+             and all(status in ("PASS", "FAIL", "UNKNOWN", "NOT_ESTABLISHED")
+                     for status in statuses.values())
+             and type(value.get("expected_instances")) is int
+             and value["expected_instances"] == expected_instances
+             and type(value.get("blockers")) is list
+             and all(type(code) is str and code for code in value["blockers"]),
+             "APPLICATION_AUTHORITY_ASSESSMENT_INVALID")
     failed = value.get("status") == "FAIL" or "FAIL" in statuses.values()
-    complete = (
-        value.get("status") == "PASS"
-        and not failed
-        and all(statuses[key] == "PASS" for key in statuses)
-        and value.get("expected_instances") == expected_instances
-        and union_summary.get("status") == "PASS"
-    )
     return {
-        "status": "FAIL" if failed else "PASS" if complete else "UNKNOWN",
-        **statuses,
+        "status": "FAIL" if failed else "UNKNOWN",
+        **{key: "FAIL" if status == "FAIL" else "NOT_ESTABLISHED"
+           for key, status in statuses.items()},
+        "declared_status": value["status"],
+        "declared_statuses": statuses,
+        "selection_binding_status": "PASS",
+        "replay_status": "NOT_ESTABLISHED",
+        "obligation": _application_authority_obligation(
+            condition_status="TRIGGERED",
+            claim_scope="EXTERNALLY_SELECTED_APPLICATION_ASSESSMENT",
+            assessment_reason=(
+                "The caller selected an application-authority assessment. Its "
+                "claimed scope admission and semantic completeness require fresh "
+                "authority replay; neither a digest nor a carried verdict supplies it."
+            ),
+        ),
         "expected_instances": value.get("expected_instances"),
         "assessment_digest": stored_digest,
-        "blockers": sorted(set(value.get("blockers", []))),
+        "blockers": sorted(set(value["blockers"]) | {
+            "APPLICATION_AUTHORITY_REPLAY_NOT_ESTABLISHED",
+        }),
+        "claim_boundary": (
+            "The supplied digest selects this exact assessment and union binding "
+            "only. Carried claims, receipt labels, and self-hashes do not replay "
+            "application authority, semantic completeness, children, or interactions."
+        ),
     }
 
 
@@ -2522,20 +2660,21 @@ def _derived_application_authority_summary(*,
 
     expected = denominators["complete_tiers"][str(tier)]
     _require(
-        union_summary.get("status") == "PASS"
-        and union_summary.get("selected_verifier_tier_member_count")
-            == expected["registered_route_membership_count"]
-        and expected_instances > 0,
+        union_summary == _derived_route_union_summary(
+            source_coordinate=source_coordinate, tier=tier,
+            expected_members=expected["registered_route_membership_count"],
+            denominators=denominators,
+        ) and type(expected_instances) is int and expected_instances > 0,
         "INSTALLED_APPLICATION_AUTHORITY_NOT_ESTABLISHED",
     )
     body = {
-        "status": "PASS",
+        "status": "UNKNOWN",
         "derivation": "COMMAND_SELECTED_INSTALLED_SELF_REPRESENTATION",
         "binding_status": "PASS",
-        "authority_status": "PASS",
+        "authority_status": "NOT_ESTABLISHED",
         "child_status": "PASS",
         "interaction_status": "PASS",
-        "semantic_completeness": "PASS",
+        "semantic_completeness": "NOT_ESTABLISHED",
         "expected_instances": expected_instances,
         "source_coordinate_digest": core_obligation_union.value_digest(
             source_coordinate
@@ -2543,13 +2682,60 @@ def _derived_application_authority_summary(*,
         "union_report_digest": union_summary["report_digest"],
         "membership_identity_digest": expected["membership_identity_digest"],
         "independent_authority_status": "NOT_ESTABLISHED",
+        "obligation": _application_authority_obligation(
+            condition_status="NOT_TRIGGERED" if tier in (1, 2) else "UNKNOWN",
+            claim_scope=("SOURCE_BOUND_TIER1_FACETS" if tier == 1
+                         else "SOURCE_BOUND_TIER2_NATIVE_DYNAMICS" if tier == 2
+                         else "AUTHORITY_APPLICABILITY_NOT_DERIVED"),
+            assessment_reason=(
+                "Tier 1 checks the exact installed Facets route union and the "
+                "mechanically enumerated source estate. It asserts neither "
+                "external adoption of application requirements or exclusions nor "
+                "full-application semantic completeness. Native reasons, replay, "
+                "estate closure, and source stability remain necessary; they do "
+                "not establish independent authority."
+                if tier == 1 else
+                "Tier 2 selects the exact installed Dynamics route union and "
+                "requires fresh cumulative Facets and Dynamics native replay at "
+                "the retained source coordinate. This claim is about installed "
+                "checker behavior, not adoption of an external application's "
+                "scope or semantic completeness. SIM-2.4 selects the versioned "
+                "fresh-execution resource variant with direct source loading, "
+                "complete selected-step measurements, and explicit trusted-host "
+                "assumptions. Historical correspondence remains NOT_ESTABLISHED; "
+                "authority non-applicability does not exempt resource evidence."
+                if tier == 2 else
+                "This tier has no source-derived evaluation of the authority "
+                "condition. The Tier-1 non-trigger cannot be inherited."
+            ),
+        ),
         "full_application_status": "UNKNOWN",
         "polished": False,
         "release_authorized": False,
-        "blockers": [],
+        "blockers": ["INDEPENDENT_APPLICATION_AUTHORITY_NOT_ESTABLISHED"],
     }
     body["assessment_digest"] = core_obligation_union.value_digest(body)
     return body
+
+
+def _native_authority_condition_not_triggered(authority: Any, *,
+        union_summary: Any, source_coordinate: Any, tier: int,
+        denominators: dict[str, Any]) -> bool:
+    """Reconstruct the tier-specific native non-trigger, not a caller label."""
+    if tier not in (1, 2) or type(authority) is not dict \
+            or type(union_summary) is not dict or type(source_coordinate) is not dict:
+        return False
+    try:
+        expected = _derived_application_authority_summary(
+            union_summary=union_summary,
+            expected_instances=(denominators["facets"]["instantiated_obligation_count"]
+                + (denominators["dynamics"]["registered_route_membership_count"]
+                   if tier == 2 else 0)),
+            source_coordinate=source_coordinate, tier=tier, denominators=denominators,
+        )
+    except _ContractError:
+        return False
+    return authority == expected
 
 
 def _representation_binds_facet_reasons(
@@ -2861,12 +3047,16 @@ def _retained_tier1(raw: bytes | None, expected_digest: str | None, *,
             "native_per_candidate_evidence_status",
         ))
     )
+    authority_condition_not_triggered = _native_authority_condition_not_triggered(
+        authority, union_summary=union, source_coordinate=value.get("source_coordinate"),
+        tier=1, denominators=installed_denominators,
+    )
     declared_complete = (
              status == "PASS"
              and value.get("whole_tier_conformance") == "PASS"
              and value.get("source_binding_status") == "PASS"
              and value.get("applicability_status") == "PASS"
-             and value.get("authority_status") == "PASS"
+             and value.get("authority_status") == "NOT_ESTABLISHED"
              and value.get("dependency_status") == "PASS"
              and value.get("interaction_status") == "PASS"
              and value.get("blockers") == []
@@ -2875,7 +3065,7 @@ def _retained_tier1(raw: bytes | None, expected_digest: str | None, *,
                  "MATCHED", "DERIVED_CURRENT_SOURCE",
              }
              and type(union) is dict and union.get("status") == "PASS"
-             and type(authority) is dict and authority.get("status") == "PASS"
+             and authority_condition_not_triggered
              and type(replay) is dict and replay.get("status") == "PASS"
              and replay.get("invalidators") == []
              and type(replay.get("receipt_digest")) is str
@@ -2914,6 +3104,8 @@ def _retained_tier1(raw: bytes | None, expected_digest: str | None, *,
              "TIER1_WHOLE_TIER_REPLAY_NOT_ESTABLISHED")
     _require(status != "PASS" or estate_complete,
              "TIER1_FULL_ESTATE_CLOSURE_NOT_ESTABLISHED")
+    _require(status != "PASS" or authority_condition_not_triggered,
+             "TIER1_APPLICATION_AUTHORITY_CONDITION_NOT_ESTABLISHED")
     _require(status != "PASS" or declared_complete,
              "TIER1_REPORT_NOT_FULLY_PASS")
     if status == "PASS":
@@ -3032,10 +3224,52 @@ def assess_self_polish_tier(tier: int, *, source_root: str | Path | None = None,
         expected_progression_selection_digest: str | None = None,
         expected_progression_mechanism_digest: str | None = None,
         cancelled: bool = False) -> dict[str, Any]:
-    """Attempt numeric tier 1 or 2 without widening its evidence boundary."""
+    """Attempt numeric tiers without widening their distinct evidence boundaries."""
+    if type(tier) is int and tier == 3:
+        # Tier 3 is a fresh source-only check. Keep its rejected input set
+        # explicit so a newly added argument cannot disappear into reflection.
+        tier3_incompatible_inputs = (
+            expected_core_selection_digest,
+            complete_tier_evidence_manifest_bytes,
+            expected_complete_tier_evidence_manifest_digest,
+            expected_evidence_replay_mechanism_digest,
+            expected_candidate_estate_repository,
+            expected_candidate_estate_revision,
+            expected_candidate_estate_digest,
+            candidate_estate_applicability_ledger_bytes,
+            expected_candidate_estate_applicability_ledger_digest,
+            candidate_estate_authority_replay,
+            candidate_estate_evidence_manifest_bytes,
+            expected_candidate_estate_evidence_manifest_digest,
+            expected_candidate_estate_evidence_mechanism_digest,
+            candidate_estate_evidence_replays,
+            candidate_estate_evidence_artifacts,
+            union_authority,
+            union_contributions,
+            expected_union_authority_digest,
+            application_authority_assessment_bytes,
+            expected_application_authority_assessment_digest,
+            complete_tier_ledger_bytes,
+            expected_complete_tier_ledger_digest,
+            complete_self_representation_bytes,
+            expected_complete_self_representation_digest,
+            tier1_report_bytes,
+            expected_tier1_report_digest,
+            progression_selection_bytes,
+            progression_bundle_bytes,
+            progression_policy_bytes,
+            progression_artifact_files,
+            expected_progression_selection_digest,
+            expected_progression_mechanism_digest,
+        )
+        if any(value is not None for value in tier3_incompatible_inputs):
+            raise ValueError("Tier 3 accepts only source_root and cancelled; all prerequisites are fresh")
+        from verifier.runtime.self_polish_statics import assess_self_polish_statics
+        return assess_self_polish_statics(source_root, cancelled=cancelled)
     if type(tier) is not int or tier not in (1, 2):
-        raise ValueError("numeric self-polish tier must be 1 or 2")
+        raise ValueError("numeric self-polish tier must be 1, 2 or 3")
     object_id = "verifier-core-self"
+    report: dict[str, Any] | None = None
     try:
         denominators = _denominators(object_id)
         report = _base_report(tier, denominators)
@@ -3066,15 +3300,26 @@ def assess_self_polish_tier(tier: int, *, source_root: str | Path | None = None,
                 ]["1"]["registered_route_membership_count"],
                 "establishes_complete_tier": False,
             }
-            counts_match = (
-                attempt["installed_definition_count"]
-                    == denominators["installed_structural_definition_count"]
-                and attempt["installed_membership_count"]
-                    == denominators["installed_structural_membership_count"]
-                and attempt["instantiated_obligation_count"]
-                    == facets["instantiated_obligation_count"]
+            count_values = (
+                attempt["installed_definition_count"],
+                attempt["installed_membership_count"],
+                attempt["instantiated_obligation_count"],
             )
-            _require(counts_match, "SELF_POLISH_DENOMINATOR_DIFFERS")
+            if any(value is not None for value in count_values):
+                counts_match = (
+                    all(type(value) is int for value in count_values)
+                    and count_values[0]
+                        == denominators[
+                            "installed_structural_definition_count"
+                        ]
+                    and count_values[1]
+                        == denominators[
+                            "installed_structural_membership_count"
+                        ]
+                    and count_values[2]
+                        == facets["instantiated_obligation_count"]
+                )
+                _require(counts_match, "SELF_POLISH_DENOMINATOR_DIFFERS")
             if attempt["status"] == "FAIL":
                 report.update(status="FAIL", selected_tier_status="FAIL")
                 report["blockers"].append(
@@ -3464,6 +3709,10 @@ def assess_self_polish_tier(tier: int, *, source_root: str | Path | None = None,
                     "TIER2_PRE_REPLAY_FULL_SOURCE_RECAPTURE_NOT_ESTABLISHED"
                 )
                 return _finish(report)
+            # Retained closure is bounded to the identical, freshly recaptured
+            # source. It is not a new independent-authority observation.
+            report["repository_package_estate"] = dict(retained["repository_package_estate"])
+            report["repository_package_estate_closure"] = retained["repository_package_estate_closure"]
             expected_instances = (
                 denominators["facets"]["instantiated_obligation_count"]
                 + denominators["dynamics"]["registered_route_membership_count"]
@@ -3507,6 +3756,30 @@ def assess_self_polish_tier(tier: int, *, source_root: str | Path | None = None,
                 denominators=denominators,
             )
         report["application_authority"] = authority
+        progression_inputs = (
+            progression_selection_bytes, progression_bundle_bytes,
+            progression_policy_bytes, progression_artifact_files,
+            expected_progression_selection_digest,
+            expected_progression_mechanism_digest,
+        )
+        native_progression_selected = all(value is None for value in progression_inputs)
+        if tier == 2 and not native_progression_selected and authority is not None \
+                and authority.get("derivation") == "COMMAND_SELECTED_INSTALLED_SELF_REPRESENTATION":
+            authority["obligation"] = _application_authority_obligation(
+                condition_status="UNKNOWN",
+                claim_scope="EXTERNALLY_SELECTED_DYNAMICS_PROGRESSION",
+                assessment_reason=(
+                    "The caller selected progression inputs outside the fixed "
+                    "source-native path. Their authority applicability has not "
+                    "been derived; the native non-trigger cannot be inherited."
+                ),
+            )
+            authority.pop("assessment_digest")
+            authority["assessment_digest"] = core_obligation_union.value_digest(authority)
+        authority_condition_not_triggered = _native_authority_condition_not_triggered(
+            authority, union_summary=union, source_coordinate=source_coordinate,
+            tier=tier, denominators=denominators,
+        )
         if union is None:
             report["blockers"].append("OBLIGATION_UNION_AUTHORITY_UNAVAILABLE")
         elif union["status"] == "FAIL":
@@ -3522,6 +3795,10 @@ def assess_self_polish_tier(tier: int, *, source_root: str | Path | None = None,
             if authority["status"] == "FAIL":
                 report.update(status="FAIL", selected_tier_status="FAIL")
                 report["blockers"].append("APPLICATION_AUTHORITY_REJECTED")
+            elif not authority_condition_not_triggered:
+                report["blockers"].append("APPLICATION_AUTHORITY_NOT_PASS")
+            if not authority_condition_not_triggered:
+                report["blockers"].extend(authority.get("blockers", []))
         evidence_replay = _replay_tier_evidence(
                 complete_tier_evidence_manifest_bytes,
                 tier=tier,
@@ -3658,7 +3935,7 @@ def assess_self_polish_tier(tier: int, *, source_root: str | Path | None = None,
                     "MATCHED", "DERIVED_CURRENT_SOURCE",
                 }
                 and union is not None and union["status"] == "PASS"
-                and authority is not None and authority["status"] == "PASS"
+                and authority_condition_not_triggered
                 and ledger is not None and ledger["status"] == "PASS"
                 and representation is not None
                 and representation["status"] == "PASS"
@@ -3686,30 +3963,50 @@ def assess_self_polish_tier(tier: int, *, source_root: str | Path | None = None,
                     )
             return _finish(report)
 
-        required = (
-            progression_selection_bytes,
-            progression_bundle_bytes,
-            progression_policy_bytes,
-            progression_artifact_files,
-            expected_progression_selection_digest,
-            expected_progression_mechanism_digest,
-        )
-        if any(value is None for value in required):
+        if native_progression_selected:
+            progression = self_polish_dynamics.assess_native_dynamics(
+                source_root,
+                source_coordinate_digest=report["source_coordinate_digest"],
+                subject_id=retained["core_self_polish_attempt"]["root_id"],
+                prior_report_digest=retained["report_digest"],
+                cancelled=cancelled,
+            )
+            native_replayed_tier2 = progression["native_assessments"].get("2")
+            if native_replayed_tier2 is not None:
+                _require(self_polish_native_replay.same_execution_selection(
+                             native_replayed_tier2, evidence_replay),
+                         "DYNAMICS_NATIVE_REPLAY_BINDING_DIFFERS")
+            report["tier2_dynamics_reasons"] = progression["dynamics_reasons"]
+            report["declared_dependencies"] = {
+                "derivation": "FIXED_CUMULATIVE_NATIVE_ROUTE_SELECTION",
+                "prerequisite_tier": 1,
+                "dependent_tier": 2,
+                "prior_report_digest": retained["report_digest"],
+                "progression_assessment_digest": progression["assessment_digest"],
+                "claim_boundary": (
+                    "Every installed Dynamics route requires retained full Facets "
+                    "closure plus fresh native Facets replay. This is a tier "
+                    "prerequisite, not an inferred application certificate graph."
+                ),
+            }
+        elif any(value is None for value in progression_inputs):
             report["blockers"].append("TIER2_PROGRESSION_INPUTS_UNAVAILABLE")
             return _finish(report)
-        progression = core_tier_progression.assess_tier_progression(
-            progression_selection_bytes,
-            bundle_bytes=progression_bundle_bytes,
-            expected_policy_bytes=progression_policy_bytes,
-            artifact_files=progression_artifact_files,
-            expected_selection_digest=expected_progression_selection_digest,
-            expected_mechanism_digest=expected_progression_mechanism_digest,
-            cancelled=cancelled,
-        )
+        else:
+            progression = core_tier_progression.assess_tier_progression(
+                progression_selection_bytes,
+                bundle_bytes=progression_bundle_bytes,
+                expected_policy_bytes=progression_policy_bytes,
+                artifact_files=progression_artifact_files,
+                expected_selection_digest=expected_progression_selection_digest,
+                expected_mechanism_digest=expected_progression_mechanism_digest,
+                cancelled=cancelled,
+            )
+            report["declared_dependencies"] = _dependency_summary(
+                progression_selection_bytes, progression_bundle_bytes
+            )
         report["core_progression_attempt"] = progression
-        report["declared_dependencies"] = _dependency_summary(
-            progression_selection_bytes, progression_bundle_bytes
-        )
+        report["blockers"].extend(progression.get("blockers", []))
         tiers = progression.get("tiers")
         _require(type(tiers) is list and len(tiers) >= 2
                  and progression.get("subject", {}).get("object_id")
@@ -3740,7 +4037,7 @@ def assess_self_polish_tier(tier: int, *, source_root: str | Path | None = None,
         elif not tier2_pass:
             report["blockers"].append("TIER2_DYNAMICS_NOT_PASS")
         elif union is not None and union["status"] == "PASS" \
-                and authority is not None and authority["status"] == "PASS" \
+                and authority_condition_not_triggered \
                 and ledger is not None and ledger["status"] == "PASS" \
                 and representation is not None \
                 and representation["status"] == "PASS" \
@@ -3749,7 +4046,10 @@ def assess_self_polish_tier(tier: int, *, source_root: str | Path | None = None,
                 and recapture["status"] == "PASS" \
                 and report["installed_route_normative_closure"] == "PASS" \
                 and report["objective_inventory_closure"] == "PASS" \
-                and report["structural_route_crosswalk_closure"] == "PASS":
+                and report["structural_route_crosswalk_closure"] == "PASS" \
+                and report["repository_package_estate_closure"] == "PASS" \
+                and report.get("tier2_dynamics_reasons", {}).get("status") == "PASS" \
+                and not report["blockers"]:
             report.update(
                 status="PASS", selected_tier_status="PASS",
                 whole_tier_conformance="PASS",
@@ -3760,24 +4060,66 @@ def assess_self_polish_tier(tier: int, *, source_root: str | Path | None = None,
             )
         return _finish(report)
     except polish_requirements.MechanismBindingUnavailable:
-        report = locals().get("report") or _base_report(tier, {})
+        report = report or _base_report(tier, {})
         report["blockers"].append("SELF_POLISH_MECHANISM_OR_SOURCE_UNAVAILABLE")
         return _finish(report)
+    except self_polish_estate.EstateError as exc:
+        report = report or _base_report(tier, {})
+        status = "UNKNOWN" if str(exc) in LIVE_SOURCE_DRIFT_CODES else "FAIL"
+        report.update(status=status, selected_tier_status=status)
+        report["blockers"].append(str(exc))
+        return _finish(report)
     except (_ContractError, polish_requirements.RequirementRefusal,
-            self_polish_estate.EstateError) as exc:
-        report = locals().get("report") or _base_report(tier, {})
+            self_polish_native_replay.NativeReplayError) as exc:
+        report = report or _base_report(tier, {})
         report.update(status="FAIL", selected_tier_status="FAIL")
         report["blockers"].append(str(exc))
         return _finish(report)
     except (OSError, ImportError, MemoryError, RecursionError, OverflowError):
-        report = locals().get("report") or _base_report(tier, {})
+        report = report or _base_report(tier, {})
         report["blockers"].append("SELF_POLISH_TIER_MECHANISM_UNAVAILABLE")
         return _finish(report)
-    except (ValueError, TypeError, KeyError, AttributeError, UnicodeError):
-        report = locals().get("report") or _base_report(tier, {})
+    except (ValueError, TypeError, KeyError, AttributeError, UnicodeError) as exc:
+        report = report or _base_report(tier, {})
         report.update(status="FAIL", selected_tier_status="FAIL")
         report["blockers"].append("SELF_POLISH_TIER_CONTRACT_REJECTED")
+        refusal = _bounded_domain_refusal_blocker(exc)
+        if refusal is not None:
+            report["blockers"].append(refusal)
         return _finish(report)
+
+
+_DOMAIN_CONTRACT_MODULE_PREFIX = "verifier.domains.contracts."
+_DOMAIN_REFUSAL_MAX_CHARS = 160
+_DOMAIN_REFUSAL_PHRASE = re.compile(r"[A-Za-z]+(?: [A-Za-z]+)*")
+
+
+def _bounded_domain_refusal_blocker(exc: BaseException) -> str | None:
+    """Return one exact code for a fixed domain-contract refusal, else None.
+
+    Only exception classes defined under ``verifier.domains.contracts`` qualify,
+    and only when their single argument is a short phrase of letters and single
+    spaces, such as ``policy differs from installed mechanism``. Builtin and
+    punctuated messages can carry subject text, so they keep the generic stage
+    code alone. ``args`` is read directly so no ``__str__`` override can run.
+    """
+
+    if not isinstance(exc, ValueError):
+        return None
+    if not type(exc).__module__.startswith(_DOMAIN_CONTRACT_MODULE_PREFIX):
+        return None
+    if len(exc.args) != 1 or type(exc.args[0]) is not str:
+        return None
+    message = exc.args[0]
+    if (
+        len(message) > _DOMAIN_REFUSAL_MAX_CHARS
+        or _DOMAIN_REFUSAL_PHRASE.fullmatch(message) is None
+    ):
+        return None
+    return (
+        "SELF_POLISH_TIER_CONTRACT_REJECTED:"
+        + "_".join(message.upper().split())
+    )
 
 
 def _read(path: str | None, max_bytes: int = MAX_INPUT_BYTES) -> bytes | None:
@@ -3790,12 +4132,1674 @@ def _read(path: str | None, max_bytes: int = MAX_INPUT_BYTES) -> bytes | None:
     return raw
 
 
-def _json_report_wire_bytes(report: dict[str, Any]) -> bytes:
+def _json_report_wire_bytes(report: Any) -> bytes:
     """Return exact pretty-JSON command-line bytes, newline included."""
 
     return (
         json.dumps(report, sort_keys=True, indent=2, allow_nan=False) + "\n"
     ).encode("utf-8")
+
+
+def _package_polish_schema_rejection_report(
+    report: Any,
+    requested_tier: int,
+    source_raw: bytes | None,
+    *,
+    schema_supported: bool,
+    validation_errors: tuple[str, ...],
+    selected_schema_digest: str | None,
+    validator_mechanism_digest: str | None,
+    validation_errors_at_limit: bool,
+) -> dict[str, Any]:
+    """Replace a schema-invalid final projection with a bounded non-PASS receipt."""
+    source_schema = None
+    source_status = None
+    if isinstance(report, dict):
+        candidate_schema = report.get("schema_version")
+        if isinstance(candidate_schema, str):
+            try:
+                encoded_schema = candidate_schema.encode("utf-8")
+            except UnicodeError:
+                pass
+            else:
+                if len(encoded_schema) <= 512:
+                    source_schema = candidate_schema
+        candidate_status = report.get("status")
+        if (
+            isinstance(candidate_status, str)
+            and candidate_status in {"PASS", "FAIL", "UNKNOWN"}
+        ):
+            source_status = candidate_status
+    source_encoding_available = source_raw is not None
+    if source_encoding_available:
+        blocker = (
+            "PACKAGE_POLISH_REPORT_SCHEMA_INVALID"
+            if schema_supported
+            else "PACKAGE_POLISH_REPORT_SCHEMA_UNSUPPORTED"
+        )
+    else:
+        blocker = "PACKAGE_POLISH_REPORT_ENCODING_UNAVAILABLE"
+    bounded_errors: list[str] = []
+    if not source_encoding_available:
+        bounded_errors.append(
+            "/: encoding: final report is not representable as strict JSON"
+        )
+    for value in validation_errors:
+        safe_encoded = value.encode("utf-8", errors="backslashreplace")
+        if len(safe_encoded) <= 512:
+            bounded = safe_encoded.decode("utf-8")
+        else:
+            bounded = safe_encoded[:509].decode(
+                "utf-8", errors="ignore"
+            ) + "..."
+        if bounded not in bounded_errors:
+            bounded_errors.append(bounded)
+        if len(bounded_errors) == 32:
+            break
+    if not bounded_errors:
+        bounded_errors = [
+            "/: validation: final report did not satisfy publication validation"
+        ]
+    rejected = {
+        "schema_version": (
+            "verifier-manifest-package-polish-publication-rejected-1"
+        ),
+        "status": "UNKNOWN",
+        "blockers": [blocker],
+        "source_report_schema": source_schema,
+        "selected_schema_digest": selected_schema_digest,
+        "validator_mechanism_digest": validator_mechanism_digest,
+        "source_report_status": source_status,
+        "requested_tier": requested_tier,
+        "source_report_encoding_status": (
+            "AVAILABLE" if source_encoding_available else "UNAVAILABLE"
+        ),
+        "source_report_digest": (
+            _digest(source_raw) if source_raw is not None else None
+        ),
+        "source_report_bytes": (
+            len(source_raw) if source_raw is not None else None
+        ),
+        "validation_error_count": len(bounded_errors),
+        "validation_errors": bounded_errors,
+        "validation_errors_at_limit": validation_errors_at_limit,
+        "whole_package_conformance": "NOT_ESTABLISHED",
+        "polished": False,
+        "release_authorized": False,
+        "deployment_authorized": False,
+        "claim_boundary": (
+            "The final package-polish projection contradicted or did not name "
+            "a supported bundled schema, or could not be represented as strict "
+            "JSON. The source report was not published; this receipt establishes "
+            "only fail-closed publication rejection."
+        ),
+    }
+    rejected["report_digest"] = core_obligation_union.value_digest(rejected)
+    return rejected
+
+
+def _human_json(value: Any) -> str:
+    """Render a retained value without losing argument or field boundaries."""
+
+    return json.dumps(
+        value, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+        allow_nan=False,
+    )
+
+
+def _safe_focus_identifier(value: Any, *, maximum: int = 512) -> str | None:
+    """Return an identifier safe to place in a displayed fixed argv."""
+
+    if (
+        type(value) is str
+        and len(value) <= maximum
+        and _FOCUS_IDENTIFIER.fullmatch(value) is not None
+    ):
+        return value
+    return None
+
+
+def _exact_gate_action(
+    object_id: Any, obligation_id: Any,
+) -> tuple[list[str], str] | None:
+    """Build the only focused command emitted from rejected diagnostics."""
+
+    selected_object = _safe_focus_identifier(object_id, maximum=256)
+    selected_obligation = _safe_focus_identifier(obligation_id)
+    if selected_object is None or selected_obligation is None:
+        return None
+    argv = [
+        "vstd", "gate", "--object", selected_object,
+        "--obligation", selected_obligation,
+    ]
+    return argv, " ".join(argv)
+
+
+def _bounded_human_text(value: Any, *, maximum: int = 2048) -> str | None:
+    """Bound and escape an unvalidated source string for one terminal line."""
+
+    if type(value) is not str or not value:
+        return None
+    encoded = value.encode("utf-8", errors="backslashreplace")
+    if len(encoded) > maximum:
+        encoded = encoded[:maximum]
+        value = encoded.decode("utf-8", errors="ignore") + "..."
+    # JSON escaping removes terminal controls and lone surrogates. Strip only
+    # the wrapper quotes; this is display data, never a shell command.
+    return json.dumps(value, ensure_ascii=True)[1:-1]
+
+
+def _bounded_human_strings(value: Any, *, maximum: int = 32) -> list[str]:
+    selected: list[str] = []
+    if type(value) is not list:
+        return selected
+    for item in value:
+        bounded = _bounded_human_text(item, maximum=512)
+        if bounded is not None and bounded not in selected:
+            selected.append(bounded)
+        if len(selected) == maximum:
+            break
+    return selected
+
+
+def _bounded_count_map(value: Any) -> dict[str, int]:
+    selected: dict[str, int] = {}
+    if type(value) is not dict:
+        return selected
+    for key, count in value.items():
+        safe_key = _safe_focus_identifier(key, maximum=64)
+        if (
+            safe_key is not None
+            and type(count) is int
+            and 0 <= count <= 10**9
+        ):
+            selected[safe_key] = count
+        if len(selected) == 16:
+            break
+    return selected
+
+
+def _bounded_native_record(value: Any, *, tier: int) -> dict[str, Any] | None:
+    """Project one rejected-source diagnostic without trusting its command."""
+
+    if type(value) is not dict:
+        return None
+    status = value.get("status")
+    if status not in {"FAIL", "UNKNOWN", "NOT_ESTABLISHED", "NOT_RUN"}:
+        status = "UNKNOWN"
+    selected: dict[str, Any] = {
+        "status": status,
+        "blockers": _bounded_human_strings(value.get("blockers")),
+        "rerun_argv": (
+            ["vstd", "polish", str(tier)]
+            + (["--native-specimens"] if tier else [])
+            + ["--json"]
+        ),
+    }
+    for field in (
+        "object_id", "obligation_id", "gate_id", "coordinate", "object_kind",
+        "classification_kind", "kind", "tier_name", "scope", "case_kind",
+        "candidate_id",
+    ):
+        maximum = 256 if field == "object_id" else 512
+        safe = _safe_focus_identifier(value.get(field), maximum=maximum)
+        if safe is not None:
+            selected[field] = safe
+    for field in ("tier",):
+        if type(value.get(field)) is int:
+            selected[field] = value[field]
+    path = _bounded_human_text(value.get("path"), maximum=1024)
+    if path is not None:
+        selected["path"] = path
+    for field in ("reason", "assessment_reason", "explanation"):
+        reason = _bounded_human_text(value.get(field))
+        if reason is not None:
+            selected[field] = reason
+            break
+    action = _exact_gate_action(
+        selected.get("object_id"), selected.get("obligation_id"),
+    )
+    if action is not None:
+        selected["rerun_argv"], selected["next_action"] = action
+    return selected
+
+
+def _bounded_rejected_finding(value: Any) -> dict[str, Any] | None:
+    """Retain exact focus but regenerate action from validated identifiers."""
+
+    if type(value) is not dict:
+        return None
+    action = _exact_gate_action(
+        value.get("object_id"), value.get("obligation_id"),
+    )
+    if action is None:
+        return None
+    argv, next_action = action
+    status = value.get("status")
+    if status not in {"FAIL", "UNKNOWN"}:
+        status = "UNKNOWN"
+    gate = _safe_focus_identifier(value.get("gate_id"))
+    if gate is None:
+        gate = "package-assessment"
+    explanation = _bounded_human_text(value.get("explanation"))
+    if explanation is None:
+        explanation = (
+            "The rejected source report retained this exact non-PASS focus."
+        )
+    return {
+        "status": status,
+        "object_id": argv[3],
+        "obligation_id": argv[5],
+        "gate_id": gate,
+        "reason": explanation,
+        "explanation": explanation,
+        "next_action": next_action,
+        "rerun_argv": argv,
+    }
+
+
+def _publication_rejection_diagnostic_projection(
+    report: Any, requested_tier: int,
+) -> dict[str, Any]:
+    """Keep useful human diagnostics separate from the rejected publication."""
+
+    if type(report) is not dict:
+        report = {}
+    graph = report.get("package_graph")
+    graph_reference = report.get("package_graph_reference")
+    object_count = None
+    for candidate in (graph, graph_reference):
+        if (
+            type(candidate) is dict
+            and type(candidate.get("object_count")) is int
+            and 0 <= candidate["object_count"] <= 10**9
+        ):
+            object_count = candidate["object_count"]
+            break
+    tiers: list[dict[str, Any]] = []
+    source_tiers = report.get("tier_results")
+    if type(source_tiers) is list:
+        for depth in range(1, requested_tier + 1):
+            row = next((
+                item for item in source_tiers
+                if type(item) is dict and item.get("tier") == depth
+            ), None)
+            if row is None:
+                continue
+            status = row.get("status")
+            if status not in {"PASS", "FAIL", "UNKNOWN"}:
+                status = "UNKNOWN"
+            execution_status = row.get("execution_status", "EXECUTED")
+            if execution_status not in {"EXECUTED", "NOT_RUN", "UNKNOWN"}:
+                execution_status = "UNKNOWN"
+            count = row.get("instance_count")
+            if type(count) is not int or not 0 <= count <= 10**9:
+                count = 0
+            selected_tier = {
+                "tier": depth,
+                "status": status,
+                "execution_status": execution_status,
+                "instance_count": count,
+                "status_counts": _bounded_count_map(row.get("status_counts")),
+                "checker_status_counts": _bounded_count_map(
+                    row.get("checker_status_counts")
+                ),
+            }
+            reason = _bounded_human_text(row.get("reason"))
+            if reason is not None:
+                selected_tier["reason"] = reason
+            tiers.append(selected_tier)
+
+    native_source = report.get("native_diagnostics")
+    native = None
+    if type(native_source) is dict:
+        execution_source = native_source.get("tier_execution")
+        prerequisite_source = native_source.get("prerequisites")
+        execution: dict[str, Any] = {}
+        prerequisites: dict[str, Any] = {}
+        for depth in range(requested_tier + 1):
+            key = str(depth)
+            row = execution_source.get(key) if type(execution_source) is dict else None
+            if type(row) is dict:
+                status = row.get("status")
+                if status not in {"PASS", "FAIL", "UNKNOWN"}:
+                    status = "UNKNOWN"
+                execution_status = row.get("execution_status")
+                if execution_status not in {"EXECUTED", "NOT_RUN", "UNKNOWN"}:
+                    execution_status = "UNKNOWN"
+                selected_execution: dict[str, Any] = {
+                    "tier": depth,
+                    "status": status,
+                    "execution_status": execution_status,
+                }
+                tier_name = _safe_focus_identifier(row.get("tier_name"))
+                if tier_name is not None:
+                    selected_execution["tier_name"] = tier_name
+                reason = _bounded_human_text(
+                    row.get("reason", row.get("assessment_reason"))
+                )
+                if reason is not None:
+                    selected_execution["reason"] = reason
+                blockers = _bounded_human_strings(row.get("blockers"))
+                if blockers:
+                    selected_execution["blockers"] = blockers
+                blocking = row.get("blocking_prerequisite")
+                if type(blocking) is dict:
+                    blocking_tier = blocking.get("tier")
+                    blocking_status = blocking.get("status")
+                    if (
+                        type(blocking_tier) is int
+                        and blocking_status in {"PASS", "FAIL", "UNKNOWN"}
+                    ):
+                        selected_execution["blocking_prerequisite"] = {
+                            "tier": blocking_tier, "status": blocking_status,
+                        }
+                execution[key] = selected_execution
+            prerequisite = (
+                prerequisite_source.get(key)
+                if type(prerequisite_source) is dict else None
+            )
+            if type(prerequisite) is dict:
+                prerequisite_status = prerequisite.get("status")
+                if prerequisite_status not in {"PASS", "FAIL", "UNKNOWN"}:
+                    prerequisite_status = "UNKNOWN"
+                selected_prerequisite: dict[str, Any] = {
+                    "status": prerequisite_status,
+                    "blockers": _bounded_human_strings(
+                        prerequisite.get("blockers")
+                    ),
+                }
+                records = prerequisite.get("nonpass_records")
+                if type(records) is list:
+                    selected_records = [
+                        selected
+                        for selected in (
+                            _bounded_native_record(item, tier=depth)
+                            for item in records[:32]
+                        )
+                        if selected is not None
+                    ]
+                    if selected_records:
+                        selected_prerequisite["nonpass_records"] = (
+                            selected_records
+                        )
+                prerequisites[key] = selected_prerequisite
+        native = {
+            "status": (
+                native_source.get("status")
+                if native_source.get("status") in {"PASS", "FAIL", "UNKNOWN"}
+                else "UNKNOWN"
+            ),
+            "tier_execution": execution,
+            "prerequisites": prerequisites,
+        }
+
+    findings: list[dict[str, Any]] = []
+    source_findings = report.get("findings")
+    if type(source_findings) is list:
+        for value in source_findings[:32]:
+            selected = _bounded_rejected_finding(value)
+            if selected is not None:
+                findings.append(selected)
+    denominator = report.get("denominator_status")
+    if denominator not in {"COMPLETE", "NOT_RETAINED"}:
+        denominator = None
+    index = report.get("obligation_index")
+    instance_count = 0
+    if (
+        type(index) is dict
+        and type(index.get("instance_count")) is int
+        and 0 <= index["instance_count"] <= 10**9
+    ):
+        instance_count = index["instance_count"]
+    return {
+        "schema_version": report.get("schema_version"),
+        "status": "UNKNOWN",
+        "blockers": _bounded_human_strings(report.get("blockers")),
+        "package_graph": (
+            {"object_count": object_count} if object_count is not None else {}
+        ),
+        "obligation_instances": [],
+        "obligation_index": {"instance_count": instance_count},
+        "tier_results": tiers,
+        "denominator_status": denominator,
+        "native_diagnostics": native,
+        "findings": findings,
+        "polished": False,
+    }
+
+
+def _print_native_nonpass_record(record: Mapping[str, Any], *, tier: int) -> None:
+    """Print one native failure with its exact focus and reproducible argv."""
+
+    status = record.get("status")
+    if type(status) is not str:
+        status = "UNKNOWN"
+    fields = (
+        ("object", record.get("object_id")),
+        ("object_kind", record.get("object_kind")),
+        ("classification_kind", record.get("classification_kind")),
+        ("obligation", record.get("obligation_id")),
+        ("gate", record.get("gate_id")),
+        ("coordinate", record.get("coordinate")),
+        ("path", record.get("path")),
+    )
+    focus = " ".join(
+        f"{name}={value}" for name, value in fields
+        if type(value) in {str, int}
+    )
+    print(f"[{status}] native tier {tier} nonpass" + (f" {focus}" if focus else ""))
+    for field in ("reason", "assessment_reason", "explanation"):
+        value = record.get(field)
+        if type(value) is str and value:
+            print(f"  reason={value}")
+            break
+    blockers = record.get("blockers")
+    if type(blockers) is list and blockers:
+        print("  blockers=" + _human_json(blockers))
+    rerun = record.get("rerun_argv")
+    if type(rerun) is list and all(type(argument) is str for argument in rerun):
+        print("  rerun_argv=" + _human_json(rerun))
+    next_action = record.get("next_action")
+    if type(next_action) is str and next_action:
+        print("  Next: " + next_action)
+
+
+def _print_native_nonpass_records(
+        records: list[tuple[int, Mapping[str, Any]]]) -> None:
+    """Print a short native list record by record, a long one as counted groups."""
+
+    from verifier.runtime import manifest_gate
+
+    if len(records) <= manifest_gate.FINDING_DETAIL_LIMIT:
+        for depth, record in records:
+            _print_native_nonpass_record(record, tier=depth)
+        return
+    pseudo = []
+    for depth, record in records:
+        status = record.get("status")
+        reason = next((
+            record[field] for field in ("reason", "assessment_reason", "explanation")
+            if type(record.get(field)) is str and record[field]
+        ), "A native diagnostic record did not pass.")
+        rerun = record.get("rerun_argv")
+        next_action = record.get("next_action")
+        pseudo.append({
+            "scope": "object",
+            "status": status if status in {"FAIL", "UNKNOWN"} else "UNKNOWN",
+            "code": f"native tier {depth} {record.get('coordinate') or 'nonpass'}",
+            "gate_id": record.get("gate_id") if type(record.get("gate_id")) is str
+            else "native",
+            "object_id": record.get("object_id")
+            if type(record.get("object_id")) is str else None,
+            "obligation_id": record.get("obligation_id")
+            if type(record.get("obligation_id")) is str else None,
+            "reason": reason,
+            "next_action": next_action if type(next_action) is str and next_action
+            else "Inspect the retained native record; rerun the command shown.",
+            "rerun_argv": rerun
+            if type(rerun) is list and all(type(part) is str for part in rerun)
+            else None,
+        })
+    manifest_gate.print_finding_groups(pseudo, title="Native next actions")
+
+
+_BLOCKER_DETAIL_LIMIT = 12
+_BLOCKER_NAME = re.compile(r"[A-Za-z0-9_.-]{1,128}")
+_REFRESH_CAUSE = re.compile(r"[A-Za-z0-9_.@-][A-Za-z0-9_.@/-]{0,199}")
+_REFRESH_CAUSE_CODE = re.compile(r"[A-Z][A-Z0-9_]{2,127}")
+
+
+def _print_tier_zero_summary(result: dict[str, Any]) -> None:
+    """Print where Tier-0 admission stands, then what to do next.
+
+    One line per obligation says which closures hold; the findings follow as the
+    grouped next-action view (refutations first), never one block per open cell.
+    """
+    from verifier.runtime.manifest_gate import print_finding_groups
+
+    print(f"[{result['status']}] self-polish tier 0: "
+          "repository admission; polished=false")
+    obligations = [row for row in result.get("obligations") or [] if type(row) is dict]
+    for row in obligations:
+        blockers = row.get("blockers") or []
+        print(f"  {row.get('coordinate')} {row.get('status')} {row.get('name') or ''}".rstrip()
+              + (": " + _human_blockers(blockers) if blockers else ""))
+    if not obligations and result["blockers"]:
+        print("blockers=" + _human_blockers(result["blockers"]))
+    if result["findings"]:
+        print_finding_groups(result["findings"])
+
+
+def _refresh_cause_name(value: Any) -> str | None:
+    """Name a refresh cause by its innermost refusal code and that code's arguments.
+
+    Catalog validators wrap a refusal as ``OUTER:...:INNER:argument``.  The outer
+    codes say where it was raised; the innermost says what to fix.  A bare type
+    name such as ``OSError`` names itself.  Anything else is not named at all.
+    """
+    if type(value) is not str or len(value) > 1024 or ".." in value:
+        return None
+    segments = value.split(":")
+    if not all(_REFRESH_CAUSE.fullmatch(segment) for segment in segments):
+        return None
+    codes = [index for index, segment in enumerate(segments)
+             if _REFRESH_CAUSE_CODE.fullmatch(segment)]
+    if codes:
+        return ":".join(segments[codes[-1]:])
+    return value if len(segments) == 1 else None
+
+
+def _human_blockers(blockers: list[Any]) -> str:
+    """Render a blocker list: a short one in full, a long one as counted groups.
+
+    A blocker is ``CODE`` or ``CODE:subject[:detail]``.  Past the limit the codes are
+    grouped with their counts and a few subjects, so the developer sees which review
+    to open rather than hundreds of near-identical names; ``--json`` keeps them all.
+    """
+
+    if len(blockers) <= _BLOCKER_DETAIL_LIMIT:
+        return _human_json(blockers)
+    def name(value: str) -> str:
+        # A plain identifier reads best; anything else keeps JSON's escaping.
+        return value if _BLOCKER_NAME.fullmatch(value) else _human_json(value)
+
+    groups: dict[str, list[str]] = {}
+    for blocker in blockers:
+        code, _, rest = (blocker if type(blocker) is str else "").partition(":")
+        subject = rest.partition(":")[0]
+        groups.setdefault(code or "UNNAMED", []).append(subject)
+    parts = []
+    for code, subjects in sorted(groups.items(), key=lambda item: (-len(item[1]), item[0])):
+        named = sorted({subject for subject in subjects if subject})
+        part = (f"{len(subjects)}x " if len(subjects) > 1 else "") + name(code)
+        if named:
+            shown = ", ".join(name(subject) for subject in named[:2])
+            part += (
+                f" ({len(named)} object{'s' if len(named) != 1 else ''}"
+                f"; e.g. {shown}{', ...' if len(named) > 2 else ''})"
+            )
+        parts.append(part)
+    return (
+        f"{len(blockers)} blockers in {len(groups)} groups: " + "; ".join(parts)
+        + " (all of them: rerun with --json)"
+    )
+
+
+def _print_package_polish_summary(
+        report: Mapping[str, Any], requested_tier: int) -> None:
+    """Print the cumulative package and native result without hiding lower tiers.
+
+    Human output is explanatory only. The bounded JSON report remains the
+    authoritative machine-readable artifact, including when report capacity
+    permits only fail-closed telemetry.
+    """
+
+    graph = report.get("package_graph")
+    if type(graph) is not dict:
+        graph = report.get("package_graph_reference")
+    if type(graph) is not dict:
+        graph = {}
+    rows = report.get("obligation_instances")
+    if type(rows) is list and rows:
+        instance_count = len(rows)
+    else:
+        index = report.get("obligation_index")
+        instance_count = (
+            index.get("instance_count", 0) if type(index) is dict else 0
+        )
+    print(
+        f"[{report.get('status', 'UNKNOWN')}] package GRAPH polish "
+        f"{requested_tier}: objects.vstd; "
+        f"objects={graph.get('object_count', 0)}; "
+        f"obligation_instances={instance_count}; polished="
+        f"{'true' if report.get('polished') is True else 'false'}"
+    )
+
+    tier_results = report.get("tier_results")
+    if type(tier_results) is not list:
+        tier_results = []
+    package_tiers = {
+        item.get("tier"): item for item in tier_results if type(item) is dict
+    }
+    for depth in range(1, requested_tier + 1):
+        selected = package_tiers.get(depth)
+        if type(selected) is not dict:
+            print(
+                f"[UNKNOWN] package tier {depth}: execution=MISSING; "
+                "result=UNKNOWN; reason=package tier aggregation was not retained"
+            )
+            continue
+        status = selected.get("status")
+        if type(status) is not str:
+            status = "UNKNOWN"
+        execution_status = selected.get("execution_status", "EXECUTED")
+        print(
+            f"[{status}] package tier {depth}: execution={execution_status}; "
+            f"result={status}; instances={selected.get('instance_count', 0)}; "
+            f"status_counts={_human_json(selected.get('status_counts', {}))}; "
+            "checker_status_counts="
+            + _human_json(selected.get("checker_status_counts", {}))
+        )
+        reason = selected.get("reason")
+        if type(reason) is str and reason:
+            print(f"  reason={reason}")
+
+    denominator = report.get("denominator_status")
+    if type(denominator) is str:
+        print(f"package denominator={denominator}")
+        if denominator != "COMPLETE":
+            print(
+                "[UNKNOWN] cumulative report not complete: complete package-plus-"
+                "native accounting was not retained; omitted rows or evidence "
+                "are not PASS or inapplicable"
+            )
+
+    native = report.get("native_diagnostics")
+    native_retained = type(native) is dict
+    execution = native.get("tier_execution") if native_retained else None
+    prerequisites = native.get("prerequisites") if native_retained else None
+    if type(execution) is not dict:
+        execution = {}
+    if type(prerequisites) is not dict:
+        prerequisites = {}
+
+    listed: dict[str, int] = {}
+
+    def blocker_text(blockers: list[Any], depth: int) -> str:
+        # The tiers above a failed prerequisite all name the same blockers; list a
+        # long set once and let the later tiers point back at it.
+        first = listed.setdefault(_human_json(blockers), depth)
+        if first != depth and len(blockers) > _BLOCKER_DETAIL_LIMIT:
+            return f"same blockers as native tier {first}"
+        return _human_blockers(blockers)
+
+    for depth in range(requested_tier + 1):
+        selected = execution.get(str(depth))
+        prerequisite = prerequisites.get(str(depth))
+        if type(selected) is not dict:
+            missing_status = "NOT_RETAINED" if not native_retained else "MISSING"
+            print(
+                f"[UNKNOWN] native tier {depth}: execution={missing_status}; "
+                "result=UNKNOWN; reason=native diagnostic execution evidence "
+                "was not retained; cumulative report not complete"
+            )
+            if type(prerequisite) is dict:
+                print(
+                    "  prerequisite_result="
+                    + str(prerequisite.get("status", "UNKNOWN"))
+                )
+                prerequisite_blockers = prerequisite.get("blockers")
+                if type(prerequisite_blockers) is list \
+                        and prerequisite_blockers:
+                    print(
+                        "  prerequisite_blockers="
+                        + blocker_text(prerequisite_blockers, depth)
+                    )
+            continue
+        execution_status = selected.get("execution_status")
+        if type(execution_status) is not str:
+            execution_status = "UNKNOWN"
+        result_status = selected.get("status")
+        if type(result_status) is not str and type(prerequisite) is dict:
+            result_status = prerequisite.get("status")
+        if type(result_status) is not str:
+            result_status = "UNKNOWN"
+        name = selected.get("tier_name")
+        name_suffix = f" {name}" if type(name) is str and name else ""
+        reason = selected.get("reason")
+        if type(reason) is not str:
+            reason = selected.get("assessment_reason")
+        reason_suffix = f"; reason={reason}" if type(reason) is str and reason else ""
+        print(
+            f"[{result_status}] native tier {depth}{name_suffix}: "
+            f"execution={execution_status}; result={result_status}"
+            f"{reason_suffix}"
+        )
+        blocking = selected.get("blocking_prerequisite")
+        if type(blocking) is dict and type(blocking.get("blockers")) is list \
+                and len(blocking["blockers"]) > _BLOCKER_DETAIL_LIMIT:
+            print(
+                f"  blocking_prerequisite=tier {blocking.get('tier')} "
+                f"{blocking.get('tier_name')} observed={blocking.get('observed_status')} "
+                f"required={blocking.get('required_status')}; "
+                + blocker_text(blocking["blockers"], depth)
+            )
+        elif blocking is not None:
+            print("  blocking_prerequisite=" + _human_json(blocking))
+        blockers = selected.get("blockers")
+        if type(blockers) is list and blockers:
+            print("  blockers=" + blocker_text(blockers, depth))
+        prerequisite_blockers = (
+            prerequisite.get("blockers")
+            if type(prerequisite) is dict else None
+        )
+        if type(prerequisite_blockers) is list and prerequisite_blockers:
+            print(
+                "  prerequisite_blockers="
+                + blocker_text(prerequisite_blockers, depth)
+            )
+
+    seen_records: set[str] = set()
+    native_records: list[tuple[int, Mapping[str, Any]]] = []
+    for depth_text, prerequisite in sorted(prerequisites.items()):
+        if type(prerequisite) is not dict:
+            continue
+        try:
+            depth = int(depth_text)
+        except (TypeError, ValueError):
+            depth = requested_tier
+        records = prerequisite.get("nonpass_records")
+        if type(records) is not list:
+            continue
+        for record in records:
+            if type(record) is not dict:
+                continue
+            identity = _human_json(record)
+            if identity in seen_records:
+                continue
+            seen_records.add(identity)
+            native_records.append((depth, record))
+    detail = native.get("nonpass_detail") if native_retained else None
+    records = detail.get("nonpass_records") if type(detail) is dict else None
+    if type(records) is list:
+        for record in records:
+            if type(record) is not dict:
+                continue
+            identity = _human_json(record)
+            if identity in seen_records:
+                continue
+            seen_records.add(identity)
+            selected_tier = record.get("tier")
+            native_records.append((
+                selected_tier if type(selected_tier) is int else requested_tier,
+                record,
+            ))
+    _print_native_nonpass_records(native_records)
+
+    for blocker in report.get("blockers", []):
+        if type(blocker) is str:
+            print("- " + blocker)
+    findings = report.get("findings")
+    if type(findings) is list and findings:
+        from verifier.runtime.manifest_gate import print_finding_groups
+        print_finding_groups(findings)
+
+
+def _normalized_manifest_refresh_blockers(
+        refresh: Mapping[str, Any]) -> list[str]:
+    """Keep refresh blockers iterable, unique and fail-closed."""
+
+    raw = refresh.get("blockers")
+    selected: list[str] = []
+    malformed = type(raw) is not list
+    if type(raw) is list:
+        for blocker in raw:
+            if type(blocker) is not str or not blocker:
+                malformed = True
+                continue
+            if blocker not in selected:
+                selected.append(blocker)
+    if (
+        not selected
+        or malformed
+        or not _manifest_refresh_blocked_input_valid(refresh)
+    ) and "MANIFEST_REFRESH_OUTCOME_INVALID" not in selected:
+        selected.append("MANIFEST_REFRESH_OUTCOME_INVALID")
+    return selected
+
+
+def _manifest_refresh_blocked_input_valid(refresh: Any) -> bool:
+    """Validate the bounded producer outcome used to build a blocked command."""
+
+    from verifier.runtime import package_manifest_refresh
+
+    if type(refresh) is not dict:
+        return False
+    allowed = {
+        "schema_version", "status", "blockers", "review_required",
+        "before_digest", "after_digest", "backup_digest",
+        "source_census_digest", "migration_mechanism_digest",
+        "refresh_is_admission", "refresh_is_polish", "source_refusal",
+    }
+    if (
+        not set(refresh).issubset(allowed)
+        or refresh.get("schema_version")
+            != package_manifest_refresh.OUTCOME_SCHEMA
+        or refresh.get("status") not in {"REFRESH_REQUIRED", "FAIL", "UNKNOWN"}
+        or refresh.get("refresh_is_admission") is not False
+        or refresh.get("refresh_is_polish") is not False
+        or type(refresh.get("blockers")) is not list
+        or not refresh["blockers"]
+        or any(type(code) is not str or not code for code in refresh["blockers"])
+    ):
+        return False
+    # Classified estate refusals travel as details from ensure_current_manifest;
+    # accept only the producer's own closed vocabulary (or UNCLASSIFIED).
+    if "source_refusal" in refresh and (
+        type(refresh["source_refusal"]) is not str
+        or refresh["source_refusal"] not in (
+            package_manifest_refresh._SOURCE_REFUSAL_CODES | {"UNCLASSIFIED"}
+        )
+    ):
+        return False
+    for key in (
+        "before_digest", "after_digest", "source_census_digest",
+        "migration_mechanism_digest",
+    ):
+        if key in refresh and (
+            type(refresh[key]) is not str
+            or _SHA256.fullmatch(refresh[key]) is None
+        ):
+            return False
+    if "backup_digest" in refresh and refresh["backup_digest"] is not None \
+            and (
+                type(refresh["backup_digest"]) is not str
+                or _SHA256.fullmatch(refresh["backup_digest"]) is None
+            ):
+        return False
+    if refresh["status"] == "REFRESH_REQUIRED":
+        required = {
+            "before_digest", "after_digest", "backup_digest",
+            "source_census_digest", "migration_mechanism_digest",
+        }
+        if not required.issubset(refresh) or refresh["backup_digest"] is not None:
+            return False
+    return True
+
+
+def _manifest_refresh_allows_assessment(refresh: Any) -> bool:
+    """Accept only a complete refresh receipt before calling an assessor.
+
+    A status label alone is not a freshness proof.  These are the exact public
+    receipt shapes emitted by ``package_manifest_refresh`` for the three
+    outcomes that permit assessment.  Unknown keys are rejected so a future
+    producer version cannot silently widen this trust boundary.
+    """
+
+    from verifier.runtime import package_manifest_refresh
+
+    if type(refresh) is not dict:
+        return False
+    status = refresh.get("status")
+    common = {
+        "schema_version", "status", "before_digest", "after_digest",
+        "backup_digest", "source_census_digest",
+        "migration_mechanism_digest", "refresh_is_admission",
+        "refresh_is_polish",
+    }
+    if status in {"CURRENT", "NOT_APPLICABLE"}:
+        if set(refresh) != common:
+            return False
+    elif status == "REMIGRATED":
+        if set(refresh) != common | {
+            "backup_locator", "prepared_receipt_digest",
+            "directory_durability",
+        }:
+            return False
+    else:
+        return False
+    if (
+        refresh.get("schema_version")
+        != package_manifest_refresh.RECEIPT_SCHEMA
+        or refresh.get("refresh_is_admission") is not False
+        or refresh.get("refresh_is_polish") is not False
+        or not all(
+            type(refresh.get(key)) is str
+            and _SHA256.fullmatch(refresh[key]) is not None
+            for key in (
+                "before_digest", "after_digest",
+                "migration_mechanism_digest",
+            )
+        )
+    ):
+        return False
+    if status == "CURRENT":
+        return (
+            refresh["before_digest"] == refresh["after_digest"]
+            and refresh.get("backup_digest") is None
+            and type(refresh.get("source_census_digest")) is str
+            and _SHA256.fullmatch(refresh["source_census_digest"]) is not None
+        )
+    if status == "NOT_APPLICABLE":
+        return (
+            refresh["before_digest"] == refresh["after_digest"]
+            and refresh.get("backup_digest") is None
+            and refresh.get("source_census_digest") is None
+        )
+    return (
+        refresh["before_digest"] != refresh["after_digest"]
+        and refresh.get("backup_digest") == refresh["before_digest"]
+        and type(refresh.get("source_census_digest")) is str
+        and _SHA256.fullmatch(refresh["source_census_digest"]) is not None
+        and type(refresh.get("backup_locator")) is str
+        and bool(refresh["backup_locator"])
+        and type(refresh.get("prepared_receipt_digest")) is str
+        and _SHA256.fullmatch(refresh["prepared_receipt_digest"]) is not None
+        and refresh.get("directory_durability") == "NOT_ESTABLISHED"
+    )
+
+
+def _manifest_refresh_findings(
+        refresh: Mapping[str, Any], blockers: list[str]) -> list[dict[str, Any]]:
+    """Locate each refresh review at its object and obligation coordinate."""
+
+    from verifier.runtime import manifest_gate
+
+    findings: list[dict[str, Any]] = []
+    review_required = refresh.get("review_required")
+    malformed_review = review_required is not None and type(review_required) is not list
+    seen: set[tuple[str, str, str, str, str | None]] = set()
+    if type(review_required) is list:
+        for row in review_required:
+            if type(row) is not dict:
+                malformed_review = True
+                continue
+            object_id = row.get("object_id")
+            if type(object_id) is not str or not object_id:
+                malformed_review = True
+                continue
+            path = row.get("path")
+            if type(path) is not str or not path:
+                malformed_review = True
+                continue
+            reason = row.get("reason")
+            if type(reason) is not str or not reason:
+                malformed_review = True
+                continue
+            classifications = row.get("classifications")
+            if type(classifications) is not list:
+                malformed_review = True
+                classifications = []
+            selected_classifications = []
+            for classification_kind in classifications:
+                if type(classification_kind) is not str or not classification_kind:
+                    malformed_review = True
+                    continue
+                if classification_kind not in selected_classifications:
+                    selected_classifications.append(classification_kind)
+            obligations = row.get("obligations")
+            if type(obligations) is not list:
+                malformed_review = True
+                obligations = []
+            selected = []
+            for obligation_id in obligations:
+                if type(obligation_id) is not str or not obligation_id:
+                    malformed_review = True
+                    continue
+                if obligation_id not in selected:
+                    selected.append(obligation_id)
+            if not selected and not selected_classifications:
+                malformed_review = True
+                continue
+            # Applicability answers are review coordinates in their own right.
+            # They need not share a completed kind obligation, so project each
+            # one through the ubiquitous source-freshness obligation instead of
+            # mislabelling a valid classification-only row as malformed.
+            for classification_kind in selected_classifications:
+                located = manifest_gate.repository_finding(
+                    reason, "UNKNOWN", object_id=object_id,
+                )
+                obligation_id = located.get("obligation_id")
+                if type(obligation_id) is not str or not obligation_id:
+                    malformed_review = True
+                    continue
+                identity = (
+                    object_id, obligation_id, path, reason, classification_kind,
+                )
+                if identity in seen:
+                    continue
+                seen.add(identity)
+                rerun = [
+                    "vstd", "gate", "--object", object_id,
+                    "--obligation", obligation_id,
+                ]
+                explanation = (
+                    f"{reason} requires renewed semantic review of "
+                    f"classification {classification_kind} before root "
+                    "objects.vstd can be refreshed."
+                )
+                located.update(
+                    object_kind=classification_kind,
+                    coordinate=f"file:{path}",
+                    gate_id="manifest-refresh",
+                    reason=explanation,
+                    explanation=explanation,
+                    next_action=(
+                        "Review the changed source semantics for this exact "
+                        "object and classification, then rerun the focused "
+                        "source-freshness obligation."
+                    ),
+                    rerun_argv=rerun,
+                )
+                findings.append(located)
+            for obligation_id in selected:
+                identity = (object_id, obligation_id, path, reason, None)
+                if identity in seen:
+                    continue
+                seen.add(identity)
+                located = manifest_gate.repository_finding(
+                    reason,
+                    "UNKNOWN",
+                    object_id=object_id,
+                    obligation_id=obligation_id,
+                )
+                rerun = (
+                    [
+                        "vstd", "gate", "--object", object_id,
+                        "--obligation", obligation_id,
+                    ]
+                    if object_id is not None and obligation_id is not None
+                    else None
+                )
+                explanation = (
+                    f"{reason} requires renewed semantic review before "
+                    "root objects.vstd can be refreshed."
+                )
+                located.update(
+                    coordinate=f"file:{path}",
+                    gate_id="manifest-refresh",
+                    reason=explanation,
+                    explanation=explanation,
+                    next_action=(
+                        "Review the changed source semantics for this exact "
+                        "object and obligation, then rerun the focused gate."
+                    ),
+                    rerun_argv=rerun,
+                )
+                findings.append(located)
+    if malformed_review:
+        invalid = manifest_gate.repository_finding(
+            "MANIFEST_REFRESH_OUTCOME_INVALID", "UNKNOWN",
+        )
+        explanation = (
+            "The manifest-refresh mechanism returned malformed review "
+            "accounting; no omitted row is treated as reviewed."
+        )
+        invalid.update(
+            gate_id="manifest-refresh",
+            reason=explanation,
+            explanation=explanation,
+            next_action=(
+                "Repair the refresh outcome producer and rerun package polish."
+            ),
+        )
+        findings.append(invalid)
+    if findings:
+        return findings
+    fallback = []
+    for code in blockers:
+        located = manifest_gate.repository_finding(code, "UNKNOWN")
+        located["gate_id"] = "manifest-refresh"
+        fallback.append(located)
+    return fallback
+
+
+def _manifest_refresh_not_run_accounting(
+        tier: int, blockers: list[str]) -> dict[str, Any]:
+    """Retain cumulative NOT_RUN ledgers when freshness blocks assessment.
+
+    Manifest refresh is a prerequisite, not polish. The stale assessor remains
+    uncalled, while every requested package and native tier is explicitly
+    unexecuted instead of disappearing from the command result.
+    """
+
+    if tier not in {1, 2, 3}:
+        return {}
+    native = not_run_native_diagnostic_reference(
+        stage="ROOT_MANIFEST_REFRESH", blockers=blockers, requested_tier=tier,
+    )
+    names = {1: "FACETS", 2: "DYNAMICS", 3: "STATICS"}
+    return {
+        "assessment_execution_status": "NOT_RUN",
+        "package_graph": None,
+        "obligation_instances": [],
+        "tier_results": [
+            {
+                "tier": depth,
+                "tier_name": names[depth],
+                "instance_count": 0,
+                "status_counts": {},
+                "status": "UNKNOWN",
+                "checker_status_counts": {},
+                "prerequisite_tiers": list(range(depth)),
+                "execution_status": "NOT_RUN",
+                "reason": (
+                    f"Package Tier {depth} {names[depth]} was not executed "
+                    "because root objects.vstd refresh did not complete."
+                ),
+            }
+            for depth in range(1, tier + 1)
+        ],
+        "denominator_status": "NOT_RETAINED",
+        "native_diagnostics": native,
+    }
+
+
+_REFRESH_FINDING_FIELDS = {
+    "scope", "object_id", "object_kind", "coordinate", "obligation_id",
+    "obligation_name", "semantic_version", "gate_id", "status", "code",
+    "reason", "explanation", "next_action", "rerun_argv",
+}
+
+
+def not_run_native_diagnostic_reference(
+        *, stage: str, blockers: list[str], requested_tier: int = 3,
+) -> dict[str, Any]:
+    """Close the requested native prefix when package work stops first."""
+
+    _require(requested_tier in {1, 2, 3}, "PACKAGE_NATIVE_TIER_INVALID")
+    selected_blockers = sorted({
+        blocker for blocker in blockers if type(blocker) is str and blocker
+    }) or ["PACKAGE_ASSESSMENT_INCOMPLETE"]
+    blocking = {
+        "tier": 0,
+        "tier_name": "ADMISSION",
+        "required_status": "PASS",
+        "observed_status": "UNKNOWN",
+        "report_digest": None,
+        "blockers": selected_blockers,
+        "failure_stage": stage,
+        "exception_type": "PACKAGE_ASSESSMENT_INCOMPLETE",
+    }
+    execution = {
+        str(depth): _not_run_tier_execution_record(
+            depth,
+            reason=(
+                f"Native Tier {depth} {_NATIVE_TIER_NAMES[depth]} did not "
+                "complete because "
+                f"package assessment stopped at {stage}; no native evidence "
+                "digest is claimed."
+            ),
+            blocking_prerequisite=blocking,
+        )
+        for depth in range(requested_tier + 1)
+    }
+    body = {
+        "schema_version": "verifier-native-diagnostic-reference-1",
+        "status": "UNKNOWN",
+        "claim_scope": "SOURCE_NATIVE_DIAGNOSTICS_NOT_PACKAGE_INSTANCES",
+        "transport": "NOT_RUN_LEDGER",
+        "prerequisites": {},
+        "tier_execution": execution,
+        "claim_boundary": (
+            "Package assessment stopped before an admissible native diagnostic "
+            "report completed. Every requested native tier remains UNKNOWN and "
+            "NOT_RUN."
+        ),
+    }
+    return {**body, "report_digest": core_obligation_union.value_digest(body)}
+
+
+def _not_run_tier_execution_record(
+        tier: int, *, reason: str,
+        blocking_prerequisite: dict[str, Any]) -> dict[str, Any]:
+    body = {
+        "schema_version": "verifier-self-polish-tier-execution-1",
+        "tier": tier,
+        "tier_name": _NATIVE_TIER_NAMES[tier],
+        "execution_status": "NOT_RUN",
+        "status": "UNKNOWN",
+        "reason": reason,
+        "evidence_digest": None,
+        "blocking_prerequisite": blocking_prerequisite,
+    }
+    return {
+        **body,
+        "execution_record_digest": core_obligation_union.value_digest(body),
+    }
+
+
+def _sealed_blocked_report(
+        tier: int, *, default_package: bool, blockers: list[str],
+        findings: list[dict[str, Any]], refresh_schema: Any,
+        refresh_status: Any) -> dict[str, Any]:
+    """Seal the one command envelope used whenever assessment is not run."""
+
+    body = {
+        "schema_version": POLISH_REFRESH_BLOCKED_SCHEMA,
+        "refresh_outcome_schema_version": (
+            refresh_schema if type(refresh_schema) is str else None
+        ),
+        "refresh_outcome_status": (
+            refresh_status if type(refresh_status) is str else None
+        ),
+        "status": "FAIL" if refresh_status == "FAIL" else "UNKNOWN",
+        "blockers": blockers,
+        "requested_tier": tier,
+        "assessment_execution_status": "NOT_RUN",
+        **(
+            _manifest_refresh_not_run_accounting(tier, blockers)
+            if default_package else {}
+        ),
+        "findings": findings,
+        "refresh_is_admission": False,
+        "refresh_is_polish": False,
+        "polished": False,
+        "release_authorized": False,
+        "deployment_authorized": False,
+        "claim_boundary": (
+            "The root manifest refresh did not complete, so no stale "
+            "admission or package-polish assessor was run. The command envelope "
+            "records NOT_RUN execution, not a polish assessment."
+        ),
+    }
+    return {**body, "report_digest": core_obligation_union.value_digest(body)}
+
+
+def _mechanism_unavailable_finding(code: str, tier: int) -> dict[str, Any]:
+    """Name one unavailable prerequisite with its exact safe rerun route.
+
+    Ordinary refresh blockers keep the producer's uniform repository finding so
+    the same validator that reconstructs them continues to accept them.
+    """
+
+    if code not in _MECHANISM_UNAVAILABLE_ACTIONS:
+        from verifier.runtime import manifest_gate
+
+        finding = manifest_gate.repository_finding(code, "UNKNOWN", tier=tier)
+        finding["gate_id"] = "manifest-refresh"
+        return finding
+    from verifier.runtime import manifest_gate
+
+    explanation, action = _MECHANISM_UNAVAILABLE_ACTIONS[code]
+    finding = manifest_gate.repository_finding(code, "UNKNOWN", tier=tier)
+    finding.update(
+        coordinate="VSTD-T0.7",
+        obligation_id="VSTD-T0.7-source-and-mechanism-freshness",
+        obligation_name="Source and mechanism freshness",
+        gate_id="manifest-refresh",
+        reason=explanation,
+        explanation=explanation,
+        next_action=action.format(tier=tier),
+        rerun_argv=["vstd", "polish", str(tier), "--json"],
+    )
+    return finding
+
+
+def _mechanism_unavailable_report(
+        tier: int, *, default_package: bool,
+        blockers: list[str]) -> dict[str, Any]:
+    """Self-contained UNKNOWN envelope when a verifier mechanism is unusable.
+
+    This builder imports nothing: the mechanism it reports may be the very
+    module that failed to import. Its output still passes the same blocked-report
+    contract that tests validate.
+    """
+
+    selected = sorted(set(blockers))
+    return _sealed_blocked_report(
+        tier,
+        default_package=default_package,
+        blockers=selected,
+        findings=[_mechanism_unavailable_finding(code, tier) for code in selected],
+        refresh_schema=None,
+        refresh_status=None,
+    )
+
+
+def _refresh_source_drift_code(exc: BaseException) -> str | None:
+    """Recover live source drift that the refresh wrapper reported as outage.
+
+    Refresh converts estate failures into a generic UNKNOWN code and keeps the
+    original refusal as its cause. Only the retryable drift codes are lifted.
+    """
+
+    cause = exc.__cause__
+    if (
+        isinstance(cause, self_polish_estate.EstateError)
+        and str(cause) in LIVE_SOURCE_DRIFT_CODES
+    ):
+        return str(cause)
+    return None
+
+
+def _refresh_blockers_untrusted(refresh: Any) -> list[str]:
+    return _normalized_manifest_refresh_blockers(
+        refresh if type(refresh) is dict else {}
+    )
+
+
+def _manifest_refresh_blocked_report(
+        refresh: Any, tier: int, *, default_package: bool) -> dict[str, Any]:
+    """Normalize an untrusted refresh outcome into one command-owned schema."""
+
+    selected = refresh if type(refresh) is dict else {}
+    blockers = _normalized_manifest_refresh_blockers(selected)
+    findings = _manifest_refresh_findings(selected, blockers)
+    if (
+        any(
+            finding.get("code") == "MANIFEST_REFRESH_OUTCOME_INVALID"
+            for finding in findings if type(finding) is dict
+        )
+        and "MANIFEST_REFRESH_OUTCOME_INVALID" not in blockers
+    ):
+        blockers.append("MANIFEST_REFRESH_OUTCOME_INVALID")
+    blockers.sort()
+    result = _sealed_blocked_report(
+        tier,
+        default_package=default_package,
+        blockers=blockers,
+        findings=findings,
+        refresh_schema=selected.get("schema_version"),
+        refresh_status=selected.get("status"),
+    )
+    _require(
+        _valid_manifest_refresh_blocked_report(result),
+        "MANIFEST_REFRESH_BLOCKED_ENVELOPE_INVALID",
+    )
+    return result
+
+
+def _valid_manifest_refresh_finding(value: Any, *, tier: int) -> bool:
+    if type(value) is not dict or set(value) != _REFRESH_FINDING_FIELDS:
+        return False
+    nullable_strings = {
+        "object_id", "object_kind", "coordinate", "obligation_id",
+        "obligation_name", "semantic_version",
+    }
+    if any(
+        value[key] is not None and type(value[key]) is not str
+        for key in nullable_strings
+    ):
+        return False
+    if value.get("code") in _MECHANISM_UNAVAILABLE_ACTIONS:
+        # These findings are produced without importing the mechanism they
+        # describe, so their exact content is reconstructed from the table.
+        return (
+            type(value.get("code")) is str
+            and value == _mechanism_unavailable_finding(value["code"], tier)
+        )
+    if any(
+        type(value[key]) is not str or not value[key].strip()
+        for key in (
+            "scope", "gate_id", "status", "code", "reason", "explanation",
+            "next_action",
+        )
+    ) or (
+        # Refresh findings publish ``reason`` as the stable human-facing alias
+        # for the backwards-compatible ``explanation`` field.  Presence alone
+        # is insufficient: a recomputed outer digest must not let the two
+        # accounts disagree about why assessment was blocked.
+        value["reason"] != value["explanation"]
+    ) or value["status"] != "UNKNOWN" or value["gate_id"] != "manifest-refresh":
+        return False
+    rerun = value["rerun_argv"]
+    focused_rerun = (
+        type(rerun) is list
+        and all(type(item) is str and item for item in rerun)
+        and len(rerun) == 6
+        and rerun[:3] == ["vstd", "gate", "--object"]
+        and rerun[4] == "--obligation"
+        and rerun[3] == value["object_id"]
+        and rerun[5] == value["obligation_id"]
+    )
+    root_rerun = (
+        type(rerun) is list
+        and len(rerun) == 4
+        and rerun[:2] == ["vstd", "polish"]
+        and rerun[2] in {"0", "1", "2", "3"}
+        and rerun[3] == "--json"
+    )
+    rerun_valid = focused_rerun or root_rerun
+    if not rerun_valid:
+        return False
+
+    # A fresh digest authenticates only the mutated envelope. Reconstruct the
+    # deterministic producer row so changing both prose aliases cannot replace
+    # the source-refresh reason while leaving the wire shape internally valid.
+    from verifier.runtime import manifest_gate
+    coordinate = value["coordinate"]
+    if type(coordinate) is str and coordinate.startswith("file:"):
+        if type(value["object_id"]) is not str \
+                or type(value["obligation_id"]) is not str:
+            return False
+        classification_kind = value["object_kind"]
+        if classification_kind is None:
+            expected = manifest_gate.repository_finding(
+                value["code"], "UNKNOWN", object_id=value["object_id"],
+                obligation_id=value["obligation_id"],
+            )
+            explanation = (
+                f"{value['code']} requires renewed semantic review before "
+                "root objects.vstd can be refreshed."
+            )
+            next_action = (
+                "Review the changed source semantics for this exact object "
+                "and obligation, then rerun the focused gate."
+            )
+        else:
+            if type(classification_kind) is not str or not classification_kind:
+                return False
+            expected = manifest_gate.repository_finding(
+                value["code"], "UNKNOWN", object_id=value["object_id"],
+            )
+            if expected.get("obligation_id") != value["obligation_id"]:
+                return False
+            explanation = (
+                f"{value['code']} requires renewed semantic review of "
+                f"classification {classification_kind} before root "
+                "objects.vstd can be refreshed."
+            )
+            next_action = (
+                "Review the changed source semantics for this exact object and "
+                "classification, then rerun the focused source-freshness obligation."
+            )
+        expected.update(
+            object_kind=classification_kind,
+            coordinate=coordinate,
+            gate_id="manifest-refresh",
+            reason=explanation,
+            explanation=explanation,
+            next_action=next_action,
+            rerun_argv=[
+                "vstd", "gate", "--object", value["object_id"],
+                "--obligation", value["obligation_id"],
+            ],
+        )
+        return value == expected
+
+    if value["code"] == "MANIFEST_REFRESH_OUTCOME_INVALID" and value[
+            "explanation"] == (
+                "The manifest-refresh mechanism returned malformed review "
+                "accounting; no omitted row is treated as reviewed."
+            ):
+        expected = manifest_gate.repository_finding(
+            "MANIFEST_REFRESH_OUTCOME_INVALID", "UNKNOWN",
+        )
+        expected.update(
+            gate_id="manifest-refresh",
+            reason=value["explanation"],
+            explanation=value["explanation"],
+            next_action=(
+                "Repair the refresh outcome producer and rerun package polish."
+            ),
+        )
+        return value == expected
+
+    expected = manifest_gate.repository_finding(value["code"], "UNKNOWN")
+    expected["gate_id"] = "manifest-refresh"
+    return value == expected
+
+
+def _valid_manifest_refresh_native_execution(
+        value: Any, *, tier: int, blockers: list[str]) -> bool:
+    names = {0: "ADMISSION", 1: "FACETS", 2: "DYNAMICS", 3: "STATICS"}
+    fields = {
+        "schema_version", "tier", "tier_name", "execution_status", "status",
+        "evidence_digest", "reason", "blocking_prerequisite",
+        "execution_record_digest",
+    }
+    if type(value) is not dict or set(value) != fields:
+        return False
+    prerequisite = value.get("blocking_prerequisite")
+    prerequisite_fields = {
+        "tier", "tier_name", "required_status", "observed_status",
+        "failure_stage", "exception_type", "blockers", "report_digest",
+    }
+    if (
+        value.get("schema_version") != "verifier-self-polish-tier-execution-1"
+        or value.get("tier") != tier
+        or value.get("tier_name") != names[tier]
+        or value.get("execution_status") != "NOT_RUN"
+        or value.get("status") != "UNKNOWN"
+        or value.get("evidence_digest") is not None
+        or type(value.get("reason")) is not str
+        or not value["reason"]
+        or type(prerequisite) is not dict
+        or set(prerequisite) != prerequisite_fields
+        or prerequisite != {
+            "tier": 0,
+            "tier_name": "ADMISSION",
+            "required_status": "PASS",
+            "observed_status": "UNKNOWN",
+            "failure_stage": "ROOT_MANIFEST_REFRESH",
+            "exception_type": "PACKAGE_ASSESSMENT_INCOMPLETE",
+            "blockers": blockers,
+            "report_digest": None,
+        }
+    ):
+        return False
+    body = {key: item for key, item in value.items()
+            if key != "execution_record_digest"}
+    return value["execution_record_digest"] == core_obligation_union.value_digest(
+        body
+    )
+
+
+def _valid_manifest_refresh_blocked_report(value: Any) -> bool:
+    """Validate exact command accounting and every self-sealing digest."""
+
+    base_fields = {
+        "schema_version", "refresh_outcome_schema_version",
+        "refresh_outcome_status", "status", "blockers", "requested_tier",
+        "assessment_execution_status", "findings", "refresh_is_admission",
+        "refresh_is_polish", "polished", "release_authorized",
+        "deployment_authorized", "claim_boundary", "report_digest",
+    }
+    package_fields = {
+        "package_graph", "obligation_instances", "tier_results",
+        "denominator_status", "native_diagnostics",
+    }
+    if type(value) is not dict or value.get("requested_tier") not in {0, 1, 2, 3}:
+        return False
+    tier = value["requested_tier"]
+    if set(value) != base_fields | (package_fields if tier else set()):
+        return False
+    blockers = value.get("blockers")
+    findings = value.get("findings")
+    refresh_status = value.get("refresh_outcome_status")
+    if (
+        value.get("schema_version") != POLISH_REFRESH_BLOCKED_SCHEMA
+        or value.get("status") != (
+            "FAIL" if refresh_status == "FAIL" else "UNKNOWN"
+        )
+        or type(blockers) is not list
+        or not blockers
+        or len(blockers) != len(set(blockers))
+        or any(type(code) is not str or not code for code in blockers)
+        or value.get("assessment_execution_status") != "NOT_RUN"
+        or type(findings) is not list
+        or not findings
+        or not all(
+            _valid_manifest_refresh_finding(row, tier=tier)
+            for row in findings
+        )
+        or value.get("refresh_is_admission") is not False
+        or value.get("refresh_is_polish") is not False
+        or value.get("polished") is not False
+        or value.get("release_authorized") is not False
+        or value.get("deployment_authorized") is not False
+        or type(value.get("claim_boundary")) is not str
+        or not value["claim_boundary"]
+        or value.get("refresh_outcome_schema_version") is not None
+            and type(value["refresh_outcome_schema_version"]) is not str
+        or refresh_status is not None and type(refresh_status) is not str
+    ):
+        return False
+    body = {key: item for key, item in value.items() if key != "report_digest"}
+    if value.get("report_digest") != core_obligation_union.value_digest(body):
+        return False
+    if tier == 0:
+        return True
+    names = {1: "FACETS", 2: "DYNAMICS", 3: "STATICS"}
+    tiers = value.get("tier_results")
+    if (
+        value.get("package_graph") is not None
+        or value.get("obligation_instances") != []
+        or value.get("denominator_status") != "NOT_RETAINED"
+        or type(tiers) is not list
+        or len(tiers) != tier
+    ):
+        return False
+    tier_fields = {
+        "tier", "tier_name", "instance_count", "status_counts", "status",
+        "checker_status_counts", "prerequisite_tiers", "execution_status",
+        "reason",
+    }
+    for depth, row in enumerate(tiers, 1):
+        if (
+            type(row) is not dict
+            or set(row) != tier_fields
+            or row.get("tier") != depth
+            or row.get("tier_name") != names[depth]
+            or row.get("instance_count") != 0
+            or row.get("status_counts") != {}
+            or row.get("status") != "UNKNOWN"
+            or row.get("checker_status_counts") != {}
+            or row.get("prerequisite_tiers") != list(range(depth))
+            or row.get("execution_status") != "NOT_RUN"
+            or type(row.get("reason")) is not str
+            or not row["reason"]
+        ):
+            return False
+    native = value.get("native_diagnostics")
+    native_fields = {
+        "schema_version", "claim_scope", "transport", "status",
+        "tier_execution", "prerequisites", "claim_boundary", "report_digest",
+    }
+    if (
+        type(native) is not dict
+        or set(native) != native_fields
+        or native.get("schema_version") != "verifier-native-diagnostic-reference-1"
+        or native.get("claim_scope")
+            != "SOURCE_NATIVE_DIAGNOSTICS_NOT_PACKAGE_INSTANCES"
+        or native.get("transport") != "NOT_RUN_LEDGER"
+        or native.get("status") != "UNKNOWN"
+        or native.get("prerequisites") != {}
+        or type(native.get("claim_boundary")) is not str
+        or not native["claim_boundary"]
+        or type(native.get("tier_execution")) is not dict
+        or set(native["tier_execution"]) != {
+            str(depth) for depth in range(tier + 1)
+        }
+    ):
+        return False
+    if not all(
+        _valid_manifest_refresh_native_execution(
+            native["tier_execution"][str(depth)],
+            tier=depth,
+            blockers=blockers,
+        )
+        for depth in range(tier + 1)
+    ):
+        return False
+    native_body = {key: item for key, item in native.items()
+                   if key != "report_digest"}
+    return native["report_digest"] == core_obligation_union.value_digest(
+        native_body
+    )
+
+
+def _package_numeric_blockers(value: Mapping[str, Any]) -> tuple[str, ...]:
+    """Namespace numeric blockers retained by a package fallback."""
+    selected = value.get("blockers")
+    if type(selected) is not list:
+        return ()
+    return tuple(
+        f"NUMERIC_TIER1_BLOCKER:{blocker}"
+        for blocker in selected if type(blocker) is str
+    )
 
 
 def _guard_tier1_report_wire_capacity(
@@ -3974,6 +5978,52 @@ def build_self_polish_tier_parser() -> argparse.ArgumentParser:
     """Build the parser used by the command-line interface (CLI) dispatch hook."""
     parser = argparse.ArgumentParser(prog="vstd polish")
     commands = parser.add_subparsers(dest="self_polish_tier", required=True)
+
+    def add_manifest_refresh_options(action: argparse.ArgumentParser) -> None:
+        action.add_argument(
+            "--manifest-refresh",
+            choices=("auto", "check"),
+            default="auto",
+            help=(
+                "Refresh Verifier's root objects.vstd from current exact source "
+                "before assessment, or use check to refuse drift without writing."
+            ),
+        )
+        action.add_argument(
+            "--manifest-refresh-journal",
+            help=(
+                "External recovery-journal directory for an automatic refresh; "
+                "locations inside the selected repository are refused."
+            ),
+        )
+        action.add_argument(
+            "--manifest-review-policy",
+            choices=("record", "refuse"),
+            default="record",
+            help=(
+                "How a refresh treats reviewed answers whose source changed: "
+                "record reopens them and keeps every unanswered question in the "
+                "regenerated manifest (the default), refuse stops for a person."
+            ),
+        )
+
+    zero = commands.add_parser(
+        "0", help="Assess repository admission before numbered self-polish tiers."
+    )
+    zero.add_argument("--source-root", default=".")
+    zero.add_argument("--manifest")
+    zero.add_argument("--json", action="store_true")
+    add_manifest_refresh_options(zero)
+    statics = commands.add_parser(
+        "3", help="Run Statics with fresh Tier 0, 1 and 2 prerequisites.",
+        description="Evaluate the package GRAPH from root objects.vstd through Statics with fresh Tier 0, 1 and 2 diagnostics; no retained caller verdicts.",
+    )
+    statics.add_argument("--source-root", default=".")
+    statics.add_argument("--cancelled", action="store_true")
+    statics.add_argument("--json", action="store_true")
+    statics.add_argument("--native-specimens", action="store_true",
+                         help="Run source-native diagnostic controls only, not package GRAPH polish.")
+    add_manifest_refresh_options(statics)
     for tier in (1, 2):
         action = commands.add_parser(str(tier), help=(
             "Attempt source-bound Facets." if tier == 1
@@ -3989,11 +6039,82 @@ def build_self_polish_tier_parser() -> argparse.ArgumentParser:
         action.add_argument("--complete-self-representation")
         action.add_argument("--complete-self-representation-digest")
         action.add_argument("--source-root", default=".")
+        action.add_argument("--native-specimens", action="store_true",
+                            help="Select the historical source-native diagnostic contract, not package polish.")
+        action.add_argument("--cancelled", action="store_true",
+                            help="Return a cancelled package assessment without executing checks.")
         action.add_argument("--complete-tier-evidence-manifest")
         action.add_argument("--complete-tier-evidence-manifest-digest")
         action.add_argument("--evidence-replay-mechanism-digest")
         action.add_argument("--json", action="store_true")
+        add_manifest_refresh_options(action)
         if tier == 1:
+            action.add_argument(
+                "--package-graph",
+                action="store_true",
+                help=(
+                    "Wrap the exact numeric Tier-1 result in the fail-closed "
+                    "38-kind whole-package VSTD package GRAPH project gate "
+                    "rooted in objects.vstd."
+                ),
+            )
+            action.add_argument(
+                "--package-obligation-cards",
+                help=(
+                    "Directory containing a candidate JSON card for every "
+                    "admitted package object kind."
+                ),
+            )
+            action.add_argument(
+                "--package-obligation-manifest",
+                help=(
+                    "Hash manifest binding every selected candidate card's "
+                    "bytes."
+                ),
+            )
+            action.add_argument(
+                "--package-obligation-manifest-digest",
+                help="Required expected SHA-256 digest of the manifest bytes.",
+            )
+            action.add_argument(
+                "--package-obligation-reasons",
+                help=(
+                    "Optional candidate reason ledger binding all installed "
+                    "obligations and kind-tier slots to current semantics."
+                ),
+            )
+            action.add_argument(
+                "--package-obligation-reasons-digest",
+                help=(
+                    "Required expected SHA-256 digest when a candidate reason "
+                    "ledger is selected."
+                ),
+            )
+            action.add_argument(
+                "--package-owner-policy",
+                help=(
+                    "Separately selected configured-key package owner policy "
+                    "JSON."
+                ),
+            )
+            action.add_argument(
+                "--package-owner-policy-digest",
+                help="Required expected SHA-256 digest of owner policy bytes.",
+            )
+            action.add_argument(
+                "--package-owner-decisions",
+                help=(
+                    "Signed exact adoption statement for every applicable "
+                    "package owner decision."
+                ),
+            )
+            action.add_argument(
+                "--package-owner-decisions-digest",
+                help=(
+                    "Required expected SHA-256 digest of owner decision "
+                    "envelope bytes."
+                ),
+            )
             action.add_argument("--selection-digest")
             action.add_argument("--candidate-estate-repository")
             action.add_argument("--candidate-estate-revision")
@@ -4090,10 +6211,720 @@ def build_self_polish_tier_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _selected_legacy_package_options(
+        args: argparse.Namespace, tier: int,
+        ) -> list[str]:
+    """Return explicitly enumerated non-package inputs for numeric dispatch."""
+
+    if tier == 3:
+        return []
+    common = (
+        ("union_authority", args.union_authority),
+        ("union_contributions", args.union_contributions),
+        ("union_authority_digest", args.union_authority_digest),
+        ("application_authority_assessment", args.application_authority_assessment),
+        ("application_authority_assessment_digest", args.application_authority_assessment_digest),
+        ("complete_tier_ledger", args.complete_tier_ledger),
+        ("complete_tier_ledger_digest", args.complete_tier_ledger_digest),
+        ("complete_self_representation", args.complete_self_representation),
+        ("complete_self_representation_digest", args.complete_self_representation_digest),
+        ("complete_tier_evidence_manifest", args.complete_tier_evidence_manifest),
+        ("complete_tier_evidence_manifest_digest", args.complete_tier_evidence_manifest_digest),
+        ("evidence_replay_mechanism_digest", args.evidence_replay_mechanism_digest),
+    )
+    if tier == 1:
+        specific = (
+            ("package_obligation_cards", args.package_obligation_cards),
+            ("package_obligation_manifest", args.package_obligation_manifest),
+            ("package_obligation_manifest_digest", args.package_obligation_manifest_digest),
+            ("package_obligation_reasons", args.package_obligation_reasons),
+            ("package_obligation_reasons_digest", args.package_obligation_reasons_digest),
+            ("package_owner_policy", args.package_owner_policy),
+            ("package_owner_policy_digest", args.package_owner_policy_digest),
+            ("package_owner_decisions", args.package_owner_decisions),
+            ("package_owner_decisions_digest", args.package_owner_decisions_digest),
+            ("selection_digest", args.selection_digest),
+            ("candidate_estate_repository", args.candidate_estate_repository),
+            ("candidate_estate_revision", args.candidate_estate_revision),
+            ("candidate_estate_digest", args.candidate_estate_digest),
+            ("candidate_estate_applicability_ledger", args.candidate_estate_applicability_ledger),
+            ("candidate_estate_applicability_ledger_digest", args.candidate_estate_applicability_ledger_digest),
+            ("candidate_estate_authority_policy", args.candidate_estate_authority_policy),
+            ("candidate_estate_authority_policy_digest", args.candidate_estate_authority_policy_digest),
+            ("candidate_estate_authority_receipt", args.candidate_estate_authority_receipt),
+            ("candidate_estate_authority_receipt_digest", args.candidate_estate_authority_receipt_digest),
+            ("candidate_estate_authority_mechanism_digest", args.candidate_estate_authority_mechanism_digest),
+            ("candidate_estate_authority_operation_revision_digest", args.candidate_estate_authority_operation_revision_digest),
+            ("candidate_estate_authority_instruction_revision_digest", args.candidate_estate_authority_instruction_revision_digest),
+            ("candidate_estate_authority_context_revision_digest", args.candidate_estate_authority_context_revision_digest),
+            ("candidate_estate_authority_subject_digest", args.candidate_estate_authority_subject_digest),
+            ("candidate_estate_authority_evaluation_time", args.candidate_estate_authority_evaluation_time),
+            ("candidate_estate_authority_minimum_status_sequence", args.candidate_estate_authority_minimum_status_sequence),
+            ("candidate_estate_evidence_manifest", args.candidate_estate_evidence_manifest),
+            ("candidate_estate_evidence_manifest_digest", args.candidate_estate_evidence_manifest_digest),
+            ("candidate_estate_evidence_mechanism_digest", args.candidate_estate_evidence_mechanism_digest),
+            ("candidate_estate_evidence_selection", args.candidate_estate_evidence_selection),
+            ("candidate_estate_evidence_artifact", args.candidate_estate_evidence_artifact),
+        )
+    else:
+        specific = (
+            ("tier1_report", args.tier1_report),
+            ("tier1_report_digest", args.tier1_report_digest),
+            ("progression_selection", args.progression_selection),
+            ("bundle", args.bundle),
+            ("policy", args.policy),
+            ("artifacts", args.artifacts),
+            ("progression_selection_digest", args.progression_selection_digest),
+            ("progression_mechanism_digest", args.progression_mechanism_digest),
+        )
+    return [name for name, value in (*common, *specific)
+            if value is not None and value is not False]
+
+
+def _tier_zero_manifest_selection(
+        args: argparse.Namespace, tier: int,
+        ) -> tuple[Path | None, bool]:
+    """Resolve Tier-zero input and identify the canonical root manifest.
+
+    An explicit spelling of the root ``objects.vstd`` still selects automatic
+    refresh. Returning the canonical path matters for aliases because atomic
+    replacement changes the root directory entry, not an alias's old inode.
+    """
+
+    if tier != 0 or args.manifest is None:
+        return None, tier == 0
+    root = Path(args.source_root).resolve(strict=False)
+    selected = Path(args.manifest)
+    if not selected.is_absolute():
+        selected = root / selected
+    target = root / "objects.vstd"
+    try:
+        selects_root = selected.samefile(target)
+    except OSError:
+        selects_root = selected.resolve(strict=False) == target.resolve(strict=False)
+    return (target if selects_root else selected), selects_root
+
+
+def _emit_blocked_result(
+        args: Any, result: dict[str, Any], tier: int, *,
+        default_package: bool) -> int:
+    """Write one bounded blocked envelope in the selected output mode."""
+
+    raw = _json_report_wire_bytes(result)
+    if args.json:
+        output = getattr(sys.stdout, "buffer", None)
+        if output is None:
+            sys.stdout.write(raw.decode("utf-8"))
+        else:
+            sys.stdout.flush()
+            output.write(raw)
+    else:
+        if default_package:
+            _print_package_polish_summary(result, tier)
+        else:
+            _print_root_refresh_blocked_summary(result)
+    return 1 if result["status"] == "FAIL" else 2
+
+
+def _print_root_refresh_blocked_summary(result: Mapping[str, Any]) -> None:
+    """Print a tier-zero refresh block with the focus that package output keeps.
+
+    Refresh is a prerequisite, not assessment. The line states NOT_RUN and that
+    conformance is NOT_ESTABLISHED so a blocked run cannot read as a pass.
+    """
+
+    print(
+        f"[{result['status']}] root objects.vstd refresh; "
+        "assessment=NOT_RUN; polished=false; "
+        "whole_package_conformance=NOT_ESTABLISHED"
+    )
+    for blocker in result.get("blockers", []):
+        print("- " + (_bounded_human_text(blocker, maximum=512) or ""))
+    _print_refresh_blocked_findings(result.get("findings", []))
+
+
+# A review of a few files reads best as full per-finding blocks.  Past this many
+# findings the same instruction repeats once per classified kind and buries the
+# next step, so the human view groups them by changed file instead.
+_REFRESH_FULL_DETAIL_LIMIT = 12
+_REFRESH_FILE_LINE_LIMIT = 25
+
+
+def _print_refresh_blocked_findings(findings: Any) -> None:
+    """Print refresh blockers; group by changed file once there are many.
+
+    Human output only: ``--json`` keeps every finding, and the digest-bound wire
+    shape is unchanged.  Findings that do not name a changed file keep their full
+    block, and the bounded-text escaping applies to every displayed string.
+    """
+
+    rows = [row for row in findings if type(row) is dict] \
+        if type(findings) is list else []
+    if len(rows) <= _REFRESH_FULL_DETAIL_LIMIT:
+        for row in rows:
+            _print_refresh_blocked_finding(row)
+        return
+
+    by_file: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        coordinate = row.get("coordinate")
+        if row.get("gate_id") == "manifest-refresh" \
+                and type(coordinate) is str and coordinate.startswith("file:"):
+            entry = by_file.setdefault(coordinate, {
+                "objects": set(), "kinds": set(), "count": 0, "rerun": None,
+            })
+            entry["count"] += 1
+            if type(row.get("object_id")) is str:
+                entry["objects"].add(row["object_id"])
+            if type(row.get("object_kind")) is str:
+                entry["kinds"].add(row["object_kind"])
+            rerun = row.get("rerun_argv")
+            if entry["rerun"] is None and type(rerun) is list and rerun \
+                    and all(type(argument) is str for argument in rerun):
+                entry["rerun"] = rerun
+        else:
+            _print_refresh_blocked_finding(row)
+
+    if not by_file:
+        return
+    ordered = sorted(by_file)
+    total = sum(entry["count"] for entry in by_file.values())
+    print(
+        f"{len(ordered)} changed source files need review "
+        f"({total} findings; --json lists each one):"
+    )
+    for coordinate in ordered[:_REFRESH_FILE_LINE_LIMIT]:
+        entry = by_file[coordinate]
+        kinds = ",".join(sorted(entry["kinds"]))
+        print(
+            f"  {_bounded_human_text(coordinate, maximum=512)}"
+            f"  objects={len(entry['objects'])}"
+            + (f"  kinds={_bounded_human_text(kinds, maximum=512)}" if kinds else "")
+        )
+    hidden = len(ordered) - _REFRESH_FILE_LINE_LIMIT
+    if hidden > 0:
+        print(f"  ... and {hidden} more files")
+    first = next(
+        (coordinate for coordinate in ordered if by_file[coordinate]["rerun"]),
+        None,
+    )
+    if first is not None:
+        print(
+            "Next: review the changed semantics of "
+            f"{_bounded_human_text(first.removeprefix('file:'), maximum=512)}, "
+            "then rerun the focused gate: "
+            + _human_json(by_file[first]["rerun"])
+        )
+
+
+def _print_refresh_blocked_finding(finding: Mapping[str, Any]) -> None:
+    """Print one bounded refresh finding at its exact object and obligation.
+
+    The refresh outcome is an untrusted producer envelope, so every displayed
+    string is escaped and bounded before it reaches the terminal.
+    """
+
+    status = finding.get("status")
+    if status not in {"FAIL", "UNKNOWN"}:
+        status = "UNKNOWN"
+    target = _bounded_human_text(finding.get("object_id"), maximum=256)
+    obligation = _bounded_human_text(finding.get("obligation_id"), maximum=512)
+    gate = _bounded_human_text(finding.get("gate_id"), maximum=256)
+    focus = ""
+    for name in ("coordinate", "object_kind"):
+        value = _bounded_human_text(finding.get(name), maximum=512)
+        if value is not None:
+            focus += f" {name}={value}"
+    print(
+        f"[{status}] object={target or '<repository>'} "
+        f"obligation={obligation or '<package-wide prerequisite>'} "
+        f"gate={gate or 'manifest-refresh'}" + focus
+    )
+    name = _bounded_human_text(finding.get("obligation_name"), maximum=512)
+    if name is not None:
+        print("  obligation_name=" + name)
+    reason = _bounded_human_text(finding.get("reason"))
+    if reason is not None:
+        print("  reason=" + reason)
+    rerun = finding.get("rerun_argv")
+    if type(rerun) is list and rerun \
+            and all(type(argument) is str for argument in rerun):
+        print("  rerun_argv=" + _human_json(rerun))
+    next_action = _bounded_human_text(finding.get("next_action"))
+    if next_action is not None:
+        print("  Next: " + next_action)
+
+
 def handle_self_polish_tier_argv(argv: list[str]) -> int:
-    """Handle arguments beginning with literal tier ``1`` or ``2``."""
-    args = build_self_polish_tier_parser().parse_args(argv)
+    """Handle arguments beginning with literal tier ``0``, ``1``, ``2`` or ``3``.
+
+    The installed profile document, each distinct source census and each reviewed file's
+    admission analysis are pure functions of bytes that cannot change under one command,
+    so they are built once for the whole run (refresh, assessment and capacity replay)
+    instead of once per consumer.
+    """
+    try:
+        from verifier.runtime import (
+            namespace_discovery,
+            package_contract_profiles,
+            package_semantic_review_admission,
+        )
+    except _MECHANISM_IMPORT_ERRORS:
+        # The handler reports an unavailable mechanism itself; run it unscoped.
+        return _handle_self_polish_tier_argv(argv)
+    with (
+        namespace_discovery.discovery_scope(),
+        package_contract_profiles.document_scope(),
+        package_semantic_review_admission.analysis_scope(),
+    ):
+        return _handle_self_polish_tier_argv(argv)
+
+
+def _manifest_refresh_module():
+    """Resolve the refresh mechanism at its bounded late-import seam."""
+
+    from verifier.runtime import package_manifest_refresh
+    return package_manifest_refresh
+
+
+def _package_polish_modules():
+    """Resolve the package assessor and its validator at one late-import seam."""
+
+    from verifier.runtime import package_polish
+    from verifier.runtime import package_polish_schema_validation
+    return package_polish, package_polish_schema_validation
+
+
+def _handle_self_polish_tier_argv(argv: list[str]) -> int:
+    parser = build_self_polish_tier_parser()
+    args = parser.parse_args(argv)
     tier = int(args.self_polish_tier)
+    if tier in (1, 2) and args.cancelled and args.native_specimens:
+        parser.error(
+            "--cancelled applies to default package polish, not retained native "
+            "or legacy package inputs"
+        )
+    if (
+        tier in (1, 2)
+        and args.native_specimens
+        and getattr(args, "package_graph", False)
+    ):
+        parser.error("--native-specimens and --package-graph select distinct contracts")
+
+    default_package = (
+        tier in (1, 2, 3)
+        and not args.native_specimens
+        and not getattr(args, "package_graph", False)
+    )
+    if default_package:
+        extras = _selected_legacy_package_options(args, tier)
+        if extras:
+            parser.error(
+                "Default package polish reads root objects.vstd; native evidence "
+                "options require --native-specimens, and legacy package owner/card "
+                "inputs require --package-graph."
+            )
+
+    tier_zero_manifest_path, tier_zero_selects_root = (
+        _tier_zero_manifest_selection(args, tier)
+    )
+    refresh_selected = (
+        not getattr(args, "cancelled", False)
+        and not getattr(args, "package_graph", False)
+        and not getattr(args, "native_specimens", False)
+        and not (
+            tier == 0
+            and args.manifest is not None
+            and not tier_zero_selects_root
+        )
+    )
+    refresh = None
+    if refresh_selected:
+        try:
+            package_manifest_refresh = _manifest_refresh_module()
+        except _MECHANISM_IMPORT_ERRORS:
+            return _emit_blocked_result(
+                args,
+                _mechanism_unavailable_report(
+                    tier,
+                    default_package=default_package,
+                    blockers=["MANIFEST_REFRESH_MECHANISM_UNAVAILABLE"],
+                ),
+                tier,
+                default_package=default_package,
+            )
+
+        try:
+            refresh = package_manifest_refresh.ensure_current_manifest(
+                args.source_root,
+                mode=args.manifest_refresh,
+                journal_root=args.manifest_refresh_journal,
+                review_policy=args.manifest_review_policy,
+            )
+        except package_manifest_refresh.ManifestRefreshError as exc:
+            drift = _refresh_source_drift_code(exc)
+            if drift is not None:
+                return _emit_blocked_result(
+                    args,
+                    _mechanism_unavailable_report(
+                        tier, default_package=default_package, blockers=[drift],
+                    ),
+                    tier,
+                    default_package=default_package,
+                )
+            # The outcome has a closed key set.  A preview failure's cause is therefore
+            # named as a second blocker instead of riding along as an unknown key
+            # (which only made the whole outcome look invalid and hid the cause).
+            details = dict(exc.details)
+            cause = details.pop("cause", None)
+            cause_type = details.pop("cause_type", None)
+            named = next(
+                (name for name in map(_refresh_cause_name, (cause, cause_type)) if name),
+                None,
+            )
+            refresh = {
+                "schema_version": package_manifest_refresh.OUTCOME_SCHEMA,
+                "status": exc.status,
+                "blockers": [exc.code, *([f"{exc.code}:{named}"] if named else [])],
+                **details,
+                "refresh_is_admission": False,
+                "refresh_is_polish": False,
+            }
+        if not _manifest_refresh_allows_assessment(refresh):
+            try:
+                result = _manifest_refresh_blocked_report(
+                    refresh, tier, default_package=default_package,
+                )
+            except (_ContractError, *_MECHANISM_IMPORT_ERRORS):
+                # The producer outcome or a helper module broke the envelope
+                # contract. Keep the refresh blockers, but do not trust the
+                # rejected envelope or let its failure escape as a traceback.
+                result = _mechanism_unavailable_report(
+                    tier,
+                    default_package=default_package,
+                    blockers=[
+                        *_refresh_blockers_untrusted(refresh),
+                        "MANIFEST_REFRESH_BLOCKED_ENVELOPE_INVALID",
+                    ],
+                )
+            return _emit_blocked_result(
+                args, result, tier, default_package=default_package,
+            )
+        if refresh["status"] == "REMIGRATED":
+            summary = {
+                key: refresh[key]
+                for key in (
+                    "schema_version",
+                    "status",
+                    "before_digest",
+                    "after_digest",
+                    "source_census_digest",
+                    "migration_mechanism_digest",
+                )
+            }
+            print(
+                "vstd manifest refresh: "
+                + json.dumps(summary, sort_keys=True, separators=(",", ":")),
+                file=sys.stderr,
+            )
+    if default_package:
+        try:
+            package_polish, package_polish_schema_validation = (
+                _package_polish_modules()
+            )
+        except _MECHANISM_IMPORT_ERRORS:
+            return _emit_blocked_result(
+                args,
+                _mechanism_unavailable_report(
+                    tier,
+                    default_package=True,
+                    blockers=["PACKAGE_POLISH_MECHANISM_UNAVAILABLE"],
+                ),
+                tier,
+                default_package=True,
+            )
+
+        publication_rejection_diagnostics = None
+        result = package_polish.assess_package_polish(
+            tier, args.source_root, cancelled=args.cancelled
+        )
+        if refresh is not None:
+            result = package_polish.bind_manifest_refresh_report(
+                result, args.source_root, refresh
+            )
+        validation = (
+            package_polish_schema_validation.validate_package_polish_report(
+                result
+            )
+        )
+        try:
+            raw = _json_report_wire_bytes(result)
+        except (TypeError, ValueError, UnicodeError, RecursionError,
+                OverflowError):
+            raw = None
+        compact_encoding_available = True
+        if raw is not None and len(raw) > package_polish.MAX_REPORT_BYTES:
+            # Whitespace must not erase a complete assessment that fits the same
+            # bound compactly. Retain every field and its existing report digest;
+            # keep escaped text portable to terminals with limited encodings.
+            try:
+                raw = (
+                    json.dumps(
+                        result, sort_keys=True, separators=(",", ":"),
+                        ensure_ascii=False, allow_nan=False,
+                    ) + "\n"
+                ).encode("utf-8")
+            except (TypeError, ValueError, UnicodeError, RecursionError,
+                    OverflowError):
+                # A lone surrogate can be escaped by strict JSON while still
+                # being impossible to emit through the preferred UTF-8 compact
+                # projection. Retry compactly with deterministic ASCII escapes
+                # so an oversized normal report still reaches the fail-closed
+                # capacity path instead of bypassing its configured envelope.
+                try:
+                    raw = (
+                        json.dumps(
+                            result, sort_keys=True, separators=(",", ":"),
+                            ensure_ascii=True, allow_nan=False,
+                        ) + "\n"
+                    ).encode("utf-8")
+                except (TypeError, ValueError, UnicodeError, RecursionError,
+                        OverflowError):
+                    compact_encoding_available = False
+        if (
+            isinstance(result, dict)
+            and isinstance(result.get("schema_version"), str)
+            and result.get("schema_version") in {
+                package_polish.REPORT_SCHEMA,
+                package_polish.EXTENSIBLE_REPORT_SCHEMA,
+            }
+            and validation.valid
+            and compact_encoding_available
+            and raw is not None
+            and len(raw) > package_polish.MAX_REPORT_BYTES
+        ):
+            # Do not discard an already completed assessment by executing a
+            # cancelled replacement. The capacity receipt is derived from the
+            # evaluated report and retains its denominator and every non-PASS
+            # action. Compact UTF-8 avoids ASCII-escape expansion.
+            result = package_polish._capacity_receipt(
+                result, source_root=args.source_root,
+            )
+            try:
+                raw = (
+                    json.dumps(
+                        result, sort_keys=True, separators=(",", ":"),
+                        ensure_ascii=False, allow_nan=False,
+                    ) + "\n"
+                ).encode("utf-8")
+            except (TypeError, ValueError, UnicodeError, RecursionError,
+                    OverflowError):
+                raw = None
+            validation = (
+                package_polish_schema_validation
+                .validate_package_polish_report(result)
+            )
+        # Publication is a separate gate from assessment and capacity
+        # projection.  Validate the exact final artifact kind here so neither a
+        # normal nor a compact capacity report can pair schema-invalid PASS
+        # JSON with a successful command exit.
+        if raw is None or not validation.valid:
+            # The strict rejection receipt intentionally cannot publish fields
+            # from a schema-invalid producer. Human mode still needs a bounded,
+            # explicitly unvalidated projection so an already-known exact
+            # object/obligation failure is not replaced by only a generic code.
+            publication_rejection_diagnostics = (
+                _publication_rejection_diagnostic_projection(result, tier)
+            )
+            result = _package_polish_schema_rejection_report(
+                result,
+                tier,
+                raw,
+                schema_supported=validation.schema_supported,
+                validation_errors=validation.errors,
+                selected_schema_digest=validation.selected_schema_digest,
+                validator_mechanism_digest=(
+                    validation.validator_mechanism_digest
+                ),
+                validation_errors_at_limit=validation.errors_at_limit,
+            )
+            package_polish_schema_validation.validate_publication_rejection_receipt(
+                result
+            )
+            # Validation is deliberately attempted before publication. If the
+            # validation mechanism itself reports non-PASS, retain this already
+            # non-PASS receipt rather than ever restoring the rejected source
+            # report; the receipt validator exposes that failure to direct tests.
+            raw = _json_report_wire_bytes(result)
+        if args.json:
+            # Emit the bytes we bounded: text-mode newline translation can make
+            # redirected output larger on Windows. Text-only captures still work.
+            output = getattr(sys.stdout, "buffer", None)
+            if output is None:
+                sys.stdout.write(raw.decode("utf-8"))
+            else:
+                sys.stdout.flush()
+                output.write(raw)
+        else:
+            if publication_rejection_diagnostics is not None:
+                print(
+                    "[UNKNOWN] package polish publication rejected; bounded "
+                    "source diagnostics below are unvalidated and cannot "
+                    "establish conformance"
+                )
+                _print_package_polish_summary(
+                    publication_rejection_diagnostics, tier,
+                )
+                print(
+                    "[UNKNOWN] publication rejection receipt: "
+                    + ",".join(result.get("blockers", []))
+                )
+            else:
+                _print_package_polish_summary(result, tier)
+        return {"PASS": 0, "FAIL": 1, "UNKNOWN": 2}[result["status"]]
+    if tier == 3:
+        from verifier.runtime import self_polish_statics
+
+        result = assess_self_polish_tier(3, source_root=args.source_root, cancelled=args.cancelled)
+        raw = _json_report_wire_bytes(result)
+        if len(raw) > self_polish_statics.MAX_REPORT_BYTES:
+            bounded_status = "FAIL" if result["status"] == "FAIL" else "UNKNOWN"
+            result = {
+                "schema_version": self_polish_statics.REPORT_SCHEMA,
+                "tier": 3, "tier_name": "STATICS", "status": bounded_status,
+                "selected_tier_status": bounded_status, "selected_depth": 0,
+                "blockers": ["STATICS_REPORT_CAPACITY_EXHAUSTED"],
+                "whole_tier_conformance": "NOT_ESTABLISHED",
+                "full_application_status": "UNKNOWN", "polished": False,
+                "release_authorized": False, "deployment_authorized": False,
+            }
+            result["report_digest"] = core_obligation_union.value_digest(result)
+            raw = _json_report_wire_bytes(result)
+        if args.json:
+            print(raw.decode("utf-8"), end="")
+        else:
+            print(f"[{result['status']}] self-polish tier 3: STATICS; polished=false")
+            for blocker in result["blockers"]:
+                print("- " + blocker)
+        return {"PASS": 0, "FAIL": 1, "UNKNOWN": 2}[result["status"]]
+    if tier == 0:
+        from verifier.runtime import tier_zero
+
+        try:
+            root = Path(args.source_root).resolve(strict=True)
+            selected_manifest = tier_zero_manifest_path
+            result = tier_zero.assess_tier_zero(
+                root, manifest_path=selected_manifest,
+            )
+        except (OSError, ImportError, MemoryError, RecursionError,
+                OverflowError) as exc:
+            body = {
+                "schema_version": tier_zero.REPORT_SCHEMA,
+                "status": "UNKNOWN",
+                "obligation_count": 9,
+                "obligations": [],
+                "blockers": ["TIER_ZERO_ASSESSMENT_UNAVAILABLE"],
+                "error_type": type(exc).__name__,
+                "tier_1_plus_status": "NOT_ESTABLISHED",
+                "polished": False,
+                "release_authorized": False,
+                "deployment_authorized": False,
+            }
+            result = {
+                **body, "report_digest": core_obligation_union.value_digest(body)
+            }
+        except (AttributeError, KeyError, RuntimeError, TypeError, ValueError,
+                UnicodeError) as exc:
+            body = {
+                "schema_version": tier_zero.REPORT_SCHEMA,
+                "status": "FAIL",
+                "obligation_count": 9,
+                "obligations": [],
+                "blockers": [str(exc) or "TIER_ZERO_CONTRACT_VIOLATION"],
+                "tier_1_plus_status": "NOT_ESTABLISHED",
+                "polished": False,
+                "release_authorized": False,
+                "deployment_authorized": False,
+            }
+            result = {
+                **body, "report_digest": core_obligation_union.value_digest(body)
+            }
+        try:
+            from verifier.runtime.manifest_gate import admission_findings
+            result["findings"] = admission_findings(result)
+        except (OSError, ImportError, MemoryError, RecursionError, OverflowError):
+            if result["status"] != "FAIL":
+                result["status"] = "UNKNOWN"
+            result["findings"] = []
+            result["blockers"] = sorted(set(result["blockers"] + ["TIER_ZERO_FINDINGS_UNAVAILABLE"]))
+        try:
+            result.pop("report_digest", None)
+            result["report_digest"] = core_obligation_union.value_digest(result)
+            raw = (
+                json.dumps(
+                    result,
+                    sort_keys=True,
+                    separators=(",", ":"),
+                    ensure_ascii=False,
+                    allow_nan=False,
+                ) + "\n"
+            ).encode("utf-8")
+        except (MemoryError, OverflowError, RecursionError):
+            raw = b""
+        if len(raw) > tier_zero.MAX_REPORT_BYTES or not raw:
+            observed_status = result.get("status")
+            body = {
+                "schema_version": tier_zero.CAPACITY_REPORT_SCHEMA,
+                "source_report_schema": result.get("schema_version"),
+                "status": "FAIL" if observed_status == "FAIL" else "UNKNOWN",
+                "obligation_count": 9,
+                "obligations": [],
+                "blockers": ["TIER_ZERO_REPORT_CAPACITY_EXHAUSTED"],
+                "source_report_digest": result.get("report_digest"),
+                "tier_1_plus_status": "NOT_ESTABLISHED",
+                "polished": False,
+                "release_authorized": False,
+                "deployment_authorized": False,
+            }
+            result = {
+                **body,
+                "report_digest": core_obligation_union.value_digest(body),
+            }
+            raw = (
+                json.dumps(
+                    result,
+                    sort_keys=True,
+                    separators=(",", ":"),
+                    ensure_ascii=False,
+                    allow_nan=False,
+                ) + "\n"
+            ).encode("utf-8")
+        if args.json:
+            output = getattr(sys.stdout, "buffer", None)
+            if output is None:
+                sys.stdout.write(raw.decode("utf-8"))
+            else:
+                sys.stdout.flush()
+                output.write(raw)
+        else:
+            _print_tier_zero_summary(result)
+        return {"PASS": 0, "FAIL": 1, "UNKNOWN": 2}[result["status"]]
+    if tier == 1 and not args.package_graph and any(
+            value is not None for value in (
+                args.package_obligation_cards,
+                args.package_obligation_manifest,
+                args.package_obligation_manifest_digest,
+                args.package_obligation_reasons,
+                args.package_obligation_reasons_digest,
+                args.package_owner_policy,
+                args.package_owner_policy_digest,
+                args.package_owner_decisions,
+                args.package_owner_decisions_digest,
+            )):
+        parser.error(
+            "package obligation and owner-decision inputs require "
+            "--package-graph"
+        )
     try:
         authority = _json_input(args.union_authority, dict)
         contributions = _json_input(args.union_contributions, list)
@@ -4172,6 +7003,72 @@ def handle_self_polish_tier_argv(argv: list[str]) -> int:
                 ),
                 **common,
             )
+            if args.package_graph:
+                from verifier.runtime import package_self_polish
+
+                coordinate = result.get("source_coordinate")
+                if type(coordinate) is not dict:
+                    result = package_self_polish.unavailable_package_report(
+                        numeric_tier1_report=result,
+                        prior_blockers=_package_numeric_blockers(result),
+                    )
+                else:
+                    numeric_result = result
+                    try:
+                        result = package_self_polish.assess_package_self_polish(
+                            coordinate,
+                            self_verifier_tier1_report=numeric_result,
+                            source_root=args.source_root,
+                            candidate_obligation_cards_root=(
+                                args.package_obligation_cards
+                            ),
+                            candidate_obligation_manifest_path=(
+                                args.package_obligation_manifest
+                            ),
+                            expected_candidate_obligation_manifest_digest=(
+                                args.package_obligation_manifest_digest
+                            ),
+                            candidate_obligation_reason_ledger_path=(
+                                args.package_obligation_reasons
+                            ),
+                            expected_candidate_obligation_reason_ledger_digest=(
+                                args.package_obligation_reasons_digest
+                            ),
+                            owner_decision_policy_path=(
+                                args.package_owner_policy
+                            ),
+                            expected_owner_decision_policy_digest=(
+                                args.package_owner_policy_digest
+                            ),
+                            owner_decision_path=(
+                                args.package_owner_decisions
+                            ),
+                            expected_owner_decision_digest=(
+                                args.package_owner_decisions_digest
+                            ),
+                        )
+                    except (OSError, ImportError, MemoryError,
+                            RecursionError, OverflowError):
+                        result = (
+                            package_self_polish.package_assessment_unavailable_report(
+                                numeric_tier1_report=numeric_result,
+                                prior_blockers=_package_numeric_blockers(
+                                    numeric_result
+                                ),
+                            )
+                        )
+                    except (AttributeError, KeyError, RuntimeError, TypeError,
+                            ValueError, UnicodeError):
+                        result = (
+                            package_self_polish.package_assessment_contradiction_report(
+                                numeric_tier1_report=numeric_result,
+                                source_coordinate=coordinate,
+                                blocker="PACKAGE_SELF_POLISH_CONTRACT_VIOLATION",
+                                prior_blockers=_package_numeric_blockers(
+                                    numeric_result
+                                ),
+                            )
+                        )
         else:
             files = None
             if args.artifacts is not None:
@@ -4195,20 +7092,41 @@ def handle_self_polish_tier_argv(argv: list[str]) -> int:
                 ),
                 **common,
             )
-    except (OSError, _ContractError, ValueError, TypeError, UnicodeError):
-        result = _finish({
+    except (OSError, _ContractError, RuntimeError, ValueError, TypeError,
+            UnicodeError, RecursionError, OverflowError):
+        numeric_failure = _finish({
             **_base_report(tier, {}),
             "status": "FAIL",
             "selected_tier_status": "FAIL",
             "blockers": ["SELF_POLISH_TIER_CLI_INPUT_REJECTED"],
         })
+        if tier == 1 and args.package_graph:
+            from verifier.runtime import package_self_polish
+            result = package_self_polish.package_assessment_unavailable_report(
+                numeric_tier1_report=numeric_failure,
+                prior_blockers=_package_numeric_blockers(numeric_failure),
+            )
+        else:
+            result = numeric_failure
     if args.json:
-        if tier == 1:
+        if tier == 1 and not args.package_graph:
             result = _guard_tier1_report_wire_capacity(result)
+        elif (tier == 1 and args.package_graph
+                and len(_json_report_wire_bytes(result))
+                    > package_self_polish.MAX_PACKAGE_REPORT_BYTES):
+            result = (
+                package_self_polish.package_report_capacity_exhausted_report(
+                    result
+                )
+            )
         print(_json_report_wire_bytes(result).decode("utf-8"), end="")
     else:
-        print(f"[{result['status']}] self-polish tier {tier}: "
-              f"{result['tier_name']}; polished=false")
+        if tier == 1 and args.package_graph:
+            print(f"[{result['status']}] VSTD package GRAPH self-polish; "
+                  "polished=false")
+        else:
+            print(f"[{result['status']}] self-polish tier {tier}: "
+                  f"{result['tier_name']}; polished=false")
         for blocker in result["blockers"]:
             print("- " + blocker)
     return {"PASS": 0, "FAIL": 1, "UNKNOWN": 2}[result["status"]]

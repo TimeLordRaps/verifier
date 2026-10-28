@@ -5,7 +5,6 @@ Fixtures follow NAMESPACE_OBJECTS.md rather than importing the checker's slot ta
 """
 from __future__ import annotations
 
-import importlib
 import json
 from pathlib import Path
 from typing import Any
@@ -15,6 +14,7 @@ import pytest
 from verifier.core.certificate import canonical_bytes
 from verifier.core.namespace import NamespaceObject, composition_digest
 from verifier.domains.common import digest
+from verifier.domains.contracts import typed_facets as typed_facets_contract
 from verifier.domains.contracts.current_object_routes import current_object_route_catalog, replay_current_object_certificate
 
 KINDS = "HUMAN ACTOR COLLECTIVE ROLE IDENTITY OWNER HARDWARE RECEIPT OBJECT GRAPH SPACE TIME EVENT ENV DATA VERIFIER BENCH ARCH TRAIN HYPER MODEL HARNESS AGENT SIM BOT TOKEN".split()
@@ -59,7 +59,7 @@ def collection() -> list[NamespaceObject]:
 
 
 def inputs(kind: str, objects: list[NamespaceObject] | None = None, **limits: int) -> tuple[Any, dict, dict, bytes]:
-    contract = importlib.import_module("verifier.domains.contracts.typed_facets")
+    contract = typed_facets_contract
     objects = collection() if objects is None else objects
     selected = next(obj for obj in objects if obj.object_id == kind.lower())
     evidence = canonical_bytes({"schema_version": contract.COLLECTION_VERSION,

@@ -7,6 +7,17 @@ import hashlib
 import json
 
 import pytest
+import test_current_arch_shapes as arch_shapes_fixture
+import test_current_event_prerequisites as event_prerequisites_fixture
+import test_current_hardware_inventory as hardware_inventory_fixture
+import test_current_owner_eligibility as owner_eligibility_fixture
+import test_current_sim_dynamics as sim_dynamics_fixture
+import test_current_sim_external_law as sim_external_law_fixture
+import test_current_sim_internal_state as sim_internal_state_fixture
+import test_current_sim_perspective as sim_perspective_fixture
+import test_current_sim_response as sim_response_fixture
+import test_current_space_layout as space_layout_fixture
+import test_current_time_order as time_order_fixture
 
 from verifier.core.certificate import canonical_bytes, canonical_digest
 from verifier.core.evidence import EvidenceStore
@@ -20,6 +31,21 @@ from verifier.privacy.engine import EmissionEvaluator, EmissionRefusalError
 from verifier.privacy.models import (
     DisclosureBound, DisclosureSurface, EmissionContext, EmissionResult, ObserverParty,
 )
+
+
+REDACTION_FIXTURES = {
+    "hardware_inventory": hardware_inventory_fixture,
+    "time_order": time_order_fixture,
+    "space_layout": space_layout_fixture,
+    "event_prerequisites": event_prerequisites_fixture,
+    "arch_shapes": arch_shapes_fixture,
+    "sim_dynamics": sim_dynamics_fixture,
+    "sim_response": sim_response_fixture,
+    "sim_internal_state": sim_internal_state_fixture,
+    "sim_perspective": sim_perspective_fixture,
+    "sim_external_law": sim_external_law_fixture,
+    "owner_eligibility": owner_eligibility_fixture,
+}
 
 
 def _sim_model():
@@ -455,8 +481,7 @@ def test_noncanonical_disclosure_and_legacy_canonical_boundary_remain_compatible
 
 @pytest.mark.parametrize('module_name',['hardware_inventory','time_order','space_layout','event_prerequisites','arch_shapes','sim_dynamics','sim_response','sim_internal_state','sim_perspective','sim_external_law','owner_eligibility'])
 def test_actual_retained_certificate_refuses_evidence_redaction(module_name):
-    import importlib
-    fixture=importlib.import_module('test_current_'+module_name)
+    fixture=REDACTION_FIXTURES[module_name]
     module=fixture.native if module_name=="owner_eligibility" else getattr(fixture,module_name)
     request,policy,evidence=fixture.selected()
     encoded=getattr(module,'build_'+module_name+'_certificate')(request,evidence,policy=policy)

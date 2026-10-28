@@ -15,6 +15,14 @@ from verifier.domains.contracts import event_prerequisites, space_layout, time_o
 from verifier.runtime import polish
 
 ADAPTERS = (time_order, space_layout, event_prerequisites)
+_SELECTIONS = {
+    time_order: (time_order.time_order_policy, time_order.TimeOrderError),
+    space_layout: (space_layout.space_layout_policy, space_layout.SpaceLayoutError),
+    event_prerequisites: (
+        event_prerequisites.event_prerequisites_policy,
+        event_prerequisites.EventPrerequisitesError,
+    ),
+}
 
 
 class ArmedString(str):
@@ -40,12 +48,13 @@ class ForeignInt(int):
 
 
 def selection(adapter: Any) -> tuple[dict[str, Any], type[ValueError]]:
-    stem = adapter.__name__.rsplit(".", 1)[-1]
-    policy = getattr(adapter, stem + "_policy")(trust_roots=["selected-root"])
-    error = next(value for name, value in vars(adapter).items()
-                 if name.endswith("Error") and isinstance(value, type)
-                 and issubclass(value, ValueError))
+    policy_builder, error = _SELECTIONS[adapter]
+    policy = policy_builder(trust_roots=["selected-root"])
     return policy, error
+
+
+def test_selection_map_exactly_covers_retained_adapters() -> None:
+    assert set(_SELECTIONS) == set(ADAPTERS)
 
 
 @pytest.mark.parametrize("adapter", ADAPTERS)

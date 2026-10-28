@@ -32,10 +32,14 @@ MAX_DOCUMENT_BYTES = 32 * 1024 * 1024
 MAX_DESCRIPTION_BYTES = 64 * 1024 * 1024
 MAX_SNAPSHOT_BYTES = 64 * 1024 * 1024
 MAX_FILE_BYTES = 4 * 1024 * 1024
+MAX_V2_SNAPSHOT_BYTES = 128 * 1024 * 1024
+MAX_V2_FILE_BYTES = 32 * 1024 * 1024
+MAX_INLINE_SOURCE_BYTES = 512 * 1024
 MAX_FILES = 10000
 MAX_REGIONS = 10000
 MAX_AST_SOURCE_BYTES = 512 * 1024
 MAX_GIT_QUERY_BYTES = MAX_SNAPSHOT_BYTES + 16 * 1024 * 1024
+MAX_V2_GIT_QUERY_BYTES = MAX_V2_SNAPSHOT_BYTES + 16 * 1024 * 1024
 BOUNDARY = (
     "Exact commit source-region representation, selected "
     "requirement quotations and supported deterministic source "
@@ -131,7 +135,18 @@ def decode(raw: bytes) -> dict[str, Any]:
     return value
 
 
-def _git(root: Path, *args: str, git_input: bytes | None = None) -> bytes:
+def _git(
+    root: Path,
+    *args: str,
+    git_input: bytes | None = None,
+    max_output_bytes: int = MAX_GIT_QUERY_BYTES,
+) -> bytes:
+    if (
+        type(max_output_bytes) is not int
+        or max_output_bytes < 1
+        or max_output_bytes > MAX_V2_GIT_QUERY_BYTES
+    ):
+        raise PrdelError("invalid Git query output byte bound")
     try:
         # Spool bounded Git data rather than capturing an unlimited pipe in memory.
         with tempfile.TemporaryFile() as output:
@@ -143,10 +158,10 @@ def _git(root: Path, *args: str, git_input: bytes | None = None) -> bytes:
                 timeout=30,
                 check=False,
             )
-            if output.tell() > MAX_GIT_QUERY_BYTES:
+            if output.tell() > max_output_bytes:
                 raise PrdelUnavailable("Git query output byte bound exceeded")
             output.seek(0)
-            raw = output.read(MAX_GIT_QUERY_BYTES + 1)
+            raw = output.read(max_output_bytes + 1)
     except (OSError, subprocess.SubprocessError) as exc:
         raise PrdelUnavailable("Git query unavailable within bound") from exc
     if result.returncode:
@@ -175,7 +190,22 @@ class SourceSnapshot(dict[str, bytes]):
         self.modes: dict[str, str] = {}
 
 
-def _snapshot(root: Path, revision: str) -> SourceSnapshot:
+def _snapshot(
+    root: Path,
+    revision: str,
+    *,
+    max_file_bytes: int = MAX_FILE_BYTES,
+    max_snapshot_bytes: int = MAX_SNAPSHOT_BYTES,
+) -> SourceSnapshot:
+    if (
+        type(max_file_bytes) is not int
+        or type(max_snapshot_bytes) is not int
+        or max_file_bytes < 1
+        or max_file_bytes > MAX_V2_FILE_BYTES
+        or max_snapshot_bytes < max_file_bytes
+        or max_snapshot_bytes > MAX_V2_SNAPSHOT_BYTES
+    ):
+        raise PrdelError("invalid snapshot resource bound")
     listing = _git(root, "ls-tree", "-r", "-l", "-z", revision).split(b"\x00")
     declared_bytes = 0
     entries: list[tuple[str, str, bytes, int]] = []
@@ -210,8 +240,8 @@ def _snapshot(root: Path, revision: str) -> SourceSnapshot:
         declared_bytes += size
         if (
             size < 0
-            or size > MAX_FILE_BYTES
-            or declared_bytes > MAX_SNAPSHOT_BYTES
+            or size > max_file_bytes
+            or declared_bytes > max_snapshot_bytes
             or len(seen) > MAX_FILES
         ):
             raise PrdelError("snapshot resource bound exceeded")
@@ -223,6 +253,7 @@ def _snapshot(root: Path, revision: str) -> SourceSnapshot:
         "cat-file",
         "--batch",
         git_input=b"".join(oid + b"\n" for _, _, oid, _ in entries),
+        max_output_bytes=max_snapshot_bytes + 16 * 1024 * 1024,
     )
     if len(raw) > declared_bytes + len(entries) * 128:
         raise PrdelError("snapshot batch output bound exceeded")
@@ -252,6 +283,19 @@ def _snapshot(root: Path, revision: str) -> SourceSnapshot:
     if offset != len(raw):
         raise PrdelError("extraneous exact blob output")
     return files
+
+
+def _snapshot_for_contract(
+    root: Path, revision: str, contract: str
+) -> SourceSnapshot:
+    if contract == SCHEMA_V2:
+        return _snapshot(
+            root,
+            revision,
+            max_file_bytes=MAX_V2_FILE_BYTES,
+            max_snapshot_bytes=MAX_V2_SNAPSHOT_BYTES,
+        )
+    return _snapshot(root, revision)
 
 
 def _requirements(
@@ -405,12 +449,19 @@ def _changes(before: dict[str, bytes], after: dict[str, bytes]) -> list[dict[str
             continue
         previous, current = old or b"", new or b""
         binary = b"\x00" in previous[:8000] or b"\x00" in current[:8000]
-        try:
-            old_lines = previous.decode("utf-8").splitlines(keepends=True)
-            new_lines = current.decode("utf-8").splitlines(keepends=True)
-        except UnicodeError:
-            binary = True
+        large_artifact = (
+            previous != current
+            and max(len(previous), len(current)) > MAX_INLINE_SOURCE_BYTES
+        )
+        if large_artifact:
             old_lines, new_lines = [], []
+        else:
+            try:
+                old_lines = previous.decode("utf-8").splitlines(keepends=True)
+                new_lines = current.decode("utf-8").splitlines(keepends=True)
+            except UnicodeError:
+                binary = True
+                old_lines, new_lines = [], []
         large = len(old_lines) * len(new_lines) > 2_000_000
         prefix = suffix = 0
         if large and not binary:
@@ -423,10 +474,10 @@ def _changes(before: dict[str, bytes], after: dict[str, bytes]) -> list[dict[str
                 suffix += 1
             large = ((len(old_lines) - prefix - suffix)
                      * (len(new_lines) - prefix - suffix) > 2_000_000)
-        intervals = None if binary else _bounded_text_intervals(
+        intervals = None if binary or large_artifact else _bounded_text_intervals(
             old_lines, new_lines, prefix, suffix,
         )
-        large = not binary and intervals is None
+        large = not binary and not large_artifact and intervals is None
         if intervals is None:
             intervals = [("replace", 0, len(old_lines), 0, len(new_lines))]
         # Empty added/deleted files still have a source obligation.
@@ -461,11 +512,16 @@ def _changes(before: dict[str, bytes], after: dict[str, bytes]) -> list[dict[str
                     )
                 ),
                 "analysis_boundary": (
-                    "BINARY_CHANGE"
+                    "LARGE_EXACT_ARTIFACT_NOT_INLINED"
+                    if large_artifact
+                    else "BINARY_CHANGE"
                     if binary
                     else "LARGE_REGION_REQUIRES_SUBDIVISION" if large else None
                 ),
             }
+            if large_artifact:
+                row["before_bytes"] = len(previous) if old is not None else None
+                row["after_bytes"] = len(current) if new is not None else None
             row["id"] = "source:" + digest(canonical(row))
             row["question"] = (
                 "Explain the exact before/after change, its "
@@ -638,7 +694,8 @@ def _generate_prdel_template(
     )
     start_base, start_head = _revision(root, base), _revision(root, head)
     _git(root, "merge-base", "--is-ancestor", start_base, start_head)
-    before, after = _snapshot(root, start_base), _snapshot(root, start_head)
+    before = _snapshot_for_contract(root, start_base, contract)
+    after = _snapshot_for_contract(root, start_head, contract)
     changes = _changes(before, after)
     if source_bound:
         graph = _build_source_bound_impact_graph(before, after, changes, **(limits or {}))
@@ -791,6 +848,39 @@ def claim_text(claim: dict[str, Any], document: dict[str, Any]) -> str:
             f"head lines {row['new_range'][0]}–{row['new_range'][1]}. "
             f"Git mode {row['before_mode']} → {row['after_mode']}. "
             f"Before: {row['before_text']!r}; after: {row['after_text']!r}."
+        )
+    if kind == "exact_artifact_delta" and set(claim) == {
+        "kind",
+        "obligation_id",
+    }:
+        rows = {r["id"]: r for r in document["source_obligations"]}
+        row = rows.get(claim["obligation_id"])
+        if (
+            row is None
+            or row.get("kind") != "source"
+            or row.get("analysis_boundary")
+            != "LARGE_EXACT_ARTIFACT_NOT_INLINED"
+        ):
+            raise PrdelError("selected exact artifact delta is absent")
+        before = (
+            "absent"
+            if row.get("before_bytes") is None
+            else f"{row['before_bytes']} bytes sha256:{row['before_sha256']}"
+        )
+        after = (
+            "absent"
+            if row.get("after_bytes") is None
+            else f"{row['after_bytes']} bytes sha256:{row['after_sha256']}"
+        )
+        return (
+            "Large exact artifact "
+            + row["change_kind"]
+            + " in "
+            + _quoted(row["path"])
+            + f": {before} ({row['before_mode']}) to "
+            + f"{after} ({row['after_mode']}). Content is digest-bound but not "
+            + "inlined; semantic coverage and relationship discovery remain "
+            + "separate obligations."
         )
     if kind == "no_source_changes" and set(claim) == {"kind", "obligation_id"}:
         rows = {r["id"]: r for r in document["source_obligations"]}
@@ -1537,8 +1627,12 @@ def _validate_prdel_document(
         if replay_plan_bytes is not None:
             from verifier.runtime.prdel_evidence import replay_plan
 
-            before_replay = _snapshot(Path(root), expected["binding"]["base"])
-            after_replay = _snapshot(Path(root), expected["binding"]["head"])
+            before_replay = _snapshot_for_contract(
+                Path(root), expected["binding"]["base"], contract
+            )
+            after_replay = _snapshot_for_contract(
+                Path(root), expected["binding"]["head"], contract
+            )
             replay_assessment = replay_plan(
                 replay_plan_bytes,
                 expected_replay_plan_digest or "",
@@ -1926,7 +2020,10 @@ def _validate_prdel_document(
         selected_text = "\n".join(requirements.values())
         found.extend(
             _known_contradictions(
-                selected_text, _snapshot(Path(root), expected["binding"]["head"])
+                selected_text,
+                _snapshot_for_contract(
+                    Path(root), expected["binding"]["head"], contract
+                ),
             )
         )
         evidence = document["evidence"]
@@ -2205,7 +2302,12 @@ def _evaluate_description(
                 try:
                     findings.extend(
                         _known_contradictions(
-                            body, _snapshot(Path(root), _revision(Path(root), head))
+                            body,
+                            _snapshot_for_contract(
+                                Path(root),
+                                _revision(Path(root), head),
+                                SCHEMA_V2 if report_schema == REPORT_SCHEMA_V2 else SCHEMA,
+                            ),
                         )
                     )
                 except (PrdelUnavailable, OSError) as exc:
@@ -2274,7 +2376,11 @@ def _evaluate_description(
                 )
             )
             try:
-                snapshot = _snapshot(Path(root), _revision(Path(root), head))
+                snapshot = _snapshot_for_contract(
+                    Path(root),
+                    _revision(Path(root), head),
+                    SCHEMA_V2 if report_schema == REPORT_SCHEMA_V2 else SCHEMA,
+                )
                 report["findings"].extend(
                     _known_contradictions(assertion_text(outside, report), snapshot)
                 )

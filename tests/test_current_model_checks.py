@@ -8,7 +8,6 @@ from __future__ import annotations
 from copy import deepcopy
 from fractions import Fraction
 import hashlib
-import importlib
 import json
 from pathlib import Path
 from typing import Any
@@ -19,6 +18,7 @@ from verifier.core.certificate import canonical_bytes
 from verifier.core.namespace import NamespaceObject, composition_digest
 from verifier.domains import model
 from verifier.domains.common import Budget, Refuted, Unavailable
+from verifier.domains.contracts import model_checks, train_checks
 from verifier.domains.contracts import current_object_routes as routes
 
 SEMANTIC = "verifier-current-object-obligations-1"
@@ -118,7 +118,7 @@ def test_independent_metric_answers_and_refutations(metric, expected):
 
 
 def inputs(check: str, *, artifact=None, retained=None, objects=None, **limits):
-    contract = importlib.import_module("verifier.domains.contracts.model_checks")
+    contract = model_checks
     if artifact is None: artifact, retained = specimen()
     artifact, retained = deepcopy(artifact), deepcopy(retained)
     if objects is None:
@@ -146,7 +146,7 @@ def inputs(check: str, *, artifact=None, retained=None, objects=None, **limits):
         subject = NamespaceObject.create("model", "MODEL", artifact, {"arch": ["architecture"],
             "data": ["dataset"], "bench": ["benchmark"], "train": ["training"], "events": events,
             "env": ["environment"], "hardware": ["hardware"]})
-        train_contract = importlib.import_module("verifier.domains.contracts.train_checks")
+        train_contract = train_checks
         objects = [subject, NamespaceObject.create("architecture", "ARCH", arch),
             NamespaceObject.create("dataset", "DATA", {"samples": samples}),
             NamespaceObject.create("benchmark", "BENCH", {key: artifact[key] for key in

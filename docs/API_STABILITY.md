@@ -68,8 +68,9 @@ route establishes privacy, publication permission or full object-profile conform
 
 The experimental [generic OBJECT facets route](../src/verifier/standard/CURRENT_OBJECT_FACETS.md)
 adds current `OBJECT-1.1`: exact canonical representation and a deterministic
-record address. Any admitted kind can be its subject; the result does not
-establish that kind's own structural facets, an issued receipt or execution.
+record address. Any retained native `ObjectKind` can be its subject; the result
+does not establish that kind's own structural facets, an issued receipt,
+execution, or absence of an applicable added consequential role.
 It retains one complete record and requires external request/policy selection
 and exact certificate replay. It is a direct submodule import with the same
 revision-binding requirement as the other current-object routes.
@@ -500,8 +501,9 @@ issuance is added. The aggregate installed mechanism digest binds the new helper
 historical assessments must be requalified against the intended implementation.
 
 The experimental `verifier.domains.contracts.object_governance` module now
-selects configured signed namespace admission at `<kind>-8.1` for all 26 admitted
-kinds. `registration()` keeps its default OBJECT descriptor and historical wire
+selects configured signed namespace admission at `<kind>-8.1` for all 26 retained
+native `ObjectKind` values, not all 38 kinds in the extensible namespace.
+`registration()` keeps its default OBJECT descriptor and historical wire
 identifiers; explicit kind selection binds the actual record kind and proposition.
 Exact canonical-value comparison preserves numeric types in replayed selection
 and result fields. Signed admission and fresh revocation evidence do not establish

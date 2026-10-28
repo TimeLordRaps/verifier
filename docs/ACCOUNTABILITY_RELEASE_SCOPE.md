@@ -63,8 +63,9 @@ that governance name to the same shorthand used for a directed acyclic graph.
 ## Explicit specification seams
 
 The current [meta-tier specification](../src/verifier/standard/META_TIERS.md)
-defines the 26-object/nine-tier hierarchy and labels the earlier corroboration
-subgrid as legacy evidence. The retained runtime catalogue still has adaptation
+defines the retained 26-`ObjectKind`/nine-tier native hierarchy within the
+38-kind extensible namespace and labels the earlier corroboration subgrid as
+legacy evidence. The retained runtime catalogue still has adaptation
 at 5 and disclosure at 6. Those results do not discharge new independence,
 full privacy, consent, governance, or security objectives. The dependency-depth computation
 is distinct from `.m`, the internal objective index. A versioned semantic mapping

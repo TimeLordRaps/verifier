@@ -37,6 +37,18 @@ cannot certify edges; graph payload claims alone cannot replace retained
 arrays. Selected edge order is canonical for one exact digest, rather than an
 assertion of temporal order.
 
+Package polish has one named source-bound adaptation for Verifier's exact
+package-root GRAPH. That current object retains the four fields above plus
+`source_refresh_coordinate` and `source_semantic_profile`. After validating the
+exact original object, complete collection and owned-source representation update,
+the adapter deterministically projects only these four statics fields into a
+transient GRAPH, substitutes it into the complete current collection, constructs
+the request, installed policy, evidence and certificate in memory, and performs
+the same installed native replay. The receipt keeps both original and projected
+digests and both source bindings. This adaptation does not alter the generic
+GRAPH-3.1 contract, authorize another GRAPH to omit external selection, or make
+the source bindings part of the GRAPH-3.1 proposition.
+
 The external policy binds the installed implementation and this specification
 by a mechanism digest, selected trust-root labels and a certificate byte
 ceiling. The certificate embeds exact evidence bytes and the computed result;
@@ -52,4 +64,7 @@ Malformed or substituted policy, request, or certificate is rejected before
 a computational verdict. Provenance, causal truth, external network behavior,
 legacy Graph-profile conformance, privacy, consent, governance, security,
 full GRAPH statics-tier and object-profile conformance remain
+`NOT_ESTABLISHED`.
+The package-root adaptation's explicit installed-policy label is not external
+authority; source authenticity and source-to-runtime correspondence also remain
 `NOT_ESTABLISHED`.

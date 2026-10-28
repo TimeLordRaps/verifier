@@ -6,15 +6,14 @@ Packing is nonexecuting storage, not dependency completeness or qualification.
 
 from __future__ import annotations
 
-import importlib.util
 import io
 import json
 from pathlib import Path
-import sys
 from types import ModuleType, SimpleNamespace
 import zipfile
 
 import pytest
+from examples.stored_components import build_reference_package
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,13 +23,7 @@ ENTRYPOINT = "src/verifier/interoperability/selected.py"
 
 
 def _exporter() -> ModuleType:
-    path = ROOT / "examples/stored_components/build_reference_package.py"
-    spec = importlib.util.spec_from_file_location("reference_package_capacity_test", path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
-    return module
+    return build_reference_package
 
 
 def _capture() -> tuple[dict[str, bytes], SimpleNamespace, set[str], set[str]]:

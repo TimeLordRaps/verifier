@@ -17,7 +17,10 @@ import stat
 from typing import Callable
 import unicodedata
 
-from exact_source_scope import MemberObservation
+if __package__:
+    from .exact_source_scope import MemberObservation
+else:  # Preserve the documented direct-script import surface.
+    from exact_source_scope import MemberObservation
 
 
 WINDOWS_REPARSE_POINT = 0x400
@@ -224,7 +227,10 @@ def exact_windows_anchored_member_reader(
     def read_member(relative: str) -> MemberObservation:
         parts = _canonical_parts(relative)
         try:
-            from windows_anchored_member import AnchoredOpenError, open_anchored_member
+            if __package__:
+                from .windows_anchored_member import AnchoredOpenError, open_anchored_member
+            else:
+                from windows_anchored_member import AnchoredOpenError, open_anchored_member
         except (ImportError, AttributeError) as error:
             raise MaterializedMemberError(
                 "ANCHORED_OPEN_UNAVAILABLE", "Windows anchored opener is unavailable"

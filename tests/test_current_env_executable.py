@@ -10,7 +10,6 @@ from __future__ import annotations
 import base64
 from copy import deepcopy
 import hashlib
-import importlib
 import json
 from pathlib import Path
 import runpy
@@ -21,7 +20,7 @@ import pytest
 
 from verifier.core.certificate import canonical_bytes
 from verifier.core.namespace import NamespaceObject, composition_digest
-from verifier.domains.contracts import env_checks
+from verifier.domains.contracts import env_checks, env_executable
 
 
 def digest_bytes(raw: bytes) -> str:
@@ -34,7 +33,7 @@ def digest(value: object) -> str:
 
 def selected(*, changed_label: bool = False, changed_bytes: bool = False,
              missing_child: bool = False, limits: dict | None = None) -> Any:
-    module = importlib.import_module("verifier.domains.contracts.env_executable")
+    module = env_executable
     fixture = runpy.run_path(str(Path(__file__).with_name("test_current_env_checks.py")))
     artifact, retained = fixture["specimen"]()
     runtime_bytes = b"synthetic runtime image\n"

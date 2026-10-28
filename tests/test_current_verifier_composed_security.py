@@ -9,11 +9,11 @@ from __future__ import annotations
 
 from asyncio import CancelledError
 import base64
-import builtins
 from copy import deepcopy
 import hashlib
 import json
 from pathlib import Path
+import sys
 from typing import Any
 
 import pytest
@@ -201,14 +201,7 @@ def rebound(request: dict[str, Any], evidence: dict[str, Any]) -> tuple[dict[str
 
 
 def unavailable_backend(monkeypatch: pytest.MonkeyPatch) -> None:
-    original = builtins.__import__
-
-    def blocked(name: str, *args: Any, **kwargs: Any) -> Any:
-        if name.startswith("cryptography"):
-            raise ImportError("test signature backend unavailable")
-        return original(name, *args, **kwargs)
-
-    monkeypatch.setattr(builtins, "__import__", blocked)
+    monkeypatch.setitem(sys.modules, "cryptography.exceptions", None)
 
 
 def test_exact_same_chain_native_pair_passes_only_finite_proposition() -> None:

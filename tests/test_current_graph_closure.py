@@ -367,8 +367,8 @@ def test_closure_dependency_change_invalidates_polish_digest(relative, monkeypat
     assert polish.mechanism_digest() != before
 
 
-def test_installed_wheel_replays_graph_closure_without_source_tree(tmp_path: Path) -> None:
-    root = Path(__file__).resolve().parents[1]
+def test_installed_wheel_replays_graph_closure_without_source_tree(tmp_path: Path, wheel_source: Path) -> None:
+    root = wheel_source
     wheel_dir = tmp_path / "dist"
     wheel_dir.mkdir()
     subprocess.run([sys.executable, "-m", "pip", "wheel", "--no-deps",

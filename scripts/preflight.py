@@ -343,7 +343,14 @@ def classify_skip_reason(reason: str) -> str:
 
 
 def audit_test_skips(output: str) -> tuple[bool, dict[str, int], list[tuple[str, str]]]:
-    """Parse pytest skip output and audit against the rubric to prevent skip slippage."""
+    """Reject unaccounted skips and every xfail/xpass suppression.
+
+    The skip rubric can classify an unrun capability boundary.  It cannot turn
+    an expected failure into passing coverage.  Pytest does not emit xfail or
+    xpass detail under every reporting flag, so both detail lines and terminal
+    summary counts are inspected.  Summary-only suppression counts remain an
+    actionable discrepancy instead of being reported as a clean run.
+    """
     counts: dict[str, int] = {category: 0 for category in TEST_SKIP_RUBRIC_CATEGORIES}
     unclassified: list[tuple[str, str]] = []
 
@@ -361,16 +368,58 @@ def audit_test_skips(output: str) -> tuple[bool, dict[str, int], list[tuple[str,
         else:
             unclassified.append((loc, reason))
 
-    total_parsed = sum(counts.values()) + len(unclassified)
+    # Keep the skip denominator separate.  Xfail/xpass findings added below
+    # must never make a missing SKIPPED detail line look accounted for.
+    parsed_skip_count = sum(counts.values()) + len(unclassified)
+
+    xfail_pattern = re.compile(r"^XFAIL\s+([^\r\n]+)$", re.MULTILINE)
+    xpass_pattern = re.compile(r"^XPASS\s+([^\r\n]+)$", re.MULTILINE)
+    xfail_details = xfail_pattern.findall(output)
+    xpass_details = xpass_pattern.findall(output)
+    for detail in xfail_details:
+        unclassified.append((
+            "PYTEST_XFAIL_PRESENT",
+            "Expected failure is not passing coverage; fix the underlying test "
+            f"and remove the xfail marker: {detail.strip()}",
+        ))
+    for detail in xpass_details:
+        unclassified.append((
+            "PYTEST_XPASS_PRESENT",
+            "Non-strict XPASS leaves a stale suppression marker; remove the "
+            f"marker and rerun the unsuppressed test: {detail.strip()}",
+        ))
+
+    strict_xpass = re.findall(r"\[XPASS\(strict\)\](?:\s*([^\r\n]*))?", output)
+    for detail in strict_xpass:
+        suffix = f": {detail.strip()}" if detail.strip() else ""
+        unclassified.append((
+            "PYTEST_STRICT_XPASS_PRESENT",
+            "Strict XPASS is a failed stale-suppression gate; remove the marker "
+            "only after the test passes without suppression" + suffix,
+        ))
+
     summary_match = re.search(r"=\s*.*?\b(\d+)\s+skipped\b.*?\s*=", output)
     if not summary_match:
         summary_match = re.search(r"\b(\d+)\s+skipped\b", output)
     if summary_match:
         summary_skips = int(summary_match.group(1))
-        if summary_skips > total_parsed:
+        if summary_skips != parsed_skip_count:
             unclassified.append((
                 "PYTEST_SUMMARY_DISCREPANCY",
-                f"pytest reported {summary_skips} skipped tests, but audit parsed only {total_parsed} skips (unparsed skip slippage)",
+                f"pytest reported {summary_skips} skipped tests, but audit parsed only {parsed_skip_count} skips (unparsed skip slippage)",
+            ))
+
+    for label, detail_count, code in (
+        ("xfailed", len(xfail_details), "PYTEST_XFAIL_SUMMARY_DISCREPANCY"),
+        ("xpassed", len(xpass_details), "PYTEST_XPASS_SUMMARY_DISCREPANCY"),
+    ):
+        summary = re.search(rf"\b(\d+)\s+{label}\b", output)
+        if summary and int(summary.group(1)) != detail_count:
+            unclassified.append((
+                code,
+                f"pytest reported {summary.group(1)} {label} test(s), but the "
+                f"audit observed {detail_count} detail line(s); xfail/xpass "
+                "cannot be omitted from a complete-clean-run claim",
             ))
 
     success = len(unclassified) == 0
@@ -554,7 +603,7 @@ def check_pr_descriptions_for_push(pushes: list[tuple[str, str, str, str]],
 
 
 def check_test_skips(output: str | None = None) -> bool:
-    """Run skip audit and print classified skip rationale or unclassified slippage."""
+    """Run skip/xfail audit and reject suppression as clean coverage."""
     if output is None:
         cmd = [sys.executable, "-u", "-m", "pytest", "-vv", "-s", "--durations=10", "--timeout=60", "-rs", "tests/"]
         code, stdout, stderr = _run_command(cmd)
@@ -571,13 +620,20 @@ def check_test_skips(output: str | None = None) -> bool:
     total_skips = sum(counts.values()) + len(unclassified)
 
     if not success:
-        print(f"[SKIP AUDIT] FAIL: Found {len(unclassified)} unclassified test skip(s) risking skip slippage:")
+        print(
+            f"[SKIP AUDIT] FAIL: Found {len(unclassified)} unclosed "
+            "skip/xfail/xpass finding(s):"
+        )
         for loc, reason in unclassified:
             print(f"  - [{loc}] {reason}")
         print("\nRemedy:")
         print("  Every skipped test must be justified against docs/TEST_SKIP_RUBRIC.md.")
         print("  Either update the test skip message with a rubric tag like [OS_CAPABILITY_GUARD],")
         print("  or ensure the rationale clearly documents the missing platform capability/dependency.")
+        print(
+            "  XFAIL and XPASS have no passing-coverage rubric: repair the "
+            "underlying behavior, remove the marker, and rerun the test."
+        )
         return False
 
     if total_skips == 0:

@@ -6,14 +6,14 @@ All process outputs and upstream source fixtures are synthetic, not native evide
 
 from __future__ import annotations
 
-import importlib.util
 import json
 from pathlib import Path
-import sys
 from types import ModuleType
 from typing import Any
 
 import pytest
+import verifier as verifier_module
+from examples.scitt_native_interop import catalog_entry
 
 from test_scitt_package_comparison import change_json, comparison, specimen
 from verifier.interoperability.storage import StoredComponentPackage
@@ -25,11 +25,7 @@ Retained = tuple[Path, Path, Path, dict[str, Any]]
 
 @pytest.fixture
 def entry() -> ModuleType:
-    sys.modules["package_comparison"] = comparison
-    spec = importlib.util.spec_from_file_location("scitt_catalog_entry_test", ROOT / "examples/scitt_native_interop/catalog_entry.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    return catalog_entry
 
 
 def files(tmp_path: Path, package: StoredComponentPackage) -> tuple[Path, Path, dict[str, Any]]:
@@ -237,7 +233,12 @@ def test_explicit_external_digest_required_before_reconstruction(entry: ModuleTy
 @pytest.mark.parametrize("module_name", ["comparison", "native_runner", "verifier"])
 def test_obviously_shadowed_import_refused(entry: ModuleType, retained: Retained, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, module_name: str) -> None:
     path, _, _, made = retained
-    module = sys.modules["verifier"] if module_name == "verifier" else getattr(entry, module_name)
+    modules = {
+        "comparison": entry.comparison,
+        "native_runner": entry.native_runner,
+        "verifier": verifier_module,
+    }
+    module = modules[module_name]
     monkeypatch.setattr(module, "__file__", str(tmp_path / "shadowed.py"))
     with pytest.raises(ValueError, match="import is outside"):
         entry.inspect_entry(path, expected_entry_digest=made["entry_digest"])

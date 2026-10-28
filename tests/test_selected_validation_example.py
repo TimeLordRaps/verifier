@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import importlib.util
 from dataclasses import replace
 import json
 import os
@@ -12,6 +11,7 @@ import sys
 from types import ModuleType
 
 import pytest
+from examples.selected_validation import demo as selected_validation_demo
 
 from verifier.interoperability.storage import load_component_package, save_component_package
 
@@ -21,10 +21,7 @@ DEMO = ROOT / "examples" / "selected_validation" / "demo.py"
 
 
 def load_demo() -> ModuleType:
-    spec = importlib.util.spec_from_file_location("selected_validation_demo", DEMO)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    return selected_validation_demo
 
 
 def test_retained_example_executes_one_coordinate_without_hiding_holes() -> None:

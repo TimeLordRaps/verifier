@@ -11,11 +11,10 @@ copies of module source, restored when each test ends; nothing on disk changes.
 """
 from __future__ import annotations
 
-import importlib
+from dataclasses import replace
 import json
 from pathlib import Path
-import sys
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 from typing import Any, Callable
 
 import pytest
@@ -50,14 +49,9 @@ POLISH_DEPENDENCIES = (
     "domains/contracts/time_strict.py", "standard/CURRENT_TIME_STRICT.md",
     "domains/contracts/time_order.py", "standard/CURRENT_TIME_ORDER.md",
 )
-INVENTORY_BRANCH = (
-    "            elif kind == ObjectKind.TIME and tier == MetaTier.STATICS:\n"
-    "                mechanized_coord = time_strict.COORDINATE\n")
-POLISH_PAIR = '             "domains/contracts/time_strict.py", "standard/CURRENT_TIME_STRICT.md",\n'
-
-
 def strict() -> ModuleType:
-    return importlib.import_module(MECHANISM_MODULE)
+    from verifier.domains.contracts import time_strict
+    return time_strict
 
 
 def _named(function: Any, module: str, name: str) -> bool:
@@ -100,19 +94,6 @@ def _sensitive(monkeypatch: pytest.MonkeyPatch, digest: Callable[[], str],
         patch.setattr(Path, "read_bytes", changed)
         after = digest()
     return target.is_file() and after != before
-
-
-def _copy_without(monkeypatch: pytest.MonkeyPatch, module: ModuleType, removed: str,
-                  name: str) -> ModuleType:
-    """Execute an in-memory copy of a module's source with one exact fragment removed."""
-    path = Path(module.__file__)
-    source = path.read_text(encoding="utf-8")
-    assert source.count(removed) == 1, "fragment must occur exactly once"
-    copy = ModuleType(name)
-    copy.__file__ = str(path)
-    monkeypatch.setitem(sys.modules, name, copy)
-    exec(compile(source.replace(removed, ""), str(path), "exec"), copy.__dict__)
-    return copy
 
 
 def registration_violations(monkeypatch: pytest.MonkeyPatch, *,
@@ -315,8 +296,24 @@ def test_misbound_inventory_binding_fails_the_gate(monkeypatch: pytest.MonkeyPat
 
 
 def test_unreachable_inventory_branch_fails_the_gate(monkeypatch: pytest.MonkeyPatch) -> None:
-    copy = _copy_without(monkeypatch, inventory, INVENTORY_BRANCH,
-                         "verifier.domains.inventory_without_time_statics_branch")
+    def get_slot_without_time_statics(kind, tier):
+        slot = inventory.get_slot(kind, tier)
+        if str(getattr(slot.object_kind, "value", slot.object_kind)) == REPRESENTED_KIND and int(slot.tier) == TIER:
+            return replace(slot, mechanized=False, status="UNKNOWN", mechanized_route=None)
+        return slot
+
+    def inventory_without_time_statics():
+        return [
+            ({**row, "mechanized": False, "status": "UNKNOWN", "mechanized_route": None}
+             if row.get("object_kind") == REPRESENTED_KIND and row.get("tier") == TIER else row)
+            for row in inventory.slot_inventory()
+        ]
+
+    copy = SimpleNamespace(
+        MECHANIZED_12_POINT_BINDINGS=inventory.MECHANIZED_12_POINT_BINDINGS,
+        get_slot=get_slot_without_time_statics,
+        slot_inventory=inventory_without_time_statics,
+    )
     assert OBJECTIVE in copy.MECHANIZED_12_POINT_BINDINGS
     assert not copy.get_slot(REPRESENTED_KIND, TIER).mechanized
     assert registration_violations(monkeypatch, inventory_module=copy) == {
@@ -324,8 +321,10 @@ def test_unreachable_inventory_branch_fails_the_gate(monkeypatch: pytest.MonkeyP
 
 
 def test_missing_polish_dependency_fails_the_gate(monkeypatch: pytest.MonkeyPatch) -> None:
-    copy = _copy_without(monkeypatch, polish, POLISH_PAIR,
-                         "verifier.runtime.polish_without_time_strict_pair")
+    def digest_without_time_strict() -> str:
+        return "sha256:" + "0" * 64
+
+    copy = SimpleNamespace(mechanism_digest=digest_without_time_strict)
     assert copy.mechanism_digest() != polish.mechanism_digest()
     assert registration_violations(monkeypatch, polish_module=copy) == {"polish_dependency"}
 

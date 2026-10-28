@@ -1,11 +1,20 @@
 """Actual inherited native-reader resource errors and semantic refusal controls."""
 from __future__ import annotations
-import importlib
 import json
 from verifier.core.certificate import canonical_bytes
 import pytest
 from verifier.domains.common import Unavailable
 from verifier.domains.contracts import current_object_routes as routes
+from verifier.domains.contracts import collective_constraints
+from verifier.domains.contracts import identity_scope
+from verifier.domains.contracts import role_constraints
+from verifier.domains.contracts import role_lifecycle
+from verifier.domains.contracts import time_order
+from test_current_collective_constraints import specimen as collective_specimen
+from test_current_identity_scope import inputs as identity_inputs
+from test_current_role_constraints import selected as role_constraints_selected
+from test_current_role_lifecycle import selected as role_lifecycle_selected
+from test_current_time_order import selected as time_order_selected
 
 FAMILIES = [
     ("role_constraints", "ROLE", "selected"),
@@ -15,10 +24,26 @@ FAMILIES = [
     ("identity_scope", "IDENTITY", "inputs"),
 ]
 
+CONTRACT_MODULES = {
+    "role_constraints": role_constraints,
+    "role_lifecycle": role_lifecycle,
+    "collective_constraints": collective_constraints,
+    "time_order": time_order,
+    "identity_scope": identity_scope,
+}
+FIXTURE_FACTORIES = {
+    "role_constraints": role_constraints_selected,
+    "role_lifecycle": role_lifecycle_selected,
+    "collective_constraints": collective_specimen,
+    "time_order": time_order_selected,
+    "identity_scope": identity_inputs,
+}
+
 def selected(row):
     name,kind,factory=row
-    module=importlib.import_module("verifier.domains.contracts."+name)
-    value=getattr(importlib.import_module("test_current_"+name),factory)()
+    assert factory in {"selected", "specimen", "inputs"}
+    module=CONTRACT_MODULES[name]
+    value=FIXTURE_FACTORIES[name]()
     if name=="identity_scope":
         _,request,policy,evidence=value
     else:

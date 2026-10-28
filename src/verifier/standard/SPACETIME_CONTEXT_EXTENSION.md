@@ -48,9 +48,11 @@ an explicit context list. A context reference closes role, TIME/SPACE kind,
 target identifier, exact contextual target digest, domain and profile. Roles may
 distinguish authority validity, observation, execution, host or SIM contexts.
 Multiple domains are separate records, not ambiguous shared fields. Role/kind/
-domain keys are unique and sorted. Any of the 26 kinds may carry contexts without
-an additional HYPER. Profiles select required contexts explicitly through the
-independently supplied context policy; missing required observations stay UNKNOWN.
+domain keys are unique and sorted. Any of the 26 retained native `ObjectKind`
+values may carry this wire's contexts without an additional HYPER. This does not
+claim coverage of the 12 added consequential roles. Profiles select required
+contexts explicitly through the independently supplied context policy; missing
+required observations stay UNKNOWN.
 
 The wrapper and `verifier-contextual-namespace-composition-1` have new digest
 domains. Base namespace record and collection digests remain unchanged. Operand

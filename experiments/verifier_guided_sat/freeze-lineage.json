@@ -1,5 +1,15 @@
 {
   "changed_frozen_files": {
+    "AlgoTuneTasks/__init__.py": {
+      "change": "source-visible namespace required by the exact retained AlgoTune task imports",
+      "current": "sha256:d1a44f20bce0a4db0964124013f887d8d1bf97453f6a5087f893d7b7429c0441",
+      "previous": "ABSENT_FROM_PREVIOUS_FROZEN_DENOMINATOR"
+    },
+    "AlgoTuneTasks/base.py": {
+      "change": "minimal source-visible Task and register_task compatibility surface replacing runtime module synthesis",
+      "current": "sha256:67dd27baff0ce7e215886c7be12b00f3b17f8d051114ad35409ae03236ce9775",
+      "previous": "ABSENT_FROM_PREVIOUS_FROZEN_DENOMINATOR"
+    },
     "PREREGISTRATION.md": {
       "change": "Acronyms blockquote inserted after the title",
       "current": "sha256:df70019c80f267a49c964aeb7fde460e3424e49e26f65afc13f9fbb25267c0a4",
@@ -26,9 +36,14 @@
       "previous": "sha256:22c35f92b505b1f70717b7b95e381e64264e86a86d00f93405baf110fd14de94"
     },
     "verifier_guided_sat/external_verifiers.py": {
-      "change": "leading Acronyms comment block; comment lines lie outside the Python syntax tree and outside the engineering-surface line count",
-      "current": "sha256:fd7e017309c8d24213fd4cbcd16d2e4ee7abe70005f385f7d75ad7bfa4dd55dc",
-      "previous": "sha256:02d11b916a0f6b515a04df1dded4cef5508ca014f3ed2c25f88bd3479d7f06d7"
+      "change": "runtime module synthesis was replaced by exact source-visible imports and the selected experiment root is now bound before loading; verifier contract digests remain unchanged",
+      "current": "sha256:7b3e9a95713a698c63654e2197fa6709c1d748611ef104bc6c1f94fedc0df460",
+      "previous": "sha256:fd7e017309c8d24213fd4cbcd16d2e4ee7abe70005f385f7d75ad7bfa4dd55dc"
+    },
+    "verifier_guided_sat/freeze.py": {
+      "change": "the two source-visible AlgoTune compatibility files were added to the frozen denominator",
+      "current": "sha256:51bee8cfbfa7e5c4ec7ff0356f02df5a7b59c433061e7397773afa2afcc1a4a3",
+      "previous": "sha256:1c796fefdd14691ff4fb1f60a636cc5cd4c0691c4ca78e543213203a47437286"
     },
     "verifier_guided_sat/harness.py": {
       "change": "leading Acronyms comment block; comment lines lie outside the Python syntax tree and outside the engineering-surface line count",
@@ -67,15 +82,21 @@
     }
   },
   "current": {
-    "cause": "Thirteen frozen files were conformed to the public-reader acronym and namespace gates, which landed after this experiment's base commit; no executable behaviour changed.",
-    "freeze_date_utc": "2026-10-03",
-    "freeze_digest": "sha256:685db0205e191462f7830379f94733c94c48847c56ad30e6c1c66602db3883c5",
+    "cause": "Before any held-out live evaluation, runtime module synthesis was replaced by exact source-visible imports, selected-root binding was added, and the two compatibility sources were added to the frozen denominator. The three verifier contract digests and all preregistered measurement and solver pins remain unchanged.",
+    "freeze_date_utc": "2026-10-14",
+    "freeze_digest": "sha256:d1ea211530c5c13568b155630d2db32e9f9fa5ee43fc223773fa204dbab81056",
     "freeze_state": "FROZEN_BEFORE_HELD_OUT",
     "held_out_live_evaluation_started": false,
     "live_trial_count": 0
   },
   "lineage_version": "vgsat-freeze-lineage-0.1",
   "previous": [
+    {
+      "evidence": "The complete 2026-10-03 manifest remains digest-addressed; its external verifier source was recovered byte-for-byte from retained worktrees before the source-visible import refactor. No held-out live evaluation had started.",
+      "freeze_date_utc": "2026-10-03",
+      "freeze_digest": "sha256:685db0205e191462f7830379f94733c94c48847c56ad30e6c1c66602db3883c5",
+      "role": "immediately preceding pre-held-out freeze"
+    },
     {
       "evidence": "Every pin reproduced byte for byte in the carried tree before any edit, and the forty-four experiment tests passed against the current repository sources.",
       "freeze_date_utc": "2026-08-24",
@@ -91,12 +112,13 @@
   ],
   "python_syntax_tree": {
     "differs": {
+      "verifier_guided_sat/external_verifiers.py": "dynamic module installation and file-location execution were replaced by exact imports plus selected-root binding",
+      "verifier_guided_sat/freeze.py": "two source-visible compatibility files were added to FROZEN_FILES",
       "verifier_guided_sat/vstd_binding.py": "three string constants only: the module docstring and two error messages"
     },
     "identical": [
       "verifier_guided_sat/benchmark.py",
       "verifier_guided_sat/canonical.py",
-      "verifier_guided_sat/external_verifiers.py",
       "verifier_guided_sat/harness.py",
       "verifier_guided_sat/independent_validation.py",
       "verifier_guided_sat/lm_backend.py",
@@ -104,7 +126,7 @@
       "verifier_guided_sat/route.py",
       "verifier_guided_sat/sat_backend.py"
     ],
-    "method": "ast.dump comparison of each frozen Python file before and after the edit"
+    "method": "ast.dump comparison; the 2026-10-14 source-visible import changes were compared against the exact preceding-freeze bytes recovered from a retained worktree"
   },
   "unchanged_frozen_files": {
     "development-noise.json": "sha256:b8299ba370673f29523c7b58401d80201a434fbe5162e7ce7acb66783ab84632",
@@ -117,7 +139,6 @@
     "verifier_guided_sat/analysis.py": "sha256:1dc64d7565c0323c4647e63863f50465056c3102f54ea3319adf6f93685fd28a",
     "verifier_guided_sat/baselines.py": "sha256:b361a3dad813d7e4c2f94c7db18d448d26f97bbf127ac21a0dcefa286a13218c",
     "verifier_guided_sat/contracts.py": "sha256:dd106dfcce0ea0c9a7e86393e4c21dacc4df02c191d189fef65e794f36f72928",
-    "verifier_guided_sat/freeze.py": "sha256:1c796fefdd14691ff4fb1f60a636cc5cd4c0691c4ca78e543213203a47437286",
     "verifier_guided_sat/instances.py": "sha256:77b6ecddc7b2988233b45d7be0cb8c91fa93ccd814c7581edd9262ccbdeaebec",
     "verifier_guided_sat/metrics.py": "sha256:51e9dfac10a9071a356c96a4ccf25ba7462b07d14bff409ba5c8a4b167e0ce3c",
     "verifier_guided_sat/noise.py": "sha256:04e455f533c77565b5922aac1578290af0e9e76b9fb39ff6dbe27955840810f3",

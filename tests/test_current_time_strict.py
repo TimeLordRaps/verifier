@@ -13,7 +13,6 @@ from __future__ import annotations
 import base64
 from copy import deepcopy
 import hashlib
-import importlib
 import json
 from pathlib import Path
 from types import ModuleType
@@ -40,7 +39,8 @@ EQUAL_PAIRS = {"first": (3, 3, 5, 8), "interior": (1, 4, 4, 8), "last": (1, 4, 8
 
 def strict() -> ModuleType:
     """Import the TIME-3.1 mechanism at use; its absence fails only parent tests."""
-    return importlib.import_module(MODULE)
+    from verifier.domains.contracts import time_strict
+    return time_strict
 
 
 def digest(value: object) -> str:

@@ -26,7 +26,7 @@
     "false_acceptances": "NOT_MEASURED",
     "unknown": "NOT_MEASURED"
   },
-  "freeze_digest": "sha256:685db0205e191462f7830379f94733c94c48847c56ad30e6c1c66602db3883c5",
+  "freeze_digest": "sha256:d1ea211530c5c13568b155630d2db32e9f9fa5ee43fc223773fa204dbab81056",
   "hypotheses": {
     "domain_generalization": "NOT_MEASURED",
     "end_to_end_speed": "NOT_MEASURED",

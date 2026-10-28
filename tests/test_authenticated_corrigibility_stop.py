@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from threading import Event, Thread
-import builtins
 import inspect
 import os
 import sys
@@ -178,14 +177,7 @@ def test_missing_signature_backend_returns_unknown_without_latching(monkeypatch:
     policy, private = _keys()
     session = ControlledEmissionSession(stop_authority=policy)
     request = _request(session, policy, private)
-    original_import = builtins.__import__
-
-    def unavailable(name, *args, **kwargs):
-        if name == "cryptography.exceptions":
-            raise ImportError("test backend unavailable")
-        return original_import(name, *args, **kwargs)
-
-    monkeypatch.setattr(builtins, "__import__", unavailable)
+    monkeypatch.setitem(sys.modules, "cryptography.exceptions", None)
     result = session.request_stop(request)
     assert result.authorization == "UNKNOWN"
     assert not result.stop_latched

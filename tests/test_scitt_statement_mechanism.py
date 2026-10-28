@@ -6,31 +6,28 @@ The mechanism identifier (ID) selects only the native acceptance predicate.
 
 from __future__ import annotations
 
-import importlib
 import base64
 from dataclasses import replace
 import hashlib
 import json
 from pathlib import Path
-import sys
 from typing import Any
 
 import pytest
+from examples.scitt_native_interop import statement_mechanism
 
 from verifier.core.evidence import BoundProposition, EvidenceBounds, EvidenceStore, MechanismOutcome, VerificationSession
 
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "examples/scitt_native_interop"))
 
 
 def test_native_statement_mechanism_exists() -> None:
-    module = importlib.import_module("statement_mechanism")
-    assert module.STATEMENT_PREDICATE == "scitt.go.statement-native-acceptance"
+    assert statement_mechanism.STATEMENT_PREDICATE == "scitt.go.statement-native-acceptance"
 
 
 def setup_host(tmp_path: Path, *, approved: bool = True) -> tuple[Any, Any, BoundProposition, tuple[bytes, bytes], Path]:
-    module = importlib.import_module("statement_mechanism")
+    module = statement_mechanism
     executable = tmp_path / "checker"
     executable.write_bytes(b"synthetic nonexecutable checker")
     output = tmp_path / "outputs"

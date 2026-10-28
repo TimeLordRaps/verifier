@@ -7,9 +7,9 @@ Actual authentication controls require the selected backend version exactly.
 """
 from __future__ import annotations
 
-import builtins
 import dataclasses
 import json
+import sys
 
 import pytest
 
@@ -84,14 +84,7 @@ def _selection(case=None, approval_index=0):
 
 def _disable_crypto(mode, monkeypatch):
     if mode == "absent":
-        original = builtins.__import__
-
-        def unavailable(name, *args, **kwargs):
-            if name == "cryptography" or name.startswith("cryptography."):
-                raise ImportError("test-only absent backend")
-            return original(name, *args, **kwargs)
-
-        monkeypatch.setattr(builtins, "__import__", unavailable)
+        monkeypatch.setitem(sys.modules, "cryptography", None)
     elif mode == "wrong-version":
         monkeypatch.setattr(cryptography, "__version__", "unsupported-test-version")
     else:

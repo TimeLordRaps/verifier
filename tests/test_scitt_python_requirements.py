@@ -6,27 +6,48 @@ JavaScript Object Notation (JSON); Secure Hash Algorithm 256-bit (SHA-256).
 
 from __future__ import annotations
 
-import importlib
 import base64
 import copy
 from pathlib import Path
+import re
+import sys
 from types import ModuleType
 from typing import Any
 
+import packaging
+import packaging.requirements as packaging_requirements_module
 import pytest
+from examples.scitt_native_interop import python_requirements
+from scripts import preflight
+
+ROOT = Path(__file__).resolve().parents[1]
+# pytest requires packaging, so its presence is mandatory and never skipped. Only the exact version is optional: the
+# requirement checker selects the packaging==26.3 parser that the scitt-requirements extra declares.
+SCITT_PARSER_BOUNDARY = ("OPTIONAL_DEPENDENCY_ABSENT: the SCITT requirement checker needs exact packaging==26.3, declared by "
+                         "the scitt-requirements extra; this environment has another packaging version")
 
 
 def test_requirements_module_exists(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "examples/scitt_native_interop"))
-    assert callable(importlib.import_module("python_requirements").capture_requirements)
+    assert callable(python_requirements.capture_requirements)
+
+
+def test_the_requirement_string_is_one_exact_pin_wherever_it_is_stated() -> None:
+    pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    group = re.search(r"^scitt-requirements\s*=\s*\[([^\]]*)\]", pyproject, re.MULTILINE)
+    assert group is not None and re.findall(r'"([^"]*)"', group.group(1)) == ["packaging==26.3"]
+    readme = (ROOT / "examples/scitt_native_interop/README.md").read_text(encoding="utf-8")
+    assert "`packaging==26.3`" in readme
+    assert python_requirements.PARSER_VERSION == "26.3"
+
+
+def test_the_parser_boundary_reason_is_machine_classified() -> None:
+    assert preflight.classify_skip_reason(SCITT_PARSER_BOUNDARY) == "OPTIONAL_DEPENDENCY_ABSENT"
 
 
 @pytest.fixture
 def checker(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
-    parser = pytest.importorskip("packaging", reason="optional selected requirement parser unavailable")
-    if parser.__version__ != "26.3": pytest.skip("requires exact optional packaging 26.3 parser")
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "examples/scitt_native_interop"))
-    return importlib.import_module("python_requirements")
+    if packaging.__version__ != "26.3": pytest.skip(SCITT_PARSER_BOUNDARY)
+    return python_requirements
 
 
 @pytest.fixture
@@ -212,9 +233,9 @@ def test_explicit_unconstrained_and_malformed_python_specifiers(checker: ModuleT
 
 
 def test_parser_import_locations_cannot_mix_installations(checker: ModuleType, environment: dict[str, str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    import packaging.requirements
+    python_requirements._parser()  # loads the pinned parser modules that the checker verifies; no packaging import here
     install(tmp_path, metadata("root"), "root")
-    monkeypatch.setattr(packaging.requirements, "__file__", str(tmp_path / "shadowed.py"))
+    monkeypatch.setattr(packaging_requirements_module, "__file__", str(tmp_path / "shadowed.py"))
     with pytest.raises(ValueError, match="mixed parser"):
         capture(checker, tmp_path, environment)
 
@@ -227,16 +248,10 @@ def test_missing_root_retained_as_unknown(checker: ModuleType, environment: dict
 
 
 def test_no_inspected_distribution_import_or_installer_call(checker: ModuleType, environment: dict[str, str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    import builtins
-    original = builtins.__import__
-
-    def guarded(name: str, *args: Any, **kwargs: Any) -> Any:
-        if name in {"root", "dep"}: pytest.fail("inspected distribution code imported")
-        return original(name, *args, **kwargs)
-
     install(tmp_path, metadata("root", requirements=("dep",)), "root")
     install(tmp_path, metadata("dep"), "dep")
-    monkeypatch.setattr(builtins, "__import__", guarded)
+    monkeypatch.setitem(sys.modules, "root", None)
+    monkeypatch.setitem(sys.modules, "dep", None)
     assert recheck(checker, capture(checker, tmp_path, environment))["status"] == "CONSISTENT"
 
 

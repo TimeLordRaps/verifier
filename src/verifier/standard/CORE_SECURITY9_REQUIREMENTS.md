@@ -11,8 +11,9 @@ its own threat model, trusted roots, scope, mechanism and falsifier. A hash,
 signature or parser result alone is insufficient. Current per-object Security-9
 propositions are not declared complete by that architecture.
 
-The installed source does completely enumerate its narrower route registry: 26
-Security-9 cells contain 29 distinct registered native route definitions. This is an
+The installed source does completely enumerate its narrower native route registry:
+26 retained-`ObjectKind` Security-9 cells contain 29 distinct registered native
+route definitions. This is an
 implementation denominator, not a claim that those definitions exhaust security
 meaning or that every route applies to a selected application. Required-instance,
 child and interaction denominators remain properties of the exact independently
@@ -20,8 +21,10 @@ selected application scope.
 
 ## Selection and conservation
 
-For each of the 26 admitted object kinds, the core application requirements contain
-exactly one rank-9 `SECURITY` family row. The row's objective census is either:
+For each of the 26 retained native `ObjectKind` values, the core application
+requirements contain exactly one rank-9 `SECURITY` family row. This denominator
+does not cover the 12 added consequential roles in the 38-kind extensible
+namespace. The row's objective census is either:
 
 - `COMPLETE`, with a nonempty exact list of every independently selected applicable
   native requirement instance; or

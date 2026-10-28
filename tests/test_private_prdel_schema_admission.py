@@ -37,6 +37,9 @@ R31_ADDITIONAL_SCHEMAS = {
     "verifier-dangerous-pathway-certificate-1.schema.json",
     "verifier-dangerous-pathway-request-1.schema.json",
     "verifier-prdel-replay-plan-1.schema.json",
+    "verifier-package-graph-self-polish-assessment-1.schema.json",
+    "verifier-package-graph-self-polish-recheck-1.schema.json",
+    "verifier-package-obligation-candidate-selection-1.schema.json",
     "verifier-self-polish-native-replay-manifest-2.schema.json",
     "verifier-self-polish-native-replay-receipt-2.schema.json",
 }

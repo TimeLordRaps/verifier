@@ -59,7 +59,7 @@ def test_v1_canonical_fixture_bytes_remain_identical():
     assert value.schema_version==storage.COMPONENT_PACKAGE_SCHEMA_VERSION
 
 def test_exact_v2_schema_selection_and_v1_schema_rejection():
-    jsonschema=pytest.importorskip('jsonschema')
+    import jsonschema
     root=Path(storage.__file__).parents[3]
     schema1=json.loads((root/'src/verifier/schemas/verifier-component-package-1.schema.json').read_bytes())
     schema2=json.loads((Path(storage.__file__).parents[1]/'schemas/verifier-component-package-2.schema.json').read_bytes())

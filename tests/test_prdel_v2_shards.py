@@ -26,7 +26,7 @@ def _select_snapshots(
     monkeypatch.setattr(
         prdel,
         "_snapshot",
-        lambda root, revision: before if revision == BASE else after,
+        lambda root, revision, **_limits: before if revision == BASE else after,
     )
 
 

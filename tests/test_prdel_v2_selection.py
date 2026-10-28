@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import copy
 import hashlib
-import importlib.util
 import json
 import os
 from pathlib import Path
 import subprocess
+
+from scripts import check_prdel_v2_selection as CHECKER
 
 
 OVERLAY_ROOT = Path(__file__).resolve().parents[1]
@@ -17,10 +18,7 @@ RETAINED_FIXTURE_COMMIT = "36790ab3ff14978ec286debc705778de32bcc6ca"
 PROFILE = OVERLAY_ROOT / "src/verifier/profiles/prdel-native-v2-selection-1.json"
 CHECKER_PATH = OVERLAY_ROOT / "scripts/check_prdel_v2_selection.py"
 
-SPEC = importlib.util.spec_from_file_location("prdel_v2_selection_checker", CHECKER_PATH)
-assert SPEC is not None and SPEC.loader is not None
-CHECKER = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(CHECKER)
+assert Path(CHECKER.__file__).resolve() == CHECKER_PATH
 
 
 def _profile() -> dict[str, object]:

@@ -6,13 +6,14 @@ Tests for exact-commit Pages promotion evidence.
 from __future__ import annotations
 
 import hashlib
-import importlib.util
 import json
 from pathlib import Path
 
 import pytest
 
 from verifier.interoperability.storage import MAX_PACKAGE_BYTES
+from scripts import build_pages as pages_builder
+from scripts import check_pages_deployment as pages_checker
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,21 +21,11 @@ HEAD = "a" * 40
 
 
 def _module():
-    path = ROOT / "scripts" / "check_pages_deployment.py"
-    spec = importlib.util.spec_from_file_location("check_pages_deployment", path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    return pages_checker
 
 
 def _build_module():
-    path = ROOT / "scripts" / "build_pages.py"
-    spec = importlib.util.spec_from_file_location("build_pages_manifest", path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    return pages_builder
 
 
 def test_deployment_documents_bind_commit_and_index_bytes() -> None:

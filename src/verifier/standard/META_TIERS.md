@@ -8,7 +8,7 @@
 > Supply-chain Levels for Software Artifacts (SLSA); Verifier Standard (VSTD);
 > verifiable execution environment (ENV).
 
-**Status:** project specification; the 26-object, nine-tier contract below governs new coordinates. The retained five-tier depth lattice is historical evidence, not a current certificate catalogue.
+**Status:** project specification; the retained 26-`ObjectKind`, nine-tier contract below governs native coordinates. The installed extensible namespace admits 38 kinds: those 26 retained native kinds plus 12 accumulating consequential roles. The retained five-tier depth lattice is historical evidence, not a current certificate catalogue.
 **Editor:** TimeLordRaps
 **License:** Apache-2.0
 **Date:** 2026-09-27
@@ -48,20 +48,28 @@ match the convention breaks every reader that pins the string.
 
 ## Current namespace census
 
-The Verifier Standard (VSTD) admits these **26** object kinds. `OBJECT` is both an
-admitted base kind and the placeholder in `<object>-<tier>.<m>`; the placeholder
-may be replaced only by an admitted kind. The VSTD-NAMESPACE itself is not an
-object. Names and finite structural relations are implemented by
+The installed extensible Verifier Standard (VSTD) namespace admits **38** kinds:
+26 retained native `ObjectKind` values and 12 accumulating consequential roles.
+`OBJECT` is both a retained native base kind and the placeholder in
+`<object>-<tier>.<m>`; using that generic label never removes an applicable role
+or its obligations. The VSTD-NAMESPACE itself is not an object. Native names and
+finite structural relations are implemented by
 [`NAMESPACE_OBJECTS.md`](NAMESPACE_OBJECTS.md) and `verifier.core.namespace`;
-admission and structural composition do not certify any object's behavior.
+the added roles are admitted by the package namespace contracts. Admission and
+structural composition do not certify any object's behavior.
 
-| Earlier source | Current objects | Count | Migration boundary |
+| Retained native source | Current native objects | Count | Migration boundary |
 |---|---|---:|---|
 | Accountability domain catalogue | `HUMAN`, `ACTOR`, `COLLECTIVE`, `ROLE`, `IDENTITY`, `OWNER` | 6 | Earlier authority and role-branch propositions require explicit remapping. |
 | Computational domain catalogue | `HARDWARE`, `ENV`, `DATA`, `VERIFIER`, `BENCH`, `TRAIN`, `HYPER`, `MODEL`, `HARNESS`, `AGENT`, `SIM`, `BOT`, `TOKEN` | 13 | Earlier numbered-profile mechanisms retain their original propositions. |
 | Graph axis | `GRAPH` | 1 | Historical Graph coordinates and wire readers remain distinct. |
 | Former VSTD object axis | `RECEIPT` | 1 | Conceptual object rename only; historical VSTD coordinates and receipt bytes are not renamed. |
-| Newly admitted kinds | `OBJECT`, `SPACE`, `TIME`, `EVENT`, `ARCH` | 5 | Structural admission does not register certificates. |
+| Retained native additions | `OBJECT`, `SPACE`, `TIME`, `EVENT`, `ARCH` | 5 | Structural admission does not register certificates. |
+
+The 12 added roles are LEDGER, TRANSACTION, ASSET, MARKET, MEASUREMENT, SENSOR,
+CONTROLLER, ACTUATOR, PROTOCOL, POLICY, ROBOT, and FINBOT. Roles accumulate when
+their conditions hold; generic `OBJECT`, `BOT`, or simulation labeling is not an
+exemption.
 
 The current structural relation is **ACTOR as a decision maker represented by
 HUMAN, AGENT, or BOT and rooted in a responsible HUMAN**. IDENTITY binds an ACTOR
@@ -75,9 +83,12 @@ have their finite operand contracts in `NAMESPACE_OBJECTS.md`. These are
 representation and checking obligations, not a grant of authority, a claim that
 an event occurred, or proof of physical isolation.
 
-The nine general meta-tiers apply separately to **every** admitted object. The
-same number does not make a computational proposition and an accountability
-proposition interchangeable. The indices are dimensionless.
+The nine general meta-tier questions apply separately to **every** admitted
+object through its selected semantic family. The retained native grid below has
+26 rows; an added consequential role does not silently become a native
+`ObjectKind` row or escape its package obligations. The same number does not make
+a computational proposition and an accountability proposition interchangeable.
+The indices are dimensionless.
 
 | Tier | Current meaning | Required question |
 |---|---|---|
@@ -103,7 +114,7 @@ object and tier; `m` is not an obligation count, topological depth, adaptation
 index, or implementation version. Registering an objective requires an exact
 proposition, typed operands, prerequisites, checking mechanism, evidence and
 provenance, assumptions, exclusions, a falsifying counterexample, and a bounded
-PASS/FAIL/UNKNOWN result. The 26 by 9 grid has 234 object-tier **slots**, not
+PASS/FAIL/UNKNOWN result. The retained native 26 by 9 grid has 234 object-tier **slots**, not
 234 implemented objectives or certificates. A parsed address does not register
 an objective. The registered [RECEIPT-9.1](CURRENT_RECEIPT_CHAIN.md) certificate
 replays one selected finite receipt hash chain against externally selected anchors.
@@ -127,7 +138,8 @@ Everything from this heading through the measured grid below records the
 earlier five-tier corroboration catalogue and its partial sixth-tier
 disclosure extension. Its numeric counts, dependency depths, named obligations,
 and historical receipt semantics remain evidence about **that catalogue only**.
-They do not redefine the current 26-object hierarchy or certify current
+They do not redefine either the retained 26-kind native hierarchy or the current
+38-kind extensible namespace, and they do not certify current
 independence, privacy, consent, or governance. The six identity/accountability
 objects below include a superseded ACTOR representation; their current
 obligations must be separately rewritten and mechanized.

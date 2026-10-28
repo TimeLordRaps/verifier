@@ -8,7 +8,6 @@ All Boolean values are dimensionless declared propositions, not physical truth.
 
 from __future__ import annotations
 
-import importlib
 import itertools
 import json
 from dataclasses import replace
@@ -57,7 +56,7 @@ def forbidden(*args: Any, **kwargs: Any) -> Any:
 
 
 def test_experimental_geometry_constraint_module_exists() -> None:
-    module = importlib.import_module("verifier.interoperability.geometry_constraints")
+    module = constraints
     assert callable(module.prepare_geometry_constraints)
 
 

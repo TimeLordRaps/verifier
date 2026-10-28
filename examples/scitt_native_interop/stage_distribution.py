@@ -16,8 +16,12 @@ import os
 from pathlib import Path
 from typing import Any
 
-import catalog_entry
-from native_runner import _ordinary, _write_new, read_regular
+if __package__:
+    from . import catalog_entry
+    from .native_runner import _ordinary, _write_new, read_regular
+else:
+    import catalog_entry
+    from native_runner import _ordinary, _write_new, read_regular
 from verifier.core.receipt import strict_json_loads
 
 

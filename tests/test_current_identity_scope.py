@@ -1,7 +1,6 @@
 """Independent current Verifier Standard (VSTD) identity-scope acceptance cases."""
 from __future__ import annotations
 
-import importlib
 import json
 from pathlib import Path
 from typing import Any
@@ -11,6 +10,7 @@ import pytest
 from verifier.core.certificate import canonical_bytes
 from verifier.core.namespace import NamespaceObject, composition_digest
 from verifier.domains.common import digest
+from verifier.domains.contracts import identity_scope
 from verifier.domains.contracts import current_object_routes as routes
 
 SEMANTIC = "verifier-current-object-obligations-1"
@@ -36,7 +36,7 @@ def specimen(kind: str = "HUMAN"):
 
 
 def inputs(kind: str = "HUMAN", *, objects=None, declaration=None, **limits):
-    contract = importlib.import_module("verifier.domains.contracts.identity_scope")
+    contract = identity_scope
     if objects is None:
         objects, declaration = specimen(kind)
     evidence = canonical_bytes({"schema_version": "verifier-current-identity-scope-evidence-1",

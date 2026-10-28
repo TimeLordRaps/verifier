@@ -9,8 +9,6 @@ without this module the base coordinate would execute none of the three. Counts 
 from __future__ import annotations
 
 import ast
-import importlib
-import importlib.util
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +16,9 @@ import pytest
 
 from test_current_typed_facets import KINDS
 from test_optional_dependency_collection import ITEM_REPORT, MODULE_REPORT, collect_without, import_time_imports, preflight
+from verifier.consent import public as public_consent_module
+from verifier.consent import stages as consent_stages_module
+from verifier.domains.contracts import consent_checks as consent_checks_contract
 
 # The root of the signed family: it defines the specimen fixture and the signing helper that the other signed modules import,
 # and it is skipped as a whole where the backend is absent. A module that imports it is skipped with it.
@@ -45,17 +46,15 @@ def signed_family(directory: Path) -> list[str]:
 
 
 def contract() -> Any:
-    return importlib.import_module("verifier.domains.contracts.consent_checks")
+    return consent_checks_contract
 
 
 def public_module():
-    assert importlib.util.find_spec("verifier.consent.public") is not None, "Public-key consent capability is absent"
-    return importlib.import_module("verifier.consent.public")
+    return public_consent_module
 
 
 def stages_module():
-    assert importlib.util.find_spec("verifier.consent.stages") is not None, "Distinct consent stages are absent"
-    return importlib.import_module("verifier.consent.stages")
+    return consent_stages_module
 
 
 @pytest.mark.parametrize("name", ["consent_checks_policy", "consent_checks_request",

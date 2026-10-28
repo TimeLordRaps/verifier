@@ -6,14 +6,13 @@ Verifier Standard (VSTD); JavaScript Object Notation (JSON); Secure Hash Algorit
 
 from __future__ import annotations
 
-import importlib.util
 import json
 from pathlib import Path
-import sys
 from types import ModuleType
 from typing import Any
 
 import pytest
+from examples.scitt_native_interop import stage_distribution
 
 from test_scitt_catalog_entry import entry, files
 from test_scitt_package_comparison import comparison, specimen
@@ -26,11 +25,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @pytest.fixture
 def staging(entry: ModuleType) -> ModuleType:
-    sys.modules["catalog_entry"] = entry
-    spec = importlib.util.spec_from_file_location("scitt_distribution_test", ROOT / "examples/scitt_native_interop/stage_distribution.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    assert stage_distribution.catalog_entry is entry
+    return stage_distribution
 
 
 @pytest.fixture

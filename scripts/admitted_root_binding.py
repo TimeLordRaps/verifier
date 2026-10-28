@@ -24,16 +24,28 @@ import os
 import re
 from typing import Any, Callable, NoReturn
 
-from exact_materialized_member import (
-    MaterializedMemberError,
-    exact_windows_anchored_member_reader,
-)
-from exact_source_scope import (
-    MemberObservation,
-    ScopeInputError,
-    _parse_manifest,
-    load_selected_source_scope,
-)
+if __package__:
+    from .exact_materialized_member import (
+        MaterializedMemberError,
+        exact_windows_anchored_member_reader,
+    )
+    from .exact_source_scope import (
+        MemberObservation,
+        ScopeInputError,
+        _parse_manifest,
+        load_selected_source_scope,
+    )
+else:  # Preserve direct execution beside the accepted sibling scripts.
+    from exact_materialized_member import (
+        MaterializedMemberError,
+        exact_windows_anchored_member_reader,
+    )
+    from exact_source_scope import (
+        MemberObservation,
+        ScopeInputError,
+        _parse_manifest,
+        load_selected_source_scope,
+    )
 
 
 FILE_ATTRIBUTE_DIRECTORY = 0x00000010

@@ -121,7 +121,7 @@ def replay(request, policy, evidence):
     )
 
 
-@pytest.mark.skipif(os.name != "nt", reason="Windows Job Object mechanism only")
+@pytest.mark.skipif(os.name != "nt", reason="OS_CAPABILITY_GUARD: Windows Job Object process containment unavailable on non-Windows hosts")
 def test_real_bounded_execution_observes_one_selected_memory_bracket():
     request, policy, evidence = selected()
     certificate, result = replay(request, policy, evidence)
@@ -134,14 +134,14 @@ def test_real_bounded_execution_observes_one_selected_memory_bracket():
     )
 
 
-@pytest.mark.skipif(os.name != "nt", reason="Windows Job Object mechanism only")
+@pytest.mark.skipif(os.name != "nt", reason="OS_CAPABILITY_GUARD: Windows Job Object process containment unavailable on non-Windows hosts")
 def test_real_lower_cap_that_succeeds_refutes_selected_bracket():
     result = replay(*selected(lower_mib=40, upper_mib=48))[1]
     assert result["status"] == "FAIL"
     assert "lower cap did not exhaust" in result["evaluation"]["details"]
 
 
-@pytest.mark.skipif(os.name != "nt", reason="Windows Job Object mechanism only")
+@pytest.mark.skipif(os.name != "nt", reason="OS_CAPABILITY_GUARD: Windows Job Object process containment unavailable on non-Windows hosts")
 def test_real_output_disagreement_refutes_selected_run():
     assert replay(*selected(expected_output=[0.0]))[1]["status"] == "FAIL"
 
@@ -333,7 +333,7 @@ def test_carried_result_substitution_is_rejected():
         )
 
 
-@pytest.mark.skipif(os.name != "nt", reason="Windows Job Object mechanism only")
+@pytest.mark.skipif(os.name != "nt", reason="OS_CAPABILITY_GUARD: Windows Job Object process containment unavailable on non-Windows hosts")
 def test_integrated_public_route_and_command(tmp_path, capsys):
     from verifier.domains.contracts import current_object_routes as routes
     from verifier.runtime.public_cli import main
@@ -388,7 +388,7 @@ def test_integrated_canonical_guard_refuses_raw_weight_redaction():
         )
 
 
-@pytest.mark.skipif(os.name != "nt", reason="Windows Job Object mechanism only")
+@pytest.mark.skipif(os.name != "nt", reason="OS_CAPABILITY_GUARD: Windows Job Object process containment unavailable on non-Windows hosts")
 @pytest.mark.parametrize("ambiguous_first", [True, False])
 def test_changed_native_observation_is_rejected_without_status_promotion(
         monkeypatch: pytest.MonkeyPatch, ambiguous_first: bool) -> None:

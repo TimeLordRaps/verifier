@@ -4,7 +4,6 @@ Verifier Standard (VSTD); JavaScript Object Notation (JSON).
 """
 from __future__ import annotations
 
-import importlib
 import json
 from pathlib import Path
 from typing import Any
@@ -14,6 +13,7 @@ import pytest
 from verifier.core.certificate import canonical_bytes
 from verifier.core.namespace import NamespaceObject, composition_digest
 from verifier.domains.common import digest
+from verifier.domains.contracts import receipt_chain
 from verifier.domains.contracts.current_object_routes import current_object_route_catalog
 
 
@@ -23,7 +23,7 @@ def test_receipt_security_is_registered_alongside_checker_dynamics() -> None:
 
 
 def specimen() -> tuple[Any, dict, dict, bytes, NamespaceObject]:
-    contract = importlib.import_module("verifier.domains.contracts.receipt_chain")
+    contract = receipt_chain
     import base64
     import hashlib
     genesis = "sha256:" + "0" * 64

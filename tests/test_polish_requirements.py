@@ -564,3 +564,20 @@ def test_core_source_manifest_rejects_ignored_discoverable_source(
         match="IGNORED_DISCOVERABLE_SOURCE_PRESENT",
     ):
         gate.capture_core_self_polish_source(root)
+
+
+def test_core_source_manifest_preserves_git_unavailability_as_unknown(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from verifier.runtime import self_polish_estate
+
+    root = _candidate_source_repository(tmp_path)
+    monkeypatch.setattr(
+        self_polish_estate,
+        "capture_candidate_source_census",
+        lambda _root: (_ for _ in ()).throw(
+            self_polish_estate.EstateError("GIT_STATE_UNAVAILABLE")
+        ),
+    )
+
+    with pytest.raises(gate.MechanismBindingUnavailable):
+        gate.capture_core_self_polish_source(root)

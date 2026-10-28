@@ -8,11 +8,13 @@ mechanisms they execute.
 
 from __future__ import annotations
 
+import argparse
 import base64
 from dataclasses import replace
 import importlib.util
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -73,7 +75,7 @@ from verifier.interoperability.claim_garden import (
 
 
 def _private_key(path: Path) -> Path:
-    cryptography = pytest.importorskip("cryptography")
+    cryptography = pytest.importorskip("cryptography", reason="OPTIONAL_DEPENDENCY_ABSENT: cryptography (seal extra) is absent, so the Ed25519 private-key fixture _private_key and every publisher test that calls it stay unexecuted here; the platform-python-contracts workflow job installs the seal extra and runs the complete suite, including this file")
     assert cryptography
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -1199,7 +1201,7 @@ def test_local_transfer_clone_rejects_link_oversize_noncanonical_and_existing_de
 
     def link_lstat(path: Path) -> object:
         if path == simulated_link:
-            return type("LinkStat", (), {"st_mode": 0o120777, "st_file_attributes": 0})()
+            return SimpleNamespace(st_mode=0o120777, st_file_attributes=0)
         return original_lstat(path)
 
     monkeypatch.setattr(Path, "lstat", link_lstat)
@@ -1391,7 +1393,7 @@ def test_export_inventory_rejects_link_or_reparse_entry(monkeypatch: pytest.Monk
         @staticmethod
         def stat(*, follow_symlinks: bool) -> object:
             assert follow_symlinks is False
-            return type("Info", (), {"st_file_attributes": 0})()
+            return SimpleNamespace(st_file_attributes=0)
 
         @staticmethod
         def is_symlink() -> bool:
@@ -1407,9 +1409,12 @@ def test_export_inventory_rejects_link_or_reparse_entry(monkeypatch: pytest.Monk
         def __iter__(self) -> object:
             return iter((LinkEntry(),))
 
-    monkeypatch.setattr(network_module.os, "scandir", lambda _: Scan())
-    with pytest.raises(NetworkError, match="symbolic links or reparse points"):
-        network_module._export_inventory(tmp_path)
+    # network_module.os is the global os module: undo the patch before pytest's own
+    # tmp_path cleanup walks the directory with os.scandir.
+    with monkeypatch.context() as patched:
+        patched.setattr(network_module.os, "scandir", lambda _: Scan())
+        with pytest.raises(NetworkError, match="symbolic links or reparse points"):
+            network_module._export_inventory(tmp_path)
 
 
 def test_unknown_fields_and_nonportable_paths_fail_closed(tmp_path: Path) -> None:
@@ -1464,7 +1469,7 @@ def test_wire_from_dict_rejects_member_orders_that_typescript_rejects(
 
 def test_silo_commit_rejects_duplicate_canonical_relations(tmp_path: Path) -> None:
     _, commit = _complete_silo(tmp_path)
-    jsonschema = pytest.importorskip("jsonschema")
+    import jsonschema
     relation = ArtifactRelation(
         relation_type="EVIDENCES",
         source_path="ground.txt",
@@ -1547,7 +1552,7 @@ def _assessment_wire() -> dict[str, object]:
 
 
 def test_assessment_schemas_and_decoder_share_every_result_value() -> None:
-    jsonschema = pytest.importorskip("jsonschema")
+    import jsonschema
     standalone = json.loads(
         Path("src/verifier/schemas/verifier-silo-assessment-1.schema.json").read_text(
             encoding="utf-8"
@@ -1587,7 +1592,7 @@ def test_assessment_schemas_and_decoder_share_every_result_value() -> None:
 def test_assessment_schemas_and_decoder_reject_results_outside_narrow_vocabulary(
     field: str, retired_result: str,
 ) -> None:
-    jsonschema = pytest.importorskip("jsonschema")
+    import jsonschema
     standalone = json.loads(
         Path("src/verifier/schemas/verifier-silo-assessment-1.schema.json").read_text(
             encoding="utf-8"
@@ -1638,8 +1643,8 @@ def test_assessment_wire_rejects_retired_property_and_authority_verdicts(tmp_pat
 
 
 def test_published_schema_accepts_canonical_record_variants(tmp_path: Path) -> None:
-    jsonschema = pytest.importorskip("jsonschema")
-    referencing = pytest.importorskip("referencing")
+    import jsonschema
+    import referencing
     key = _private_key(tmp_path / "key.pem")
     new_key = _private_key(tmp_path / "new.pem")
     publisher = publisher_from_private_key(key, "Specimen", "Schema specimen only.")
@@ -1672,8 +1677,14 @@ def test_published_schema_accepts_canonical_record_variants(tmp_path: Path) -> N
 
 
 def test_cli_exposes_complete_alpha_surface() -> None:
-    network = next(action for action in build_parser()._actions if isinstance(action, __import__("argparse")._SubParsersAction)).choices["network"]
-    commands = next(action for action in network._actions if isinstance(action, __import__("argparse")._SubParsersAction)).choices
+    network = next(
+        action for action in build_parser()._actions
+        if isinstance(action, argparse._SubParsersAction)
+    ).choices["network"]
+    commands = next(
+        action for action in network._actions
+        if isinstance(action, argparse._SubParsersAction)
+    ).choices
     assert set(commands) == {"init", "object", "commit", "inspect", "diff", "clone", "compose", "export", "rebuild", "register", "push"}
 
 
@@ -1820,7 +1831,7 @@ def test_cli_push_is_inert_without_transmit_and_authenticated_mode_is_fail_close
 
 
 def test_supported_newcomer_builder_materializes_exact_specimen(tmp_path: Path) -> None:
-    pytest.importorskip("cryptography", reason="signed newcomer materialization verifies an Ed25519 signature")
+    pytest.importorskip("cryptography", reason="OPTIONAL_DEPENDENCY_ABSENT: cryptography (seal extra) is absent, so test_supported_newcomer_builder_materializes_exact_specimen does not verify its Ed25519 signature here; the platform-python-contracts workflow job installs the seal extra and runs the complete suite, including this file")
     builder_path = Path("examples/artifact-network/build_specimen.py")
     specification = importlib.util.spec_from_file_location(
         "artifact_network_newcomer_builder", builder_path

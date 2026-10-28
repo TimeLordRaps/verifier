@@ -27,6 +27,10 @@ from typing import Any
 from verifier.core.certificate import canonical_bytes
 from verifier.domains.contracts import certificate_dag as codec
 
+# Source-owned roles survive manifest relabeling. This ledger consumes local
+# invocation identities transactionally; it is not a monetary or global ledger.
+__vstd_kinds__ = ("LEDGER", "TRANSACTION")
+
 MAX_PROPOSAL_BYTES = 4 * 1024**2
 MAX_RECEIPT_BYTES = 64 * 1024
 MAX_INVOCATIONS = 4096

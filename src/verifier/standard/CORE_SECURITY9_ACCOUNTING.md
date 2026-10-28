@@ -5,15 +5,17 @@ selection to the installed source, core requirements, consumer source coordinate
 and independently supplied digest pins. It does not authenticate the selected
 application's required-instance denominator.
 
-The installed route registry is a distinct, source-derived denominator: it contains
-26 Security-9 family cells and 29 registered Security-9 route definitions. Closing
+The installed native route registry is a distinct, source-derived denominator: it
+contains 26 retained-`ObjectKind` Security-9 family cells and 29 registered
+Security-9 route definitions. Closing
 that registry enumeration does not decide which definitions apply to a concrete
 application and does not authenticate child, interaction or certificate-instance
 completeness. The accounting mechanism digest transitively binds the progression
 mechanism and the inventory source from which that registry is derived.
 
-The selection contains exactly one family row for each of the 26 admitted object
-kinds at core rank 9. Each selected native instance binds the complete requirement
+The selection contains exactly one family row for each of the 26 retained native
+`ObjectKind` values at core rank 9. This is not a 38-kind extensible-namespace
+closure claim. Each selected native instance binds the complete requirement
 row, threat model, trusted roots, execution scope, checker mechanism, request,
 policy, at least one falsifier, native-child requirements, and interaction
 requirements. Child and interaction records carry their own source, claim,

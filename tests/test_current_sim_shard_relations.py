@@ -4,13 +4,13 @@ from __future__ import annotations
 import base64
 from copy import deepcopy
 import hashlib
-import importlib
 import json
 from pathlib import Path
 
 import pytest
 
 from verifier.core.certificate import canonical_bytes
+from verifier.domains.contracts import sim_shard_relations
 from verifier.domains.contracts import current_object_routes as routes
 from test_current_sim_shard_coverage import selected as selected_shards
 from verifier.runtime.polish import assess_polish
@@ -21,7 +21,7 @@ def commitment(value: object) -> str:
 
 
 def selected(*, relations: list | None = None, child: bytes | None | str = "default"):
-    module = importlib.import_module("verifier.domains.contracts.sim_shard_relations")
+    module = sim_shard_relations
     shard_module, shard_request, shard_policy, shard_evidence, _, _ = selected_shards()
     shard_certificate = shard_module.build_sim_shard_coverage_certificate(
         shard_request, shard_evidence, policy=shard_policy)
@@ -168,7 +168,7 @@ def test_actual_canonical_certificate_refuses_redaction():
     "standard/CURRENT_SIM_SHARD_RELATIONS.md",
 ])
 def test_checker_or_spec_substitution_invalidates_policy(monkeypatch, relative):
-    module = importlib.import_module("verifier.domains.contracts.sim_shard_relations")
+    module = sim_shard_relations
     before = module.mechanism_digest()
     target = (Path(module.__file__).resolve().parents[2] / relative).resolve()
     original = Path.read_bytes
@@ -189,7 +189,7 @@ def test_checker_or_spec_substitution_invalidates_polish_mechanism(monkeypatch, 
     from verifier.runtime import polish
 
     before = polish.mechanism_digest()
-    module = importlib.import_module("verifier.domains.contracts.sim_shard_relations")
+    module = sim_shard_relations
     target = (Path(module.__file__).resolve().parents[2] / relative).resolve()
     original = Path.read_bytes
 

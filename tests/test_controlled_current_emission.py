@@ -3,12 +3,12 @@ from __future__ import annotations
 from copy import deepcopy
 from dataclasses import asdict, replace
 import hashlib
-import importlib.util
 import json
-from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 import pytest
+import test_controlled_emission as legacy_fixture
+import test_current_certificate_emission as current_fixture
 from verifier.consent import ConsentContext, authenticate_consent, evaluate_consent
 from verifier.core.certificate import canonical_bytes, canonical_digest
 from verifier.governance import evaluate_governance, policy_digest
@@ -16,25 +16,16 @@ from verifier.privacy import DisclosureBound, DisclosureSurface
 from verifier.privacy.models import EmissionResult
 from verifier.privacy.current_certificate_emission import evaluate_current_certificate_emission
 
-ROOT = Path(__file__).resolve().parents[1]
-
 def module() -> Any:
     import verifier.controlled_emission as result
     return result
 
-def helper(name: str) -> Any:
-    spec = importlib.util.spec_from_file_location("fixture_" + name, ROOT / "tests" / (name + ".py"))
-    result = importlib.util.module_from_spec(spec)
-    assert spec and spec.loader
-    spec.loader.exec_module(result)
-    return result
-
 def legacy() -> dict[str, Any]:
-    return helper("test_controlled_emission").example.__wrapped__()
+    return legacy_fixture.example.__wrapped__()
 
 def current(kind: str, *, selected_inputs: tuple[Any, ...] | None = None) -> dict[str, Any]:
     _, request, policy, raw = (selected_inputs if selected_inputs is not None else
-                              helper("test_current_certificate_emission")._current(kind))
+                              current_fixture._current(kind))
     selected = legacy()
     action = replace(selected["action"], object_name=kind,
                      artifact_digest=hashlib.sha256(raw).hexdigest())
@@ -47,10 +38,10 @@ def current(kind: str, *, selected_inputs: tuple[Any, ...] | None = None) -> dic
     vote = {k: v for k, v in selected["governance_decisions"][0].items() if k != "signature"}
     vote.update(policy_digest=policy_digest(governance), binding=asdict(action))
     signer = governance.principals[0]
-    signed_vote = helper("test_controlled_emission").sign(vote, signer.key)
+    signed_vote = legacy_fixture.sign(vote, signer.key)
     status = {k: v for k, v in selected["governance_status"].items() if k != "signature"}
     status["policy_digest"] = policy_digest(governance)
-    signed_status = helper("test_controlled_emission").sign(status, governance.status_key)
+    signed_status = legacy_fixture.sign(status, governance.status_key)
     fields = tuple(json.loads(raw))
     selected.pop("certificate")
     return {**selected, "certificate_bytes": raw, "semantic_version": request["semantic_version"],
@@ -178,7 +169,7 @@ def test_current_authentic_revocation_or_consumption_refuses(authority: str) -> 
         status = {k: v for k, v in inputs["governance_status"].items() if k != "signature"}
         status["revoked_actors" if authority == "governance" else "consumed_invocations"] = [
             "board" if authority == "governance" else "invocation-1"]
-        inputs["governance_status"] = helper("test_controlled_emission").sign(
+        inputs["governance_status"] = legacy_fixture.sign(
             status, inputs["governance_policy"].status_key)
     result = module().evaluate_controlled_current_emission(**inputs)
     assert result["admission"] == "REJECTED"
@@ -206,7 +197,7 @@ def test_current_native_and_disclosure_bindings_are_required(changed: str) -> No
 
 
 def honest_outcome(status: str) -> dict[str, Any]:
-    fixture = helper("test_current_certificate_emission")
+    fixture = current_fixture
     native, request, objects, isolation, policy = fixture._sim_inputs()
     if status == "FAIL":
         escaped = fixture._sim_model()
@@ -398,7 +389,7 @@ def test_current_carried_receipt_is_captured_before_later_caller_mutation(monkey
 def test_current_input_capture_never_calls_a_foreign_metaclass_equality(monkeypatch: Any) -> None:
     callbacks = []
 
-    class CallbackType(type):
+    class CallbackType(type(object)):
         def __eq__(self, other: Any) -> bool:
             callbacks.append("equality")
             return False

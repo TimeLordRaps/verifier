@@ -14,6 +14,7 @@ from verifier.runtime import self_polish_estate_evidence as estate_evidence
 from verifier.runtime import self_polish_estate_native_evidence as estate_native
 from verifier.runtime import self_polish_evidence as evidence
 from verifier.runtime import self_polish_facet_reasons as facet_reasons
+from verifier.runtime import polish_requirements
 from verifier.runtime import self_polish_tiers as tiers
 
 
@@ -48,7 +49,7 @@ def _source_capture() -> dict:
     }
     census["census_digest"] = estate.value_digest(census)
     return {
-        "schema_version": "verifier-core-self-polish-source-2",
+        "schema_version": polish_requirements.CORE_SELF_POLISH_SOURCE,
         "git_head": "a" * 40,
         "git_tree": "b" * 40,
         "worktree_clean": False,
@@ -138,7 +139,7 @@ def test_tier1_cli_handler_wires_authority_and_candidate_evidence_files(
 
     monkeypatch.setattr(tiers, "assess_self_polish_tier", assess)
     result = tiers.handle_self_polish_tier_argv([
-        "1", "--json",
+        "1", "--native-specimens", "--json",
         "--candidate-estate-authority-policy", str(policy),
         "--candidate-estate-authority-policy-digest", "sha256:" + "1" * 64,
         "--candidate-estate-authority-receipt", str(receipt),
@@ -178,8 +179,43 @@ def _source_coordinate() -> dict[str, str]:
         "source_head": "a" * 40,
         "source_tree": "b" * 40,
         "source_worktree_status_digest": "sha256:" + "c" * 64,
-        "source_manifest_digest": core_obligation_union.value_digest(captured),
+        "source_manifest_digest": (
+            polish_requirements.source_manifest_digest(captured)
+        ),
     }
+
+
+def test_non_ascii_source_recapture_uses_selection_digest_encoding(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    captured = _source_capture()
+    census = captured["candidate_source_census"]
+    census["files"][0]["path"] = "sélected.py"
+    census.pop("census_digest")
+    census["census_digest"] = polish_requirements.polish._digest(
+        polish_requirements.canonical_bytes(census)
+    )
+    captured["candidate_source_census_digest"] = census["census_digest"]
+    coordinate = {
+        "source_head": captured["git_head"],
+        "source_tree": captured["git_tree"],
+        "source_worktree_status_digest": captured["worktree_status_digest"],
+        "source_manifest_digest": (
+            polish_requirements.source_manifest_digest(captured)
+        ),
+    }
+    assert coordinate["source_manifest_digest"] != (
+        core_obligation_union.value_digest(captured)
+    )
+    monkeypatch.setattr(
+        polish_requirements,
+        "capture_core_self_polish_source",
+        lambda _root: deepcopy(captured),
+    )
+
+    result = tiers._post_replay_source_recapture("selected", coordinate)
+
+    assert result["status"] == "PASS"
+    assert result["matches_selected_source"] is True
 
 
 def _attempt(*, external_pin: str = "MATCHED") -> dict:
@@ -227,10 +263,15 @@ def test_installed_route_union_and_application_authority_are_derived(
     assert union["status"] == "PASS"
     assert union["derivation"] == "INSTALLED_REGISTRY_CLOSURE"
     assert union["selected_verifier_tier_member_count"] == 45
-    assert authority["status"] == "PASS"
+    assert authority["status"] == "UNKNOWN"
     assert authority["derivation"] \
         == "COMMAND_SELECTED_INSTALLED_SELF_REPRESENTATION"
     assert authority["independent_authority_status"] == "NOT_ESTABLISHED"
+    assert authority["authority_status"] == "NOT_ESTABLISHED"
+    assert authority["semantic_completeness"] == "NOT_ESTABLISHED"
+    assert authority["blockers"] == [
+        "INDEPENDENT_APPLICATION_AUTHORITY_NOT_ESTABLISHED"
+    ]
     assert authority["release_authorized"] is False
 
 
@@ -1001,16 +1042,17 @@ def _install_tier1_outer_pass(
         monkeypatch: pytest.MonkeyPatch, replay: dict) -> None:
     monkeypatch.setattr(tiers, "_attempt_tier1", lambda *_args, **_kwargs: _attempt())
     monkeypatch.setattr(
-        tiers, "_union_summary", lambda *_args, **_kwargs: {"status": "PASS"}
+        tiers, "_union_summary", lambda *_args, **kwargs:
+        tiers._derived_route_union_summary(
+            source_coordinate=kwargs["source_coordinate"], tier=kwargs["tier"],
+            expected_members=kwargs["expected_members"],
+            denominators=tiers._denominators("verifier-core-self"),
+        )
     )
     monkeypatch.setattr(
         tiers,
         "_authority_summary",
-        lambda *_args, **_kwargs: {
-            "status": "PASS", "binding_status": "PASS",
-            "authority_status": "PASS", "child_status": "PASS",
-            "interaction_status": "PASS",
-        },
+        lambda *_args, **_kwargs: None,
     )
     monkeypatch.setattr(
         evidence,
@@ -1099,18 +1141,28 @@ def _fully_pass_retained_tier1(*, replay_complete: bool = False) -> dict:
     reasons = tiers._validated_facet_reason_assessment(
         report["installed_denominators"]
     )
+    route_union = tiers._derived_route_union_summary(
+        source_coordinate=report["source_coordinate"], tier=1,
+        expected_members=selected["registered_route_membership_count"],
+        denominators=report["installed_denominators"],
+    )
+    application_authority = tiers._derived_application_authority_summary(
+        union_summary=route_union, expected_instances=2,
+        source_coordinate=report["source_coordinate"], tier=1,
+        denominators=report["installed_denominators"],
+    )
     report.update(
         whole_tier_conformance="PASS",
         applicability_status="PASS",
-        authority_status="PASS",
+        authority_status="NOT_ESTABLISHED",
         dependency_status="PASS",
         interaction_status="PASS",
         installed_route_normative_closure="PASS",
         objective_inventory_closure="PASS",
         structural_route_crosswalk_closure="PASS",
         tier1_facet_choice_reasons=reasons,
-        union_validation={"status": "PASS", "report_digest": "sha256:" + "6" * 64},
-        application_authority={"status": "PASS"},
+        union_validation=route_union,
+        application_authority=application_authority,
         complete_tier_evidence_replay=replay,
         candidate_estate_evidence=estate_result,
         complete_tier_ledger={
@@ -1682,9 +1734,9 @@ def test_authenticated_candidate_estate_evidence_closes_only_estate_gate(
     assert report["polished"] is report["release_authorized"] is False
 
 
-def test_historical_candidate_estate_authority_is_not_current_tier1_evidence(
+def test_historical_candidate_estate_authority_replays_without_promoting_tier1(
         monkeypatch: pytest.MonkeyPatch) -> None:
-    pytest.importorskip("cryptography")
+    pytest.importorskip("cryptography", reason="OPTIONAL_DEPENDENCY_ABSENT: cryptography (seal extra) is absent, so test_historical_candidate_estate_authority_replays_without_promoting_tier1 cannot replay its Ed25519-signed estate authority here (the signed selection comes from test_self_polish_estate_evidence._selection); the platform-python-contracts workflow job installs the seal extra and runs the complete suite, including this file")
     from test_self_polish_estate_evidence import _selection
 
     candidate_estate = _candidate_estate()
@@ -1692,33 +1744,11 @@ def test_historical_candidate_estate_authority_is_not_current_tier1_evidence(
     authority_subject = _exact_estate_authority_subject(
         candidate_estate, ledger
     )
-    manifest = estate_evidence.evidence_manifest_template(
-        candidate_estate,
-        estate_evidence.canonical_bytes(ledger),
-        expected_ledger_digest=ledger["ledger_digest"],
-        estate_authority_subject=authority_subject,
-    )
-    manifest["rows"][0].update({
-        "evidence_disposition": "PASS",
-        "evidence_artifact_digest": "sha256:" + "d" * 64,
-    })
-    manifest.pop("manifest_digest")
-    manifest["manifest_digest"] = estate_evidence.value_digest(manifest)
     authority_selection = _selection(
         estate_authority.OPERATION,
         estate_evidence.value_digest(authority_subject),
         token="tier-estate-authority",
     )
-    candidate_selections = {
-        row["candidate_id"]: _selection(
-            estate_evidence.OPERATION,
-            estate_evidence.value_digest(
-                estate_evidence.candidate_evidence_subject(manifest, row)
-            ),
-            token=f"tier-candidate-{index}",
-        )
-        for index, row in enumerate(manifest["rows"], 1)
-    }
     monkeypatch.setattr(tiers, "_attempt_tier1", lambda *_args, **_kwargs: _attempt())
     monkeypatch.setattr(
         estate, "build_candidate_estate",
@@ -1730,24 +1760,19 @@ def test_historical_candidate_estate_authority_is_not_current_tier1_evidence(
         source_root="selected-source",
         expected_core_selection_digest="sha256:" + "3" * 64,
         candidate_estate_authority_replay=authority_selection,
-        candidate_estate_evidence_manifest_bytes=(
-            estate_evidence.canonical_bytes(manifest)
-        ),
-        expected_candidate_estate_evidence_manifest_digest=manifest[
-            "manifest_digest"
-        ],
-        expected_candidate_estate_evidence_mechanism_digest=(
-            estate_evidence.mechanism_digest()
-        ),
-        candidate_estate_evidence_replays=candidate_selections,
         **_candidate_estate_kwargs(candidate_estate, ledger),
     )
 
-    assert report["candidate_estate_authority"]["status"] == "FAIL"
-    assert "AUTHORITY_POLICY_NOT_CURRENT" in report[
-        "candidate_estate_authority"
-    ]["blockers"]
-    assert report["status"] == report["selected_tier_status"] == "FAIL"
+    # The historical coordinate is reproducible at its caller-selected time,
+    # but reproduction alone is not current per-candidate estate evidence and
+    # therefore cannot promote Tier 1.
+    assert report["candidate_estate_authority"]["status"] == "PASS"
+    assert report["candidate_estate_authority"]["blockers"] == []
+    assert report["candidate_estate_evidence"] is None
+    assert "CANDIDATE_ESTATE_EVIDENCE_MANIFEST_UNAVAILABLE" in report[
+        "blockers"
+    ]
+    assert report["status"] == report["selected_tier_status"] == "UNKNOWN"
     assert report["whole_tier_conformance"] == "NOT_ESTABLISHED"
     assert report["polished"] is report["release_authorized"] is False
 
@@ -2240,7 +2265,7 @@ def test_legacy_pytest_route_replay_is_not_native_obligation_evidence(
     monkeypatch.setattr(
         tiers, "assess_self_polish_tier", lambda *_args, **_kwargs: report
     )
-    assert tiers.handle_self_polish_tier_argv(["1", "--json"]) == 1
+    assert tiers.handle_self_polish_tier_argv(["1", "--native-specimens", "--json"]) == 1
     capsys.readouterr()
 
 
@@ -2563,6 +2588,47 @@ def test_tier1_union_count_is_derived_from_installed_denominator(
     ]
 
 
+def test_unknown_native_attempt_is_not_retyped_as_denominator_failure(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    unavailable = _attempt()
+    unavailable.update(
+        status="UNKNOWN",
+        gate_status="UNKNOWN",
+        installed_definition_count=None,
+        installed_membership_count=None,
+        instantiated_obligation_count=None,
+        reason="native source unavailable",
+    )
+    monkeypatch.setattr(
+        tiers, "_attempt_tier1", lambda *_args, **_kwargs: unavailable
+    )
+
+    report = tiers.assess_self_polish_tier(1, source_root="selected-source")
+
+    assert report["status"] == "UNKNOWN"
+    assert "CORE_SELF_POLISH_ATTEMPT_NOT_PASS" in report["blockers"]
+    assert "SELF_POLISH_DENOMINATOR_DIFFERS" not in report["blockers"]
+
+
+def test_unknown_native_attempt_with_declared_wrong_counts_fails_closed(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    inconsistent = _attempt()
+    inconsistent.update(
+        status="UNKNOWN",
+        gate_status="UNKNOWN",
+        installed_definition_count=999,
+        reason="native replay incomplete",
+    )
+    monkeypatch.setattr(
+        tiers, "_attempt_tier1", lambda *_args, **_kwargs: inconsistent
+    )
+
+    report = tiers.assess_self_polish_tier(1, source_root="selected-source")
+
+    assert report["status"] == report["selected_tier_status"] == "FAIL"
+    assert "SELF_POLISH_DENOMINATOR_DIFFERS" in report["blockers"]
+
+
 def test_tier1_removed_facet_reason_stops_before_downstream_closure(
         monkeypatch: pytest.MonkeyPatch) -> None:
     ledger = facet_reasons.installed_facet_reason_ledger()
@@ -2724,7 +2790,7 @@ def test_tier2_cli_ingests_dedicated_cap_without_running_progression(
 
     monkeypatch.setattr(tiers, "assess_self_polish_tier", assess)
     exit_code = tiers.handle_self_polish_tier_argv([
-        "2", "--tier1-report", str(selected),
+        "2", "--native-specimens", "--tier1-report", str(selected),
         "--tier1-report-digest", "sha256:" + "1" * 64,
         "--json",
     ])
@@ -2792,6 +2858,38 @@ def test_retained_native_tier1_accepts_exact_absent_authority_envelope_for_full_
         "candidate_results"
     ]) == 9_881
     assert selected["core_progression_attempt"] is None
+
+
+def test_retained_tier1_rejects_self_hashed_application_authority_pass(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    retained, _ = _fully_bound_retained_tier1(monkeypatch, authority_unknown=True)
+    retained["application_authority"] = {"status": "PASS"}
+    retained["authority_status"] = "PASS"
+    retained.pop("report_digest")
+    retained = tiers._finish(retained)
+    with pytest.raises(tiers._ContractError, match="TIER1_APPLICATION_AUTHORITY"):
+        tiers._retained_tier1(
+            core_obligation_union.canonical_bytes(retained), retained["report_digest"],
+            installed_denominators=retained["installed_denominators"],
+            source_root="selected-source",
+        )
+
+
+def test_retained_tier1_rejects_rehashed_missing_authority_condition_reason(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    retained, _ = _fully_bound_retained_tier1(monkeypatch, authority_unknown=True)
+    authority = retained["application_authority"]
+    authority["obligation"].pop("necessity_reason")
+    authority.pop("assessment_digest")
+    authority["assessment_digest"] = core_obligation_union.value_digest(authority)
+    retained.pop("report_digest")
+    retained = tiers._finish(retained)
+    with pytest.raises(tiers._ContractError, match="TIER1_APPLICATION_AUTHORITY"):
+        tiers._retained_tier1(
+            core_obligation_union.canonical_bytes(retained), retained["report_digest"],
+            installed_denominators=retained["installed_denominators"],
+            source_root="selected-source",
+        )
 
 
 @pytest.mark.parametrize("mutation", [
@@ -3168,6 +3266,22 @@ def test_repeated_missing_input_report_is_canonical_and_stable() -> None:
     assert first["blockers"] == ["TIER1_PASS_REPORT_REQUIRED"]
 
 
+def test_native_replay_refusal_preserves_specific_reason(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(tiers, "_attempt_tier1", lambda *_args, **_kwargs: _attempt())
+
+    def refuse(*_args, **_kwargs):
+        raise tiers.self_polish_native_replay.NativeReplayError(
+            "NATIVE_REPLAY_MECHANISM_SOURCE_DIFFERS"
+        )
+
+    monkeypatch.setattr(tiers, "_replay_tier_evidence", refuse)
+    report = tiers.assess_self_polish_tier(1, source_root="selected-source")
+    assert report["status"] == "FAIL"
+    assert "NATIVE_REPLAY_MECHANISM_SOURCE_DIFFERS" in report["blockers"]
+    assert "SELF_POLISH_TIER_CONTRACT_REJECTED" not in report["blockers"]
+
+
 @pytest.mark.parametrize("selected", ["1", "2"])
 def test_isolated_cli_handler_preserves_literal_numeric_tier(
         selected: str, monkeypatch: pytest.MonkeyPatch,
@@ -3179,8 +3293,72 @@ def test_isolated_cli_handler_preserves_literal_numeric_tier(
         return tiers._finish(tiers._base_report(tier, {}))
 
     monkeypatch.setattr(tiers, "assess_self_polish_tier", assess)
-    assert tiers.handle_self_polish_tier_argv([selected, "--json"]) == 2
+    assert tiers.handle_self_polish_tier_argv([selected, "--native-specimens", "--json"]) == 2
     result = json.loads(capsys.readouterr().out)
     assert observed == [int(selected)]
     assert result["tier"] == int(selected)
     assert result["schema_version"] == tiers.REPORT_SCHEMA
+
+
+def _isolate_tier1_attempt(monkeypatch: pytest.MonkeyPatch, refuse) -> None:
+    """Reach only the injected refusal, not the installed-mechanism drift.
+
+    The real ``_denominators`` can raise the same SimDynamicsError before
+    ``_attempt_tier1`` runs, so an unisolated test passes or fails for that
+    unrelated reason. Tier 1 reads ``denominators`` only after the attempt.
+    """
+
+    monkeypatch.setattr(tiers, "_denominators", lambda _object_id: {})
+    monkeypatch.setattr(tiers, "_attempt_tier1", refuse)
+
+
+def test_domain_contract_refusal_retains_bounded_reason_beside_stage_code(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    from verifier.domains.contracts.sim_dynamics import SimDynamicsError
+
+    def refuse(*_args, **_kwargs):
+        raise SimDynamicsError("policy differs from installed mechanism")
+
+    _isolate_tier1_attempt(monkeypatch, refuse)
+    report = tiers.assess_self_polish_tier(1, source_root="selected-source")
+
+    assert report["status"] == report["selected_tier_status"] == "FAIL"
+    assert report["blockers"] == [
+        "SELF_POLISH_TIER_CONTRACT_REJECTED",
+        "SELF_POLISH_TIER_CONTRACT_REJECTED:"
+        "POLICY_DIFFERS_FROM_INSTALLED_MECHANISM",
+    ]
+
+
+@pytest.mark.parametrize("message", [
+    "SUBJECT-LEAK-" + "x" * 400,
+    "subject 123 leaks: " + "y" * 300,
+    "bad\x1b[31m subject leak",
+    "",
+])
+def test_unbounded_or_punctuated_domain_refusal_keeps_only_stage_code(
+        message: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    from verifier.domains.contracts.sim_dynamics import SimDynamicsError
+
+    def refuse(*_args, **_kwargs):
+        raise SimDynamicsError(message)
+
+    _isolate_tier1_attempt(monkeypatch, refuse)
+    report = tiers.assess_self_polish_tier(1, source_root="selected-source")
+
+    assert report["blockers"] == ["SELF_POLISH_TIER_CONTRACT_REJECTED"]
+    serialized = json.dumps(report, sort_keys=True)
+    assert "LEAK" not in serialized
+    assert "Traceback" not in serialized
+    assert "\x1b" not in serialized
+
+
+def test_bare_builtin_refusal_text_never_reaches_stage_report(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    def refuse(*_args, **_kwargs):
+        raise ValueError("policy differs from installed mechanism")
+
+    _isolate_tier1_attempt(monkeypatch, refuse)
+    report = tiers.assess_self_polish_tier(1, source_root="selected-source")
+
+    assert report["blockers"] == ["SELF_POLISH_TIER_CONTRACT_REJECTED"]

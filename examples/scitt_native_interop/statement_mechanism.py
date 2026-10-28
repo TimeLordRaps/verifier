@@ -26,8 +26,12 @@ import re
 import tempfile
 from typing import Any, Sequence
 
-import native_runner as runner
-import package_comparison as decoder
+if __package__:
+    from . import native_runner as runner
+    from . import package_comparison as decoder
+else:
+    import native_runner as runner
+    import package_comparison as decoder
 from verifier.core.evidence import (
     BoundProposition, EvidenceBounds, MechanismDecision, MechanismOutcome,
 )

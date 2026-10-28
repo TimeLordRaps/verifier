@@ -2,18 +2,18 @@
 
 Verifier Standard (VSTD); source distribution (sdist); ZIP archive format (ZIP).
 Portable tests exercise the real distribution checker and its existing positive
-archive fixture. The Windows-only extraction observations invoke pip's actual
-unpacking utilities inside an independently checked owned destination. They do
-not install a wheel, launch a child process, or establish a hosted exploit.
+archive fixture. The Windows-only extraction observations read each archive member
+with the standard library and write it into an independently checked owned
+destination, so the case-insensitive file system is the only installer-like
+behaviour under test. They do not install a wheel, launch a child process, use
+an installer's private helpers, or establish a hosted exploit.
 Byte sizes are exact encoded quantities; counts have no physical unit.
 """
 from __future__ import annotations
 
 import copy
-import importlib.util
 import io
 import os
-from pathlib import Path
 import posixpath
 import re
 import stat
@@ -21,17 +21,12 @@ import tarfile
 import zipfile
 
 import pytest
+import test_distribution_source_spec_binding as _fixture
 
 from scripts import release_artifacts
 
 
 # Reuse the already accepted positive-control producer, not a second checker.
-_fixture_path = (Path(release_artifacts.__file__).resolve().parents[1]
-                 / "tests" / "test_distribution_source_spec_binding.py")
-_fixture_spec = importlib.util.spec_from_file_location("_source_spec_fixture", _fixture_path)
-assert _fixture_spec is not None and _fixture_spec.loader is not None
-_fixture = importlib.util.module_from_spec(_fixture_spec)
-_fixture_spec.loader.exec_module(_fixture)
 archives = _fixture.archives
 REQUIRED = _fixture.REQUIRED
 
@@ -206,9 +201,7 @@ def test_selected_specification_sizes_are_checked_before_content(tmp_path, surfa
 @pytest.mark.skipif(os.name != "nt", reason="OS_CAPABILITY_GUARD: Windows case-insensitive extraction observation")
 @pytest.mark.parametrize("surface", ["wheel", "sdist"])
 @pytest.mark.parametrize("variant", ["directory-case", "extension-case"])
-def test_actual_pip_unpacking_case_alias_overwrites_are_contained(tmp_path, surface, variant):
-    unpacking = pytest.importorskip("pip._internal.utils.unpacking",
-        reason="OPTIONAL_DEPENDENCY_ABSENT: pip unpacking observation")
+def test_actual_case_alias_overwrites_are_contained(tmp_path, surface, variant):
     wheel, sdist, selected, changed = _mutated_alias_archives(tmp_path, surface, variant)
     destination = (tmp_path / "owned-extraction").resolve()
     destination.mkdir()
@@ -216,23 +209,32 @@ def test_actual_pip_unpacking_case_alias_overwrites_are_contained(tmp_path, surf
     # submitted path or link can reach outside this owned test directory.
     if surface == "wheel":
         with zipfile.ZipFile(wheel) as bundle:
-            names = bundle.namelist()
-            assert all(not info.is_dir() for info in bundle.infolist())
-        for name in names:
+            members = [(info.filename, bundle.read(info)) for info in bundle.infolist() if not info.is_dir()]
+            assert len(members) == len(bundle.infolist())
+        for name, _ in members:
             target = (destination / posixpath.normpath(name.replace("\\", "/"))).resolve()
             assert target.is_relative_to(destination)
-        unpacking.unzip_file(str(wheel), str(destination), flatten=False)
         target = destination / "verifier" / REQUIRED
     else:
         with tarfile.open(sdist, "r:gz") as bundle:
-            members = bundle.getmembers()
-        assert all(member.isfile() for member in members)
-        for member in members:
-            # pip removes the single leading source-distribution directory.
-            name = member.name.split("/", 1)[1]
+            members = []
+            for member in bundle.getmembers():
+                assert member.isfile()
+                # The source-distribution directory is the single leading path segment.
+                name = member.name.split("/", 1)[1]
+                handle = bundle.extractfile(member)
+                assert handle is not None
+                members.append((name, handle.read()))
+        for name, _ in members:
             target = (destination / posixpath.normpath(name)).resolve()
             assert target.is_relative_to(destination)
-        unpacking.untar_file(str(sdist), str(destination))
         target = destination / "src" / "verifier" / REQUIRED
+    # Plain writes in archive order reproduce an installer's extraction: a later case-alias member
+    # replaces the earlier canonical bytes only on a case-insensitive file system.
+    for name, payload in members:
+        path = (destination / posixpath.normpath(name.replace("\\", "/"))).resolve()
+        assert path.is_relative_to(destination)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(payload)
     assert target.read_bytes() == changed
     assert changed != selected["src/verifier/" + REQUIRED]

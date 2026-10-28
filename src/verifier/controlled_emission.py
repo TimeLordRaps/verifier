@@ -158,7 +158,20 @@ SHA-256 of the whole canonical certificate, including its own certificate digest
 it is deliberately distinct from an evidence/artifact digest inside that certificate.
 Receipts are private operator audit material until separately disclosure-reviewed.
 """
-    return _evaluate_controlled_emission(**locals())
+    return _evaluate_controlled_emission(
+        certificate, action,
+        certificate_policy=certificate_policy,
+        privacy_surface=privacy_surface,
+        privacy_bounds=privacy_bounds,
+        privacy_context=privacy_context,
+        consent_policy=consent_policy,
+        consent_grants=consent_grants,
+        consent_revocation=consent_revocation,
+        governance_policy=governance_policy,
+        governance_decisions=governance_decisions,
+        governance_status=governance_status,
+        evaluation_time=evaluation_time,
+    )
 
 
 def evaluate_controlled_current_emission(
@@ -178,12 +191,25 @@ def evaluate_controlled_current_emission(
     or UNKNOWN never becomes computational PASS, even when explicitly admitted
     for disclosure. No other current route, transmission or consumption is added.
     """
-    inputs = locals()
-    selection = tuple(inputs.pop(key) for key in (
-        "semantic_version", "objective", "represented_kind", "expected_request",
-        "admitted_computational_statuses"))
-    inputs["certificate"] = inputs.pop("certificate_bytes")
-    return _evaluate_controlled_emission(**inputs, current_selection=selection)
+    selection = (
+        semantic_version, objective, represented_kind, expected_request,
+        admitted_computational_statuses,
+    )
+    return _evaluate_controlled_emission(
+        certificate_bytes, action,
+        certificate_policy=certificate_policy,
+        privacy_surface=privacy_surface,
+        privacy_bounds=privacy_bounds,
+        privacy_context=privacy_context,
+        consent_policy=consent_policy,
+        consent_grants=consent_grants,
+        consent_revocation=consent_revocation,
+        governance_policy=governance_policy,
+        governance_decisions=governance_decisions,
+        governance_status=governance_status,
+        evaluation_time=evaluation_time,
+        current_selection=selection,
+    )
 
 
 def _evaluate_controlled_emission(

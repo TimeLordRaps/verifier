@@ -56,8 +56,8 @@ until the graph is regenerated completely under an explicitly selected bound.
 The selected implementation retains these ceilings:
 
 - document: 33,554,432 bytes; description and aggregate packet: 67,108,864 bytes;
-- snapshot: 67,108,864 bytes; file: 4,194,304 bytes; abstract syntax tree (AST)
-  source: 524,288 bytes;
+- version-two snapshot: 134,217,728 bytes; file: 33,554,432 bytes; abstract
+  syntax tree (AST) source and inline changed-source material: 524,288 bytes;
 - files and changed regions: 10,000 each;
 - default source-bound graph: 10,000 nodes, 20,000 edges, 200,000 counted
   operations, and 8,388,608 output bytes;
@@ -74,6 +74,13 @@ The selected implementation retains these ceilings:
 These are input, traversal, and materialization limits. They are not wall-clock,
 universal memory, semantic-completeness, or runtime-correctness proofs. Exhaustion
 does not become a passing result.
+
+An exact changed artifact larger than the inline-source ceiling is represented by
+its path, Git mode, byte length, and SHA-256 digest without copying its contents into
+the PRDEL document. That representation establishes byte identity only. Its source
+row retains `LARGE_EXACT_ARTIFACT_NOT_INLINED`, and language/schema meaning remains a
+required frontier until a closed verifier replay discharges it. Version one retains
+its historical 67,108,864-byte snapshot and 4,194,304-byte file ceilings.
 
 ## Unsupported capabilities
 

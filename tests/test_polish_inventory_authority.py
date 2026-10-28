@@ -11,7 +11,6 @@ from copy import deepcopy
 from dataclasses import asdict, replace
 import hashlib
 import hmac
-import importlib
 import json
 import secrets
 
@@ -22,7 +21,7 @@ from verifier.governance import (
     GovernanceContext, GovernancePolicy, GovernancePrincipal, evaluate_governance,
     policy_digest,
 )
-from verifier.runtime import polish_inventory
+from verifier.runtime import polish_inventory, polish_inventory_authority
 from test_polish_inventory import digest, plan, request, fixture
 
 
@@ -32,7 +31,7 @@ REQUEST_VERSION = "verifier-polish-inventory-authority-request-1"
 
 
 def module():
-    return importlib.import_module("verifier.runtime.polish_inventory_authority")
+    return polish_inventory_authority
 
 
 def sign(payload, key):
@@ -428,7 +427,7 @@ def test_returned_foreign_evidence_refuses_before_callback(monkeypatch):
     values, _, _ = current()
     callbacks = []
     original = module().evaluate_governance
-    class ForeignMeta(type):
+    class ForeignMeta(type(object)):
         def __eq__(self, other):
             callbacks.append("type-equality")
             return False

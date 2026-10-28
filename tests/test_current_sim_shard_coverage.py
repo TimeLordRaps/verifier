@@ -10,7 +10,6 @@ from __future__ import annotations
 import base64
 from copy import deepcopy
 import hashlib
-import importlib
 import json
 from pathlib import Path
 
@@ -19,6 +18,7 @@ import pytest
 from verifier.core.certificate import canonical_bytes
 from verifier.domains.contracts import current_object_routes as routes
 from verifier.domains.contracts import sim_dynamics
+from verifier.domains.contracts import sim_shard_coverage as sim_shard_coverage_contract
 from verifier.runtime.polish import assess_polish
 from test_current_sim_dynamics import selected as selected_dynamics
 
@@ -28,7 +28,7 @@ def digest(value: object) -> str:
 
 
 def shard_module():
-    return importlib.import_module("verifier.domains.contracts.sim_shard_coverage")
+    return sim_shard_coverage_contract
 
 
 def selected(*, shard_ids: list[str] | None = None,

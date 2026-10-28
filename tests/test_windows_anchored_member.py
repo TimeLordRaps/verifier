@@ -3,28 +3,19 @@
 from __future__ import annotations
 
 import ctypes
-import importlib.util
 import os
 from pathlib import Path
-import sys
 from types import ModuleType
 from typing import Any, Callable
 
 import pytest
 
+from scripts import windows_anchored_member as opener_module
+
 
 ROOT = Path(__file__).resolve().parents[1]
 MODULE_PATH = ROOT / "scripts" / "windows_anchored_member.py"
 ADAPTER_PATH = ROOT / "scripts" / "exact_materialized_member.py"
-
-
-def _load(name: str, path: Path) -> ModuleType:
-    spec = importlib.util.spec_from_file_location(name, path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[name] = module
-    spec.loader.exec_module(module)
-    return module
 
 
 @pytest.fixture(scope="module")
@@ -33,7 +24,7 @@ def opener() -> ModuleType:
         "WINDOWS_ANCHORED_OPENER_MISSING: retain this pre-edit RED before "
         "adding scripts/windows_anchored_member.py"
     )
-    return _load("windows_anchored_member_candidate", MODULE_PATH)
+    return opener_module
 
 
 class FakeBackend:
@@ -305,7 +296,7 @@ def test_failed_close_is_reported_and_other_owned_handle_is_cleaned(
     assert backend.closed == [201]
 
 
-@pytest.mark.skipif(os.name != "nt", reason="Windows-only native synthetic control")
+@pytest.mark.skipif(os.name != "nt", reason="OS_CAPABILITY_GUARD: Windows kernel32 and NtCreateFile handle-relative primitives unavailable on non-Windows hosts")
 def test_actual_native_backend_preserves_spaces_and_windows_case_behavior(
     opener: ModuleType, tmp_path: Path
 ) -> None:
@@ -349,7 +340,7 @@ def test_actual_native_backend_preserves_spaces_and_windows_case_behavior(
         assert kernel32.CloseHandle(handle)
 
 
-@pytest.mark.skipif(os.name != "nt", reason="Windows-only native synthetic control")
+@pytest.mark.skipif(os.name != "nt", reason="OS_CAPABILITY_GUARD: Windows kernel32 and NtCreateFile handle-relative primitives unavailable on non-Windows hosts")
 def test_actual_parent_replacement_does_not_redirect_held_directory(
     opener: ModuleType, tmp_path: Path
 ) -> None:

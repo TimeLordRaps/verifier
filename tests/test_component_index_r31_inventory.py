@@ -1,13 +1,12 @@
 """R31 public-source inventory controls for the static component index."""
 from __future__ import annotations
 
-import importlib.util
 import io
 import json
 from pathlib import Path
-import sys
 import zipfile
 
+from scripts import build_component_index as component_index_builder
 from verifier.interoperability.component_index import load_component_index
 from verifier.interoperability.storage import load_component_package
 
@@ -16,6 +15,10 @@ ROOT = Path(__file__).resolve().parents[1]
 REVIEWED_R31_UNTRACKED_PUBLIC_SOURCES = {
     "src/verifier/domains/contracts/dangerous_pathway_security.py",
     "src/verifier/runtime/prdel_evidence.py",
+    "src/verifier/runtime/package_self_polish.py",
+    "src/verifier/runtime/package_self_polish_recheck.py",
+    "src/verifier/runtime/package_obligation_candidate.py",
+    "src/verifier/runtime/package_owner_decision.py",
     "src/verifier/runtime/security_cli.py",
     "src/verifier/runtime/self_polish_estate.py",
     "src/verifier/runtime/self_polish_estate_authority.py",
@@ -24,13 +27,34 @@ REVIEWED_R31_UNTRACKED_PUBLIC_SOURCES = {
     "src/verifier/runtime/self_polish_evidence.py",
     "src/verifier/runtime/self_polish_facet_reasons.py",
     "src/verifier/runtime/self_polish_native_cases.py",
+    "src/verifier/runtime/self_polish_native_adapters.py",
+    "src/verifier/runtime/self_polish_native_extension_replay.py",
+    "src/verifier/runtime/self_polish_native_extensions.py",
+    "src/verifier/runtime/self_polish_native_full_candidate.py",
     "src/verifier/runtime/self_polish_native_replay.py",
+    "src/verifier/runtime/self_polish_native_sim_case_patch.py",
+    "src/verifier/runtime/self_polish_native_tier3_cases.py",
+    "src/verifier/runtime/self_polish_native_tier4_cases.py",
+    "src/verifier/runtime/self_polish_native_tier5_cases.py",
+    "src/verifier/runtime/self_polish_native_tier6_cases.py",
+    "src/verifier/runtime/self_polish_native_tier7_cases.py",
+    "src/verifier/runtime/self_polish_native_tier8_cases.py",
+    "src/verifier/runtime/self_polish_native_tier9_cases.py",
     "src/verifier/runtime/self_polish_tiers.py",
+    "src/verifier/runtime/tier_zero.py",
+    "src/verifier/runtime/tier_zero_manifest.py",
+    "src/verifier/runtime/tier_zero_profile.py",
+    "src/verifier/runtime/tier_zero_reasons.py",
+    "src/verifier/runtime/tier_zero_reconcile.mjs",
     "src/verifier/schemas/claim-garden-dangerous-pathway-assessment-1.schema.json",
     "src/verifier/schemas/claim-garden-dangerous-pathway-assessment-2.schema.json",
     "src/verifier/schemas/verifier-dangerous-pathway-certificate-1.schema.json",
     "src/verifier/schemas/verifier-dangerous-pathway-request-1.schema.json",
     "src/verifier/schemas/verifier-prdel-replay-plan-1.schema.json",
+    "src/verifier/schemas/verifier-package-graph-self-polish-assessment-1.schema.json",
+    "src/verifier/schemas/verifier-package-graph-self-polish-recheck-1.schema.json",
+    "src/verifier/schemas/verifier-package-obligation-candidate-selection-1.schema.json",
+    "src/verifier/schemas/verifier-objects-manifest-1.schema.json",
     "src/verifier/schemas/verifier-self-polish-native-replay-manifest-2.schema.json",
     "src/verifier/schemas/verifier-self-polish-native-replay-receipt-2.schema.json",
     "src/verifier/standard/DANGEROUS_PATHWAY_SECURITY.md",
@@ -38,6 +62,9 @@ REVIEWED_R31_UNTRACKED_PUBLIC_SOURCES = {
     "src/verifier/standard/SELF_POLISH_EVIDENCE.md",
     "src/verifier/standard/SELF_POLISH_FACET_REASONS.md",
     "src/verifier/standard/SELF_POLISH_TIERS.md",
+    "src/verifier/standard/PACKAGE_SELF_POLISH.md",
+    "src/verifier/standard/PACKAGE_OWNER_DECISIONS.md",
+    "src/verifier/standard/TIER_ZERO.md",
 }
 R31_MODIFIED_POLISH_PUBLIC_SOURCES = {
     "src/verifier/runtime/polish.py",
@@ -81,15 +108,7 @@ R31_INAPPLICABLE_ARCHIVE_PATHS = {
 
 
 def _builder():
-    path = ROOT / "scripts/build_component_index.py"
-    spec = importlib.util.spec_from_file_location(
-        "r31_component_index_builder", path
-    )
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
-    return module
+    return component_index_builder
 
 
 def _captured_source_paths(package) -> set[str]:
@@ -113,7 +132,7 @@ def test_reviewed_candidates_are_only_exporter_eligible_public_sources() -> None
     assert all((ROOT / path).is_file() for path in R31_INAPPLICABLE_ARCHIVE_PATHS)
     assert all(
         path.startswith("src/verifier/")
-        and Path(path).suffix in {".py", ".json", ".md"}
+        and Path(path).suffix in {".py", ".json", ".md", ".mjs"}
         for path in reviewed
     )
     assert all((ROOT / path).is_file() for path in reviewed)

@@ -7,7 +7,6 @@ first independent run must therefore be RED before any implementation is added.
 from __future__ import annotations
 
 import hashlib
-import importlib.util
 import json
 import os
 from pathlib import Path
@@ -16,6 +15,8 @@ from types import ModuleType
 from typing import Any
 
 import pytest
+
+from scripts import exact_source_scope as exact_source_scope_reader
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -58,11 +59,8 @@ def reader() -> ModuleType:
         "EXACT_SCOPE_READER_MISSING: preserve this pre-edit RED before adding "
         "scripts/exact_source_scope.py"
     )
-    spec = importlib.util.spec_from_file_location("exact_source_scope_candidate", READER)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    assert Path(exact_source_scope_reader.__file__).resolve() == READER
+    return exact_source_scope_reader
 
 
 def _load(

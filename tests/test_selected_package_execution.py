@@ -9,7 +9,7 @@ from pathlib import Path
 from copy import deepcopy
 from dataclasses import replace
 import hashlib
-import importlib
+import sys
 
 import pytest
 
@@ -24,10 +24,27 @@ from verifier.interoperability.storage import (
     ImplementationBinding, PackageArtifact, PackageDependency, StoredComponentPackage,
     load_component_package, save_component_package,
 )
+from verifier.runtime import package_execution
 from test_selected_execution import EXPECTED, PAYLOAD, request_for, specimen
 
 
 SOURCE_PATH = "src/verifier/core/evidence.py"
+
+
+def test_package_obligation_annotation_preserves_exception_identity() -> None:
+    error = ValueError("protocol-visible")
+    selected = package_execution._obligation(
+        error, "UNKNOWN", "PACKAGE_EXECUTION_FIXTURE_UNKNOWN"
+    )
+    assert selected is error
+    assert error.vstd_obligation == (
+        "UNKNOWN",
+        "PACKAGE_EXECUTION_FIXTURE_UNKNOWN",
+    )
+    assert package_execution._obligation_result(error, "FAIL") == (
+        "UNKNOWN",
+        "PACKAGE_EXECUTION_FIXTURE_UNKNOWN",
+    )
 
 
 def package_specimen() -> StoredComponentPackage:
@@ -234,9 +251,7 @@ def test_noncanonical_package_order_and_unrehashed_bytes_are_rejected() -> None:
 def test_approved_package_execution_and_replay_do_not_dynamically_import(monkeypatch: pytest.MonkeyPatch) -> None:
     request, store = request_for_package(package_specimen())
     policy = DigestHostPolicy((request,), mechanism=BytesDigestMechanism())
-    def forbidden(*args, **kwargs):
-        pytest.fail("package execution attempted a dynamic import")
-    monkeypatch.setattr(importlib, "import_module", forbidden)
+    monkeypatch.setitem(sys.modules, "verifier.core.evidence", None)
     record = execute_selected_validation(request, store, policy=policy)
     assert replay_selected_validation(record, policy=policy) == record
 
@@ -254,3 +269,53 @@ def test_package_binding_does_not_upgrade_unknown_execution(missing: str) -> Non
     assert record["evaluation"]["outcome"] == "UNKNOWN"
     assert record["updated_geometry"]["judgments"][0]["status"] == "INDETERMINATE"
     assert replay_selected_validation(record, policy=policy) == record
+
+
+# Duplicate or malformed mechanism identifiers are dispatch-ambiguous and fail closed.
+_ADAPTER_OWNERS = (
+    ("local_ledger_execution", "manifest_write_execution"),
+    ("emulator_control_execution", "worker_protocol_execution"),
+)
+
+
+def _mechanism_modules() -> dict:
+    from verifier.runtime import (
+        emulator_control_execution, local_ledger_execution, manifest_write_execution, worker_protocol_execution,
+    )
+    return {
+        "local_ledger_execution": local_ledger_execution,
+        "manifest_write_execution": manifest_write_execution,
+        "emulator_control_execution": emulator_control_execution,
+        "worker_protocol_execution": worker_protocol_execution,
+    }
+
+
+@pytest.mark.parametrize("owner,victim", _ADAPTER_OWNERS)
+def test_duplicate_adapter_identifier_fails_closed_before_dispatch(monkeypatch: pytest.MonkeyPatch,
+        owner: str, victim: str) -> None:
+    """RED before the change: the dispatch dict silently kept only the last module with an ADAPTER."""
+    modules = _mechanism_modules()
+    monkeypatch.setattr(modules[owner], "ADAPTER", modules[victim].ADAPTER)
+    with pytest.raises(ValueError, match=r"^PACKAGE_EXECUTION_MECHANISM_ADAPTER_DUPLICATED$"):
+        package_execution.mechanisms()
+    with pytest.raises(ValueError, match=r"^PACKAGE_EXECUTION_MECHANISM_ADAPTER_DUPLICATED$"):
+        package_execution.catalog()
+    with pytest.raises(ValueError, match=r"^PACKAGE_EXECUTION_MECHANISM_ADAPTER_DUPLICATED$"):
+        package_execution.implementation(modules[victim].ADAPTER)
+    route = dict(modules[victim].catalog()[0])
+    with pytest.raises(ValueError, match=r"^PACKAGE_EXECUTION_MECHANISM_ADAPTER_DUPLICATED$"):
+        package_execution.route_mechanism(route)
+
+
+@pytest.mark.parametrize("bad", [None, 7, ""], ids=["none", "integer", "empty"])
+def test_malformed_adapter_identifier_fails_closed(monkeypatch: pytest.MonkeyPatch, bad: object) -> None:
+    """RED before the change: a non-string adapter identifier became a silent dispatch key."""
+    monkeypatch.setattr(_mechanism_modules()["local_ledger_execution"], "ADAPTER", bad)
+    with pytest.raises(ValueError, match=r"^PACKAGE_EXECUTION_MECHANISM_ADAPTER_INVALID$"):
+        package_execution.mechanisms()
+
+
+def test_shipped_adapter_identifiers_are_unique_and_dispatch_to_seven_mechanisms() -> None:
+    """Control: the installed dispatch registers every mechanism exactly once."""
+    identifiers = [module.ADAPTER for module in package_execution.mechanisms().values()]
+    assert len(identifiers) == len(set(identifiers)) == 7

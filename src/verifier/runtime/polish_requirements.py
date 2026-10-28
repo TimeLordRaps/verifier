@@ -162,7 +162,7 @@ def core_self_polish_source_bindings() -> dict[str, str]:
 def _git(root: Path, *arguments: str) -> bytes:
     try:
         completed = subprocess.run(
-            ["git", "-C", str(root), *arguments], check=False,
+            ["git", "--no-optional-locks", "-C", str(root), *arguments], check=False,
             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL, timeout=30,
         )
@@ -217,6 +217,10 @@ def capture_core_self_polish_source(root: str | Path) -> dict[str, Any]:
     try:
         census = self_polish_estate.capture_candidate_source_census(selected)
     except self_polish_estate.EstateError as exc:
+        if str(exc) == "GIT_STATE_UNAVAILABLE":
+            raise MechanismBindingUnavailable(
+                "candidate source census unavailable"
+            ) from exc
         raise RequirementRefusal(str(exc)) from exc
     except (OSError, RuntimeError) as exc:
         raise MechanismBindingUnavailable(
@@ -340,6 +344,11 @@ def _source_manifest(value: Any) -> dict[str, Any]:
     return value
 
 
+def source_manifest_digest(value: Any) -> str:
+    """Validate and digest a captured source with the selection wire encoding."""
+    return polish._digest(canonical_bytes(_source_manifest(value)))
+
+
 def _source_files(source: dict[str, Any]) -> list[dict[str, Any]]:
     return [{
         "path": row["path"], "bytes": row["size"], "digest": row["sha256"],
@@ -456,7 +465,7 @@ def prepare_core_self_polish_inputs(root: str | Path, *, application_id: str | N
     root_item = NamespaceObject.create("verifier-core-self", "VERIFIER", {
         "application_id": application_id,
         "application_profile_id": application_compiler.STRUCTURAL,
-        "source_manifest_digest": polish._digest(source_bytes),
+        "source_manifest_digest": source_manifest_digest(source),
         "instruction_set_digest": instruction_digest,
         "application_compiler_mechanism_digest": application_compiler.mechanism_digest(),
         "mechanism_source_set_digest": mechanism_source_set_digest,
@@ -1074,6 +1083,7 @@ __all__ = [
     "CORE_SELF_POLISH_SELECTION", "CORE_SELF_POLISH_SOURCE",
     "CORE_SELF_POLISH_RECEIPT", "CORE_SELF_POLISH_REPLAY",
     "CORE_SELF_POLISH_MECHANISM_ID", "capture_core_self_polish_source",
+    "source_manifest_digest",
     "core_self_polish_source_bindings", "core_self_polish_application_id",
     "prepare_core_self_polish_inputs",
     "assess_core_self_polish",

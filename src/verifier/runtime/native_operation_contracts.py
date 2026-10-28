@@ -219,7 +219,7 @@ def _annotation(value: Any) -> str | None:
         return _text(value, 1024)
     if value is None:
         return "None"
-    if type(value) is type and value in (bytes, str, int, bool, dict, list):
+    if isinstance(value, type) and value in (bytes, str, int, bool, dict, list):
         return value.__name__
     raise NativeOperationUnavailable("REGISTERED_ANNOTATION_UNSUPPORTED")
 
@@ -338,9 +338,17 @@ def lookup_native_replay_operation(*, semantic_version: str, objective: str,
         if expected_mechanism_digest is not None and expected_mechanism_digest != mechanism_pin:
             result.update(status="FAIL", pin_comparison="DIFFERS", reason="MECHANISM_PIN_DIFFERS")
             return result
-        owner_wires = {name: _text(vars(module)[name]) for name in
-                       ("REQUEST_VERSION", "POLICY_VERSION", "EVIDENCE_VERSION", "CERTIFICATE_VERSION",
-                        "ASSESSMENT_VERSION", "RESULT_VERSION") if name in vars(module)}
+        owner_wires = {}
+        for name, value in (
+            ("REQUEST_VERSION", getattr(module, "REQUEST_VERSION", None)),
+            ("POLICY_VERSION", getattr(module, "POLICY_VERSION", None)),
+            ("EVIDENCE_VERSION", getattr(module, "EVIDENCE_VERSION", None)),
+            ("CERTIFICATE_VERSION", getattr(module, "CERTIFICATE_VERSION", None)),
+            ("ASSESSMENT_VERSION", getattr(module, "ASSESSMENT_VERSION", None)),
+            ("RESULT_VERSION", getattr(module, "RESULT_VERSION", None)),
+        ):
+            if value is not None:
+                owner_wires[name] = _text(value)
         descriptor = {"schema_version": DESCRIPTOR,
             "operation_id": "native-replay:" + hashlib.sha256(canonical_bytes(selected)).hexdigest(),
             "operation_version": "1", "category": "finite_native_certificate_replay", "interface": INTERFACE,

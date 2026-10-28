@@ -17,9 +17,14 @@ import os
 from pathlib import Path
 from typing import Any
 
-import catalog_entry
-from native_runner import _ordinary, _write_new, read_regular
-from stage_distribution import _disjoint, _refuse_existing_child
+if __package__:
+    from . import catalog_entry
+    from .native_runner import _ordinary, _write_new, read_regular
+    from .stage_distribution import _disjoint, _refuse_existing_child
+else:
+    import catalog_entry
+    from native_runner import _ordinary, _write_new, read_regular
+    from stage_distribution import _disjoint, _refuse_existing_child
 from verifier.artifact_control import freeze_artifact, verify_frozen_artifact
 from verifier.core.receipt import strict_json_loads
 

@@ -3,8 +3,40 @@
 Verifier Standard (VSTD) exposes numeric self-polish as a conservative adapter
 over installed mechanisms. JavaScript Object Notation (JSON) output is stable;
 Secure Hash Algorithm 256-bit (SHA-256) digests bind retained inputs. The
-command-line interface (CLI) spellings are `vstd polish 1` and
-`vstd polish 2`.
+command-line interface (CLI) spellings are `vstd polish 0`, `vstd polish 1`,
+`vstd polish 2`, and `vstd polish 3`. Commands 1 through 3 default to the root
+`objects.vstd` [package GRAPH](PACKAGE_POLISH.md). The bounded native contracts
+below require the explicit `--native-specimens` diagnostic option. Tier 3 has the separate bounded
+[source-native Statics contract](SELF_POLISH_STATICS.md), freshly executing all
+lower prerequisites rather than accepting caller verdicts. The Tier-1/Tier-2
+report and ledger contracts below retain their meanings.
+Tier zero is the repository-admission gate specified by
+[TIER_ZERO.md](TIER_ZERO.md); it is not a tenth meta-tier and grants no
+numbered-tier credit.
+
+For the default package path, each tier's obligation instances are projected to
+the exact source object that owns their checking mechanism. Those members form a
+`VERIFIER` graph represented by the selected aggregate package `VERIFIER`.
+Self-polish names that aggregate verifier as its subject and includes the polish
+implementation's own source objects in the obligation denominator. The typed
+package `GRAPH` remains the bound collection; graph composition alone is not a
+self-polish result, and the aggregate result cannot discharge a member.
+
+The numeric report uses `verifier-self-polish-tier-assessment-7`. Version 7
+selects a distinct fresh-execution SIM resource contract, retains its measured
+observations and source provenance, and compares repeated executions by their
+exact selection rather than equal measurements. Reasoned conditional application
+authority remains separate. Earlier reports must be
+regenerated at the current source and mechanism;
+editing a schema identifier or rehashing a report is not migration evidence.
+
+`vstd polish 1 --package-graph` wraps the exact numeric result in the separate
+retained compatibility gate specified by
+[PACKAGE_SELF_POLISH.md](PACKAGE_SELF_POLISH.md). Its 26 kinds are exactly the
+frozen `ObjectKind` wire partition, not the complete package denominator.
+Ordinary root-manifest polish instead assesses the installed 38-kind package
+namespace (26 base kinds plus 12 additions). The compatibility gate does not
+widen a numeric Tier-1 result or turn tier zero into a core tier.
 
 The numeric result is not a scalar assurance score or historical
 numbered-profile conformance. It is intended as a complete-tier gate over the
@@ -37,6 +69,12 @@ closure, repository/package estate closure, and post-replay full-source
 recapture.
 
 ## Candidate-estate census input
+
+With no external selections, the command derives the current source census and
+applicability ledger and runs the installed native per-candidate verifiers.
+Those native results can establish bounded estate closure without establishing
+configured-key authority or external adoption. Explicit selections use the
+independently pinned paths below.
 
 Tier 1 can independently recompute Supervisor D's frozen
 `verifier-self-polish-candidate-estate-1` census through
@@ -94,7 +132,7 @@ with exactly these fields:
 Duplicate candidate selections and selections outside the fresh candidate set
 fail closed. A partial selection is allowed only as an unresolved observation:
 every missing candidate receipt remains `UNKNOWN`. Bounded estate-evidence
-`PASS` requires the exact census and applicability ledger, a current passing
+`PASS` on this configured-key path requires the exact census and applicability ledger, a current passing
 estate-authority replay, the exact complete manifest, and a current
 configured-key replay for every candidate. Malformed, substituted, stale,
 wrong-subject, or revoked evidence is `FAIL`.
@@ -104,9 +142,9 @@ integrity only. Its own `semantic_applicability_status` and
 `full_estate_closure` are `NOT_ESTABLISHED`. Caller-authored applicability,
 authority, evidence `PASS` values, and SHA-256-shaped digests remain
 unauthenticated declarations; the adapter exposes their count but grants no
-semantic, authority, or replay credit. Independent applicability authority and
-per-obligation evidence replay are still required, so this input never by
-itself promotes Tier 1.
+semantic, authority, or replay credit. Native per-obligation evidence remains
+necessary, and independent authority is required when the selected claim relies
+on external adoption. Census input alone never promotes Tier 1.
 
 ## Narrow receipt boundary
 
@@ -116,7 +154,7 @@ numeric report records them as `NARROW_EVIDENCE_SUBSET`, with
 any other subset can never clear either complete-tier command.
 
 The complete-tier ledger input uses schema
-`verifier-self-polish-complete-tier-ledger-1`. It binds the exact source,
+`verifier-self-polish-complete-tier-ledger-2`. It binds the exact source,
 installed 234-cell and 408-membership totals, selected tier cell and membership
 totals, every installed membership identity, and per-row applicability,
 authority, observation, native-assessment, and provider-review declarations.
@@ -131,7 +169,7 @@ exclusion with its authority digest. Missing audit fields are a malformed
 ledger, while populated fields remain descriptions until their evidence is
 replayed.
 The complete self-representation input uses schema
-`verifier-self-polish-complete-representation-1`; it binds the same source and
+`verifier-self-polish-complete-representation-4`; it binds the same source and
 inventory, cumulative represented tiers, the ledger digest, any prior tier
 report, unobserved fields, and representation evidence. When candidate-estate
 evidence is supplied, `estate_evidence_result_digest` is mandatory and must
@@ -140,8 +178,10 @@ that binding cannot splice an estate result into a different representation.
 
 The CLI accepts these inputs through `--complete-tier-ledger`,
 `--complete-tier-ledger-digest`, `--complete-self-representation`, and
-`--complete-self-representation-digest`. Tier 1 additionally requires an
-external canonical replay manifest and independent pins through
+`--complete-self-representation-digest`. With no external selections, the
+command derives the exact ledger, representation, and native-case replay from
+the installed registries at the selected source coordinate. An externally
+selected native replay manifest requires independent pins through
 `--complete-tier-evidence-manifest`,
 `--complete-tier-evidence-manifest-digest`, and
 `--evidence-replay-mechanism-digest`. The gate accepts no prior replay receipt;
@@ -151,13 +191,18 @@ The expected replay denominator is derived independently from the installed
 Tier 1 inventory as the exact 45 stable obligation identifiers. It is not read
 from the submitted ledger. Every identifier requires exactly three distinct,
 canonically ordered cases: `POSITIVE`, `NEGATIVE`, and `UNKNOWN`, for 135
-selected test nodes. Tests whose basename begins with `test_self_polish` are
-recursive evidence and are ineligible. A replay can clear the mechanical gate
-only when its manifest and mechanism match both independent pins, its source
-revision matches the selected source, all 135 nodes pass without global
-invalidators, and its membership set exactly equals the installed denominator.
-That replay receipt declares `scope: SELECTED_FILES_ONLY`; it cannot by itself
-establish repository/package estate closure.
+native certificate cases. Their checkers must reproduce the expected outcomes;
+a passing negative case means the invalid specimen was rejected, not that the
+invalid claim passed. The exact manifest, mechanism, source, and membership set
+must bind, with no global invalidators. Legacy pytest-node manifests are not
+native obligation evidence. Route replay alone cannot establish
+repository/package estate closure.
+
+Native builders and recheckers must resolve inside the imported Verifier
+package and match the selected checkout's module bytes exactly. A byte-identical
+wheel install is therefore admissible without sharing the checkout's physical
+path. Missing or different source bytes and out-of-package callables are refused
+as `NATIVE_REPLAY_MECHANISM_SOURCE_DIFFERS`; no source binding is waived.
 
 Each successful replay membership exposes a `stable_replay_digest` binding its
 three selected cases and derived outcomes. The matching ledger row's
@@ -170,10 +215,95 @@ stable row or representation bindings.
 
 ## Verdict rules
 
+Applicability justification is always necessary. Fulfillment is necessary for
+a stated reason, or conditional on a stated, evidenced condition for the exact
+object variant and claim scope. A condition established false makes fulfillment
+not required for that selection; it does not make justification optional.
+A missing reason or unresolved condition is not a waiver. Failure to find a
+necessity reason is not a refutation that no such reason is possible. A bounded
+refutation must state its scope and evidence. A non-trigger does not claim that
+fulfillment evidence was supplied or that the underlying proposition is true.
+
+`application_authority.obligation` records the classification `CONDITIONAL`,
+the condition `EXTERNAL_APPLICATION_SCOPE_OR_SEMANTIC_COMPLETENESS_CLAIM`, its
+necessity reason, the selected claim scope, and a separate assessment reason.
+Independent authority is necessary when relying on an external authority's
+adoption of application requirements, exclusions, or semantic completeness:
+source self-observation cannot establish that adoption.
+
+For the exact installed Tier-1 route union and bounded source-estate claim,
+the condition is `NOT_TRIGGERED`, with scope `SOURCE_BOUND_TIER1_FACETS`.
+That claim asserts neither external adoption nor full-application semantic
+completeness. All native reason, replay, estate, dependency, interaction, and
+source-stability gates remain necessary. The producer and retained-report reader
+both reconstruct the exact installed union and authority envelope, including
+the reasons and source/denominator bindings. A caller's non-trigger label,
+omitted reason, changed scope, or rehashed substitution does not qualify.
+Tier 2 has a separately reconstructed non-trigger with scope
+`SOURCE_BOUND_TIER2_NATIVE_DYNAMICS`: the exact installed Dynamics union and
+fresh cumulative Facets/Dynamics replay assert installed checker behavior,
+not external scope adoption or application semantic completeness. It does not
+inherit the Tier-1 reason. Externally selected progression inputs leave their
+authority applicability `UNKNOWN`; the source-native non-trigger cannot qualify
+them. SIM-2.4 resource correspondence remains necessary within the explicitly
+selected fresh-execution variant; historical correspondence remains unestablished.
+
+Application-authority assessment files are retained declarations, not fresh
+authority replay. Their independent digest selects exact bytes and their
+union binding; it does not authenticate carried `PASS` fields or nested receipt
+labels. The numeric adapter preserves those fields as `declared_status` and
+`declared_statuses`, leaves unreplayed propositions `NOT_ESTABLISHED`, preserves
+any declared `FAIL`, and reports
+`APPLICATION_AUTHORITY_REPLAY_NOT_ESTABLISHED`. Selecting such an assessment
+triggers the conditional obligation; the reason propagates to the top-level
+blocker list. This adapter has no application-authority input path that freshly
+replays that assessment, so supplying it cannot make Tier 1 pass. The native
+envelope preserves `status: UNKNOWN`, `authority_status: NOT_ESTABLISHED`,
+`semantic_completeness: NOT_ESTABLISHED`, and the nested reason
+`INDEPENDENT_APPLICATION_AUTHORITY_NOT_ESTABLISHED`. Only its exact reconstructed
+native non-trigger prevents that separate absence from blocking its bounded tier.
+
+## Source-native Dynamics progression
+
+When all six external progression inputs are absent, numeric Tier 2 uses
+`verifier-self-polish-native-dynamics-progression-2`. It freshly builds and
+replays all 45 Facets routes (135 cases) and 37 Dynamics routes (111 cases),
+after validating the retained full Tier-1 report and recapturing identical
+source. The second Dynamics replay must match the Tier-2 evidence receipt's
+exact selection and deterministic results. Distinct fresh SIM measurements and
+their digest chains are retained separately, not compared as identical runs.
+A carried PASS or a smaller caller-selected instance set cannot
+replace this selection. Source is recaptured again after progression even
+when a native route remains UNKNOWN.
+
+This fixed cumulative route selection is not an application certificate
+directed acyclic graph (DAG). Its declared dependency is Tier 2 on complete
+Tier 1; each native checker remains responsible for its certificate-internal
+dependencies. Explicit complete external progression inputs retain the existing
+certificate-DAG mechanism. Partial inputs do not fall back to the native path.
+The prior source-estate closure is carried only after exact current recapture,
+and remains a necessary gate for a prospective Tier-2 PASS.
+
+`tier2_dynamics_reasons` contains all 37 exact memberships, a specific necessity
+reason, a separate applicability reason, fulfillment status and reason, and
+source/registry/native-replay bindings. These routes are necessary because the
+bounded installed-union claim selects every one, with the explicit fresh SIM
+variant and its condition reasons. Reason coverage PASS is not fulfillment PASS. This does not settle
+universal applicability for arbitrary downstream repository objects.
+
+The general signed SIM-2.4 positive specimen remains UNKNOWN: signature validity
+does not establish collector honesty or historical consumption. Numeric polish
+selects the separate [fresh source-bound variant](CURRENT_SIM_RESOURCE_FRESH.md),
+which compiles exact retained package-source bytes in an isolated child and
+records that new execution without a signatory. Its three controls must pass;
+the selected step coverage, provenance and explicit trust assumptions remain
+necessary. This can fulfill bounded Tier-2 resource scope, not historical
+metrics, whole-application conformance, or release authority.
+
 - Malformed, duplicated, substituted, stale, source-mismatched, or
   denominator-mismatched evidence is `FAIL`.
-- Missing census inputs or any valid primary `UNKNOWN`, `NOT_ESTABLISHED`, or
-  unobserved row keeps the tier `UNKNOWN` and
+- Missing census inputs or any necessary or triggered primary obligation with
+  `UNKNOWN`, `NOT_ESTABLISHED`, or an unobserved row keeps the tier `UNKNOWN` and
   `whole_tier_conformance: NOT_ESTABLISHED`.
 - Provider coverage is orthogonal to the primary obligation verdict. A blocked,
   unavailable, or unreviewed provider remains visible in exact per-provider
@@ -199,12 +329,9 @@ stable row or representation bindings.
   definite `FAIL`. A matching recapture establishes source stability across
   that replay only; it does not prove that the registry enumerates the full
   source estate.
-- The installed route inventory currently declares normative full-family
-  closure `NOT_ESTABLISHED`, and the polish catalog declares objective
-  inventory closure `NOT_ESTABLISHED`. The independently pinned census can
-  enumerate repository/package/API/CLI/schema candidates, but it deliberately
-  does not classify their semantic applicability or authenticate authority and
-  evidence. Therefore an otherwise green 45-membership replay remains
+- If installed-route normative closure, objective-inventory closure,
+  structural crosswalk, native estate closure, or source recapture is not
+  established, an otherwise green 45-membership replay remains
   `status: UNKNOWN`, `selected_tier_status: UNKNOWN`, and
   `whole_tier_conformance: NOT_ESTABLISHED`, with blocker
   `REGISTRY_OR_FULL_ESTATE_CLOSURE_NOT_ESTABLISHED`; the CLI exits 2.
@@ -223,9 +350,10 @@ stable row or representation bindings.
   bounded estate subgate, not a Tier 1 verdict by itself. Tier 1 can return
   `PASS` only when the installed-route replay, ledger, self-representation,
   route and objective registries, structural crosswalk, stable full-source
-  recapture, union, authority, dependency, interaction, and every other
-  applicable prerequisite also pass. Missing evidence remains `UNKNOWN`; a
-  refuted replay remains `FAIL`.
+  recapture, union, dependency, interaction, and every other necessary or
+  triggered prerequisite also pass, with the exact reasoned authority
+  non-trigger above. Missing necessary evidence remains `UNKNOWN`; a refuted
+  replay remains `FAIL`.
 - Tier 2 rejects a retained tier-1 report that merely claims selected or
   whole-tier `PASS`. It cannot invoke Dynamics progression until whole-tier
   Facets replay is mechanically established at the current identical source

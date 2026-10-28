@@ -11,13 +11,13 @@ Minimal Language (TOML) project configuration is disabled for tool adapters.
 
 from __future__ import annotations
 
+import csv
 import hashlib
-import importlib.metadata
 import io
 import json
 import math
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import sys
 import sysconfig
@@ -376,36 +376,110 @@ def _comments(
     return findings
 
 
+def _distribution_locations() -> tuple[Path, ...]:
+    """Return the finite interpreter-owned roots admitted for quality tools."""
+    values = {
+        value
+        for value in (sysconfig.get_path("purelib"), sysconfig.get_path("platlib"))
+        if value
+    }
+    return tuple(sorted((Path(value).resolve() for value in values), key=str))
+
+
+def _metadata_value(raw: bytes, field: str) -> str:
+    """Read one unfolded core-metadata field without loading distribution code."""
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise _Unavailable("tool distribution metadata is not UTF-8") from exc
+    values: list[str] = []
+    active: list[str] | None = None
+    for line in text.splitlines():
+        if not line:
+            break
+        if line[:1] in {" ", "\t"}:
+            if active is not None:
+                active.append(line.strip())
+                values[-1] = " ".join(active)
+            continue
+        name, separator, value = line.partition(":")
+        active = None
+        if separator and name.lower() == field.lower():
+            active = [value.strip()]
+            values.append(" ".join(active))
+    if len(values) != 1 or not values[0]:
+        raise _Unavailable(f"tool distribution {field.lower()} unavailable or ambiguous")
+    return values[0]
+
+
+def _record_paths(raw: bytes) -> tuple[PurePosixPath, ...]:
+    """Parse a bounded wheel RECORD as paths; recorded hashes are not trusted."""
+    try:
+        rows = list(csv.reader(io.StringIO(raw.decode("utf-8"))))
+    except (UnicodeDecodeError, csv.Error) as exc:
+        raise _Unavailable("tool distribution RECORD unavailable") from exc
+    if not rows or len(rows) > MAX_FILES:
+        raise _Unavailable("tool distribution file count bound exceeded")
+    result: list[PurePosixPath] = []
+    for row in rows:
+        if len(row) != 3 or not row[0] or "\x00" in row[0]:
+            raise _Unavailable("tool distribution RECORD invalid")
+        entry = PurePosixPath(row[0])
+        if entry.is_absolute() or not entry.parts:
+            raise _Unavailable("tool distribution RECORD path invalid")
+        result.append(entry)
+    return tuple(result)
+
+
+def _installed_distributions(backend: str) -> tuple[dict[str, Any], ...]:
+    """Discover exact installed distributions from direct ``.dist-info`` data.
+
+    This deliberately does not invoke package finders, entry points, import hooks,
+    or subject code.  Only direct children of the interpreter's two configured
+    package roots are considered, and every admitted file is read later.
+    """
+    candidates: list[dict[str, Any]] = []
+    inspected = 0
+    for base in _distribution_locations():
+        if not base.is_dir():
+            continue
+        for info in sorted(base.glob("*.dist-info"), key=lambda path: path.name):
+            inspected += 1
+            if inspected > 4096:
+                raise _Unavailable("tool distribution directory bound exceeded")
+            if info.is_symlink() or (
+                hasattr(info, "is_junction") and info.is_junction()
+            ):
+                raise _Invalid("linked tool distribution directory unsupported")
+            metadata = _read(info / "METADATA", 1024 * 1024)
+            if _metadata_value(metadata, "Name").lower() != backend:
+                continue
+            candidates.append(
+                {
+                    "base": base,
+                    "version": _metadata_value(metadata, "Version"),
+                    "files": _record_paths(_read(info / "RECORD", 16 * 1024 * 1024)),
+                }
+            )
+            if len(candidates) > 4:
+                raise _Unavailable("tool distribution discovery bound exceeded")
+    return tuple(candidates)
+
+
 def _tool_identity(backend: str, root: Path) -> dict[str, Any]:
     interpreter = Path(sys.executable).resolve()
     try:
         interpreter_digest = _digest(_read(interpreter))
-        locations = sorted(
-            {sysconfig.get_path("purelib"), sysconfig.get_path("platlib")}
-        )
-        distributions = list(
-            importlib.metadata.distributions(name=backend, path=locations)
-        )
-        if len(distributions) > 4:
-            raise _Unavailable("tool distribution discovery bound exceeded")
-        candidates = [
-            dist
-            for dist in distributions
-            if (dist.metadata.get("Name") or "").lower() == backend
-        ]
+        candidates = list(_installed_distributions(backend))
         if len(candidates) != 1:
             raise _Unavailable("admitted tool distribution unavailable or ambiguous")
         dist = candidates[0]
-        base = Path(dist.locate_file("")).resolve()
+        base = dist["base"]
         if base == root or root in base.parents:
             raise _Invalid("candidate root cannot supply tool distribution")
-        if dist.files is None:
-            raise _Unavailable("tool distribution file inventory unavailable")
-        if len(dist.files) > MAX_FILES:
-            raise _Unavailable("tool distribution file count bound exceeded")
         rows, total = [], 0
-        for entry in sorted(dist.files, key=str):
-            located = Path(dist.locate_file(entry))
+        for entry in sorted(dist["files"], key=str):
+            located = base.joinpath(*entry.parts)
             target = located.resolve()
             if located.is_symlink():
                 raise _Invalid("linked tool distribution files unsupported")
@@ -436,7 +510,7 @@ def _tool_identity(backend: str, root: Path) -> dict[str, Any]:
             raise _Unavailable("tool module inventory unavailable")
         return {
             "backend": backend,
-            "version": dist.version,
+            "version": dist["version"],
             "interpreter": str(interpreter),
             "interpreter_digest": interpreter_digest,
             "distribution_digest": _digest(_canonical(rows)),

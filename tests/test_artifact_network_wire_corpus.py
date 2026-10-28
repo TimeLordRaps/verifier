@@ -76,7 +76,7 @@ def test_fixture_builders_import_without_optional_site_packages() -> None:
 
 
 def test_retained_wire_fixtures_match_cryptographic_regeneration() -> None:
-    pytest.importorskip("cryptography", reason="fixture freshness regenerates Ed25519 keys and signatures")
+    pytest.importorskip("cryptography", reason="OPTIONAL_DEPENDENCY_ABSENT: cryptography (seal extra) is absent, so the retained wire fixtures and negative corpus are not regenerated from Ed25519 keys and signatures here; the platform-python-contracts workflow job installs the seal extra and runs the complete suite, including this file")
     assert _load_retained(POSITIVE_FIXTURE) == build_fixture()
     assert _load_corpus() == build_negative_corpus()
 
@@ -119,7 +119,7 @@ def test_public_decoders_and_materializer_reject_every_negative_case(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, case: dict[str, Any],
 ) -> None:
     if case["case_id"] in CRYPTOGRAPHIC_CASES:
-        pytest.importorskip("cryptography", reason="this public rejection path must verify an Ed25519 signature")
+        pytest.importorskip("cryptography", reason="OPTIONAL_DEPENDENCY_ABSENT: cryptography (seal extra) is absent, so the public decoder and materializer rejection cases in CRYPTOGRAPHIC_CASES that must verify an Ed25519 signature stay unexecuted here; the platform-python-contracts workflow job installs the seal extra and runs the complete suite, including this file")
     else:
         def unexpected_crypto() -> None:
             pytest.fail("structural rejection must precede optional cryptographic operations")

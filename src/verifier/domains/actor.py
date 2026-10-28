@@ -88,7 +88,10 @@ def evaluate(check: str, artifact: dict, inputs: dict, budget: Budget, *,
             controlled = {bytes.fromhex(text(need(obj(key), "public_key"))) for key in control_surface}
         except ValueError as exc:
             raise Refuted("actor control key must be hex-encoded bytes") from exc
-        admitted = {} if witness_keys is None else obj(witness_keys)
+        # Copy the validated caller mapping into a local built-in receiver.  The
+        # evaluator never mutates it, and the explicit dict boundary lets the
+        # closed-effect audit prove that ``get`` is the pure built-in method.
+        admitted = {} if witness_keys is None else dict(obj(witness_keys))
         pending, verified, witnessed = [], 0, set()
         for w in seq(need(inputs, "witness_attributions"), budget):
             obj(w, {"witness_id", "decision_id", "actor_id", "signature"})

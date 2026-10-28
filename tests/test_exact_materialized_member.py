@@ -3,17 +3,16 @@
 from __future__ import annotations
 
 import hashlib
-import importlib.util
 import json
 import os
 from pathlib import Path
 import stat
 import subprocess
-import sys
 from types import ModuleType, SimpleNamespace
 from typing import Any
 
 import pytest
+from scripts import exact_materialized_member, exact_source_scope
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,7 +20,7 @@ SCRIPTS = ROOT / "scripts"
 READER_PATH = SCRIPTS / "exact_source_scope.py"
 ADAPTER_PATH = SCRIPTS / "exact_materialized_member.py"
 FROZEN_READER_SHA256 = "0304ca0eaf2f0dda052b205cf724fb22e7be959b1e1190c58c68733c06e6659b"
-FROZEN_READER_TEST_SHA256 = "d796f0ffad805fa660f04a0eaa9604f0a2f3b558bf69e2d2912a5a3dd1ef3464"
+FROZEN_READER_TEST_SHA256 = "01ca1cd358f6cc9d8ec6600efa042623fd9d64719d0764d09c456da3915858ac"
 SOURCE_COORDINATE = "ab" * 32
 
 
@@ -29,25 +28,16 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def _load(name: str, path: Path) -> ModuleType:
-    spec = importlib.util.spec_from_file_location(name, path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[name] = module
-    spec.loader.exec_module(module)
-    return module
-
-
-@pytest.fixture(scope="module")
-def modules() -> tuple[ModuleType, ModuleType]:
+@pytest.fixture
+def modules(monkeypatch: pytest.MonkeyPatch) -> tuple[ModuleType, ModuleType]:
     assert _sha256(READER_PATH) == FROZEN_READER_SHA256
     assert _sha256(ROOT / "tests/test_exact_source_scope.py") == FROZEN_READER_TEST_SHA256
-    reader = _load("exact_source_scope", READER_PATH)
+    reader = exact_source_scope
     assert ADAPTER_PATH.is_file(), (
         "EXACT_MATERIALIZED_MEMBER_ADAPTER_MISSING: preserve this pre-edit RED "
         "before adding scripts/exact_materialized_member.py"
     )
-    adapter = _load("exact_materialized_member_candidate", ADAPTER_PATH)
+    adapter = exact_materialized_member
 
     def synthetic_unanchored_opener(root: Path, parts: tuple[str, ...]) -> int:
         """Explicit test capability; it confers no production/platform credit."""
@@ -56,7 +46,7 @@ def modules() -> tuple[ModuleType, ModuleType]:
         flags = adapter.os.O_RDONLY | getattr(adapter.os, "O_BINARY", 0)
         return adapter.os.open(target, flags)
 
-    adapter._open_anchored_member = synthetic_unanchored_opener
+    monkeypatch.setattr(adapter, "_open_anchored_member", synthetic_unanchored_opener)
     return reader, adapter
 
 

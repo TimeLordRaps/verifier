@@ -31,7 +31,12 @@ COLLECTION_VERSION = "verifier-current-typed-facets-collection-1"
 MECHANISM_ID = "verifier.current-object.native-declared-facets.1"
 SCOPE = "finite_kind_specific_declared_operand_facets"
 _HASH = re.compile(r"sha256:[0-9a-f]{64}\Z")
-_CEILINGS = {"max_objects": 256, "max_operations": 100000,
+# The package GRAPH is itself a finite selected collection.  The previous 256
+# record ceiling made a valid larger repository structurally uncheckable even
+# though the same namespace composition mechanism already admits 4,096 records.
+# Keep the bounds aligned so capacity changes the amount of work, not the truth
+# of the typed-facets proposition.
+_CEILINGS = {"max_objects": namespace_module.DEFAULT_MAX_OBJECTS, "max_operations": 100000,
              "max_evidence_bytes": 4 * 1024 * 1024,
              "max_reference_bytes": 4 * 1024 * 1024,
              "max_payload_bytes": 4 * 1024 * 1024}

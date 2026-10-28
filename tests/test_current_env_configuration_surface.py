@@ -9,7 +9,6 @@ from __future__ import annotations
 import base64
 from copy import deepcopy
 import hashlib
-import importlib
 import json
 
 from typing import Any
@@ -18,7 +17,7 @@ import pytest
 
 from verifier.core.certificate import canonical_bytes
 from verifier.core.namespace import NamespaceObject, composition_digest
-from verifier.domains.contracts import typed_facets
+from verifier.domains.contracts import env_configuration_surface, typed_facets
 
 
 def digest(raw: bytes) -> str:
@@ -27,9 +26,7 @@ def digest(raw: bytes) -> str:
 
 def selected(*, config: dict | None = None, surface: dict | None = None,
              missing_child: bool = False, limits: dict | None = None) -> Any:
-    module = importlib.import_module(
-        "verifier.domains.contracts.env_configuration_surface",
-    )
+    module = env_configuration_surface
     declared = surface if surface is not None else {
         "byteorder": {"kind": "enum", "values": ["little", "big"]},
         "threads": {"kind": "integer", "minimum": 1, "maximum": 16},

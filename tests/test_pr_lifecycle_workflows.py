@@ -188,6 +188,7 @@ def test_repository_checks_cover_merge_queue_and_publish_skip_reasons() -> None:
         ),
         "scitt-crypto": ("scitt-crypto.xml", "scitt-crypto"),
         "logits-constraints": ("logits-constraints.xml", "logits-constraints"),
+        "optional-discovery": ("optional-discovery.xml", "optional-discovery"),
     }
     observed_pytest_jobs = {
         job_name

@@ -8,7 +8,6 @@ uniform resource locator (URL).
 from __future__ import annotations
 
 import hashlib
-import importlib.util
 import io
 import json
 import os
@@ -20,6 +19,8 @@ import zipfile
 
 import pytest
 
+from scripts import build_component_index as component_index_builder
+from scripts import build_pages as pages_builder
 from verifier.interoperability.catalog import (
     ComponentKind,
     ComponentLifecycle,
@@ -39,22 +40,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def _builder():
-    path = ROOT / "scripts/build_component_index.py"
-    spec = importlib.util.spec_from_file_location("build_component_index_test", path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
-    return module
+    return component_index_builder
 
 
 def _pages_deployment_file_bound() -> int:
-    path = ROOT / "scripts/build_pages.py"
-    spec = importlib.util.spec_from_file_location("build_pages_file_bound", path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module.MAX_DEPLOYMENT_FILE_BYTES
+    return pages_builder.MAX_DEPLOYMENT_FILE_BYTES
 
 
 def _head() -> str:
@@ -290,7 +280,9 @@ def test_worktree_package_archive_retains_every_public_source_byte(tmp_path: Pat
         raw.decode("utf-8") for raw in tracked.split(b"\0") if raw
         and (raw.decode("utf-8") in {"pyproject.toml", "LICENSE", "NOTICE", "README.md"}
              or (raw.startswith(b"src/verifier/")
-                 and Path(raw.decode("utf-8")).suffix in {".py", ".json", ".md"}))
+                    and Path(raw.decode("utf-8")).suffix in {
+                        ".py", ".json", ".md", ".mjs"
+                    }))
     }
     direct_required = {"pyproject.toml", "LICENSE", "NOTICE", "README.md"}
     direct_required.update(

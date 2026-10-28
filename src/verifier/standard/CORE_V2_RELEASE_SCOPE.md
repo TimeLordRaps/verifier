@@ -11,11 +11,13 @@ Extension status: `WIP`.
 Extension completion: `UNKNOWN`.
 Extension core gate credit: `NONE`.
 
-The core consists of all 26 admitted current object kinds, each under the nine
-core tiers named by [META_TIERS.md](META_TIERS.md). The included corrigibility
-extension is a separate evolving cross-kind WIP for those 26 kinds. It is not a
-tenth core tier, does not change the nine-tier family denominator and supplies no
-core gate credit.
+The native core consists of the retained 26 `ObjectKind` values, each under the
+nine core tiers named by [META_TIERS.md](META_TIERS.md). The installed extensible
+namespace contains 38 kinds: those 26 plus 12 accumulating consequential roles.
+Those roles retain their own applicability obligations and do not change the
+234-slot native-core denominator. The included corrigibility extension is a
+separate evolving cross-kind work in progress (WIP) for the retained 26 kinds. It
+is not a tenth core tier and supplies no core gate credit.
 
 The core can be finalized independently of complete corrigibility. This scope is
 a release boundary, not a certificate, a declaration of complete applicability,
