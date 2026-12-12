@@ -1,3 +1,4 @@
+# Terminology: signal kill (SIGKILL).
 """Bounded, stdlib-only ownership for one subprocess tree.
 
 The primitive owns an entire process tree, not merely the direct child.  On

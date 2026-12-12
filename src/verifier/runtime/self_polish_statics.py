@@ -505,9 +505,10 @@ def _package_source_binding(root: Path) -> dict[str, Any]:
     for actual in sorted(package.rglob("*.py")):
         relative = actual.relative_to(package).as_posix()
         expected = root / "src" / "verifier" / relative
-        _require(expected.is_file() and actual.read_bytes() == expected.read_bytes(),
-                 "STATICS_INSTALLED_SOURCE_DIFFERS")
-        files["src/verifier/" + relative] = binding.bytes_digest(actual.read_bytes())
+        _require(expected.is_file(), "STATICS_INSTALLED_SOURCE_DIFFERS")
+        actual_bytes = actual.read_bytes()
+        _require(actual_bytes == expected.read_bytes(), "STATICS_INSTALLED_SOURCE_DIFFERS")
+        files["src/verifier/" + relative] = binding.bytes_digest(actual_bytes)
     _require(bool(files), "STATICS_INSTALLED_SOURCE_UNAVAILABLE")
     return {"status": "PASS", "module_count": len(files),
             "module_manifest_digest": binding.value_digest(files),
@@ -789,8 +790,7 @@ def replay_statics(source_root: str | Path, *, source_coordinate_digest: str) ->
         report["status"] = _join([row["status"] for row in report["memberships"]])
     except _RESOURCE_ERRORS:
         # Completed FAIL memberships survive a later outage: FAIL dominates.
-        observed_failure = any(case["status"] == "FAIL"
-                               for row in report["memberships"] for case in row["cases"])
+        observed_failure = any(row["status"] == "FAIL" for row in report["memberships"])
         report["status"] = "FAIL" if observed_failure else "UNKNOWN"
         report["blockers"].append("STATICS_REPLAY_UNAVAILABLE")
     except native.NativeReplayError as exc:

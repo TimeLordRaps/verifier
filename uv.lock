@@ -2788,6 +2788,9 @@ discovery-shell = [
     { name = "tree-sitter" },
     { name = "tree-sitter-bash" },
 ]
+discovery-toml = [
+    { name = "tomli", marker = "python_full_version < '3.11'" },
+]
 discovery-workflows = [
     { name = "pyyaml" },
 ]
@@ -2819,6 +2822,7 @@ test = [
     { name = "pytest" },
     { name = "pytest-timeout" },
     { name = "pyyaml" },
+    { name = "tomli", marker = "python_full_version < '3.11'" },
 ]
 torch = [
     { name = "torch" },
@@ -2846,6 +2850,8 @@ requires-dist = [
     { name = "pyyaml", marker = "extra == 'test'", specifier = ">=6.0" },
     { name = "pyyaml", marker = "extra == 'yaml'", specifier = ">=6.0" },
     { name = "scitt-cose", marker = "extra == 'scitt'", specifier = "==0.2.2" },
+    { name = "tomli", marker = "python_full_version < '3.11' and extra == 'discovery-toml'", specifier = ">=2.0.1" },
+    { name = "tomli", marker = "python_full_version < '3.11' and extra == 'test'", specifier = ">=2.0.1" },
     { name = "torch", marker = "extra == 'constraints'", specifier = ">=2.2" },
     { name = "torch", marker = "extra == 'torch'", specifier = ">=2.2" },
     { name = "transformers", marker = "extra == 'constraints'" },
@@ -2857,7 +2863,7 @@ requires-dist = [
     { name = "tree-sitter-rust", marker = "extra == 'discovery-rust'", specifier = "==0.24.2" },
     { name = "twine", marker = "extra == 'release'", specifier = "==7.0.0" },
 ]
-provides-extras = ["discovery-javascript", "discovery-workflows", "discovery-rust", "discovery-shell", "yaml", "llguidance", "torch", "constraints", "jsonschema", "seal", "scitt", "scitt-requirements", "test", "release"]
+provides-extras = ["discovery-toml", "discovery-javascript", "discovery-workflows", "discovery-rust", "discovery-shell", "yaml", "llguidance", "torch", "constraints", "jsonschema", "seal", "scitt", "scitt-requirements", "test", "release"]
 
 [[package]]
 name = "zipp"

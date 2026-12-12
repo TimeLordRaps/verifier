@@ -81,6 +81,8 @@ def test_every_flagged_name_is_reported_and_not_only_the_first() -> None:
 def _run(directory: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
     (directory / "conftest.py").write_text(
         "import importlib.util\n"
+        "import sys\n"
+        f"sys.path.insert(0, {str(CONFTEST.resolve().parents[1])!r})\n"
         f"spec = importlib.util.spec_from_file_location('repository_conftest', {str(CONFTEST)!r})\n"
         "module = importlib.util.module_from_spec(spec)\n"
         "spec.loader.exec_module(module)\n"

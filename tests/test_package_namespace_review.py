@@ -57,7 +57,7 @@ EXPECTED_DOES_NOT_APPLY = {
     "vstd-harness": {"LEDGER"},
     "vstd-invocation-ledger": {"FINBOT"},
     "vstd-manifest-write": set(),
-    relation.OBJECT_ID: set(),
+    relation.OBJECT_ID: {"ACTUATOR", "ASSET", "CONTROLLER", "LEDGER", "MEASUREMENT", "PROTOCOL", "SENSOR", "TRANSACTION"},
     "vstd-openshell-environment": {"LEDGER"},
 }
 
@@ -755,6 +755,30 @@ SECOND_PASS_REFUTATION_EVIDENCE = {
     ],
     ("vstd-openshell-environment", "LEDGER"): [
         "extensions/openshell/src/vstd_openshell/__init__.py",
+    ],
+    ("vstd-package-worker-dependency-relation", 'ACTUATOR'): [
+        "src/verifier/runtime/package_protocol_dependency_relation.py",
+    ],
+    ("vstd-package-worker-dependency-relation", 'ASSET'): [
+        "src/verifier/runtime/package_protocol_dependency_relation.py",
+    ],
+    ("vstd-package-worker-dependency-relation", 'CONTROLLER'): [
+        "src/verifier/runtime/package_protocol_dependency_relation.py",
+    ],
+    ("vstd-package-worker-dependency-relation", 'LEDGER'): [
+        "src/verifier/runtime/package_protocol_dependency_relation.py",
+    ],
+    ("vstd-package-worker-dependency-relation", 'MEASUREMENT'): [
+        "src/verifier/runtime/package_protocol_dependency_relation.py",
+    ],
+    ("vstd-package-worker-dependency-relation", 'PROTOCOL'): [
+        "src/verifier/runtime/package_protocol_dependency_relation.py",
+    ],
+    ("vstd-package-worker-dependency-relation", 'SENSOR'): [
+        "src/verifier/runtime/package_protocol_dependency_relation.py",
+    ],
+    ("vstd-package-worker-dependency-relation", 'TRANSACTION'): [
+        "src/verifier/runtime/package_protocol_dependency_relation.py",
     ],
 }
 

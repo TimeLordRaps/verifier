@@ -1,4 +1,7 @@
-"""Fresh simulated CONTROLLER and ACTUATOR checks for Verifier Standard (VSTD)."""
+"""Fresh simulated CONTROLLER and ACTUATOR checks for Verifier Standard (VSTD).
+
+Terminology: hash-based message authentication code (HMAC); JavaScript Object Notation (JSON).
+"""
 from __future__ import annotations
 
 import base64
@@ -1581,19 +1584,45 @@ def test_checker_signature_drift_is_refused(monkeypatch: pytest.MonkeyPatch, che
     assert result["reason"].startswith("PACKAGE_EXECUTION_CHECKER_"), result
 
 
-def test_ordinary_parent_checker_replacements_are_not_called(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Observations-only adapters use fresh source too; parent replacements are UNKNOWN."""
-    others = [module for module in package_execution.mechanisms().values() if module is not execution]
-    assert len(others) == 6
-    for module in others:
-        calls: list[tuple[Any, ...]] = []
+# Required execution route identities are independent of the live registry.
+# Keep existing identifiers covered while allowing newly registered adapters to enter the checker cases.
+_REQUIRED_PACKAGE_CHECKER_ADAPTERS = frozenset({
+    "verifier-emulated-control-1",
+    "verifier-fixture-corpus-recovery-1",
+    "verifier-local-invocation-ledger-1",
+    "verifier-manifest-publication-1",
+    "verifier-provenance-policy-1",
+    "verifier-resource-measurement-1",
+    "verifier-retained-typed-request-exchange-1",
+    "verifier-token-asset-1",
+    "verifier-transaction-coordinator-authority-1",
+    "verifier-worker-protocol-1",
+})
 
-        def legacy(coordinate: str, observed: dict[str, Any]) -> bool:
-            calls.append((coordinate, observed))
-            return True
 
-        monkeypatch.setattr(module, "check_observations", legacy)
-        executed = {"observations": {"value": 1}, "request": {"nonce": "unused"}}
-        with pytest.raises(OSError, match="PACKAGE_EXECUTION_CHECKER_"):
-            package_execution.check_executed(module, "ORDINARY-1.1", executed)
-        assert calls == [], module.ADAPTER
+def test_package_checker_registry_covers_required_adapters() -> None:
+    missing = _REQUIRED_PACKAGE_CHECKER_ADAPTERS.difference(package_execution.mechanisms())
+    assert not missing, f'Missing required package checker adapters: {sorted(missing)}'
+
+def _non_emulator_checker_cases():
+    registered = package_execution.mechanisms()
+    assert registered.get(execution.ADAPTER) is execution
+    cases = [pytest.param(module, id=name) for name, module in sorted(registered.items()) if module is not execution]
+    assert cases, 'No non-emulator adapters were collected'
+    return cases
+
+
+@pytest.mark.parametrize("module", _non_emulator_checker_cases())
+def test_ordinary_parent_checker_replacements_are_not_called(monkeypatch: pytest.MonkeyPatch, module: Any) -> None:
+    """Registered non-emulator adapters never use a parent replacement as verdict authority."""
+    calls: list[tuple[Any, ...]] = []
+
+    def legacy(coordinate: str, observed: dict[str, Any]) -> bool:
+        calls.append((coordinate, observed))
+        return True
+
+    monkeypatch.setattr(module, "check_observations", legacy)
+    executed = {"observations": {"value": 1}, "request": {"nonce": "unused"}}
+    with pytest.raises(OSError, match="PACKAGE_EXECUTION_CHECKER_"):
+        package_execution.check_executed(module, "ORDINARY-1.1", executed)
+    assert calls == [], module.ADAPTER

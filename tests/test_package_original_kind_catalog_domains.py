@@ -31,6 +31,29 @@ from verifier.runtime.package_semantic_ownership_domains import (
 ROOT = Path(__file__).parents[1]
 MARKER = "vstd-domains-package-marker"
 MARKER_PATH = "src/verifier/domains/__init__.py"
+
+
+def test_partition_obligation_retentions_have_authored_reasons():
+    from verifier.runtime.package_semantic_review_partitions import (
+        OBLIGATION_RETENTION_APPLICABILITY_BASIS,
+        SOURCE_AUDITED_APPLICABILITY_BASIS,
+    )
+    from verifier.runtime.tier_zero_reasoning.integration import select_root_reasons
+
+    selected = select_root_reasons(ROOT)
+    authored = {
+        (decision["object_id"], decision["object_kind"])
+        for decision in selected.classification_decisions
+        if decision["decision"] == "APPLIES"
+    }
+    required = {(object_id, kind) for object_id, kind, _reason in OBLIGATION_RETENTION_APPLICABILITY_BASIS}
+    required.update(
+        (object_id, kind)
+        for object_id, kind, reason in SOURCE_AUDITED_APPLICABILITY_BASIS
+        if "sole authored reasons.vstd" in reason
+    )
+    assert required
+    assert not required - authored, sorted(required - authored)
 INVENTORY = "vstd-object-obligation-inventory"
 INVENTORY_PATH = "src/verifier/domains/inventory.py"
 INVENTORY_RAW_SHA256 = (
@@ -113,13 +136,13 @@ def test_partial_profile_carries_only_literal_decisions():
         for audit in catalog.DOMAIN_ORIGINAL_KIND_AUDITS
         for question in audit.questions
     ]
-    assert statuses.count(APPLIES) == 28
+    assert statuses.count(APPLIES) == 35
     assert statuses.count(catalog.DOES_NOT_APPLY) == 0
-    assert statuses.count(catalog.UNRESOLVED) == 922
+    assert statuses.count(catalog.UNRESOLVED) == 915
     assert validate_profile(catalog.DOMAIN_ORIGINAL_KIND_PROFILE) is (
         catalog.DOMAIN_ORIGINAL_KIND_PROFILE
     )
-    assert catalog.DOMAIN_ORIGINAL_KIND_PROFILE.revision == 2
+    assert catalog.DOMAIN_ORIGINAL_KIND_PROFILE.revision == 3
     decided_owners = {
         audit.object_id
         for audit in catalog.DOMAIN_ORIGINAL_KIND_AUDITS
@@ -130,7 +153,7 @@ def test_partial_profile_carries_only_literal_decisions():
     profile_decisions = [
         decision for assignment in assignments for decision in assignment.decisions
     ]
-    assert len(profile_decisions) == 28
+    assert len(profile_decisions) == 35
     assert {decision.status for decision in profile_decisions} == {APPLIES}
     assert not any(
         decision.status == catalog.DOES_NOT_APPLY for decision in profile_decisions
@@ -151,7 +174,15 @@ def test_partial_profile_carries_only_literal_decisions():
         )
 
 
-def test_only_literal_primary_and_four_source_near_verifier_roles_apply():
+_REVIEWED_ADDITIONAL_ROLES = {
+    "vstd-application-requirements-compiler": {"RECEIPT"},
+    "vstd-consent-certificate-verifier": {"OWNER", "RECEIPT"},
+    "vstd-domain-certificate-engine": {"RECEIPT"},
+    "vstd-object-governance-protocol": {"COLLECTIVE", "RECEIPT", "ROLE"},
+}
+
+
+def test_only_declared_and_reviewed_source_roles_apply():
     audits = _audits()
     accumulated = {
         "vstd-certificate-dependency-controller",
@@ -172,10 +203,10 @@ def test_only_literal_primary_and_four_source_near_verifier_roles_apply():
         )
         if spec.object_id in accumulated:
             expected.add("VERIFIER")
-        assert applied == expected
+        assert applied == expected | _REVIEWED_ADDITIONAL_ROLES.get(spec.object_id, set())
 
 
-def test_catalog_decisions_are_exactly_primary_and_root_decisions():
+def test_catalog_decisions_are_exactly_primary_root_and_reviewed_source_decisions():
     # No claim is admitted, so no proposed refutation may appear as a decision.
     assert catalog._IDENTITY_CLAIMS == {}
     audits = _audits()
@@ -191,6 +222,7 @@ def test_catalog_decisions_are_exactly_primary_and_root_decisions():
         }
         if spec.primary_kind in ORIGINAL_NON_OBJECT_KINDS:
             source_near[spec.primary_kind] = APPLIES
+        source_near.update(dict.fromkeys(_REVIEWED_ADDITIONAL_ROLES.get(spec.object_id, ()), APPLIES))
         assert decided == source_near
 
 
@@ -229,7 +261,7 @@ def test_review_document_binds_paths_profile_digest_and_every_reason():
         question["status"] == APPLIES
         for row in document.values()
         for question in row["questions"].values()
-    ) == 28
+    ) == 35
     assert sum(
         question["status"] == catalog.DOES_NOT_APPLY
         for row in document.values()
@@ -239,7 +271,7 @@ def test_review_document_binds_paths_profile_digest_and_every_reason():
         question["status"] == catalog.UNRESOLVED
         for row in document.values()
         for question in row["questions"].values()
-    ) == 922
+    ) == 915
     assert all(
         row["profile_digest"]
         == catalog.DOMAIN_ORIGINAL_KIND_PROFILE.canonical_digest
@@ -325,7 +357,7 @@ def test_apply_keeps_every_proposed_cell_unresolved_with_its_input_reason(tmp_pa
         for row in result.values()
         for cell in row["classification"].values()
     )
-    assert applied == 28
+    assert applied == 35
 
 
 def test_unknown_future_row_is_not_completed_by_complement(tmp_path: Path):
@@ -630,9 +662,9 @@ def test_refutation_denominator_is_exact_and_every_proposed_cell_stays_unknown()
         for audit in catalog.DOMAIN_ORIGINAL_KIND_AUDITS
         for question in audit.questions
     ]
-    assert statuses.count(APPLIES) == 28
+    assert statuses.count(APPLIES) == 35
     assert statuses.count(catalog.DOES_NOT_APPLY) == 0
-    assert statuses.count(catalog.UNRESOLVED) == 950 - 28
+    assert statuses.count(catalog.UNRESOLVED) == 950 - 35
     audits = _audits()
     for object_id, kind in _proposed_cells():
         decisions = {question.kind: question for question in audits[object_id].questions}
@@ -950,3 +982,24 @@ def test_inventory_audit_row_keeps_unresolved_cells_and_no_effect_boundary():
     assert INVENTORY not in {
         assignment.object_id for assignment in catalog.DOMAIN_ORIGINAL_KIND_PROFILE.assignments
     }
+
+@pytest.mark.parametrize("alteration", ["none", "reason", "missing_demand"])
+def test_exact_superseded_exclusion_requires_the_prior_cell_and_authored_demand(monkeypatch, alteration):
+    owner, kind = "vstd-domains-package-marker", "ACTOR"
+    prior = {"status": catalog.DOES_NOT_APPLY, "reason": "prior source decision", "evidence": []}
+    rows = {owner: {"classification": {kind: dict(prior)}, "obligations": {"existing": "retained"}}}
+    monkeypatch.setattr(catalog, "_SUPERSEDED_DOMAIN_EXCLUSIONS_DIGEST",
+                        catalog.value_digest([{"owner": owner, "kind": kind, "prior": prior}]))
+    keys = frozenset({(owner, kind)})
+    if alteration == "reason":
+        rows[owner]["classification"][kind]["reason"] += " changed"
+    elif alteration == "missing_demand":
+        keys = keys - {(owner, kind)}
+    if alteration != "none":
+        with pytest.raises(ValueError, match="PRIOR_EXCLUSIONS_DIFFER"):
+            catalog._reopen_documented_source_exclusions(rows, keys)
+    else:
+        result = catalog._reopen_documented_source_exclusions(rows, keys)
+        assert result[owner]["classification"][kind]["status"] == catalog.UNRESOLVED
+        assert result[owner]["obligations"] == {"existing": "retained"}
+    assert rows[owner]["classification"][kind]["status"] == catalog.DOES_NOT_APPLY

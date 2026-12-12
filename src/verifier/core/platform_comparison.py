@@ -128,6 +128,7 @@ class PlatformComparisonResult:
                 "The receipt platform value is an operating-system observation, not native-hardware or virtual-machine attestation.",
                 "The comparison does not establish semantic correctness, universal portability, actor independence, or behavior outside the supplied coordinates.",
                 "Receipt validation checks canonical integrity; this comparison does not independently rehash external artifacts or rerun recorded commands.",
+                "Individual launch identities and resolved absolute working-directory digests are integrity-bound in each receipt but are not compared across platforms; portable declared working directories remain compared.",
             ],
         }
 
@@ -389,6 +390,18 @@ def _comparison_binding(
     binding["assessment_context"]["refutation_surface"][
         "platform_comparability"
     ] = normalized_declaration
+    # Full original receipts (including this record and its inner digest) were
+    # validated before constructing this comparison-only deep copy. Distinct
+    # captures have independent launch identities and machine-local cwd hashes;
+    # their enclosing digest necessarily differs as well. Keep all portable
+    # launch parameters and observed process results in the binding.
+    observation = binding["assessment_context"]["refutation_surface"].get(
+        "parent_process_observation"
+    )
+    if observation is not None:
+        observation.pop("inner_digest")
+        observation["launch"].pop("launch_identity")
+        observation["launch"].pop("resolved_cwd_sha256")
     binding["platform_comparison_environment"] = environment
     execution = binding["execution_stable"]
     execution.pop("platform_system", None)

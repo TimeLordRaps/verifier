@@ -195,19 +195,33 @@ def _duplicate_ids(items: Any, key: str) -> list[str]:
     return [f"duplicate {key}: {identifier}" for identifier in sorted(duplicates)]
 
 
-def validate_data_receipt(receipt_path_or_dir: Path) -> int:
-    """Validate a GRAPH-1 receipt without a target-specific adapter."""
-    receipt_file = _receipt_file(receipt_path_or_dir)
+def _capture_data_receipt(receipt_file: Path) -> tuple[bytes, dict[str, Any]] | None:
     if not receipt_file.exists():
         print(f"[FAIL] Receipt not found at {receipt_file}", file=sys.stderr)
-        return 1
+        return None
 
     try:
-        data = json.loads(receipt_file.read_text(encoding="utf-8"))
+        raw = receipt_file.read_bytes()
+        data = json.loads(raw.decode("utf-8"))
     except Exception as exc:
         print(f"[FAIL] Malformed JSON: {exc}", file=sys.stderr)
-        return 1
+        return None
+    if not isinstance(data, dict):
+        print("[FAIL] Dataset receipt must be a JSON object", file=sys.stderr)
+        return None
+    return raw, data
 
+
+def validate_data_receipt(receipt_path_or_dir: Path) -> int:
+    """Validate a GRAPH-1 receipt without a target-specific adapter."""
+    captured = _capture_data_receipt(_receipt_file(receipt_path_or_dir))
+    if captured is None:
+        return 1
+    _, data = captured
+    return _validate_data_receipt_payload(data)
+
+
+def _validate_data_receipt_payload(data: dict[str, Any]) -> int:
     required = {
         "schema_version",
         "receipt_id",
@@ -447,17 +461,28 @@ def reproduce_data_receipt(receipt_path_or_dir: Path) -> int:
     This is a verifier-mechanism replay over the content-identical stored receipt.
     It does not reconstruct unbundled upstream artifacts or target executions.
     """
-    if validate_data_receipt(receipt_path_or_dir) != 0:
-        return 1
-
     receipt_file = _receipt_file(receipt_path_or_dir)
-    data = json.loads(receipt_file.read_text(encoding="utf-8"))
+    captured = _capture_data_receipt(receipt_file)
+    if captured is None:
+        return 1
+    opening, data = captured
+    if _validate_data_receipt_payload(data) != 0:
+        return 1
     hypergraph = ProvenanceHypergraph.from_dict(data["hypergraph"])
 
     start_time = time.perf_counter()
     acyclic = hypergraph.verify_acyclicity()
     completeness = hypergraph.compute_completeness()
     elapsed_ms = (time.perf_counter() - start_time) * 1000.0
+
+    try:
+        closing = receipt_file.read_bytes()
+    except OSError:
+        print("[FAIL] Dataset receipt could not be recaptured after validation", file=sys.stderr)
+        return 1
+    if closing != opening:
+        print("[FAIL] Dataset receipt changed after validation", file=sys.stderr)
+        return 1
 
     print("[REPRODUCTION RESULT] Fidelity state: CONTENT_IDENTICAL")
     print("  Replay scope:       stored receipt digest + hypergraph mechanisms")

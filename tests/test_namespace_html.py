@@ -19,6 +19,13 @@ from verifier.runtime.tier_zero_profile import value_digest
 from test_namespace_admission import save
 
 
+def test_unknown_declaration_callback_preserves_unsupported_markup_gap() -> None:
+    source = "<![bogus]><script>hidden()</script>"
+    parser = namespace_html._Census("index.html", source, {})
+    parser.unknown_decl("bogus")
+    assert any(row["code"] == "NAMESPACE_HTML_PARSE_UNAVAILABLE" for row in parser.gaps)
+
+
 @pytest.fixture
 def javascript_parser() -> None:
     for name, version in (("tree-sitter", "0.25.2"), ("tree-sitter-javascript", "0.25.0")):
@@ -126,6 +133,19 @@ def test_unsupported_interpretations_remain_explicit_gaps(tmp_path: Path, source
     assert any(row["code"] == "NAMESPACE_HTML_" + code for row in result["gaps"])
 
 
+@pytest.mark.parametrize(("source", "comment", "code"), [
+    ("<!--><script>hidden()</script>", "", "NAMESPACE_HTML_PARSE_UNRESOLVED"),
+    ("<![bogus]><script>hidden()</script>", "[bogus]", "NAMESPACE_HTML_PARSE_UNAVAILABLE"),
+])
+def test_recovered_malformed_comment_still_reports_gap(source: str, comment: str, code: str) -> None:
+    # Newer HTMLParser versions may recover both forms as comments rather than
+    # reporting an error; exercise that callback independent of interpreter version.
+    from verifier.runtime.namespace_html import _Census
+    parser = _Census("fixture.html", source, {})
+    parser.handle_comment(comment)
+    assert any(row["code"] == code for row in parser.gaps)
+
+
 def test_literal_template_tokens_are_not_rendered_coverage(tmp_path: Path) -> None:
     root = repository(tmp_path, '<div>static source</div>', "home.html.in")
     manifest = build_template(root)["manifest"]
@@ -168,6 +188,27 @@ def test_template_binding_drift_remains_explicit_unknown(tmp_path: Path, fault: 
     (root / "render.py").write_text("def render(value):\n    return value\n", encoding="utf-8")
     result = discover(root)
     assert any(row["code"] == "NAMESPACE_HTML_TEMPLATE_UNRESOLVED" for row in result["gaps"])
+
+
+@pytest.mark.parametrize("addresses", [
+    ("assets/first.js", "assets/second.js"),
+    ("assets/second.js", "assets/first.js"),
+    ("assets/first.js", "assets/first.js"),
+])
+def test_ambiguous_script_source_withholds_only_its_reference(addresses: tuple[str, str]) -> None:
+    file_digests = {path: value_digest(path) for path in (*addresses, "assets/selected.js")}
+    ambiguous = f'<script src="{addresses[0]}" src="{addresses[1]}"></script>'
+    for valid in ('<script src="assets/selected.js" type="module"></script>',
+                  '<script type="module" src="./assets/selected.js"></script>'):
+        parsed = namespace_html.discover("index.html", (ambiguous + valid).encode(), file_digests)
+        assert [gap["code"] for gap in parsed["gaps"]] == ["NAMESPACE_HTML_PARSE_UNRESOLVED"]
+        assert [row["unresolved_marker"] for row in parsed["surfaces"] if row["form"] == "HTMLScript"] == [True, False]
+        assert parsed["references"] == [{
+            "surface_id": "html:index.html:script:2",
+            "target_path": "assets/selected.js",
+            "target_source_digest": file_digests["assets/selected.js"],
+            "scope": "DECLARED_RELATIVE_SOURCE_NOT_RUNTIME_FETCH",
+        }]
 
 
 @pytest.mark.parametrize("address", ["https://example.invalid/script.js", "../outside.js", "/app.js", "app.js?variant=other", "app.js#fragment"])

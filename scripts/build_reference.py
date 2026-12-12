@@ -22,11 +22,9 @@ import enum
 import html
 import inspect
 import json
-import os
 from pathlib import Path
 import re
 import sys
-from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -479,14 +477,8 @@ def _cli_commands() -> list[dict[str, object]]:
     from verifier.runtime.public_cli import build_parser
     from verifier.runtime.self_polish_tiers import build_self_polish_tier_parser
 
-    # The gate-attestation parser deliberately reads GitHub's live run metadata.
-    # A published reference must show the fallback defaults, not the identity of
-    # whichever runner happened to build it. Restore the caller's environment
-    # immediately after constructing this read-only parser snapshot.
-    without_github = {key: value for key, value in os.environ.items()
-                      if not key.startswith("GITHUB_")}
-    with patch.dict(os.environ, without_github, clear=True):
-        commands = _walk(build_parser())
+    # Render documented fallbacks independently of the current workflow run.
+    commands = _walk(build_parser(run_metadata={}))
     return _replace_numeric_polish_stubs(
         commands,
         _walk(build_self_polish_tier_parser()),

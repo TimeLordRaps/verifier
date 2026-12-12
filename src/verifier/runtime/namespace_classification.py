@@ -502,11 +502,54 @@ def declaration_status(binding: dict[str, Any] | None, fields: tuple[str, ...]) 
             "missing_declaration_fields": missing, "unexpected_declaration_fields": unexpected}
 
 
+def _exact_required_binding_index(
+        rows: Sequence[dict[str, Any]], registry: dict[str, KindContract],
+        decisions: Sequence[dict[str, str]],
+) -> dict[str, dict[str, tuple[dict[str, Any], str]]]:
+    """Index the caller's selected Tier 0 projection from the sole root reason ledger."""
+    if not decisions:
+        return {}
+    owners = {row["object_id"] for row in rows}
+    registered: dict[str, dict[str, Any]] = {}
+    for contract in requirements_for(registry, registry):
+        coordinate = contract["id"]
+        if not coordinate.startswith(contract["kind"] + "-0."):
+            continue
+        if coordinate in registered:
+            raise ValueError("NAMESPACE_REQUIRED_BINDING_CONTRACT_AMBIGUOUS")
+        registered[coordinate] = contract
+    bindings: dict[str, dict[str, tuple[dict[str, Any], str]]] = {}
+    reason_ids: set[str] = set()
+    for decision in decisions:
+        if (
+            type(decision) is not dict
+            or set(decision) != {"object_id", "coordinate", "reason_id", "decision"}
+            or any(type(value) is not str or not value for value in decision.values())
+            or decision["decision"] != "REQUIRED"
+        ):
+            raise ValueError("NAMESPACE_REQUIRED_BINDING_DECISION_INVALID")
+        owner = decision["object_id"]
+        coordinate = decision["coordinate"]
+        reason_id = decision["reason_id"]
+        if owner not in owners:
+            raise ValueError("NAMESPACE_REQUIRED_BINDING_OWNER_OUTSIDE_SCOPE")
+        if coordinate not in registered:
+            raise ValueError("NAMESPACE_REQUIRED_BINDING_COORDINATE_UNREGISTERED")
+        owner_bindings = bindings.setdefault(owner, {})
+        if coordinate in owner_bindings or reason_id in reason_ids:
+            raise ValueError("NAMESPACE_REQUIRED_BINDING_DUPLICATE")
+        owner_bindings[coordinate] = (registered[coordinate], reason_id)
+        reason_ids.add(reason_id)
+    return bindings
+
+
 def assess_classification(rows: list[dict[str, Any]], registry: dict[str, KindContract],
                           discovery: dict[str, Any], *,
                           consequence_kinds: dict[str, list[str]] | None = None,
                           refutation_context: dict[str, Any] | None = None,
                           documented_applicability_answers: Sequence[dict[str, str]] = (),
+                          exact_required_bindings: Sequence[dict[str, str]] = (),
+                          documentary_source_denials: dict[tuple[str, str], tuple[str, str]] | None = None,
                           derived_item_limit: int = MAX_DERIVED_ITEMS,
                           derived_byte_limit: int = MAX_DERIVED_BYTES) -> dict[str, Any]:
     """Derive requirements before evaluating labels: changing a label cannot prune them.
@@ -514,6 +557,7 @@ def assess_classification(rows: list[dict[str, Any]], registry: dict[str, KindCo
     Without a ``refutation_context`` no DOES_NOT_APPLY can be admitted, so every
     non-applicability claim keeps its kind's obligations and blocks.
     """
+    independent_bindings = _exact_required_binding_index(rows, registry, exact_required_bindings)
     documented_answers: dict[tuple[str, str], dict[str, str]] = {}
     for answer in documented_applicability_answers:
         if (
@@ -631,6 +675,20 @@ def assess_classification(rows: list[dict[str, Any]], registry: dict[str, KindCo
             )
             witness = (_non_applicability_verdict(identifier, kind, decision, owned_paths, refutation_context)
                        if non_applicable else None)
+            bounded_source = (documentary_source_denials or {}).get((identifier, kind))
+            if bounded_source is not None:
+                receipt_digest, unavailable_code = bounded_source
+                if (unavailable_code not in {"UNSUPPORTED_LANGUAGE", "EMPTY_CENSUS"}
+                        or witness is None or witness.status != refutation.UNKNOWN
+                        or witness.code != unavailable_code or support != "PASS"
+                        or kind in declared or kind in source or kind in consequential
+                        or kind in hints or kind in effective or not non_applicable):
+                    raise ValueError("NAMESPACE_DOCUMENTARY_SOURCE_DENIAL_INVALID")
+                witness = refutation.Verdict(
+                    DOCUMENTED, "REGISTERED_DOCUMENTARY_SOURCE_ONLY",
+                    "The registered owner-source and selected consequence scope are bounded; represented roles remain separate.",
+                    receipt={"receipt_digest": receipt_digest},
+                )
             established = witness is not None and witness.is_established and support == "PASS"
             documented = witness is not None and witness.status == DOCUMENTED and support == "PASS"
             if witness is not None and established:
@@ -727,6 +785,11 @@ def assess_classification(rows: list[dict[str, Any]], registry: dict[str, KindCo
                 )
             decisions.append(decision_result)
         obligations = requirements_for(registry, effective)
+        explicit_bindings = independent_bindings.get(identifier, {})
+        if explicit_bindings:
+            already_required = {obligation["id"] for obligation in obligations}
+            obligations.extend(contract for coordinate, (contract, _) in sorted(explicit_bindings.items())
+                               if coordinate not in already_required)
         derived_items += len(obligations) + len(effective)
         if derived_items > derived_item_limit:
             raise ValueError("NAMESPACE_DERIVATION_CAPACITY")
@@ -749,7 +812,13 @@ def assess_classification(rows: list[dict[str, Any]], registry: dict[str, KindCo
                 status = declaration["status"]
             if declaration["status"] != "PASS":
                 reason += " " + declaration["reason"]
-            trigger_values = sorted(set(triggers[obligation["kind"]]))
+            explicit_binding = explicit_bindings.get(obligation["id"])
+            trigger_set = set(triggers[obligation["kind"]] if explicit_binding is None
+                              else triggers.get(obligation["kind"], ()))
+            if explicit_binding is not None:
+                _, reason_id = explicit_binding
+                trigger_set.add("Exact Tier 0 obligation REQUIRED by reasons.vstd:" + reason_id + ".")
+            trigger_values = sorted(trigger_set)
             exact_applicability = " ".join(trigger_values)
             required_row = {
                 "id": obligation["id"],
@@ -757,7 +826,10 @@ def assess_classification(rows: list[dict[str, Any]], registry: dict[str, KindCo
                 "contract_profile": SHARED_OBLIGATION_CONTRACT_PROFILE,
                 "contract_digest": value_digest(contract),
                 "object_id": identifier, "applicability_reason": exact_applicability,
-                "necessity": "NECESSARY" if obligation["kind"] in necessary else "CONDITIONAL_UNRESOLVED",
+                "necessity": (
+                    "NECESSARY" if explicit_binding is not None or obligation["kind"] in necessary
+                    else "CONDITIONAL_UNRESOLVED"
+                ),
                 "repository_reason": binding["reason"] if binding else None, "status": status,
                 "declaration": binding.get("declaration", {}) if binding else {},
                 "declaration_status": declaration["status"],

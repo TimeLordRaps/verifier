@@ -1,6 +1,6 @@
 """Audited semantic ownership for static repository assets.
 
-This partition owns exactly 234 non-code paths that were previously hidden by
+This partition owns exactly 235 non-code paths that were previously hidden by
 the package catchall: retained ``.vstd`` evidence inputs, documentation,
 repository policy, GitHub workflow declarations, receipt schemas, and generated
 distribution metadata.  Verifier Standard (VSTD) artifact records and workflow
@@ -410,6 +410,7 @@ REPOSITORY_ASSET_OWNERSHIP_SPECS: tuple[SemanticOwnershipSpec, ...] = (
         (
             "docs/API_MEMBER_SUMMARIES.json",
             "docs/PR_SOURCE_FEATURES.json",
+            "docs/PR_SOURCE_FEATURES.part-02.json",
             "docs/platform-component-contracts.json",
         ),
         "Generated application programming interface member summaries, pull-request source features and static platform-component contract data.",

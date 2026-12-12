@@ -172,8 +172,177 @@ def _documented_retention_binding_matches(
     )
 
 
-def _semantic_review_replay(root: Path, objects: list[dict[str, Any]],
-                            files: dict[str, str]) -> dict[str, Any]:
+def _fixture_corpus_retained_declarations(
+    row: dict[str, Any],
+    files: dict[str, str],
+    answers: dict[tuple[str, str], str],
+    reason_digests: dict[str, str],
+    contracts: dict[str, dict[str, Any]],
+) -> set[tuple[str, str]]:
+    """Resolve this corpus's explanation coverage while keeping every role open."""
+    catalog = package_semantic_review_partitions
+    owner = catalog.FIXTURE_CORPUS_REVIEW_OBJECT_ID
+    try:
+        sources = catalog.fixture_corpus_review_sources(files)
+    except ValueError:
+        return set()
+    if (
+        row.get("object_id") != owner
+        or row.get("kind") != "DATA"
+        or row.get("specializations") != []
+        or row.get("operands") != {}
+        or set(row.get("surfaces", ())) != {"file:" + path for path in sources}
+        or any(files.get(path) != expected for path, expected in sources.items())
+    ):
+        return set()
+
+    return _source_grounded_retained_declarations(
+        row, files, answers, reason_digests, contracts,
+        {kind: (reason_id, reason_id, expected_digest, sources)
+         for kind, (reason_id, expected_digest) in catalog.FIXTURE_CORPUS_REVIEW_REASONS.items()},
+    )
+
+
+def _source_grounded_retained_declarations(
+    row: dict[str, Any],
+    files: dict[str, str],
+    answers: dict[tuple[str, str], str],
+    reason_digests: dict[str, str],
+    contracts: dict[str, dict[str, Any]],
+    reviewed: dict[str, tuple[str, str, str, dict[str, str]]],
+) -> set[tuple[str, str]]:
+    owner = row["object_id"]
+    owned = {surface.removeprefix("file:") for surface in row["surfaces"] if surface.startswith("file:")}
+    retained: set[tuple[str, str]] = set()
+    for kind, (reason_id, evidence_reason_id, expected_digest, witnesses) in reviewed.items():
+        key = (owner, kind)
+        obligations = [
+            name for name, contract in contracts.items() if contract["kind"] == kind
+        ]
+        if (
+            answers.get(key) == reason_id
+            and reason_digests.get(evidence_reason_id) == expected_digest
+            and kind not in row["specializations"]
+            and row["kind"] != kind
+            and bool(witnesses)
+            and all(path in owned and files.get(path) == expected
+                    for path, expected in witnesses.items())
+            and _is_open_review_cell(row["classification"].get(kind))
+            and obligations
+            and all(
+                _documented_retention_binding_matches(
+                    row, name, row["obligations"].get(name), files, answers, contracts
+                )
+                for name in obligations
+            )
+        ):
+            retained.add(key)
+    return retained
+
+
+def _documented_declaration_attachment_digests(
+    rows: dict[str, dict[str, Any]],
+    authored: dict[str, dict[str, Any]],
+) -> dict[str, str]:
+    """Bind a sole-ledger declaration to its exact open kind, field and sources."""
+    coordinates = Counter(
+        (owner, claim["obligation"], claim["field"])
+        for reason in authored.values()
+        for owner in reason["about"]
+        for claim in (reason["claim"],)
+    )
+    qualified: dict[str, str] = {}
+    for owner, cases in package_semantic_review_partitions.TEST_OWNER_DECLARATION_RETENTION.items():
+        row = rows[owner]
+        for kind, (applies_id, attachment_id, _digest, sources) in cases.items():
+            entry = authored.get(attachment_id)
+            if entry is None or entry["about"] != [owner]:
+                continue
+            claim = entry["claim"]
+            obligation, field = claim["obligation"], claim["field"]
+            binding = row["obligations"].get(obligation, {})
+            if (
+                obligation.split("-", 1)[0] != kind
+                or coordinates[(owner, obligation, field)] != 1
+                or claim["value"] != "NOT_ESTABLISHED"
+                or binding.get("declaration", {}).get(field) != "NOT_ESTABLISHED"
+                or entry["basis"] != [{
+                    "kind": "declared",
+                    "evidence": ["reasons.vstd", applies_id, *sorted(sources)],
+                }]
+                or entry["bound"] != tier_zero_profile.value_digest({
+                    "owner": owner,
+                    "kind": kind,
+                    "existing_applicability_reason": applies_id,
+                    "attachment": claim,
+                    "sources": sources,
+                })
+            ):
+                continue
+            qualified[attachment_id] = tier_zero_profile.value_digest(entry)
+    return qualified
+
+
+def _checked_extra_documentary_declarations(
+    extension: dict[str, Any], *, manifest_digest: str, census_digest: str,
+    files: dict[str, str],
+) -> dict[tuple[str, str], str]:
+    """Carry only completed namespace-selected declarations into the package audit."""
+    projection = extension.get("documentary_required_binding_projection")
+    if (type(projection) is not dict or extension.get("status") != "PASS"
+            or extension.get("assessment_executed") is not True
+            or extension.get("manifest_digest") != manifest_digest
+            or not census_digest or extension.get("source_census_digest") != census_digest):
+        return {}
+    reconciliation = extension.get("independent_reconciliation", {})
+    reason = extension.get("classification_reason_reconciliation", {})
+    authority = reason.get("authority", {})
+    receipt = reconciliation.get("receipt", {})
+    if (reconciliation.get("status") != "PASS" or type(receipt) is not dict
+            or reason.get("status") != "PASS" or authority.get("path") != "reasons.vstd"
+            or not files.get("reasons.vstd") or authority.get("sha256") != files["reasons.vstd"]):
+        return {}
+    bindings = projection.get("bindings")
+    if (type(bindings) is not list or not bindings
+            or projection.get("bindings_digest") != tier_zero_profile.value_digest(bindings)
+            or any(
+                type(row) is not dict or set(row) != {"object_id", "coordinate", "reason_id", "decision"}
+                or any(type(value) is not str or not value for value in row.values())
+                or row["decision"] != "REQUIRED"
+                for row in bindings
+            )):
+        return {}
+    checked = {(row["object_id"], row["coordinate"]) for row in bindings}
+    if len(checked) != len(bindings):
+        return {}
+    node_input = {
+        "manifest_digest": extension.get("namespace_manifest_digest"),
+        "reason_ir_digest": projection.get("reason_ir_digest"),
+        "bindings": sorted(bindings, key=lambda row: (row["object_id"], row["coordinate"])),
+    }
+    if (not node_input["manifest_digest"] or not node_input["reason_ir_digest"]
+            or receipt.get("exact_required_binding_digest") != tier_zero_profile.value_digest(node_input)):
+        return {}
+    result = {}
+    for row in extension.get("required_obligations", ()):
+        key = row.get("object_id"), row.get("id")
+        if key not in checked:
+            continue
+        reference = {"source": "objects.vstd", "object_id": key[0], "obligation_id": key[1]}
+        if (key in result or row.get("binding_reference") != reference
+                or row.get("necessity") != "NECESSARY"
+                or row.get("status") != "PASS" or row.get("declaration_status") != "PASS"
+                or row.get("semantic_fulfillment") != "NOT_ESTABLISHED"
+                or type(row.get("binding_digest")) is not str):
+            return {}
+        result[key] = row["binding_digest"]
+    return result if result.keys() == checked else {}
+
+
+def _semantic_review_replay(
+    root: Path, objects: list[dict[str, Any]], files: dict[str, str], *,
+    checked_extra_documentary_declarations: dict[tuple[str, str], str] | None = None,
+) -> dict[str, Any]:
     """Replay the installed 318-object semantic audit against the selected bytes.
 
     Validation only: the audit deep-copies its input and this function compares
@@ -213,6 +382,7 @@ def _semantic_review_replay(root: Path, objects: list[dict[str, Any]],
         mismatches: list[str] = []
         unadopted: list[str] = []
         documented_answers: dict[tuple[str, str], str] | None = None
+        documented_reason_digests: dict[str, str] = {}
         reviewed_contracts: dict[str, dict[str, Any]] | None = None
 
         def checked_documented_answers() -> dict[tuple[str, str], str]:
@@ -229,6 +399,22 @@ def _semantic_review_replay(root: Path, objects: list[dict[str, Any]],
             except (OSError, TypeError, ValueError):
                 documented_answers = {}
                 return documented_answers
+            if isinstance(selection, integration.RootReasonSelection):
+                corpus_reason_ids = {
+                    reason_id
+                    for reason_id, _digest in
+                    package_semantic_review_partitions.FIXTURE_CORPUS_REVIEW_REASONS.values()
+                }
+                documented_reason_digests.update({
+                    reason["id"]: tier_zero_profile.value_digest(reason)
+                    for reason in selection.ir["reasons"]
+                    if reason["id"] in corpus_reason_ids
+                })
+                documented_reason_digests.update(_documented_declaration_attachment_digests(
+                    subset,
+                    {reason["id"]: reason for reason in selection.ir["reasons"]
+                     if reason["claim"]["form"] == "declare"},
+                ))
             documented_answers = {
                 (answer["object_id"], answer["object_kind"]): answer["reason_id"]
                 for answer in selected
@@ -276,6 +462,12 @@ def _semantic_review_replay(root: Path, objects: list[dict[str, Any]],
                                   if _reviewed_obligation(name)}
             for name in sorted(set(expected_obligations) | set(actual_obligations)):
                 if actual_obligations.get(name) != expected_obligations.get(name):
+                    if (name not in expected_obligations
+                            and checked_extra_documentary_declarations
+                            and isinstance(actual_obligations.get(name), dict)
+                            and checked_extra_documentary_declarations.get((object_id, name))
+                            == tier_zero_profile.value_digest(actual_obligations[name])):
+                        continue
                     if (
                         name not in expected_obligations
                         and _documented_retention_binding_matches(
@@ -299,12 +491,26 @@ def _semantic_review_replay(root: Path, objects: list[dict[str, Any]],
         if mismatches:
             status, blockers = "FAIL", sorted(mismatches + unadopted)
         else:
-            # An UNRESOLVED cell carries no authority, so it blocks PASS until
-            # the installed audit resolves it against current bytes.
+            # The corpus fixture review can establish documented coverage
+            # for its exact retained declarations independently of role truth.
+            # Every other open source decision continues to block.
+            retained = _fixture_corpus_retained_declarations(
+                subset[package_semantic_review_partitions.FIXTURE_CORPUS_REVIEW_OBJECT_ID],
+                files,
+                checked_documented_answers(),
+                documented_reason_digests,
+                checked_reviewed_contracts(),
+            )
+            for object_id, reviewed in package_semantic_review_partitions.TEST_OWNER_DECLARATION_RETENTION.items():
+                retained.update(_source_grounded_retained_declarations(
+                    subset[object_id], files, checked_documented_answers(),
+                    documented_reason_digests, checked_reviewed_contracts(), reviewed,
+                ))
             blockers = sorted(unadopted + [
                 "PACKAGE_SEMANTIC_REVIEW_UNRESOLVED:" + object_id + ":" + kind
                 for object_id, kinds in package_semantic_review_partitions.unresolved_inventory().items()
                 for kind in kinds
+                if (object_id, kind) not in retained
             ])
             status = "UNKNOWN" if blockers else "PASS"
     return {
@@ -365,19 +571,45 @@ def assess(source_root: str | Path = ".", *, manifest_path: str | Path | None = 
         closing_raw = namespace_manifest.read_manifest(path)[0]
     except (OSError, ValueError):
         closing_raw = None
-    unchanged = (closing_raw == raw and mechanism_digest() == opening_mechanism
-        and final_census["census_digest"] == core["finalization"]["source_census_digest"]
-        == extension.get("source_census_digest")
+    observed_unchanged = (closing_raw == raw and mechanism_digest() == opening_mechanism
         and self_polish_estate._git_coordinate(root) == coordinate)
-    if not unchanged:
+    census_digests = (
+        final_census.get("census_digest"),
+        core["finalization"].get("source_census_digest"),
+        extension.get("source_census_digest"),
+    )
+    available_censuses = [digest for digest in census_digests if digest is not None]
+    census_mismatch = any(
+        digest != available_censuses[0] for digest in available_censuses[1:]
+    )
+    if not observed_unchanged or census_mismatch:
         outcomes[6]["status"] = "FAIL"
         outcomes[6]["blockers"] = sorted(set(outcomes[6]["blockers"] + ["PACKAGE_ADMISSION_SOURCE_CHANGED"]))
         outcomes[6]["assessment_reason"] += " The two assessments or final recapture differ in source or mechanism bytes."
+    elif len(available_censuses) < len(census_digests):
+        if outcomes[6]["status"] != "FAIL":
+            outcomes[6]["status"] = "UNKNOWN"
+        outcomes[6]["blockers"] = sorted(set(outcomes[6]["blockers"] + ["PACKAGE_ADMISSION_SOURCE_CAPTURE_UNAVAILABLE"]))
+        outcomes[6]["assessment_reason"] += (
+            " At least one source census capture digest is unavailable, so source"
+            " equivalence across the assessments and final recapture is not established."
+        )
     # A census without its file digests makes every owned path unresolved, so the
     # replay reports UNKNOWN through its existing source check instead of raising.
     files = {row["path"]: row["sha256"] for row in final_census.get("files", [])}
     declarations = _namespace_rows(document)
-    replay = _semantic_review_replay(root, declarations, files)
+    documentary = (
+        _checked_extra_documentary_declarations(
+            extension, manifest_digest=self_polish_estate.bytes_digest(raw),
+            census_digest=final_census["census_digest"], files=files,
+        )
+        if observed_unchanged and not census_mismatch and len(available_censuses) == len(census_digests)
+        else {}
+    )
+    replay = _semantic_review_replay(
+        root, declarations, files,
+        **({"checked_extra_documentary_declarations": documentary} if documentary else {}),
+    )
     for row in outcomes:
         if row["coordinate"] not in SEMANTIC_REVIEW_COORDINATES:
             continue

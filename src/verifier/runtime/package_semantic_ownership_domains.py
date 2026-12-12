@@ -1,5 +1,7 @@
 """Audited domain and domain-contract source-ownership partition.
 
+Terminology: abstract syntax tree (AST); Secure Hash Algorithm 256-bit (SHA-256).
+
 Terminology: directed acyclic graph (DAG).
 
 The declarations cover exactly the residual 39 source paths from the package

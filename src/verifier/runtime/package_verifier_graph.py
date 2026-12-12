@@ -10,7 +10,9 @@ executed obligation rows.
 from __future__ import annotations
 
 from collections import Counter, defaultdict
-from typing import Any, Iterable, Mapping, Sequence
+from inspect import getsourcefile
+from pathlib import Path
+from typing import Any, Iterable, Mapping, NamedTuple, Sequence
 
 from verifier.core import namespace
 from verifier.runtime import core_obligation_union as binding
@@ -190,29 +192,293 @@ def _polish_subject_ids(
     return tuple(sorted(selected))
 
 
+_POLISH_OWNER_UNBOUND = "POLISH_SYSTEM_SUBJECT_OWNER_NOT_EXACT"
+
+# Exact reviewed paths for the current installed package. Source references from
+# checked selections remain independently owned by their selected subjects.
+_REVIEWED_POLISH_OWNER_FILES = {'verifier-core-self': 'package_verifier_graph.py',
+ 'vstd-added-kind-behavioral-verifier': 'added_kind_behavioral_routes.py',
+ 'vstd-core-pure-verifier': 'src/verifier/core/namespace.py',
+ 'vstd-core-self-polish-assessor': 'polish_requirements.py',
+ 'vstd-dataset-provenance-policy': 'provenance_policy_execution.py',
+ 'vstd-gate-pipeline-controller': 'self_polish_evidence.py',
+ 'vstd-harness': 'package_harness_applicability.py',
+ 'vstd-invocation-ledger': 'polish_invocation_ledger.py',
+ 'vstd-manifest-admission': 'package_manifest.py',
+ 'vstd-manifest-write': 'manifest_write_execution.py',
+ 'vstd-native-gate-suite': 'manifest_gate.py',
+ 'vstd-package-graph-contract': 'package_contract_coverage.py',
+ 'vstd-package-instance-evidence': 'package_instance_evidence.py',
+ 'vstd-package-kind-requirements': 'package_kind_requirements.py',
+ 'vstd-package-polish-controller': 'package_polish.py',
+ 'vstd-package-self-polish-controller': 'package_self_polish.py',
+ 'vstd-package-self-polish-rechecker': 'package_self_polish_recheck.py',
+ 'vstd-package-semantic-review-policy': 'package_semantic_review_polish.py',
+ 'vstd-package-worker-exchange': 'package_execution.py',
+ 'vstd-polish-assessment-engine': 'polish.py',
+ 'vstd-polish-capacity-policy': 'polish_capacity.py',
+ 'vstd-polish-command-controller': 'polish_cli.py',
+ 'vstd-polish-findings-projection': 'polish_findings.py',
+ 'vstd-polish-inventory-authority': 'polish_inventory_authority.py',
+ 'vstd-polish-inventory-policy': 'polish_inventory.py',
+ 'vstd-polish-public-authority': 'polish_public_authority.py',
+ 'vstd-polish-workflow-transaction': 'polish_workflow.py',
+ 'vstd-self-polish-dynamics-controller': 'self_polish_dynamics.py',
+ 'vstd-self-polish-estate-authority': 'self_polish_estate_authority.py',
+ 'vstd-self-polish-estate-evidence': 'self_polish_estate_evidence.py',
+ 'vstd-self-polish-estate-native-sensor': 'self_polish_estate_native_evidence.py',
+ 'vstd-self-polish-facet-reason-ledger': 'self_polish_facet_reasons.py',
+ 'vstd-self-polish-native-adapters': 'self_polish_native_adapters.py',
+ 'vstd-self-polish-native-case-registry': 'self_polish_native_cases.py',
+ 'vstd-self-polish-native-extension-registry': 'self_polish_native_extensions.py',
+ 'vstd-self-polish-native-replay-controller': 'self_polish_native_replay.py',
+ 'vstd-self-polish-statics-controller': 'self_polish_statics.py',
+ 'vstd-self-polish-tier-controller': 'self_polish_tiers.py',
+ 'vstd-sim-resource-measurement': 'resource_measurement_execution.py',
+ 'vstd-source-provenance-observer': 'self_polish_estate.py'}
+
+_REVIEWED_POLISH_DIRECT_CALLS = {'vstd-added-kind-behavioral-verifier': ('verifier.runtime.added_kind_behavioral_routes.catalog',
+                                         'verifier.runtime.added_kind_behavioral_routes.recheck_package_certificate'),
+ 'vstd-core-pure-verifier': ('verifier.core.namespace.composition_digest',
+                             'verifier.core.namespace.assess_composition'),
+ 'vstd-harness': ('verifier.runtime.package_harness_applicability.assess_selected_repository',),
+ 'vstd-manifest-admission': ('verifier.runtime.package_manifest.select',),
+ 'vstd-native-gate-suite': ('verifier.runtime.manifest_gate.obligation_catalog',),
+ 'vstd-package-graph-contract': ('verifier.runtime.package_contract_coverage.assess',),
+ 'vstd-package-instance-evidence': ('verifier.runtime.package_instance_evidence.InstanceEvidence.evaluate',),
+ 'vstd-package-kind-requirements': ('verifier.runtime.package_kind_requirements.KindRequirements',),
+ 'vstd-package-worker-exchange': ('verifier.runtime.package_execution.catalog',
+                                  'verifier.runtime.package_execution.evaluate',
+                                  'verifier.runtime.package_execution_observation.retained')}
+
+_REVIEWED_POLISH_WORKER_SELECTIONS = {'vstd-dataset-provenance-policy': (('vstd-dataset-provenance-policy',
+                                     'verifier-provenance-policy-1',
+                                     'sha256:9717cd14a498e3c98f729304e259f82ea7f718a790843bfed33f8848613592f2',
+                                     'verifier.runtime.provenance_policy_execution._execute',
+                                     'src/verifier/runtime/provenance_policy_worker.py',
+                                     'src/verifier/data/policy.py'),),
+ 'vstd-manifest-write': (('vstd-manifest-write',
+                          'verifier-manifest-publication-1',
+                          'sha256:cf3dee838b752fdf25fbb4a0f712ae812fb36489f105a57ce39c842ee1f544f0',
+                          'verifier.runtime.manifest_write_execution._execute',
+                          'src/verifier/runtime/manifest_write_worker.py',
+                          'src/verifier/runtime/namespace_cli.py'),),
+ 'vstd-package-worker-exchange': (('vstd-package-worker-exchange',
+                                   'verifier-worker-protocol-1',
+                                   'sha256:90a3c2949a0adabcfc676ac58409fadbb46c00ce3fced9ec29a62d02d4ec47ba',
+                                   'verifier.runtime.worker_protocol_execution._execute',
+                                   'src/verifier/runtime/worker_protocol_worker.py',
+                                   'src/verifier/runtime/package_execution.py'),
+                                  ('vstd-retained-typed-facet-requests',
+                                   'verifier-retained-typed-request-exchange-1',
+                                   'sha256:88378ce1c11b18dd75d399c9d6b7076f6dc9a9afbc5cec2a7e1dfd28ec719c3f',
+                                   'verifier.runtime.retained_request_execution._execute',
+                                   'src/verifier/runtime/retained_request_execution.py',
+                                   '.vstd/instance-evidence/bounded-structural-20261013/verifier-core-self-VERIFIER-1.1.request.json'),
+                                  ('vstd-transaction-execution-coordinator',
+                                   'verifier-transaction-coordinator-authority-1',
+                                   'sha256:47206a50c76e93bf6c81d51329aa3b3d1c2d13c916c569ed673608d197ad45c8',
+                                   'verifier.runtime.transaction_authority_execution._execute',
+                                   'src/verifier/runtime/transaction_authority_execution.py',
+                                   'src/verifier/runtime/transaction_execution.py'),
+                                  ('vstd-token',
+                                   'verifier-token-asset-1',
+                                   'sha256:862a86698f3143dff1f21c2cc5bb3fbcbae99350079286eaa103a446548dcaef',
+                                   'verifier.runtime.token_asset_execution._execute',
+                                   'src/verifier/runtime/token_asset_worker.py',
+                                   'src/verifier/domains/contracts/token_checks.py'),
+                                  ('vstd-firmware-emulator-accounting',
+                                   'verifier-emulated-control-1',
+                                   'sha256:6291c6dcfc1daeb8dbf568b8f8226979f45861cfe3fd49e27301f2df39be7f3b',
+                                   'verifier.runtime.emulator_control_execution._execute',
+                                   'src/verifier/runtime/emulator_control_worker.py',
+                                   'src/verifier/hardware/emulator.py')),
+ 'vstd-sim-resource-measurement': (('vstd-simulation',
+                                    'verifier-resource-measurement-1',
+                                    'sha256:a85bbc4e13c719ad80dd56991f183612f46e432f95bf0c42b93be3f026b4adcb',
+                                    'verifier.runtime.resource_measurement_execution._execute',
+                                    'src/verifier/runtime/resource_measurement_worker.py',
+                                    'src/verifier/domains/contracts/sim_resource_fresh.py'),)}
+
+
+class PolishSubjectScope(NamedTuple):
+    """Independently selected subject roster and owners whose binding is open."""
+
+    subject_ids: tuple[str, ...]
+    unbound_ids: frozenset[str]
+
+
+def _source_matches(
+    root: Path, files: Mapping[str, str], relative: str, target: Any = None,
+) -> bool:
+    from verifier.runtime.package_source_profile_carry import _read_review_source
+
+    try:
+        raw = _read_review_source(root, relative)
+        if binding.bytes_digest(raw) != files.get(relative):
+            return False
+        if target is None:
+            return True
+        installed_path = getsourcefile(target)
+        if installed_path is None:
+            return False
+        installed = Path(installed_path).resolve(strict=True)
+        return installed == root / relative or installed.read_bytes() == raw
+    except (OSError, TypeError, ValueError):
+        return False
+
+
+def _callable_source_bound(
+    owner: str,
+    mechanism: str,
+    target: Any,
+    owners: Mapping[str, tuple[str, ...]],
+    root: Path,
+    files: Mapping[str, str],
+) -> bool:
+    if target is None:
+        return False
+    module = getattr(target, "__module__", None)
+    name = getattr(target, "__qualname__", None)
+    if type(module) is not str or type(name) is not str or module + "." + name != mechanism:
+        return False
+    relative = "src/" + module.replace(".", "/") + ".py"
+    return (
+        owners.get("file:" + relative) == (owner,)
+        and _mechanism_owner(mechanism, owners) == (owner, "EXACT")
+        and _source_matches(root, files, relative, target)
+    )
+
+
+def _selected_worker_source_bound(
+    owner: str,
+    scope: tuple[str, str, str, str, str, str],
+    rows: Sequence[Mapping[str, Any]],
+    modules: Mapping[str, Any],
+    owners: Mapping[str, tuple[str, ...]],
+    root: Path,
+    files: Mapping[str, str],
+) -> bool:
+    subject, adapter, selection_digest, target_mechanism, worker, implementation = scope
+    matches = [row for row in rows if type(row) is dict
+               and (row.get("object_id"), row.get("mechanism")) == (subject, adapter)]
+    if len(matches) != 1 or binding.value_digest(matches[0]) != selection_digest:
+        return False
+    selected = matches[0]["evidence"]
+    module = modules.get(adapter)
+    target = getattr(module, "_execute", None)
+    filename = worker.rsplit("/", 1)[1]
+    if (getattr(module, "ADAPTER", None) != adapter
+            or getattr(module, "WORKER", None) != filename
+            or getattr(module, "IMPLEMENTATION", None) != implementation
+            or implementation not in {item["path"] for item in selected}
+            or not _callable_source_bound(owner, target_mechanism, target, owners, root, files)
+            or owners.get("file:" + worker) != (owner,)
+            or owners.get("python:" + worker + ":main") != (owner,)
+            or not _source_matches(root, files, worker)
+            or not all(owners.get("file:" + item["path"]) == (subject,)
+                       and files.get(item["path"]) == item["sha256"]
+                       and _source_matches(root, files, item["path"])
+                       for item in selected)):
+        return False
+    try:
+        installed = Path(getsourcefile(target)).resolve(strict=True).with_name(filename)
+        return installed.resolve(strict=True) == installed and (
+            installed == root / worker or binding.bytes_digest(installed.read_bytes()) == files[worker]
+        )
+    except (OSError, TypeError, ValueError):
+        return False
+
+
+def _reviewed_polish_subject_scope(
+    document: Mapping[str, Any],
+    root: Path,
+    source_inventory: Mapping[str, str],
+    call_targets: Mapping[str, Any],
+    execution_modules: Mapping[str, Any],
+) -> PolishSubjectScope:
+    """Bind the exact owner roster and checked selections at the current census."""
+    owners = _owner_index(_semantic_rows(document))
+    selected_root = root.resolve(strict=True)
+    selected = document["namespace"].get("execution_checks")
+    selected = selected if type(selected) is list else ()
+    unbound = set()
+    for owner, filename in _REVIEWED_POLISH_OWNER_FILES.items():
+        relative = filename if filename.startswith("src/verifier/") else "src/verifier/runtime/" + filename
+        if (owners.get("file:" + relative) != (owner,)
+                or not _source_matches(selected_root, source_inventory, relative)
+                or not all(_callable_source_bound(
+                    owner, name, call_targets.get(name), owners, selected_root, source_inventory,
+                ) for name in _REVIEWED_POLISH_DIRECT_CALLS.get(owner, ()))
+                or not all(_selected_worker_source_bound(
+                    owner, entry, selected, execution_modules, owners, selected_root, source_inventory,
+                ) for entry in _REVIEWED_POLISH_WORKER_SELECTIONS.get(owner, ()))):
+            unbound.add(owner)
+    return PolishSubjectScope(tuple(sorted(_REVIEWED_POLISH_OWNER_FILES)), frozenset(unbound))
+
+
+
+def _require_subject_scope(scope: PolishSubjectScope, aggregate: str) -> None:
+    if (type(scope) is not PolishSubjectScope
+            or type(scope.subject_ids) is not tuple
+            or any(type(owner) is not str or not owner for owner in scope.subject_ids)
+            or scope.subject_ids != tuple(sorted(set(scope.subject_ids)))
+            or aggregate not in scope.subject_ids
+            or type(scope.unbound_ids) is not frozenset
+            or not scope.unbound_ids.issubset(scope.subject_ids)):
+        raise VerifierGraphError("PACKAGE_SELF_POLISH_EXPECTED_SCOPE_INVALID")
+
+
+def _require_subject_partition(
+    subjects: Sequence[Mapping[str, Any]],
+    scope: PolishSubjectScope,
+    obligation_rows: Sequence[Mapping[str, Any]],
+) -> None:
+    if tuple(row.get("object_id") for row in subjects) != scope.subject_ids:
+        raise VerifierGraphError("PACKAGE_SELF_POLISH_EXPECTED_ROSTER_DIFFERS")
+    by_subject = defaultdict(list)
+    for row in obligation_rows:
+        if row["object_id"] in scope.subject_ids:
+            by_subject[row["object_id"]].append(_row_index(row))
+    for subject in subjects:
+        owner = subject["object_id"]
+        expected = [] if owner in scope.unbound_ids else sorted(by_subject[owner], key=_subject_index_key)
+        if subject["obligation_instances"] != expected:
+            raise VerifierGraphError("PACKAGE_SELF_POLISH_SUBJECT_PARTITION_DIFFERS:" + owner)
+        if (_POLISH_OWNER_UNBOUND in subject["blockers"]) is not (owner in scope.unbound_ids):
+            raise VerifierGraphError("PACKAGE_SELF_POLISH_SUBJECT_BINDING_DIFFERS:" + owner)
+
+
+def _subject_index_key(item: Mapping[str, Any]) -> tuple[Any, ...]:
+    return item["tier"], item["object_id"], item["coordinate"], item["object_kind"], item["instance_digest"]
+
+
+
 def _polish_subjects(
     declarations: Sequence[Mapping[str, Any]],
     obligation_rows: Sequence[Mapping[str, Any]],
     aggregate_verifier_id: str,
+    subject_scope: PolishSubjectScope | None = None,
 ) -> tuple[dict[str, Any], ...]:
     by_subject: dict[str, list[Mapping[str, Any]]] = defaultdict(list)
     for row in obligation_rows:
         by_subject[row["object_id"]].append(row)
     selected = []
-    for object_id in _polish_subject_ids(declarations, aggregate_verifier_id):
-        rows = by_subject.get(object_id, [])
-        indexes = sorted(
-            (_row_index(row) for row in rows),
-            key=lambda item: (
-                item["tier"], item["object_id"], item["coordinate"],
-                item["object_kind"], item["instance_digest"],
-            ),
-        )
+    subject_ids = (
+        _polish_subject_ids(declarations, aggregate_verifier_id)
+        if subject_scope is None else subject_scope.subject_ids
+    )
+    for object_id in subject_ids:
+        unbound = subject_scope is not None and object_id in subject_scope.unbound_ids
+        rows = [] if unbound else by_subject.get(object_id, [])
+        indexes = sorted((_row_index(row) for row in rows), key=_subject_index_key)
         status = _status(row["status"] for row in rows)
         blockers = [] if status == "PASS" else [
             "POLISH_SYSTEM_SUBJECT_HAS_NO_OBLIGATIONS"
             if not rows else "POLISH_SYSTEM_OBLIGATIONS_NOT_PASS"
         ]
+        if unbound:
+            blockers = [_POLISH_OWNER_UNBOUND]
         body = {
             "object_id": object_id,
             "aggregate": object_id == aggregate_verifier_id,
@@ -255,13 +521,13 @@ def _tier_projection(
             and declaration["owner_resolution"] == "EXACT"
             else "UNKNOWN"
         )
-    polish_ids = [row["object_id"] for row in polish_subjects]
     selected_polish_statuses = []
-    for object_id in polish_ids:
-        selected = [row for row in rows if row["object_id"] == object_id]
-        selected_polish_statuses.append(
-            _status(row["status"] for row in selected)
-        )
+    for subject in polish_subjects:
+        if _POLISH_OWNER_UNBOUND in subject["blockers"]:
+            selected_polish_statuses.append("UNKNOWN")
+            continue
+        selected = [row for row in rows if row["object_id"] == subject["object_id"]]
+        selected_polish_statuses.append(_status(row["status"] for row in selected))
     member_status = _status(selected_member_statuses)
     polish_status = _status(selected_polish_statuses)
     status = _status((member_status, polish_status))
@@ -287,6 +553,7 @@ def compile_self_polish_graph(
     package_graph_id: str,
     package_graph_digest: str,
     requested_tier: int,
+    subject_scope: PolishSubjectScope | None = None,
 ) -> dict[str, Any]:
     """Compile already evaluated rows into the aggregate self-polish graph."""
     if requested_tier not in {1, 2, 3}:
@@ -323,6 +590,10 @@ def compile_self_polish_graph(
     }
     owners = _owner_index(declarations)
     legacy_fallback = not declarations
+    if subject_scope is not None:
+        _require_subject_scope(subject_scope, aggregate_verifier.object_id)
+        if legacy_fallback:
+            raise VerifierGraphError("PACKAGE_SELF_POLISH_EXPECTED_SCOPE_WITHOUT_DECLARATIONS")
     grouped: dict[str, list[Mapping[str, Any]]] = defaultdict(list)
     resolution: dict[str, str] = {}
     resolved_rows = []
@@ -358,7 +629,7 @@ def compile_self_polish_graph(
     } for row in members)
     if declarations:
         polish_subjects = _polish_subjects(
-            declarations, obligation_rows, aggregate_verifier.object_id
+            declarations, obligation_rows, aggregate_verifier.object_id, subject_scope,
         )
     else:
         legacy_subject = {
@@ -441,8 +712,13 @@ def validate_self_polish_graph(
     package_graph_digest: str,
     requested_tier: int,
     obligation_rows: Sequence[Mapping[str, Any]] | None = None,
+    subject_scope: PolishSubjectScope | None = None,
 ) -> None:
-    """Recheck a retained recursive graph without trusting its summary fields."""
+    """Recheck a receipt, using an independently captured roster when supplied."""
+    if subject_scope is not None:
+        _require_subject_scope(subject_scope, aggregate_verifier_id)
+        if obligation_rows is None:
+            raise VerifierGraphError("PACKAGE_SELF_POLISH_EXPECTED_SCOPE_WITHOUT_OBLIGATIONS")
     if type(value) is not dict or value.get("schema_version") != SCHEMA:
         raise VerifierGraphError("PACKAGE_SELF_POLISH_GRAPH_SCHEMA_INVALID")
     body = {key: item for key, item in value.items() if key != "graph_digest"}
@@ -627,16 +903,21 @@ def validate_self_polish_graph(
                 if not indexes else "POLISH_SYSTEM_OBLIGATIONS_NOT_PASS"
             ]
         )
+        blockers = row.get("blockers")
         if (
             row.get("aggregate")
             is (row.get("object_id") == aggregate_verifier_id)
-            and row.get("blockers") == expected_subject_blockers
+            and (blockers == expected_subject_blockers
+                 or (not indexes and blockers == [_POLISH_OWNER_UNBOUND]))
         ):
             pass
         else:
             raise VerifierGraphError(
                 "PACKAGE_SELF_POLISH_GRAPH_SUBJECT_STATUS_DIFFERS"
             )
+
+    if subject_scope is not None:
+        _require_subject_partition(subjects, subject_scope, obligation_rows)
 
     tiers = value.get("tier_results")
     if (

@@ -102,6 +102,7 @@ EXPECTED_ROOT_APPLIES = {
     ("vstd-scitt-distribution-fetch-controller", "HARNESS"),
     ("vstd-scitt-distribution-fetch-controller", "VERIFIER"),
     ("vstd-scitt-local-log-specimen", "DATA"),
+    ("vstd-scitt-local-log-specimen", "RECEIPT"),
     ("vstd-scitt-native-comparison-plan", "DATA"),
     ("vstd-scitt-native-execution-harness", "ENV"),
     ("vstd-scitt-native-execution-harness", "HARNESS"),
@@ -121,7 +122,6 @@ EXPECTED_DOES_NOT_APPLY = {
     ("vstd-platform-evidence-recording", "RECEIPT"),
     ("vstd-prdel-self-polish-declarations", "HARNESS"),
     ("vstd-scitt-comparison-catalog-entry", "RECEIPT"),
-    ("vstd-scitt-local-log-specimen", "RECEIPT"),
     ("vstd-scitt-native-package-marker", "HARNESS"),
     ("vstd-scitt-native-package-marker", "RECEIPT"),
     ("vstd-scitt-native-package-marker", "VERIFIER"),
@@ -137,6 +137,8 @@ EXPECTED_DOES_NOT_APPLY = {
 }
 # Behavioral source citations (see _BEHAVIORAL_OVERRIDES in the catalog source).
 EXPECTED_BEHAVIORAL_APPLIES = {
+    ("vstd-release-artifact-controller", "RECEIPT"),
+    ("vstd-scitt-requirement-consistency-verifier", "RECEIPT"),
     ("vstd-publication-state-observers", "ENV"),
     ("vstd-zero-identity-fixture-corpus", "IDENTITY"),
     ("vstd-zero-identity-reference-verifier", "IDENTITY"),
@@ -177,15 +179,15 @@ def _audits_with(object_id, transform):
     )
 
 
-def test_audit_has_exact_55_rows_175_paths_and_25_literal_questions_each() -> None:
+def test_audit_has_exact_55_rows_176_paths_and_25_literal_questions_each() -> None:
     rows = SCRIPT_EXAMPLE_ORIGINAL_KIND_AUDITS
     assert len(rows) == 55
     ids = [row.object_id for row in rows]
     assert len(set(ids)) == 55
     assert ids == sorted(ids)
     paths = [path for row in rows for path in row.expected_owned_paths]
-    assert len(paths) == 175
-    assert len(set(paths)) == 175
+    assert len(paths) == 176
+    assert len(set(paths)) == 176
     for row in rows:
         assert tuple(question.kind for question in row.questions) == (
             ORIGINAL_NON_OBJECT_KINDS
@@ -215,7 +217,7 @@ def test_current_source_partition_is_exact_and_every_owned_path_exists() -> None
     assert tuple(spec.object_id for spec in selected) == tuple(
         row.object_id for row in SCRIPT_EXAMPLE_ORIGINAL_KIND_AUDITS
     )
-    assert sum(len(spec.owned_paths) for spec in selected) == 175
+    assert sum(len(spec.owned_paths) for spec in selected) == 176
     assert [
         path
         for spec in selected
@@ -254,9 +256,9 @@ def test_only_source_declared_roles_apply_and_counts_are_exact() -> None:
     assert len(closed) == EXPECTED_CLOSED_DNE_CELLS
     assert len(primary_applies) == 36
     assert all(kind == _rows_by_id()[object_id].expected_primary for object_id, kind in primary_applies)
-    assert len(applies) == 100
-    assert len(dne) == 106
-    assert unresolved == 1169
+    assert len(applies) == 103
+    assert len(dne) == 105
+    assert unresolved == 1167
 
 
 def test_closed_candidates_without_a_source_basis_are_downgraded_with_exact_blockers() -> None:
@@ -296,7 +298,7 @@ def test_partial_profile_is_digest_bound_and_contains_only_decided_rows() -> Non
     assert validate_profile(profile) is profile
     assert profile_digest(profile) == profile.canonical_digest
     assert len(profile.assignments) == 54
-    assert sum(len(assignment.decisions) for assignment in profile.assignments) == 206
+    assert sum(len(assignment.decisions) for assignment in profile.assignments) == 208
     assert all(
         decision.status in {APPLIES, DOES_NOT_APPLY}
         for assignment in profile.assignments
@@ -424,7 +426,7 @@ def test_path_primary_reason_and_coordinate_drift_fail_closed() -> None:
 
 
 def test_manifest_controller_accumulates_env_receipt_and_verifier_but_not_ledger() -> None:
-    """The journal's three mechanisms apply; accounting LEDGER is explicitly refuted."""
+    """Three bounded roles apply and the controller declares no LEDGER role."""
 
     object_id = "vstd-package-manifest-migration-controller"
     spec = next(item for item in current_source_partition() if item.object_id == object_id)
@@ -440,8 +442,8 @@ def test_manifest_controller_accumulates_env_receipt_and_verifier_but_not_ledger
         assert questions[kind].status == APPLIES
         assert questions[kind].evidence == decisions[kind][1]
         assert decisions[kind][1] in questions[kind].reason
-    assert "not an accounting LEDGER" in spec.consequence_boundary
-    assert "no units, balances, issuance, or sources and sinks" in spec.consequence_boundary
+    assert "discrete manifest transitions" in spec.consequence_boundary
+    assert "no fungible balances, financial issuance, or external accounting authority" in spec.consequence_boundary
     assert "LEDGER" not in {spec.primary_kind, *spec.specializations, *decisions}
 
 
@@ -514,12 +516,12 @@ def test_five_reviewed_sources_have_exact_per_path_current_byte_pins() -> None:
         (
             "vstd-public-source-policy-gates",
             "scripts/check_namespace_closure.py",
-            "sha256:7a86dbb7528e0446ea49a6b024521b627f59fcba2f7466ab82e18668b4fef37c",
+            "sha256:85726b85a70f107053b69c4f5e4659f527223fe1b2d622e6f515125af1c6e4c9",
         ),
         (
             "vstd-local-preflight-controller",
             "scripts/preflight.py",
-            "sha256:8f1335c085a855ed020fe7cffcb14fead4ebd7eb0d5a9c311720aa4504dabe0d",
+            "sha256:04631ee735248af418f758f281f165394d5996eec6f1815c3426fd8e9cf5235b",
         ),
         (
             "vstd-release-artifact-controller",
@@ -529,12 +531,12 @@ def test_five_reviewed_sources_have_exact_per_path_current_byte_pins() -> None:
         (
             "vstd-package-manifest-migration-controller",
             "src/verifier/runtime/package_manifest_migration.py",
-            "sha256:a90bf32e97b2f2098a5b0d0bf779042ac20dd2a6f4e22907e0fdeef1ee0ef572",
+            "sha256:364018d1f1c3a52f18dd828a10bd922576af6fc7b018458d80a12416fa865ad5",
         ),
         (
             "vstd-package-manifest-migration-controller",
             "src/verifier/runtime/package_manifest_refresh.py",
-            "sha256:1192f6d46c1bad2af43ed5b7d2199d3dcc94b200b3c796271c55308c9368b200",
+            'sha256:f81014a371474ec1d7b3f4d348e7ed2540d5f4106539e82e36e1e022f58ffad0',
         ),
     )
     assert REVIEWED_SOURCE_PINS == expected
@@ -766,9 +768,9 @@ def test_review_document_exposes_every_unknown_reason_and_profile_binding() -> N
         for entry in document.values()
         for question in entry["questions"].values()
     ]
-    assert statuses.count(APPLIES) == 100
-    assert statuses.count(DOES_NOT_APPLY) == 106
-    assert statuses.count(UNRESOLVED) == 1169
+    assert statuses.count(APPLIES) == 103
+    assert statuses.count(DOES_NOT_APPLY) == 105
+    assert statuses.count(UNRESOLVED) == 1167
     profile_ids = {
         assignment.object_id for assignment in SCRIPT_EXAMPLE_PARTIAL_PROFILE.assignments
     }
@@ -1304,3 +1306,81 @@ def test_an_executable_marker_breaks_its_inert_basis(tmp_path):
     )
     with pytest.raises(ValueError, match="CLOSED_SURFACE_NOT_CLOSED:" + object_id):
         validate_source_partition(current_source_partition(), SCRIPT_EXAMPLE_ORIGINAL_KIND_AUDITS, root=root)
+
+
+def test_exporter_harness_review_identifies_the_git_child_process() -> None:
+    from verifier.runtime.package_semantic_ownership_scripts_examples import (
+        SCRIPT_EXAMPLE_OWNERSHIP_SPECS,
+    )
+    expected = (
+        "examples/stored_components/build_reference_package.py runs git through "
+        "subprocess.run with captured stdout and stderr to read the selected "
+        "source inventory (lines 100 to 109)."
+    )
+    owner = next(item for item in SCRIPT_EXAMPLE_OWNERSHIP_SPECS
+                 if item.object_id == "vstd-stored-component-export")
+    decision = next(item for item in owner.root_role_decisions if item.kind == "HARNESS")
+    assert decision.status == APPLIES
+    assert decision.reason == expected
+    row = _rows_by_id()[owner.object_id]
+    assert ("HARNESS", APPLIES, expected) in row.expected_root_role_decisions
+    question = next(item for item in row.questions if item.kind == "HARNESS")
+    assert question.status == APPLIES
+    assert expected in question.reason
+    source = REPO_ROOT / "examples/stored_components/build_reference_package.py"
+    tree = ast.parse(source.read_text(encoding="utf-8"))
+    git = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "_git")
+    run = next(node for node in ast.walk(git) if isinstance(node, ast.Call)
+               and isinstance(node.func, ast.Attribute) and node.func.attr == "run"
+               and isinstance(node.func.value, ast.Name) and node.func.value.id == "subprocess")
+    assert isinstance(run.args[0], ast.List)
+    assert any(isinstance(item, ast.Constant) and item.value == "git" for item in run.args[0].elts)
+    captures = {item.arg: item.value for item in run.keywords}
+    for name in ("stdout", "stderr"):
+        value = captures[name]
+        assert isinstance(value, ast.Attribute) and isinstance(value.value, ast.Name)
+        assert value.value.id == "subprocess" and value.attr == "PIPE"
+    assert run.lineno == 101
+
+
+def test_scitt_receipt_role_preserves_root_demand_without_claiming_admission() -> None:
+    import json
+    from examples.scitt_interop import demo
+    from verifier.runtime.package_semantic_ownership_scripts_examples import (
+        SCRIPT_EXAMPLE_OWNERSHIP_SPECS,
+    )
+    from verifier.runtime.tier_zero_reasoning.integration import select_root_reasons
+
+    owner_id = "vstd-scitt-local-log-specimen"
+    owner = next(item for item in SCRIPT_EXAMPLE_OWNERSHIP_SPECS if item.object_id == owner_id)
+    role = next(item for item in owner.root_role_decisions if item.kind == "RECEIPT")
+    assert role.status == APPLIES
+    assert "no typed namespace admission, subject or HARDWARE operand binding" in role.reason
+    assert "public registration, checker PASS, or conformance" in role.reason
+    row = _rows_by_id()[owner_id]
+    assert ("RECEIPT", APPLIES, role.reason) in row.expected_root_role_decisions
+    question = next(item for item in row.questions if item.kind == "RECEIPT")
+    assert question.status == APPLIES and role.reason in question.reason
+
+    retained = json.loads((REPO_ROOT / "examples/scitt_interop/generated/vstd_receipt.json").read_bytes())
+    produced, _ = demo.build_vstd_receipt()
+    artifact = (REPO_ROOT / "examples/scitt_interop/artifact.txt").read_bytes()
+    subject = "artifact:sha256:" + sha256(artifact).hexdigest()
+    for receipt in (retained, produced):
+        assert receipt["receipt_id"] == "VFY-4-scitt-interop-demo"
+        assert receipt["binding"]["coordinate"]["subject"] == subject
+        assert receipt["conformance_status"] == "NOT_ESTABLISHED"
+
+    selection = select_root_reasons(REPO_ROOT)
+    root = [item for item in selection.classification_decisions
+            if item["object_id"] == owner_id and item["object_kind"] == "RECEIPT"]
+    assert len(root) == 1 and root[0]["decision"] == "APPLIES"
+    required = {(item["coordinate"], item["decision"]) for item in selection.obligation_decisions
+                if item["object_id"] == owner_id and item["coordinate"].startswith("RECEIPT-")}
+    contract_demand = {(f"RECEIPT-{tier}.1", "REQUIRED") for tier in (1, 2, 3)}
+    source_review_demand = {(f"RECEIPT-{tier}.90", "REQUIRED") for tier in (1, 2, 3)}
+    assert required == contract_demand | source_review_demand
+
+    marker = _rows_by_id()["vstd-scitt-native-package-marker"]
+    marker_receipt = next(item for item in marker.questions if item.kind == "RECEIPT")
+    assert marker_receipt.status == DOES_NOT_APPLY

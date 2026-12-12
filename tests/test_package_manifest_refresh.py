@@ -7,11 +7,15 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
 import stat
+import subprocess
+import time
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from typing import Callable
 
 import pytest
 
@@ -24,6 +28,67 @@ def _digest(raw: bytes) -> str:
 
 _CENSUS = "sha256:" + "a" * 64
 _OTHER_CENSUS = "sha256:" + "b" * 64
+
+
+@pytest.fixture(autouse=True)
+def _isolated_fixture_git_coordinate(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Callable[[Path], dict[str, str]]:
+    """Transaction fixtures use a declared Git coordinate without a checkout."""
+    original = refresh.self_polish_estate._git_coordinate
+
+    def selected(root: Path) -> dict[str, str]:
+        resolved = Path(root).resolve()
+        if resolved == tmp_path or tmp_path in resolved.parents:
+            return {"repository": refresh.VERIFIER_REMOTE, "revision": "1" * 40}
+        return original(root)
+
+    monkeypatch.setattr(refresh.self_polish_estate, "_git_coordinate", selected)
+    return original
+
+
+def test_revision_rebinding_requires_exact_live_repository_and_revision() -> None:
+    before = {"remote": refresh.VERIFIER_REMOTE, "revision": "1" * 40, "source_root": "."}
+    live = {"repository": refresh.VERIFIER_REMOTE, "revision": "2" * 40}
+    after = {**before, "revision": live["revision"]}
+    assert refresh._exact_revision_rebinding(before, after, live)
+    assert not refresh._exact_revision_rebinding(before, after, {**live, "revision": "3" * 40})
+    assert not refresh._exact_revision_rebinding(before, {**after, "source_root": "elsewhere"}, live)
+    assert not refresh._exact_revision_rebinding(before, {**after, "remote": "other"}, live)
+    assert not refresh._exact_revision_rebinding(before, after, {**live, "revision": "invalid"})
+
+
+def test_refresh_source_coordinate_changes_when_head_changes(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    migration = refresh.package_manifest_migration
+    status_raw = b""
+    census = {"schema_version": "fixture", "selection": "fixture", "git_index_digest": "a",
+              "git_status_digest": _digest(status_raw), "files": [], "ignored_scan": {}}
+    monkeypatch.setattr(migration.self_polish_estate, "capture_candidate_source_census",
+                        lambda *args, **kwargs: census)
+    monkeypatch.setattr(migration.self_polish_estate, "_run_git",
+                        lambda root, *arguments: status_raw)
+    selected = {"repository": refresh.VERIFIER_REMOTE, "revision": "1" * 40}
+    monkeypatch.setattr(migration.self_polish_estate, "_git_coordinate", lambda root: dict(selected))
+    first, _ = migration.source_refresh_coordinate(tmp_path)
+    selected["revision"] = "2" * 40
+    second, _ = migration.source_refresh_coordinate(tmp_path)
+    assert first != second
+
+
+def test_refresh_source_coordinate_refuses_head_change_during_capture(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    migration = refresh.package_manifest_migration
+    status_raw = b""
+    census = {"schema_version": "fixture", "selection": "fixture", "git_index_digest": "a",
+              "git_status_digest": _digest(status_raw), "files": [], "ignored_scan": {}}
+    monkeypatch.setattr(migration.self_polish_estate, "capture_candidate_source_census",
+                        lambda *args, **kwargs: census)
+    monkeypatch.setattr(migration.self_polish_estate, "_run_git",
+                        lambda root, *arguments: status_raw)
+    coordinates = iter(({"repository": refresh.VERIFIER_REMOTE, "revision": "1" * 40},
+                        {"repository": refresh.VERIFIER_REMOTE, "revision": "2" * 40}))
+    monkeypatch.setattr(migration.self_polish_estate, "_git_coordinate", lambda root: next(coordinates))
+    with pytest.raises(refresh.self_polish_estate.EstateError, match="GIT_COORDINATE_INVALID"):
+        migration.source_refresh_coordinate(tmp_path)
 
 
 def test_non_weakening_accepts_only_the_exact_core_harness_graph_upgrade() -> None:
@@ -206,6 +271,7 @@ def _document(*, objects: list[dict] | None = None) -> dict:
         "repository": {
             "remote": refresh.VERIFIER_REMOTE,
             "revision": "1" * 40,
+            "source_root": ".",
         },
         "namespace": {
             "schema_version": "test-namespace",
@@ -310,7 +376,7 @@ def publication_io(monkeypatch: pytest.MonkeyPatch) -> None:
         "_mechanism_digest",
         lambda: _digest(b"migration-mechanism"),
     )
-    monkeypatch.setattr(refresh, "_require_non_weakening", lambda *args: None)
+    monkeypatch.setattr(refresh, "_require_non_weakening", lambda *args, **kwargs: None)
 
 
 def test_current_manifest_does_not_write_or_create_backup(
@@ -996,6 +1062,7 @@ def test_matching_source_coordinate_skips_full_remigration(
         "repository": {
             "remote": refresh.VERIFIER_REMOTE,
             "revision": "1" * 40,
+            "source_root": ".",
         },
         "namespace": {"objects": [{
             "object_id": "vstd-package-graph",
@@ -1039,7 +1106,7 @@ def test_matching_source_coordinate_is_recaptured_before_current(
     changed = "sha256:" + "d" * 64
     document = {
         "schema_version": refresh.package_manifest.COMPACT_PACKAGE_REPRESENTATION_SCHEMA,
-        "repository": {"remote": refresh.VERIFIER_REMOTE, "revision": "1" * 40},
+        "repository": {"remote": refresh.VERIFIER_REMOTE, "revision": "1" * 40, "source_root": "."},
         "namespace": {"objects": [{
             "object_id": "vstd-package-graph",
             "payload": {"source_refresh_coordinate": opening},
@@ -1077,7 +1144,7 @@ def test_source_coordinate_drift_runs_one_full_preview(
     target.write_bytes(before)
     current_coordinate = "sha256:" + "e" * 64
     document = {
-        "repository": {"remote": refresh.VERIFIER_REMOTE, "revision": "1" * 40},
+        "repository": {"remote": refresh.VERIFIER_REMOTE, "revision": "1" * 40, "source_root": "."},
         "namespace": {"objects": [{
             "object_id": "vstd-package-graph",
             "payload": {"source_refresh_coordinate": "sha256:" + "f" * 64},
@@ -1110,7 +1177,7 @@ def test_source_coordinate_drift_runs_one_full_preview(
     )
     monkeypatch.setattr(refresh, "_canonical", lambda value: after)
     monkeypatch.setattr(refresh.tier_zero_manifest, "_strict_json_document", lambda raw: None)
-    monkeypatch.setattr(refresh, "_require_non_weakening", lambda before, after: None)
+    monkeypatch.setattr(refresh, "_require_non_weakening", lambda before, after, **kwargs: None)
     _stub_census(monkeypatch)
     monkeypatch.setattr(
         refresh.package_manifest_migration, "_review_gap_report", _clean_gap_report
@@ -1134,16 +1201,33 @@ def _compact_candidate(
         *,
         schema: str = refresh.package_manifest.COMPACT_PACKAGE_REPRESENTATION_SCHEMA,
 ) -> dict:
+    from verifier.runtime.namespace_contracts import namespace_registry, registry_document
+
+    namespace = {
+        "schema_version": refresh.namespace_manifest.SCHEMA,
+        "registry_digest": registry_document(namespace_registry())["digest"],
+        "extensions": [],
+        "objects": [{
+            "object_id": "vstd-package-graph",
+            "kind": "GRAPH",
+            "specializations": [],
+            "surfaces": [],
+            "reason": "Selected graph for refresh transport tests.",
+            "payload": {
+                "source_refresh_coordinate": coordinate,
+                "source_semantic_profile": _empty_semantic_profile(),
+            },
+            "operands": {},
+            "classification": {},
+            "obligations": {},
+        }],
+    }
+    if schema == refresh.package_manifest.COMPACT_PACKAGE_REPRESENTATION_SCHEMA:
+        namespace = refresh.namespace_manifest.compact_manifest(namespace)
     return {
         "schema_version": schema,
-        "repository": {"remote": refresh.VERIFIER_REMOTE, "revision": "1" * 40},
-        "namespace": {
-            "schema_version": "test-namespace",
-            "objects": [{
-                "object_id": "vstd-package-graph",
-                "payload": {"source_refresh_coordinate": coordinate},
-            }],
-        },
+        "repository": {"remote": refresh.VERIFIER_REMOTE, "revision": "1" * 40, "source_root": "."},
+        "namespace": namespace,
         "representation_updates": [],
     }
 
@@ -1159,14 +1243,7 @@ def _drift_inspection(
 
     target = root / "objects.vstd"
     target.write_bytes(before)
-    document = {
-        "schema_version": schema,
-        "repository": {"remote": refresh.VERIFIER_REMOTE, "revision": "1" * 40},
-        "namespace": {"objects": [{
-            "object_id": "vstd-package-graph",
-            "payload": {"source_refresh_coordinate": stale},
-        }]},
-    }
+    document = _compact_candidate(stale, schema=schema)
     profile = _empty_semantic_profile()
     monkeypatch.setattr(
         refresh.namespace_manifest,
@@ -1189,12 +1266,29 @@ def _drift_inspection(
         "refresh_selected_manifest",
         lambda selected_root, selected: migrated,
     )
-    monkeypatch.setattr(refresh, "_require_non_weakening", lambda *args: None)
+    monkeypatch.setattr(refresh, "_require_non_weakening", lambda *args, **kwargs: None)
     _stub_census(monkeypatch)
     monkeypatch.setattr(
         refresh.package_manifest_migration, "_review_gap_report", _clean_gap_report
     )
     return target
+
+
+def test_matching_census_with_stale_revision_still_plans_rebind(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    root = tmp_path / "repo"
+    root.mkdir()
+    migrated = _compact_candidate(_CURRENT_COORDINATE)
+    _drift_inspection(root, monkeypatch, migrated, stale=_CURRENT_COORDINATE)
+    live = {"repository": refresh.VERIFIER_REMOTE, "revision": "2" * 40}
+    monkeypatch.setattr(refresh.self_polish_estate, "_git_coordinate", lambda root: live)
+    monkeypatch.setattr(refresh.package_manifest, "select", lambda *args, **kwargs: None)
+
+    plan = refresh.inspect_manifest_refresh(root)
+
+    assert plan["status"] == "REFRESH_REQUIRED"
+    assert json.loads(plan["after"])["repository"]["revision"] == live["revision"]
+    assert (root / "objects.vstd").read_bytes() == _DRIFT_BEFORE
 
 
 def test_drift_candidate_must_be_compact_v6_before_publication(
@@ -1426,9 +1520,10 @@ def test_check_mode_reports_v5_format_upgrade_read_only(
     root = tmp_path / "repo"
     root.mkdir()
     migrated = _compact_candidate(_CURRENT_COORDINATE)
+    before = refresh._canonical(_compact_candidate(_CURRENT_COORDINATE, schema=_INLINE_V5_SCHEMA))
     target = _drift_inspection(
         root, monkeypatch, migrated,
-        stale=_CURRENT_COORDINATE, schema=_INLINE_V5_SCHEMA,
+        stale=_CURRENT_COORDINATE, schema=_INLINE_V5_SCHEMA, before=before,
     )
     monkeypatch.setattr(refresh.package_manifest, "select", lambda *a, **k: None)
     journal = tmp_path / "journal"
@@ -1441,7 +1536,7 @@ def test_check_mode_reports_v5_format_upgrade_read_only(
         "MANIFEST_REFRESH_REQUIRED_READ_ONLY",
         "MANIFEST_REFRESH_FORMAT_UPGRADE_REQUIRED",
     ]
-    assert target.read_bytes() == _DRIFT_BEFORE
+    assert target.read_bytes() == before
     assert not journal.exists()
 
 
@@ -1469,15 +1564,7 @@ def test_auto_mode_upgrades_source_matched_v5_exactly_once(
     root = tmp_path / "repo"
     root.mkdir()
     target = root / "objects.vstd"
-    before = refresh._canonical({
-        "schema_version": _INLINE_V5_SCHEMA,
-        "repository": {"remote": refresh.VERIFIER_REMOTE, "revision": "1" * 40},
-        "namespace": {"objects": [{
-            "object_id": "vstd-package-graph",
-            "payload": {"source_refresh_coordinate": _CURRENT_COORDINATE},
-        }]},
-        "representation_updates": [],
-    })
+    before = refresh._canonical(_compact_candidate(_CURRENT_COORDINATE, schema=_INLINE_V5_SCHEMA))
     target.write_bytes(before)
     migrated = _compact_candidate(_CURRENT_COORDINATE)
     expected_after = refresh._canonical(migrated)
@@ -1539,9 +1626,7 @@ def test_small_inline_v5_root_is_emitted_as_compact_v6(
     migrated = _compact_candidate(_CURRENT_COORDINATE, schema=_INLINE_V5_SCHEMA)
     target = _drift_inspection(root, monkeypatch, migrated)
     monkeypatch.setattr(refresh.package_manifest, "select", lambda *a, **k: None)
-    _compact_namespace_stub(monkeypatch)
     expected = _compact_candidate(_CURRENT_COORDINATE)
-    expected["namespace"]["schema_version"] = refresh.namespace_manifest.COMPACT_SCHEMA
 
     plan = refresh.inspect_manifest_refresh(root)
 
@@ -1896,3 +1981,362 @@ def test_graph_payload_accepts_only_the_exactly_rederived_dependency_commitments
     assert refresh._graph_payload_rebinds_source_coordinate_only(
         prior, unchanged, derived_commitments=derived
     )
+
+
+
+def test_refresh_source_coordinate_refuses_status_change_after_census(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    migration = refresh.package_manifest_migration
+    census = {"schema_version": "fixture", "selection": "fixture",
+              "git_index_digest": "a", "git_status_digest": _digest(b""),
+              "files": [], "ignored_scan": {}}
+    monkeypatch.setattr(migration.self_polish_estate, "capture_candidate_source_census",
+                        lambda *args, **kwargs: census)
+    calls = []
+
+    def moved_status(root: Path, *arguments: str) -> bytes:
+        calls.append((root, arguments))
+        return b"? source.py\0"
+
+    monkeypatch.setattr(migration.self_polish_estate, "_run_git", moved_status)
+    with pytest.raises(refresh.self_polish_estate.EstateError,
+                       match="GIT_STATUS_MOVED_DURING_REFRESH"):
+        migration.source_refresh_coordinate(tmp_path)
+    assert calls == [(tmp_path, ("status", "--porcelain=v2", "-z", "--untracked-files=all"))]
+
+
+_REFRESH_STATUS_OBJECT = b"a" * 40
+_REFRESH_TARGET_CONTENT_STATUS = (
+    b"1 .M N... 100644 100644 100644 " + _REFRESH_STATUS_OBJECT + b" "
+    + _REFRESH_STATUS_OBJECT + b" objects.vstd\0")
+
+
+@pytest.mark.parametrize("status", [
+    _REFRESH_TARGET_CONTENT_STATUS.replace(b".M", b"M.", 1),
+    _REFRESH_TARGET_CONTENT_STATUS.replace(b".M", b"MM", 1),
+    _REFRESH_TARGET_CONTENT_STATUS.replace(b".M", b".D", 1),
+    _REFRESH_TARGET_CONTENT_STATUS.replace(b"N...", b"S...", 1),
+    _REFRESH_TARGET_CONTENT_STATUS.replace(b"100644 100644 100644", b"100644 100644 100755", 1),
+    _REFRESH_TARGET_CONTENT_STATUS.replace(b"objects.vstd", b"source.py", 1),
+    _REFRESH_TARGET_CONTENT_STATUS.replace(b"objects.vstd", b"nested/objects.vstd", 1),
+    b"? objects.vstd\0",
+    b"! objects.vstd\0",
+    b"u UU N... 100644 100644 100644 100644 " + b" ".join([_REFRESH_STATUS_OBJECT] * 3) + b" objects.vstd\0",
+    b"2 R. N... 100644 100644 100644 " + _REFRESH_STATUS_OBJECT + b" " + _REFRESH_STATUS_OBJECT + b" R100 objects.vstd\0prior.vstd\0",
+    b"2 R. N... 100644 100644 100644 " + _REFRESH_STATUS_OBJECT + b" " + _REFRESH_STATUS_OBJECT + b" R100 moved.vstd\0" + _REFRESH_TARGET_CONTENT_STATUS,
+], ids=["staged", "staged-and-unstaged", "deleted", "submodule", "mode-change",
+        "other-source", "nested-target", "untracked", "ignored", "conflict",
+        "rename-target", "rename-original-is-opaque-status-text"])
+def test_refresh_status_projection_retains_non_target_content_changes(status: bytes) -> None:
+    assert refresh.package_manifest_migration._source_refresh_status_bytes(status) == status
+
+
+@pytest.mark.parametrize("status", [
+    b"missing-terminator", b"\0", _REFRESH_TARGET_CONTENT_STATUS * 2,
+    b"2 R. incomplete\0", "not bytes",
+], ids=["unterminated", "empty-record", "duplicate-target", "missing-rename-origin", "wrong-type"])
+def test_refresh_status_projection_refuses_malformed_transport(status: object) -> None:
+    with pytest.raises(refresh.self_polish_estate.EstateError, match="GIT_STATUS_INVALID"):
+        refresh.package_manifest_migration._source_refresh_status_bytes(status)
+
+
+def test_refresh_source_coordinate_real_git_target_and_source_boundaries(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+        _isolated_fixture_git_coordinate: Callable[[Path], dict[str, str]]) -> None:
+    """Seven real Git captures; transaction target edits alone are excluded."""
+    git_program = shutil.which("git")
+    if git_program is None:
+        pytest.skip("OS_CAPABILITY_GUARD: Git is unavailable")
+    migration, estate = refresh.package_manifest_migration, refresh.self_polish_estate
+    # Undo only this file's autouse coordinate substitute. All census, status,
+    # index, source and revision observations below use their real providers.
+    monkeypatch.setattr(estate, "_git_coordinate", _isolated_fixture_git_coordinate)
+    for name in tuple(os.environ):
+        if name.upper().startswith("GIT_"):
+            monkeypatch.delenv(name)
+    for name, value in {"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
+                        "GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0",
+                        "GIT_PAGER": "cat", "LC_ALL": "C", "LANG": "C"}.items():
+        monkeypatch.setenv(name, value)
+    fixture = tmp_path / "g"
+    fixture.mkdir()
+    hooks = tmp_path / "empty-hooks"
+    hooks.mkdir()
+    deadline = time.monotonic() + 55
+
+    def git(*arguments: str) -> bytes:
+        remaining = deadline - time.monotonic()
+        assert remaining > 0, "real Git regression budget exhausted"
+        result = subprocess.run(
+            [git_program, "--no-optional-locks", "-c", "core.longpaths=true",
+             "-c", "core.fsmonitor=false", "-c", "core.untrackedCache=false",
+             "-c", "core.autocrlf=false", "-c", "core.hooksPath=" + str(hooks),
+             "-c", "commit.gpgsign=false", "-C", str(fixture), *arguments],
+            cwd=fixture, capture_output=True, timeout=min(5, remaining),
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), shell=False)
+        assert len(result.stdout) <= 65536 and len(result.stderr) <= 65536
+        assert result.returncode == 0, (arguments, result.returncode, result.stderr[:4096])
+        return result.stdout
+
+    git("init", "--quiet")
+    git("config", "core.longpaths", "true")
+    git("config", "user.name", "Source refresh regression")
+    git("config", "user.email", "fixture" + "@" + "example.invalid")
+    git("config", "remote.origin.url", refresh.VERIFIER_REMOTE)
+    git("config", "core.autocrlf", "false")
+    target, source = fixture / "objects.vstd", fixture / "source.py"
+    target_before, source_before = b'{"fixture":0}\n', b"value = 1\n"
+    target.write_bytes(target_before)
+    source.write_bytes(source_before)
+    git("add", "--", "objects.vstd", "source.py")
+    git("commit", "--quiet", "--no-gpg-sign", "-m", "Source refresh baseline")
+    assert git("status", "--porcelain=v2", "-z") == b""
+    assert git("ls-files", "-z") == b"objects.vstd\0source.py\0"
+    captures = {}
+
+    def capture(label: str) -> None:
+        assert time.monotonic() < deadline
+        digest, body = migration.source_refresh_coordinate(fixture)
+        assert time.monotonic() < deadline
+        assert body["git_coordinate"]["repository"] == refresh.VERIFIER_REMOTE
+        assert [entry["path"] for entry in body["files"]] == ["source.py"]
+        captures[label] = (digest, body)
+
+    capture("clean")
+    target.write_bytes(b'{"fixture":1,"target_only":true}\n')
+    capture("target_modified")
+    target.write_bytes(target_before)
+    capture("target_restored")
+    source.write_bytes(b"value = 2\n")
+    capture("source_modified")
+    git("add", "--", "source.py")
+    capture("source_staged")
+    source.write_bytes(source_before)
+    git("add", "--", "source.py")
+    assert git("status", "--porcelain=v2", "-z") == b""
+    capture("source_restored")
+    git("commit", "--quiet", "--allow-empty", "--no-gpg-sign", "-m", "Revision only")
+    capture("revision_changed")
+    clean, edited = captures["clean"], captures["target_modified"]
+    changed, staged = captures["source_modified"], captures["source_staged"]
+    revision = captures["revision_changed"]
+    assert edited == clean
+    assert captures["target_restored"] == clean
+    assert changed[0] != clean[0] and changed[1]["files"] != clean[1]["files"]
+    assert staged[0] != changed[0]
+    assert staged[1]["git_index_digest"] != changed[1]["git_index_digest"]
+    assert staged[1]["files"] == changed[1]["files"]
+    assert captures["source_restored"] == clean
+    assert revision[0] != clean[0] and revision[1]["git_coordinate"] != clean[1]["git_coordinate"]
+    assert {key: value for key, value in revision[1].items() if key != "git_coordinate"} == {
+        key: value for key, value in clean[1].items() if key != "git_coordinate"}
+    assert target.read_bytes() == target_before and source.read_bytes() == source_before
+
+
+@pytest.mark.parametrize("registered", [False, True])
+@pytest.mark.parametrize("status", ["CURRENT", "REFRESH_REQUIRED"])
+def test_publish_plan_checks_each_transition_once_per_validation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, publication_io: None,
+    registered: bool, status: str,
+) -> None:
+    """An earlier validation does not cache a later transition check."""
+    root = tmp_path / "repo"
+    root.mkdir()
+    before = b'{"version":1}\n'
+    after = before if status == "CURRENT" else b'{"version":2}\n'
+    target = root / "objects.vstd"
+    target.write_bytes(before)
+    plan = _plan(root, before, after)
+    if registered:
+        plan["pending_profile_operation"] = refresh.pending_carry.ASSET_SOURCE_REVIEW_OPERATION
+        plan["pending_review_digest"] = _digest(b"review")
+        plan = refresh._seal_plan(plan)
+    calls = []
+
+    def checked(selected, before_document, after_document, *, before_bytes, after_bytes):
+        assert selected is plan
+        assert before_document == json.loads(before)
+        assert after_document == json.loads(after)
+        assert before_bytes == before and after_bytes == after
+        calls.append(selected)
+
+    monkeypatch.setattr(refresh, "_require_plan_non_weakening", checked)
+    per_validation = int(registered or status == "REFRESH_REQUIRED")
+    for iteration in (1, 2):
+        actual_root, actual_target, _ = refresh._validate_publish_plan(plan)
+        assert (actual_root, actual_target) == (root, target)
+        assert len(calls) == per_validation * iteration
+    assert target.read_bytes() == before
+
+
+@pytest.mark.parametrize(
+    "status,same_bytes,bound,code",
+    [
+        ("INVALID", False, True, "MANIFEST_REFRESH_PLAN_STATUS_INVALID"),
+        ("CURRENT", False, True, "MANIFEST_REFRESH_PLAN_STATUS_INVALID"),
+        ("REFRESH_REQUIRED", True, True, "MANIFEST_REFRESH_PLAN_STATUS_INVALID"),
+        ("REFRESH_REQUIRED", False, False, "MANIFEST_REFRESH_PLAN_SOURCE_UNBOUND"),
+    ],
+)
+def test_invalid_registered_publish_plan_refuses_before_transition_capture(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, publication_io: None,
+    status: str, same_bytes: bool, bound: bool, code: str,
+) -> None:
+    root = tmp_path / "repo"
+    root.mkdir()
+    before = b'{"version":1}\n'
+    after = before if same_bytes else b'{"version":2}\n'
+    target = root / "objects.vstd"
+    target.write_bytes(before)
+    plan = _plan(root, before, after)
+    plan.update(status=status,
+                pending_profile_operation=refresh.pending_carry.ASSET_SOURCE_REVIEW_OPERATION,
+                pending_review_digest=_digest(b"review"))
+    if not bound:
+        plan.pop("source_binding")
+    plan = refresh._seal_plan(plan)
+
+    def unexpected(*args, **kwargs):
+        pytest.fail("Invalid plan reached transition capture")
+
+    monkeypatch.setattr(refresh, "_require_plan_non_weakening", unexpected)
+    with pytest.raises(refresh.ManifestRefreshError) as error:
+        refresh._validate_publish_plan(plan)
+    assert error.value.code == code
+    assert error.value.status == "FAIL"
+    assert target.read_bytes() == before
+
+
+def test_publisher_rechecks_registered_transition_after_prior_validation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, publication_io: None,
+) -> None:
+    """A fresh boundary refusal prevents publication after an earlier success."""
+    root = tmp_path / "repo"
+    root.mkdir()
+    before, after = b'{"version":1}\n', b'{"version":2}\n'
+    target = root / "objects.vstd"
+    target.write_bytes(before)
+    plan = _plan(root, before, after)
+    plan.update(pending_profile_operation=refresh.pending_carry.ASSET_SOURCE_REVIEW_OPERATION,
+                pending_review_digest=_digest(b"review"))
+    plan = refresh._seal_plan(plan)
+    calls = []
+
+    def capture(selected_root, selected_before, selected_after, *, expected_review_digest):
+        assert (selected_root, selected_before, selected_after) == (root, before, after)
+        assert expected_review_digest == plan["pending_review_digest"]
+        calls.append(selected_root)
+        if len(calls) > 1:
+            raise ValueError("FRESH_REVIEW_CHANGED")
+
+    monkeypatch.setattr(refresh.pending_carry, "require_asset_source_review_transition", capture)
+    refresh._validate_publish_plan(plan)
+    assert calls == [root]
+    journal = tmp_path / "journal"
+    with pytest.raises(refresh.ManifestRefreshError) as error:
+        refresh.publish_manifest_refresh(plan, journal_root=journal)
+    assert error.value.code == "MANIFEST_REFRESH_ASSET_SOURCE_REVIEW_INVALID"
+    assert calls == [root, root]
+    assert target.read_bytes() == before
+    assert not journal.exists()
+
+
+@pytest.fixture
+def empty_recovery_case(tmp_path):
+    root = tmp_path / 'subject'
+    root.mkdir()
+    target = root / 'objects.vstd'
+    target.write_bytes(b'before')
+    journal = tmp_path / 'journal'
+    digest = 'sha256:' + 'a' * 64
+    plan = refresh._seal_plan({'schema_version': refresh.PLAN_SCHEMA, 'status': 'REFRESH_REQUIRED',
+        'root': root, 'target': target, 'before': b'before', 'after': b'after',
+        'before_digest': refresh._digest(b'before'), 'after_digest': refresh._digest(b'after'),
+        'source_census_digest': digest, 'mechanism_digest': digest, 'target_mode': 0o600})
+    base = journal / 'manifest-refresh' / refresh._digest(str(root).encode()).removeprefix('sha256:')
+    return root, target, journal, base, plan
+
+
+def test_empty_recovery_lock_skips_full_recapture(monkeypatch, empty_recovery_case):
+    root, target, journal, base, plan = empty_recovery_case
+    def forbidden(*args):
+        raise AssertionError('ABSENT_LOCK_MUST_NOT_RUN_COMPLETE_RECAPTURE')
+    monkeypatch.setattr(refresh, '_validate_publish_plan', forbidden)
+    assert refresh._recover_interrupted_transaction(plan, journal_root=journal) is None
+    assert target.read_bytes() == b'before' and not journal.exists()
+
+
+@pytest.mark.parametrize('bad', ['unsealed', 'mutated', 'target'])
+def test_empty_recovery_lock_authenticates_location_before_probe(monkeypatch, empty_recovery_case, bad):
+    root, target, journal, base, plan = empty_recovery_case
+    if bad == 'unsealed':
+        plan.pop('plan_seal')
+        code = 'MANIFEST_REFRESH_PLAN_UNSEALED'
+    elif bad == 'mutated':
+        plan['after'] = b'forged'
+        code = 'MANIFEST_REFRESH_PLAN_MUTATED'
+    else:
+        plan = refresh._seal_plan(dict(plan, target=root/'elsewhere.vstd'))
+        code = 'MANIFEST_REFRESH_PLAN_TARGET_MISMATCH'
+    with pytest.raises(refresh.ManifestRefreshError, match=code):
+        refresh._recover_interrupted_transaction(plan, journal_root=journal)
+    assert target.read_bytes() == b'before' and not journal.exists()
+
+
+def test_present_recovery_lock_still_runs_full_validation(monkeypatch, empty_recovery_case):
+    root, target, journal, base, plan = empty_recovery_case
+    base.mkdir(parents=True)
+    lock = base/'active.lock'
+    lock.write_bytes(b'existing lock')
+    calls = []
+    def refuse(selected):
+        calls.append(selected)
+        raise refresh.ManifestRefreshError('MANIFEST_REFRESH_SOURCE_CHANGED')
+    monkeypatch.setattr(refresh, '_validate_publish_plan', refuse)
+    with pytest.raises(refresh.ManifestRefreshError, match='MANIFEST_REFRESH_SOURCE_CHANGED'):
+        refresh._recover_interrupted_transaction(plan, journal_root=journal)
+    assert calls == [plan] and lock.read_bytes() == b'existing lock'
+    assert target.read_bytes() == b'before'
+
+
+def test_empty_recovery_lock_is_not_publication_authority(monkeypatch, empty_recovery_case):
+    root, target, journal, base, plan = empty_recovery_case
+    calls = []
+    def refuse(selected):
+        calls.append(selected)
+        raise refresh.ManifestRefreshError('MANIFEST_REFRESH_SOURCE_CHANGED')
+    monkeypatch.setattr(refresh, '_validate_publish_plan', refuse)
+    assert refresh._recover_interrupted_transaction(plan, journal_root=journal) is None
+    with pytest.raises(refresh.ManifestRefreshError, match='MANIFEST_REFRESH_SOURCE_CHANGED'):
+        refresh.publish_manifest_refresh(plan, journal_root=journal)
+    assert calls == [plan] and target.read_bytes() == b'before' and not journal.exists()
+
+
+def test_lock_created_after_absence_observation_refuses_publication(monkeypatch, empty_recovery_case):
+    root, target, journal, base, plan = empty_recovery_case
+    lock = base/'active.lock'
+    original = Path.exists
+    observations = []
+    def exists(path):
+        result = original(path)
+        if path == lock and not observations:
+            assert result is False
+            # Another publisher acquires the lock just after our absence read.
+            base.mkdir(parents=True)
+            with lock.open('xb') as stream:
+                stream.write(b'competing publisher lock')
+            observations.append('absent then competing lock')
+        return result
+    monkeypatch.setattr(Path, 'exists', exists)
+    assert refresh._recover_interrupted_transaction(plan, journal_root=journal) is None
+    validations = []
+    def validate(selected):
+        validations.append(selected)
+        return root, target, target.stat()
+    monkeypatch.setattr(refresh, '_validate_publish_plan', validate)
+    with pytest.raises(refresh.ManifestRefreshError, match='MANIFEST_REFRESH_TRANSACTION_BUSY'):
+        refresh.publish_manifest_refresh(plan, journal_root=journal)
+    assert observations == ['absent then competing lock'] and validations == [plan]
+    assert target.read_bytes() == b'before' and lock.read_bytes() == b'competing publisher lock'
+    assert not (base/'backups').exists() and not list(base.rglob('prepared.json'))
+    assert not list(base.rglob('committed.json'))

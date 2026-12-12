@@ -210,6 +210,66 @@ def test_module_registry_construction_or_computed_selection_stays_dynamic(
                for row in observed["gaps"])
 
 
+def test_closed_provider_origin_inspection_has_no_dynamic_interface(tmp_path: Path) -> None:
+    from verifier.runtime import namespace_exports
+
+    source = namespace_exports._PROVIDER_ORIGIN_INSPECTION
+    assert not discover(repository(tmp_path, source))["gaps"]
+
+
+@pytest.mark.parametrize("suffix,replace_return", [
+    ("type = custom_type\n", False),
+    ("\nimport sys\nleaked = sys.modules\n", False),
+    ("", True),
+])
+def test_provider_origin_reader_does_not_permit_registry_alias_or_escape(
+        tmp_path: Path, suffix: str, replace_return: bool) -> None:
+    from verifier.runtime import namespace_exports
+
+    source = namespace_exports._PROVIDER_ORIGIN_INSPECTION + suffix
+    if replace_return:
+        source = source.replace("return allow_missing is True", "return registry")
+    assert any(row["code"] == "NAMESPACE_DYNAMIC_SURFACES_UNRESOLVED"
+               for row in discover(repository(tmp_path, source))["gaps"])
+
+
+def test_provider_origin_reader_checks_concrete_loaded_metadata(tmp_path: Path) -> None:
+    import subprocess
+    import sys
+
+    script = """\
+import sys
+from pathlib import Path
+from types import ModuleType
+from verifier.runtime.package_source_profile_carry import _loaded_provider_origin_is
+
+name = "verifier.closed_metadata_fixture"
+tmp_path = Path(sys.argv[1])
+filename = tmp_path / "provider.py"
+assert _loaded_provider_origin_is(name, filename, True)
+assert not _loaded_provider_origin_is(name, filename, False)
+
+loaded = ModuleType(name)
+sys.modules[name] = loaded
+assert not _loaded_provider_origin_is(name, filename, True)
+loaded.__file__ = filename.as_posix()
+assert _loaded_provider_origin_is(name, filename, False)
+assert not _loaded_provider_origin_is(name, tmp_path / "other.py", False)
+loaded.__name__ = "other.provider"
+assert not _loaded_provider_origin_is(name, filename, False)
+assert _loaded_provider_origin_is(name, filename, True)
+
+class CustomProvider(ModuleType):
+    def __getattribute__(self, attribute):
+        raise AssertionError("origin inspection called an untrusted resolver")
+
+sys.modules[name] = CustomProvider(name)
+assert not _loaded_provider_origin_is(name, filename, True)
+"""
+    subprocess.run([sys.executable, "-B", "-c", script, str(tmp_path)], check=True)
+
+
+
 def test_compressed_json_result_is_an_inert_data_artifact(tmp_path: Path) -> None:
     root = repository(tmp_path, "value = 1\n")
     (root / "result.json.gz").write_bytes(b"compressed-result-bytes")
@@ -225,3 +285,51 @@ def test_compressed_source_archive_still_requires_a_language_adapter(tmp_path: P
         and row["code"] == "NAMESPACE_LANGUAGE_DISCOVERY_UNSUPPORTED"
         for row in gaps
     )
+
+
+@pytest.mark.parametrize("source", [
+    (
+        "import subject_helper\n"
+        "def matches(validator):\n"
+        "    return validator.__globals__ is not vars(subject_helper)\n"
+    ),
+    (
+        "from verifier.runtime import package_polish_schema_validation\n"
+        "def matches(validator):\n"
+        "    return vars(package_polish_schema_validation) is validator.__globals__\n"
+    ),
+    (
+        "import subject_helper\n"
+        "def matches(binding):\n"
+        "    return binding.__globals__ is subject_helper.__dict__\n"
+    ),
+    (
+        "from verifier.runtime import transaction_execution as tx\n"
+        "def keys():\n"
+        "    return set(tx.__dict__)\n"
+    ),
+])
+def test_read_only_globals_identity_and_key_set_inspections_are_not_dynamic(
+        tmp_path: Path, source: str) -> None:
+    assert not discover(repository(tmp_path, source))["gaps"]
+
+
+@pytest.mark.parametrize("source", [
+    "import subject_helper\ndef probe(validator):\n    return validator.__globals__ == vars(subject_helper)\n",
+    "import subject_helper\ndef probe(sink):\n    return sink is vars(subject_helper)\n",
+    "import subject_helper\ndef probe():\n    return vars(subject_helper)['_validate']\n",
+    "import subject_helper\ndef probe(validator):\n    return validator.__globals__ is vars(get_helper())\n",
+    "import subject_helper\ndef probe(f):\n    return f().__globals__ is not vars(subject_helper)\n",
+    "import subject_helper\ndef probe():\n    return subject_helper.__dict__['_validate']\n",
+    "import subject_helper\ndef probe():\n    subject_helper.__dict__['_validate'] = None\n",
+    "import subject_helper\ndef probe(extra):\n    subject_helper.__dict__.update(extra)\n",
+    "import subject_helper\ndef probe(sink):\n    return sink == subject_helper.__dict__\n",
+    "import subject_helper\ndef probe():\n    return consume(subject_helper.__dict__)\n",
+    "import subject_helper\ndef probe():\n    alias = subject_helper.__dict__\n    return alias\n",
+])
+def test_equivalent_vars_and_module_dict_dynamic_accesses_remain_unresolved(
+        tmp_path: Path, source: str) -> None:
+    observed = discover(repository(tmp_path, source))
+    assert any(row["code"] == "NAMESPACE_DYNAMIC_SURFACES_UNRESOLVED"
+               for row in observed["gaps"])
+

@@ -712,7 +712,7 @@ def test_real_cli_admits_documented_core_non_applicability_with_independent_node
     # The bounded financial kinds are APPLIES and the independent reconciler agrees.  Every
     # DOES_NOT_APPLY row carries a reason, current owned evidence, a fresh clean closure scan
     # and a clean owned effect audit, so each is admitted as DOCUMENTED, never ESTABLISHED.
-    # Tier 0 then passes, yet no obligation's semantics, polish, release or deployment is claimed.
+    # The namespace component passes; whole-package admission and obligation semantics remain unestablished.
     # Exit 0 is the documented PASS code (docs/GATED_PUBLISH.md); exit 1 is rejection.
     assert main(["polish", "0", "--source-root", str(root), "--json"]) == 0
     report = json.loads(capsys.readouterr().out)
@@ -723,6 +723,12 @@ def test_real_cli_admits_documented_core_non_applicability_with_independent_node
     assert len(report["required_obligations"]) == 6
     assert report["independent_reconciliation"]["status"] == "PASS"
     assert report["finalization"]["complete"] is True
+    assert report["finalization"]["finalized"] is False
+    assert report["finalization"]["scope"] == "NAMESPACE_DECLARATION_COMPONENT_ONLY"
+    assert report["finalization"]["retained_tier_zero_status"] == "NOT_ASSESSED"
+    assert "whole-package Tier-0 admission is not finalized" in report["finalization"]["reason"]
+    from verifier.runtime.tier_zero_profile import value_digest
+    assert report["report_digest"] == value_digest({key: value for key, value in report.items() if key != "report_digest"})
     assert "not independently authenticated semantic proofs" in report["finalization"]["claim_boundary"]
     assert report["tier_1_plus_status"] == "NOT_ESTABLISHED"
     assert all(row["semantic_fulfillment"] == "NOT_ESTABLISHED" for row in report["required_obligations"])
@@ -748,6 +754,12 @@ def test_real_cli_admits_documented_non_applicability_without_any_stored_witness
     assert report["blockers"] == []
     assert report["independent_reconciliation"]["status"] == "PASS"
     assert report["finalization"]["complete"] is True
+    assert report["finalization"]["finalized"] is False
+    assert report["finalization"]["scope"] == "NAMESPACE_DECLARATION_COMPONENT_ONLY"
+    assert report["finalization"]["retained_tier_zero_status"] == "NOT_ASSESSED"
+    assert "whole-package Tier-0 admission is not finalized" in report["finalization"]["reason"]
+    from verifier.runtime.tier_zero_profile import value_digest
+    assert report["report_digest"] == value_digest({key: value for key, value in report.items() if key != "report_digest"})
     assert report["tier_1_plus_status"] == "NOT_ESTABLISHED"
     assert report["polished"] is False
     # No answer was authored and no witness was written: every reviewer row is unchanged.
@@ -1040,6 +1052,8 @@ def test_every_retained_tier_zero_slug_is_a_selectable_focused_gate(tmp_path):
     report = assess_gate("accounts.py", "VSTD-T0.5-obligation-denominator-closure", root)
     assert report["status"] != "PASS" and report["selection_status"] == "UNKNOWN"
     assert [row["code"] for row in report["findings"]] == ["RETAINED_TIER_ZERO_COMPONENT_NOT_ASSESSED"]
+    assert report["finalization"]["finalized"] is False
+    assert report["finalization"]["retained_tier_zero_status"] == "NOT_ASSESSED"
 
 
 def test_invalid_gate_selector_does_not_rewrite_package_admission(tmp_path):
@@ -1053,6 +1067,9 @@ def test_invalid_gate_selector_does_not_rewrite_package_admission(tmp_path):
     # result stays exactly what an unselected assessment reports, while the gate fails.
     assert report["package_admission_status"] == report["finalization"]["status"] == assess(root)["status"]
     assert report["package_admission_status"] == "PASS"
+    assert report["finalization"]["complete"] is True
+    assert report["finalization"]["finalized"] is False
+    assert report["finalization"]["scope"] == "NAMESPACE_DECLARATION_COMPONENT_ONLY"
 
 
 def test_unexecuted_admission_does_not_assert_that_a_selected_object_is_absent(tmp_path):
@@ -1520,3 +1537,92 @@ def test_parallel_python_discovery_is_byte_identical_to_sequential_discovery(
     parallel = discovery.discover(root)
 
     assert canonical_bytes(parallel) == canonical_bytes(sequential)
+
+
+from hashlib import sha256 as _template_sha256
+from verifier.runtime import namespace_admission as _template_admission
+from verifier.runtime import namespace_manifest as _template_manifest
+from verifier.runtime.namespace_cli import handle_template as _template_handle
+from verifier.runtime.tier_zero_reasoning import reasons_dsl as _template_reasons_dsl
+
+
+def _template_fixture_repository(root: Path, paths: list[str]):
+    subprocess.run(["git", "init", "-q", str(root)], check=True, timeout=10,
+                   capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0)
+    for name in paths:
+        target = root / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("raise RuntimeError('subject must never execute')\n", encoding="utf-8")
+    return root
+
+
+def _template_parsed_reason(identifier):
+    return _template_reasons_dsl.parse(
+        f"reason candidate-classification\n  about {identifier}\n"
+        f"  claim applies {identifier} SIM\n"
+        "  basis declared src/example.py\n"
+        "  note This parser exercise is a declaration, not semantic evidence.\n",
+        "reasons.vstd",
+    )
+
+
+@pytest.mark.parametrize("path", ["src/example.py", "_private.py", "naïve.py", "nested/a.b.py"])
+def test_generated_identifier_is_nameable_in_root_reasons(tmp_path, path):
+    result = _template_admission.build_template(_template_fixture_repository(tmp_path, [path]))
+    row = result["manifest"]["objects"][0]
+    parsed = _template_parsed_reason(row["object_id"])
+    assert not parsed["errors"], parsed["errors"]
+    assert not parsed["malformed"]
+    assert parsed["ir"]["reasons"][0]["claim"]["object"] == row["object_id"]
+    assert any(ref["path"] == path for ref in result["source_evidence"])
+    assert any(path in surface for surface in row["surfaces"])
+
+
+def test_simple_existing_identifier_is_unchanged(tmp_path):
+    result = _template_admission.build_template(_template_fixture_repository(tmp_path, ["example.py"]))
+    assert result["manifest"]["objects"][0]["object_id"] == "example.py"
+
+
+def test_relocation_and_repeat_preserve_identity(tmp_path):
+    paths = ["src/a/b.py", "src/a-b.py"]
+    first = _template_fixture_repository(tmp_path / "one", paths)
+    second = _template_fixture_repository(tmp_path / "two", paths)
+    left = _template_admission.build_template(first)
+    assert left == _template_admission.build_template(first)
+    assert left == _template_admission.build_template(second)
+    identifiers = [row["object_id"] for row in left["manifest"]["objects"]]
+    assert len(identifiers) == len(set(identifiers)) == 2
+
+
+def test_identity_change_does_not_promote_any_draft_decision(tmp_path):
+    result = _template_admission.build_template(_template_fixture_repository(tmp_path, ["src/example.py"]))
+    _template_manifest.validate_manifest(result["manifest"])
+    assert result["status"] == "DRAFT"
+    for row in result["manifest"]["objects"]:
+        assert row["reason"] == ""
+        assert all(value == {"status": "UNRESOLVED", "reason": "", "evidence": []}
+                   for value in row["classification"].values())
+        assert all(value["reason"] == "" and value["evidence"] == []
+                   for value in row["obligations"].values())
+
+
+def test_encoded_and_literal_identity_collision_is_refused(tmp_path):
+    path = "src/example.py"
+    encoded = "source-" + _template_sha256(path.encode()).hexdigest()
+    root = _template_fixture_repository(tmp_path, [path])
+    # Extension-less source census entries may be unsupported but still have a
+    # file surface. Use native discovery, not a fabricated surface dictionary.
+    (root / encoded).write_text("literal filename colliding with encoded identity\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="NAMESPACE_TEMPLATE_OBJECT_ID_COLLISION"):
+        _template_admission.build_template(root)
+
+
+def test_existing_manifest_is_never_migrated_by_template(tmp_path, capsys):
+    from argparse import Namespace
+    root = _template_fixture_repository(tmp_path, ["src/example.py"])
+    original = b'{"user-owned":"do not overwrite"}\n'
+    (root / "objects.vstd").write_bytes(original)
+    args = Namespace(source_root=str(root), namespace_extension=[], json=False)
+    assert _template_handle(args) == 1
+    assert (root / "objects.vstd").read_bytes() == original
+    assert "REFUSED" in capsys.readouterr().out

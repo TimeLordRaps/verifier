@@ -234,7 +234,7 @@ def _validate(value: Any, receipt: dict[str, Any]) -> list[dict[str, Any]]:
         raise Unavailable("CANONICAL_REQUEST_UUID_REQUIRED")
     if not _hex(value["scope_manifest_sha256"]):
         raise Unavailable("SCOPE_DIGEST_REQUIRED")
-    receipt.update(request_id=identity, scope_manifest_sha256=value["scope_manifest_sha256"])
+    receipt["request_id"] = str(uuid.UUID(identity))
     artifacts = value["artifacts"]
     if type(artifacts) is not list or len(artifacts) > LIMIT_ARTIFACTS:
         raise Unavailable("ARTIFACT_COUNT_LIMIT")
@@ -252,7 +252,6 @@ def _validate(value: Any, receipt: dict[str, Any]) -> list[dict[str, Any]]:
         raise Unavailable("SCANNER_INSTALLATION_PIN_PENDING")
     if policy["configuration_sha256"] != CONFIGURATION_SHA256:
         raise Unavailable("SCANNER_CONFIGURATION_UNSUPPORTED")
-    receipt["scanner"] = dict(policy)
     ids = set()
     total = 0
     for artifact in artifacts:
@@ -275,8 +274,10 @@ def _validate(value: Any, receipt: dict[str, Any]) -> list[dict[str, Any]]:
     scope = {key: value[key] for key in ("mode", "selection", "coverage_requirements", "scanner_policy")}
     scope["artifacts"] = [{key: item for key, item in artifact.items() if key != "content_path"}
                           for artifact in artifacts]
-    if _digest(_canonical(scope)) != value["scope_manifest_sha256"]:
+    scope_digest = _digest(_canonical(scope))
+    if scope_digest != value["scope_manifest_sha256"]:
         raise Contradiction("SCOPE_MANIFEST_BINDING_MISMATCH")
+    receipt["scope_manifest_sha256"] = scope_digest
     return artifacts
 
 
@@ -312,9 +313,12 @@ def assess_secret_request(request_path: str | Path, *, scanner_binary: str | Pat
         original_configuration = Path(scanner_configuration)
         binary_raw = _read(original_binary, LIMIT_BINARY)
         configuration_raw = _read(original_configuration, LIMIT_REQUEST)
-        if _digest(binary_raw) != receipt["scanner"]["binary_sha256"]:
+        policy = value["scanner_policy"]
+        binary_digest = _digest(binary_raw)
+        configuration_digest = _digest(configuration_raw)
+        if binary_digest != policy["binary_sha256"]:
             raise Contradiction("SCANNER_BINARY_BINDING_MISMATCH")
-        if _digest(configuration_raw) != receipt["scanner"]["configuration_sha256"]:
+        if configuration_digest != policy["configuration_sha256"]:
             raise Contradiction("SCANNER_CONFIGURATION_BINDING_MISMATCH")
         if configuration_raw != CONFIGURATION:
             raise Unavailable("SCANNER_CONFIGURATION_UNSUPPORTED")
@@ -330,6 +334,11 @@ def assess_secret_request(request_path: str | Path, *, scanner_binary: str | Pat
                                      min(5, deadline - time.monotonic()))
             if code != 0 or version.strip() not in {VERSION.encode(), ("v" + VERSION).encode()}:
                 raise Unavailable("SCANNER_VERSION_UNAVAILABLE_OR_MISMATCH")
+            # Publish measured digests and the version only after the copied
+            # scanner's version response agrees with the selected policy.
+            receipt["scanner"] = {"name": "gitleaks", "version": VERSION,
+                                  "configuration_sha256": configuration_digest,
+                                  "binary_sha256": binary_digest}
             for index, artifact in enumerate(artifacts, 1):
                 try:
                     raw = _content(artifact)

@@ -36,7 +36,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from hashlib import sha256
 import json
-from typing import Any, Iterable
+import re
+from pathlib import Path
+from typing import Any, Iterable, Mapping
 
 from verifier.runtime.package_original_kind_profiles import (
     APPLIES,
@@ -3171,7 +3173,7 @@ EXPERIMENTS_HARDWARE_PARTIAL_PROFILE = seal_profile(
 BEHAVIOR_OVERLAY = {
     'vstd-accelerator-profile-registry': {
         "helpers": ('src/verifier/hardware/canonical.py', 'src/verifier/hardware/models.py', 'src/verifier/hardware/accelerator_registry.json'),
-        "digest": 'sha256:29d7681f54ed536130e3bad05003248cccd7381926d222a8e58004e670876f9c',
+        "digest": 'sha256:0b6b3b9461568e8b1c8c3cee9413c2ed681cedfacfb308a56e12b3fb032f4355',
         "file_count": 4,
         "applies": (
         ),
@@ -3204,7 +3206,7 @@ BEHAVIOR_OVERLAY = {
     },
     'vstd-artifact-trace-protocol': {
         "helpers": ('src/verifier/hardware/validation.py', 'src/verifier/hardware/canonical.py', 'src/verifier/hardware/continuity.py', 'src/verifier/hardware/models.py'),
-        "digest": 'sha256:d8ee2ba2b306c3fc31383a39a49979b1c0b8bf569b70be32de502c95f9aa553a',
+        "digest": 'sha256:270d50adac84bae4a776682531d397376278f85c703804b3d36220ca43ac459b',
         "file_count": 9,
         "applies": (
             ('VERIFIER', 'tracers.py:265-323 decide MATCH, MISMATCH or UNKNOWN; HMAC compare at 306; coordinate equality at 315', ('src/verifier/hardware/tracers.py:265-323',)),
@@ -3311,7 +3313,7 @@ BEHAVIOR_OVERLAY = {
     },
     'vstd-generic-accelerator-evidence-sensor': {
         "helpers": ('src/verifier/hardware/registry.py', 'src/verifier/hardware/canonical.py', 'src/verifier/hardware/models.py', 'src/verifier/hardware/accelerator_registry.json'),
-        "digest": 'sha256:fb4c85c058068c73de41a9a9eb2cb82a85c078b7d89dbd3f4f229fb7ca3296b7',
+        "digest": 'sha256:8095ce4325e6f8f107ce268a6fc008499b7e5a358a6361151ac6e562c877988e',
         "file_count": 7,
         "applies": (
             ('HARDWARE', 'generic.py:116-205 builds device descriptors with physical identities and partitions carrying capacity_fraction_ppm and ceiling (generic.py:158, 183-185)', ('src/verifier/hardware/adapters/generic.py:116-205', 'src/verifier/hardware/adapters/generic.py:158-158')),
@@ -3440,13 +3442,13 @@ BEHAVIOR_OVERLAY = {
         "physical_hits": 0,
         "monetary_hits": 0,
         "normalizers": (),
-        "closure_digest": 'sha256:22046b4c9e9626dfd621d97089858dbbfab994255ca57f22c8f93c0cbaa3e152',
+        "closure_digest": 'sha256:9fc69b86bb5a597e3799cafb81428d0de042a630eec99cebf8bd6a857e7f136f',
         "closure_file_count": 18,
         "closure_hit_disposition": "Agent-reviewed 2026-10-16 at the current dirty coordinate of policy.py and graph_topology.py. The transitive closure is pinned because the one-hop digest does not cover it. COLLECTIVE 64->85 is +19 'member' and +2 'members' in data/policy.py: per-decision member facts (subject sets, member_values, decision-evidence docstrings), with no group, quorum or vote semantics. graph_topology.py contributes 0 COLLECTIVE hits. The cell stays blocked, not retained; no retained DNE exists for this object. GRAPH 454->460 (graph_topology.py MAX_GRAPH_* limit keys) and VERIFIER 270->274 (policy.py 'verdict') feed no blocked or retained gate for this object: GRAPH is applied and VERIFIER is unclaimed.",
     },
     'vstd-hardware-accounting-continuity-ledger': {
         "helpers": ('src/verifier/hardware/canonical.py', 'src/verifier/hardware/models.py'),
-        "digest": 'sha256:70095339f6eecf14cffd14f09573c92a48b076162919acb1f086dcb7f090a140',
+        "digest": 'sha256:3fbaf8ef31c934201aeb81e717a773e51ce0b820aa2f8ec1b79891d4ed213f24',
         "file_count": 3,
         "applies": (
             ('TIME', 'continuity.py:159-164, 193-204, 222-241 enforce epoch and sequence ordering, timezone presence (198-199) and rollback checks (203, 240)', ('src/verifier/hardware/continuity.py:159-164',)),
@@ -3473,7 +3475,7 @@ BEHAVIOR_OVERLAY = {
     },
     'vstd-hardware-attestation-verifier': {
         "helpers": ('src/verifier/hardware/continuity.py', 'src/verifier/hardware/canonical.py', 'src/verifier/hardware/models.py'),
-        "digest": 'sha256:432311ec46eb94742f584630c6e97c7aea05c3f9d1783d47dfabb389b889ea2d',
+        "digest": 'sha256:bd18d61cedbd0231126abcec92dcfba409bb3b4b56d6033d7735f8c39acf9044',
         "file_count": 4,
         "applies": (
         ),
@@ -3500,7 +3502,7 @@ BEHAVIOR_OVERLAY = {
     },
     'vstd-hardware-claim-conformance-policy': {
         "helpers": ('src/verifier/hardware/continuity.py', 'src/verifier/hardware/models.py'),
-        "digest": 'sha256:4b7e11902db21b6f4a6c1855fdbc14653c7678ca32e420a0925776fb2f607d56',
+        "digest": 'sha256:0472a849dea2f125baed39eceb3f00962294c979794fffddc4e26c98aa40d921',
         "file_count": 5,
         "applies": (
             ('VERIFIER', 'claims.py:115-186 and conformance.py:69-120 compute capability closure (conformance 76-85), subset checks (claims 139; conformance 86), and PASS, FAIL, UNKNOWN or UNSUPPORTED outcomes', ('src/verifier/hardware/claims.py:115-186', 'src/verifier/hardware/conformance.py:69-120')),
@@ -3522,7 +3524,7 @@ BEHAVIOR_OVERLAY = {
     },
     'vstd-hardware-evidence-records': {
         "helpers": (),
-        "digest": 'sha256:4fc011a830a573ca2980661754a62d05deb50abcc41929395ba068dd0125b4d0',
+        "digest": 'sha256:7460bc4942820912cefe41d7f8875cbdbf131c16e44b16470339852547cc7607',
         "file_count": 3,
         "applies": (
             ('ENV', 'models.py:421-434 WorkloadIdentity holds compiler, accelerator runtime and driver strings, with environment and library digests', ('src/verifier/hardware/models.py:421-434',)),
@@ -3546,7 +3548,7 @@ BEHAVIOR_OVERLAY = {
     },
     'vstd-hardware-provenance-graph-attachment': {
         "helpers": ('src/verifier/hardware/validation.py', 'src/verifier/hardware/provider_evidence.py', 'src/verifier/hardware/continuity.py', 'src/verifier/hardware/canonical.py', 'src/verifier/hardware/models.py', 'src/verifier/data/models.py'),
-        "digest": 'sha256:4e327814f66d94825336356fc19d01414ab417c0b2227c94df3e83b375ebedf8',
+        "digest": 'sha256:d3e73443d5e978c4eb34e71c9c2b19573f771657abe7be61d01c9045717555c7',
         "file_count": 10,
         "applies": (
             ('ENV', 'provenance.py:121-124, 330-334 software_provenance and workload environment (environment_digest, compiler, driver) with logical resources', ('src/verifier/hardware/provenance.py:330-334',)),
@@ -3594,7 +3596,7 @@ BEHAVIOR_OVERLAY = {
     },
     'vstd-hardware-receipt-validator': {
         "helpers": ('src/verifier/hardware/attestation.py', 'src/verifier/hardware/continuity.py', 'src/verifier/hardware/claims.py', 'src/verifier/hardware/fleet.py', 'src/verifier/hardware/provider_evidence.py', 'src/verifier/hardware/canonical.py', 'src/verifier/hardware/models.py'),
-        "digest": 'sha256:0dfc021905d1a838ae726ffedba6610c5b49439748d760d8c6ce78021e41eb45',
+        "digest": 'sha256:083be6283a51495d20ed157db29aa1e6062a47c8f938b7084d69ed777daa5f02',
         "file_count": 8,
         "applies": (
         ),
@@ -3699,7 +3701,7 @@ BEHAVIOR_OVERLAY = {
     },
     'vstd-provider-control-plane-evidence-protocol': {
         "helpers": ('src/verifier/hardware/canonical.py', 'src/verifier/hardware/continuity.py', 'src/verifier/hardware/models.py', 'src/verifier/hardware/adapters/base.py'),
-        "digest": 'sha256:12bde9ada1a6ef48ad89ed99b32d42b42011ba47ab2b79ed88da33bc5e401326',
+        "digest": 'sha256:a7d51417bda06aee6b21d2b8d39d6149c20b0fa872003b32dc4e95ff6049766b',
         "file_count": 7,
         "applies": (
             ('VERIFIER', 'provider.py:85-95 and provider_evidence.py:32-55 recompute the canonical digest (provider 78; evidence 40), compare HMAC (provider 92-95; evidence 53), and return VERIFIED, FAILED or NOT_VERIFIED', ('src/verifier/hardware/adapters/provider.py:85-95', 'src/verifier/hardware/provider_evidence.py:32-55')),
@@ -3750,6 +3752,7 @@ BEHAVIOR_OVERLAY = {
         "digest": 'sha256:8a306564ec22bcfaf2bc43d13986d7663370fa03e4515f22bcde3dabd111cd5e',
         "file_count": 4,
         "applies": (
+            ('EVENT', 'runtime_authority_correspondence.py:452-510 binds ordered trace events to sequence, event identity, actor scope and action. The trace leaves spatial coordinates and payload unestablished.', ('src/verifier/interoperability/runtime_authority_correspondence.py:452-458',)),
             ('RECEIPT', 'runtime_authority_correspondence.py:587-715, 884-1241 portable receipt binds declaration, retained evidence and deriver prerequisites; recheck compares bytes at 1233', ('src/verifier/interoperability/runtime_authority_correspondence.py:587-715',)),
         ),
         "dne": (),
@@ -3987,7 +3990,7 @@ BEHAVIOR_OVERLAY = {
         "physical_hits": 0,
         "monetary_hits": 0,
         "normalizers": ('src/verifier/core/evidence.py:certificate:canonical_digest',),
-        "closure_digest": 'sha256:4f3b1616c61b1520dc905cf2b9f1f5041ec9628b12c1650b4f5f006b2c4ffccd',
+        "closure_digest": 'sha256:9d26c11144d0ec5daf63afff593a96485de06e0d4f06a22ecefc07e95addebea',
         "closure_file_count": 19,
         "closure_hit_disposition": "Agent-reviewed 2026-10-16 at the current dirty coordinate of policy.py and graph_topology.py. The transitive closure is pinned because the one-hop digest does not cover it. COLLECTIVE 64->85 is +19 'member' and +2 'members' in data/policy.py: per-decision member facts (subject sets, member_values, decision-evidence docstrings), with no group, quorum or vote semantics. graph_topology.py contributes 0 COLLECTIVE hits. The cell stays blocked, not retained; no retained DNE exists for this object. GRAPH 616->622 (graph_topology.py MAX_GRAPH_* limit keys) and VERIFIER 283->287 (policy.py 'verdict') feed no blocked or retained gate for this object: GRAPH is applied and VERIFIER is unclaimed.",
     },
@@ -4604,10 +4607,10 @@ BEHAVIOR_OVERLAY = {
 }
 
 OVERLAY_SOURCE_TOTALS = {"applies": 105, "dne": 27, "unresolved": 1418}
-OVERLAY_TOTALS = {"applies": 56, "dne": 329}
+OVERLAY_TOTALS = {"applies": 57, "dne": 329}
 OVERLAY_DOWNGRADE_TOTALS = {"dne": 381}
 PRIOR_OVERLAY_DNE_CLAIMS = 710
-EFFECTIVE_TOTALS = {"applies": 161, "dne": 356, "unresolved": 1033}
+EFFECTIVE_TOTALS = {"applies": 162, "dne": 356, "unresolved": 1032}
 
 
 def _overlay_check(overlay: dict[str, dict[str, Any]] = BEHAVIOR_OVERLAY) -> None:
@@ -4680,6 +4683,171 @@ def _overlay_check(overlay: dict[str, dict[str, Any]] = BEHAVIOR_OVERLAY) -> Non
 
 
 _overlay_check()
+
+
+# Previously enrolled source answers can enter a source-only partition on repeat
+# migration. Reproduce their exact evidence closures before retaining them.
+_RETAINED_BEHAVIOR_CLOSURES = {
+    'vstd-bounded-completeness-verifier': (('DATA', 'RECEIPT'), (
+        'src/verifier/interoperability/bounded_completeness.py',
+        'src/verifier/interoperability/source_grounding.py',
+    )),
+    'vstd-global-cycle-verifier': (('RECEIPT', 'TIME'), (
+        'src/verifier/interoperability/__init__.py',
+        'src/verifier/interoperability/global_cycle_assessment.py',
+        'src/verifier/interoperability/relation_boundary.py',
+        'src/verifier/interoperability/source_grounding.py',
+    )),
+    'vstd-graph-topology-verifier': (('TIME',), (
+        'src/verifier/data/__init__.py',
+        'src/verifier/data/models.py',
+        'src/verifier/interoperability/graph_topology.py',
+    )),
+    'vstd-hardware-evidence-records': (('ENV', 'EVENT', 'HARDWARE', 'TIME'), (
+        'src/verifier/hardware/canonical.py',
+        'src/verifier/hardware/models.py',
+        'src/verifier/hardware/schema.py',
+    )),
+    'vstd-proposition-transfer-verifier': (('DATA',), (
+        'src/verifier/core/signature_keys.py',
+        'src/verifier/interoperability/network.py',
+        'src/verifier/interoperability/proposition_transfer.py',
+    )),
+    'vstd-relation-boundary-verifier': (('DATA',), (
+        'src/verifier/interoperability/relation_boundary.py',
+        'src/verifier/interoperability/source_grounding.py',
+    )),
+    'vstd-runtime-authority-correspondence': (('EVENT', 'RECEIPT'), (
+        'src/verifier/core/signature_keys.py',
+        'src/verifier/interoperability/deriver_self_status.py',
+        'src/verifier/interoperability/network.py',
+        'src/verifier/interoperability/runtime_authority_correspondence.py',
+    )),
+    'vstd-selected-digest-verifier': (('RECEIPT',), (
+        'src/verifier/core/certificate.py',
+        'src/verifier/core/evidence.py',
+        'src/verifier/core/geometry.py',
+        'src/verifier/core/geometry_io.py',
+        'src/verifier/core/receipt.py',
+        'src/verifier/interoperability/catalog.py',
+        'src/verifier/interoperability/control_surface.py',
+        'src/verifier/interoperability/selected_execution.py',
+        'src/verifier/interoperability/storage.py',
+    )),
+    'vstd-source-grounding-verifier': (('RECEIPT',), (
+        'src/verifier/interoperability/source_grounding.py',
+    )),
+    'vstd-typed-formation-receipt': (('VERIFIER',), (
+        'src/verifier/core/signature_keys.py',
+        'src/verifier/interoperability/formation_checker.py',
+        'src/verifier/interoperability/formation_receipt.py',
+        'src/verifier/interoperability/formation_storage.py',
+        'src/verifier/interoperability/formation_wire.py',
+        'src/verifier/interoperability/network.py',
+    )),
+    'vstd-untraversability-verifier': (('HYPER', 'TIME'), (
+        'src/verifier/core/certificate.py',
+        'src/verifier/core/evidence.py',
+        'src/verifier/data/__init__.py',
+        'src/verifier/data/models.py',
+        'src/verifier/interoperability/graph_topology.py',
+        'src/verifier/interoperability/untraversable.py',
+    )),
+    'vstd-vgsat-environment-declarations': (('HARDWARE',), (
+        'experiments/verifier_guided_sat/.gitignore',
+        'experiments/verifier_guided_sat/requirements-experiment.txt',
+        'experiments/verifier_guided_sat/selected-tools.lock',
+    )),
+    'vstd-vgsat-freeze-ledger': (('ENV',), (
+        'experiments/verifier_guided_sat/freeze-lineage.json',
+        'experiments/verifier_guided_sat/freeze-manifest.json',
+        'experiments/verifier_guided_sat/verifier_guided_sat/canonical.py',
+        'experiments/verifier_guided_sat/verifier_guided_sat/contracts.py',
+        'experiments/verifier_guided_sat/verifier_guided_sat/external_verifiers.py',
+        'experiments/verifier_guided_sat/verifier_guided_sat/freeze.py',
+        'experiments/verifier_guided_sat/verifier_guided_sat/route.py',
+        'experiments/verifier_guided_sat/verifier_guided_sat/sat_backend.py',
+    )),
+    'vstd-vgsat-independent-record-validator': (('RECEIPT',), (
+        'experiments/verifier_guided_sat/verifier_guided_sat/canonical.py',
+        'experiments/verifier_guided_sat/verifier_guided_sat/contracts.py',
+        'experiments/verifier_guided_sat/verifier_guided_sat/external_verifiers.py',
+        'experiments/verifier_guided_sat/verifier_guided_sat/independent_validation.py',
+        'experiments/verifier_guided_sat/verifier_guided_sat/route.py',
+        'experiments/verifier_guided_sat/verifier_guided_sat/sat_backend.py',
+    )),
+    'vstd-vgsat-native-verifier-adapters': (('GRAPH', 'TIME'), (
+        'experiments/verifier_guided_sat/AlgoTuneTasks/__init__.py',
+        'experiments/verifier_guided_sat/AlgoTuneTasks/base.py',
+        'experiments/verifier_guided_sat/vendor/algotune/graph_isomorphism/graph_isomorphism.py',
+        'experiments/verifier_guided_sat/vendor/algotune/integer_factorization/integer_factorization.py',
+        'experiments/verifier_guided_sat/vendor/algotune/stable_matching/stable_matching.py',
+        'experiments/verifier_guided_sat/verifier_guided_sat/canonical.py',
+        'experiments/verifier_guided_sat/verifier_guided_sat/contracts.py',
+        'experiments/verifier_guided_sat/verifier_guided_sat/external_verifiers.py',
+    )),
+    'vstd-vgsat-public-result-records': (('ENV', 'HARDWARE'), (
+        'experiments/verifier_guided_sat/PUBLIC_AUDIT.md',
+        'experiments/verifier_guided_sat/PUBLIC_RESULT.md',
+        'experiments/verifier_guided_sat/results/baseline.json.gz',
+        'experiments/verifier_guided_sat/results/live-blocked.json',
+    )),
+    'vstd-vgsat-reserve-verifiers': (('TIME',), (
+        'experiments/verifier_guided_sat/verifier_guided_sat/canonical.py',
+        'experiments/verifier_guided_sat/verifier_guided_sat/contracts.py',
+        'experiments/verifier_guided_sat/verifier_guided_sat/reserve_verifiers.py',
+    )),
+    'vstd-vgsat-sat-backend': (('ENV',), (
+        'experiments/verifier_guided_sat/verifier_guided_sat/canonical.py',
+        'experiments/verifier_guided_sat/verifier_guided_sat/route.py',
+        'experiments/verifier_guided_sat/verifier_guided_sat/sat_backend.py',
+    )),
+    'vstd-vgsat-verifier-contract-protocol': (('ENV',), (
+        'experiments/verifier_guided_sat/verifier_guided_sat/canonical.py',
+        'experiments/verifier_guided_sat/verifier_guided_sat/contracts.py',
+        'experiments/verifier_guided_sat/verifier_guided_sat/external_verifiers.py',
+    )),
+}
+
+
+def retained_behavior_answers(root: Path, rows: Mapping[str, dict], files: Mapping[str, str]) -> dict:
+    from verifier.runtime.package_source_profile_carry import _read_review_source
+
+    selected_root = Path(root).resolve(strict=True)
+    retained = {}
+    audits = {row.object_id: row for row in EXPERIMENTS_HARDWARE_ORIGINAL_KIND_AUDITS}
+    for owner, (enrolled_kinds, paths) in _RETAINED_BEHAVIOR_CLOSURES.items():
+        if owner not in rows:
+            continue
+        classification = rows[owner]["classification"]
+        entry = BEHAVIOR_OVERLAY[owner]
+        selected = [(kind, reason) for kind, reason, _cites in entry["applies"]
+                    if kind in enrolled_kinds and classification.get(kind, {}).get("status") == APPLIES]
+        if not selected:
+            continue
+        digests = {path: "sha256:" + sha256(_read_review_source(selected_root, path)).hexdigest()
+                   for path in paths}
+        if (_canonical_digest(list(digests.items())) != entry["digest"]
+                or any(files.get(path) != digest for path, digest in digests.items())):
+            raise ValueError("EXPERIMENTS_HARDWARE_RETAINED_SOURCE_DIFFERS:" + owner)
+        owned_paths = sorted(audits[owner].expected_owned_paths)
+        for kind, reason in selected:
+            evidence = [{"path": path, "sha256": digests[path]} for path in owned_paths]
+            prior = classification[kind]
+            expected = {"status": APPLIES, "reason": "Behavior overlay APPLIES: " + reason, "evidence": evidence}
+            if (owner, kind) == ("vstd-runtime-authority-correspondence", "EVENT"):
+                historical = {**expected, "reason": (
+                    "Line-verified source APPLIES: interoperability/runtime_authority_correspondence.py:452-510 "
+                    "defines typed ordered TraceEvent records (sequence, event_id, event_type, actor_scope, "
+                    "action) and RuntimeTrace (verifier-runtime-authority-trace-1) checked in receipt replay. "
+                    "Role applicability only."
+                )}
+                if prior == historical:
+                    expected = historical
+            if prior != expected:
+                raise ValueError("EXPERIMENTS_HARDWARE_RETAINED_ANSWER_DIFFERS:" + owner + ":" + kind)
+            retained[owner, kind] = expected
+    return retained
 
 
 def effective_review_document(
@@ -4850,6 +5018,1226 @@ def _catalog_check() -> None:
 
 
 _catalog_check()
+
+
+
+_EXPERIMENT_CATALOG_OWNER = "vstd-experiment-catalog-records"
+_EXPERIMENT_CATALOG_PAYLOAD = {
+    "representation_role":
+        "Repository experiment navigation, declared study state and interpretation boundary.",
+}
+_EXPERIMENT_CATALOG_OWNED = {
+    "experiments/INDEX.md":
+        "sha256:81ecb3d62498a260912e823715267bf664b8b471e32676f15a85be80263fdf4c",
+    "experiments/README.md":
+        "sha256:990dd33e7fe677e5de843a6eed05dd1407b21d5b58390b353576557b2cc177c4",
+}
+_EXPERIMENT_CATALOG_READERS = {
+    "scripts/build_experiment_index.py":
+        "sha256:b78a94d304bdcbf81c44cb7d53052737e53ed689a2134add32aa6bf7a0d81f16",
+    "scripts/check_presentation.py":
+        "sha256:9793d4e474acc9c639c44df3ce42680b630c96acc8caca8aff637cbcac02c85e",
+    "src/verifier/experimental_workflow/__init__.py":
+        "sha256:64c8cca74260dfdff96d387ddd2307f6ca4c65eb3695da74671ba18f3fdecbaf",
+    "src/verifier/experimental_workflow/profile.py":
+        "sha256:b589aa99a59ae8f24ba333fd363e8f13ed1bfc2e27a58ba10f41f081ef6e68d8",
+    "src/verifier/experimental_workflow/schema.py":
+        "sha256:bea43e83599fc772578ce7dc8a906bbc958c66ebe86d471621895cb4ec6aa353",
+}
+_EXPERIMENT_CATALOG_BEHAVIOR = (
+    "sha256:21674642cc495876c6ec9eaf44ccd6ec419a67cb2e784f879d94bb85beab107f"
+)
+_EXPERIMENT_CATALOG_BASE = (
+    "sha256:cdfbc2c7d6e2e9ea8bc2521692629580ea47da0cb65335844755fc30bdccddff"
+)
+_EXPERIMENT_CATALOG_REASON_SCOPE = (
+    "sha256:4ccfcd79e46b02757abc576d0e29226e8badad63c3e0b978f0bf4b6267be0da6"
+)
+_EXPERIMENT_CATALOG_KIND_BOUNDARIES = {
+    "AGENT": (
+        "The navigation table describes studies and defines no autonomous trajectory or decisions governed by an execution harness."
+    ),
+    "BENCH": (
+        "The rows contain study metadata and manifest links. They define no problems, oracles, scoring or evaluation budgets."
+    ),
+    "COLLECTIVE": (
+        "Neither document defines a collective membership, quorum or decision procedure."
+    ),
+    "GRAPH": (
+        "The links point to study manifests. The represented subject is navigation and study state. No vertices, edge semantics or graph closure are declared here."
+    ),
+    "HARNESS": (
+        "The example shell command asks an independently owned generator to check the index. These documents implement no execution scaffold, tools or transcript."
+    ),
+    "HUMAN": (
+        "These documents neither identify a living-person root nor establish human eligibility or accountability."
+    ),
+    "HYPER": (
+        "The navigation table declares no directed composite operands, absorbed roles or inherited ceilings."
+    ),
+    "IDENTITY": (
+        "The manifest names identify documents. They do not bind a bearer to a role, occupancy or lifecycle."
+    ),
+    "MODEL": (
+        "The documents provide no trained weights, parameter artifacts or forward model execution."
+    ),
+    "OWNER": (
+        "Recorded experiment state and linked publications establish no actor-to-held-object relation, rights or duties."
+    ),
+    "ROLE": (
+        "Neither the Markdown index nor its guidance establishes an authority-bearing bearer class, occupancy or permissions."
+    ),
+    "SIM": (
+        "The documents describe study questions and provide no generative state transition mechanism, channels or model-relative causal execution."
+    ),
+    "TOKEN": (
+        "The linked digests identify manifest bytes. They provide no token issuance, holding, lease or transfer semantics."
+    ),
+    "TRAIN": (
+        "The navigation records provide no training run, optimizer updates, checkpoints or replay configuration."
+    ),
+}
+
+
+def experiment_catalog_documentary_selected(rows: Mapping[str, Mapping[str, Any]]) -> bool:
+    """Detect any attempted enrollment of the exact documentary contribution."""
+    owner = rows.get(_EXPERIMENT_CATALOG_OWNER, {})
+    classifications = owner.get("classification", {})
+    return any(classifications.get(kind, {}).get("status") == DOES_NOT_APPLY
+               for kind in _EXPERIMENT_CATALOG_KIND_BOUNDARIES)
+
+
+def _experiment_catalog_bytes(root: Path, files: Mapping[str, str]) -> list[dict[str, Any]]:
+    """See the complete owned corpus and the independently owned index readers."""
+    captured = []
+    for path, digest in {**_EXPERIMENT_CATALOG_OWNED, **_EXPERIMENT_CATALOG_READERS}.items():
+        candidate = root / path
+        if files.get(path) != digest or candidate.resolve(strict=True) != candidate or not candidate.is_file():
+            raise ValueError("EXPERIMENT_CATALOG_SOURCE_DIFFERS:" + path)
+        raw = candidate.read_bytes()
+        if "sha256:" + sha256(raw).hexdigest() != digest:
+            raise ValueError("EXPERIMENT_CATALOG_SOURCE_DIFFERS:" + path)
+        if path in _EXPERIMENT_CATALOG_OWNED:
+            captured.append({"path": path, "sha256": digest, "size": len(raw)})
+    return captured
+
+
+def _require_current_experiment_catalog_cells(
+    rows: Mapping[str, Mapping[str, Any]],
+    compiled: Mapping[str, Mapping[str, Any]],
+) -> None:
+    """An enrolled predecessor must carry all exact compiled answers."""
+    from verifier.runtime.namespace_consequences import compiled_classification_reason
+
+    opening = rows[_EXPERIMENT_CATALOG_OWNER]["classification"]
+    for kind, decision in compiled.items():
+        compact = {**decision, "reason": compiled_classification_reason(decision["status"], decision["reason"])}
+        if opening.get(kind) not in (decision, compact):
+            raise ValueError("EXPERIMENT_CATALOG_COMPILED_DECISION_DIFFERS:" + kind)
+
+
+def select_experiment_catalog_documentary_contribution(
+    root: str | Path,
+    rows: Mapping[str, Mapping[str, Any]],
+    previous: Mapping[str, Mapping[str, Any]],
+    files: Mapping[str, str],
+    consequence_graph: dict[str, Any],
+    reason_selection: Any,
+    *,
+    requested: bool,
+    current_source_profile: bool,
+) -> dict[str, dict[str, Any]]:
+    """Select an explicit enrollment or reproduce an exact enrolled predecessor."""
+    retained = experiment_catalog_documentary_selected(previous)
+    if not (requested or retained):
+        return {}
+    if not current_source_profile:
+        raise ValueError("EXPERIMENT_CATALOG_REVIEW_AND_SOURCE_PROFILE_REQUIRED")
+    contribution = compile_experiment_catalog_documentary(
+        root, rows, files, consequence_graph, reason_selection,
+    )
+    if retained:
+        _require_current_experiment_catalog_cells(previous, contribution)
+    return contribution
+
+
+def compile_experiment_catalog_documentary(
+    root: str | Path,
+    rows: Mapping[str, Mapping[str, Any]],
+    files: Mapping[str, str],
+    consequence_graph: dict[str, Any],
+    reason_selection: Any,
+) -> dict[str, dict[str, Any]]:
+    """Compile only the exact original-kind documentary contribution over the owned index."""
+    from verifier.runtime import namespace_admission, namespace_classification
+    from verifier.runtime import namespace_consequences, namespace_contracts, namespace_discovery
+    from verifier.runtime.core_obligation_union import value_digest
+    from verifier.runtime.package_original_kind_review import apply_original_kind_profile
+
+    owner = _EXPERIMENT_CATALOG_OWNER
+    roles = frozenset(_EXPERIMENT_CATALOG_KIND_BOUNDARIES)
+    opening_row = rows.get(owner)
+    surfaces = ["file:" + path for path in _EXPERIMENT_CATALOG_OWNED]
+    if (type(opening_row) is not dict or opening_row.get("object_id") != owner
+            or opening_row.get("kind") != "DATA" or opening_row.get("specializations") != ["POLICY"]
+            or opening_row.get("surfaces") != surfaces or opening_row.get("operands") != {}
+            or opening_row.get("payload") != _EXPERIMENT_CATALOG_PAYLOAD
+            or any(surface in row.get("surfaces", ()) for key, row in rows.items()
+                   if key != owner for surface in surfaces)):
+        raise ValueError("EXPERIMENT_CATALOG_OWNER_DIFFERS")
+    opening = opening_row["classification"]
+    if any(opening.get(kind, {}).get("status") != APPLIES for kind in ("DATA", "POLICY")):
+        raise ValueError("EXPERIMENT_CATALOG_POSITIVE_ROLE_DIFFERS")
+    selected = experiment_catalog_documentary_selected(rows)
+    if (selected and any(opening.get(kind, {}).get("status") != DOES_NOT_APPLY for kind in roles)
+            or not selected and any(opening.get(kind, {}).get("status") != "UNRESOLVED"
+                                    or opening[kind].get("evidence") != [] for kind in roles)):
+        raise ValueError("EXPERIMENT_CATALOG_OPENING_CELLS_DIFFERS")
+    historical = BEHAVIOR_OVERLAY[owner]
+    base = EXPERIMENTS_HARDWARE_PARTIAL_PROFILE
+    if (value_digest(historical) != _EXPERIMENT_CATALOG_BEHAVIOR
+            or frozenset(historical["dne"]) != roles or base.canonical_digest != _EXPERIMENT_CATALOG_BASE):
+        raise ValueError("EXPERIMENT_CATALOG_REVIEW_AUTHORITY_DIFFERS")
+
+    selected_root = Path(root).resolve(strict=True)
+    anchors = _experiment_catalog_bytes(selected_root, files)
+    if reason_selection is None:
+        raise ValueError("EXPERIMENT_CATALOG_REASON_SELECTION_REQUIRED")
+    claims = sorted((decision for decision in reason_selection.classification_decisions
+                     if decision["object_id"] == owner and decision["object_kind"] in roles),
+                    key=lambda decision: decision["object_kind"])
+    demands = sorted((decision for decision in reason_selection.obligation_decisions
+                      if decision["object_id"] == owner
+                      and decision["coordinate"].split("-", 1)[0] in roles
+                      and re.search(r"-[123]\.[0-9]+$", decision["coordinate"])),
+                     key=lambda decision: decision["coordinate"])
+    ledger_path = selected_root / "reasons.vstd"
+    ledger_digest = reason_selection.authority["sha256"]
+    if (len(claims) != 14 or len(demands) != 64
+            or value_digest({"claims": claims, "demands": demands}) != _EXPERIMENT_CATALOG_REASON_SCOPE
+            or "sha256:" + sha256(ledger_path.read_bytes()).hexdigest() != ledger_digest):
+        raise ValueError("EXPERIMENT_CATALOG_REASON_SCOPE_DIFFERS")
+
+    census = {"files": anchors}
+    observed = namespace_discovery._discover_census(
+        selected_root, {**census, "census_digest": value_digest(census)},
+    )
+    if (observed["gaps"] or observed["source_import_bindings"] or observed["export_bindings"]
+            or {entry["surface_id"] for entry in observed["surfaces"]} != set(surfaces)
+            or any(roles.intersection(entry["source_kinds"] + entry["hints"])
+                   for entry in observed["surfaces"])):
+        raise ValueError("EXPERIMENT_CATALOG_DISCOVERY_DIFFERS")
+    namespace_consequences.validate_graph(consequence_graph, set(rows))
+    graph = namespace_consequences.derive_consequences(
+        list(rows.values()), namespace_contracts.namespace_registry(), observed, consequence_graph,
+    )
+    if (roles.intersection(graph["required_kinds"].get(owner, ()))
+            or any(owner in (edge["source"], edge["target"]) for edge in consequence_graph["edges"])
+            or any(fact["object_id"] == owner for fact in consequence_graph["effects"])):
+        raise ValueError("EXPERIMENT_CATALOG_CONSEQUENCE_BOUNDARY_DIFFERS")
+
+    original, = (assignment for assignment in base.assignments if assignment.object_id == owner)
+    profile = seal_profile(
+        "verifier-experiment-catalog-documentary-role-review", 1,
+        "Exact experiment-catalog source classification. No native obligation fulfillment or authority is established.",
+        (OriginalKindAssignment(
+            owner, original.expected_primary, original.expected_owned_paths,
+            original.expected_owned_path_set_digest, original.scope_reason,
+            tuple(sorted((
+                *original.decisions,
+                *(OriginalKindDecision(kind, DOES_NOT_APPLY, reason)
+                  for kind, reason in _EXPERIMENT_CATALOG_KIND_BOUNDARIES.items()),
+            ), key=lambda decision: decision.kind)),
+        ),),
+    )
+    compact = namespace_consequences.compiled_classification_reason
+    compiled = apply_original_kind_profile(
+        selected_root, {owner: opening_row}, dict(_EXPERIMENT_CATALOG_OWNED), profile,
+        source_applies={owner: ("DATA",)}, selected_object_ids=(owner,),
+    )[owner]["classification"]
+    context = namespace_classification.refutation_context(
+        observed, value_digest(namespace_admission.mechanism_binding()), root=selected_root,
+    )
+    contribution = {}
+    for kind in sorted(roles):
+        decision = compiled[kind]
+        projected = {**decision, "reason": compact(decision["status"], decision["reason"])}
+        verdict = namespace_classification._non_applicability_verdict(
+            owner, kind, projected, set(_EXPERIMENT_CATALOG_OWNED), context,
+        )
+        if (verdict.status != namespace_classification.DOCUMENTED
+                or verdict.code != namespace_classification.DOCUMENTED_CODE or verdict.receipt is None):
+            raise ValueError("EXPERIMENT_CATALOG_DOCUMENTARY_CLOSURE_UNAVAILABLE:" + kind)
+        contribution[kind] = decision
+    if selected:
+        _require_current_experiment_catalog_cells(rows, contribution)
+
+    if (_experiment_catalog_bytes(selected_root, files) != anchors
+            or "sha256:" + sha256(ledger_path.read_bytes()).hexdigest() != ledger_digest):
+        raise ValueError("EXPERIMENT_CATALOG_CLOSING_DRIFT")
+    return contribution
+
+
+_GRAPH_TOPOLOGY_OWNER = "vstd-graph-topology-verifier"
+_GRAPH_TOPOLOGY_MODEL_OWNER = "vstd-provenance-hypergraph-ledger"
+_GRAPH_TOPOLOGY_SOURCE = "src/verifier/interoperability/graph_topology.py"
+_GRAPH_TOPOLOGY_MODEL = "src/verifier/data/models.py"
+_GRAPH_TOPOLOGY_FILES = {
+    _GRAPH_TOPOLOGY_SOURCE:
+        "sha256:36a6575605feda228a40cf6adaaf2ae75874a1421a2754ee3dd1e4f61cf8d1a0",
+    _GRAPH_TOPOLOGY_MODEL:
+        "sha256:9c0b542a6df0ffac8f707b8542ec8c0c8fc76366b4de64da2fe5d98ebd18b47e",
+}
+_GRAPH_TOPOLOGY_OWNER_IDENTITIES = (
+    (
+        _GRAPH_TOPOLOGY_OWNER, _GRAPH_TOPOLOGY_SOURCE,
+        "sha256:04f3b3562e066a3241e4630d7b97f365d11cbbf567a9e3a89c8367994bfa6f08",
+    ),
+    (
+        _GRAPH_TOPOLOGY_MODEL_OWNER, _GRAPH_TOPOLOGY_MODEL,
+        "sha256:c0e5b6da1a0bc3ed07386e3f1b6ca1119d79969623402a43c611143975598189",
+    ),
+)
+_GRAPH_TOPOLOGY_REASON_SCOPE = (
+    "sha256:e55c4745b851f50e0df14fb63f2437c6146d2e82ea421938898b4e9f23945562"
+)
+_GRAPH_TOPOLOGY_REASON_WINDOWS = {
+    'tier0-graph-vstd-graph-topology-verifier-3c076207a6b5': 'sha256:ed4a2dac8804b4509817e95cbb9ec3606573291dcc3ade0381915e05f72b2759',
+    'tier1-obligation-ffd8a11ccd969d050fdc': 'sha256:a8c058d0cbffb64cbbda5ab3f9f275ca4c2e36ff0ca81da78387aa9b61147501',
+    'tier2-obligation-85d4a6efe0a6ecabe7b8': 'sha256:0d93bd65aa81ba41b307d395b5b93ae1bf847b0a5cac81cf05e0c9cdc51ba682',
+    'tier3-obligation-d97e4816f65615f7caaa': 'sha256:a30e1820f4884891734efd56cf5f7e55a96dca8978d0b4f4d564dd8d290cceff',
+    'graph-topology-source-route-8cb29a640714a90d8152': 'sha256:1f3ac0c7166b0bfce952aba943452171a758a95cedb84cbf5a40052935ecf594',
+    'graph-topology-source-route-2fc10dd6f956e981466e': 'sha256:f064e99baf165634da1e936917db3e23e82f705ab43c907827273a754d0a2533',
+    'graph-topology-source-route-48553e12811842c3b565': 'sha256:c104d6b8064453e1bcfb6eba8eadcf6cf9ab2de30ef9946d04f43c45e7fffa99',
+}
+_GRAPH_TOPOLOGY_BOUNDARY = (
+    "The owned analyzer computes bounded directed incidence over an exact supplied "
+    "provenance hypergraph using a separately owned and byte-pinned data model. "
+    "This scoped source-role review establishes neither the truth of supplied graph "
+    "or payload claims nor native graph conformance, effects, release, or authority."
+)
+
+
+def graph_topology_source_selected(rows: Mapping[str, Mapping[str, Any]]) -> bool:
+    """Detect an attempted GRAPH enrollment for this exact analyzer."""
+    answer = rows.get(_GRAPH_TOPOLOGY_OWNER, {}).get("classification", {}).get("GRAPH")
+    return isinstance(answer, dict) and answer.get("status") == APPLIES
+
+
+def select_graph_topology_source_contribution(
+    root: str | Path,
+    rows: Mapping[str, Mapping[str, Any]],
+    previous: Mapping[str, Mapping[str, Any]],
+    files: Mapping[str, str],
+    namespace: Mapping[str, Any],
+    reason_selection: Any,
+    *,
+    requested: bool,
+    current_source_profile: bool,
+) -> dict[str, dict[str, Any]]:
+    """Compile explicit enrollment or reproduce the exact retained answer."""
+    retained = graph_topology_source_selected(previous)
+    if not (requested or retained):
+        return {}
+    if not current_source_profile:
+        raise ValueError("GRAPH_TOPOLOGY_REVIEW_AND_SOURCE_PROFILE_REQUIRED")
+    compiled = compile_graph_topology_source(root, rows, files, namespace, reason_selection)
+    if retained:
+        _require_current_graph_topology_source(previous, compiled)
+    return {"GRAPH": compiled}
+
+
+def _require_current_graph_topology_source(
+    rows: Mapping[str, Mapping[str, Any]],
+    compiled: dict[str, Any],
+) -> None:
+    from verifier.runtime.namespace_consequences import compiled_classification_reason
+
+    compact = {**compiled, "reason": compiled_classification_reason(APPLIES, compiled["reason"])}
+    answer = rows[_GRAPH_TOPOLOGY_OWNER]["classification"].get("GRAPH")
+    if answer not in (compiled, compact):
+        raise ValueError("GRAPH_TOPOLOGY_RETAINED_CELL_DIFFERS")
+
+
+def _graph_topology_source_bytes(root: Path, files: Mapping[str, str]) -> dict[str, bytes]:
+    from verifier.runtime.package_source_profile_carry import _read_review_source
+
+    captured = {}
+    for path, expected in _GRAPH_TOPOLOGY_FILES.items():
+        if files.get(path) != expected:
+            raise ValueError("GRAPH_TOPOLOGY_CENSUS_PIN_DIFFERS:" + path)
+        raw = _read_review_source(root, path)
+        if "sha256:" + sha256(raw).hexdigest() != expected:
+            raise ValueError("GRAPH_TOPOLOGY_PHYSICAL_SOURCE_DIFFERS:" + path)
+        captured[path] = raw
+    return captured
+
+
+def _require_graph_topology_reason_scope(root: Path, reason_selection: Any) -> None:
+    from verifier.runtime.core_obligation_union import value_digest
+    from verifier.runtime.package_source_profile_carry import _read_review_regular
+    from verifier.runtime.tier_zero_reasoning.integration import RootReasonSelection
+
+    if type(reason_selection) is not RootReasonSelection:
+        raise ValueError("GRAPH_TOPOLOGY_SOLE_REASON_SELECTION_REQUIRED")
+    authority = reason_selection.authority
+    ledger = root / "reasons.vstd"
+    if (authority.get("path") != "reasons.vstd"
+            or authority.get("authored_input_count") != 1
+            or authority.get("only_authored_reason_input") is not True
+            or ledger.resolve(strict=True) != ledger):
+        raise ValueError("GRAPH_TOPOLOGY_SOLE_REASON_AUTHORITY_DIFFERS")
+    raw = _read_review_regular(ledger, root=root, limit=32 * 1024 * 1024,
+                               target=root / "objects.vstd")
+    if authority.get("sha256") != "sha256:" + sha256(raw).hexdigest():
+        raise ValueError("GRAPH_TOPOLOGY_SOLE_REASON_AUTHORITY_DIFFERS")
+    claims = [row for row in reason_selection.classification_decisions
+              if (row["object_id"], row["object_kind"]) == (_GRAPH_TOPOLOGY_OWNER, "GRAPH")]
+    demands = [row for row in reason_selection.obligation_decisions
+               if row["object_id"] == _GRAPH_TOPOLOGY_OWNER and row["coordinate"].startswith("GRAPH-")]
+    if (len(claims) != 1 or len(demands) != 6
+            or value_digest({"claims": claims, "demands": sorted(
+                demands, key=lambda item: item["coordinate"],
+            )}) != _GRAPH_TOPOLOGY_REASON_SCOPE):
+        raise ValueError("GRAPH_TOPOLOGY_AUTHORED_REASON_SCOPE_DIFFERS")
+    # The ordinary selector validates the full ledger. Bind the seven selected
+    # records independently to physical windows, so a supplied selection object
+    # cannot insert review authority that the current bytes do not contain.
+    for identifier, expected in _GRAPH_TOPOLOGY_REASON_WINDOWS.items():
+        header = b"\nreason " + identifier.encode("ascii") + b"\n"
+        if raw.count(header) != 1:
+            raise ValueError("GRAPH_TOPOLOGY_PHYSICAL_REASON_WINDOW_DIFFERS:" + identifier)
+        _, _, tail = raw.partition(header)
+        body, _, _ = tail.partition(b"\n\n")
+        window = header[1:] + body.rstrip(b"\n") + b"\n"
+        if "sha256:" + sha256(window).hexdigest() != expected:
+            raise ValueError("GRAPH_TOPOLOGY_PHYSICAL_REASON_WINDOW_DIFFERS:" + identifier)
+
+
+def compile_graph_topology_source(
+    root: str | Path,
+    rows: Mapping[str, Mapping[str, Any]],
+    files: Mapping[str, str],
+    namespace: Mapping[str, Any],
+    reason_selection: Any,
+) -> dict[str, Any]:
+    """Compile one GRAPH source decision with its separate model dependency."""
+    import ast
+
+    from verifier.runtime import namespace_consequences
+    from verifier.runtime.core_obligation_union import value_digest
+    from verifier.runtime.package_original_kind_review import apply_original_kind_profile
+
+    owner = _GRAPH_TOPOLOGY_OWNER
+    retained_lineage = {'vstd-current-marker-lineage-certificates': 'sha256:550ab86a0d49ef3f8f5e8c7026fa366d7cecf179bc172011ec4ac22394d6100b', 'vstd-current-marker-lineage-policy-inputs': 'sha256:e27de2b086eb7a651f05118d7633c6af66acd852e71901548857ce63b325551c', 'vstd-current-marker-lineage-request-inputs': 'sha256:24bd15b5c239c796377956279c6f17626a6e629ee9c209512c6530006a2c5bcb'}
+    base_ids = set(rows) - retained_lineage.keys()
+    if (len(base_ids) != 472 or value_digest(sorted(base_ids)) != 'sha256:d1e92c1811a1b5673566b3f23950009b6882e5276a253dba1ee605a356bb9cd2'
+            or (len(rows) != 472 and (
+                set(rows) - base_ids != retained_lineage.keys()
+                or any(value_digest({field: rows[key].get(field) for field in ('object_id', 'kind', 'specializations', 'payload', 'operands', 'surfaces')}) != digest
+                       for key, digest in retained_lineage.items())
+            ))):
+        raise ValueError("GRAPH_TOPOLOGY_NAMESPACE_SCOPE_DIFFERS")
+    identity = ("object_id", "kind", "specializations", "payload", "operands", "surfaces")
+    for object_id, path, expected in _GRAPH_TOPOLOGY_OWNER_IDENTITIES:
+        row = rows.get(object_id)
+        if (row is None or value_digest({key: row.get(key) for key in identity}) != expected
+                or [key for key, other in rows.items() if "file:" + path in other.get("surfaces", ())]
+                    != [object_id]):
+            raise ValueError("GRAPH_TOPOLOGY_SELECTED_OWNER_DIFFERS:" + object_id)
+    active = graph_topology_source_selected(rows)
+    opening_row = rows[owner]
+    answer = opening_row.get("classification", {}).get("GRAPH")
+    if not (active or isinstance(answer, dict) and answer.get("status") == UNRESOLVED
+            and answer.get("evidence") == []):
+        raise ValueError("GRAPH_TOPOLOGY_OPENING_CELL_DIFFERS")
+    graph = namespace.get("consequence_graph")
+    namespace_consequences.validate_graph(graph, set(rows))
+    if (any(owner in (entry["source"], entry["target"]) for entry in graph["edges"])
+            or any(owner == entry["object_id"] for entry in graph["effects"])):
+        raise ValueError("GRAPH_TOPOLOGY_CONSEQUENCE_SCOPE_DIFFERS")
+    for field in ("instance_checks", "execution_checks"):
+        table = namespace.get(field)
+        if (not isinstance(table, list)
+                or any(not isinstance(entry, dict) or type(entry.get("object_id")) is not str
+                       or entry["object_id"] == owner for entry in table)):
+            raise ValueError("GRAPH_TOPOLOGY_NATIVE_SELECTION_DIFFERS:" + field)
+
+    base = EXPERIMENTS_HARDWARE_PARTIAL_PROFILE
+    if (base.canonical_digest != _EXPERIMENT_CATALOG_BASE
+            or value_digest(BEHAVIOR_OVERLAY[owner])
+                != "sha256:54934e5b3cf3e9429bfb025154da994fc1c107251b650bafcc213a2164f7ab01"
+            or effective_review_document()[owner]["GRAPH"] != APPLIES):
+        raise ValueError("GRAPH_TOPOLOGY_PROFILE_AUTHORITY_DIFFERS")
+
+    selected_root = Path(root).resolve(strict=True)
+    sources = _graph_topology_source_bytes(selected_root, files)
+    _require_graph_topology_reason_scope(selected_root, reason_selection)
+    analyzer = ast.parse(sources[_GRAPH_TOPOLOGY_SOURCE], filename=_GRAPH_TOPOLOGY_SOURCE)
+    model = ast.parse(sources[_GRAPH_TOPOLOGY_MODEL], filename=_GRAPH_TOPOLOGY_MODEL)
+    imports = tuple(ast.unparse(node) for node in analyzer.body
+                    if isinstance(node, ast.ImportFrom)
+                    and node.module in {"verifier.data", "verifier.data.models"})
+    if (imports != ("from verifier.data import models as _models",
+                    "from verifier.data.models import ProvenanceHypergraph")
+            or sum(isinstance(node, ast.ClassDef) and node.name == "ProvenanceHypergraph"
+                   for node in model.body) != 1
+            or sum(isinstance(node, ast.FunctionDef) and node.name == "analyze_graph_topology"
+                   for node in analyzer.body) != 1):
+        raise ValueError("GRAPH_TOPOLOGY_DIRECT_IMPORT_DIFFERS")
+
+    original, = (assignment for assignment in base.assignments if assignment.object_id == owner)
+    profile = seal_profile(
+        "verifier-graph-topology-analyzer-source-review", 1, _GRAPH_TOPOLOGY_BOUNDARY,
+        (OriginalKindAssignment(
+            owner, original.expected_primary, original.expected_owned_paths,
+            original.expected_owned_path_set_digest, original.scope_reason,
+            tuple(sorted((*original.decisions, OriginalKindDecision(
+                "GRAPH", APPLIES, _GRAPH_TOPOLOGY_BOUNDARY, evidence_paths=(_GRAPH_TOPOLOGY_SOURCE,),
+            )), key=lambda decision: decision.kind)),
+        ),),
+    )
+    # The compiler checks the prior VERIFIER decision too. Only GRAPH is contributed.
+    compiled = apply_original_kind_profile(
+        selected_root, {owner: {**opening_row, "classification": {}, "obligations": {}}},
+        dict(files), profile, source_applies={owner: ("GRAPH",)}, selected_object_ids=(owner,),
+    )[owner]["classification"]["GRAPH"]
+    if compiled["evidence"] != [{"path": _GRAPH_TOPOLOGY_SOURCE,
+                                 "sha256": _GRAPH_TOPOLOGY_FILES[_GRAPH_TOPOLOGY_SOURCE]}]:
+        raise ValueError("GRAPH_TOPOLOGY_COMPILED_EVIDENCE_DIFFERS")
+    if active:
+        _require_current_graph_topology_source(rows, compiled)
+    if _graph_topology_source_bytes(selected_root, files) != sources:
+        raise ValueError("GRAPH_TOPOLOGY_SOURCE_CHANGED_DURING_COMPILATION")
+    _require_graph_topology_reason_scope(selected_root, reason_selection)
+    return compiled
+
+
+_UNTRAVERSABILITY_GRAPH_OWNER = 'vstd-untraversability-verifier'
+_UNTRAVERSABILITY_GRAPH_REVIEW = {'owned_path': 'src/verifier/interoperability/untraversable.py',
+ 'owner_identity': 'sha256:cf2f374e9aef9c7bd5b22c611a569bd5ae4b5cec8bf2325d8e0f409aadde110c',
+ 'base_profile': 'sha256:cdfbc2c7d6e2e9ea8bc2521692629580ea47da0cb65335844755fc30bdccddff',
+ 'opening_answer': 'sha256:65413975dcd6fcb5ff91a8513b88cbbd122936f3ece7715ca59e75a5698638d1',
+ 'scoped_profile': 'sha256:39f928c8b0917aebe9a39d7a65ab10dcc263b21cd18e12c3db772bafc65385fa',
+ 'answer': 'sha256:b9c3bc325ab08f547c05add81a18b47a1c78f6871365179c9827eba8ad294dae',
+ 'boundary': 'The exact owned observer analyzer recaptures one supplied provenance graph, requires exact '
+             'transformation incidence, and computes a bounded backward cone and monotone fact propagation. '
+             'The data model, digest helper and evidence session are separately bound. This source review '
+             'establishes no evidence effect, conformance, or general confidentiality.',
+ 'imports': ('verifier.core.evidence', 'verifier.data.models', 'verifier.interoperability.graph_topology'),
+ 'physical_sources': {'src/verifier/interoperability/untraversable.py': ('vstd-untraversability-verifier',
+                                                                         'sha256:a07586e0281267b58e5d7aa70b1302698e1420620304b3d8d7e5154c2258b395'),
+                      'src/verifier/core/evidence.py': ('vstd-core-mechanism-executor',
+                                                        'sha256:6f014ca0d2fb7c9525e8b5e9785fdee907c59a51cef138fe5a4addadb72111e7'),
+                      'src/verifier/interoperability/graph_topology.py': ('vstd-graph-topology-verifier',
+                                                                          'sha256:36a6575605feda228a40cf6adaaf2ae75874a1421a2754ee3dd1e4f61cf8d1a0'),
+                      'src/verifier/data/models.py': ('vstd-provenance-hypergraph-ledger',
+                                                      'sha256:9c0b542a6df0ffac8f707b8542ec8c0c8fc76366b4de64da2fe5d98ebd18b47e')},
+ 'reason_scope': 'sha256:24f791c44ef8c4d8a468b6c62681c721922f42928be5388fb0c6f5ba8294258c',
+ 'reason_windows': {'graph-source-route-1fd12ee32c08620a5177': 'sha256:7f3f9e06ba7290aba7136b6326d6b5494f7ac7ad1afe546b8d59a4afd40b8277',
+                    'graph-source-route-3ab0c041e23a3602a481': 'sha256:83782d35b0a5834fdeabfd8838364c50f0f97443ff7d1eb9a6009708a30bdfe3',
+                    'graph-source-route-8db4675ff1ee518be403': 'sha256:f8e9a6a9ebd75d1def375fccc43a33551606f768f8ab71e1fb871f9f835c18f1',
+                    'tier0-graph-vstd-untraversability-verifier-276aaf113e13': 'sha256:f142dabccb7c2723f43fd060affae854332d76b35a27360c1e4bb7fb2d0685e0',
+                    'tier1-obligation-ad4d8f19b07b50f49ed4': 'sha256:414cf33ae62d8e240e7f4f5706cdeea81694169462d1c54a5895351c5a1ee88c',
+                    'tier2-obligation-b4d88b3b49fd75e16d83': 'sha256:defd6035f867c9713b7254c510652163dba4efe0762213e957b1f882e51346cd',
+                    'tier3-obligation-dde368535fb80b03f62a': 'sha256:97085890919fe57801714857a96f7be0c73ff677bdba66694aa2ecfd6637cc0e'}}
+
+
+def compile_untraversability_graph_source(
+    root: str | Path,
+    rows: Mapping[str, Mapping[str, Any]],
+    files: Mapping[str, str],
+    namespace: Mapping[str, Any],
+    reason_selection: Any,
+) -> dict[str, Any]:
+    """Compile the exact selected graph role in the untraversability implementation."""
+    return _compile_secondary_graph_source(
+        root, rows, files, namespace, reason_selection, _UNTRAVERSABILITY_GRAPH_OWNER,
+    )
+
+
+_EXPERIMENTS_GRAPH_SOURCE_REVIEWS = {'vstd-global-cycle-verifier': {'owned_path': 'src/verifier/interoperability/global_cycle_assessment.py',
+                                'owner_identity': 'sha256:02fb0fdc26c98d67f9ac42fe9bf8d78dd5d6df3c2dd6e5370b89272ddf52b59e',
+                                'base_profile': 'sha256:cdfbc2c7d6e2e9ea8bc2521692629580ea47da0cb65335844755fc30bdccddff',
+                                'opening_answer': 'sha256:65413975dcd6fcb5ff91a8513b88cbbd122936f3ece7715ca59e75a5698638d1',
+                                'scoped_profile': 'sha256:7d7fd687b84f3883ce9820113564a8ed4614a64bbf045a878788b1c3b7ed8575',
+                                'answer': 'sha256:f15a055a3cac320077cacaa14117515723e84b123dd03822481d75ca7f83d911',
+                                'boundary': 'The exact owned cycle evaluator identifies strongly connected '
+                                            'dependency groups over a finite declared support graph and '
+                                            'binds public selection to independent relation and '
+                                            'semantic-grounding receipts. This scoped source review '
+                                            'establishes no production grounding, native fulfillment, '
+                                            'physical causation or verification effect.',
+                                'import_from': ((1, None, (('relation_boundary', None),)),
+                                                (1, None, (('source_grounding', None),))),
+                                'physical_sources': {'src/verifier/interoperability/global_cycle_assessment.py': ('vstd-global-cycle-verifier',
+                                                                                                                  'sha256:e3b31d061defd61b1051fb4284b49142ac164b1686fa9e40ec28ef19f386d5ab'),
+                                                     'src/verifier/interoperability/relation_boundary.py': ('vstd-relation-boundary-verifier',
+                                                                                                            'sha256:75266489ffe8de4d80dcc5b64e6f84c140791f3c35b89523181741cc6dc1374d'),
+                                                     'src/verifier/interoperability/source_grounding.py': ('vstd-source-grounding-verifier',
+                                                                                                           'sha256:6a1864abbfbcc7cf8c7143da938f3feb1f7ba1feb810d61e7e1915bbda2e53ad')},
+                                'reason_scope': 'sha256:7defaa1d310a53a159b6b2b35383d3aab299d4c930e5ac6df3b6c5b617586d9f',
+                                'reason_windows': {'graph-source-route-0a5f97a6d9b8e4a48834': 'sha256:b21c04a6e463156fb1dab83622925fe839397da2609c61e4046be4499c738d46',
+                                                   'graph-source-route-97c5d48746f199e97f11': 'sha256:ec4e2da242b8a5b148598e0943aa7eedf904d8c2acf142cfb198ff61ff6644f4',
+                                                   'graph-source-route-e4d3eeda1c0b7663eb40': 'sha256:e2fd3530d8154847edc72f8446b9251d2c660322ede1911cc926e38f958a17f9',
+                                                   'tier0-graph-vstd-global-cycle-verifier-582869bb7ca8': 'sha256:fab4d8ff93a36e4faf21f582c29de5fb701debbdef47f020e51d030a59f40c70',
+                                                   'tier1-required-36a6a60be50392d7dbb5200d6756d363dd25e90bbffa714dd90fb9bdd3d54b1a': 'sha256:355d03ce13dcb9eb0f23e09ba9ebc1bff4b0e9346fc86eb9d5e3fd22db572b23',
+                                                   'tier2-required-84edff7fe564e292daab566c358eaff1b83a373f181e85a17f4aef262af62d00': 'sha256:26784f7fea86c0396bcd56f0786f17476966ac6da31b18a7e0581f0e9672b71f',
+                                                   'tier3-required-e20646c3a99e06ad35dcc1e1cf1afabb63458f9a139347244e70f4e7f643e9e7': 'sha256:25babc5428ee7fa894061821e952acd41c88326de1e0f81b6d2aaeda78e556fd'}},
+ 'vstd-authority-composition-verifier': {'owned_path': 'src/verifier/interoperability/authority_composition.py',
+                                         'owner_identity': 'sha256:69b3c904a9c55630abae8f6793db109f0e9d59af4fadc5e9f56038710585c80e',
+                                         'base_profile': 'sha256:cdfbc2c7d6e2e9ea8bc2521692629580ea47da0cb65335844755fc30bdccddff',
+                                         'opening_answer': 'sha256:65413975dcd6fcb5ff91a8513b88cbbd122936f3ece7715ca59e75a5698638d1',
+                                         'scoped_profile': 'sha256:2a40d71b83bbdb6dc1dafe5fff0a44fece1f71ad6a2bcfc50a7dfe2f8175f71a',
+                                         'answer': 'sha256:24d22d1e091b5ffea971977f38a26c63c098cfbe9c5740f98ad0d72c91992e04',
+                                         'boundary': 'The exact owned correspondence evaluator checks a '
+                                                     'bounded Cartesian interleaving of independently '
+                                                     'declared authority state graphs and refuses a '
+                                                     'transition that changes an idle member. Separately '
+                                                     'owned typed models and independent commitment '
+                                                     'evidence are distinct. This scoped source review '
+                                                     'establishes no actual actor authority, native '
+                                                     'fulfillment or runtime correspondence.',
+                                         'import_from': ((1,
+                                                          'network',
+                                                          (('AUTHORITY_ACTOR_SCOPES', None),
+                                                           ('AUTHORITY_ACTOR_SCOPE_VERSION', None),
+                                                           ('AUTHORITY_AXIOM_AGENCY', None),
+                                                           ('AUTHORITY_AXIOM_AGENCY_VERSION', None),
+                                                           ('AUTHORITY_MODEL_SCHEMA', None),
+                                                           ('COMMIT_SCHEMA', None),
+                                                           ('AuthorityModel', None),
+                                                           ('NetworkError', None),
+                                                           ('SiloCommit', None),
+                                                           ('_digest', None),
+                                                           ('_path', None),
+                                                           ('_text', None),
+                                                           ('authority_actor_scope_digest', None),
+                                                           ('authority_axiom_agency_digest', None),
+                                                           ('canonical_bytes', None),
+                                                           ('digest_bytes', None))),),
+                                         'physical_sources': {'src/verifier/interoperability/authority_composition.py': ('vstd-authority-composition-verifier',
+                                                                                                                         'sha256:e58990905e54c2adacc0e114bfe90db99a3a0d399dfd47bd4dbfc6c7ea481593'),
+                                                              'src/verifier/interoperability/network.py': ('vstd-artifact-network-history',
+                                                                                                           'sha256:5f4fbe78301544fedeaa12495fdda34020965d7f2f351e07a9a356ad32c42950')},
+                                         'reason_scope': 'sha256:22337e669979dd60e7181ec42d91c8145838be13922bec9063b84180c82270f3',
+                                         'reason_windows': {'graph-source-route-7c2aaa356f53d5d5575e': 'sha256:b44068c5b66327b9802cd6026ba86931e511979c8fe58702002e058ba45c6b57',
+                                                            'graph-source-route-d181af113407448bdd30': 'sha256:9f083fd068f42ed3f7ce29f7084df6c2e953f55bfeccbe607e13c9e065d4d9dd',
+                                                            'graph-source-route-dda3ee25b6f708508dd3': 'sha256:cef5ce2e2cb413b6222b205b940f56076519d07f7912d647dfe23f0b3653d7ae',
+                                                            'tier0-graph-vstd-authority-composition-verifier-a9db077a2865': 'sha256:db5dcb7f32434f36f2358bacb6d9f6ca1903188f58268e36dab78009a2c565bc',
+                                                            'tier1-required-f9cc59bcbbd1cb9c35dd732f5bce0b0443f1a7d27e62b03ab52c8e5d5d78cfe2': 'sha256:619e22d4bb5b07ade37cec9bdd492c0f5ce967d074c28560215b357ca41aaa11',
+                                                            'tier2-required-aa5acae6d5593f161a99cf138e4831ea8b2a02e1d3b4402f09378d1a99820e61': 'sha256:3f423d4d51442b7e12f46a790cc6e8be0d33f67cb1bed4476dd2d9373450763e',
+                                                            'tier3-required-40dfe70bffc4a405348652cfbc6ab759de0a1fb546e196dd45c84cbe3720bfc2': 'sha256:5c1633f64f7576c60a045b92b89cdc3bdb72b6a1d6c0ca7d6215d60c0dd5f766'}}}
+
+
+def compile_global_cycle_graph_source(
+    root: str | Path,
+    rows: Mapping[str, Mapping[str, Any]],
+    files: Mapping[str, str],
+    namespace: Mapping[str, Any],
+    reason_selection: Any,
+) -> dict[str, Any]:
+    """Compile the exact selected GRAPH role for the global cycle verifier."""
+    return _compile_secondary_graph_source(
+        root, rows, files, namespace, reason_selection, "vstd-global-cycle-verifier",
+    )
+
+
+def compile_authority_composition_graph_source(
+    root: str | Path,
+    rows: Mapping[str, Mapping[str, Any]],
+    files: Mapping[str, str],
+    namespace: Mapping[str, Any],
+    reason_selection: Any,
+) -> dict[str, Any]:
+    """Compile the exact selected GRAPH role for the authority-composition verifier."""
+    return _compile_secondary_graph_source(
+        root, rows, files, namespace, reason_selection, "vstd-authority-composition-verifier",
+    )
+
+
+_GEOMETRY_GRAPH_OWNER = 'vstd-geometry-consistency-verifier'
+_GEOMETRY_GRAPH_REVIEW = {'owned_paths': ('src/verifier/interoperability/geometry_conflicts.py',
+                 'src/verifier/interoperability/geometry_constraints.py'),
+ 'owner_identity': 'sha256:9eb58f9263ec64a9f7baf50acf303c3b14dee5791b68dd321b47e297e034b3fb',
+ 'base_profile': 'sha256:cdfbc2c7d6e2e9ea8bc2521692629580ea47da0cb65335844755fc30bdccddff',
+ 'opening_answer': 'sha256:65413975dcd6fcb5ff91a8513b88cbbd122936f3ece7715ca59e75a5698638d1',
+ 'scoped_profile': 'sha256:abf0308e2b15bb098584003a2c55bfdf06ca7efa81dcacd3fb9e90a756985b73',
+ 'answer': 'sha256:1fb263f4760ca4b7178cedc3f23a9f9eaf6ddc67412b84f5948f6ac530f03e87',
+ 'boundary': 'The two exact owned geometry review sources recapture explicit coordinate identities. The '
+             'conflict analyzer checks a supplied finite directed proposition dependency graph and reports '
+             'cycle witnesses. The separate named Boolean constraint source rebinds canonical geometries and '
+             'checks satisfiability or a refutation under independent bounds. This source review establishes '
+             'no physical geometry, causal validity, device effect, native fulfillment, or authority.',
+ 'physical_sources': {'src/verifier/core/certificate.py': ('vstd-core-pure-verifier',
+                                                           'sha256:c657e7777a850e584b7c010f8f7ff778b5269507db3eb0b2ac362a7cdac4cd67'),
+                      'src/verifier/core/geometry.py': ('vstd-core-pure-verifier',
+                                                        'sha256:3a5bdc22affff2437fbf12e9439a9552cfa183ac9ae3809e04a73333297a444d'),
+                      'src/verifier/core/geometry_io.py': ('vstd-core-pure-verifier',
+                                                           'sha256:d5c4493dea8d5ff6c96a5b1c2bd4e46bb4428f9079e41b47dbf61687a66a4cec'),
+                      'src/verifier/core/receipt.py': ('vstd-core-receipt-transaction',
+                                                       'sha256:f45335e0415fbc305d9bf36950edd2cc42c119477e4fc8c77eadd591e5309d27'),
+                      'src/verifier/core/refutation.py': ('vstd-core-pure-verifier',
+                                                          'sha256:778836a295519010a330cd731f53824f18b76685ad7caadde3ad8ecb7d350f6e'),
+                      'src/verifier/interoperability/geometry_conflicts.py': ('vstd-geometry-consistency-verifier',
+                                                                              'sha256:12f85c9cd3fe4cf98ffb1d9344db01ab844f362c6240745a3c75b8cbd06abb03'),
+                      'src/verifier/interoperability/geometry_constraints.py': ('vstd-geometry-consistency-verifier',
+                                                                                'sha256:c581895a615a4471ca5d43034058d20a2b8ee333e14c5d41168d298a3d238c46')},
+ 'supplier_identities': {'vstd-core-pure-verifier': 'sha256:9a89ce37d3277bd9df6e11b4a47e6aa4c8e5da510cc1a9bb9bfcf3ed4583f9b6',
+                         'vstd-core-receipt-transaction': 'sha256:ec67ff377773e5df17bfbe3a8f9ffd8099e796de76f306738dbbe6a9629a9cb4'},
+ 'imports_by_source': {'src/verifier/core/geometry_io.py': (('verifier.core.geometry', 'Coordinate', None),
+                                                            ('verifier.core.geometry',
+                                                             'CoordinateJudgment',
+                                                             None),
+                                                            ('verifier.core.geometry',
+                                                             'CoordinateStatus',
+                                                             None),
+                                                            ('verifier.core.geometry', 'Facet', None),
+                                                            ('verifier.core.geometry',
+                                                             'GEOMETRY_SCHEMA_VERSION',
+                                                             None),
+                                                            ('verifier.core.geometry', 'Grain', None),
+                                                            ('verifier.core.geometry', 'Horizon', None),
+                                                            ('verifier.core.geometry', 'HorizonKind', None),
+                                                            ('verifier.core.geometry', 'Locus', None),
+                                                            ('verifier.core.geometry', 'LocusKind', None),
+                                                            ('verifier.core.geometry', 'Novelty', None),
+                                                            ('verifier.core.geometry', 'NoveltyKind', None),
+                                                            ('verifier.core.geometry',
+                                                             'ReconstructionAttempt',
+                                                             None),
+                                                            ('verifier.core.geometry', 'Residual', None),
+                                                            ('verifier.core.geometry',
+                                                             'ResidualDisposition',
+                                                             None),
+                                                            ('verifier.core.geometry', 'ResidualType', None),
+                                                            ('verifier.core.geometry', 'Seam', None),
+                                                            ('verifier.core.geometry', 'Stratum', None),
+                                                            ('verifier.core.geometry', 'Subject', None),
+                                                            ('verifier.core.geometry', 'ValenceStatus', None),
+                                                            ('verifier.core.geometry',
+                                                             'VerificationGeometry',
+                                                             None),
+                                                            ('verifier.core.geometry',
+                                                             'VerificationLayer',
+                                                             None),
+                                                            ('verifier.core.geometry',
+                                                             'VerificationMechanism',
+                                                             None),
+                                                            ('verifier.core.geometry',
+                                                             'VerificationSurface',
+                                                             None),
+                                                            ('verifier.core.geometry',
+                                                             'VerificationValence',
+                                                             None),
+                                                            ('verifier.core.receipt',
+                                                             'StrictJsonError',
+                                                             None),
+                                                            ('verifier.core.receipt',
+                                                             'strict_json_loads',
+                                                             None)),
+                       'src/verifier/core/refutation.py': (('verifier.core.certificate',
+                                                            'certificate',
+                                                            'gdc'),),
+                       'src/verifier/interoperability/geometry_conflicts.py': (('verifier.core.geometry',
+                                                                                'CoordinateStatus',
+                                                                                None),
+                                                                               ('verifier.core.geometry',
+                                                                                'VerificationGeometry',
+                                                                                None)),
+                       'src/verifier/interoperability/geometry_constraints.py': (('verifier.core.geometry_io',
+                                                                                  'load_verification_geometry',
+                                                                                  None),
+                                                                                 ('verifier.core.receipt',
+                                                                                  'strict_json_loads',
+                                                                                  None),
+                                                                                 ('verifier.core.refutation',
+                                                                                  'ProofProducingDPLL',
+                                                                                  None),
+                                                                                 ('verifier.core.refutation',
+                                                                                  'RefutationCertificate',
+                                                                                  None),
+                                                                                 ('verifier.core.refutation',
+                                                                                  'RefutationChecker',
+                                                                                  None),
+                                                                                 ('verifier.interoperability.geometry_conflicts',
+                                                                                  'SharedPropositionIdentity',
+                                                                                  None))},
+ 'reason_scope': 'sha256:bdd39f57a2d3e4b92c39a04b3cfae638340396238b3c1f961a6f3ad0c7b5e84c',
+ 'reason_windows': {'graph-source-route-78ae78850ee9296f23ee': 'sha256:4d2130f0c52840c533e20e898ed702afaa51167a0f214a1d15f99ddb941a64df',
+                    'graph-source-route-8bb3f93d877b26e23677': 'sha256:73954ef26665dd60eedce91030ef9349e81a8c7223e620cc1aff5fca3e4c8e9e',
+                    'graph-source-route-f5ed42ba5525333635cf': 'sha256:b99d82cf83e2f042caf1e4ce1329c9b310f80bb65163f96a32139e5983f5e64f',
+                    'tier0-graph-vstd-geometry-consistency-verifier-03f9c2228f6d': 'sha256:abfc51fd1c60eb3dd9c2668c09bf78e2063e0ba90f674e25107a8cbd94d23fd7',
+                    'tier1-required-02c18e2ac15f559be1198b1c8e9125d0f6d69b886cfced4ef4687a9c23daa0c5': 'sha256:58ccdca7f0a8120c3abf634f6025d68adb23323b654b247e3baa6db2ee566b35',
+                    'tier2-required-8db5f8ae0e72052b820c59385cf70bb99c7e69f02ee7ed4fcbd6c66e38706ec5': 'sha256:f8ffb032a8f8bfb32457259b01f22b48250289a55fe6c37e51016b02c09612ac',
+                    'tier3-required-09c05a128825aff67db6c9ea87588c30a15dcfbdd43e67d5f2e6b434b4105abe': 'sha256:5f58b4c617b5e66cc39715611e942410f05415bf9ba923a0649d6fabde2d06b8'}}
+
+
+def compile_geometry_consistency_graph_source(
+    root: str | Path,
+    rows: Mapping[str, Mapping[str, Any]],
+    files: Mapping[str, str],
+    namespace: Mapping[str, Any],
+    reason_selection: Any,
+) -> dict[str, Any]:
+    """Compile the GRAPH role over both exact owned geometry sources."""
+    return _compile_secondary_graph_source(
+        root, rows, files, namespace, reason_selection, _GEOMETRY_GRAPH_OWNER,
+    )
+
+
+def _compile_secondary_graph_source(
+    root: str | Path,
+    rows: Mapping[str, Mapping[str, Any]],
+    files: Mapping[str, str],
+    namespace: Mapping[str, Any],
+    reason_selection: Any,
+    owner: str,
+) -> dict[str, Any]:
+    """Compile a registered fixed source review through its original partition."""
+    import ast
+
+    from verifier.runtime import namespace_consequences
+    from verifier.runtime.core_obligation_union import value_digest
+    from verifier.runtime.package_original_kind_review import apply_original_kind_profile
+    from verifier.runtime.package_source_profile_carry import _read_review_source
+
+    geometry_scope = owner == _GEOMETRY_GRAPH_OWNER
+    if geometry_scope:
+        review = _GEOMETRY_GRAPH_REVIEW
+        base = EXPERIMENTS_HARDWARE_PARTIAL_PROFILE
+    elif owner in _EXPERIMENTS_GRAPH_SOURCE_REVIEWS:
+        review = _EXPERIMENTS_GRAPH_SOURCE_REVIEWS[owner]
+        base = EXPERIMENTS_HARDWARE_PARTIAL_PROFILE
+    elif owner == _UNTRAVERSABILITY_GRAPH_OWNER:
+        review = _UNTRAVERSABILITY_GRAPH_REVIEW
+        base = EXPERIMENTS_HARDWARE_PARTIAL_PROFILE
+    else:
+        from verifier.runtime import package_original_kind_catalog_domains as domains
+
+        if owner != domains._CERTIFICATE_DEPENDENCY_GRAPH_OWNER:
+            raise ValueError("GRAPH_SOURCE_COHORT_OWNER_UNREGISTERED")
+        review = domains._CERTIFICATE_DEPENDENCY_GRAPH_REVIEW
+        base = domains.DOMAIN_ORIGINAL_KIND_PROFILE
+
+    retained_lineage = {'vstd-current-marker-lineage-certificates': 'sha256:550ab86a0d49ef3f8f5e8c7026fa366d7cecf179bc172011ec4ac22394d6100b', 'vstd-current-marker-lineage-policy-inputs': 'sha256:e27de2b086eb7a651f05118d7633c6af66acd852e71901548857ce63b325551c', 'vstd-current-marker-lineage-request-inputs': 'sha256:24bd15b5c239c796377956279c6f17626a6e629ee9c209512c6530006a2c5bcb'}
+    base_ids = set(rows) - retained_lineage.keys()
+    if (len(base_ids) != 472 or value_digest(sorted(base_ids)) != 'sha256:d1e92c1811a1b5673566b3f23950009b6882e5276a253dba1ee605a356bb9cd2'
+            or (len(rows) != 472 and (
+                set(rows) - base_ids != retained_lineage.keys()
+                or any(value_digest({field: rows[key].get(field) for field in ('object_id', 'kind', 'specializations', 'payload', 'operands', 'surfaces')}) != digest
+                       for key, digest in retained_lineage.items())
+            ))):
+        raise ValueError("GRAPH_SOURCE_COHORT_NAMESPACE_DIFFERS")
+    namespace_rows = namespace.get("objects")
+    if type(namespace_rows) is not list:
+        raise ValueError("GRAPH_SOURCE_COHORT_NAMESPACE_DIFFERS")
+    bound = {row["object_id"]: row for row in namespace_rows}
+    if len(bound) != len(namespace_rows) or bound.keys() != rows.keys():
+        raise ValueError("GRAPH_SOURCE_COHORT_NAMESPACE_DIFFERS")
+    identity = ("object_id", "kind", "specializations", "payload", "operands", "surfaces")
+    opening_row = rows[owner]
+    if any(value_digest({key: row.get(key) for key in identity}) != review["owner_identity"]
+           for row in (opening_row, bound[owner])):
+        raise ValueError("GRAPH_SOURCE_COHORT_OWNER_DIFFERS:" + owner)
+    if geometry_scope and any(
+        value_digest({key: context.get(supplier, {}).get(key) for key in identity}) != expected
+        for context in (rows, bound)
+        for supplier, expected in review["supplier_identities"].items()
+    ):
+        raise ValueError("GRAPH_SOURCE_COHORT_GEOMETRY_SUPPLIER_IDENTITY_DIFFERS")
+    if base.canonical_digest != review["base_profile"]:
+        raise ValueError("GRAPH_SOURCE_COHORT_PROFILE_DIFFERS:" + owner)
+    prior = opening_row.get("classification", {}).get("GRAPH")
+    if type(prior) is not dict or (prior.get("status") != APPLIES
+            and value_digest(prior) != review["opening_answer"]):
+        raise ValueError("GRAPH_SOURCE_COHORT_OPENING_CELL_DIFFERS:" + owner)
+
+    graph = namespace.get("consequence_graph")
+    namespace_consequences.validate_graph(graph, set(rows))
+    if (any(owner in (entry["source"], entry["target"]) for entry in graph["edges"])
+            or any(owner == entry["object_id"] for entry in graph["effects"])):
+        raise ValueError("GRAPH_SOURCE_COHORT_CONSEQUENCE_DIFFERS:" + owner)
+    for field in ("instance_checks", "execution_checks"):
+        table = namespace.get(field)
+        if (type(table) is not list or any(type(entry) is not dict
+                or type(entry.get("object_id")) is not str or entry["object_id"] == owner for entry in table)):
+            raise ValueError("GRAPH_SOURCE_COHORT_NATIVE_SELECTION_DIFFERS:" + field)
+
+    selected_root = Path(root).resolve(strict=True)
+    captured = {}
+    for path, (supplier, expected) in review["physical_sources"].items():
+        for context in (rows, bound):
+            if ([identifier for identifier, row in context.items() if "file:" + path in row.get("surfaces", ())]
+                    != [supplier] or context[supplier].get("object_id") != supplier):
+                raise ValueError("GRAPH_SOURCE_COHORT_SOURCE_OWNER_DIFFERS:" + path)
+        if files.get(path) != expected:
+            raise ValueError("GRAPH_SOURCE_COHORT_CENSUS_DIFFERS:" + path)
+        raw = _read_review_source(selected_root, path)
+        if "sha256:" + sha256(raw).hexdigest() != expected:
+            raise ValueError("GRAPH_SOURCE_COHORT_PHYSICAL_SOURCE_DIFFERS:" + path)
+        captured[path] = raw
+    if geometry_scope:
+        owned_paths = review["owned_paths"]
+        for path, import_shape in review["imports_by_source"].items():
+            package = path.removeprefix("src/").removesuffix(".py").replace("/", ".").rpartition(".")[0]
+            imports = []
+            for node in ast.walk(ast.parse(captured[path], filename=path)):
+                if not isinstance(node, ast.ImportFrom):
+                    continue
+                if node.level == 1:
+                    module = package + "." + node.module if node.module else package
+                elif not node.level and (node.module or "").startswith("verifier."):
+                    module = node.module
+                elif node.level:
+                    raise ValueError("GRAPH_SOURCE_COHORT_SOURCE_IMPORTS_DIFFER:" + owner)
+                else:
+                    continue
+                imports.extend((module if node.module else module + "." + item.name, item.name, item.asname)
+                               for item in node.names)
+            if set(imports) != set(import_shape) or len(imports) != len(import_shape):
+                raise ValueError("GRAPH_SOURCE_COHORT_SOURCE_IMPORTS_DIFFER:" + owner)
+        imports_match = True
+    else:
+        owner_path = review["owned_path"]
+        tree = ast.parse(captured[owner_path], filename=owner_path)
+        if owner in _EXPERIMENTS_GRAPH_SOURCE_REVIEWS:
+            actual_imports = {
+                (node.level, node.module, tuple((item.name, item.asname) for item in node.names))
+                for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)
+                and (node.level or (node.module or "").startswith("verifier."))
+            }
+            imports_match = actual_imports == set(review["import_from"])
+        else:
+            imports = {node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)
+                       and node.module and node.module.startswith("verifier.")}
+            imports_match = imports == set(review["imports"])
+        owned_paths = (owner_path,)
+    if not imports_match:
+        raise ValueError("GRAPH_SOURCE_COHORT_SOURCE_IMPORTS_DIFFER:" + owner)
+
+    _require_secondary_graph_reason_scope(selected_root, owner, review, reason_selection)
+    assignment, = (item for item in base.assignments if item.object_id == owner)
+    if assignment.expected_owned_paths != owned_paths or any(item.kind == "GRAPH" for item in assignment.decisions):
+        raise ValueError("GRAPH_SOURCE_COHORT_PARTITION_DIFFERS:" + owner)
+    rationale = review["boundary"]
+    scoped = seal_profile(
+        "verifier-" + owner.removeprefix("vstd-") + "-graph-source-review", 1, rationale,
+        (OriginalKindAssignment(
+            owner, assignment.expected_primary, assignment.expected_owned_paths,
+            assignment.expected_owned_path_set_digest, assignment.scope_reason,
+            tuple(sorted((*assignment.decisions,
+                          OriginalKindDecision("GRAPH", APPLIES, rationale, evidence_paths=owned_paths)),
+                         key=lambda item: item.kind)),
+        ),),
+    )
+    if scoped.canonical_digest != review["scoped_profile"]:
+        raise ValueError("GRAPH_SOURCE_COHORT_PROFILE_DIFFERS:" + owner)
+    compiled = apply_original_kind_profile(
+        selected_root, {owner: {**opening_row, "classification": {}, "obligations": {}}},
+        dict(files), scoped, source_applies={owner: ("GRAPH",)}, selected_object_ids=(owner,),
+    )[owner]["classification"]["GRAPH"]
+    compact = {**compiled, "reason": namespace_consequences.compiled_classification_reason(
+        APPLIES, compiled["reason"],
+    )}
+    if value_digest(compact) != review["answer"] or (prior["status"] == APPLIES and prior not in (compiled, compact)):
+        raise ValueError("GRAPH_SOURCE_COHORT_COMPILED_ANSWER_DIFFERS:" + owner)
+    for path, data in captured.items():
+        if _read_review_source(selected_root, path) != data:
+            raise ValueError("GRAPH_SOURCE_COHORT_CLOSING_SOURCE_DIFFERS:" + path)
+    _require_secondary_graph_reason_scope(selected_root, owner, review, reason_selection)
+    return compiled
+
+
+def _require_secondary_graph_reason_scope(
+    root: Path,
+    owner: str,
+    review: Mapping[str, Any],
+    reason_selection: Any,
+) -> None:
+    from verifier.runtime.core_obligation_union import value_digest
+    from verifier.runtime.package_source_profile_carry import _read_review_regular
+    from verifier.runtime.tier_zero_reasoning.integration import RootReasonSelection
+
+    if type(reason_selection) is not RootReasonSelection:
+        raise ValueError("GRAPH_SOURCE_COHORT_SOLE_REASON_SELECTION_REQUIRED")
+    authority = reason_selection.authority
+    ledger = root / "reasons.vstd"
+    if (authority.get("path") != "reasons.vstd"
+            or authority.get("objects_registry_path") != "objects.vstd"
+            or authority.get("authored_input_count") != 1
+            or authority.get("only_authored_reason_input") is not True
+            or ledger.resolve(strict=True) != ledger):
+        raise ValueError("GRAPH_SOURCE_COHORT_SOLE_LEDGER_DIFFERS")
+    raw = _read_review_regular(ledger, root=root, limit=32 * 1024 * 1024,
+                              target=root / "objects.vstd")
+    if authority.get("sha256") != "sha256:" + sha256(raw).hexdigest():
+        raise ValueError("GRAPH_SOURCE_COHORT_SOLE_LEDGER_DIFFERS")
+    claims = [item for item in reason_selection.classification_decisions
+              if (item["object_id"], item["object_kind"]) == (owner, "GRAPH")]
+    demands = sorted((item for item in reason_selection.obligation_decisions
+                      if item["object_id"] == owner and item["coordinate"].startswith("GRAPH-")),
+                     key=lambda item: item["coordinate"])
+    if (len(claims) != 1 or len(demands) != 6
+            or value_digest({"claims": claims, "demands": demands}) != review["reason_scope"]):
+        raise ValueError("GRAPH_SOURCE_COHORT_AUTHORED_REASON_SCOPE_DIFFERS:" + owner)
+    for identifier, expected in review["reason_windows"].items():
+        header = b"\nreason " + identifier.encode("ascii") + b"\n"
+        if raw.count(header) != 1:
+            raise ValueError("GRAPH_SOURCE_COHORT_REASON_WINDOW_DIFFERS:" + identifier)
+        _, _, tail = raw.partition(header)
+        body, _, _ = tail.partition(b"\n\n")
+        window = header[1:] + body.rstrip(b"\n") + b"\n"
+        if "sha256:" + sha256(window).hexdigest() != expected:
+            raise ValueError("GRAPH_SOURCE_COHORT_REASON_WINDOW_DIFFERS:" + identifier)
+
+
+
+_RECEIPT_SOURCE_REVIEWS = {'vstd-proposition-transfer-verifier': {'base_profile': 'sha256:cdfbc2c7d6e2e9ea8bc2521692629580ea47da0cb65335844755fc30bdccddff',
+                                        'behavior_overlay': 'sha256:d0fa92545a61f556b5cfc963d46fde59f25d694daffbd3a35de7f74d34a9261e',
+                                        'boundary': 'The finite proposition-transfer checker produces an unsigned '
+                                                    'canonical receipt over the exact declaration, registered rule '
+                                                    'profile and bounded assessment. The rechecker recomputes from '
+                                                    'independently supplied bytes and rejects both crossed bindings and '
+                                                    'a digest-corrected receipt that does not reproduce. This source '
+                                                    'role grants no issuer identity, trusted deposition, external '
+                                                    'custody, or native receipt fulfillment.',
+                                        'compiled_answer': 'sha256:5da589d67720d15a79959f1ccad2b77595c2cbb5cac62e249ffb18419c2970ed',
+                                        'opening_answer': 'sha256:65413975dcd6fcb5ff91a8513b88cbbd122936f3ece7715ca59e75a5698638d1',
+                                        'owned_path': 'src/verifier/interoperability/proposition_transfer.py',
+                                        'reason_scope': 'sha256:b53e660038d8e7347abfaa729ca4928fd6378ff28c89cdde1ab4d7abe426f7ed',
+                                        'reason_windows': {'receipt-source-route-21ed0ed21e36af1b3dcf': 'sha256:fef1375ca3b4e21d2b340af0243b337200cfccdd33e4f8ae89fb4e3b5d28cc45',
+                                                           'receipt-source-route-a8e782e0503ca38f9cc5': 'sha256:842a4da23059a8681ac654d8e151ea7ac8b281bc37b198102bc246bd5edf2178',
+                                                           'receipt-source-route-b96eb3a06be21cbfe066': 'sha256:3ef6328d289fcf8beb72559e639a491202e7fb03ca18be8aae0d007f10ef74ee',
+                                                           'tier0-receipt-vstd-proposition-transfer-verifier-15a590d6ccf5': 'sha256:99da5513596d18a7fed241998066a9eeafe872ac5a286e694fbd5fbd6a4c4992',
+                                                           'tier1-obligation-cabfd999198a37840180': 'sha256:b2a1c257cda105f889f08f52f2cb9c269364aedfe4f8b65bf0a9c3cac3e51ac4',
+                                                           'tier2-obligation-a3837895ac1ee45fea5d': 'sha256:62c0702f882480714e91f9897ebe4ecc15a161b86304f95b4e873e2ac1ec292d',
+                                                           'tier3-obligation-64ab3722f0a96e2d718e': 'sha256:e86aa80293e53a79811e51a08d1b5051a20bcd4aabeda59715a3ec2dbc764b39'},
+                                        'scoped_profile': 'sha256:1d6b72ceb6fee706e618c8d2754a78679cfb22f19c60c42a3dc6e0c0265e69cd',
+                                        'sources': {'src/verifier/interoperability/network.py': ('vstd-artifact-network-history',
+                                                                                                 'sha256:08edeaef0dcea6ad61256220fe006b6952ce10a6ed7f0a7be8d3edd1d140aacf',
+                                                                                                 'sha256:5f4fbe78301544fedeaa12495fdda34020965d7f2f351e07a9a356ad32c42950'),
+                                                    'src/verifier/interoperability/proposition_transfer.py': ('vstd-proposition-transfer-verifier',
+                                                                                                              'sha256:74d9101d46781d76c41b668b2cff2aba4daaf8eb7ebeca40ee0266438bf87240',
+                                                                                                              'sha256:97ca69992ec6f6de21697211758893d304db431556d366a6c9abd6606d2cc4ab'),
+                                                    'src/verifier/profiles/proposition-transfer-rule-1.json': ('vstd-proposition-transfer-assets',
+                                                                                                               'sha256:3ab9ac98ae77a84f5da93bb8b74b508d35a36ab96d44de57476f4f870ad1b0e8',
+                                                                                                               'sha256:b4cf102904ff248c048d947b093ae3d89deb4ca16582a8f3744ac7f7f3d1a58c')}},
+ 'vstd-relation-boundary-verifier': {'base_profile': 'sha256:cdfbc2c7d6e2e9ea8bc2521692629580ea47da0cb65335844755fc30bdccddff',
+                                     'behavior_overlay': 'sha256:492d8a9244a744b81d4d1ecb6bb06c1b3ddb5bdd5f340a37fdb697f8c1b3b402',
+                                     'boundary': 'The finite relation-boundary checker produces a canonical receipt over '
+                                                 'the declaration, source and target, evidence, and mechanism '
+                                                 'coordinates. The rechecker recomputes the bounded mapping with '
+                                                 'independently supplied bytes and refuses crossed or missing evidence. '
+                                                 'This source role grants no general translation, issuer identity, '
+                                                 'external custody, or native receipt fulfillment.',
+                                     'compiled_answer': 'sha256:df8259304b383ab100e26f57853fb6bf3e01d8e6f74bdf99d5cfe4c052e0c705',
+                                     'opening_answer': 'sha256:65413975dcd6fcb5ff91a8513b88cbbd122936f3ece7715ca59e75a5698638d1',
+                                     'owned_path': 'src/verifier/interoperability/relation_boundary.py',
+                                     'reason_scope': 'sha256:8f492d00146d066b1735c438c48027e0363e8f68c866cc124228a6ed81aaa87b',
+                                     'reason_windows': {'receipt-source-route-449c673727871f70e84c': 'sha256:70e8a774d06a157ddfb2564be07ff1ceeeb5db6855a8cd746e4658e6a6aa9264',
+                                                        'receipt-source-route-ca2bf1589ed40a8c47cc': 'sha256:81144bc86e6bbdd956cde40d774f8d4527268f6793c8d6970ea78c7047cdb079',
+                                                        'receipt-source-route-e12e8e750054cb75dae8': 'sha256:bfacdba76d9c48aee11c3235bd7215997619fcd6a3cc2e905e2ea46522a88715',
+                                                        'tier0-receipt-vstd-relation-boundary-verifier-dca4a05787e6': 'sha256:99cbdc8afd1aa806dddb7dbc27919ae54187a9e0417758cbab0f6a3413fd4baa',
+                                                        'tier1-obligation-0cea6377d51acb3589c9': 'sha256:b14fb2f2b117b5593acb925c760b9238143a1e41afb219fd5622932c28865d73',
+                                                        'tier2-obligation-f86b18c54d04e0891bea': 'sha256:7be76800f5c4286c62025bad02023121bc3b453e536c71f861b4529284b3f743',
+                                                        'tier3-obligation-1d9732c6e9349cc3048d': 'sha256:c5f0490be5c4d31e0eae7188669cb8b2b8b1c0244a1cd21ebd953ad610460893'},
+                                     'scoped_profile': 'sha256:e236b55db0155b8cab34769555d1e753c35994fe45a53dfbe58367bbe1c37f21',
+                                     'sources': {'src/verifier/interoperability/network.py': ('vstd-artifact-network-history',
+                                                                                              'sha256:08edeaef0dcea6ad61256220fe006b6952ce10a6ed7f0a7be8d3edd1d140aacf',
+                                                                                              'sha256:5f4fbe78301544fedeaa12495fdda34020965d7f2f351e07a9a356ad32c42950'),
+                                                 'src/verifier/interoperability/relation_boundary.py': ('vstd-relation-boundary-verifier',
+                                                                                                        'sha256:2d2fc96681704d557b835cf3d573164e6c7fdccac170be6d1750ea23c4cf446a',
+                                                                                                        'sha256:75266489ffe8de4d80dcc5b64e6f84c140791f3c35b89523181741cc6dc1374d'),
+                                                 'src/verifier/interoperability/source_grounding.py': ('vstd-source-grounding-verifier',
+                                                                                                       'sha256:3a0cdfd4291e80446271301d2c05bd5e30b7dfcc4edbaa0b30738a1d8ad3436d',
+                                                                                                       'sha256:6a1864abbfbcc7cf8c7143da938f3feb1f7ba1feb810d61e7e1915bbda2e53ad'),
+                                                 'src/verifier/profiles/relation-boundary-mechanism-1.json': ('vstd-relation-boundary-assets',
+                                                                                                              'sha256:2ca4f2c182eea7afba3be132e00716ce221f7bb77ee9e5af7f64593ea13554f1',
+                                                                                                              'sha256:1c127027d5c007216904918586fa1a447c8e8996bb2b6326f523df31a61f9e5b')}}}
+
+
+def selected_receipt_source_owners(rows: Mapping[str, Mapping[str, Any]]) -> tuple[str, ...]:
+    """Identify every attempted positive receipt enrollment for the registered owners."""
+    return tuple(
+        owner for owner in _RECEIPT_SOURCE_REVIEWS
+        if isinstance(answer := rows.get(owner, {}).get("classification", {}).get("RECEIPT"), dict)
+        and answer.get("status") == APPLIES
+    )
+
+
+def _require_receipt_source_reasons(
+    root: Path, owners: tuple[str, ...], reason_selection: Any,
+) -> None:
+    from verifier.runtime.core_obligation_union import value_digest
+    from verifier.runtime.package_source_profile_carry import _read_review_regular
+    from verifier.runtime.tier_zero_reasoning.integration import RootReasonSelection
+
+    if type(reason_selection) is not RootReasonSelection:
+        raise ValueError("RECEIPT_SOURCE_SOLE_REASON_SELECTION_REQUIRED")
+    authority = reason_selection.authority
+    ledger = root / "reasons.vstd"
+    if (authority.get("path") != "reasons.vstd"
+            or authority.get("objects_registry_path") != "objects.vstd"
+            or authority.get("authored_input_count") != 1
+            or authority.get("only_authored_reason_input") is not True
+            or ledger.resolve(strict=True) != ledger):
+        raise ValueError("RECEIPT_SOURCE_SOLE_LEDGER_DIFFERS")
+    raw = _read_review_regular(ledger, root=root, limit=32 * 1024 * 1024,
+                              target=root / "objects.vstd")
+    if authority.get("sha256") != "sha256:" + sha256(raw).hexdigest():
+        raise ValueError("RECEIPT_SOURCE_SOLE_LEDGER_DIFFERS")
+    for owner in owners:
+        review = _RECEIPT_SOURCE_REVIEWS[owner]
+        claims = [item for item in reason_selection.classification_decisions
+                  if (item["object_id"], item["object_kind"]) == (owner, "RECEIPT")]
+        demands = sorted((item for item in reason_selection.obligation_decisions
+                          if item["object_id"] == owner and item["coordinate"].startswith("RECEIPT-")),
+                         key=lambda item: item["coordinate"])
+        if value_digest({"claims": claims, "demands": demands}) != review["reason_scope"]:
+            raise ValueError("RECEIPT_SOURCE_AUTHORED_SCOPE_DIFFERS:" + owner)
+        for identifier, seal in review["reason_windows"].items():
+            header = b"\nreason " + identifier.encode("ascii") + b"\n"
+            if raw.count(header) != 1:
+                raise ValueError("RECEIPT_SOURCE_REASON_WINDOW_DIFFERS:" + identifier)
+            _, _, tail = raw.partition(header)
+            body, _, _ = tail.partition(b"\n\n")
+            window = header[1:] + body.rstrip(b"\n") + b"\n\n"
+            if "sha256:" + sha256(window).hexdigest() != seal:
+                raise ValueError("RECEIPT_SOURCE_REASON_WINDOW_DIFFERS:" + identifier)
+
+
+def compile_owned_receipt_sources(
+    root: str | Path,
+    rows: Mapping[str, Mapping[str, Any]],
+    files: Mapping[str, str],
+    namespace: Mapping[str, Any],
+    reason_selection: Any,
+    *,
+    requested_owners: tuple[str, ...] = (),
+) -> dict[str, dict[str, Any]]:
+    """Compile only the two reviewed local receipt roles through their original partition."""
+    from verifier.runtime import namespace_consequences
+    from verifier.runtime.core_obligation_union import value_digest
+    from verifier.runtime.package_original_kind_review import apply_original_kind_profile
+    from verifier.runtime.package_source_profile_carry import _read_review_source
+
+    selected = selected_receipt_source_owners(rows)
+    if (type(requested_owners) is not tuple
+            or any(type(owner) is not str or owner not in _RECEIPT_SOURCE_REVIEWS
+                   for owner in requested_owners)
+            or len(set(requested_owners)) != len(requested_owners)):
+        raise ValueError("RECEIPT_SOURCE_OWNER_UNREGISTERED")
+    owners = tuple(sorted(set(selected) | set(requested_owners)))
+    if not owners:
+        return {}
+    physical = Path(root).resolve(strict=True)
+    namespace_rows = namespace.get("objects")
+    # The installed baseline remains exactly the reviewed owner ID set.
+    # This successor permits only its three exact static lineage artifact owners.
+    retained_extensions = {'vstd-current-marker-lineage-certificates': 'sha256:550ab86a0d49ef3f8f5e8c7026fa366d7cecf179bc172011ec4ac22394d6100b', 'vstd-current-marker-lineage-policy-inputs': 'sha256:e27de2b086eb7a651f05118d7633c6af66acd852e71901548857ce63b325551c', 'vstd-current-marker-lineage-request-inputs': 'sha256:24bd15b5c239c796377956279c6f17626a6e629ee9c209512c6530006a2c5bcb'}
+    base_ids = set(rows) - retained_extensions.keys()
+    if (len(base_ids) != 472 or value_digest(sorted(base_ids)) != 'sha256:d1e92c1811a1b5673566b3f23950009b6882e5276a253dba1ee605a356bb9cd2'
+            or (len(rows) != 472 and (
+                set(rows) - base_ids != retained_extensions.keys()
+                or any(value_digest({field: rows[key].get(field) for field in ('object_id', 'kind', 'specializations', 'payload', 'operands', 'surfaces')}) != digest
+                       for key, digest in retained_extensions.items())
+            ))):
+        raise ValueError("RECEIPT_SOURCE_NAMESPACE_DIFFERS")
+    if type(namespace_rows) is not list or any(
+        not isinstance(row, dict) or type(row.get("object_id")) is not str for row in namespace_rows
+    ):
+        raise ValueError("RECEIPT_SOURCE_NAMESPACE_DIFFERS")
+    bound = {row["object_id"]: row for row in namespace_rows}
+    if (len(bound) != len(namespace_rows) or bound.keys() != rows.keys()
+            or any(rows[key] != bound[key] for key in retained_extensions.keys() & rows.keys())):
+        raise ValueError("RECEIPT_SOURCE_NAMESPACE_DIFFERS")
+    prior_answers = {
+        owner: rows.get(owner, {}).get("classification", {}).get("RECEIPT") for owner in owners
+    }
+    if (selected_receipt_source_owners(bound) != selected
+            or any(type(answer) is not dict
+                   or bound.get(owner, {}).get("classification", {}).get("RECEIPT") != answer
+                   for owner, answer in prior_answers.items())):
+        raise ValueError("RECEIPT_SOURCE_SELECTED_CELL_DIFFERS")
+    graph = namespace.get("consequence_graph")
+    namespace_consequences.validate_graph(graph, set(rows))
+    if (any(entry["source"] in owners or entry["target"] in owners for entry in graph["edges"])
+            or any(entry["object_id"] in owners for entry in graph["effects"])):
+        raise ValueError("RECEIPT_SOURCE_CONSEQUENCE_SCOPE_DIFFERS")
+    for field in ("instance_checks", "execution_checks"):
+        table = namespace.get(field)
+        if type(table) is not list or any(
+            not isinstance(entry, dict) or type(entry.get("object_id")) is not str
+            or entry["object_id"] in owners for entry in table
+        ):
+            raise ValueError("RECEIPT_SOURCE_NATIVE_SELECTION_DIFFERS:" + field)
+
+    _require_receipt_source_reasons(physical, owners, reason_selection)
+    base = EXPERIMENTS_HARDWARE_PARTIAL_PROFILE
+    effective = effective_review_document()
+    keys = ("object_id", "kind", "specializations", "payload", "operands", "surfaces")
+    captured: dict[str, bytes] = {}
+    compiled: dict[str, dict[str, Any]] = {}
+    for owner in owners:
+        review = _RECEIPT_SOURCE_REVIEWS[owner]
+        opening = rows[owner]
+        prior = prior_answers[owner]
+        if owner not in selected and value_digest(prior) != review["opening_answer"]:
+            raise ValueError("RECEIPT_SOURCE_OPENING_CELL_DIFFERS:" + owner)
+        if (base.canonical_digest != review["base_profile"]
+                or effective[owner]["RECEIPT"] != APPLIES
+                or BEHAVIOR_OVERLAY[owner]["digest"] != review["behavior_overlay"]):
+            raise ValueError("RECEIPT_SOURCE_PROFILE_AUTHORITY_DIFFERS:" + owner)
+        for path, (source_owner, identity, seal) in review["sources"].items():
+            for context in (rows, bound):
+                if (value_digest({name: context.get(source_owner, {}).get(name) for name in keys}) != identity
+                        or [key for key, other in context.items()
+                            if "file:" + path in other.get("surfaces", ())] != [source_owner]):
+                    raise ValueError("RECEIPT_SOURCE_OWNERSHIP_DIFFERS:" + path)
+            if files.get(path) != seal:
+                raise ValueError("RECEIPT_SOURCE_CENSUS_DIFFERS:" + path)
+            if path not in captured:
+                captured[path] = _read_review_source(physical, path)
+            if "sha256:" + sha256(captured[path]).hexdigest() != seal:
+                raise ValueError("RECEIPT_SOURCE_PHYSICAL_BYTES_DIFFERS:" + path)
+        original, = (assignment for assignment in base.assignments if assignment.object_id == owner)
+        owned = review["owned_path"]
+        boundary = review["boundary"]
+        if original.expected_owned_paths != (owned,) or any(
+            item.kind == "RECEIPT" for item in original.decisions
+        ):
+            raise ValueError("RECEIPT_SOURCE_ORIGINAL_ASSIGNMENT_DIFFERS:" + owner)
+        profile = seal_profile(
+            "verifier-" + owner.removeprefix("vstd-") + "-receipt-source-review", 1, boundary,
+            (OriginalKindAssignment(
+                owner, original.expected_primary, original.expected_owned_paths,
+                original.expected_owned_path_set_digest, original.scope_reason,
+                tuple(sorted((*original.decisions, OriginalKindDecision(
+                    "RECEIPT", APPLIES, boundary, evidence_paths=(owned,),
+                )), key=lambda item: item.kind)),
+            ),),
+        )
+        if profile.canonical_digest != review["scoped_profile"]:
+            raise ValueError("RECEIPT_SOURCE_PROFILE_DIFFERS:" + owner)
+        answer = apply_original_kind_profile(
+            physical, {owner: {**opening, "classification": {}, "obligations": {}}}, files,
+            profile, source_applies={owner: ("RECEIPT",)}, selected_object_ids=(owner,),
+        )[owner]["classification"]["RECEIPT"]
+        compact = {**answer, "reason": namespace_consequences.compiled_classification_reason(
+            APPLIES, answer["reason"],
+        )}
+        if (value_digest(compact) != review["compiled_answer"]
+                or (owner in selected and prior not in (answer, compact))):
+            raise ValueError("RECEIPT_SOURCE_COMPILED_ANSWER_DIFFERS:" + owner)
+        compiled[owner] = answer
+    for path, data in captured.items():
+        if _read_review_source(physical, path) != data:
+            raise ValueError("RECEIPT_SOURCE_CLOSING_BYTES_DIFFERS:" + path)
+    _require_receipt_source_reasons(physical, owners, reason_selection)
+    return compiled
+
+
 
 
 def review_document() -> dict[str, Any]:

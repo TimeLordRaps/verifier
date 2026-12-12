@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
+import hashlib
 import json
 from pathlib import Path
 
@@ -692,3 +693,632 @@ def test_checker_exception_fails_only_that_polarity_and_keeps_others(
 ])
 def test_aggregate_join_is_fail_dominant_and_never_passes_unknown(statuses, expected):
     assert statics._join(statuses) == expected
+
+
+def _seal(value, key):
+    value[key] = binding.value_digest(value)
+    return value
+
+
+def _report(status="FAIL", *, additional_cases=0):
+    coordinate = {"repository": "fixture", "revision": "a" * 40}
+    source_digest = binding.value_digest(coordinate)
+    prerequisites = {
+        "0": _seal({"status": "PASS", "obligation_count": 9,
+                    "obligations": [{"coordinate": f"VSTD-T0.{i}", "status": "PASS"}
+                                    for i in range(1, 10)]}, "report_digest"),
+        "1": _seal({"status": "PASS", "source_coordinate_digest": source_digest,
+                    "post_replay_full_source_recapture": "PASS"}, "report_digest"),
+        "2": _seal({"status": "PASS", "source_coordinate_digest": source_digest,
+                    "post_replay_full_source_recapture": "PASS"}, "report_digest"),
+    }
+    cases = [
+        {"case_kind": "NEGATIVE", "status": "PASS", "native_status": "FAIL",
+         "contract_code": None, "exception_type": None, "contract_detail": None},
+    ]
+    if status != "PASS":
+        cases.append({"case_kind": "POSITIVE", "status": status,
+                      "contract_code": "STATICS_NATIVE_CASE_CONTRACT_REJECTED",
+                      "exception_type": "ReceiptStaticsError",
+                      "contract_detail": "policy differs from installed mechanism"})
+    cases.extend({"case_kind": "UNKNOWN", "status": "UNKNOWN", "contract_code": None,
+                  "exception_type": None, "contract_detail": "unavailable"}
+                 for _ in range(additional_cases))
+    replay = _seal({"status": status, "blockers": [], "memberships": [{
+        "coordinate": "RECEIPT-3.1", "status": status, "cases": cases,
+    }]}, "receipt_digest")
+    execution = {}
+    for tier in range(4):
+        source = prerequisites[str(tier)] if tier < 3 else replay
+        digest_key = "report_digest" if tier < 3 else "receipt_digest"
+        execution[str(tier)] = statics._tier_execution_record(
+            tier, execution_status="EXECUTED", status=source["status"],
+            reason="Fixture execution.", evidence_digest=source[digest_key],
+        )
+    return _seal({"schema_version": statics.REPORT_SCHEMA, "tier": 3,
+                  "status": status, "source_coordinate": coordinate,
+                  "source_coordinate_digest": source_digest,
+                  "post_replay_full_source_recapture": "PASS",
+                  "prerequisites": prerequisites, "tier_execution": execution,
+                  "complete_tier_evidence_replay": replay, "blockers": [],
+                  "padding": "x" * 20000}, "report_digest")
+
+
+@pytest.mark.parametrize(("status", "expected", "code"), [
+    ("FAIL", "FAIL", 1), ("UNKNOWN", "UNKNOWN", 2), ("PASS", "UNKNOWN", 2),
+])
+def test_oversized_native_cli_retains_bounded_reference(monkeypatch, capsysbinary, status, expected, code):
+    report = _report(status)
+    source_wire = tiers._json_report_wire_bytes(report)
+    monkeypatch.setattr(tiers, "assess_self_polish_tier", lambda *a, **k: report)
+    monkeypatch.setattr(statics, "MAX_REPORT_BYTES", 8000)
+    assert main(["polish", "3", "--native-specimens", "--json"]) == code
+    emitted = capsysbinary.readouterr().out
+    result = json.loads(emitted)
+    assert emitted == tiers._json_report_wire_bytes(result)
+    assert len(emitted) <= 8000
+    assert result["status"] == expected
+    assert result["whole_tier_conformance"] == "NOT_ESTABLISHED"
+    assert not result["polished"] and not result["release_authorized"]
+    diagnostic = result["capacity_diagnostic"]
+    assert diagnostic["source_report_digest"] == report["report_digest"]
+    assert diagnostic["source_report_wire_bytes"] == len(source_wire)
+    assert diagnostic["producer_status_observed"] == status
+    assert [item["status"] for item in diagnostic["tier_execution"]] == ["PASS", "PASS", "PASS", status]
+    assert diagnostic["nonpass_case_count"] == (0 if status == "PASS" else 1)
+    if status != "PASS":
+        case = diagnostic["nonpass_cases"][0]
+        assert case["case_kind"] == "POSITIVE" and case["coordinate"] == "RECEIPT-3.1"
+        assert case["contract_detail"] == "policy differs from installed mechanism"
+        assert case["contract_code"] == "STATICS_NATIVE_CASE_CONTRACT_REJECTED"
+    assert result["report_digest"] == binding.value_digest({k: v for k, v in result.items() if k != "report_digest"})
+
+
+def test_truncation_has_count_and_digest_for_every_nonpass_case():
+    report = _report(additional_cases=40)
+    raw = tiers._json_report_wire_bytes(report)
+    diagnostic = tiers._native_capacity_diagnostic(report, len(raw))
+    assert diagnostic["nonpass_case_count"] == 41
+    assert len(diagnostic["nonpass_cases"]) == 32
+    result, emitted = tiers._native_capacity_refusal(report, raw, 4000)
+    output = result["capacity_diagnostic"]
+    assert len(emitted) <= 4000
+    assert output["omitted_nonpass_case_count"] == 41 - len(output["nonpass_cases"])
+    assert output["nonpass_cases_digest"] == diagnostic["nonpass_cases_digest"]
+    expected = hashlib.sha256()
+    for index in range(1, 42):
+        item = {
+            "path": f"$.complete_tier_evidence_replay.memberships[0].cases[{index}]",
+            "coordinate": "RECEIPT-3.1",
+            "case_kind": "POSITIVE" if index == 1 else "UNKNOWN",
+            "status": "FAIL" if index == 1 else "UNKNOWN",
+            "contract_code": "STATICS_NATIVE_CASE_CONTRACT_REJECTED" if index == 1 else None,
+            "exception_type": "ReceiptStaticsError" if index == 1 else None,
+            "contract_detail": "policy differs from installed mechanism" if index == 1 else "unavailable",
+            "detail_redacted": False,
+        }
+        raw_item = json.dumps(item, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+        expected.update(len(raw_item).to_bytes(8, "big"))
+        expected.update(raw_item)
+    assert output["nonpass_cases_digest"] == "sha256:" + expected.hexdigest()
+
+
+@pytest.mark.parametrize("damage", ["report_digest", "source_coordinate", "tier_record", "prerequisite", "replay"])
+def test_invalid_provenance_uses_minimal_refusal(damage):
+    report = _report()
+    if damage == "report_digest":
+        report["report_digest"] = "sha256:" + "0" * 64
+    else:
+        if damage == "source_coordinate":
+            report["source_coordinate"]["revision"] = "different"
+        elif damage == "tier_record":
+            report["tier_execution"]["2"]["status"] = "FAIL"
+        elif damage == "prerequisite":
+            report["prerequisites"]["1"]["status"] = "FAIL"
+        else:
+            report["complete_tier_evidence_replay"]["memberships"][0]["cases"][1]["contract_detail"] = "forged"
+        report.pop("report_digest")
+        _seal(report, "report_digest")
+    result, _ = tiers._native_capacity_refusal(report, tiers._json_report_wire_bytes(report), 8000)
+    assert result["status"] == "FAIL"
+    assert "capacity_diagnostic" not in result
+
+
+@pytest.mark.parametrize("detail", ["source " + "E:" + r"\private\file.py differs",
+                                    "/" + "home/person/private.py differs"],
+                         ids=["drive-path", "unix-path"])
+def test_absolute_exception_paths_are_redacted(detail):
+    report = _report()
+    replay = report["complete_tier_evidence_replay"]
+    replay["memberships"][0]["cases"][1]["contract_detail"] = detail
+    replay.pop("receipt_digest")
+    _seal(replay, "receipt_digest")
+    execution = report["tier_execution"]["3"]
+    execution["evidence_digest"] = replay["receipt_digest"]
+    execution.pop("execution_record_digest")
+    _seal(execution, "execution_record_digest")
+    report.pop("report_digest")
+    _seal(report, "report_digest")
+    result, emitted = tiers._native_capacity_refusal(report, tiers._json_report_wire_bytes(report), 8000)
+    case = result["capacity_diagnostic"]["nonpass_cases"][0]
+    assert case["detail_redacted"] and case["contract_detail"] is None
+    assert b"private" not in emitted
+
+
+def test_impossible_limit_retains_legacy_minimal_refusal():
+    report = _report("PASS")
+    result, emitted = tiers._native_capacity_refusal(report, tiers._json_report_wire_bytes(report), 1)
+    assert result["status"] == "UNKNOWN"
+    assert result["blockers"] == ["STATICS_REPORT_CAPACITY_EXHAUSTED"]
+    assert "capacity_diagnostic" not in result
+    assert len(emitted) > 1  # Even the mandatory minimal refusal cannot fit.
+
+
+def test_capacity_reference_retains_post_recapture_blocker_without_promoting_pass():
+    report = _report("PASS")
+    report.update(status="FAIL", post_replay_full_source_recapture="FAIL",
+                  blockers=["STATICS_FULL_SOURCE_RECAPTURE_NOT_PASS"])
+    report.pop("report_digest")
+    _seal(report, "report_digest")
+    result, _ = tiers._native_capacity_refusal(report, tiers._json_report_wire_bytes(report), 8000)
+    detail = result["capacity_diagnostic"]
+    assert result["status"] == "FAIL"
+    assert detail["producer_blockers"] == [{"value": "STATICS_FULL_SOURCE_RECAPTURE_NOT_PASS", "redacted": False}]
+    assert detail["nonpass_case_count"] == 0  # Expected negative controls passed.
+
+
+@pytest.mark.parametrize("tier", [0, 1, 2])
+@pytest.mark.parametrize("status", ["FAIL", "UNKNOWN"])
+def test_capacity_reference_preserves_sealed_nonpass_prerequisite(tier, status):
+    report = _report("PASS")
+    prior = report["prerequisites"][str(tier)]
+    prior["status"] = status
+    if tier == 0:
+        prior["obligations"][3]["status"] = status
+    prior["blockers"] = ["PREREQUISITE_EVIDENCE_NONPASS"]
+    prior.pop("report_digest")
+    _seal(prior, "report_digest")
+    blocking = {"tier": tier, "tier_name": ("ADMISSION", "FACETS", "DYNAMICS")[tier], "required_status": "PASS",
+                "observed_status": status, "report_digest": prior["report_digest"],
+                "blockers": prior["blockers"]}
+    report["prerequisites"] = {str(i): report["prerequisites"][str(i)] for i in range(tier + 1)}
+    report["tier_execution"][str(tier)] = statics._tier_execution_record(
+        tier, execution_status="EXECUTED", status=status, reason="Fresh prerequisite.",
+        evidence_digest=prior["report_digest"])
+    for later_tier in range(tier + 1, 4):
+        report["tier_execution"][str(later_tier)] = statics._tier_execution_record(
+            later_tier, execution_status="NOT_RUN", status="UNKNOWN", reason="Prerequisite blocked.",
+            blocking_prerequisite=blocking)
+    report.update(status=status, complete_tier_evidence_replay=None,
+                  blockers=[f"TIER{tier}:PREREQUISITE_EVIDENCE_NONPASS", f"TIER{tier}_FRESH_PASS_REQUIRED"])
+    report.pop("report_digest")
+    _seal(report, "report_digest")
+    result, _ = tiers._native_capacity_refusal(report, tiers._json_report_wire_bytes(report), 8000)
+    detail = result["capacity_diagnostic"]
+    assert result["status"] == status
+    assert [row["execution_status"] for row in detail["tier_execution"]] == ["EXECUTED"] * (tier + 1) + ["NOT_RUN"] * (3 - tier)
+    assert [row["value"] for row in detail["producer_blockers"]] == report["blockers"]
+    assert detail["nonpass_case_count"] == 0
+
+
+def test_capacity_reference_redacts_and_accounts_for_omitted_blockers():
+    report = _report("FAIL")
+    report["blockers"] = ["RECEIPT:RECEIPT-3.1:POSITIVE:FAIL"] * 40
+    report["blockers"][0] = "error at " + "E:" + r"\private\artifact"
+    report.pop("report_digest")
+    _seal(report, "report_digest")
+    result, emitted = tiers._native_capacity_refusal(report, tiers._json_report_wire_bytes(report), 4000)
+    detail = result["capacity_diagnostic"]
+    assert len(emitted) <= 4000
+    assert detail["producer_blocker_count"] == 40
+    assert detail["omitted_producer_blocker_count"] == 40 - len(detail["producer_blockers"])
+    assert detail["producer_blockers"][0] == {"value": None, "redacted": True}
+    assert b"private" not in emitted
+    expected = hashlib.sha256()
+    for index in range(40):
+        entry = ({"value": None, "redacted": True} if index == 0 else
+                 {"value": "RECEIPT:RECEIPT-3.1:POSITIVE:FAIL", "redacted": False})
+        raw_entry = json.dumps(entry, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+        expected.update(len(raw_entry).to_bytes(8, "big"))
+        expected.update(raw_entry)
+    assert detail["producer_blockers_digest"] == "sha256:" + expected.hexdigest()
+
+
+def test_capacity_reference_rejects_forged_incomplete_prefix():
+    report = _report("PASS")
+    record = report["tier_execution"]["1"]
+    record.update(execution_status="NOT_RUN", status="UNKNOWN", evidence_digest=None,
+                  blocking_prerequisite={"tier": 0, "required_status": "PASS"})
+    record.pop("execution_record_digest")
+    _seal(record, "execution_record_digest")
+    report.update(status="UNKNOWN", blockers=["SYNTHETIC_BLOCKER"])
+    report.pop("report_digest")
+    _seal(report, "report_digest")
+    result, _ = tiers._native_capacity_refusal(report, tiers._json_report_wire_bytes(report), 8000)
+    assert "capacity_diagnostic" not in result
+
+
+def test_capacity_reference_preserves_sealed_exceptional_exit():
+    report = _report("PASS")
+    report.update(status="FAIL", prerequisites={}, tier_execution={},
+                  complete_tier_evidence_replay=None, blockers=["STATICS_ASSESSMENT_CONTRACT_REJECTED"])
+    statics._record_incomplete_tier_execution(
+        report, failed_tier=0, failure_stage="TIER0_ADMISSION_ASSESSMENT",
+        blocker="STATICS_ASSESSMENT_CONTRACT_REJECTED", exception_type="RuntimeError")
+    report.pop("report_digest")
+    _seal(report, "report_digest")
+    result, _ = tiers._native_capacity_refusal(report, tiers._json_report_wire_bytes(report), 8000)
+    detail = result["capacity_diagnostic"]
+    assert result["status"] == "FAIL"
+    assert all(row["execution_status"] == "NOT_RUN" for row in detail["tier_execution"])
+    assert detail["producer_blockers"] == [{"value": "STATICS_ASSESSMENT_CONTRACT_REJECTED", "redacted": False}]
+
+
+def _reseal_native_replay(report):
+    replay = report["complete_tier_evidence_replay"]
+    replay.pop("receipt_digest")
+    _seal(replay, "receipt_digest")
+    execution = report["tier_execution"]["3"]
+    execution["status"] = replay["status"]
+    execution["evidence_digest"] = replay["receipt_digest"]
+    execution.pop("execution_record_digest")
+    _seal(execution, "execution_record_digest")
+    report.pop("report_digest")
+    _seal(report, "report_digest")
+
+
+@pytest.mark.parametrize("producer_status", ["PASS", "UNKNOWN"])
+def test_capacity_rejects_resealed_fail_case_under_nonfail_replay(producer_status):
+    report = _report(producer_status)
+    report["complete_tier_evidence_replay"]["memberships"][0]["cases"].append({
+        "case_kind": "POSITIVE", "status": "FAIL", "contract_code": None,
+        "exception_type": None, "contract_detail": None,
+    })
+    _reseal_native_replay(report)
+    assert tiers._native_capacity_diagnostic(report, len(tiers._json_report_wire_bytes(report))) is None
+
+
+@pytest.mark.parametrize("location", ["report", "replay"])
+def test_capacity_rejects_resealed_pass_with_blockers(location):
+    report = _report("PASS")
+    if location == "replay":
+        report["complete_tier_evidence_replay"]["blockers"] = ["REPLAY_NONPASS"]
+        _reseal_native_replay(report)
+    else:
+        report["blockers"] = ["STATICS_FULL_SOURCE_RECAPTURE_NOT_PASS"]
+        report.pop("report_digest")
+        _seal(report, "report_digest")
+    assert tiers._native_capacity_diagnostic(report, len(tiers._json_report_wire_bytes(report))) is None
+
+
+def test_capacity_retains_fail_after_many_unknown_cases():
+    report = _report("FAIL", additional_cases=40)
+    cases = report["complete_tier_evidence_replay"]["memberships"][0]["cases"]
+    cases.append(cases.pop(1))
+    _reseal_native_replay(report)
+    result, emitted = tiers._native_capacity_refusal(report, tiers._json_report_wire_bytes(report), 4000)
+    detail = result["capacity_diagnostic"]
+    assert len(emitted) <= 4000
+    assert detail["nonpass_case_count"] == 41
+    assert any(row["status"] == "FAIL" for row in detail["nonpass_cases"])
+    assert detail["omitted_nonpass_case_count"] == 41 - len(detail["nonpass_cases"])
+
+
+@pytest.mark.parametrize("detail", ["cannot open " + r"\Users\private\file.py",
+                                    "Users" + r"\private\file.py"],
+                         ids=["rooted", "relative"])
+def test_capacity_redacts_single_backslash_paths(detail):
+    report = _report("FAIL")
+    report["complete_tier_evidence_replay"]["memberships"][0]["cases"][1]["contract_detail"] = detail
+    report["blockers"] = [detail]
+    _reseal_native_replay(report)
+    result, emitted = tiers._native_capacity_refusal(report, tiers._json_report_wire_bytes(report), 8000)
+    diagnostic = result["capacity_diagnostic"]
+    assert diagnostic["nonpass_cases"][0]["detail_redacted"] is True
+    assert diagnostic["producer_blockers"][0]["redacted"] is True
+    assert b"private" not in emitted
+
+
+@pytest.mark.parametrize("report", [None, [], "invalid"])
+def test_capacity_refusal_handles_nondict_report(report):
+    result, _ = tiers._native_capacity_refusal(report, b"x" * 9000, 8000)
+    assert result["status"] == "UNKNOWN"
+    assert "capacity_diagnostic" not in result
+
+
+def test_capacity_rejects_missing_producer_blockers():
+    report = _report("FAIL")
+    del report["blockers"]
+    report.pop("report_digest")
+    _seal(report, "report_digest")
+    assert tiers._native_capacity_diagnostic(report, len(tiers._json_report_wire_bytes(report))) is None
+
+
+@pytest.mark.parametrize(("field", "value"), [
+    ("contract_code", "not valid code"),
+    ("exception_type", "not valid type"),
+    ("contract_code", 7),
+    ("exception_type", []),
+])
+def test_capacity_rejects_malformed_nonpass_case_fields(field, value):
+    report = _report("FAIL")
+    report["complete_tier_evidence_replay"]["memberships"][0]["cases"][1][field] = value
+    _reseal_native_replay(report)
+    assert tiers._native_capacity_diagnostic(report, len(tiers._json_report_wire_bytes(report))) is None
+
+
+@pytest.mark.parametrize(("detail", "redacted"), [("x" * 512, False), ("x" * 513, True), (7, True)])
+def test_capacity_detail_length_and_type_boundary(detail, redacted):
+    report = _report("FAIL")
+    report["complete_tier_evidence_replay"]["memberships"][0]["cases"][1]["contract_detail"] = detail
+    _reseal_native_replay(report)
+    diagnostic = tiers._native_capacity_diagnostic(report, len(tiers._json_report_wire_bytes(report)))
+    case = diagnostic["nonpass_cases"][0]
+    assert case["detail_redacted"] is redacted
+    assert case["contract_detail"] == (None if redacted else detail)
+
+
+def test_capacity_rejects_resealed_execution_status_mismatch():
+    report = _report("FAIL")
+    record = report["tier_execution"]["2"]
+    record["status"] = "FAIL"
+    record.pop("execution_record_digest")
+    _seal(record, "execution_record_digest")
+    report.pop("report_digest")
+    _seal(report, "report_digest")
+    assert tiers._native_capacity_diagnostic(report, len(tiers._json_report_wire_bytes(report))) is None
+
+
+def test_capacity_rejects_resealed_prerequisite_coordinate_mismatch():
+    report = _report("FAIL")
+    prerequisite = report["prerequisites"]["1"]
+    prerequisite["source_coordinate_digest"] = "sha256:" + "0" * 64
+    prerequisite.pop("report_digest")
+    _seal(prerequisite, "report_digest")
+    record = report["tier_execution"]["1"]
+    record["evidence_digest"] = prerequisite["report_digest"]
+    record.pop("execution_record_digest")
+    _seal(record, "execution_record_digest")
+    report.pop("report_digest")
+    _seal(report, "report_digest")
+    assert tiers._native_capacity_diagnostic(report, len(tiers._json_report_wire_bytes(report))) is None
+
+
+def test_capacity_rejects_execution_after_valid_not_run_anchor():
+    report = _report("FAIL")
+    anchor = {"tier": 1, "tier_name": "FACETS", "required_status": "PASS",
+              "observed_status": "UNKNOWN", "report_digest": None,
+              "blockers": ["STATICS_ASSESSMENT_UNAVAILABLE"],
+              "failure_stage": "TIER1_FACETS_ASSESSMENT", "exception_type": "OSError"}
+    report["tier_execution"]["1"] = statics._tier_execution_record(
+        1, execution_status="NOT_RUN", status="UNKNOWN", reason="Fixture failed.",
+        blocking_prerequisite=anchor)
+    # Tier 2 remains a fully sealed EXECUTED record, despite Tier 1 being NOT_RUN.
+    report.pop("report_digest")
+    _seal(report, "report_digest")
+    assert tiers._native_capacity_diagnostic(report, len(tiers._json_report_wire_bytes(report))) is None
+
+
+def test_capacity_rejects_resealed_unknown_case_under_pass_replay():
+    report = _report("PASS", additional_cases=1)
+    assert tiers._native_capacity_diagnostic(report, len(tiers._json_report_wire_bytes(report))) is None
+
+
+@pytest.mark.parametrize("location", ["top", "record"])
+def test_capacity_rejects_noninteger_tier_even_if_resealed(location):
+    report = _report("FAIL")
+    if location == "top":
+        report["tier"] = 3.0
+    else:
+        record = report["tier_execution"]["1"]
+        record["tier"] = True
+        record.pop("execution_record_digest")
+        _seal(record, "execution_record_digest")
+    report.pop("report_digest")
+    _seal(report, "report_digest")
+    assert tiers._native_capacity_diagnostic(report, len(tiers._json_report_wire_bytes(report))) is None
+
+
+def test_capacity_rejects_unknown_report_with_failed_source_recapture():
+    report = _report("UNKNOWN")
+    report["post_replay_full_source_recapture"] = "FAIL"
+    report["blockers"] = ["STATICS_FULL_SOURCE_RECAPTURE_NOT_PASS"]
+    report.pop("report_digest")
+    _seal(report, "report_digest")
+    assert tiers._native_capacity_diagnostic(report, len(tiers._json_report_wire_bytes(report))) is None
+
+
+@pytest.mark.parametrize("membership_status", ["FAIL", "UNKNOWN"])
+def test_capacity_rejects_nonpass_membership_under_pass_replay(membership_status):
+    report = _report("PASS")
+    report["complete_tier_evidence_replay"]["memberships"][0]["status"] = membership_status
+    _reseal_native_replay(report)
+    assert tiers._native_capacity_diagnostic(report, len(tiers._json_report_wire_bytes(report))) is None
+
+
+def test_capacity_rejects_unknown_resource_exit_after_membership_failure():
+    # A completed applicability failure survives a later resource error.
+    report = _report("UNKNOWN")
+    replay = report["complete_tier_evidence_replay"]
+    replay["memberships"][0]["status"] = "FAIL"
+    replay["blockers"] = ["STATICS_REPLAY_UNAVAILABLE"]
+    report["blockers"] = ["STATICS_REPLAY_UNAVAILABLE"]
+    _reseal_native_replay(report)
+    diagnostic = tiers._native_capacity_diagnostic(report, len(tiers._json_report_wire_bytes(report)))
+    assert diagnostic is None
+
+
+def test_resource_failure_preserves_completed_applicability_failure(monkeypatch):
+    original_applicability = statics._assess_membership_applicability
+    original_replay = statics._replay_membership
+    calls = []
+
+    def refuted_applicability(*args, **kwargs):
+        return {**original_applicability(*args, **kwargs), "status": "FAIL"}
+
+    def replay_then_exhaust(*args, **kwargs):
+        calls.append(True)
+        if len(calls) > 1:
+            raise MemoryError("synthetic exhaustion after completed membership")
+        return original_replay(*args, **kwargs)
+
+    monkeypatch.setattr(statics, "_assess_membership_applicability", refuted_applicability)
+    monkeypatch.setattr(statics, "_replay_membership", replay_then_exhaust)
+    result = _replay_subset(monkeypatch, _KEEP)
+    assert len(result["memberships"]) == 1
+    member = result["memberships"][0]
+    assert member["reason"]["applicability_status"] == "FAIL"
+    assert all(case["status"] == "PASS" for case in member["cases"])
+    assert member["status"] == "FAIL"
+    assert "STATICS_REPLAY_UNAVAILABLE" in result["blockers"]
+    assert result["status"] == "FAIL"
+
+
+def test_resource_failure_without_completed_failure_remains_unknown(monkeypatch):
+    def exhaust(*args, **kwargs):
+        raise MemoryError("synthetic exhaustion before membership")
+
+    monkeypatch.setattr(statics, "_replay_membership", exhaust)
+    result = _replay_subset(monkeypatch, _KEEP)
+    assert result["memberships"] == []
+    assert result["status"] == "UNKNOWN"
+    assert result["blockers"] == ["STATICS_REPLAY_UNAVAILABLE"]
+
+
+@pytest.mark.parametrize("membership_status", ["PASS", "UNKNOWN"])
+def test_capacity_rejects_resealed_member_hiding_failed_case(membership_status):
+    report = _report("FAIL")
+    membership = report["complete_tier_evidence_replay"]["memberships"][0]
+    assert membership["cases"][1]["status"] == "FAIL"
+    membership["status"] = membership_status
+    _reseal_native_replay(report)
+    assert tiers._native_capacity_diagnostic(report, len(tiers._json_report_wire_bytes(report))) is None
+
+
+def test_capacity_allows_membership_failure_due_to_applicability():
+    report = _report("FAIL")
+    membership = report["complete_tier_evidence_replay"]["memberships"][0]
+    membership["cases"][1]["status"] = "PASS"
+    membership["reason"] = {"applicability_status": "FAIL"}
+    _reseal_native_replay(report)
+    diagnostic = tiers._native_capacity_diagnostic(report, len(tiers._json_report_wire_bytes(report)))
+    assert diagnostic is not None
+    assert diagnostic["producer_status_observed"] == "FAIL"
+    assert diagnostic["nonpass_case_count"] == 0
+
+
+@pytest.mark.parametrize("status", ["FAIL", "UNKNOWN"])
+def test_capacity_rejects_unexplained_nonpass_report(status):
+    report = _report("PASS")
+    report["status"] = status
+    report.pop("report_digest")
+    _seal(report, "report_digest")
+    assert tiers._native_capacity_diagnostic(report, len(tiers._json_report_wire_bytes(report))) is None
+
+
+def test_capacity_rejects_replay_blocker_not_carried_by_report():
+    report = _report("FAIL")
+    report["complete_tier_evidence_replay"]["blockers"] = ["REPLAY_FAILURE_DETAIL"]
+    _reseal_native_replay(report)
+    assert tiers._native_capacity_diagnostic(report, len(tiers._json_report_wire_bytes(report))) is None
+
+
+def test_capacity_redacts_relative_forward_slash_paths():
+    report = _report("FAIL")
+    detail = "cannot open Users/private/file.py"
+    report["blockers"] = [detail]
+    report["complete_tier_evidence_replay"]["memberships"][0]["cases"][1]["contract_detail"] = detail
+    _reseal_native_replay(report)
+    result, emitted = tiers._native_capacity_refusal(report, tiers._json_report_wire_bytes(report), 8000)
+    assert result["capacity_diagnostic"]["producer_blockers"][0]["redacted"]
+    assert result["capacity_diagnostic"]["nonpass_cases"][0]["detail_redacted"]
+    assert b"private" not in emitted
+
+
+def test_capacity_nonascii_case_digest_uses_canonical_utf8():
+    report = _report("FAIL")
+    report["complete_tier_evidence_replay"]["memberships"][0]["cases"][1]["contract_detail"] = "café differs"
+    _reseal_native_replay(report)
+    diagnostic = tiers._native_capacity_diagnostic(report, len(tiers._json_report_wire_bytes(report)))
+    item = diagnostic["nonpass_cases"][0]
+    raw = json.dumps(item, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    expected = hashlib.sha256(len(raw).to_bytes(8, "big") + raw).hexdigest()
+    assert diagnostic["nonpass_cases_digest"] == "sha256:" + expected
+
+
+def test_capacity_diagnostic_memory_error_uses_minimal_refusal(monkeypatch):
+    report = _report("FAIL")
+    raw = tiers._json_report_wire_bytes(report)
+    original = binding.value_digest
+    calls = []
+
+    def exhaust_once(value):
+        calls.append(True)
+        if len(calls) == 1:
+            raise MemoryError("synthetic diagnostic exhaustion")
+        return original(value)
+
+    monkeypatch.setattr(binding, "value_digest", exhaust_once)
+    result, _ = tiers._native_capacity_refusal(report, raw, 8000)
+    assert result["status"] == "FAIL"
+    assert "capacity_diagnostic" not in result
+
+
+def test_capacity_retains_replay_blocker_when_report_mirrors_it():
+    report = _report("FAIL")
+    report["complete_tier_evidence_replay"]["blockers"] = ["REPLAY_FAILURE_DETAIL"]
+    report["blockers"] = ["REPLAY_FAILURE_DETAIL"]
+    _reseal_native_replay(report)
+    diagnostic = tiers._native_capacity_diagnostic(report, len(tiers._json_report_wire_bytes(report)))
+    assert diagnostic is not None
+    assert diagnostic["producer_blockers"] == [{"value": "REPLAY_FAILURE_DETAIL", "redacted": False}]
+
+
+@pytest.mark.parametrize(("length", "redacted"), [(512, False), (513, True)])
+def test_capacity_producer_blocker_length_boundary(length, redacted):
+    report = _report("FAIL")
+    report["blockers"] = ["é" * length]
+    report.pop("report_digest")
+    _seal(report, "report_digest")
+    diagnostic = tiers._native_capacity_diagnostic(report, len(tiers._json_report_wire_bytes(report)))
+    item = diagnostic["producer_blockers"][0]
+    assert item == {"value": None if redacted else "é" * length, "redacted": redacted}
+    raw = json.dumps(item, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    assert diagnostic["producer_blockers_digest"] == "sha256:" + hashlib.sha256(len(raw).to_bytes(8, "big") + raw).hexdigest()
+
+
+def test_capacity_drops_last_fail_only_if_needed_to_fit():
+    report = _report("FAIL")
+    report["blockers"] = ["ONE_BLOCKER"]
+    report.pop("report_digest")
+    _seal(report, "report_digest")
+    raw = tiers._json_report_wire_bytes(report)
+    for limit in range(1500, 6000, 16):
+        result, emitted = tiers._native_capacity_refusal(report, raw, limit)
+        detail = result.get("capacity_diagnostic")
+        if detail is not None and not detail["nonpass_cases"]:
+            assert len(emitted) <= limit
+            assert detail["nonpass_case_count"] == detail["omitted_nonpass_case_count"] == 1
+            assert detail["producer_blocker_count"] == detail["omitted_producer_blocker_count"] == 1
+            assert detail["producer_blockers"] == []
+            break
+    else:
+        pytest.fail("no limit admitted the diagnostic after omitting its last FAIL case")
+
+
+def test_capacity_rejects_invalid_anchor_with_other_prefix_fields_consistent():
+    report = _report("PASS")
+    anchor = {"tier": 1, "tier_name": "FACETS", "required_status": "FAIL",
+              "observed_status": "UNKNOWN", "report_digest": None,
+              "blockers": ["STATICS_ASSESSMENT_UNAVAILABLE"],
+              "failure_stage": "TIER1_FACETS_ASSESSMENT", "exception_type": "OSError"}
+    report["prerequisites"] = {"0": report["prerequisites"]["0"]}
+    for tier in range(1, 4):
+        report["tier_execution"][str(tier)] = statics._tier_execution_record(
+            tier, execution_status="NOT_RUN", status="UNKNOWN", reason="Fixture failed.",
+            blocking_prerequisite=anchor)
+    report.update(status="UNKNOWN", complete_tier_evidence_replay=None,
+                  blockers=["STATICS_ASSESSMENT_UNAVAILABLE"])
+    report.pop("report_digest")
+    _seal(report, "report_digest")
+    assert tiers._native_capacity_diagnostic(report, len(tiers._json_report_wire_bytes(report))) is None

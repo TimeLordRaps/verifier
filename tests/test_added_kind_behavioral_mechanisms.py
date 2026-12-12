@@ -288,6 +288,53 @@ def test_certificate_tampering_is_rejected() -> None:
             expected_request=request, policy=policy)
 
 
+@pytest.mark.parametrize(
+    ("mutation", "expected", "reason"),
+    [
+        ("positive", "PASS", "selected retained MARKET route reproduced"),
+        ("accepted_cancel", "PASS", "selected retained MARKET route reproduced"),
+        ("denied_accepted", "FAIL", "denied participant has a non-rejected order"),
+        ("unknown_participant", "FAIL", "order participant is absent"),
+        ("invalid_side", "FAIL", "order side is invalid"),
+        ("cancel_skips_acceptance", "FAIL", "order lifecycle transition is invalid"),
+        ("duplicate_participant", "FAIL", "participant identifier is duplicated"),
+        ("missing_participants", "UNKNOWN", "participant trace is empty"),
+    ],
+)
+def test_market_retained_lifecycle_boundaries(
+    mutation: str, expected: str, reason: str,
+) -> None:
+    order_access = deepcopy(_market_parts()[0])
+    if mutation == "accepted_cancel":
+        order_access["orders"][0]["lifecycle"] = ["SUBMITTED", "ACCEPTED", "CANCELLED"]
+    elif mutation == "denied_accepted":
+        order_access["participants"][0]["access"] = "DENIED"
+    elif mutation == "unknown_participant":
+        order_access["orders"][0]["participant_id"] = "ghost"
+    elif mutation == "invalid_side":
+        order_access["orders"][0]["side"] = "MAYBE"
+    elif mutation == "cancel_skips_acceptance":
+        order_access["orders"][0]["lifecycle"] = ["SUBMITTED", "CANCELLED"]
+    elif mutation == "duplicate_participant":
+        order_access["participants"].append(deepcopy(order_access["participants"][0]))
+    elif mutation == "missing_participants":
+        order_access["participants"] = []
+    result, *_ = _market_certificate("lifecycle", order_access=order_access)
+    assert result["status"] == expected
+    assert reason in result["evaluation"]["reason"]
+
+
+def test_market_cancelled_order_cannot_be_matched() -> None:
+    order_access, matching, _ = _market_parts()
+    order_access["orders"][0]["lifecycle"] = ["SUBMITTED", "ACCEPTED", "CANCELLED"]
+    matching["replay_digest"] = value_digest({"orders": order_access["orders"],
+                                               "matches": matching["matches"]})
+    result, *_ = _market_certificate("allocation", order_access=order_access,
+                                     matching=matching)
+    assert result["status"] == "FAIL"
+    assert "non-matchable order" in result["evaluation"]["reason"]
+
+
 @pytest.mark.parametrize("mutation", ["float_price", "overallocate", "duplicate_order", "bad_lifecycle"])
 def test_market_matching_refutes_integer_and_conservation_attacks(mutation: str) -> None:
     order_access, matching, settlement = _market_parts()
@@ -334,6 +381,22 @@ def test_robot_bypass_remains_unresolved_and_simulated_effect_cannot_replace_phy
     result, *_ = _robot_certificate("path", bundle=bundle, path=path,
         observations=observations, hazards=hazards)
     assert result["status"] != "PASS"
+
+
+@pytest.mark.parametrize(("field", "replacement"), [
+    ("agent_id", "other-agent"),
+    ("harness_id", "other-harness"),
+    ("controller_ids", ["other-controller"]),
+    ("actuator_ids", ["other-actuator"]),
+])
+def test_robot_path_rejects_substitution_of_each_retained_binding(field: str, replacement: object) -> None:
+    bundle, path, observations, hazards = _robot_parts()
+    path[field] = replacement
+    result, *_ = _robot_certificate("path", bundle=bundle, path=path,
+                                    observations=observations, hazards=hazards)
+    assert result["status"] == "FAIL"
+    assert result["physical_actuation"] == "NOT_ESTABLISHED"
+    assert result["runtime_correspondence"] == "NOT_ESTABLISHED"
 
 
 def test_robot_requires_every_actuator_observation_and_explicit_intervention_mode() -> None:

@@ -85,7 +85,128 @@ NON_DOMAIN_MODULES = frozenset({
 # Either dash spelling is accepted; the description uses an en dash.
 DASH = r"[–—-]"
 SOURCE_FEATURE_MANIFEST = "docs/PR_SOURCE_FEATURES.json"
+_SOURCE_FEATURE_CONTINUATION = "docs/PR_SOURCE_FEATURES.part-02.json"
+_SOURCE_FEATURE_SPLIT_SCHEMA = "verifier-pr-source-features-split-1"
 MAX_SOURCE_FEATURE_MANIFEST_BYTES = 4 * 1024 * 1024
+_MAX_SOURCE_FEATURE_PART_BYTES = 1024 * 1024
+
+
+def _source_feature_document_bytes(document: dict) -> bytes:
+    return (json.dumps(document, ensure_ascii=True, indent=2, allow_nan=False)
+            + "\n").encode("utf-8")
+
+
+def _source_feature_rows_in_order(rows: list) -> bool:
+    paths = []
+    for row in rows:
+        if type(row) is not dict or type(row.get("path")) is not str:
+            return False
+        value = row["path"]
+        path = PurePosixPath(value)
+        if (not path.parts or path.is_absolute() or ".." in path.parts
+                or "\\" in value or path.as_posix() != value):
+            return False
+        paths.append(value)
+    return paths == sorted(set(paths))
+
+
+def pack_source_feature_manifest(document: dict) -> dict[str, bytes]:
+    """Pack a reviewed source-feature document into two exact, ordered files."""
+    if (set(document) != {"base", "files"} or type(document["base"]) is not str
+            or not re.fullmatch(r"[0-9a-f]{40}", document["base"])
+            or type(document["files"]) is not list or len(document["files"]) < 2
+            or not _source_feature_rows_in_order(document["files"])):
+        raise ValueError("cannot pack a malformed or unordered source coverage manifest")
+    base, rows = document["base"], document["files"]
+    half = len(rows) // 2
+    continuation = _source_feature_document_bytes({"base": base, "files": rows[half:]})
+    root = _source_feature_document_bytes({
+        "schema_version": _SOURCE_FEATURE_SPLIT_SCHEMA,
+        "base": base,
+        "files": rows[:half],
+        "file_count": len(rows),
+        "document_sha256": hashlib.sha256(_source_feature_document_bytes({"base": base, "files": rows})).hexdigest(),
+        "continuation": {"path": _SOURCE_FEATURE_CONTINUATION,
+                         "sha256": hashlib.sha256(continuation).hexdigest(),
+                         "file_count": len(rows) - half},
+    })
+    if max(len(root), len(continuation)) > _MAX_SOURCE_FEATURE_PART_BYTES:
+        raise ValueError("source coverage manifest part byte bound exceeded")
+    return {SOURCE_FEATURE_MANIFEST: root, _SOURCE_FEATURE_CONTINUATION: continuation}
+
+
+def _source_feature_bytes(root: Path, path: str, limit: int, commit: str | None) -> bytes:
+    if commit is None:
+        location = root / path
+        if (location.is_symlink() or not location.is_file()
+                or not location.resolve().is_relative_to(root.resolve())):
+            raise ValueError("source coverage manifest must be a bounded regular file")
+        with location.open("rb") as handle:
+            raw = handle.read(limit + 1)
+    else:
+        object_name = commit + ":" + path
+        git = ["git", "-C", str(root)]
+        size = subprocess.run([*git, "cat-file", "-s", object_name], capture_output=True,
+                              timeout=30, check=True)
+        if int(size.stdout) > limit:
+            raise ValueError("source coverage manifest byte bound exceeded")
+        raw = subprocess.run([*git, "show", object_name], capture_output=True,
+                             timeout=30, check=True).stdout
+    if len(raw) > limit:
+        raise ValueError("source coverage manifest byte bound exceeded")
+    return raw
+
+
+def _unique_json_pairs(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate source coverage field")
+        result[key] = value
+    return result
+
+
+def read_source_feature_manifest(root: Path, *, commit: str | None = None,
+                                 expected_sha256: str | None = None) -> tuple[dict, dict[str, str]]:
+    """Load the reviewed complete document and exact texts of its bound source files."""
+    raw = _source_feature_bytes(root, SOURCE_FEATURE_MANIFEST, MAX_SOURCE_FEATURE_MANIFEST_BYTES,
+                                commit)
+    if expected_sha256 is not None and hashlib.sha256(raw).hexdigest() != expected_sha256:
+        raise ValueError("source coverage manifest digest differs")
+    main_text = raw.decode("utf-8")
+    document = json.loads(main_text, object_pairs_hook=_unique_json_pairs)
+    if type(document) is not dict:
+        raise ValueError("source coverage manifest fields are invalid")
+    texts = {SOURCE_FEATURE_MANIFEST: main_text}
+    if set(document) == {"base", "files"}:
+        return document, texts
+    if (set(document) != {"schema_version", "base", "files", "file_count",
+                         "document_sha256", "continuation"}
+            or document["schema_version"] != _SOURCE_FEATURE_SPLIT_SCHEMA):
+        raise ValueError("source coverage manifest fields are invalid")
+    part = document["continuation"]
+    if (len(raw) > _MAX_SOURCE_FEATURE_PART_BYTES or type(part) is not dict
+            or set(part) != {"path", "sha256", "file_count"}
+            or part["path"] != _SOURCE_FEATURE_CONTINUATION
+            or type(part["sha256"]) is not str
+            or not re.fullmatch(r"[0-9a-f]{64}", part["sha256"])
+            or type(document["files"]) is not list):
+        raise ValueError("source coverage manifest continuation is invalid")
+    continuation = _source_feature_bytes(root, _SOURCE_FEATURE_CONTINUATION,
+                                         _MAX_SOURCE_FEATURE_PART_BYTES, commit)
+    if hashlib.sha256(continuation).hexdigest() != part["sha256"]:
+        raise ValueError("source coverage manifest continuation digest differs")
+    part_text = continuation.decode("utf-8")
+    tail = json.loads(part_text, object_pairs_hook=_unique_json_pairs)
+    if (type(tail) is not dict or set(tail) != {"base", "files"}
+            or tail["base"] != document["base"] or type(tail["files"]) is not list):
+        raise ValueError("source coverage manifest continuation fields are invalid")
+    complete = {"base": document["base"], "files": document["files"] + tail["files"]}
+    expected = pack_source_feature_manifest(complete)
+    if expected != {SOURCE_FEATURE_MANIFEST: raw, _SOURCE_FEATURE_CONTINUATION: continuation}:
+        raise ValueError("source coverage manifest count, order or canonical bytes differ")
+    texts[_SOURCE_FEATURE_CONTINUATION] = part_text
+    return complete, texts
 
 
 def _fail(findings: list[str], message: str) -> None:
@@ -187,18 +308,12 @@ def check_source_grounding(body: str, findings: list[str], *, root: Path = ROOT,
         blocks = re.findall(r"^```vstd-source-features\s*\n(.*?)^```[ \t]*$", body, re.MULTILINE | re.DOTALL)
         if not 1 <= len(blocks) <= 2:
             raise ValueError("one or two vstd-source-features blocks are required")
-        def unique(pairs: list) -> dict:
-            result = {}
-            for key, value in pairs:
-                if key in result:
-                    raise ValueError("duplicate source coverage field")
-                result[key] = value
-            return result
-        records = [json.loads(block, object_pairs_hook=unique) for block in blocks]
+        records = [json.loads(block, object_pairs_hook=_unique_json_pairs) for block in blocks]
         bases: set[str] = set()
         for record in records:
             if type(record) is not dict or set(record) not in (
-                {"base", "target", "files"}, {"base", "target", "manifest"}
+                {"base", "target", "files"}, {"base", "target", "manifest"},
+                {"base", "target", "manifest", "supplemental_files"},
             ):
                 raise ValueError("invalid source coverage record fields")
             declared_base = record["base"]
@@ -222,31 +337,15 @@ def check_source_grounding(body: str, findings: list[str], *, root: Path = ROOT,
                         or type(locator["sha256"]) is not str
                         or not re.fullmatch(r"[0-9a-f]{64}", locator["sha256"])):
                     raise ValueError("source coverage manifest locator is invalid")
-                if target is None:
-                    manifest_path = root / SOURCE_FEATURE_MANIFEST
-                    if (manifest_path.is_symlink() or not manifest_path.is_file()
-                            or not manifest_path.resolve().is_relative_to(root.resolve())
-                            or manifest_path.stat().st_size > MAX_SOURCE_FEATURE_MANIFEST_BYTES):
-                        raise ValueError("source coverage manifest must be a bounded regular file")
-                    raw = manifest_path.read_bytes()
-                else:
-                    object_name = checked["target"] + ":" + SOURCE_FEATURE_MANIFEST
-                    size = subprocess.run(["git", "-C", str(root), "cat-file", "-s", object_name],
-                                          capture_output=True, timeout=30)
-                    size.check_returncode()
-                    if int(size.stdout) > MAX_SOURCE_FEATURE_MANIFEST_BYTES:
-                        raise ValueError("source coverage manifest byte bound exceeded")
-                    archived = subprocess.run(["git", "-C", str(root), "show", object_name],
-                                              capture_output=True, timeout=30)
-                    archived.check_returncode()
-                    raw = archived.stdout
-                if hashlib.sha256(raw).hexdigest() != locator["sha256"]:
-                    raise ValueError("source coverage manifest digest differs")
-                document = json.loads(raw.decode("utf-8"), object_pairs_hook=unique)
-                if type(document) is not dict or set(document) != {"base", "files"}:
-                    raise ValueError("source coverage manifest fields are invalid")
+                document, _ = read_source_feature_manifest(
+                    root, commit=None if target is None else checked["target"],
+                    expected_sha256=locator["sha256"],
+                )
+                supplemental = record.get("supplemental_files", [])
+                if type(document["files"]) is not list or type(supplemental) is not list:
+                    raise ValueError("source coverage files must be lists")
                 record = {"base": document["base"], "target": record["target"],
-                          "files": document["files"]}
+                          "files": document["files"] + supplemental}
                 if record["base"] != checked["base"]:
                     raise ValueError("source coverage manifest base differs")
             if type(record["files"]) is not list:
@@ -497,7 +596,9 @@ def check_inventory_is_bound(body: str, findings: list[str]) -> None:
             ))
 
 
-def check_machine_read_fields_are_parseable(body: str, findings: list[str]) -> None:
+def check_machine_read_fields_are_parseable(
+    body: str, findings: list[str], *, allow_pending: bool = False,
+) -> None:
     """Fields the promotion-check workflow parses must stay machine-readable.
 
     `pr-policy.yml` extracts the repository-check run with an anchored
@@ -510,6 +611,16 @@ def check_machine_read_fields_are_parseable(body: str, findings: list[str]) -> N
     if "Repository-check run:" not in body:
         _fail(findings, "the promotion record states no `Repository-check run:` field.")
         return
+    if allow_pending:
+        fields = re.findall(r"^- Repository-check run:[^\r\n]*$", body, re.MULTILINE)
+        if len(fields) == 1 and re.fullmatch(
+            r"- Repository-check run:[ \t]*PENDING(?:[ \t]+—[^\r\n]*)?[ \t]*",
+            fields[0],
+        ):
+            return
+        if len(fields) != 1:
+            _fail(findings, "the description must contain exactly one `Repository-check run:` field.")
+            return
     if not re.search(r"^- Repository-check run:\s*([1-9][0-9]*)\s*$", body, re.MULTILINE):
         _fail(findings, (
             "the `- Repository-check run:` line is not parseable by pr-policy.yml, "
@@ -626,6 +737,10 @@ def _main_working_tree(argv: list[str]) -> int:
     )
     parser.add_argument("--json", action="store_true", help="emit findings as JSON")
     parser.add_argument(
+        "--pre-push-pending-run", action="store_true",
+        help="accept an explicit PENDING run before push; hosted promotion remains strict",
+    )
+    parser.add_argument(
         "--require-pull-request",
         action="store_true",
         help="fail when no description can be read, instead of passing",
@@ -658,7 +773,9 @@ def _main_working_tree(argv: list[str]) -> int:
         check_counts_are_described(body, findings)
         check_head_is_bound(body, findings, args.head)
         check_inventory_is_bound(body, findings)
-        check_machine_read_fields_are_parseable(body, findings)
+        check_machine_read_fields_are_parseable(
+            body, findings, allow_pending=args.pre_push_pending_run,
+        )
         check_declared_domains(body, findings)
         check_source_grounding(body, findings, root=ROOT, base=args.base, target=COMMIT or args.head)
 

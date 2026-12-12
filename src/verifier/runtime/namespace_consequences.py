@@ -1,5 +1,7 @@
 """Source-bound consequential composition for Verifier Standard (VSTD).
 
+Terminology: command-line interface (CLI).
+
 This graph is separate from the historical operand dependency graph: influence
 and feedback can be cyclic. Its closure establishes reachability of DECLARED
 effects, not discovery completeness, runtime containment, or safe execution.

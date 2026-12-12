@@ -1,5 +1,7 @@
 """Source-derived evidence gates and wrong-reason mutants for the systems ownership batch of the Verifier Standard (VSTD).
 
+Terminology: application programming interface (API).
+
 Each carried role is checked against a fact read from its owned source: an abstract syntax tree (AST) launch
 call, an executable verifier behavior, an agency or admission anchor, or a multi-artifact linkage.
 No check compares the module with a copy of its own table.  Every unresolved slot must

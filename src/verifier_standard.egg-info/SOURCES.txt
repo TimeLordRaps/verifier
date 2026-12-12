@@ -22,6 +22,7 @@ src/verifier/constraints/kernel.py
 src/verifier/constraints/llguidance_backend.py
 src/verifier/constraints/postvalidate.py
 src/verifier/constraints/torch_mask.py
+src/verifier/core/artifact_delegation.py
 src/verifier/core/certificate.py
 src/verifier/core/certification_mechanisms.py
 src/verifier/core/checker.py
@@ -418,6 +419,7 @@ src/verifier/runtime/package_contract_coverage.py
 src/verifier/runtime/package_contract_profiles.py
 src/verifier/runtime/package_execution.py
 src/verifier/runtime/package_execution_observation.py
+src/verifier/runtime/package_git_clean_transport.py
 src/verifier/runtime/package_graph_representation.py
 src/verifier/runtime/package_harness_applicability.py
 src/verifier/runtime/package_instance_evidence.py
@@ -478,6 +480,10 @@ src/verifier/runtime/package_semantic_review_self_polish.py
 src/verifier/runtime/package_semantic_review_subjects.py
 src/verifier/runtime/package_semantic_review_verifier.py
 src/verifier/runtime/package_source_contracts.py
+src/verifier/runtime/package_source_profile_carry.py
+src/verifier/runtime/package_source_profile_diagnostic.py
+src/verifier/runtime/package_source_profile_pending.py
+src/verifier/runtime/package_source_profile_pending_view.py
 src/verifier/runtime/package_verifier_graph.py
 src/verifier/runtime/permission_slot.py
 src/verifier/runtime/policy_enforcement_execution.py
@@ -860,6 +866,7 @@ tests/test_application_release.py
 tests/test_application_requirements.py
 tests/test_arch_shape_oracles.py
 tests/test_artifact_control.py
+tests/test_artifact_delegation.py
 tests/test_artifact_network.py
 tests/test_artifact_network_wire_corpus.py
 tests/test_artifact_publish.py
@@ -883,9 +890,12 @@ tests/test_certificate_dag_native_subjects.py
 tests/test_certification_native_cli.py
 tests/test_certifier_descriptor_contract.py
 tests/test_checkout_cleanliness.py
+tests/test_ci_backend_prerequisites.py
 tests/test_ci_coordinate.py
 tests/test_claim_garden_publish.py
 tests/test_claim_garden_publish_contract.py
+tests/test_clearance_publish_native_forwarding.py
+tests/test_clearance_publish_preparation_selection.py
 tests/test_cli_clearance_wiring.py
 tests/test_cli_clearance_workflow.py
 tests/test_collected_test_ids_public_safe.py
@@ -1043,6 +1053,7 @@ tests/test_dangerous_pathway_security.py
 tests/test_data_checks_projection.py
 tests/test_data_distribution_alias.py
 tests/test_data_graph_facet_derivation.py
+tests/test_delegated_worker_exchange.py
 tests/test_deriver_self_status.py
 tests/test_diode_emulator.py
 tests/test_distribution_declaration_required.py
@@ -1172,6 +1183,7 @@ tests/test_native10_replacement_selection.py
 tests/test_native_child_capacity_fail_precedence.py
 tests/test_native_child_link_precedence.py
 tests/test_native_child_links.py
+tests/test_native_generator_optional_backend.py
 tests/test_native_language_extensions.py
 tests/test_native_language_extensions_batch_three.py
 tests/test_native_language_extensions_batch_two.py
@@ -1193,6 +1205,7 @@ tests/test_package_checker_source_binding.py
 tests/test_package_contract_coverage.py
 tests/test_package_contract_profiles.py
 tests/test_package_emulator_control_execution.py
+tests/test_package_exact_required_selection.py
 tests/test_package_execution_observation.py
 tests/test_package_execution_owned_process_tree.py
 tests/test_package_execution_roles.py
@@ -1236,6 +1249,7 @@ tests/test_package_policy_enforcement_routes.py
 tests/test_package_policy_execution.py
 tests/test_package_policy_route_integration.py
 tests/test_package_polish.py
+tests/test_package_polish_asset_source_review.py
 tests/test_package_polish_capacity_invariants.py
 tests/test_package_polish_coordinate_commitments.py
 tests/test_package_polish_cumulative_graph.py
@@ -1283,12 +1297,17 @@ tests/test_package_semantic_review_verifier.py
 tests/test_package_source_adapter_claim_boundary.py
 tests/test_package_source_answer_reopening.py
 tests/test_package_source_contracts.py
+tests/test_package_source_profile_pending.py
 tests/test_package_subject_binding.py
 tests/test_package_transaction_execution.py
 tests/test_package_verifier_graph.py
 tests/test_packaged_schema_key_uniqueness.py
 tests/test_packaged_specifications.py
+tests/test_packaging_current_owner_source_review.py
 tests/test_pages_deployment.py
+tests/test_pending_coordinate_cli.py
+tests/test_pending_coordinate_view.py
+tests/test_pending_profile_route.py
 tests/test_permission_slot.py
 tests/test_platform_comparison.py
 tests/test_platform_component_contracts.py

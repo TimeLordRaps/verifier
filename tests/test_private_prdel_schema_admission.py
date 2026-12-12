@@ -6,6 +6,8 @@ import hashlib
 import json
 from pathlib import Path
 
+from scripts.check_pr_description import read_source_feature_manifest
+
 
 ROOT = Path(__file__).resolve().parents[1]
 SELECTED = {
@@ -42,6 +44,27 @@ R31_ADDITIONAL_SCHEMAS = {
     "verifier-package-obligation-candidate-selection-1.schema.json",
     "verifier-self-polish-native-replay-manifest-2.schema.json",
     "verifier-self-polish-native-replay-receipt-2.schema.json",
+}
+
+
+# These names entered the current package inventory in the later Verifier Polish
+# and PRDEL integration. Keep the predecessor's separately committed 50 names.
+POLISH_INTEGRATION_ADDITIONAL_SCHEMAS = {
+    "verifier-manifest-object-gate-1.schema.json",
+    "verifier-manifest-package-polish-1.schema.json",
+    "verifier-manifest-package-polish-2.schema.json",
+    "verifier-manifest-package-polish-capacity-2.schema.json",
+    "verifier-manifest-package-polish-publication-rejected-1.schema.json",
+    "verifier-namespace-manifest-3.schema.json",
+    "verifier-objects-manifest-1.schema.json",
+    "verifier-objects-manifest-2.schema.json",
+    "verifier-objects-manifest-3.schema.json",
+    "verifier-objects-manifest-4.schema.json",
+    "verifier-objects-manifest-5.schema.json",
+    "verifier-objects-manifest-6.schema.json",
+    "verifier-package-contract-coverage-1.schema.json",
+    "verifier-package-contract-coverage-2.schema.json",
+    "verifier-polish-manifest-refresh-blocked-1.schema.json",
 }
 
 
@@ -102,7 +125,8 @@ def _feature_rows(path: Path) -> dict[str, dict[str, object]]:
             for child in value:
                 visit(child)
 
-    visit(json.loads(path.read_text(encoding="utf-8")))
+    document, _ = read_source_feature_manifest(path.parents[1])
+    visit(document)
     return rows
 
 
@@ -182,6 +206,7 @@ def test_release_inventory_is_exact_50_plus_named_additions() -> None:
         - {SUCCESSOR}
         - NATIVE_V2_OVERLAY_SCHEMAS
         - R31_ADDITIONAL_SCHEMAS
+        - POLISH_INTEGRATION_ADDITIONAL_SCHEMAS
     )
     canonical_old_names = json.dumps(
         sorted(old_names), ensure_ascii=False, separators=(",", ":")
@@ -198,6 +223,7 @@ def test_release_inventory_is_exact_50_plus_named_additions() -> None:
         | {SUCCESSOR}
         | NATIVE_V2_OVERLAY_SCHEMAS
         | R31_ADDITIONAL_SCHEMAS
+        | POLISH_INTEGRATION_ADDITIONAL_SCHEMAS
     )
     assert old_names - declared == set()
     assert SPACETIME not in declared

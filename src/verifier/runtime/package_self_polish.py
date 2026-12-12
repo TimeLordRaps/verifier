@@ -279,7 +279,7 @@ def build_package_graph(
             full_native_candidate_mechanism_digest=(
                 self_polish_native_full_candidate.mechanism_digest()
             ),
-        )),
+        ), {"harness": ["vstd-harness"]}),
         make("vstd-architecture", "ARCH", payload("package-architecture")),
         make("vstd-harness", "HARNESS", payload("verification-harness")),
         make("vstd-token", "TOKEN", payload("bounded-token")),
@@ -2101,14 +2101,29 @@ def assess_package_self_polish(
         package_gate_mechanism = mechanism_digest()
     except (OSError, MemoryError, RecursionError, OverflowError):
         return interrupted("PACKAGE_GATE_MECHANISM_RECAPTURE_UNAVAILABLE")
+    try:
+        installed_case_replay = _installed_native_case_replay(
+            source_root, source_digest
+        )
+    except self_polish_native_replay.NativeReplayResourceError as exc:
+        return interrupted(*(
+            ("PACKAGE_INSTALLED_NATIVE_CASE_REPLAY_FAILED",)
+            if exc.failure_observed else ()
+        ))
+    except (OSError, ImportError, MemoryError, RecursionError, OverflowError):
+        return interrupted()
+    if installed_case_replay["status"] == "FAIL":
+        blockers.append("PACKAGE_INSTALLED_NATIVE_CASE_REPLAY_FAILED")
+    elif installed_case_replay["status"] != "PASS":
+        blockers.append("PACKAGE_INSTALLED_NATIVE_CASE_REPLAY_NOT_PASS")
     full_native_candidate = None
     full_native_candidate_status = "NOT_SELECTED"
     if source_root is not None:
         try:
             full_native_candidate = (
-                self_polish_native_full_candidate.replay_full_native_candidate(
-                    source_root,
-                    source_coordinate_digest=source_digest,
+                self_polish_native_full_candidate._compose_from_installed_replay(
+                    source_root, source_coordinate_digest=source_digest,
+                    installed_replay=installed_case_replay,
                 )
             )
             full_native_candidate_status = full_native_candidate["status"]
@@ -2205,27 +2220,6 @@ def assess_package_self_polish(
         blockers.append("PACKAGE_NATIVE_FACETS_REPLAY_FAILED")
     elif native_replay["status"] != "PASS":
         blockers.append("PACKAGE_NATIVE_FACETS_REPLAY_NOT_PASS")
-    try:
-        installed_case_replay = _installed_native_case_replay(
-            source_root, source_digest
-        )
-    except self_polish_native_replay.NativeReplayResourceError as exc:
-        return interrupted(*(
-            ("PACKAGE_INSTALLED_NATIVE_CASE_REPLAY_FAILED",)
-            if exc.failure_observed else ()
-        ))
-    except (OSError, ImportError, MemoryError, RecursionError, OverflowError):
-        return interrupted()
-    if installed_case_replay["status"] == "FAIL":
-        blockers.append("PACKAGE_INSTALLED_NATIVE_CASE_REPLAY_FAILED")
-    elif installed_case_replay["status"] != "PASS":
-        blockers.append("PACKAGE_INSTALLED_NATIVE_CASE_REPLAY_NOT_PASS")
-    if full_native_candidate_status == "FAIL":
-        blockers.append("PACKAGE_FULL_NATIVE_CANDIDATE_FAILED")
-    elif full_native_candidate_status == "UNKNOWN":
-        blockers.append("PACKAGE_FULL_NATIVE_CANDIDATE_NOT_PASS")
-    elif full_native_candidate_status == "NOT_SELECTED":
-        blockers.append("PACKAGE_FULL_NATIVE_CANDIDATE_NOT_SELECTED")
     try:
         tier_zero = _tier_zero_cells(
             objects, graph_status, native_replay, tier_zero_admission,

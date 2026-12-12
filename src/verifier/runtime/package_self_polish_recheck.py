@@ -85,6 +85,7 @@ _SIM_TIER_INVALIDATORS = frozenset({
     "SIM_RESOURCE_ACTUAL_CONSUMPTION_CORRESPONDENCE_NOT_ESTABLISHED",
     "SIM_RESOURCE_COLLECTOR_HONESTY_NOT_ESTABLISHED",
 })
+_SOURCE_REVIEW_HOLD = self_polish_native_replay.SOURCE_REVIEW_NOT_ACCEPTED
 _OUTAGE_MASKABLE_CONTRACT_INVALIDATORS = frozenset({
     "NATIVE_REPLAY_CERTIFICATE_REFUSED",
     "NATIVE_REPLAY_OUTCOME_INVALID",
@@ -699,6 +700,7 @@ def _strict_number_types(value: Any) -> bool:
         ("polished",),
         ("release_authorized",),
         ("full_native_candidate", "polished"),
+        ("installed_native_case_replay", "memberships", "*", "source_review", "accepted"),
         ("source_recapture_binding", "matches_selected_source"),
         (
             "source_recapture_binding", "opening_binding",
@@ -2022,21 +2024,42 @@ def _reproduce_installed_replay(
     }
 
 
-def _installed_case_statuses(case: dict[str, Any]) -> set[str]:
-    """Return conservative statuses valid for one retained installed case."""
-    case_kind = case.get("case_kind")
-    native_status = case.get("native_status")
-    expected_native = self_polish_native_replay.CASE_OUTCOMES.get(case_kind)
-    derived = (
-        "PASS" if native_status == expected_native else
-        "UNKNOWN" if case_kind == "POSITIVE"
-        and native_status == "UNKNOWN" else "FAIL"
-    )
-    if case.get("native_result_digest") is not None:
-        return {derived}
-    if derived == "FAIL":
-        return {"FAIL", "UNKNOWN"} if native_status == "UNKNOWN" else {"FAIL"}
-    return {"UNKNOWN"}
+def _valid_installed_case(case: dict[str, Any], obligation_id: str) -> bool:
+    """Check the retained discriminator against the installed replay contract."""
+    replay = self_polish_native_replay
+    if type(case) is not dict or set(case) != {
+        "case_kind", "coordinate", "expected_native_status", "intended_refusal_codes",
+        "policy_digest", "request_digest", "evidence_digest", "native_status",
+        "refusal_detail", "reason", "status", "native_result_digest",
+        "mechanism_source_path", "mechanism_source_digest",
+    }:
+        return False
+    kind = case["case_kind"]
+    if type(kind) is not str or kind not in replay.CASE_KINDS:
+        return False
+    expected = replay.CASE_OUTCOMES[kind]
+    refusal = self_polish_native_cases.NEGATIVE_REFUSAL_CODES.get(obligation_id)
+    if (case["expected_native_status"] != expected
+            or case["intended_refusal_codes"] != ([refusal] if kind == "NEGATIVE" else [])
+            or any(type(case[field]) is not str or _SHA256.fullmatch(case[field]) is None
+                   for field in ("mechanism_source_digest", "policy_digest", "request_digest", "evidence_digest"))
+            or type(case["mechanism_source_path"]) is not str
+            or not case["mechanism_source_path"].startswith("src/verifier/")
+            or (case["refusal_detail"] is not None and type(case["refusal_detail"]) is not str)):
+        return False
+    status, detail, digest = case["native_status"], case["refusal_detail"], case["native_result_digest"]
+    outcome = (case["status"], case["reason"])
+    if digest is None:
+        if outcome == ("FAIL", replay.NEGATIVE_CHECKER_EXCEPTION):
+            return kind == "NEGATIVE"
+        return (outcome == ("UNKNOWN", replay.MECHANISM_UNAVAILABLE)
+                and (status in ("PASS", "FAIL", "UNKNOWN") or status is None and detail is None))
+    if type(digest) is not str or _SHA256.fullmatch(digest) is None:
+        return False
+    if kind != "NEGATIVE" and status not in ("PASS", "FAIL", "UNKNOWN"):
+        return False
+    native = {"status": status, "evaluation": {"details": detail}}
+    return outcome == replay._case_outcome(kind, obligation_id, native, installed=True)
 
 
 def _member_mismatch_is_resource_explained(
@@ -2058,8 +2081,9 @@ def _member_mismatch_is_resource_explained(
         return False
     explained = False
     stable_case_fields = (
-        "case_kind", "expected_native_status", "mechanism_source_path",
-        "mechanism_source_digest",
+        "case_kind", "coordinate", "expected_native_status", "intended_refusal_codes",
+        "policy_digest", "request_digest", "evidence_digest",
+        "mechanism_source_path", "mechanism_source_digest",
     )
     for case_kind in retained_cases:
         retained_case = retained_cases[case_kind]
@@ -2075,11 +2099,13 @@ def _member_mismatch_is_resource_explained(
         reproduced_null = reproduced_case.get("native_result_digest") is None
         unknown_outage = (
             retained_null
-            and retained_case.get("native_status") == "UNKNOWN"
+            and retained_case.get("reason")
+                == self_polish_native_replay.MECHANISM_UNAVAILABLE
             and retained_case.get("status") == "UNKNOWN"
         ) or (
             reproduced_null
-            and reproduced_case.get("native_status") == "UNKNOWN"
+            and reproduced_case.get("reason")
+                == self_polish_native_replay.MECHANISM_UNAVAILABLE
             and reproduced_case.get("status") == "UNKNOWN"
         )
         matching_preserved_failure = (
@@ -2094,11 +2120,9 @@ def _member_mismatch_is_resource_explained(
         explained = True
     if not explained:
         return False
-    stable_member_fields = ("obligation_id", "membership", "cases")
     return all(
         retained_row.get(field) == reproduced_row.get(field)
-        for field in stable_member_fields
-        if field != "cases"
+        for field in ("obligation_id", "membership", "source_review")
     )
 
 
@@ -2227,7 +2251,7 @@ def _installed_replay_mismatch_is_resource_explained(
                 return False
             return not members or any(
                 type(case) is dict
-                and case.get("native_result_digest") is None
+                and case.get("reason") == self_polish_native_replay.MECHANISM_UNAVAILABLE
                 for member in members.values()
                 for case in member.get("cases", [])
             )
@@ -2314,7 +2338,7 @@ def _installed_replay_mismatch_is_resource_explained(
             members and (
                 type(tier_row.get("invalidators")) is not list
                 or set(tier_row["invalidators"])
-                    - _MEMBER_TIER_INVALIDATORS
+                    - (_MEMBER_TIER_INVALIDATORS | {_SOURCE_REVIEW_HOLD})
             )
             for tier_row, members in (
                 (retained_tier, retained_for_tier),
@@ -2650,6 +2674,17 @@ def _check_replay_sections(report: dict[str, Any],
             row["obligation_id"]: row
             for tier_rows in registry["tiers"].values() for row in tier_rows
         }
+        try:
+            source_reviews = {
+                key: row for tier in (1, 2)
+                for key, row in self_polish_native_replay._source_review_binding(tier)["entries"].items()
+            }
+        except (OSError, ImportError, MemoryError, RecursionError, OverflowError):
+            unknowns.add("PACKAGE_RECHECK_INSTALLED_REPLAY_UNAVAILABLE")
+            return
+        except (KeyError, TypeError, ValueError, RuntimeError):
+            invalidators.add("PACKAGE_RECHECK_INSTALLED_REPLAY_MECHANISM_CONTRADICTION")
+            return
         memberships_by_tier: dict[int, list[dict[str, Any]]] = {1: [], 2: []}
         for row in installed["memberships"]:
             if (type(row) is not dict or type(row.get("membership")) is not dict
@@ -2672,41 +2707,14 @@ def _check_replay_sections(report: dict[str, Any],
             observed_case_kinds = []
             member_has_case_outage = False
             for case in row["cases"]:
-                if type(case) is not dict or set(case) != {
-                        "case_kind", "expected_native_status", "native_status",
-                        "status", "native_result_digest", "mechanism_source_path",
-                        "mechanism_source_digest",
-                        }:
+                if (type(obligation_id) is not str
+                        or not _valid_installed_case(case, obligation_id)
+                        or case["coordinate"] != membership.get("coordinate")):
                     cases_valid = False
                     continue
-                case_kind = case.get("case_kind")
-                expected_native = self_polish_native_replay.CASE_OUTCOMES.get(
-                    case_kind
-                )
-                if (case.get("expected_native_status") != expected_native
-                        or case.get("native_status")
-                            not in ("PASS", "FAIL", "UNKNOWN")
-                        or case.get("status")
-                            not in _installed_case_statuses(case)
-                        or (
-                            case.get("native_result_digest") is not None
-                            and (
-                                type(case.get("native_result_digest")) is not str
-                                or _SHA256.fullmatch(
-                                    case["native_result_digest"]
-                                ) is None
-                            )
-                        )
-                        or type(case.get("mechanism_source_path")) is not str
-                        or not case.get("mechanism_source_path")
-                        or type(case.get("mechanism_source_digest")) is not str
-                        or _SHA256.fullmatch(
-                            case["mechanism_source_digest"]
-                        ) is None):
-                    cases_valid = False
-                observed_case_kinds.append(case_kind)
-                case_statuses.append(case.get("status"))
-                if case.get("native_result_digest") is None:
+                observed_case_kinds.append(case["case_kind"])
+                case_statuses.append(case["status"])
+                if case["reason"] == self_polish_native_replay.MECHANISM_UNAVAILABLE:
                     member_has_case_outage = True
             if member_has_case_outage and tier in memberships_by_tier:
                 case_outage_tiers.add(tier)
@@ -2717,9 +2725,16 @@ def _check_replay_sections(report: dict[str, Any],
             )
             if (set(row) != {
                     "obligation_id", "membership", "cases", "status",
-                    "native_replay_digest",
+                    "native_replay_digest", "source_review", "conformance_status",
                     }
                     or registered is None
+                    or type(row.get("source_review")) is not dict
+                    or type(row["source_review"].get("accepted")) is not bool
+                    or row["source_review"] != source_reviews.get(obligation_id)
+                    or row.get("conformance_status") != (
+                        "PASS" if derived == "PASS" and row["source_review"]["accepted"]
+                        else "NOT_ESTABLISHED"
+                    )
                     or obligation_id != (
                         f"{membership.get('object_kind')}:"
                         f"{membership.get('coordinate')}"
@@ -2788,9 +2803,13 @@ def _check_replay_sections(report: dict[str, Any],
                     or sim_codes == _SIM_TIER_INVALIDATORS
                 )
             )
+            review_hold = any(
+                type(row.get("source_review")) is dict and row["source_review"].get("accepted") is False
+                for row in selected_memberships
+            )
             derived_tier_status = (
                 "FAIL" if "FAIL" in selected_statuses else
-                "UNKNOWN" if "UNKNOWN" in selected_statuses else
+                "UNKNOWN" if "UNKNOWN" in selected_statuses or review_hold else
                 "PASS" if selected_statuses else
                 "FAIL" if whole_tier_outage
                 and tier_row.get("status") == "FAIL" else
@@ -2853,7 +2872,7 @@ def _check_replay_sections(report: dict[str, Any],
                     or (
                         selected_memberships
                         and set(invalidator_rows)
-                            - _MEMBER_TIER_INVALIDATORS
+                            - (_MEMBER_TIER_INVALIDATORS | {_SOURCE_REVIEW_HOLD})
                     )
                     or (
                         whole_tier_outage
@@ -2861,6 +2880,7 @@ def _check_replay_sections(report: dict[str, Any],
                         and set(invalidator_rows)
                             - _MEMBER_TIER_INVALIDATORS
                     )
+                    or (_SOURCE_REVIEW_HOLD in invalidator_rows) is not review_hold
                     or not sim_boundary_valid
                     or outage_marker != (
                         whole_tier_outage or case_level_outage
@@ -3498,6 +3518,27 @@ def _check_full_native_candidate(
         invalidators: set[str]) -> None:
     candidate = report.get("full_native_candidate")
     if candidate is None:
+        installed = report.get("installed_native_case_replay")
+        if type(installed) is dict and any(
+            case.get("native_status") is None
+            for member in installed.get("memberships", [])
+            for case in member["cases"]
+        ):
+            expected_blocker = (
+                "PACKAGE_FULL_NATIVE_CANDIDATE_FAILED"
+                if installed.get("status") == "FAIL"
+                else "PACKAGE_FULL_NATIVE_CANDIDATE_NOT_PASS"
+            )
+            candidate_blockers = {
+                "PACKAGE_FULL_NATIVE_CANDIDATE_FAILED",
+                "PACKAGE_FULL_NATIVE_CANDIDATE_NOT_PASS",
+                "PACKAGE_FULL_NATIVE_CANDIDATE_NOT_SELECTED",
+            }
+            _fail(
+                invalidators,
+                set(report.get("blockers", [])) & candidate_blockers == {expected_blocker},
+                "PACKAGE_RECHECK_FULL_NATIVE_CANDIDATE_INSTALLED_BINDING_DIFFERS",
+            )
         return
     top_fields = {
         "schema_version", "status", "source_coordinate_digest",
@@ -3536,6 +3577,18 @@ def _check_full_native_candidate(
         "case_kind", "expected_native_status", "native_status", "status",
         "native_result_digest",
     }
+    installed = report.get("installed_native_case_replay")
+    if (type(installed) is not dict
+            or type(installed.get("memberships")) is not list
+            or type(installed.get("tier_results")) is not list):
+        invalidators.add("PACKAGE_RECHECK_FULL_NATIVE_CANDIDATE_INSTALLED_BINDING_DIFFERS")
+        return
+    installed_rows = installed["memberships"]
+    detailed = {row["obligation_id"]: row for row in installed_rows}
+    if (len(detailed) != len(installed_rows) or len(detailed) != 82
+            or installed.get("source_coordinate_digest") != report.get("source_coordinate_digest")):
+        invalidators.add("PACKAGE_RECHECK_FULL_NATIVE_CANDIDATE_INSTALLED_BINDING_DIFFERS")
+        return
     valid_routes = len(routes) == len(expected) == 408
     observed_ids: list[str] = []
     for row in routes:
@@ -3561,6 +3614,21 @@ def _check_full_native_candidate(
                     != ["POSITIVE", "NEGATIVE", "UNKNOWN"]):
             valid_routes = False
             continue
+        if expected_lifecycle == "INSTALLED":
+            member = detailed.get(obligation_id)
+            if (member is None
+                    or row.get("status") != member["status"]
+                    or row.get("route_replay_digest") != member["native_replay_digest"]
+                    or member["native_replay_digest"] != _body_digest(member, "native_replay_digest")
+                    or len(member["cases"]) != len(self_polish_native_replay.CASE_KINDS)
+                    or not all(_valid_installed_case(case, obligation_id)
+                               for case in member["cases"])
+                    or any(case["native_status"] not in ("PASS", "FAIL", "UNKNOWN")
+                           for case in member["cases"])
+                    or cases != [{key: case[key] for key in case_fields}
+                                 for case in member["cases"]]):
+                valid_routes = False
+            continue
         case_statuses = []
         for case in cases:
             if (type(case) is not dict or set(case) != case_fields
@@ -3578,22 +3646,9 @@ def _check_full_native_candidate(
             expected_native = {
                 "POSITIVE": "PASS", "NEGATIVE": "FAIL", "UNKNOWN": "UNKNOWN",
             }[case["case_kind"]]
-            expected_case_status = (
-                "PASS" if case["native_status"] == expected_native else
-                "UNKNOWN" if row["tier"] in (1, 2)
-                and case["case_kind"] == "POSITIVE"
-                and case["native_status"] == "UNKNOWN" else "FAIL"
-            )
+            expected_case_status = "PASS" if case["native_status"] == expected_native else "FAIL"
             if case["native_result_digest"] is None:
-                outage = (
-                    row["tier"] in (1, 2)
-                    and "NATIVE_REPLAY_MECHANISM_UNAVAILABLE"
-                        in candidate["invalidators"]
-                )
-                if not outage:
-                    valid_routes = False
-                elif case["status"] == "UNKNOWN" and case["native_status"] == "UNKNOWN":
-                    expected_case_status = "UNKNOWN"
+                valid_routes = False
             if (case["expected_native_status"] != expected_native
                     or case["status"] != expected_case_status):
                 valid_routes = False
@@ -3604,6 +3659,9 @@ def _check_full_native_candidate(
         )
         if row.get("status") != expected_route_status:
             valid_routes = False
+    if not valid_routes:
+        invalidators.add("PACKAGE_RECHECK_FULL_NATIVE_CANDIDATE_ROUTES_DIFFER")
+        return
     _fail(invalidators,
           valid_routes
               and len(observed_ids) == len(set(observed_ids)) == 408
@@ -3632,39 +3690,23 @@ def _check_full_native_candidate(
         row.get("lifecycle") == "PREPARED_NOT_INSTALLED"
         for row in routes if type(row) is dict
     )
-    expected_status = (
-        "FAIL" if route_counts["FAIL"] else
-        "UNKNOWN" if route_counts["UNKNOWN"] else "PASS"
-    )
     installed_summaries = candidate.get("installed_tier_replays")
+    raw_summaries = installed["tier_results"]
     summaries_valid = (
-        type(installed_summaries) is list
-        and [row.get("tier") for row in installed_summaries
-             if type(row) is dict] == [1, 2]
-        and all(
-            type(row) is dict and set(row) == {
-                "tier", "status", "manifest_digest", "receipt_digest",
-                "membership_count", "case_count", "invalidators",
-                "whole_tier_conformance",
-            }
-            and type(row.get("manifest_digest")) is str
-            and _SHA256.fullmatch(row["manifest_digest"]) is not None
-            and type(row.get("receipt_digest")) is str
-            and _SHA256.fullmatch(row["receipt_digest"]) is not None
-            and row.get("membership_count")
-                == sum(route["tier"] == row["tier"] for route in routes)
-            and row.get("case_count") == 3 * row["membership_count"]
-            and row.get("status") == (
-                "FAIL" if any(route["status"] == "FAIL" for route in routes
-                              if route["tier"] == row["tier"]) else
-                "UNKNOWN" if any(route["status"] == "UNKNOWN" for route in routes
-                                 if route["tier"] == row["tier"]) else "PASS"
-            )
-            and type(row.get("invalidators")) is list
-            and all(type(code) is str for code in row["invalidators"])
-            and row.get("whole_tier_conformance") == "NOT_ESTABLISHED"
-            for row in installed_summaries
-        )
+        type(installed_summaries) is list and len(raw_summaries) == 2
+        and [row["tier"] for row in raw_summaries] == [1, 2]
+        and installed_summaries == [
+            {**row, "whole_tier_conformance": "NOT_ESTABLISHED"}
+            for row in raw_summaries
+        ]
+    )
+    if not summaries_valid:
+        invalidators.add("PACKAGE_RECHECK_FULL_NATIVE_CANDIDATE_AGGREGATES_DIFFER")
+        return
+    statuses = set(route_counts) | {row["status"] for row in installed_summaries}
+    expected_status = (
+        "FAIL" if "FAIL" in statuses else
+        "UNKNOWN" if "UNKNOWN" in statuses else "PASS"
     )
     invalidator_rows = candidate.get("invalidators")
     aggregates_valid = (
@@ -3695,7 +3737,8 @@ def _check_full_native_candidate(
         ) is not None
         and type(invalidator_rows) is list
         and invalidator_rows == sorted(set(invalidator_rows))
-        and all(value in _MEMBER_TIER_INVALIDATORS for value in invalidator_rows)
+        and all(value in (_MEMBER_TIER_INVALIDATORS | {_SOURCE_REVIEW_HOLD})
+                for value in invalidator_rows)
         and invalidator_rows == sorted({
             code for row in installed_summaries for code in row["invalidators"]
         })

@@ -1,3 +1,4 @@
+# Terminology: continuous integration (CI).
 """Native, obligation-bound replay tests for numeric self-polish v2.
 
 Tests that replay through fake resolvers are plumbing-only: they exercise the
@@ -192,6 +193,14 @@ def test_reviewed_sim_21_rebinding_rejects_unreviewed_stored_drift(
 
 
 def _sim_patch_builder():
+    import importlib.util
+
+    try:
+        import cryptography  # noqa: F401
+    except ModuleNotFoundError as exc:
+        if exc.name != "cryptography" or importlib.util.find_spec("cryptography") is not None:
+            raise
+        pytest.skip("OPTIONAL_DEPENDENCY_ABSENT: native specimen generator requires the seal extra (cryptography); full-suite CI installs and requires the pinned backend")
     from scripts import build_self_polish_sim_case_patch
 
     return build_self_polish_sim_case_patch

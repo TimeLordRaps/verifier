@@ -102,3 +102,28 @@ The live source/backend digest fences current file bytes and SQLite version only
 Fresh fixed host installation/process provenance and equivalence of already loaded
 code to those admitted bytes remain independently established host obligations.
 No executed-code or historical runtime attestation follows from __file__ hashing.
+
+
+### Artifact-inscribed append authority
+
+The host can provision a parent artifact and a current lifecycle snapshot with
+independently selected digests. Each record is bounded to 65,536 bytes. Once
+installed, the ledger checks this policy on every append inside the database write
+transaction, including appends from legacy callers. The host can require this
+mode explicitly with `IssuerLedgerSelection.require_delegation`. Existing
+ledgers can adopt a policy when the host advances their generation.
+
+The subject is the executing ledger mechanism digest. The operation is
+`ledger.append`. Its target commits to the ledger identifier, policy domain and
+generation, invocation, proposal digest and authority-status digest. The kernel
+checks membership in the selected parent and lifecycle evidence at the host's
+integer commit time. A valid receipt adds `artifact_delegation_digest`, which
+commits to that kernel result. Exact replay recomputes the trace from the pinned
+evidence, action and original time. An expired snapshot yields UNKNOWN. A revoked
+or substituted grant refuses the append before it can consume the invocation.
+Advancing a delegated ledger without installing a replacement policy closes
+further appends until the host installs a policy for a later generation.
+
+This evidence covers artifact-local authority under the host's selected parent
+and lifecycle. Public operator identity, freshness of the host's selection and
+authenticity of externally reported history retain their separate obligations.

@@ -16,6 +16,11 @@ tree-sitter-rust==0.24.2
 tree-sitter==0.25.2
 tree-sitter-bash==0.25.1
 
+[discovery-toml]
+
+[discovery-toml:python_version < "3.11"]
+tomli>=2.0.1
+
 [discovery-workflows]
 PyYAML==6.0.3
 
@@ -47,6 +52,9 @@ coverage==7.15.4
 pyyaml>=6.0
 jsonschema>=4.18
 build==1.5.0
+
+[test:python_version < "3.11"]
+tomli>=2.0.1
 
 [torch]
 torch>=2.2

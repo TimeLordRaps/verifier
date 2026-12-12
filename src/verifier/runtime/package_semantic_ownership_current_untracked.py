@@ -47,16 +47,16 @@ from verifier.runtime.package_semantic_ownership_model import (
 # Full-file SHA-256 of each audited path at the time these rows were written. Drift is a
 # failure: a changed source must be re-audited before its row changes.
 AUDITED_SOURCE_DIGESTS = {
-    "extensions/languages/src/vstd_languages/extended_batch_two.py": "sha256:a94772e220435566910fd07a8d49474aefc59c70f16fb218237443fb107f7e29",
-    "extensions/languages/src/vstd_languages/extended_batch_three.py": "sha256:7b19b78a0ef3bf3dc2e570355bd1bc98f7fd9d64e0436a19f8c71a5cdd7594fc",
-    "src/verifier/core/owned_process.py": "sha256:3bbc6610b122384130a205228a1e93c844e879174f0e5306dbe42014207fb4e2",
+    "extensions/languages/src/vstd_languages/extended_batch_two.py": "sha256:c9b0536ae1ed2c458196c4523e3367014d6b7ac0d9f4e659d6f13dd1b6f64dee",
+    "extensions/languages/src/vstd_languages/extended_batch_three.py": "sha256:026387fcf38f028c23389eb59f0e0127a36206e09f5b92803d6d72a745d6a726",
+    "src/verifier/core/owned_process.py": "sha256:5aa4b385d4e50f1b42f07fdb00698944ca1832ab241f4f13d21e0549ee5f413d",
     "src/verifier/domains/contracts/agency_surface.py": "sha256:d7030f608c82578ff62e7fcd74d22ac2457a2656634f40a0dfca769fb2eed297",
     "src/verifier/runtime/namespace_refutation.py": "sha256:31e404c5e6f27bddcded32757f5eb26835e283ba507c73b2b94527fae7f85285",
     "src/verifier/runtime/package_checker_worker.py": "sha256:94ed8c2cce120a3c936a0f918a1c815dcb59b7482f5c1a332e9c77e192972fac",
-    "src/verifier/runtime/policy_enforcement_execution.py": "sha256:f868d74e9c353b8a2c4b469cc0b79b72d2ab9d2439e97646890954be93a80e92",
-    "src/verifier/runtime/policy_enforcement_routes.py": "sha256:06504a355e697833626b332aaac345d78a384f2f51ea9cdb832163070d4d9a49",
+    "src/verifier/runtime/policy_enforcement_execution.py": "sha256:ce906add8402a131b8b60d76d6eca88566de11d5e569380fa023ab6a95c3b7dc",
+    "src/verifier/runtime/policy_enforcement_routes.py": "sha256:5069898d7814d811c41c5938513a3bf88843ce488358bb68cd5fb5f2c911d8af",
     "src/verifier/runtime/policy_enforcement_worker.py": "sha256:7bd79141d43403cb49c7cfd5e94c2de4bdc3874296ae7ed678cb76707bd919cd",
-    "src/verifier/runtime/transaction_execution.py": "sha256:abcddfd6a14c05120982137b501a39bc6a32777850d055a4eb7b23940d06c62c",
+    "src/verifier/runtime/transaction_execution.py": "sha256:ee9ebc685723812e17cedcc62383df60e60af7bab8efe66422edc7cb5ee147d1",
 }
 
 INTEGRATION_BLOCKERS: tuple[str, ...] = (
@@ -151,8 +151,8 @@ _ROWS: tuple[SemanticOwnershipSpec, ...] = (
         "Runs the compiler and the compiled subject artifact on the host with the inherited environment: no "
         "filesystem, network or syscall confinement and no isolation claim. Windows descendant cleanup is "
         "UNKNOWN beyond the child's taskkill /T /F. Sandboxed execution belongs to the core OpenShell path, "
-        "which this file does not establish. Host registry admission is absent, so these names are "
-        "unreachable from the installed command-line interface.",
+        "which this file does not establish. Installing the language extension registers the explicit names; "
+        "execution also requires the corresponding toolchain.",
         "POLICY", "PROTOCOL",
         root_role_decisions=(
             root_role_decision(
@@ -179,8 +179,8 @@ _ROWS: tuple[SemanticOwnershipSpec, ...] = (
         "inherited environment and no isolation. The dotnet restore uses an empty private NuGet source with "
         "audit off, which is configuration, not confinement. Scratch needs an explicitly installed headless "
         "runner, and its static archive check is never reported as execution. Classic Visual Basic (VB6) is "
-        "NOT_ESTABLISHED and is refused before any lookup. Windows descendant cleanup is UNKNOWN, and host "
-        "registry admission is absent.",
+        "NOT_ESTABLISHED and is refused before any lookup. Windows descendant cleanup is UNKNOWN, and installation of the optional language extension registers the implemented "
+        "names. Execution also requires the corresponding toolchain.",
         "POLICY", "PROTOCOL",
         root_role_decisions=(
             root_role_decision(

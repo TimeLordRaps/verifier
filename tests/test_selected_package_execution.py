@@ -319,3 +319,34 @@ def test_shipped_adapter_identifiers_are_unique_and_dispatch_to_seven_mechanisms
     """Control: the installed dispatch registers every mechanism exactly once."""
     identifiers = [module.ADAPTER for module in package_execution.mechanisms().values()]
     assert len(identifiers) == len(set(identifiers)) == 7
+
+@pytest.mark.parametrize("coordinate", ["TOKEN-2.1", "TOKEN-3.1"])
+def test_native_token_accepts_internal_route_without_display_identifier(coordinate: str) -> None:
+    from types import SimpleNamespace
+
+    from verifier.runtime import core_tier_progression, manifest_gate, token_asset_execution
+    from verifier.runtime.package_instance_evidence import InstanceEvidence
+
+    root = Path(__file__).resolve().parents[1]
+    token = token_asset_execution.read_package_specimen(root)
+    declarations = core_tier_progression.installed_core_route_declarations()
+    (cell, row), = [
+        (cell, row)
+        for cell in core_tier_progression.installed_core_route_inventory()["family_cells"]
+        for row in cell["registered_route_memberships"]
+        if row["coordinate"] == coordinate
+    ]
+    internal = {**row, **declarations[(cell["object_kind"], cell["tier"], coordinate)]}
+    (public,) = [row for row in manifest_gate.obligation_catalog() if row["coordinate"] == coordinate]
+    assert "obligation_id" not in internal
+
+    snapshot = SimpleNamespace(execution_checks={}, collection_digest="sha256:" + "0" * 64)
+    internal_result = InstanceEvidence.evaluate(snapshot, token, internal)
+    public_result = InstanceEvidence.evaluate(snapshot, token, public)
+    assert internal_result["obligation_id"] == coordinate
+    assert public_result["obligation_id"] == public["obligation_id"]
+    internal_result.pop("obligation_id")
+    public_result.pop("obligation_id")
+    assert internal_result == public_result
+    assert internal_result["status"] == "UNKNOWN"
+    assert internal_result["replay"] is None

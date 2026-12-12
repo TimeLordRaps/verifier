@@ -94,7 +94,8 @@ def _retained_stream(value: Any, limit: int, *, require_complete: bool = True) -
 
 
 def verify_accepted(record: dict[str, Any] | None, report: dict[str, Any], *,
-                    selection: dict[str, Any], item: Any, collection_digest: str, module: Any) -> None:
+                    selection: dict[str, Any], item: Any, collection_digest: str, module: Any,
+                    delegated_authority: dict[str, Any] | None = None) -> None:
     """Recheck accepted bytes and exact selection, not the worker's verdict word.
 
 Missing capture is missing evidence. Altered bindings or interpretation are a
@@ -113,6 +114,8 @@ contradiction. Recomputing a digest on fabricated bytes proves no past execution
         [sys.executable, "-I", "-S", "-B", module.WORKER],
         {"env": {name: "" for name in record["environment_keys"]}, "input": canonical_bytes(expected_request),
          "capture_output": True, "timeout": worker_timeout_seconds(module), "check": False})
+    if delegated_authority is not None:
+        expected["delegated_authority"] = delegated_authority
     expected.update(outcome="ACCEPTED", returncode=0, streams_complete=True,
                     stdout=record["stdout"], stderr=record["stderr"])
     environment_keys = set(record["environment_keys"])

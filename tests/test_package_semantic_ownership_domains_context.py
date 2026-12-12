@@ -1,3 +1,4 @@
+# Terminology: abstract syntax tree (AST).
 from __future__ import annotations
 
 import ast
@@ -97,6 +98,8 @@ EXPECTED_KIND_COUNTS = {"ENV": 6, "EVENT": 3, "GRAPH": 4, "HYPER": 3, "IDENTITY"
 # facts are checked against the live source, so editing the module to agree with
 # a wrong table still fails when the source no longer carries the fact.
 LEDGER = {
+    ("vstd-environment", "SENSOR"): ("APPLIES", (
+        ("src/verifier/domains/env.py", "collect_configuration", r"platform\.system\("),)),
     ("vstd-environment", "POLICY"): ("APPLIES", (
         (CONTRACTS + "env_checks.py", "_policy", r"_policy\("),)),
     ("vstd-environment", "MEASUREMENT"): ("UNKNOWN", (
@@ -523,16 +526,110 @@ def test_root_manifest_admits_each_object_kind_and_operand_targets():
         }, spec.object_id
 
 
+def _census_classification_evidence(
+    namespace_document: dict, census: tuple[ctx.SourceCensusRow, ...],
+) -> dict[str, str]:
+    """Check every expected path after the canonical evidence transport adapter."""
+    from verifier.runtime import namespace_manifest
+
+    namespace = namespace_manifest.normalize_manifest(namespace_document)
+    wanted = {row.path: row.sha256 for row in census}
+    assert len(wanted) == len(census), "source census paths are duplicated"
+    observed: dict[str, set[str]] = {path: set() for path in wanted}
+    for entry in namespace["objects"]:
+        for decision in entry["classification"].values():
+            for reference in decision["evidence"]:
+                if reference["path"] in observed:
+                    observed[reference["path"]].add(reference["sha256"])
+    for path, digest in wanted.items():
+        assert observed[path] == {digest}, (path, sorted(observed[path]), digest)
+    return {path: next(iter(digests)) for path, digests in observed.items()}
+
+
 @pytest.mark.skipif(not ROOT_MANIFEST.is_file(), reason="root objects.vstd not present")
-def test_root_manifest_digests_agree_with_census():
+def test_root_manifest_digests_agree_with_census() -> None:
     manifest = json.loads(ROOT_MANIFEST.read_text(encoding="utf-8"))
-    recorded = {}
-    for entry in manifest["namespace"]["objects"]:
-        for paths in (entry.get("classification") or {}).values():
-            for ev in paths.get("evidence", []):
-                recorded[ev["path"]] = ev["sha256"]
-    for row in ctx.DOMAIN_CONTEXT_SOURCE_CENSUS:
-        assert recorded.get(row.path) == row.sha256, row.path
+    recorded = _census_classification_evidence(
+        manifest["namespace"], ctx.DOMAIN_CONTEXT_SOURCE_CENSUS,
+    )
+    assert recorded == {row.path: row.sha256 for row in ctx.DOMAIN_CONTEXT_SOURCE_CENSUS}
+
+
+def _census_evidence_namespace_fixture() -> dict:
+    from verifier.runtime.namespace_contracts import registry_document
+
+    references = [{"path": row.path, "sha256": row.sha256}
+                  for row in ctx.DOMAIN_CONTEXT_SOURCE_CENSUS]
+    return {
+        "schema_version": "verifier-objects-manifest-2",
+        "registry_digest": registry_document(namespace_registry([]))["digest"],
+        "extensions": [],
+        "objects": [{
+            "object_id": "synthetic-census-owner", "kind": "OBJECT",
+            "specializations": [], "payload": {}, "operands": {},
+            "surfaces": [], "reason": "Synthetic evidence transport fixture only.",
+            "classification": {
+                "OBJECT": {"status": "APPLIES", "reason": "Synthetic source references.",
+                           "evidence": references},
+                "VERIFIER": {"status": "UNRESOLVED", "reason": "No verifier authority asserted.",
+                             "evidence": [dict(reference) for reference in references]},
+            },
+            "obligations": {},
+        }],
+    }
+
+
+@pytest.mark.parametrize("compact", (False, True))
+def test_census_evidence_reader_checks_all_paths_in_both_transports(compact: bool) -> None:
+    from verifier.runtime import namespace_manifest
+
+    namespace = _census_evidence_namespace_fixture()
+    if compact:
+        namespace = namespace_manifest.compact_manifest(namespace)
+        assert all("evidence" not in decision and "evidence_set_digest" in decision
+                   for decision in namespace["objects"][0]["classification"].values())
+    before = json.dumps(namespace, sort_keys=True)
+    assert _census_classification_evidence(namespace, ctx.DOMAIN_CONTEXT_SOURCE_CENSUS) == {
+        row.path: row.sha256 for row in ctx.DOMAIN_CONTEXT_SOURCE_CENSUS
+    }
+    assert json.dumps(namespace, sort_keys=True) == before
+
+
+@pytest.mark.parametrize("compact", (False, True))
+@pytest.mark.parametrize("change", ("missing", "drift", "conflict"))
+def test_census_evidence_reader_refuses_missing_drifted_or_conflicting_paths(
+    compact: bool, change: str,
+) -> None:
+    from verifier.runtime import namespace_manifest
+
+    namespace = _census_evidence_namespace_fixture()
+    classes = namespace["objects"][0]["classification"]
+    victim = ctx.DOMAIN_CONTEXT_SOURCE_CENSUS[0]
+    changed = "sha256:" + ("0" if victim.sha256[7] != "0" else "1") + victim.sha256[8:]
+    for decision in classes.values():
+        if change == "missing":
+            decision["evidence"] = [reference for reference in decision["evidence"]
+                                    if reference["path"] != victim.path]
+        elif change == "drift":
+            decision["evidence"][0]["sha256"] = changed
+    if change == "conflict":
+        # Each array remains valid; the contradictory citation is across bindings.
+        classes["OBJECT"]["evidence"][0]["sha256"] = changed
+    if compact:
+        namespace = namespace_manifest.compact_manifest(namespace)
+    with pytest.raises(AssertionError, match=re.escape(victim.path)):
+        _census_classification_evidence(namespace, ctx.DOMAIN_CONTEXT_SOURCE_CENSUS)
+
+
+def test_census_evidence_reader_refuses_unresolved_compact_selector() -> None:
+    from verifier.runtime import namespace_manifest
+
+    namespace = namespace_manifest.compact_manifest(_census_evidence_namespace_fixture())
+    decision = namespace["objects"][0]["classification"]["OBJECT"]
+    decision["evidence_set_digest"] = "sha256:" + "0" * 64
+    assert decision["evidence_set_digest"] not in namespace["objects"][0]["evidence_sets"]
+    with pytest.raises(ValueError, match="NAMESPACE_COMPACT_"):
+        _census_classification_evidence(namespace, ctx.DOMAIN_CONTEXT_SOURCE_CENSUS)
 
 
 # ---- source-bound ledger, executable gates and positive controls ----------
@@ -612,8 +709,8 @@ def test_hyper_unknown_absorption_dispatches_a_data_chosen_coordinate():
 
 
 def test_sensor_read_bytes_alone_is_never_applies_and_acquisition_is(tmp_path):
-    for spec in ctx.DOMAIN_CONTEXT_OWNERSHIP_SPECS:
-        assert _decision(spec.object_id, "SENSOR").status != "APPLIES", spec.object_id
+    assert {spec.object_id for spec in ctx.DOMAIN_CONTEXT_OWNERSHIP_SPECS
+            if _decision(spec.object_id, "SENSOR").status == "APPLIES"} == {"vstd-environment"}
 
     _copy_census(tmp_path)
     victim = tmp_path / "src/verifier/domains/env.py"
@@ -761,7 +858,9 @@ def test_adc_convert_mutant_invalidates_sensor_absence(tmp_path):
     victim.write_text(victim.read_text(encoding="utf-8") + (
         "\n\ndef _sample_channel(adc, channel):\n    return adc.convert(channel)\n"
     ), encoding="utf-8")
-    failures = ctx.evidence_failures(tmp_path)
+    wrong_absence = _whole_module_decision("vstd-environment", "SENSOR", "DOES_NOT_APPLY",
+        "src/verifier/domains/env.py", victim)
+    failures = ctx.evidence_failures(tmp_path, (wrong_absence,))
     assert any(failure.startswith("vstd-environment SENSOR") for failure in failures), failures
 
 
@@ -1105,7 +1204,9 @@ def test_root_mode_mismatch_with_table_is_rejected(monkeypatch):
 
 def test_does_not_apply_reasons_are_source_specific_not_template_or_filename_lists():
     dna = [d for d in ctx.DOMAIN_CONTEXT_ROLE_DECISIONS if d.status == "DOES_NOT_APPLY"]
-    assert len(dna) == 99
+    expected = {(object_id, role) for object_id in EXPECTED_ROWS for role in ctx.DECIDED_ROLES} - set(LEDGER)
+    assert {(d.object_id, d.role) for d in dna} == expected
+    assert len(dna) == len(expected)
     assert len({d.reason for d in dna}) == len(dna)
     for decision in dna:
         assert "gate matches" not in decision.reason, (decision.object_id, decision.role)
@@ -1144,3 +1245,154 @@ def test_latency_quantity_without_time_base_is_not_measurement_applies(tmp_path)
     failures = ctx.evidence_failures(tmp_path, (decision,))
     assert failures == ("vstd-receipt MEASUREMENT: src/verifier/domains/contracts/receipt_statics.py:<module> "
                         "lacks a declared time base for the latency quantity",), failures
+
+# Digital acquisition is one bounded source declaration, never host attestation.
+def test_env_digital_source_positive_is_scoped_and_keeps_measurement_unknown() -> None:
+    path = "src/verifier/domains/env.py"
+    source = (ROOT / path).read_text(encoding="utf-8")
+    scan = ctx._scan(source)
+    assert ctx._env_digital_acquisition_lines(scan, path=path)
+    assert _decision("vstd-environment", "SENSOR").status == "APPLIES"
+    assert _decision("vstd-environment", "MEASUREMENT").status == "UNKNOWN"
+    assert _spec("vstd-environment").specializations == ("POLICY", "SENSOR")
+    assert {row.id for row in namespace_registry()["SENSOR"].obligations} == {
+        "SENSOR-0.1-acquisition-and-observations", "SENSOR-0.2-calibration-and-envelope",
+        "SENSOR-0.3-sampling-and-faults"}
+    decision = _decision("vstd-environment", "SENSOR")
+    assert "NOT_ESTABLISHED" in decision.reason
+    assert ctx.evidence_failures(ROOT, (decision,)) == ()
+
+
+@pytest.mark.parametrize("change", ["wrong_receiver", "spoofed_import", "aliased_import", "local_shadow",
+    "global_shadow", "fake_string", "missing_field", "extra_field", "arguments", "wrong_attribute",
+    "indirect_call", "missing_import", "parameters", "reflective_global", "definition_default", "definition_decorator",
+    "collector_rebind", "evaluator_rebind", "collector_delete", "collector_global"])
+def test_env_digital_source_rejects_spoofed_or_aliased_acquisition(tmp_path: Path, change: str) -> None:
+    _copy_census(tmp_path)
+    path = "src/verifier/domains/env.py"
+    target = tmp_path / path
+    source = target.read_text(encoding="utf-8")
+    replacements = {
+        "wrong_receiver": ("platform.system()", "object().system()"),
+        "spoofed_import": ("import platform\n", "import fake_platform as platform\n"),
+        "aliased_import": ("import platform\n", "import platform as named_platform\n"),
+        "local_shadow": ('    return {"system":', '    platform = object()\n    return {"system":'),
+        "global_shadow": ("import sys\n", "import sys\nplatform = object()\n"),
+        "fake_string": ("platform.system()", repr("platform.system()")),
+        "missing_field": ('"machine": platform.machine(),', ""),
+        "extra_field": ('"byteorder": sys.byteorder}', '"byteorder": sys.byteorder, "extra": platform.system()}'),
+        "arguments": ("platform.system()", "platform.system('unexpected')"),
+        "wrong_attribute": ("sys.byteorder", "sys.platform"),
+        "indirect_call": ("platform.system()", "getattr(platform, 'system')()"),
+        "missing_import": ("import sys\n", ""),
+        "parameters": ("def collect_configuration()", "def collect_configuration(platform=None)"),
+        "reflective_global": ("import sys\n", "import sys\ngetattr(__builtins__, 'globals')()['platform'] = object()\n"),
+        "definition_default": ("budget: Budget) -> dict:", "budget: Budget = object()) -> dict:"),
+        "definition_decorator": ("def evaluate(check:", "@print('spoof')\ndef evaluate(check:"),
+        "collector_rebind": ('    return {"files": len(files), "scope": "retained-process-observations"}', '    return {"files": len(files), "scope": "retained-process-observations"}\ncollect_configuration = \'fake\'\n'),
+        "evaluator_rebind": ('    return {"files": len(files), "scope": "retained-process-observations"}', '    return {"files": len(files), "scope": "retained-process-observations"}\nevaluate = \'fake\'\n'),
+        "collector_delete": ('    return {"files": len(files), "scope": "retained-process-observations"}', '    return {"files": len(files), "scope": "retained-process-observations"}\ndel collect_configuration\n'),
+        "collector_global": ("budget: Budget) -> dict:\n", "budget: Budget) -> dict:\n    global collect_configuration\n    collect_configuration = 'fake'\n"),
+    }
+    old, new = replacements[change]
+    assert source.count(old) == 1
+    source = source.replace(old, new)
+    if change == "aliased_import":
+        source = source.replace("platform.", "named_platform.")
+    target.write_text(source, encoding="utf-8")
+    scan = ctx._scan(source)
+    assert ctx._env_digital_acquisition_lines(scan, path=path) == ()
+    assert ctx._env_digital_signal_lines(scan, path=path)
+    positive = _fixture_decision("vstd-environment", "SENSOR", "APPLIES", path, "collect_configuration", target)
+    assert ctx.evidence_failures(tmp_path, (positive,))
+    undecided = dataclasses.replace(positive, status="UNKNOWN")
+    assert ctx.evidence_failures(tmp_path, (undecided,)) == ()
+    wrong_absence = _whole_module_decision("vstd-environment", "SENSOR", "DOES_NOT_APPLY", path, target)
+    assert any("matches the SENSOR test" in item for item in ctx.evidence_failures(tmp_path, (wrong_absence,)))
+
+
+@pytest.mark.parametrize("kind", ["docstring", "comment", "literal"])
+def test_env_digital_source_noncode_mentions_do_not_establish_acquisition(kind: str) -> None:
+    text = "platform.system() sys.byteorder collect_configuration"
+    source = repr(text) if kind == "docstring" else "# " + text if kind == "comment" else "NOTE = " + repr(text)
+    scan = ctx._scan(source)
+    assert ctx._env_digital_signal_lines(scan, path="src/verifier/domains/env.py") == ()
+    assert ctx._env_digital_acquisition_lines(scan, path="src/verifier/domains/env.py") == ()
+
+
+def test_env_digital_source_ignores_noncode_additions_to_the_valid_collector() -> None:
+    path = "src/verifier/domains/env.py"
+    source = (ROOT / path).read_text(encoding="utf-8")
+    expected = ctx._env_digital_acquisition_lines(ctx._scan(source), path=path)
+    assert expected
+    prose = '\n# platform.system() and arbitrary acquisition are prose\nNOTE = "sys.modules and calibration are prose"\n'
+    assert ctx._env_digital_acquisition_lines(ctx._scan(source + prose), path=path) == expected
+
+
+@pytest.mark.parametrize("path", ["src/verifier/domains/contracts/env_checks.py", "src/verifier/domains/../domains/env.py", "elsewhere/env.py"])
+def test_env_digital_source_does_not_normalize_or_borrow_another_path(path: str) -> None:
+    source = (ROOT / "src/verifier/domains/env.py").read_text(encoding="utf-8")
+    scan = ctx._scan(source)
+    assert ctx._env_digital_signal_lines(scan, path=path) == ()
+    assert ctx._env_digital_acquisition_lines(scan, path=path) == ()
+
+
+def test_env_digital_source_cannot_be_borrowed_by_a_foreign_owner(tmp_path: Path) -> None:
+    _copy_census(tmp_path)
+    decision = dataclasses.replace(_decision("vstd-environment", "SENSOR"), object_id="vstd-receipt")
+    assert ctx.evidence_failures(tmp_path, (decision,))
+
+
+def test_env_digital_source_missing_path_is_explicit_failure(tmp_path: Path) -> None:
+    failures = ctx.evidence_failures(tmp_path, (_decision("vstd-environment", "SENSOR"),))
+    assert failures == ("src/verifier/domains/env.py: missing",)
+
+
+def test_env_digital_source_refutes_the_old_physical_only_denial(tmp_path: Path) -> None:
+    _copy_census(tmp_path)
+    path = "src/verifier/domains/env.py"
+    wrong = _whole_module_decision("vstd-environment", "SENSOR", "DOES_NOT_APPLY", path, tmp_path / path)
+    assert any("matches the SENSOR test" in item for item in ctx.evidence_failures(tmp_path, (wrong,)))
+
+
+@pytest.mark.parametrize("mutation", ["evaluator_globals", "collector_globals", "evaluator_replaces_collector", "indirect_globals"])
+def test_env_digital_source_rejects_known_evaluator_global_mutations(tmp_path: Path, mutation: str) -> None:
+    _copy_census(tmp_path)
+    path = "src/verifier/domains/env.py"
+    target = tmp_path / path
+    source = target.read_text(encoding="utf-8")
+    statements = {
+        "evaluator_globals": 'evaluate.__globals__["platform"] = object()',
+        "collector_globals": 'collect_configuration.__globals__["platform"] = object()',
+        "evaluator_replaces_collector": 'evaluate.__globals__["collect_configuration"] = object()',
+        "indirect_globals": 'getattr(evaluate, "__globals__")["platform"] = object()',
+    }
+    anchor = "budget: Budget) -> dict:\n"
+    assert source.count(anchor) == 1
+    source = source.replace(anchor, anchor + "    " + statements[mutation] + "\n")
+    target.write_text(source, encoding="utf-8")
+    scan = ctx._scan(source)
+    assert ctx._env_digital_signal_lines(scan, path=path)
+    assert ctx._env_digital_acquisition_lines(scan, path=path) == ()
+    positive = _fixture_decision("vstd-environment", "SENSOR", "APPLIES", path, "collect_configuration", target)
+    assert ctx.evidence_failures(tmp_path, (positive,))
+    assert ctx.evidence_failures(tmp_path, (dataclasses.replace(positive, status="UNKNOWN"),)) == ()
+    absence = _whole_module_decision("vstd-environment", "SENSOR", "DOES_NOT_APPLY", path, target)
+    assert any("matches the SENSOR test" in failure for failure in ctx.evidence_failures(tmp_path, (absence,)))
+
+
+def test_env_reviewed_evaluator_witness_uses_the_current_parser_structure() -> None:
+    source = (ROOT / "src/verifier/domains/env.py").read_text(encoding="utf-8")
+    actual = _top_level(source, "evaluate")
+    expected = ast.parse(ctx._ENV_REVIEWED_EVALUATOR_SOURCE).body[0]
+    assert ast.dump(actual, include_attributes=False) == ast.dump(expected, include_attributes=False)
+    assert isinstance(expected, ast.FunctionDef)
+
+
+def test_env_reviewed_evaluator_identity_preserves_comment_and_line_moves() -> None:
+    path = "src/verifier/domains/env.py"
+    source = (ROOT / path).read_text(encoding="utf-8")
+    source = source.replace("def evaluate(check:", "\n# Exact reviewed function with moved source locations\ndef evaluate(check:")
+    source = source.replace('    return {"files": len(files)', '    # Non-executable comment, no source semantic mutation\n    return {"files": len(files)')
+    assert ctx._env_digital_acquisition_lines(ctx._scan(source), path=path)
+    assert _decision("vstd-environment", "MEASUREMENT").status == "UNKNOWN"

@@ -72,26 +72,56 @@ def _signature(function: ast.FunctionDef, names: tuple[str, ...], deferred: bool
             and (deferred or all(node is None or isinstance(node, (ast.Name, ast.Constant)) for node in annotations)))
 
 
-def _read_only_namespace_call(call: ast.Call,
-                              parents: dict[ast.AST, ast.AST]) -> bool:
-    """Accept a namespace view only when syntax cannot mutate or return it.
+def _is_read_only_globals_peer(node: ast.AST | None) -> bool:
+    """Return True only for a call-free, subscript-free ``fn.__globals__`` read."""
+    return (
+        isinstance(node, ast.Attribute)
+        and node.attr == "__globals__"
+        and isinstance(node.value, (ast.Name, ast.Attribute))
+        and not any(
+            isinstance(child, (ast.Call, ast.Subscript))
+            for child in ast.walk(node.value)
+        )
+    )
 
-    Membership, comparison and fixed read methods inspect data. Keyword
-    expansion makes a new argument mapping. A raw mapping, subscript, update,
-    assignment, return or arbitrary-call argument remains dynamic.
+
+def _read_only_namespace_call(
+    call: ast.AST,
+    parents: dict[ast.AST, ast.AST],
+    *,
+    namespace_dict_view: bool = False,
+    allow_set_call: bool = False,
+) -> bool:
+    """Accept a namespace call or view only when syntax cannot mutate or return it.
+
+    Membership, comparison, key-set extraction, and fixed read methods inspect
+    data. Identity checks (``is`` / ``is not``) against ``None`` or a read-only
+    ``.__globals__`` attribute compare object identity only without invoking
+    ``__eq__`` or aliasing the dict. Raw mapping escapes, subscripts, updates,
+    assignments, returns, and arbitrary-call arguments remain dynamic.
     """
-    if not isinstance(call.func, ast.Name) or call.func.id not in {"globals", "locals", "vars"}:
-        return False
-    if call.keywords or (call.func.id in {"globals", "locals"} and call.args) \
-            or (call.func.id == "vars" and len(call.args) != 1):
-        return False
+    if namespace_dict_view:
+        allow_globals_peer = True
+    else:
+        if (
+            not isinstance(call, ast.Call)
+            or not isinstance(call.func, ast.Name)
+            or call.func.id not in {"globals", "locals", "vars"}
+        ):
+            return False
+        if call.keywords or (call.func.id in {"globals", "locals"} and call.args) \
+                or (call.func.id == "vars" and len(call.args) != 1):
+            return False
+        allow_globals_peer = call.func.id == "vars" and isinstance(call.args[0], ast.Name)
+
     def fixed_comparison(compare: ast.Compare, value: ast.AST) -> bool:
         """Prove that ``value`` is inspected against fixed syntax, not escaped.
 
         Equality is restricted to literal mappings because a runtime-selected
         peer can receive the namespace through reflected ``__eq__``. Membership
         is accepted only for a literal key looked up in the namespace view.
-        Identity against ``None`` cannot invoke user code.
+        Identity against ``None`` or a read-only ``__globals__`` attribute
+        cannot invoke user code or leak the namespace reference.
         """
         if len(compare.ops) != 1 or len(compare.comparators) != 1:
             return False
@@ -101,7 +131,9 @@ def _read_only_namespace_call(call: ast.Call,
                     and type(left.value) is str)
         if isinstance(operation, (ast.Is, ast.IsNot)):
             other = right if left is value else left if right is value else None
-            return isinstance(other, ast.Constant) and other.value is None
+            if isinstance(other, ast.Constant) and other.value is None:
+                return True
+            return allow_globals_peer and _is_read_only_globals_peer(other)
         if not isinstance(operation, (ast.Eq, ast.NotEq)) or left is not value:
             return False
         try:
@@ -112,7 +144,16 @@ def _read_only_namespace_call(call: ast.Call,
     parent = parents.get(call)
     if isinstance(parent, ast.Compare):
         return fixed_comparison(parent, call)
-    if isinstance(parent, (ast.BoolOp, ast.UnaryOp)):
+    if not namespace_dict_view and isinstance(parent, (ast.BoolOp, ast.UnaryOp)):
+        return True
+    if (
+        allow_set_call
+        and isinstance(parent, ast.Call)
+        and isinstance(parent.func, ast.Name)
+        and parent.func.id == "set"
+        and parent.args == [call]
+        and not parent.keywords
+    ):
         return True
     if isinstance(parent, ast.Attribute) and parent.value is call \
             and parent.attr in {"copy", "get", "items", "keys", "values"}:
@@ -144,14 +185,14 @@ def _read_only_namespace_call(call: ast.Call,
                     isinstance(parents.get(node), ast.Compare)
                     and fixed_comparison(parents[node], node) for node in loads)
             return False
-        view = parents.get(invocation)
-        if not isinstance(view, ast.comprehension) or view.iter is not invocation:
+        comp_view = parents.get(invocation)
+        if not isinstance(comp_view, ast.comprehension) or comp_view.iter is not invocation:
             return False
-        owner = parents.get(view)
+        owner = parents.get(comp_view)
         if not isinstance(owner, (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
             return False
-        targets = (list(view.target.elts) if isinstance(view.target, (ast.Tuple, ast.List))
-                   else [view.target])
+        targets = (list(comp_view.target.elts) if isinstance(comp_view.target, (ast.Tuple, ast.List))
+                   else [comp_view.target])
         names = {target.id for target in targets if isinstance(target, ast.Name)}
         if len(names) != len(targets):
             return False
@@ -166,9 +207,66 @@ def _read_only_namespace_call(call: ast.Call,
     return False
 
 
+_PROVIDER_ORIGIN_INSPECTION = """def _loaded_provider_origin_is(name, expected, allow_missing):
+    import sys
+    from pathlib import Path, PosixPath, WindowsPath
+    from types import ModuleType
+
+    registry = sys.modules
+    if (type(registry) is not dict or type(name) is not str
+            or type(expected) not in (PosixPath, WindowsPath) or type(allow_missing) is not bool):
+        return False
+    provider = registry.get(name)
+    if provider is None:
+        return allow_missing is True
+    if type(provider) is not ModuleType:
+        return False
+    metadata = provider.__dict__
+    alias = metadata.get("__name__")
+    if not allow_missing and (type(alias) is not str or alias != name):
+        return False
+    origin = metadata.get("__file__")
+    if type(origin) not in (str, PosixPath, WindowsPath):
+        return False
+    try:
+        return Path(origin).resolve() == expected
+    except (OSError, RuntimeError, ValueError):
+        return False
+"""
+
+
+def _closed_provider_origin_inspections(tree: ast.Module) -> set[ast.AST]:
+    """Recognize only the closed reader that returns a Boolean origin comparison."""
+    function_name = "_loaded_provider_origin_is"
+    candidates = [node for node in tree.body
+                  if isinstance(node, ast.FunctionDef) and node.name == function_name]
+    if len(candidates) != 1:
+        return set()
+    function = candidates[0]
+    expected = ast.parse(_PROVIDER_ORIGIN_INSPECTION).body[0]
+    if not _signature(function, ("name", "expected", "allow_missing"), _deferred_annotations(tree)) \
+            or _body(function) != _body(expected):
+        return set()
+    from verifier.runtime.namespace_metadata import _writes
+
+    # Exclude any source-level alias or rebinding of the builtins on which this
+    # exact reader depends. Runtime loader or host integrity is separate.
+    writes = _writes(list(ast.walk(tree)))
+    if any(name in writes for name in ("type", "str", "dict", "bool", "OSError", "RuntimeError", "ValueError")):
+        return set()
+    return {
+        node for node in ast.walk(function)
+        if isinstance(node, ast.Attribute) and (
+            (node.attr == "modules" and isinstance(node.value, ast.Name) and node.value.id == "sys")
+            or (node.attr == "__dict__" and isinstance(node.value, ast.Name) and node.value.id == "provider")
+        )
+    }
+
+
 def _has_module_registry_reference(tree: ast.Module, nodes: list[ast.AST],
                                    permitted: set[ast.AST]) -> bool:
-    """The process module registry is always a runtime-selected namespace."""
+    """Keep registry selection dynamic unless an exact reader cannot expose a module."""
+    permitted.update(_closed_provider_origin_inspections(tree))
     parents = {child: node for node in nodes for child in ast.iter_child_nodes(node)}
     sys_names = {alias.asname or "sys" for node in nodes if isinstance(node, ast.Import)
                  for alias in node.names if alias.name == "sys"}
@@ -409,10 +507,11 @@ def has_dynamic_construction(tree: ast.Module, *, closed_lazy: bool,
     closed_importlib_reads = {("importlib.resources", "files"), ("importlib.util", "find_spec")}
     names = {name: {name} for name in builtins}
     modules = {"__builtins__": {"builtins"}}
+    imported_names: set[str] = set()
     metadata_roots: set[tuple[str, ...]] = set()
     nodes = list(ast.walk(tree))
     parents = {child: node for node in nodes for child in ast.iter_child_nodes(node)}
-    if _has_module_registry_reference(tree, nodes, permitted_source_imports or set()):
+    if _has_module_registry_reference(tree, nodes, set(permitted_source_imports or ())):
         return True
     shadowed = {node.id for node in nodes if isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del))}
     shadowed.update(node.name for node in nodes if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)))
@@ -424,17 +523,24 @@ def has_dynamic_construction(tree: ast.Module, *, closed_lazy: bool,
     for node in nodes:
         if isinstance(node, ast.Import):
             for alias in node.names:
-                shadowed.add(alias.asname or alias.name.split(".")[0])
+                local_name = alias.asname or alias.name.split(".")[0]
+                shadowed.add(local_name)
+                imported_names.add(local_name)
                 base = alias.name.split(".")[0]
                 if base in {"builtins", "importlib"}:
-                    modules.setdefault(alias.asname or base, set()).add(base)
+                    modules.setdefault(local_name, set()).add(base)
                 if base == "importlib" and not alias.asname:
                     metadata_roots.add((base, "metadata"))
                 elif alias.name == "importlib":
                     metadata_roots.add((alias.asname, "metadata"))
                 elif alias.name == "importlib.metadata" or alias.name.startswith("importlib.metadata."):
                     metadata_roots.add((alias.asname,))
-        elif isinstance(node, ast.ImportFrom) and not node.level:
+        elif isinstance(node, ast.ImportFrom):
+            for alias in node.names:
+                if alias.name != "*":
+                    imported_names.add(alias.asname or alias.name)
+            if node.level:
+                continue
             shadowed.update(alias.asname or alias.name for alias in node.names)
             base = (node.module or "").split(".")[0]
             if base not in {"builtins", "importlib"}:
@@ -463,6 +569,7 @@ def has_dynamic_construction(tree: ast.Module, *, closed_lazy: bool,
     # Only those exact loader references are exempt; another use of the same
     # imported function remains a capability escape below.
     permitted.update(permitted_source_imports or ())
+    permitted.update(_closed_provider_origin_inspections(tree))
     for node in tree.body:
         if isinstance(node, ast.FunctionDef) and (
                 (node.name == "__getattr__" and closed_lazy)
@@ -499,6 +606,18 @@ def has_dynamic_construction(tree: ast.Module, *, closed_lazy: bool,
                         or "builtins" in possible and node.attr in builtins
                         or "importlib" in possible and node.attr in loaders):
                     capability = {node.attr}
+            if (
+                node.attr == "__dict__"
+                and isinstance(node.value, ast.Name)
+                and node.value.id in imported_names
+                and not _read_only_namespace_call(
+                    node,
+                    parents,
+                    namespace_dict_view=True,
+                    allow_set_call=("set" not in shadowed),
+                )
+            ):
+                return True
         if capability:
             parent = parents.get(node)
             inspection = (capability == {"type"} and isinstance(parent, ast.Call)

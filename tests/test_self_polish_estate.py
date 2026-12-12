@@ -1,8 +1,12 @@
 from __future__ import annotations
 
 import ast
+import json
 from copy import deepcopy
 from pathlib import Path
+import subprocess
+import sys
+from typing import Any
 
 import pytest
 
@@ -20,6 +24,81 @@ from verifier.runtime.self_polish_estate import (
 
 
 ROOT = Path(__file__).resolve().parents[1]
+
+_TOML_BACKEND_PROBE = """\
+import json
+from pathlib import Path
+import sys
+
+root, fixture = (Path(value).resolve() for value in sys.argv[1:3])
+system = sys.argv[3]
+sys.path[:0] = [str(root / "src"), str(fixture)]
+if system == "self-polish-estate":
+    from verifier.runtime import self_polish_estate as selected
+elif system == "package-object-review":
+    from verifier.runtime import package_semantic_review_package_object as selected
+else:
+    raise ValueError(system)
+assert Path(selected.__file__).resolve().parent == root / "src/verifier/runtime"
+try:
+    backend = selected._toml_backend()
+except ModuleNotFoundError as error:
+    origins = []
+    frame = error.__traceback__
+    while frame is not None:
+        origins.append(frame.tb_frame.f_code.co_filename)
+        frame = frame.tb_next
+    print(json.dumps({"name": error.name, "source": origins[-1]}))
+else:
+    print(json.dumps({"available": backend is not None}))
+"""
+
+
+def _probe_toml_backend(tmp_path: Path, system: str, failures: dict[str, str]) -> dict[str, Any]:
+    """Run the original import statements against finite temporary parser files."""
+    for parser, missing_name in failures.items():
+        (tmp_path / f"{parser}.py").write_text(
+            f"raise ModuleNotFoundError('parser probe', name={missing_name!r})\n",
+            encoding="utf-8",
+        )
+    result = subprocess.run(
+        [sys.executable, "-I", "-S", "-B", "-c", _TOML_BACKEND_PROBE, str(ROOT), str(tmp_path), system],
+        check=True,
+        capture_output=True,
+        text=True,
+        cwd=tmp_path,
+        timeout=30,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
+    return json.loads(result.stdout)
+
+
+
+def test_missing_toml_parser_keeps_configuration_census_unestablished(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    (tmp_path / "pyproject.toml").write_text('[project.scripts]\nvstd = "example:main"\n', encoding="utf-8")
+    snapshot = {"files": [{"path": "pyproject.toml", "sha256": "sha256:" + "0" * 64}]}
+    monkeypatch.setattr(estate_module, "_toml_backend", lambda: None)
+    with pytest.raises(EstateError, match="^PYPROJECT_PARSER_UNAVAILABLE$"):
+        estate_module._pyproject_rows(tmp_path, snapshot)
+
+
+@pytest.mark.parametrize("missing", ["tomllib", "tomli"])
+def test_toml_backend_does_not_hide_a_transitive_import_failure(tmp_path: Path, missing: str) -> None:
+    failures = {missing: "broken_parser_dependency"}
+    if missing == "tomli":
+        failures["tomllib"] = "tomllib"
+    assert _probe_toml_backend(tmp_path, "self-polish-estate", failures) == {
+        "name": "broken_parser_dependency",
+        "source": str(tmp_path / f"{missing}.py"),
+    }
+
+
+def test_both_toml_parsers_absent_is_an_explicit_unavailable_result(tmp_path: Path) -> None:
+    assert _probe_toml_backend(tmp_path, "self-polish-estate", {"tomllib": "tomllib", "tomli": "tomli"}) == {
+        "available": False,
+    }
 
 
 @pytest.fixture(scope="module")

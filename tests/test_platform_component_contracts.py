@@ -179,7 +179,7 @@ def test_raw_platform_evidence_is_boundary_checked_before_public_upload() -> Non
     assert boundary["if"] == "always()"
     assert " ".join(boundary["run"].split()) == (
         "python scripts/check_release_boundary.py "
-        "platform-environment.json platform-contracts.xml"
+        '"${{ runner.temp }}/platform-environment.json" "${{ runner.temp }}/platform-contracts.xml"'
     )
     assert upload["if"] == (
         "always() && steps.platform-evidence-boundary.outcome == 'success'"
@@ -335,7 +335,13 @@ def test_manifest_tests_exist_and_are_in_the_four_coordinate_ci_command() -> Non
         "python -u -m pytest -vv -s --durations=10 --timeout=60"
     )
     assert "tests/test_" not in command
-    assert " ".join(command.split()) == report_builder.TEST_COMMAND
+    normalized = " ".join(command.split())
+    report_path = '--junitxml="${{ runner.temp }}/platform-contracts.xml"'
+    assert normalized.endswith(" " + report_path)
+    # The portable report records test scope with the report basename.
+    # The workflow's runner-local destination is checked separately above.
+    canonical = normalized.removesuffix(report_path) + "--junitxml=platform-contracts.xml"
+    assert canonical == report_builder.TEST_COMMAND
     assert 'testpaths = ["tests"]' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     for test_module in mapped_tests:
         assert (ROOT / test_module).is_file()
@@ -405,8 +411,8 @@ def test_workflow_builds_report_after_tests_and_uploads_only_boundary_checked_ev
     ]
     assert raw_upload["with"]["retention-days"] == 30
     assert set(raw_upload["with"]["path"].splitlines()) == {
-        "platform-environment.json",
-        "platform-contracts.xml",
+        "${{ runner.temp }}/platform-environment.json",
+        "${{ runner.temp }}/platform-contracts.xml",
     }
     assert report_upload["if"] == "success()"
     assert "${{ github.run_id }}-${{ github.run_attempt }}" in report_upload[

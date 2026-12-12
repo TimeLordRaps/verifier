@@ -22,18 +22,19 @@ from verifier.runtime.package_original_kind_profiles import (
 
 EXPECTED_PARTITION_COUNTS = {
     "retained": 27,
-    "runtime": 122,
+    "runtime": 125,
     "domains": 38,
     "experiments_hardware": 62,
     "python_apps_public_cli": 41,
     "repository_assets": 40,
     "scripts_examples": 55,
-    "tests_normative": 83,
+    "tests_normative": 84,
 }
 # The prior central denominator was already stale before the normative
 # crosswalk arrived: the runtime ASSET checker had taken runtime from 119 to
 # 120.  The policy-enforcement engine and the transaction-execution coordinator
-# then took runtime to 122.  Removing these exact four rows reconstructs the
+# then took runtime to 122. Three source-profile diagnostics raise it to 125.
+# Removing these exact eight rows reconstructs the
 # former 464 equation.
 BASELINE_464_PARTITION_COUNTS = {
     **EXPECTED_PARTITION_COUNTS,
@@ -45,8 +46,11 @@ DENOMINATOR_ADDITIONS_SINCE_464 = {
         "vstd-asset-tier0-execution-verifier",
         "vstd-policy-enforcement-engine",
         "vstd-transaction-execution-coordinator",
+        "vstd-package-source-profile-pending-codec",
+        "vstd-package-source-profile-pending-view",
+        "vstd-package-source-profile-diagnostic",
     ),
-    "tests_normative": ("vstd-agency-surface-crosswalk-assets",),
+    "tests_normative": ("vstd-agency-surface-crosswalk-assets", "vstd-test-owner-source-review-corpus"),
 }
 
 
@@ -72,16 +76,37 @@ def test_denominator_is_the_exact_disjoint_partition_equation() -> None:
             if previous != name:
                 duplicates.append((object_id, previous, name))
     assert duplicates == []
-    assert len(owners) == sum(EXPECTED_PARTITION_COUNTS.values()) == 468
+    assert len(owners) == sum(EXPECTED_PARTITION_COUNTS.values()) == 472
     assert VERIFIER_PACKAGE_OBJECT_DENOMINATOR == len(owners)
 
     assert sum(BASELINE_464_PARTITION_COUNTS.values()) == 464
-    assert 464 + sum(map(len, DENOMINATOR_ADDITIONS_SINCE_464.values())) == 468
+    assert 464 + sum(map(len, DENOMINATOR_ADDITIONS_SINCE_464.values())) == 472
     for name, additions in DENOMINATOR_ADDITIONS_SINCE_464.items():
         assert set(additions) <= set(documents[name])
         assert len(documents[name]) - len(additions) == (
             BASELINE_464_PARTITION_COUNTS[name]
         )
+
+    # Exercise the real source-bound aggregate with an exact current file map.
+    root = Path(__file__).resolve().parents[1]
+    paths = {path for _name, module, _profile in catalog._CATALOGS
+             for row in module.review_document().values() for path in row["expected_owned_paths"]}
+    files = {path: "sha256:" + sha256((root / path).read_bytes()).hexdigest() for path in paths}
+    verified = catalog.validated_review_document(root, files)
+    assert len(verified) == 472
+    assert sum(len(row["questions"]) for row in verified.values()) == 11_800
+    for object_id in ("vstd-package-source-profile-pending-codec", "vstd-package-source-profile-pending-view", "vstd-package-source-profile-diagnostic"):
+        questions = verified[object_id]["questions"]
+        assert questions["VERIFIER"]["status"] == "APPLIES"
+        assert all(cell["status"] == "UNRESOLVED" for kind, cell in questions.items() if kind != "VERIFIER")
+    # The still-468 stored-registry shape cannot close the 472-source denominator.
+    from verifier.runtime import package_manifest_migration as migration
+    rows = {"synthetic-" + str(i): {} for i in range(468)}
+    closure, gaps = migration._original_kind_closure(rows, root=None, exact_rows=True, source_binding=None)
+    assert closure["status"] == "UNKNOWN"
+    assert closure["diagnostic"] == "PACKAGE_ORIGINAL_KIND_CATALOG_OBJECT_DENOMINATOR_DIFFERS:468"
+    assert closure["question_count"] == 11_800
+    assert gaps == []
 
 
 def test_composition_refuses_omitted_duplicated_and_unknown_rows() -> None:
@@ -91,7 +116,7 @@ def test_composition_refuses_omitted_duplicated_and_unknown_rows() -> None:
     omitted["runtime"].pop("vstd-asset-tier0-execution-verifier")
     with pytest.raises(
         ValueError,
-        match="PACKAGE_ORIGINAL_KIND_CATALOG_OBJECT_DENOMINATOR_DIFFERS:467",
+        match="PACKAGE_ORIGINAL_KIND_CATALOG_OBJECT_DENOMINATOR_DIFFERS:471",
     ):
         catalog._compose_review_documents(omitted)
 
@@ -113,7 +138,7 @@ def test_composition_refuses_omitted_duplicated_and_unknown_rows() -> None:
     )
     with pytest.raises(
         ValueError,
-        match="PACKAGE_ORIGINAL_KIND_CATALOG_OBJECT_DENOMINATOR_DIFFERS:469",
+        match="PACKAGE_ORIGINAL_KIND_CATALOG_OBJECT_DENOMINATOR_DIFFERS:473",
     ):
         catalog._compose_review_documents(unknown)
 
@@ -122,11 +147,11 @@ def test_catalogs_cover_exact_full_object_and_question_denominators(
     runtime_coordinate_isolated,
 ) -> None:
     document = catalog.review_document()
-    assert len(document) == VERIFIER_PACKAGE_OBJECT_DENOMINATOR == 468
+    assert len(document) == VERIFIER_PACKAGE_OBJECT_DENOMINATOR == 472
     assert (
         sum(len(row["questions"]) for row in document.values())
         == catalog.ORIGINAL_KIND_QUESTION_DENOMINATOR
-        == 11_700
+        == 11_800
     )
     assert all(
         tuple(row["questions"]) == tuple(ORIGINAL_NON_OBJECT_KINDS)
@@ -584,8 +609,10 @@ def test_admission_closure_report_counts_missing_or_unresolved_exact_cells(
     monkeypatch: pytest.MonkeyPatch,
     runtime_coordinate_isolated,
 ) -> None:
-    source_document = catalog.review_document()
-    document = _synthetic_document(list(source_document))
+    # Synthetic claims must not enroll a real owner in a source-specific review.
+    document = _synthetic_document([
+        f"synthetic-owner-{index}" for index in range(VERIFIER_PACKAGE_OBJECT_DENOMINATOR)
+    ])
     monkeypatch.setattr(
         catalog,
         "validated_review_document",
@@ -1479,7 +1506,7 @@ def test_full_closure_assembles_assignments_in_global_object_order(
     runtime_coordinate_isolated, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # With every gate reported clear, the partial profiles are still only a
-    # subset of the 468 objects, so sealing must refuse on the object denominator.
+    # subset of the 472 objects, so sealing must refuse on the object denominator.
     # Before the fix, concatenating per-profile tuples produced an unsorted
     # assignment tuple that failed validate_profile first.
     monkeypatch.setattr(catalog, "unresolved_cells", lambda: ())
@@ -2116,3 +2143,28 @@ def test_admission_closes_only_when_the_declared_source_validator_passes(
         "VALIDATOR_FAILED:runtime:validate_declared_source_bytes:ValueError:"
         "RUNTIME_ORIGINAL_KIND_DECLARED_SOURCE_STALE:subject:subject.py"
     )
+
+
+def test_fixture_ledger_actor_base_review_preserves_every_prior_assignment():
+    from dataclasses import replace
+
+    current = catalog.scripts_examples.SCRIPT_EXAMPLE_PARTIAL_PROFILE
+    reviewed = {"vstd-release-artifact-controller", "vstd-scitt-requirement-consistency-verifier"}
+    previous = tuple(
+        replace(row, decisions=tuple(d for d in row.decisions if d.kind != "RECEIPT"))
+        if row.object_id in reviewed else row
+        for row in current.assignments
+    )
+    assert sum(len(row.decisions) for row in current.assignments) - sum(len(row.decisions) for row in previous) == 2
+    current_binding = catalog.scripts_examples.REVIEWED_SOURCE_BINDING_DIGEST
+    assert current.claim_boundary.count(current_binding) == 1
+    boundary = current.claim_boundary.replace(
+        current_binding,
+        "sha256:7bc5c4e120a7b80536665c39452a6dd105220d6f89deb7b12c14dbb01136d65b",
+    )
+    before = catalog.seal_profile(current.profile_id, current.revision, boundary, previous)
+    assert before.canonical_digest == catalog._FIXTURE_LEDGER_BASE_PROFILE
+    assert catalog._fixture_ledger_base_assignment(before) == catalog._fixture_ledger_base_assignment(current)
+    mixed = catalog.seal_profile(current.profile_id, current.revision, current.claim_boundary, previous)
+    with pytest.raises(ValueError, match="PACKAGE_FIXTURE_LEDGER_ACTOR_BASE_PROFILE_CHANGED"):
+        catalog._fixture_ledger_base_assignment(mixed)

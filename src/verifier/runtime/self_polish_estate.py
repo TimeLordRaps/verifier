@@ -23,7 +23,6 @@ import shutil
 import stat
 import subprocess
 import sys
-import tomllib
 from typing import Any
 
 import verifier as verifier_package
@@ -989,15 +988,37 @@ def _cli_rows(root: Path, snapshot: dict[str, Any]) -> list[dict[str, Any]]:
     return rows
 
 
+def _toml_backend() -> Any:
+    """Load a TOML (Tom's Obvious Minimal Language) parser only when needed.
+
+    Python 3.10 may install the optional discovery-toml extra. Its absence
+    establishes no result about the selected configuration.
+    """
+    try:
+        import tomllib
+    except ModuleNotFoundError as exc:
+        if exc.name != "tomllib":
+            raise
+        try:
+            import tomli as tomllib
+        except ModuleNotFoundError as exc:
+            if exc.name != "tomli":
+                raise
+            return None
+    return tomllib
+
+
 def _pyproject_rows(root: Path, snapshot: dict[str, Any]) -> tuple[list[dict[str, Any]], list[str]]:
     relative = "pyproject.toml"
     refs = _source_refs(snapshot, relative)
     _require(bool(refs), "PYPROJECT_UNTRACKED")
     raw = (root / relative).read_bytes()
     _require(len(raw) <= MAX_AST_BYTES, "PYPROJECT_CAPACITY_EXHAUSTED")
+    parser = _toml_backend()
+    _require(parser is not None, "PYPROJECT_PARSER_UNAVAILABLE")
     try:
-        value = tomllib.loads(raw.decode("utf-8"))
-    except (UnicodeError, tomllib.TOMLDecodeError) as exc:
+        value = parser.loads(raw.decode("utf-8"))
+    except (UnicodeError, parser.TOMLDecodeError) as exc:
         raise EstateError("PYPROJECT_INVALID") from exc
     scripts = value.get("project", {}).get("scripts")
     _require(type(scripts) is dict and bool(scripts), "CONSOLE_ALIAS_REGISTRY_INVALID")

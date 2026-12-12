@@ -290,16 +290,16 @@ def test_package_profiles_include_all_nine_agency_routes_without_catalog_drift()
     matrix = package_contract_profiles.contract_coverage_matrix()
     rows = list(matrix["kinds"].values())
     routes = [route for row in rows for route in row["routes"]]
-    # The 293-route denominator is the disjoint union of four route types.
+    # The 298-route denominator is the disjoint union of four route types.
     assert Counter(route["route_type"] for route in routes) == {
         "SOURCE_ADAPTER": 114,
         "NATIVE_RECHECKER": 113,
-        "PACKAGE_EXECUTION_ADAPTER": 45,
+        "PACKAGE_EXECUTION_ADAPTER": 50,
         "ADDED_KIND_BEHAVIORAL": 21,
     }
     coordinates = [route["coordinate"] for route in routes]
     assert len(coordinates) == len(set(coordinates))
-    assert len(coordinates) == matrix["route_denominator"] == 293
+    assert len(coordinates) == matrix["route_denominator"] == 298
     agency = {row["coordinate"] for row in agency_surface.catalog()}
     assert len(agency) == 9
     agency_routes = [route for route in routes if route["coordinate"] in agency]
@@ -308,7 +308,7 @@ def test_package_profiles_include_all_nine_agency_routes_without_catalog_drift()
     assert {route["adapter"] for route in agency_routes} == {
         "verifier-retained-agency-surface-1"
     }
-    # The 364 defined obligations are the disjoint union of route obligations,
+    # The 369 defined obligations are the disjoint union of route obligations,
     # profile obligations, and repository-admission obligations.
     route_ids = {route["obligation_id"] for route in routes}
     profile_ids = {
@@ -319,12 +319,12 @@ def test_package_profiles_include_all_nine_agency_routes_without_catalog_drift()
     admission_ids = {
         row["obligation_id"] for row in matrix["repository_admission_obligations"]
     }
-    assert len(route_ids) == 293
+    assert len(route_ids) == 298
     assert len(profile_ids) == 62
     assert len(admission_ids) == 9
     assert not (route_ids & profile_ids)
     assert not (route_ids & admission_ids)
     assert not (profile_ids & admission_ids)
-    assert len(route_ids | profile_ids | admission_ids) == 364
-    assert matrix["defined_obligation_denominator"] == 364
+    assert len(route_ids | profile_ids | admission_ids) == 369
+    assert matrix["defined_obligation_denominator"] == 369
     assert matrix["findings"] == []

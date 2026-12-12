@@ -1830,9 +1830,9 @@ SOURCE_REVIEW_LEDGER: dict[str, dict[str, Any]] = {
     },
     "RECEIPT:RECEIPT-3.1": {
         "disposition": "ACCEPT_REPIN",
-        "change_class": ["DOC_ONLY:NAMESPACE_OBJECTS.md", "DOC_ONLY:VSTD-1.md", "NAMESPACE_LAYOUT_VALIDATION"],
-        "prior_mechanism_digest": "sha256:279b9c75b4a92071c53a8e3bfadb195b14adc3ef05e5097304dcb43075a83ef2",
-        "reviewed_mechanism_digest": "sha256:98f2a3ac514f6159d9a8b9ff50f8465e8e0a94b8067a79d9659db941936e0aaa",
+        "change_class": ["GIT_STATUS_PORCELAIN_LEADING_SPACE_PRESERVATION"],
+        "prior_mechanism_digest": "sha256:98f2a3ac514f6159d9a8b9ff50f8465e8e0a94b8067a79d9659db941936e0aaa",
+        "reviewed_mechanism_digest": "sha256:e516cf2cacc3738b7239365ec7ee1f3d155b2e0501ad3ecb2d204800a20542a8",
     },
     "ROLE:ROLE-3.1": {
         "disposition": "ACCEPT_REPIN",

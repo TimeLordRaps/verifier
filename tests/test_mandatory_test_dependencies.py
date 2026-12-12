@@ -15,13 +15,11 @@ import importlib.metadata
 from pathlib import Path
 import re
 
-from test_optional_dependency_collection import IMPORT_NAME, declared_extras
+from test_optional_dependency_collection import IMPORT_NAME, REQUIRED_BY, declared_extras
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 TESTS = Path(__file__).resolve().parent
 PYPROJECT = REPO_ROOT / "pyproject.toml"
-# Mandatory distributions that the ``test`` extra does not name, each with the declared package that requires it.
-REQUIRED_BY = {"referencing": "jsonschema", "packaging": "pytest"}
 
 
 def _normal(distribution: str) -> str:
@@ -80,10 +78,13 @@ def test_the_mandatory_names_are_the_test_extra_and_the_packages_it_requires() -
 
 
 def test_the_unnamed_mandatory_packages_are_unconditional_requirements_of_the_named_ones() -> None:
+    requirements_by_parent = {
+        "jsonschema": importlib.metadata.requires("jsonschema") or [],
+        "pytest": importlib.metadata.requires("pytest") or [],
+    }
+    assert set(requirements_by_parent) == set(REQUIRED_BY.values())
     for dependency, parent in REQUIRED_BY.items():
-        unconditional = [
-            requirement for requirement in importlib.metadata.requires(parent) or [] if "extra ==" not in requirement
-        ]
+        unconditional = [requirement for requirement in requirements_by_parent[parent] if ";" not in requirement]
         names = {_normal(re.split(r"[\s;<>=!~\[(]", requirement, maxsplit=1)[0]) for requirement in unconditional}
         assert _normal(dependency) in names, (dependency, parent)
 

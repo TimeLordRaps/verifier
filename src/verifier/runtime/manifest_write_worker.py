@@ -24,7 +24,7 @@ def source_pins() -> dict[str, str]:
     return {path.relative_to(root).as_posix(): "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(paths)}
 
 
-def observe(directory: Path) -> dict[str, Any]:
+def observe(directory: Path, permission_request=None) -> dict[str, Any]:
     import argparse
     from concurrent.futures import ThreadPoolExecutor
     from contextlib import redirect_stdout
@@ -43,9 +43,19 @@ def observe(directory: Path) -> dict[str, Any]:
 
     def repository(name: str) -> Path:
         root = directory / name
-        root.mkdir()
+        permission_case = name in ("permission-allow", "permission-deny")
+        if permission_case:
+            if permission_request is None or root.is_symlink() or not root.is_dir() or any(root.iterdir()):
+                raise ValueError("precreated private fixture differs")
+        else:
+            root.mkdir()
         subprocess.run(["git", "init", "-q", str(root)], capture_output=True, check=True, timeout=10)
-        (root / "subject.py").write_bytes(subject.encode("utf-8"))
+        if permission_case:
+            child = root / "src"
+            child.mkdir()
+            (child / "demo.py").write_bytes(b"def marker(): return 3\n")
+        else:
+            (root / "subject.py").write_bytes(subject.encode("utf-8"))
         return root
 
     def template(root: Path, *, preview: bool = False) -> int:
@@ -258,9 +268,107 @@ def observe(directory: Path) -> dict[str, Any]:
         "outcomes": outcomes, "published": text(target), "attempt_limit": 1,
         "publication_attempts": sorted(concurrent_attempts.values()),
         "source_before": subject, "source_after": text(root / "subject.py")}
-    return {"template": created, "format": formatted, "invalid": invalid,
+    extra = None
+    if permission_request is not None:
+        try:
+            extra = local_permissions(directory, permission_request, repository)
+        except Exception:
+            pass
+    return {**({"local_permissions": extra} if extra is not None else {}), "template": created, "format": formatted, "invalid": invalid,
             "publication": publications, "partial": interrupted, "concurrent": concurrent}
 
+
+
+def local_permissions(directory, request, repository):
+    import argparse
+    import ctypes
+    from ctypes import wintypes
+    from contextlib import redirect_stdout, redirect_stderr
+    import io
+    import stat
+    import subprocess
+    from verifier.runtime import namespace_cli, public_cli
+    from verifier.runtime.tier_zero_profile import canonical_bytes, value_digest
+
+    if sys.platform != "win32":
+        return None
+
+    class SecurityAttributes(ctypes.Structure):
+        _fields_ = [("length", wintypes.DWORD), ("descriptor", ctypes.c_void_p), ("inherit", wintypes.BOOL)]
+
+    def restrict_new(path):
+        api = ctypes.WinDLL("advapi32", use_last_error=True)
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        descriptor = ctypes.c_void_p()
+        acl = "D:(D;;0x00000002;;;WD)(A;OICI;FA;;;OW)"
+        if not api.ConvertStringSecurityDescriptorToSecurityDescriptorW(acl, 1, ctypes.byref(descriptor), None):
+            raise ctypes.WinError(ctypes.get_last_error())
+        try:
+            attr = SecurityAttributes(ctypes.sizeof(SecurityAttributes), descriptor, False)
+            if not kernel.CreateDirectoryW(str(path), ctypes.byref(attr)):
+                raise ctypes.WinError(ctypes.get_last_error())
+        finally:
+            kernel.LocalFree(descriptor)
+
+    def run(*args):
+        stream = io.StringIO()
+        with redirect_stdout(stream), redirect_stderr(stream):
+            return public_cli.main(list(args)), stream.getvalue()
+
+    def winerror(handler, args):
+        try:
+            handler(args)
+        except PermissionError as err:
+            return {"windows_error": err.winerror, "errno": err.errno}
+        raise ValueError("expected local permission refusal")
+
+    template = {}
+    for mode in ("allow", "deny"):
+        root = directory / ("permission-" + mode)
+        if mode == "allow":
+            root.mkdir()
+        else:
+            restrict_new(root)
+        repository(root.name)
+        target = root / "objects.vstd"
+        rc, preview = run("template", "--source-root", str(root), "--json")
+        expected = canonical_bytes(json.loads(preview)["manifest"]) + b"\n"
+        digest = "sha256:" + hashlib.sha256(expected).hexdigest()
+        if rc or target.exists() or (template and digest != template["preview_bytes"]):
+            raise ValueError("fixture preview mismatch")
+        if mode == "allow":
+            template["read_only_preview_manifest"] = json.loads(preview)["manifest"]
+        template.update(preview_bytes=digest, preview_after="ABSENT")
+        if mode == "deny":
+            template["denied_before"] = "ABSENT"
+            template["denial"] = winerror(namespace_cli.handle_template,
+                argparse.Namespace(source_root=str(root),json=False,namespace_extension=[]))
+            template["denied_exit"] = run("template", "--source-root", str(root))[0]
+            if target.exists():
+                raise ValueError("unexpected file")
+            template["denied_after"] = "ABSENT"
+        else:
+            template["permitted_exit"] = run("template", "--source-root", str(root))[0]
+            template["permitted_after"] = "sha256:" + hashlib.sha256(target.read_bytes()).hexdigest()
+    target = directory / "permission-format.json"
+    initial = b'{ "evidence": "unverified" }'
+    target.write_bytes(initial)
+    rc, preview = run("format", str(target))
+    if rc or preview != '{"evidence":"unverified"}\n':
+        raise ValueError("formatter preview mismatch")
+    form = {"preview_bytes":preview,"original_bytes":initial.decode(),"preview_after":target.read_bytes().decode()}
+    try:
+        target.chmod(stat.S_IREAD)
+        form["denied_before"] = target.read_bytes().decode()
+        form["denial"] = winerror(namespace_cli.handle_format,argparse.Namespace(manifest=str(target),write=True))
+        form["denied_exit"] = run("format",str(target),"--write")[0]
+        form["denied_after"] = target.read_bytes().decode()
+    finally:
+        target.chmod(stat.S_IREAD | stat.S_IWRITE)
+    form["permitted_exit"] = run("format",str(target),"--write")[0]
+    form["permitted_after"] = target.read_bytes().decode()
+    return {"version":"verifier-local-manifest-permissions-1","request_digest":value_digest(request),
+            "template":template,"format":form}
 
 def main() -> int:
     raw = sys.stdin.buffer.read(16385)
@@ -286,7 +394,7 @@ def main() -> int:
             os.chdir(directory)
             os.environ["GIT_CONFIG_NOSYSTEM"] = "1"
             os.environ["GIT_CONFIG_GLOBAL"] = os.devnull
-            observations = observe(directory)
+            observations = observe(directory, request)
         finally:
             os.chdir(previous)  # Release the directory before Windows cleanup.
     if before != source_pins():

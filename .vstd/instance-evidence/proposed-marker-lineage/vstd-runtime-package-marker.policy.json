@@ -1,0 +1,1 @@
+{"max_certificate_bytes":16777216,"mechanism_digest":"sha256:00e6818e06f47d1e44b8e0aa8aaecdc325c404057379a44853b3929acf235a8a","mechanism_id":"verifier.current-object.version-lineage.1","schema_version":"verifier-current-object-lineage-policy-1","trust_roots":["local-prospective-verifier-lineage"]}

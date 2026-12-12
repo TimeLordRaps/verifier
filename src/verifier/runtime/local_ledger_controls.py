@@ -277,6 +277,33 @@ def _retry(probe: _Experiment) -> dict[str, Any]:
         "busy_seconds": ledger.MAX_BUSY_SECONDS}
 
 
+def _delegated_authorization(probe: _Experiment) -> dict[str, Any]:
+    from verifier.core.artifact_delegation import LIFECYCLE_SCHEMA, PARENT_SCHEMA
+
+    choice = ledger.IssuerLedgerSelection(str(probe.directory / "delegated.sqlite"),
+        "delegated", "local-check", 1, require_delegation=True)
+    def policy(selection, identifier, *, revoked):
+        target = ledger.append_target_digest(selection, invocation_id=identifier,
+            proposal_digest=_digest(_proposal(identifier)), authority_status_digest="sha256:" + "a" * 64)
+        grant = {"subject_digest": ledger.mechanism_digest(), "operation": ledger.APPEND_OPERATION,
+                 "target_digest": target}
+        parent = canonical_bytes({"schema_version": PARENT_SCHEMA, "grants": [grant]})
+        lifecycle = canonical_bytes({"schema_version": LIFECYCLE_SCHEMA, "parent_digest": _digest(parent),
+            "valid_from": 90, "valid_until": 110,
+            "revoked_grant_digests": [_digest(canonical_bytes(grant))] if revoked else []})
+        return ledger.LedgerDelegation(parent, lifecycle, _digest(parent), _digest(lifecycle))
+
+    ledger.provision_issuance_ledger(choice, delegation=policy(choice, "a", revoked=False))
+    substitution = probe.commit(choice, "x")
+    committed = probe.commit(choice)
+    replayed = probe.replay(choice, committed)
+    next_choice = replace(choice, policy_epoch=2)
+    ledger.advance_policy_epoch(choice, new_epoch=2, delegation=policy(next_choice, "b", revoked=True))
+    revoked = probe.commit(replace(next_choice, require_delegation=False), "b")
+    return {"substitution": substitution, "committed": committed, "replay": replayed,
+            "revoked": revoked, "final": _state(next_choice)}
+
+
 def _authorization(probe: _Experiment) -> dict[str, Any]:
     """TRANSACTION-0.1 supported part: malformed authority digests are refused before any row exists."""
     selected = probe.provision("authorization")
@@ -292,7 +319,7 @@ def _authorization(probe: _Experiment) -> dict[str, Any]:
     # Syntactically valid but unauthenticated: retained as a status digest, never as authenticated authority.
     boundary = probe.commit(selected, "b")
     return {"before": before, "refused": refused, "after_refusals": after_refusals, "boundary": boundary,
-        "final": _state(selected)}
+        "final": _state(selected), "delegated": _delegated_authorization(probe)}
 
 
 def _accounting(probe: _Experiment) -> dict[str, Any]:

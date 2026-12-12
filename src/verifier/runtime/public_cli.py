@@ -338,6 +338,15 @@ def _outer_exception(args: argparse.Namespace, exc: BaseException) -> int:
             "Keep the selected source unchanged, resolve the named freshness "
             "blocker, and rerun the exact retained argv."
         )
+        if code == "PYPROJECT_PARSER_UNAVAILABLE":
+            reason = (
+                "The configuration parser is unavailable, so the selected "
+                "configuration census is not established."
+            )
+            next_action = (
+                "On Python 3.10 install the optional discovery-toml extra, "
+                "then rerun the exact retained argv."
+            )
     else:
         status = "FAIL"
         gate_id = "command-dispatch"
@@ -425,7 +434,7 @@ def _outer_exception(args: argparse.Namespace, exc: BaseException) -> int:
     return 2 if status == "UNKNOWN" else 1
 
 
-def build_parser() -> argparse.ArgumentParser:
+def build_parser(*, run_metadata: dict[str, str] | None = None) -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="vstd",
         description="Target-neutral VSTD receipt and provenance reference runtime.",
@@ -446,6 +455,15 @@ def build_parser() -> argparse.ArgumentParser:
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
 
+    pending_parser = subparsers.add_parser(
+        "source-profile-pending", help="Inspect incomplete source-profile associations without refresh."
+    )
+    pending_parser.add_argument("--root", required=True, help="Selected repository root.")
+    pending_parser.add_argument("--carry", action="store_true", help="Replace the local registry to carry missing source associations as UNKNOWN; no review or conformance promotion.")
+    pending_parser.add_argument("--coordinates", action="store_true", help="Return one bounded UNKNOWN coordinate page.")
+    pending_parser.add_argument("--page-size", help="Maximum coordinates in a page (1 through 2048; default 256).")
+    pending_parser.add_argument("--cursor", help="Exact next_cursor JSON from a previous page.")
+
     from verifier.runtime.accessibility_cli import add_accessibility_parsers
     add_accessibility_parsers(subparsers)
 
@@ -456,7 +474,7 @@ def build_parser() -> argparse.ArgumentParser:
     add_certification_parser(subparsers)
 
     from verifier.runtime.gate import add_gate_parsers
-    add_gate_parsers(subparsers)
+    add_gate_parsers(subparsers, run_metadata=run_metadata)
     from verifier.runtime.language_runners import add_runner_parsers
     add_runner_parsers(subparsers)
 
@@ -774,6 +792,9 @@ def build_parser() -> argparse.ArgumentParser:
     publish_parser.add_argument("--facet-policy", help="Independent exact facet inventory/specification/native-rule admission policy.")
     publish_parser.add_argument("--dependency-policy", help="Independent host-selected certificate dependency profile policy for clearance preparation.")
     publish_parser.add_argument("--clearance", help="Independently replay automatic-gates clearance before local publication preparation.")
+    publish_parser.add_argument("--preparation-contract", help="Independently selected workflow preparation contract bytes for clearance replay.")
+    publish_parser.add_argument("--preparation-contract-digest", help="Exact independently selected preparation contract digest (sha256:...).")
+    publish_parser.add_argument("--git-root", help="Git object source for explicitly selected committed preparation analysis.")
     return parser
 
 
@@ -1130,6 +1151,9 @@ def main(argv: list[str] | None = None) -> int:
         arguments[1:1] = ["prepare", "--report-format", "verifier-polish-preparation-1"]
     args = parser.parse_args(arguments)
     try:
+        if args.command == "source-profile-pending":
+            from verifier.runtime.package_source_profile_diagnostic import handle_pending_profile
+            return handle_pending_profile(args)
         if args.command == "template":
             from verifier.runtime.namespace_cli import handle_template
             return handle_template(args)
@@ -1139,6 +1163,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "publish" and args.clearance:
             from verifier.runtime.clearance_publish import handle_clearance_publish
             return handle_clearance_publish(args)
+        if args.command == "publish" and any((args.preparation_contract, args.preparation_contract_digest, args.git_root)):
+            parser.error("preparation replay selections require --clearance")
         if args.command == "publish" and any((args.dependency_policy, args.facet_inventory, args.facet_specification, args.facet_policy)):
             parser.error("dependency and facet requirements require --clearance")
         if args.command == "publish":

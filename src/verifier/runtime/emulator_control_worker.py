@@ -1,5 +1,7 @@
 """Private simulated control worker for Verifier Standard (VSTD).
 
+Terminology: hash-based message authentication code (HMAC).
+
 Only the fixed installed reference emulator runs. It receives no command,
 module, device, key or external resource from the caller; the request carries
 only an objective identity (object id, object and collection digests, nonce).

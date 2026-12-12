@@ -1,5 +1,7 @@
 """Exact census, golden role table, mechanism refutations and drift checks for the current untracked batch.
 
+Terminology: abstract syntax tree (AST).
+
 The golden table is a hand-written regression contract, not independent evidence that a
 role is correct. Each recorded decision is also anchored to a token that must occur in its
 owned source, so a decision cannot cite text the file does not contain. The audit function
@@ -323,10 +325,25 @@ def test_rows_are_path_disjoint_and_own_one_path_each() -> None:
             seen[path] = spec.object_id
 
 
-def test_census_paths_are_not_yet_owned_by_the_central_catalog() -> None:
-    # Documents the current census: the aggregate catalog is not edited by this batch.
-    central_owned = {path for spec in central.SEMANTIC_OWNERSHIP_SPECS for path in spec.owned_paths}
-    assert central_owned.isdisjoint(PATHS)
+def test_census_paths_follow_the_reviewed_central_ownership() -> None:
+    expected_owners = {
+        "extensions/languages/src/vstd_languages/extended_batch_two.py": "vstd-harness",
+        "extensions/languages/src/vstd_languages/extended_batch_three.py": "vstd-harness",
+        "src/verifier/core/owned_process.py": "vstd-harness",
+        "src/verifier/domains/contracts/agency_surface.py": None,
+        "src/verifier/runtime/namespace_refutation.py": "vstd-namespace-rule-engine",
+        "src/verifier/runtime/package_checker_worker.py": "vstd-package-worker-exchange",
+        "src/verifier/runtime/policy_enforcement_execution.py": "vstd-policy-enforcement-engine",
+        "src/verifier/runtime/policy_enforcement_routes.py": "vstd-policy-enforcement-engine",
+        "src/verifier/runtime/policy_enforcement_worker.py": "vstd-policy-enforcement-engine",
+        "src/verifier/runtime/transaction_execution.py": "vstd-transaction-execution-coordinator",
+    }
+    assert set(expected_owners) == set(PATHS)
+    for path, owner in expected_owners.items():
+        actual = [
+            spec.object_id for spec in central.SEMANTIC_OWNERSHIP_SPECS if path in spec.owned_paths
+        ]
+        assert actual == ([] if owner is None else [owner]), path
 
 
 def test_exports_a_standalone_tuple_of_ownership_specs() -> None:

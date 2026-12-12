@@ -1345,7 +1345,7 @@ ADMITTED: tuple[AdmittedOwner, ...] = (
             ("src/verifier/corrigibility/graph.py", "sha256:545ff5baee2b67249bef9aaa9167ce9cb2cabe40604904497b85852a1e6793d6"),
             ("src/verifier/corrigibility/hyperparameters.py", "sha256:3317d3439dde648a004d69e8a61d19df0a2f69ba6b0b2914caeeb00155c37a77"),
             ("src/verifier/corrigibility/model.py", "sha256:e2ae7ce69cb174b2668b633942711a124aad157e72d109c3a09b4a6e520d74c8"),
-            ("src/verifier/corrigibility/ontology.py", "sha256:26fc2d221218d03d053840515567e22cb56d67c018951a5aff1a725c0029edfc"),
+            ("src/verifier/corrigibility/ontology.py", "sha256:8b8d5bb5fc4cb0fe5f8e39dd466b664d19a635925edfccf9de94c2a160c80634"),
             ("src/verifier/corrigibility/reward_lock.py", "sha256:b78c2cb487a0fd9008d599c143dc9e4dd6c10914d95033beecd55efe19422daa"),
             ("src/verifier/corrigibility/risk_profile.py", "sha256:e14d404b2e346fdc0259e7b959bffccc2f1e2137ef9d87b6ffba81c392aa130a"),
             ("src/verifier/corrigibility/simulation.py", "sha256:56883fcbf742194f9278bb12984b76a349cb30f4d3c7ca4a4ee14f295dc2cd6b"),
@@ -1481,8 +1481,8 @@ ADMITTED: tuple[AdmittedOwner, ...] = (
             ("src/verifier/data/assurance.py", "sha256:5cc117706c1dbd92e36ae0981ea71fd97d2a8ae9becdf83f95c2544c94068f58"),
             ("src/verifier/data/graph_level.py", "sha256:b79f9f9f21c95e7e06934be1f137d848233549f5dcbf3478c8d07b002177449d"),
             ("src/verifier/data/models.py", "sha256:9c0b542a6df0ffac8f707b8542ec8c0c8fc76366b4de64da2fe5d98ebd18b47e"),
-            ("src/verifier/data/policy.py", "sha256:49b7249262b44f1f8375e4ca15e40b138a9b1bf85eb8d676edf6816645e4e8a3"),
-            ("src/verifier/data/receipt.py", "sha256:544340749cbc3d3fb10929ce8b2e6a51d5585e7a49e9eaabd1132378f00af321"),
+            ("src/verifier/data/policy.py", "sha256:154e8e616eb3fe220e725ee3df132104474425748c60bb8a08aaf9f1bbc962b7"),
+            ("src/verifier/data/receipt.py", "sha256:32d05a12ce800d3f7977edaf78b0073d7ad2c0ed40e9c76761a3ca59deef216b"),
         ),
         bindings=(
             ("src/verifier/data/__init__.py", "ArtifactNode", "REEXPORT", "src/verifier/data/models.py", "ArtifactNode"),
@@ -1526,7 +1526,7 @@ ADMITTED: tuple[AdmittedOwner, ...] = (
         closure=(
             ("src/verifier/environments/__init__.py", "sha256:abe86a2d96a8c94f6a7d14f8165e587ffb6e01648d2202813c186cb4d82996b8"),
             ("src/verifier/environments/assessment.py", "sha256:46a8ad37d5786e438901169ba6c092976236d16f247d3c0ecde1d45d3941f114"),
-            ("src/verifier/environments/contracts.py", "sha256:d91dc699506f10499eb7c5c6d513dc3d4648daeef5b697c8b094f3bfc0be1fc0"),
+            ("src/verifier/environments/contracts.py", "sha256:40677a334f357fbc721d8641bfdadf22f08da117910d02ea437c2805f04ac003"),
             ("src/verifier/environments/integration.py", "sha256:42fc8f9cbbac619e53a083ad77ed9ea77cf796d1dcde2627aae87d0e191b5b98"),
         ),
         bindings=(
@@ -1806,4 +1806,4 @@ ADMITTED: tuple[AdmittedOwner, ...] = (
 )
 # Independent pin of the rows above: the catalog cannot authenticate itself, so this constant is compared at assessment
 # and recomputed separately in tests/test_package_api_surface_admission.py. Re-derive it only after a reviewed row change.
-ADMITTED_CATALOG_DIGEST = "sha256:3d6f943301c1c06199aa6721e420f2047e7d5a61a6c4858695348a6acdb2d24f"
+ADMITTED_CATALOG_DIGEST = "sha256:100760bfb063629c9f14dd2b1f9f6abc8ecb0414cdca4feed85902d6c4f7edeb"

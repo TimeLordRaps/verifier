@@ -303,3 +303,31 @@ def test_stdlib_only_import_and_installed_entrypoint_shape():
     rows = [json.loads(line) for line in completed.stdout.splitlines()]
     assert [row["family"] for row in rows] == ["recall", "reasoning", "counter"]
     assert all(row["bindings_established"] and row["conformance"] == "NOT_ESTABLISHED" for row in rows)
+
+
+def test_zero_eval_record_field_types_rejects_unregistered_subclass_and_unsupported_unique_key(monkeypatch):
+    """Registered environment records decode without typing.get_type_hints and fail closed on unknown types."""
+    from dataclasses import dataclass
+    import typing
+    from verifier.environments import contracts as env_contracts
+
+    def _forbid_get_type_hints(*_args, **_kwargs):
+        raise AssertionError("typing.get_type_hints must not be invoked")
+
+    monkeypatch.setattr(typing, "get_type_hints", _forbid_get_type_hints)
+
+    definition, instance, run, _ = build_specimen("recall")
+    for record in (definition, instance, run):
+        restored = load_environment_record(record.canonical_json_bytes(), expected_digest=record.canonical_digest())
+        assert restored == record
+
+    @dataclass(frozen=True)
+    class AdversarialRecord(env_contracts.EnvironmentRecord):
+        payload: "__import__('os').system('echo pwned')"  # type: ignore[valid-type]
+
+    with pytest.raises(EnvironmentContractError, match="unsupported environment record type"):
+        AdversarialRecord("ok")
+    with pytest.raises(EnvironmentContractError, match="unsupported environment record type"):
+        AdversarialRecord.from_dict({"payload": "ok"})
+    with pytest.raises(EnvironmentContractError, match="unsupported uniqueness key"):
+        env_contracts._unique((ArtifactBinding("a.txt", "a" * 64),), "nonexistent")

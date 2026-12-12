@@ -69,8 +69,20 @@ def _installed_tier(
                 failure_observed=False
             )
         raise FullNativeCandidateError("FULL_NATIVE_INSTALLED_TIER_INCOMPLETE")
+    summary = {
+        key: receipt[key] for key in (
+            "tier", "status", "manifest_digest", "receipt_digest",
+            "membership_count", "case_count", "invalidators",
+            "whole_tier_conformance",
+        )
+    }
+    return summary, _project_installed_routes(receipt["memberships"])
+
+
+def _project_installed_routes(memberships: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    '''Keep compact case observations bound to their detailed installed member.'''
     routes = []
-    for row in receipt["memberships"]:
+    for row in memberships:
         membership = row["membership"]
         routes.append({
             "obligation_id": row["obligation_id"],
@@ -92,17 +104,45 @@ def _installed_tier(
                 for case in row["cases"]
             ],
         })
-    summary = {
-        "tier": tier,
-        "status": receipt["status"],
-        "manifest_digest": receipt["manifest_digest"],
-        "receipt_digest": receipt["receipt_digest"],
-        "membership_count": receipt["membership_count"],
-        "case_count": receipt["case_count"],
-        "invalidators": receipt["invalidators"],
-        "whole_tier_conformance": receipt["whole_tier_conformance"],
-    }
-    return summary, routes
+    return routes
+
+
+def _compose_from_installed_replay(
+        source_root: str | Path, *, source_coordinate_digest: str,
+        installed_replay: dict[str, Any]) -> dict[str, Any]:
+    '''Compose a candidate from an internal package producer's existing capture.'''
+    statuses = installed_replay["tier_results"]
+    members = installed_replay["memberships"]
+    failure_observed = installed_replay["status"] == "FAIL"
+    _require(
+        installed_replay["source_coordinate_digest"] == source_coordinate_digest
+        and installed_replay["replay_digest"] == _digest({
+            name: value for name, value in installed_replay.items()
+            if name != "replay_digest"
+        }),
+        "FULL_NATIVE_INSTALLED_CAPTURE_BINDING_DIFFERS",
+    )
+    counts = Counter(row["membership"]["tier"] for row in members)
+    complete = (
+        [row["tier"] for row in statuses] == [1, 2]
+        and counts == {1: _EXPECTED_TIER_COUNTS["1"], 2: _EXPECTED_TIER_COUNTS["2"]}
+        and installed_replay["membership_count"] == len(members)
+        and installed_replay["case_count"] == 3 * len(members)
+        and all(row["membership_count"] == counts[row["tier"]]
+                and row["case_count"] == 3 * counts[row["tier"]] for row in statuses)
+    )
+    if not complete:
+        if installed_replay["resource_status"] == "UNAVAILABLE":
+            raise self_polish_native_replay.NativeReplayResourceError(
+                failure_observed=failure_observed,
+            )
+        raise FullNativeCandidateError("FULL_NATIVE_INSTALLED_TIER_INCOMPLETE")
+    summaries = [{**row, "whole_tier_conformance": "NOT_ESTABLISHED"} for row in statuses]
+    return _compose_candidate(
+        Path(source_root).resolve(strict=True), source_coordinate_digest,
+        summaries, _project_installed_routes(members),
+    )
+
 
 
 def replay_full_native_candidate(
@@ -121,19 +161,34 @@ def replay_full_native_candidate(
             installed_summaries.append(summary)
             routes.extend(tier_routes)
 
-        prepared = (
-            self_polish_native_extension_replay.replay_prepared_extensions(
-                root,
-                source_coordinate_digest=source_coordinate_digest,
-            )
-        )
-    except (self_polish_native_replay.NativeReplayResourceError,
-            OSError, ImportError, MemoryError, RecursionError, OverflowError) as exc:
+    except (OSError, ImportError, MemoryError, RecursionError, OverflowError) as exc:
         raise self_polish_native_replay.NativeReplayResourceError(
             failure_observed=(
                 getattr(exc, "failure_observed", False)
                 or any(row["status"] == "FAIL" for row in installed_summaries)
             )
+        ) from exc
+    return _compose_candidate(root, source_coordinate_digest, installed_summaries, routes)
+
+
+def _compose_candidate(
+        root: Path, source_coordinate_digest: str,
+        installed_summaries: list[dict[str, Any]],
+        routes: list[dict[str, Any]]) -> dict[str, Any]:
+    failure_observed = any(row["status"] == "FAIL" for row in installed_summaries)
+    if any(case["native_status"] is None for row in routes for case in row["cases"]):
+        # The existing compact schema has no unobserved native value. Preserve
+        # the detailed installed capture and withhold this compact candidate.
+        if failure_observed:
+            raise FullNativeCandidateError("FULL_NATIVE_INSTALLED_UNOBSERVED_CASE_WITH_FAILURE")
+        raise self_polish_native_replay.NativeReplayResourceError(failure_observed=False)
+    try:
+        prepared = self_polish_native_extension_replay.replay_prepared_extensions(
+            root, source_coordinate_digest=source_coordinate_digest,
+        )
+    except (OSError, ImportError, MemoryError, RecursionError, OverflowError) as exc:
+        raise self_polish_native_replay.NativeReplayResourceError(
+            failure_observed=failure_observed,
         ) from exc
     routes.extend({
         "obligation_id": row["obligation_id"],
@@ -180,7 +235,11 @@ def replay_full_native_candidate(
     native_status_counts = Counter(
         case["native_status"] for row in routes for case in row["cases"]
     )
-    statuses = set(route_status_counts)
+    _require(
+        set(native_status_counts) <= {"PASS", "FAIL", "UNKNOWN"},
+        "FULL_NATIVE_CASE_OUTCOME_DIFFERS",
+    )
+    statuses = set(route_status_counts) | {row["status"] for row in installed_summaries}
     status = (
         "FAIL" if "FAIL" in statuses else
         "UNKNOWN" if "UNKNOWN" in statuses else "PASS"

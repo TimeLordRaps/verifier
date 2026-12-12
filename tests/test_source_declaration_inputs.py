@@ -1,5 +1,7 @@
 """The declaration inputs of one Python source: what polish may rebind without review.
 
+Terminology: abstract syntax tree (AST).
+
 A reviewed answer stays valid while nothing that namespace derivation reads from the
 file changes.  Derivation reads definitions, lexical role hints, ``__vstd_kinds__``
 markers, exports, imports as written, and the dynamic-construction flag.  It does not

@@ -18,6 +18,7 @@ from pathlib import Path
 
 import pytest
 from scripts import check_namespace_closure as namespace_gate
+from scripts.check_pr_description import pack_source_feature_manifest
 
 ROOT = Path(__file__).resolve().parents[1]
 GATE = ROOT / "scripts" / "check_namespace_closure.py"
@@ -486,8 +487,9 @@ def test_residue_scan_covers_tracked_and_ordinary_nonignored_untracked_product_f
     ]
 
 
+@pytest.mark.parametrize("sharded", [False, True])
 def test_historical_migration_ledger_does_not_authorize_ordinary_prose_or_tests(
-    tmp_path: Path, monkeypatch
+    tmp_path: Path, monkeypatch, sharded: bool
 ) -> None:
     """Only exact base-bound ledger context retains an old non-object identifier."""
 
@@ -533,9 +535,15 @@ def test_historical_migration_ledger_does_not_authorize_ordinary_prose_or_tests(
             "limits": "Historical bytes only.",
         }],
     }
-    (tmp_path / "docs" / "PR_SOURCE_FEATURES.json").write_text(
-        json.dumps(manifest), encoding="utf-8"
-    )
+    if sharded:
+        manifest["files"].insert(0, {"path": "src/first.py", "sha256": "0" * 64,
+                                      "symbols": [], "summary": "Current data.", "limits": "No runtime claim."})
+        for path, data in pack_source_feature_manifest(manifest).items():
+            (tmp_path / path).write_bytes(data)
+    else:
+        (tmp_path / "docs" / "PR_SOURCE_FEATURES.json").write_text(
+            json.dumps(manifest), encoding="utf-8"
+        )
     (tmp_path / "docs" / "ordinary.md").write_text(
         f'Claimed schema_version: {old_wire}\nForged: {arbitrary}\n', encoding="utf-8"
     )

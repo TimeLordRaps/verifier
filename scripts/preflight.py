@@ -587,7 +587,7 @@ def check_pr_descriptions_for_push(pushes: list[tuple[str, str, str, str]],
                 success = False
             code, stdout, stderr = _run_command([
                 sys.executable, str(script), "--pr", str(number), "--repo", repository,
-                "--commit", oid, "--require-pull-request",
+                "--commit", oid, "--require-pull-request", "--pre-push-pending-run",
             ])
             output = (stdout or stderr).strip()
             if output:

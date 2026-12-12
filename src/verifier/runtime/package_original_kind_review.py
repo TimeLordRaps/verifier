@@ -152,8 +152,15 @@ def apply_original_kind_profile(
     unreviewed_paths: str = "refuse",
     superseded_refutations: str = "refuse",
     documented_retention_keys: frozenset[tuple[str, str]] = frozenset(),
+    selected_object_ids: tuple[str, ...] | None = None,
 ) -> dict[str, dict[str, Any]]:
     """Apply only literal profile decisions and reject every known conflict.
+
+    ``selected_object_ids`` optionally selects a nonempty, unique subset in
+    profile assignment order. The full original profile is still validated
+    and its digest is retained; only selected assignments are applied and
+    source-checked. No application or source claim is made for other rows.
+    The default applies every assignment exactly as before.
 
     ``source_applies`` and ``consequence_applies`` are independent audited
     constraints supplied by their owning mechanisms.  They validate this
@@ -225,6 +232,16 @@ def apply_original_kind_profile(
         raise ValueError("PACKAGE_ORIGINAL_KIND_REVIEW_FILES_INVALID")
 
     assignments = {row.object_id: row for row in selected.assignments}
+    # Validate the entire original profile first, retaining its full digest.
+    # A closed application subset changes neither the profile nor unselected rows.
+    if selected_object_ids is not None:
+        if (require_full_closure or type(selected_object_ids) is not tuple
+                or not selected_object_ids or len(selected_object_ids) > len(assignments)
+                or any(type(owner) is not str for owner in selected_object_ids)
+                or len(set(selected_object_ids)) != len(selected_object_ids)
+                or tuple(owner for owner in assignments if owner in selected_object_ids) != selected_object_ids):
+            raise ValueError("PACKAGE_ORIGINAL_KIND_REVIEW_SELECTED_OBJECTS_INVALID")
+        assignments = {owner: assignments[owner] for owner in selected_object_ids}
     source = _validated_requirement_map(
         source_applies, assignments, label="SOURCE_APPLIES"
     )

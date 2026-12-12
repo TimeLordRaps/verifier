@@ -1,5 +1,7 @@
 """Audited original-domain ownership for ten retained primary kinds.
 
+Terminology: JavaScript Object Notation (JSON).
+
 Terminology: abstract syntax tree (AST); environment (ENV); event (EVENT);
 graph (GRAPH); hypergraph (HYPER); identity (IDENTITY); owner (OWNER); receipt
 (RECEIPT); role (ROLE); space (SPACE); time (TIME); Verifier Standard (VSTD).
@@ -26,9 +28,13 @@ establishes or denies no role.  Identifiers, attribute and keyword names and
 single-token string keys are matched.  Dead statements are recorded and never
 establish APPLIES; a DOES_NOT_APPLY file carries no test hit, dead or live.
 
-Decision rules applied uniformly: SENSOR applies only when a file acquires a
-phenomenon with calibration, sampling, sensor, transducer, acquisition or fault
-semantics; a file, digest, clock, platform or subprocess read alone never does.
+Decision rules: the existing physical SENSOR path requires acquisition beside
+calibration, sampling or fault semantics. The exact named ENV digital collector
+is also source-applicable through a closed import/return grammar for six
+platform/sys observations. That retains SENSOR obligations; it establishes no
+execution, producer authenticity, calibration, freshness or measured-value truth.
+A file, digest, clock, subprocess, prose or unbound call spelling alone does not
+establish that supported acquisition declaration.
 ACTUATOR applies only to runtime dispatch of a data-chosen coordinate through a
 route registry, never to a fixed call into a sibling module.  MEASUREMENT applies
 only to a declared phenomenon, measurand, uncertainty or missingness; budget
@@ -147,7 +153,7 @@ ROLE_TESTS: Mapping[str, str] = {
     "POLICY": "a policy admission: a _policy definition or call, a retained_selection.policy call, or a policy= keyword handoff",
     "PROTOCOL": "an ordering predicate (not in topic_of or pending), a handover or first_sequence identifier, a signature identifier, or a sequence, from, taking or leaving key",
     "ROBOT": "a robot or motor identifier",
-    "SENSOR": "an acquisition call (convert, read_adc, read_channel, read_sample, sample or acquire) on a receiver",
+    "SENSOR": "a receiver acquisition call (convert, read_adc, read_channel, read_sample, sample or acquire), or the exact import-bound ENV collect_configuration digital producer",
     "TRANSACTION": "a commit call, or an acknowledgement, idempotency or rollback identifier",
     "VERIFIER": "a reference to Refuted, Unavailable, MechanismDecision or MechanismOutcome",
 }
@@ -364,6 +370,117 @@ def _actuator_lines(scan: _Scan) -> list[int]:
 
 def _constant_node(node: ast.AST) -> bool:
     return isinstance(node, ast.Constant)
+
+
+# Source-review witness parsed under the same runtime grammar as the candidate.
+# No cross-version ast.dump digest or runtime execution/authenticity is asserted.
+_ENV_REVIEWED_EVALUATOR_SOURCE = 'def evaluate(check: str, artifact: dict, inputs: dict, budget: Budget) -> dict:\n    if type(check) is not str or check not in ("closure", "configuration", "resources", "reproduction"):\n        raise Unavailable("unsupported environment check")\n    if artifact.get("scope") != "retained-process-observations":\n        raise Unavailable("physical attestation and containment require an external qualified mechanism")\n    inventory = obj(need(artifact, "files"))\n    files = obj(need(inputs, "files"))\n    same(sorted(inventory), sorted(files), "software inventory differs")\n    if not files:\n        raise Unavailable("software inventory empty")\n    for name, record in files.items():\n        materialize(record, budget)\n        same(record["sha256"], inventory[name], "software coordinate differs")\n    if check == "configuration":\n        required = obj(need(artifact, "configuration"))\n        if not required:\n            raise Unavailable("configuration contract empty")\n        same(need(inputs, "configuration"), required, "complete configuration differs")\n    elif check == "resources":\n        ceilings = obj(need(artifact, "ceilings"), {"wall_seconds", "memory_bytes", "threads"})\n        identifiers = seq(need(artifact, "execution_ids"), budget)\n        if len(identifiers) != len(set(identifiers)) or len(identifiers) < 2:\n            raise Refuted("two distinct execution identities required")\n        observations = unique(seq(need(inputs, "measurements"), budget), "id")\n        same(sorted(observations), sorted(identifiers), "resource observation coverage differs")\n        for row in observations.values():\n            obj(row, set(ceilings) | {"id"})\n            for key, ceiling in ceilings.items():\n                if key in {"memory_bytes", "threads"}:\n                    bound, measured = integer(ceiling, 1), integer(row[key])\n                else:\n                    number(ceiling); number(row[key])\n                    # Validate finite values without rounding integer seconds for comparison.\n                    bound, measured = ceiling, row[key]\n                if bound <= 0 or not 0 <= measured <= bound:\n                    raise Refuted("retained resource measurement exceeds bound")\n    elif check == "reproduction":\n        executions = unique(seq(need(inputs, "executions"), budget), "id")\n        if len(executions) < 2:\n            raise Unavailable("two retained executions required")\n        same(sorted(executions), sorted(need(artifact, "execution_ids")), "execution coverage differs")\n        expected = obj(need(artifact, "execution"), {"executable", "input_digest", "output_digest"})\n        if expected["executable"] not in inventory:\n            raise Refuted("executable absent from software inventory")\n        for execution in executions.values():\n            obj(execution, {"id", "software_digest", "configuration_digest", "executable", "input", "output", "exit_code"})\n            same(execution["software_digest"], digest(inventory), "execution software differs")\n            same(execution["configuration_digest"], digest(need(artifact, "configuration")), "execution configuration differs")\n            same(execution["executable"], expected["executable"], "execution program differs")\n            same(digest(execution["input"]), expected["input_digest"], "execution input differs")\n            same(digest(execution["output"]), expected["output_digest"], "execution output differs")\n            same(execution["exit_code"], 0, "execution failed")\n    return {"files": len(files), "scope": "retained-process-observations"}'
+
+
+def _env_digital_signal_lines(scan: _Scan, *, path: str) -> tuple[int, ...]:
+    """Possible named digital reads are signals only, never APPLIES authority."""
+    if path != "src/verifier/domains/env.py":
+        return ()
+    fields = {"system", "release", "machine", "python_implementation", "python_version", "byteorder"}
+    collectors = [node for node in ast.walk(scan.tree)
+                  if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                  and node.name == "collect_configuration"]
+    return tuple(sorted({node.lineno for collector in collectors for node in ast.walk(collector)
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in fields)
+        or (isinstance(node, ast.Attribute) and node.attr == "byteorder")}))
+
+
+def _env_digital_acquisition_lines(scan: _Scan, *, path: str) -> tuple[int, ...]:
+    """Recognize one source declaration; import/runtime authenticity stays UNKNOWN.
+
+    Exact import spellings, six return expressions and the entire reviewed
+    evaluator syntax bind this source review. Both function structures are parsed
+    under the current Python grammar, with locations omitted for comparison.
+    Aliases, shadowing, indirect calls and changed output contracts need a new
+    review; they never become absence by failing this positive predicate.
+    """
+    if path != "src/verifier/domains/env.py":
+        return ()
+    collectors = [node for node in scan.tree.body
+                  if isinstance(node, ast.FunctionDef) and node.name == "collect_configuration"]
+    if len(collectors) != 1:
+        return ()
+    collector = collectors[0]
+    args = collector.args
+    if (collector.decorator_list or args.posonlyargs or args.args or args.kwonlyargs
+            or args.vararg is not None or args.kwarg is not None or args.defaults
+            or args.kw_defaults or not isinstance(collector.returns, ast.Name)
+            or collector.returns.id != "dict"):
+        return ()
+    imports = [node for node in scan.tree.body if isinstance(node, ast.Import)
+               and len(node.names) == 1 and node.names[0].name in {"platform", "sys"}
+               and node.names[0].asname is None]
+    if sorted(node.names[0].name for node in imports) != ["platform", "sys"]:
+        return ()
+    accepted_aliases = {id(node.names[0]) for node in imports}
+    protected = {"platform", "sys"}
+    reserved_functions = {"collect_configuration", "evaluate"}
+    bound_names = protected | reserved_functions
+    collector_nodes = set(ast.walk(collector))
+    for node in ast.walk(scan.tree):
+        if isinstance(node, ast.alias) and (node.asname or node.name.split(".")[0]) in bound_names:
+            if id(node) not in accepted_aliases:
+                return ()
+        if isinstance(node, ast.Name) and node.id in bound_names:
+            if isinstance(node.ctx, (ast.Store, ast.Del)):
+                return ()
+            if node.id in protected and node not in collector_nodes:
+                return ()
+        if isinstance(node, ast.arg) and node.arg in bound_names:
+            return ()
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and node.name in protected:
+            return ()
+        if isinstance(node, (ast.Global, ast.Nonlocal)) and bound_names.intersection(node.names):
+            return ()
+        if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == "sys" and node.attr == "modules":
+            return ()
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in {"exec", "eval", "globals", "locals", "vars", "__import__"}:
+            return ()
+    # Definition-time code must not replace the import bindings before the read.
+    # Non-code notes are harmless; executable module mutations are not this grammar.
+    future = [node for node in scan.tree.body if isinstance(node, ast.ImportFrom)
+              and node.module == "__future__" and node.level == 0
+              and [(name.name, name.asname) for name in node.names] == [("annotations", None)]]
+    if len(future) != 1:
+        return ()
+    functions = [node for node in scan.tree.body if isinstance(node, ast.FunctionDef)]
+    if sorted(node.name for node in functions) != ["collect_configuration", "evaluate"]:
+        return ()
+    evaluator = next(node for node in functions if node.name == "evaluate")
+    reviewed_evaluator = ast.parse(_ENV_REVIEWED_EVALUATOR_SOURCE).body[0]
+    if ast.dump(evaluator, include_attributes=False) != ast.dump(reviewed_evaluator, include_attributes=False):
+        return ()
+    common_names = ("Budget", "Refuted", "Unavailable", "digest", "integer", "materialize",
+                    "need", "number", "obj", "same", "seq", "text", "unique")
+    for node in scan.tree.body:
+        if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant) and type(node.value.value) is str:
+            continue
+        if isinstance(node, ast.Import) and node in imports:
+            continue
+        if isinstance(node, ast.ImportFrom) and (node in future or (node.module == "common" and node.level == 1
+                and tuple(name.name for name in node.names) == common_names
+                and all(name.asname is None for name in node.names))):
+            continue
+        if isinstance(node, ast.FunctionDef) and not (node.decorator_list or node.args.defaults
+                or any(value is not None for value in node.args.kw_defaults)):
+            continue
+        if (isinstance(node, ast.Assign) and all(isinstance(target, ast.Name) and target.id not in bound_names for target in node.targets)
+                and isinstance(node.value, ast.Constant)):
+            continue
+        return ()
+    body = list(collector.body)
+    if body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant) and type(body[0].value.value) is str:
+        body.pop(0)
+    expected = ast.parse('return {"system": platform.system(), "release": platform.release(), "machine": platform.machine(), "python_implementation": platform.python_implementation(), "python_version": platform.python_version(), "byteorder": sys.byteorder}').body[0]
+    if len(body) != 1 or ast.dump(body[0], include_attributes=False) != ast.dump(expected, include_attributes=False):
+        return ()
+    lines = _env_digital_signal_lines(scan, path=path)
+    return lines if lines and not any(line in scan.dead for line in lines) else ()
 
 
 def _sensor_lines(scan: _Scan) -> list[int]:
@@ -752,6 +869,7 @@ DOMAIN_CONTEXT_OWNERSHIP_SPECS: tuple[SemanticOwnershipSpec, ...] = (
         "Each ENV check replays retained process observations, configuration and installed mechanism bytes under explicit resource and allowlist policy, so the policy role must not hide inside a generic ENV owner.",
         "The checks compare retained or supplied observations; collect_configuration reads host platform identity only and establishes no sandbox, live execution, or deployment fact.",
         "POLICY",
+        "SENSOR",
         root_role_decisions=(_verifier_decision("env_checks.py recheck_env_checks_certificate re-derives retained environment certificates"),),
     ),
     ownership_spec(
@@ -944,6 +1062,7 @@ ROOT_ROLE_MODES: Mapping[str, Literal["APPLIES", "DOES_NOT_APPLY", "UNKNOWN"]] =
 # defaults to DOES_NOT_APPLY over the whole of each owned file.
 _APPLIES_EVIDENCE: Mapping[tuple[str, str], tuple[tuple[str, str], ...]] = {
     ("vstd-environment", "POLICY"): ((CONTRACTS_PREFIX + "env_checks.py", "_policy"),),
+    ("vstd-environment", "SENSOR"): (("src/verifier/domains/env.py", "collect_configuration"),),
     ("vstd-environment", "VERIFIER"): ((CONTRACTS_PREFIX + "env_checks.py", "recheck_env_checks_certificate"),),
     ("vstd-event", "POLICY"): ((CONTRACTS_PREFIX + "event_closure.py", "_evaluate"),),
     ("vstd-event", "PROTOCOL"): ((CONTRACTS_PREFIX + "event_dispatch.py", "_replay_log"),),
@@ -991,6 +1110,7 @@ _UNKNOWN_REASONS: Mapping[tuple[str, str], str] = {
 
 # Reasons for the APPLIES cells, each naming the symbol and the fact that carries it.
 _APPLIES_REASONS: Mapping[tuple[str, str], str] = {
+    ("vstd-environment", "SENSOR"): 'SENSOR APPLIES: env.py collect_configuration declares five no-argument platform application programming interface reads and sys.byteorder in an exact six-field mapping. The closed module grammar and entire reviewed evaluate syntax bind this source declaration, including known import/producer mutations outside the collector. This categorical acquisition declaration keeps SENSOR obligations required; execution, runtime import authenticity, independent host identity, calibration, sampling, drift and fault truth remain NOT_ESTABLISHED.',
     ("vstd-environment", "POLICY"): "POLICY APPLIES: env_checks.py _policy admits the declared environment policy through retained_selection before any check replays",
     ("vstd-event", "POLICY"): "POLICY APPLIES: event_closure.py _evaluate hands a policy= keyword to its checker before replaying the retained event closure",
     ("vstd-event", "PROTOCOL"): "PROTOCOL APPLIES: event_dispatch.py _replay_log enforces the event not in topic_of and pair not in pending ordering, dispatch-before-emission and ack-before-dispatch",
@@ -1039,7 +1159,7 @@ _ROLE_NEXT: Mapping[str, str] = {
     "POLICY": "a _policy admission in these files would overturn this absence",
     "PROTOCOL": "an ordered handover, dispatch-before-emission ordering or signed statement would need a PROTOCOL decision",
     "ROBOT": "a robot or motor path would need a ROBOT decision",
-    "SENSOR": "an ADC or sensor acquisition beside calibration, envelope or fault semantics would need a SENSOR decision",
+    "SENSOR": "an additional supported acquisition declaration, including a reviewed digital observation producer, would need a new SENSOR decision",
     "TRANSACTION": "a commit, acknowledgement or idempotency path would need a TRANSACTION decision",
 }
 
@@ -1312,19 +1432,27 @@ def evidence_failures(root: Path | str, decisions: tuple[SourceRoleDecision, ...
                 if not any(ev.start_line <= number <= ev.end_line for number in code):
                     failures.append(f"{ev.path}:{ev.symbol}: span holds only docstring or comment lines")
                 window = (ev.start_line, ev.end_line)
-            hits = [number for number in _hits(decision.role, scan) if window[0] <= number <= window[1]]
+            digital_scope = (decision.object_id == "vstd-environment" and decision.role == "SENSOR"
+                             and ev.path == "src/verifier/domains/env.py")
+            digital_signals = _env_digital_signal_lines(scan, path=ev.path) if digital_scope else ()
+            digital_proof = _env_digital_acquisition_lines(scan, path=ev.path) if digital_scope else ()
+            digital_complete = bool(digital_proof) and all(window[0] <= number <= window[1] for number in digital_proof)
+            hits = [number for number in sorted(set(_hits(decision.role, scan)) | set(digital_signals))
+                    if window[0] <= number <= window[1]]
             live = [number for number in hits if number not in scan.dead]
             tokens = _span_tokens(scan, *window)
+            gap = (None if digital_complete else
+                   "the exact import-bound six-field ENV digital acquisition declaration" if digital_signals
+                   else _requirement_gap(decision.role, tokens))
             signals += len(hits)
             if decision.status == "APPLIES":
                 if not live:
                     failures.append(f"{decision.object_id} {decision.role}: {ev.path}:{ev.symbol} has no live {decision.role} test")
-                gap = _requirement_gap(decision.role, tokens)
                 if gap:
                     failures.append(f"{decision.object_id} {decision.role}: {ev.path}:{ev.symbol} lacks {gap}")
             if decision.status == "DOES_NOT_APPLY" and hits:
                 failures.append(f"{decision.object_id} {decision.role}: {ev.path} line {hits[0]} matches the {decision.role} test")
-            if decision.status == UNKNOWN_STATUS and live and _requirement_gap(decision.role, tokens) is None:
+            if decision.status == UNKNOWN_STATUS and live and gap is None:
                 failures.append(f"{decision.object_id} {decision.role}: {ev.path}:{ev.symbol} satisfies the APPLIES requirement; promote the cell")
         if decision.status == UNKNOWN_STATUS and not signals:
             failures.append(f"{decision.object_id} {decision.role}: UNKNOWN cites no {decision.role} signal line")

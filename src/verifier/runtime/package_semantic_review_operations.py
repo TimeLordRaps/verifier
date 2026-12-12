@@ -1,5 +1,7 @@
 """Current-source Tier-0 semantic review for nineteen operational objects.
 
+Terminology: hash-based message authentication code (HMAC).
+
 Terminology: application programming interface (API); abstract syntax tree
 (AST); directed acyclic graph (DAG); Hypertext Transfer Protocol (HTTP);
 Hypertext Transfer Protocol Secure (HTTPS); JavaScript Object Notation (JSON);
@@ -123,6 +125,7 @@ class _Profile:
     recovery: str
     boundary: str
     protocol_transitions: str | None = None
+    protocol_liveness: str | None = None
 
 
 @dataclass(frozen=True)
@@ -438,7 +441,7 @@ def _protocol(profile: _Profile) -> dict[str, dict[str, str]]:
         "PROTOCOL-0.3-failures-and-progress": {
             "failure_assumptions": profile.failure,
             "safety": profile.limits,
-            "liveness": profile.timing,
+            "liveness": profile.protocol_liveness or profile.timing,
             "recovery": profile.recovery,
         },
     }
@@ -1224,6 +1227,7 @@ _PACKAGE_WORKER = _Profile(
     commit="Commit is one complete, source-bound checker response plus parent-boundary observation, not the truth of child claims.",
     retry="Fresh nonce plus exact object and collection commitments; failed launches do not automatically retry.",
     timing="A 30-second subprocess timeout bounds waiting under the host contract; output is bounded after capture, not streaming memory.",
+    protocol_liveness="Under a responsive host, the production dispatcher waits for the launched worker using the selected adapter's finite deadline (30 seconds by default, integer range 1 through 90 seconds). It polls exit, elapsed time and spooled output, then checks owned-process cleanup separately. Returned output prefixes are bounded to 1048576 standard-output bytes and 65536 standard-error bytes. Launch time, total wall time, disk consumption and eventual worker success are outside this bound.",
     limits="Malformed, substituted, stale or oversized replies cannot supply a validated exchange.",
     observations=(
         "Return code; stdout/stderr byte counts, retained prefixes, SHA-256 digests, "
@@ -1231,7 +1235,7 @@ _PACKAGE_WORKER = _Profile(
     ),
     units="Process exit code, exact bytes, byte counts, completeness flags, and SHA-256 digests.",
     failure="Trusted host interpreter, filesystem and subprocess transport; injected faults are finite controls, not arbitrary-host safety.",
-    recovery="Unavailable execution remains UNKNOWN; invalid response remains FAIL at evaluation; neither authorizes automatic retry.",
+    recovery="Unavailable or undecodable evidence leaves domain evaluation UNKNOWN. A complete nonempty reply with invalid encoding or syntax from the selected stable worker fails reply-format conformance; a contradictory decoded binding fails domain evaluation. No refusal authorizes automatic retry.",
     boundary=(
         "Only the parent interface is observed. Child internals, descendants, "
         "external effects, and confinement remain UNOBSERVED and NOT_ESTABLISHED."
@@ -1749,12 +1753,20 @@ _PACKAGE_WORKER_PATHS = (
     "src/verifier/runtime/package_checker_worker.py",
     "src/verifier/runtime/package_execution.py",
     "src/verifier/runtime/package_execution_observation.py",
+    "src/verifier/profiles/packaging-current-owner-fixture-inputs-1.json",
+    "src/verifier/runtime/fixture_corpus_execution.py",
+    "src/verifier/runtime/fixture_recovery_host.py",
+    "src/verifier/runtime/fixture_recovery_inputs.py",
+    "src/verifier/runtime/fixture_recovery_journal.py",
+    "src/verifier/runtime/retained_request_execution.py",
     "src/verifier/runtime/token_asset_execution.py",
     "src/verifier/runtime/token_asset_worker.py",
+    "src/verifier/runtime/transaction_authority_execution.py",
     "src/verifier/runtime/worker_protocol_execution.py",
     "src/verifier/runtime/worker_protocol_worker.py",
 )
 _CORE_EXECUTOR_PATHS = (
+    "src/verifier/core/artifact_delegation.py",
     "src/verifier/core/certification_mechanisms.py",
     "src/verifier/core/depth.py",
     "src/verifier/core/evidence.py",
@@ -1850,8 +1862,7 @@ _REVIEWS = {
         # TRANSACTION stays APPLIES: one publication call writes several durable files
         # and returns as its completion claim, so partial-failure and replay states need
         # a boundary declaration. Non-atomicity is that declaration (TRANSACTION-0.2),
-        # not an exemption. External note: ownership says "sequential exclusive writes",
-        # but receipt.py uses write_text without exclusive create.
+        # not an exemption. Ownership describes truncating writes and overwrite.
         # Unlisted, not refuted: ACTUATOR (writes caller-selected local paths) and
         # PROTOCOL (canonical serialization gate) were audited UNKNOWN.
         refuted=(
@@ -2154,7 +2165,7 @@ _REVIEWS = {
     "vstd-transaction-execution-coordinator": _review(
         "TRANSACTION",
         ("src/verifier/runtime/transaction_execution.py",),
-        ("TRANSACTION", "POLICY", "PROTOCOL"),
+        ("TRANSACTION", "POLICY", "PROTOCOL", "LEDGER"),
         _TRANSACTION_COORDINATOR,
         # Explicitly empty, as for the policy-enforcement engine: nothing is refuted.
         refuted=(),
@@ -2221,6 +2232,27 @@ def _declarations(review: _Review) -> dict[str, dict[str, str]]:
             selected = _DECLARATION_BUILDERS[kind](review.profile)
         except KeyError as exc:
             raise AssertionError("missing declaration builder for " + kind) from exc
+        if kind == "LEDGER" and review == _REVIEWS.get("vstd-transaction-execution-coordinator"):
+            selected = {
+                "LEDGER-0.1-authoritative-history": {
+                    "history": "The coordinator records sequenced, hash-linked local transaction lifecycle events in its in-memory journal.",
+                    "state": "Operation status is derived from the journal, retained _ops data and observed values of two local resources.",
+                    "ordering": "The append method links each event to the preceding digest; the public journal is mutable. Derivation detects unresealed corruption and certain resealed order contradictions, not every coherent rewrite.",
+                    "authority": "Prepare checks a keyed tag under an in-process registry; commit uses the retained operation and prepare receipt. Real principal identity and durable or external authority are not established.",
+                },
+                "LEDGER-0.2-accounting-invariants": {
+                    "units": "Discrete event and effect counts, digest strings and exact scalar resource values; no monetary units are declared.",
+                    "balance_rules": "Chain and effect-order consistency and reconciliation against observed local values; no financial balance or conservation equation is specified.",
+                    "rounding": "Accepted string, boolean, integer and null scalar values are compared canonically; no monetary rounding is defined.",
+                    "sources_and_sinks": "Coordinator methods update _ops, append journal events and mutate two in-memory resources; the journal has no normal durable sink, and direct mutation or process loss is outside an append-only guarantee.",
+                },
+                "LEDGER-0.3-correction-and-recovery": {
+                    "corrections": "Compensation reverses eligible local effects and appends compensation events; it does not establish external correction.",
+                    "replay": "Known operation identities replay against the same coordinator and retained _ops and journal; reconstruction from journal bytes alone is not established.",
+                    "reconciliation": "Recorded effects are compared with the current observed values of the two local resources; inconsistent or unexplained observations are not success.",
+                    "recovery": "Same-instance reconciliation and compensation handle modeled interruption; durable recovery after process loss is not established.",
+                },
+            }
         rows.update(selected)
     return rows
 
@@ -2543,6 +2575,57 @@ def _preserve_explicit_obligation(
     ):
         raise ValueError(code)
     return True
+
+
+def readopt_finite_issuance_roles(root: Path, rows: dict, files: dict, gaps: list[dict]) -> None:
+    """Replay the three accumulated roles on the reviewed optional receipt-field revision."""
+    owner = "vstd-finite-record-issuance"
+    review = _REVIEWS[owner]
+    path, = review.owned_paths
+    row = rows.get(owner)
+    if row is None:
+        return
+    reopened = {"status": "UNRESOLVED", "reason": f"Reopened: the semantics of {path} changed "
+                "after this answer was reviewed, so it is not inherited and must be reviewed again.",
+                "evidence": []}
+    kinds = {k for k in ("LEDGER", "POLICY", "PROTOCOL") if row["classification"].get(k) == reopened}
+    if not kinds:
+        return
+    # The reviewed change permits one optional digest-shaped field on the same
+    # retained ledger receipt. The stamp itself confers no delegation authority.
+    if files.get(path) != "sha256:b3aa9acae23b6743aac8c118082e3832229b38b1d5d3ebf60f47cffaeb789c8d":
+        return
+    if (row["object_id"] != owner or row["kind"] != review.primary_kind
+            or _owned_file_paths(row) != {path}
+            or any("file:" + path in other["surfaces"] for key, other in rows.items() if key != owner)):
+        raise ValueError("PACKAGE_FINITE_ISSUANCE_ROLE_OWNER_DIFFERS")
+    evidence = _current_evidence(root, review.owned_paths, files, object_id=owner)
+    decisions = {k: _explicit_decision(review, k, {path: evidence[0]}) for k in kinds}
+    obligations = {}
+    for name, declaration in _declarations(review).items():
+        kind = name.split("-", 1)[0]
+        if kind not in kinds:
+            continue
+        blank = {"reason": "", "evidence": [], "declaration": dict.fromkeys(declaration, "")}
+        authored = {"reason": _obligation_reason(review.profile, kind),
+                    "evidence": deepcopy(evidence), "declaration": declaration}
+        if row["obligations"].get(name) not in (blank, authored):
+            raise ValueError("PACKAGE_FINITE_ISSUANCE_DECLARATION_DIFFERS:" + name)
+        obligations[name] = authored
+    if _source_evidence(root, review.owned_paths) != evidence:
+        raise ValueError("PACKAGE_SEMANTIC_REVIEW_SOURCE_CHANGED:" + owner)
+    row["classification"].update(decisions)
+    row["obligations"].update(obligations)
+    for gap in gaps:
+        if (gap.get("object_id"), gap.get("path"), gap.get("stage"), gap.get("gap")) != (
+                owner, path, "source_semantics", "SOURCE_SEMANTICS_CHANGED"):
+            continue
+        for field, restored in (("classifications", kinds), ("obligations", obligations)):
+            matches = set(gap[field]).intersection(restored)
+            if matches:
+                gap[field] = sorted(set(gap[field]) - matches)
+                key = "readopted_" + field
+                gap[key] = sorted(set(gap.get(key, ())) | matches)
 
 
 def apply_package_semantic_review_operations(

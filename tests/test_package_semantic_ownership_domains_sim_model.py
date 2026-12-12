@@ -1,5 +1,7 @@
 """Exact census, source grounding, and refutations for the SIM and MODEL ownership partition.
 
+Terminology: Secure Hash Algorithm 256-bit (SHA-256).
+
 The golden table below is a hand-written expectation.  It is a regression
 contract, not independent evidence that the roles are correct: each role and
 decision is additionally anchored to a marker string that must occur in the

@@ -111,3 +111,12 @@ def test_strict_json_loader_rejects_non_finite_numbers_and_duplicate_keys(
 def test_canonical_json_rejects_non_finite_numbers(value: float) -> None:
     with pytest.raises(ValueError, match="Out of range float values"):
         canonical_json_dumps({"value": value})
+
+
+def test_receipt_save_replaces_preexisting_receipt_file(tmp_path) -> None:
+    target = tmp_path / "receipt.json"
+    target.write_bytes(b"prior receipt fixture")
+    result = _receipt().save_to_directory(tmp_path)
+    assert result == target
+    assert b'"receipt_id": "receipt-integrity-test"' in target.read_bytes()
+    assert target.read_bytes() != b"prior receipt fixture"

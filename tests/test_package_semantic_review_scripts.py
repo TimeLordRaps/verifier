@@ -59,11 +59,13 @@ EXPECTED_APPLICABILITY = {
     },
     "vstd-network-fixture-corpus": {"LEDGER", "PROTOCOL", "TRANSACTION"},
     "vstd-self-polish-native-case-corpus": {
+        "TRANSACTION",
         "POLICY",
         "MEASUREMENT",
         "SENSOR",
     },
     "vstd-self-polish-case-materializer": {
+        "MEASUREMENT",
         "TRANSACTION",
         "ACTUATOR",
         "POLICY",
@@ -151,7 +153,7 @@ def test_review_document_closes_exact_six_object_twenty_three_path_denominator()
     assert len(catalog) == 6
     assert sum(len(item["owned_paths"]) for item in catalog.values()) == 23
     assert sum(len(item["classification"]) for item in catalog.values()) == 72
-    assert sum(len(item["declarations"]) for item in catalog.values()) == 90
+    assert sum(len(item["declarations"]) for item in catalog.values()) == 96
 
     for object_id, item in catalog.items():
         assert tuple(item["owned_paths"]) == EXPECTED_PATHS[object_id]
@@ -241,9 +243,12 @@ def test_role_evidence_preserves_live_observation_and_legacy_boundaries():
     for object_id, item in catalog.items():
         for kind in EXPECTED_APPLICABILITY[object_id]:
             if object_id == "vstd-self-polish-native-case-corpus" and kind in {
-                "MEASUREMENT",
-                "SENSOR",
+                "MEASUREMENT", "SENSOR", "TRANSACTION",
             }:
+                assert item["classification"][kind]["evidence_paths"] == tier3
+                continue
+            if object_id == "vstd-self-polish-case-materializer" and kind == "MEASUREMENT":
+                assert item["classification"][kind]["evidence_paths"] == ["scripts/build_self_polish_native_cases.py"]
                 continue
             assert item["classification"][kind]["evidence_paths"] == item["owned_paths"]
         for kind in review.REVIEW_KINDS:
@@ -449,7 +454,7 @@ def test_no_complement_based_does_not_apply_is_emitted_for_any_object():
             for item in catalog.values()
             for decision in item["classification"].values()
         )
-        == 30
+        == 32
     )
 
 

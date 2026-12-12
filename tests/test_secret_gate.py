@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from types import SimpleNamespace
 import uuid
 
 import pytest
@@ -57,6 +58,17 @@ def test_exact_selection_passes_under_pinned_rules(selected, mode):
     assert receipt["scanner"] == request["scanner_policy"]
     assert receipt["scope_manifest_sha256"] == request["scope_manifest_sha256"]
     assert receipt["findings_count"] == 0 and receipt["reason_codes"] == []
+
+
+@pytest.mark.parametrize(("code", "version"), [(0, b"8.30.0"), (1, b"8.30.1")],
+                         ids=["version-mismatch", "version-command-failed"])
+def test_unverified_scanner_version_is_not_published(selected, monkeypatch, code, version):
+    monkeypatch.setattr(gate, "_process", lambda *args: (code, version))
+    monkeypatch.setattr(gate, "_scan", lambda *args: pytest.fail("version failure must not scan"))
+    receipt = selected[-1]()
+    assert receipt["outcome"] == "UNKNOWN" and receipt["coverage_complete"] is False
+    assert receipt["reason_codes"] == ["SCANNER_VERSION_UNAVAILABLE_OR_MISMATCH"]
+    assert receipt["scanner"] is None
 
 
 def test_empty_selection_is_noop_not_clearance(selected):
@@ -142,6 +154,65 @@ def test_finding_dominates_other_missing_artifact(selected, monkeypatch):
 def test_finding_preserves_complete_coverage(selected, monkeypatch):
     monkeypatch.setattr(gate, "_scan", lambda *args: 1); receipt = selected[-1]()
     assert receipt["outcome"] == "FAIL" and receipt["coverage_complete"] is True
+
+
+@pytest.mark.parametrize("json_mode", [False, True])
+def test_cli_does_not_print_selected_secret_or_local_path(selected, monkeypatch, capsys, json_mode):
+    request, text, binary, config, path, run = selected
+    dummy = b"DUMMY_NEVER_A_REAL_SECRET_FOR_CLI_CHECK"
+    text.write_bytes(dummy)
+    request["artifacts"][0].update(bytes=len(dummy), content_sha256=digest(dummy))
+    monkeypatch.setattr(gate, "_scan", lambda *args: 1)
+    run()  # Write the bound request through the same fixture as the other gate tests.
+    args = SimpleNamespace(request=str(path), scanner_binary=str(binary), scanner_config=str(config), json=json_mode)
+
+    assert gate.handle_secret_command(args) == 1
+    output = capsys.readouterr()
+    assert dummy.decode("ascii") not in output.out + output.err
+    assert str(text.parent) not in output.out + output.err
+
+
+@pytest.mark.parametrize("json_mode", [False, True])
+@pytest.mark.parametrize("field", ["scope", "binary_unavailable", "binary_mismatch"])
+def test_cli_does_not_echo_unverified_digest_input(selected, capsys, json_mode, field):
+    request, _, binary, config, path, _ = selected
+    # A hex-shaped value is not necessarily a digest; it could itself be sensitive.
+    synthetic = "abcd" * 16
+    if field == "scope":
+        bind(request)
+        request["scope_manifest_sha256"] = synthetic
+    else:
+        request["scanner_policy"]["binary_sha256"] = synthetic
+        bind(request)
+    path.write_bytes(gate._canonical(request))
+    args = SimpleNamespace(request=str(path), scanner_binary=str(binary) if field == "binary_mismatch" else None,
+                           scanner_config=str(config), json=json_mode)
+
+    assert gate.handle_secret_command(args) == (2 if field == "binary_unavailable" else 1)
+    output = capsys.readouterr()
+    assert synthetic not in output.out + output.err
+    if json_mode:
+        receipt = json.loads(output.out)
+        assert receipt["request_id"] == request["request_id"]
+        assert receipt["scope_manifest_sha256"] == (None if field == "scope" else request["scope_manifest_sha256"])
+        assert receipt["scanner"] is None
+        assert receipt["reason_codes"] == [{"scope": "SCOPE_MANIFEST_BINDING_MISMATCH",
+                                           "binary_unavailable": "SCANNER_BACKEND_UNAVAILABLE",
+                                           "binary_mismatch": "SCANNER_BINARY_BINDING_MISMATCH"}[field]]
+
+
+@pytest.mark.parametrize("json_mode", [False, True])
+def test_cli_omits_untrusted_selection_metadata(selected, capsys, json_mode):
+    request, _, binary, config, path, run = selected
+    synthetic = "DUMMY_SELECTION_SECRET_CANNOT_APPEAR"
+    request["selection"] = {"path": synthetic}
+    request["artifacts"][0].update(id=synthetic, selected_path=synthetic)
+    run()
+    args = SimpleNamespace(request=str(path), scanner_binary=str(binary), scanner_config=str(config), json=json_mode)
+
+    assert gate.handle_secret_command(args) == 0
+    output = capsys.readouterr()
+    assert synthetic not in output.out + output.err
 
 
 @pytest.mark.parametrize("target", ["artifact", "request", "binary", "configuration"])

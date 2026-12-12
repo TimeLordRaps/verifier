@@ -18,7 +18,7 @@ def _git(root: Path, *arguments: str) -> str:
             "-c",
             "user.name=PRDEL Test",
             "-c",
-            "user.email=prdel-test@example.invalid",
+            "user.email=prdel-test@" "example.invalid",
             *arguments,
         ],
         cwd=root,

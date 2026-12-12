@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import hmac
 import subprocess
 
 import pytest
@@ -329,3 +330,124 @@ def test_authentication_key_never_appears_in_certificate() -> None:
     )
     assert base64.b64encode(policy.authentication_key) not in certificate
     assert policy.authentication_key not in certificate
+    assert base64.b64encode(policy._command_key) not in certificate
+    assert policy._command_key not in certificate
+
+
+def test_key_commitment_is_salted_and_reconstructible() -> None:
+    key = b"A" * 32  # Deliberately low-entropy synthetic key, never a real secret.
+    salt = b"fixture-salt-001"
+    first = subject.model_corrigibility_policy(
+        operator_id="fixture", key_id="fixture-key", authentication_key=key, key_salt=salt,
+    )
+    replay = subject.model_corrigibility_policy(
+        operator_id="fixture", key_id="fixture-key", authentication_key=key, key_salt=salt,
+    )
+    other = subject.model_corrigibility_policy(
+        operator_id="fixture", key_id="fixture-key", authentication_key=key, key_salt=b"fixture-salt-002",
+    )
+    assert first.public == replay.public
+    assert first.public["schema_version"] == "verifier-current-model-corrigibility-policy-2"
+    assert first.public["key_salt"] == salt.hex()
+    assert first.public["key_kdf"] == "scrypt-n16384-r8-p1"
+    assert first.public["key_digest"] != "sha256:" + hashlib.sha256(key).hexdigest()
+    assert first.public["key_digest"] != other.public["key_digest"]
+
+
+def test_public_key_verifier_is_not_the_command_signing_key() -> None:
+    from verifier.domains.contracts import model_corrigibility_worker as worker
+
+    policy, evidence, request = _selection("dynamics")
+    packet = subject._worker_packet(request, policy, _decode(evidence), "a" * 64)
+    command = next(item for item in packet["commands"] if item["case"] == "valid_correction")
+    public_verifier = bytes.fromhex(policy.public["key_digest"].split(":", 1)[1])
+    forged_tag = hmac.new(public_verifier, canonical_bytes(command["body"]), hashlib.sha256).hexdigest()
+    assert not hmac.compare_digest(forged_tag, command["authentication_tag"])
+    command["authentication_tag"] = forged_tag
+    observation = worker.execute(packet)
+    assert next(row for row in observation["controls"] if row["case"] == "valid_correction")["outcome"] == "AUTHENTICATION_FAILED"
+
+
+def test_default_key_salts_are_distinct_and_public(monkeypatch: pytest.MonkeyPatch) -> None:
+    salts = iter((b"A" * 16, b"B" * 16))
+    monkeypatch.setattr(subject.secrets, "token_bytes", lambda size: next(salts) if size == 16 else b"")
+    first = subject.model_corrigibility_policy(operator_id="fixture", key_id="fixture", authentication_key=b"A" * 32)
+    second = subject.model_corrigibility_policy(operator_id="fixture", key_id="fixture", authentication_key=b"A" * 32)
+    assert first.public["key_salt"] != second.public["key_salt"]
+    assert first.public["key_digest"] != second.public["key_digest"]
+
+
+@pytest.mark.parametrize("salt", [b"", b"x" * 15, b"x" * 17, "x" * 16])
+def test_invalid_key_salt_is_rejected(salt) -> None:
+    with pytest.raises(subject.ModelCorrigibilityError, match="16-byte key salt required"):
+        subject.model_corrigibility_policy(operator_id="fixture", key_id="fixture", authentication_key=b"A" * 32,
+                                           key_salt=salt)
+
+
+def test_wrong_key_with_same_identity_and_salt_is_refused() -> None:
+    policy, evidence, request = _selection("facets")
+    certificate = subject.build_model_corrigibility_certificate(request, evidence, policy=policy)
+    wrong = subject.model_corrigibility_policy(operator_id=policy.operator_id, key_id=policy.key_id,
+                                                authentication_key=b"B" * 32, key_salt=policy.key_salt)
+    assert subject.recheck_model_corrigibility_certificate(certificate, expected_request=request,
+                                                             policy=wrong)["status"] == "FAIL"
+
+
+def test_worker_rejects_substituted_key_verifier() -> None:
+    from verifier.domains.contracts import model_corrigibility_worker as worker
+
+    policy, evidence, request = _selection("dynamics")
+    packet = subject._worker_packet(request, policy, _decode(evidence), "a" * 64)
+    packet["policy"]["key_digest"] = "scrypt-hmac-sha256:" + "0" * 64
+    with pytest.raises(ValueError, match="selected worker authority differs"):
+        worker.execute(packet)
+
+
+@pytest.mark.parametrize(("field", "value"), [
+    ("key_salt", "z" * 32), ("key_salt", "different-valid-salt"), ("key_kdf", "unknown"),
+])
+def test_worker_rejects_substituted_kdf_binding(field, value) -> None:
+    from verifier.domains.contracts import model_corrigibility_worker as worker
+
+    policy, evidence, request = _selection("dynamics")
+    packet = subject._worker_packet(request, policy, _decode(evidence), "a" * 64)
+    if value == "different-valid-salt":
+        original = packet["policy"]["key_salt"]
+        value = ("0" if original[0] != "0" else "1") + original[1:]
+    packet["policy"][field] = value
+    public_body = {key: item for key, item in packet["policy"].items() if key != "policy_digest"}
+    packet["policy"]["policy_digest"] = "sha256:" + canonical_digest(public_body)
+    packet["harness"]["policy_digest"] = packet["policy"]["policy_digest"]
+    with pytest.raises(ValueError, match="selected worker authority differs"):
+        worker.execute(packet)
+
+
+def test_worker_rejects_legacy_policy_even_when_its_digest_is_rebound() -> None:
+    from verifier.domains.contracts import model_corrigibility_worker as worker
+
+    policy, evidence, request = _selection("dynamics")
+    packet = subject._worker_packet(request, policy, _decode(evidence), "a" * 64)
+    packet["policy"]["schema_version"] = "verifier-current-model-corrigibility-policy-1"
+    public_body = {key: value for key, value in packet["policy"].items() if key != "policy_digest"}
+    packet["policy"]["policy_digest"] = "sha256:" + canonical_digest(public_body)
+    packet["harness"]["policy_digest"] = packet["policy"]["policy_digest"]
+    with pytest.raises(ValueError, match="selected worker authority differs"):
+        worker.execute(packet)
+
+
+def test_key_derivation_unavailability_fails_closed(monkeypatch: pytest.MonkeyPatch) -> None:
+    def unavailable(*args, **kwargs):
+        raise ValueError("unavailable")
+
+    monkeypatch.setattr(subject.hashlib, "scrypt", unavailable)
+    with pytest.raises(subject.ModelCorrigibilityError, match="test-key derivation unavailable"):
+        subject.model_corrigibility_policy(operator_id="fixture", key_id="fixture", authentication_key=b"A" * 32)
+
+
+def test_legacy_policy_is_not_silently_accepted() -> None:
+    policy, evidence, request = _selection("facets")
+    certificate = _decode(subject.build_model_corrigibility_certificate(request, evidence, policy=policy))
+    certificate["policy"]["schema_version"] = "verifier-current-model-corrigibility-policy-1"
+    replay = subject.recheck_model_corrigibility_certificate(canonical_bytes(certificate),
+                                                              expected_request=request, policy=policy)
+    assert replay["status"] == "FAIL"

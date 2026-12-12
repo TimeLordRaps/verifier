@@ -84,6 +84,19 @@ TEST_FIXTURE_OWNERSHIP_SPECS: tuple[SemanticOwnershipSpec, ...] = (
         "PROTOCOL",
     ),
     ownership_spec(
+        'vstd-test-owner-source-review-corpus',
+        'DATA',
+        (
+            'tests/fixtures/package_polish_asset_source_review/before-owner.json',
+            'tests/fixtures/package_polish_asset_source_review/provenance.json',
+            'tests/fixtures/packaging_current_owner_review/before-owner.json',
+            'tests/fixtures/packaging_current_owner_review/provenance.json',
+        ),
+        'Retained owner-source-review registry fragments and provenance records used as bounded regression inputs.',
+        'These four files preserve selected prior owner rows, source identities and derivation metadata for asset and packaging review tests, so their data provenance and test-only meaning require an explicit owner.',
+        'Embedded digests, decisions and declaration values describe fixture inputs. These records are not fresh executions, independent verification, current source authority, registry adoption, publication permission or whole-package conformance. Other object-kind applicability remains unresolved.',
+    ),
+    ownership_spec(
         "vstd-test-spacetime-extension-schema",
         "PROTOCOL",
         (
@@ -146,6 +159,10 @@ TEST_FIXTURE_OWNERSHIP_SPECS: tuple[SemanticOwnershipSpec, ...] = (
             "tests/test_package_manifest_execution.py",
             "tests/test_package_manifest_migration_added_execution.py",
             "tests/test_package_manifest_migration_harness_ownership.py",
+            "tests/test_package_source_profile_pending.py",
+            "tests/test_pending_coordinate_cli.py",
+            "tests/test_pending_coordinate_view.py",
+            "tests/test_pending_profile_route.py",
             "tests/test_package_manifest_refresh.py",
             "tests/test_package_manifest_refresh_recovery.py",
             "tests/test_package_manifest_refresh_v6.py",
@@ -200,6 +217,8 @@ TEST_FIXTURE_OWNERSHIP_SPECS: tuple[SemanticOwnershipSpec, ...] = (
             "tests/test_v6_package_distribution_and_admission.py",
             "tests/test_windows_anchored_adapter_integration.py",
             "tests/test_windows_anchored_member.py",
+            'tests/test_package_polish_asset_source_review.py',
+            'tests/test_packaging_current_owner_source_review.py',
         ),
         (
             "Repository admission, namespace, manifest, source-binding, and package semantic "
@@ -211,9 +230,10 @@ TEST_FIXTURE_OWNERSHIP_SPECS: tuple[SemanticOwnershipSpec, ...] = (
             "would hide their admission and mutation boundary."
         ),
         (
-            "Tests may spawn isolated parsers and mutate temporary manifests, but do not admit "
-            "the operator repository, validate an installed root, or prove every language and "
-            "dynamic surface. A retained test definition or passing pytest execution is bounded "
+            "Selected tests may spawn isolated parsers and mutate temporary manifests and may "
+            "read the current checkout or a selected namespace. These checks do not establish "
+            "operator-repository admission, installed-root conformance, or every language and "
+            "dynamic surface. A retained test definition or passing test execution is bounded "
             "regression evidence only. It does not establish whole-package conformance, "
             "production effects, physical actuation, real-money authority, a MARKET, or BOT, "
             "ROBOT, or FINBOT status."
@@ -237,6 +257,7 @@ TEST_FIXTURE_OWNERSHIP_SPECS: tuple[SemanticOwnershipSpec, ...] = (
             "tests/test_meta_tier_cardinality.py",
             "tests/test_meta_tier_notation.py",
             "tests/test_package_graph_fresh_adapter_adversarial.py",
+            "tests/test_package_exact_required_selection.py",
             "tests/test_package_polish.py",
             "tests/test_package_polish_capacity_invariants.py",
             "tests/test_package_polish_coordinate_commitments.py",
@@ -695,6 +716,7 @@ TEST_FIXTURE_OWNERSHIP_SPECS: tuple[SemanticOwnershipSpec, ...] = (
             "tests/test_application_context_capacity.py",
             "tests/test_application_dependency_inventory.py",
             "tests/test_application_requirements.py",
+            "tests/test_artifact_delegation.py",
             "tests/test_authority_binding_corrections.py",
             "tests/test_authority_binding_review_repaired.py",
             "tests/test_authority_composition.py",
@@ -797,6 +819,8 @@ TEST_FIXTURE_OWNERSHIP_SPECS: tuple[SemanticOwnershipSpec, ...] = (
             "tests/test_release_boundary_path_forms.py",
             "tests/test_release_selected_text_contract.py",
             "tests/test_release_source_binding.py",
+            'tests/test_clearance_publish_native_forwarding.py',
+            'tests/test_clearance_publish_preparation_selection.py',
         ),
         (
             "Release, pull-request, continuous-integration, documentation deployment, public "
@@ -1012,6 +1036,7 @@ TEST_FIXTURE_OWNERSHIP_SPECS: tuple[SemanticOwnershipSpec, ...] = (
             "tests/test_control_surface.py",
             "tests/test_core_full_gate_replay.py",
             "tests/test_deriver_self_status.py",
+            "tests/test_delegated_worker_exchange.py",
             "tests/test_execution_readiness.py",
             "tests/test_experimental_workflow_cli.py",
             "tests/test_experimental_workflow_profile.py",
@@ -1096,6 +1121,8 @@ TEST_FIXTURE_OWNERSHIP_SPECS: tuple[SemanticOwnershipSpec, ...] = (
             "tests/test_distribution_declaration_required.py",
             "tests/test_distribution_source_spec_binding.py",
             "tests/test_distribution_spec_path_safety.py",
+            "tests/test_ci_backend_prerequisites.py",
+            "tests/test_native_generator_optional_backend.py",
             "tests/test_mandatory_test_dependencies.py",
             "tests/test_optional_dependency_collection.py",
             "tests/test_package_planning_readiness_contract.py",

@@ -774,6 +774,23 @@ def test_a_licence_policy_over_zero_root_sources_is_indeterminate():
     assert result.passed is False
 
 
+def test_approved_license_selection_uses_exact_identifiers_and_preserves_empty():
+    graph = ProvenanceHypergraph()
+    graph.add_rights(RightsSpec("rights:mit", "MIT"))
+    graph.add_artifact(_artifact(TARGET, rights_id="rights:mit"))
+    verify = ProvenancePolicyVerifier.verify_approved_licenses
+
+    assert verify(graph, TARGET).passed
+    assert verify(graph, TARGET, ["MIT"]).passed
+    assert verify(graph, TARGET, ("MIT",)).passed
+    assert not verify(graph, TARGET, []).passed
+    assert not verify(graph, TARGET, ["MIT-suffix"]).passed
+    for invalid in ("MIT-suffix", b"MIT", ["MIT", 1], ["MIT", ""]):
+        with pytest.raises(PolicyEncodingError, match="Approved licenses must") as rejected:
+            verify(graph, TARGET, invalid)
+        assert rejected.value.certificate is None
+
+
 def test_every_policy_encoder_emits_horn_clauses_across_input_classes():
     """Exhaust the status/license classes that change every policy encoder."""
     statuses = (

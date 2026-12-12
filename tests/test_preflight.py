@@ -454,7 +454,7 @@ def test_a_push_under_another_name_is_checked_against_the_pull_request_it_moves(
     checked = [cmd for cmd in calls if str(cmd[1]).endswith("check_pr_description.py")]
     assert len(checked) == 1
     assert {"--pr", "7", "--repo", OWNER_REPOSITORY, "--commit", PUSHED,
-            "--require-pull-request"} <= set(checked[0])
+            "--require-pull-request", "--pre-push-pending-run"} <= set(checked[0])
 
 
 def test_a_description_that_binds_the_pushed_commit_passes(monkeypatch: pytest.MonkeyPatch) -> None:

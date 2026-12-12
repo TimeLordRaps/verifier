@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -245,6 +246,8 @@ def test_public_cli_rejects_unknown_receipt(tmp_path: Path) -> None:
          "FAIL", 1, "command-dispatch"),
         (lambda: EstateError("CANDIDATE_SOURCE_MUTATED"),
          "UNKNOWN", 2, "source-freshness"),
+        (lambda: EstateError("PYPROJECT_PARSER_UNAVAILABLE"),
+         "UNKNOWN", 2, "source-freshness"),
     ),
 )
 def test_outer_json_exception_boundary_is_structured(
@@ -275,6 +278,10 @@ def test_outer_json_exception_boundary_is_structured(
     )
     assert finding["reason"] == finding["explanation"]
     assert finding["next_action"].strip()
+    if finding["code"] == "PYPROJECT_PARSER_UNAVAILABLE":
+        assert "parser is unavailable" in finding["reason"]
+        assert "source changed" not in finding["reason"]
+        assert "discovery-toml" in finding["next_action"]
     assert finding["rerun_argv"] == [
         "vstd", "gate", "--object", "vstd-amd-live-sensor",
         "--obligation", "VSTD-T0.7-source-and-mechanism-freshness",
@@ -348,3 +355,83 @@ def test_polish_outer_exception_does_not_expose_unsafe_partition_locus(
     assert report["blockers"] == ["PUBLIC_CLI_COMMAND_REJECTED"]
     assert report["object_id"] == "repository-root"
     assert unsafe not in json.dumps(report)
+
+
+@pytest.mark.parametrize(
+    ("refusal", "safe_refusal"),
+    (
+        pytest.param("PYPROJECT_PARSER_UNAVAILABLE", "PYPROJECT_PARSER_UNAVAILABLE", id="parser-unavailable"),
+        pytest.param("CANDIDATE_SOURCE_MUTATED", "CANDIDATE_SOURCE_MUTATED", id="fixed-source-refusal"),
+        pytest.param("private failure at " + "".join(("C", ":", "/", "private", "/", "workspace")),
+                     "UNCLASSIFIED", id="private-refusal-sanitized"),
+    ),
+)
+def test_refresh_source_refusal_preserves_only_fixed_parser_cause(
+    refusal: str, safe_refusal: str, tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from verifier.runtime import package_manifest_refresh as refresh
+
+    def unavailable(_root: Path) -> tuple[str, dict[str, Any]]:
+        raise EstateError(refusal)
+
+    monkeypatch.setattr(refresh.package_manifest_migration, "source_refresh_coordinate", unavailable)
+    with pytest.raises(refresh.ManifestRefreshError) as observed:
+        refresh._source_coordinate(tmp_path)
+    assert observed.value.status == "UNKNOWN"
+    assert observed.value.code == "MANIFEST_REFRESH_SOURCE_UNAVAILABLE"
+    expected = {"source_refusal": safe_refusal}
+    if safe_refusal == "PYPROJECT_PARSER_UNAVAILABLE":
+        expected["cause"] = safe_refusal
+    assert observed.value.details == expected
+    assert "private" not in json.dumps(observed.value.details)
+
+
+@pytest.mark.parametrize("tier", [0, 1, 2, 3])
+@pytest.mark.parametrize("mode", ["auto", "check"])
+def test_numeric_polish_keeps_parser_unavailability_explicit_and_unexecuted(
+    tier: int, mode: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    from verifier.runtime import package_manifest_refresh as refresh
+    from verifier.runtime import self_polish_estate as estate_module
+    from verifier.runtime import self_polish_tiers
+
+    raw = refresh._canonical({"repository": {"remote": refresh.VERIFIER_REMOTE}})
+    (tmp_path / "objects.vstd").write_bytes(raw)
+    (tmp_path / "pyproject.toml").write_text('[project]\nname = "fixture"\n', encoding="utf-8")
+    snapshot = {"files": [{"path": "pyproject.toml", "sha256": "sha256:" + "0" * 64}]}
+    monkeypatch.setattr(estate_module, "_toml_backend", lambda: None)
+    # Stipulate the unrelated installed-source boundary to isolate the real
+    # parser -> estate refusal -> refresh -> numeric command projection.
+    monkeypatch.setattr(refresh, "_require_installed_source_match", lambda root: None)
+
+    def selected_coordinate(root: Path) -> tuple[str, dict[str, Any]]:
+        estate_module._pyproject_rows(root, snapshot)
+        raise AssertionError("UNAVAILABLE_PARSER_ACCEPTED")
+
+    def forbidden(*args: Any, **kwargs: Any) -> Any:
+        raise AssertionError("ASSESSMENT_OR_PUBLICATION_REACHED")
+
+    monkeypatch.setattr(refresh.package_manifest_migration, "source_refresh_coordinate", selected_coordinate)
+    monkeypatch.setattr(refresh, "publish_manifest_refresh", forbidden)
+    monkeypatch.setattr(self_polish_tiers, "_package_polish_modules", forbidden)
+    assert main(["polish", str(tier), "--json", "--source-root", str(tmp_path),
+                 "--manifest-refresh", mode]) == 2
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    report = json.loads(captured.out)
+    assert self_polish_tiers._valid_manifest_refresh_blocked_report(report)
+    assert report["status"] == "UNKNOWN"
+    assert report["assessment_execution_status"] == "NOT_RUN"
+    assert report["refresh_is_admission"] is False
+    assert report["refresh_is_polish"] is False
+    assert report["blockers"] == [
+        "MANIFEST_REFRESH_SOURCE_UNAVAILABLE",
+        "MANIFEST_REFRESH_SOURCE_UNAVAILABLE:PYPROJECT_PARSER_UNAVAILABLE",
+    ]
+    assert any(row["code"].endswith(":PYPROJECT_PARSER_UNAVAILABLE") for row in report["findings"])
+    assert "UNCLASSIFIED" not in captured.out
+    if tier:
+        assert all(row["execution_status"] == "NOT_RUN" for row in report["tier_results"])
+    assert (tmp_path / "objects.vstd").read_bytes() == raw

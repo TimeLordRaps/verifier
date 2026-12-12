@@ -86,7 +86,10 @@ def test_review_denominator_consumes_shared_relation_constants() -> None:
     assert {
         kind: decision["status"]
         for kind, decision in item["classification"].items()
-    } == {kind: "UNRESOLVED" for kind in package_namespace_review.REVIEW_KINDS}
+    } == {
+        kind: ("UNRESOLVED" if kind in {"FINBOT", "MARKET", "POLICY", "ROBOT"} else "DOES_NOT_APPLY")
+        for kind in package_namespace_review.REVIEW_KINDS
+    }
 
     for object_id in relation.DEPENDENT_OBJECT_IDS:
         dependency = catalog[object_id]["dependency_operands"]["protocol_exchange"]
@@ -188,3 +191,27 @@ def test_hyper_tier_one_through_three_remain_registered_not_discharged() -> None
     assert package_namespace_review.review_document()[relation.OBJECT_ID][
         "declarations"
     ] == {}
+
+
+def test_non_operational_boundaries_refuse_missing_source_anchor(tmp_path: Path) -> None:
+    from verifier.runtime import package_namespace_review
+
+    package_namespace_review._require_refutation_anchors(
+        ROOT,
+        package_namespace_review._REVIEWS[relation.OBJECT_ID],
+        object_id=relation.OBJECT_ID,
+    )
+    target = tmp_path / relation.SOURCE_PATH
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tampered = (ROOT / relation.SOURCE_PATH).read_text(encoding="utf-8").replace(
+        relation.NON_OPERATIONAL_BOUNDARIES[0][1],
+        "Altered boundary anchor.",
+        1,
+    )
+    target.write_text(tampered, encoding="utf-8")
+    with pytest.raises(ValueError, match="PACKAGE_NAMESPACE_REVIEW_REFUTATION_ANCHOR_MISSING"):
+        package_namespace_review._require_refutation_anchors(
+            tmp_path,
+            package_namespace_review._REVIEWS[relation.OBJECT_ID],
+            object_id=relation.OBJECT_ID,
+        )

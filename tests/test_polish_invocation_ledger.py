@@ -209,3 +209,56 @@ def test_read_interruption_is_bounded_unknown_not_carried_pass(
             invocation_id="test:one", selection=choice)
     assert result == {"schema_version": ledger.REPLAY, "status": "UNKNOWN",
         "replay_status": replay_status, "polished": False, "reason": reason}
+
+def _delegation(choice, raw, *, writer=None, invocation="test:one", revoked=False):
+    from verifier.core.artifact_delegation import LIFECYCLE_SCHEMA, PARENT_SCHEMA
+
+    grant = {"subject_digest": writer or ledger.mechanism_digest(), "operation": ledger.APPEND_OPERATION,
+             "target_digest": ledger.append_target_digest(choice, invocation_id=invocation,
+                proposal_digest=digest(raw), authority_status_digest="sha256:" + "a" * 64)}
+    parent = canonical_bytes({"schema_version": PARENT_SCHEMA, "grants": [grant]})
+    life = canonical_bytes({"schema_version": LIFECYCLE_SCHEMA, "parent_digest": digest(parent),
+        "valid_from": 100, "valid_until": 300,
+        "revoked_grant_digests": [digest(canonical_bytes(grant))] if revoked else []})
+    return ledger.LedgerDelegation(parent, life, digest(parent), digest(life))
+
+
+def test_delegated_ledger_append_replays_exact_kernel_trace(tmp_path):
+    choice = ledger.IssuerLedgerSelection(str(tmp_path / "record.db"), "ledger:a", "issuer:test", 1, True)
+    raw = canonical_bytes({"value": 1})
+    grant = _delegation(choice, raw)
+    ledger.provision_issuance_ledger(choice, delegation=grant)
+    ledger.provision_issuance_ledger(choice, delegation=grant)
+    for arguments in ({"invocation_id": "other"}, {"authority_status_digest": "sha256:" + "b" * 64}):
+        assert commit(replace(choice, require_delegation=False), raw, **arguments)["status"] == "FAIL"
+    assert commit(choice, canonical_bytes({"value": 2}))["status"] == "FAIL"
+    assert commit(choice, raw, commit_time=300)["status"] == "UNKNOWN"
+    result = commit(choice, raw)
+    assert result["status"] == "PASS" and result["commit_sequence"] == 1
+    verified = ledger.recheck_issuance_commit(canonical_bytes(result), proposal_bytes=raw,
+        expected_proposal_digest=digest(raw), selection=choice)
+    assert verified["status"] == "PASS"
+    trace = verified["artifact_delegation"]
+    assert trace["parent_digest"] == grant.expected_parent_digest and trace["status"] == "PASS"
+    assert digest(canonical_bytes(trace)) == result["artifact_delegation_digest"]
+    assert result["public_consumption_authentication"] == "NOT_ESTABLISHED"
+
+
+def test_ledger_delegation_revocation_and_substitution_leave_invocation_unconsumed(tmp_path):
+    choice = ledger.IssuerLedgerSelection(str(tmp_path / "record.db"), "ledger:b", "issuer:test", 1, True)
+    raw = canonical_bytes({"value": 1})
+    wrong_writer = _delegation(choice, raw, writer="sha256:" + "0" * 64)
+    with pytest.raises(ValueError):
+        ledger.provision_issuance_ledger(choice, delegation=replace(wrong_writer, expected_parent_digest="sha256:" + "0" * 64))
+    ledger.provision_issuance_ledger(choice, delegation=wrong_writer)
+    assert commit(choice, raw)["status"] == "FAIL"
+    with pytest.raises(ValueError):
+        ledger.provision_issuance_ledger(choice, delegation=_delegation(choice, raw))
+    current = replace(choice, policy_epoch=2)
+    ledger.advance_policy_epoch(choice, new_epoch=2, delegation=_delegation(current, raw, revoked=True))
+    assert commit(choice, raw)["status"] == "FAIL"
+    denied = commit(replace(current, require_delegation=False), raw)
+    assert denied["status"] == "FAIL" and denied["reason"] == "ARTIFACT_DELEGATION_NOT_ADMITTED"
+    assert denied["artifact_delegation"]["status"] == "FAIL"
+    assert ledger.recover_issuance_commit(raw, expected_proposal_digest=digest(raw),
+        invocation_id="test:one", selection=current)["status"] == "UNKNOWN"

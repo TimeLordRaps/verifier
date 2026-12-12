@@ -1,4 +1,4 @@
-"""Current-source Tier-0 reviews for eight VERIFIER support mechanisms.
+"""Current-source Tier-0 reviews for selected VERIFIER support mechanisms.
 
 Terminology: abstract syntax tree (AST); command-line interface (CLI);
 JavaScript Object Notation (JSON); Secure Hash Algorithm 256-bit (SHA-256).
@@ -13,7 +13,7 @@ of a direct import or write call is never that basis.  These declarations do not
 prove mechanism behavior, whole-application coverage, polished status, authority,
 release, or deployment.
 
-Application is pure and atomic.  The complete eight-object denominator, current
+Application is pure and atomic.  The complete selected-object denominator, current
 source digests, existing decisions, declarations, and ownership are validated
 before a copied row is changed.  Each existing decision must equal its explicit
 basis exactly; conflicting, partial, stale, forged, unbacked, missing, unowned,
@@ -23,7 +23,7 @@ or invented-name state aborts the operation without mutating the caller.
 from __future__ import annotations
 
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 import re
 from typing import Any, Mapping
@@ -42,6 +42,9 @@ VERIFIER_OBJECT_IDS = (
     "vstd-core-self-polish-assessor",
     "vstd-added-kind-behavioral-verifier",
     "vstd-asset-tier0-execution-verifier",
+    'vstd-package-source-profile-pending-codec',
+    'vstd-package-source-profile-pending-view',
+    'vstd-package-source-profile-diagnostic',
 )
 CLAIM_BOUNDARY = (
     "Exact-source Tier-0 applicability and declaration review for these eight "
@@ -1033,6 +1036,36 @@ def _role_paths(
     return {kind: paths for kind in applicable}
 
 
+_DIAGNOSTIC_REVIEW_IDS = (
+    'vstd-package-source-profile-pending-codec',
+    'vstd-package-source-profile-pending-view',
+    'vstd-package-source-profile-diagnostic',
+)
+_DIAGNOSTIC_REVIEW_BOUNDARY = (
+    "Exact-source Tier-0 diagnostic applicability review only; supplied or observed "
+    "identities do not establish historical review, checker fulfillment, full-application coverage, "
+    "current-source freshness, admission, downstream publication, or external authority."
+)
+
+
+def _diagnostic_profile(name: str, scope: str, inputs: str, effects: str) -> _shared._Profile:
+    """Describe one diagnostic without asserting any added-kind role."""
+    return _shared._Profile(
+        name=name, scope=scope, mechanism=scope,
+        participants="The caller and this explicitly selected diagnostic source.",
+        inputs=inputs, authority="No review, publication, or external authority is conferred.",
+        states="Valid consistency, invalid input, or UNKNOWN; no obligation is discharged.",
+        ordering="Input checks and the source-specific consistency checks precede output.",
+        commands=effects, targets="The named diagnostic input and bounded output only.",
+        effect_domains="No external authority is established.", effects=effects,
+        commit="No current-source freshness or review authority is established.", retry="No retry authority is established.",
+        timing="No timing guarantee is established.", limits="The exact selected source only.",
+        observations="Only observations made by the named source are represented.",
+        units="No physical units are asserted.", failure="Invalid or changed inputs are not accepted as proof.",
+        recovery="No recovery authority is established.", boundary=_DIAGNOSTIC_REVIEW_BOUNDARY,
+    )
+
+
 _REVIEWS = {
     "vstd-verifier-native-execution-controller": _shared._review(
         "VERIFIER",
@@ -1199,6 +1232,18 @@ _REVIEWS = {
         ("POLICY",),
         _ASSET_TIER0_EXECUTION,
     ),
+    'vstd-package-source-profile-pending-codec': _shared._review(
+        "VERIFIER", ('src/verifier/runtime/package_source_profile_carry.py', 'src/verifier/runtime/package_source_profile_pending.py'), (),
+        replace(_diagnostic_profile('vstd-package-source-profile-pending-codec', 'Check conservative carry, current demand eligibility, one explicit full-surface owner cohort (EVENT/SPACE/TIME, HYPER/OWNER/TRAIN, IDENTITY the fixed nine-owner agency-role-receipt selection or the separate six-file execution-environment singleton), and one closed statics source-delta review and a distinct current-primary-only review with explicit full prior profile data. A separate protected package-GRAPH selection requires the complete selected namespace and existing adapter/profile/update; it changes only the reviewed owner reason and preserves every stored value. No layout, current source census or physical-owner proof may be replaced by a role token or a legacy/catalog member denominator. Source registration is not handoff, runtime verification or publication authority. A distinct HARNESS current-source association operation accepts a bounded portable prior-source witness and reconstructs the current whole-path review through the official selected full-profile applicator and namespace review builders from empty classification and obligation maps. It requires the complete eighteen-file, 387-surface compound, current logical and physical ownership, sole-ledger and fixed-provider proofs, and every same-path association. It permits only the selected reference digests, one semantic identity and the derived graph commitment, preserving recorded and pending placement, all other answer content and the exact forty-five-row protected launch payload. Unsupported, inactive, missing or conflicting citations refuse the whole path. The full witness and current-review proof are sealed, retained and freshly rederived at publication and recovery. It promotes no association and grants no HARNESS owner registration, launch-currentness, external-source freshness, fulfilled obligation or historical authority. When no non-GRAPH registered owner cohort matches the sealed identity, the optional protected GRAPH fallback still performs complete current capture. If that capture raises ValueError, the resolver refuses with OWNER_SCOPE_INPUT_BINDING_DIFFERS and preserves the exact original exception as its cause. Successful matching, all policy/specification/scope/provider/physical/sole-ledger/answer guards and fresh recovery rederivation remain unchanged. This translates refusal identity only; it neither accepts an invalid selected layout nor infers eligibility, source freshness, fulfilled obligations, historical authority or publication permission. The HARNESS selection preserves eighteen files, 387 surfaces, forty-five launches, thirty-seven classifications and 675 historical questions. Canonical prior bytes are DATA. Fresh root, compiler, ledger, provider and physical owner proof plus completed zero-promotion transport precede one reason change. Full proof is sealed, PREPARED and exactly rederived at recovery. Demand eligibility needs fresh proof; no fixed count. Component views and AGENT UNKNOWN remain. Both protected owners bind raw or normalized rows only to the SAME selected document via the unchanged decoder. No effect, permission, fulfillment, polish or historical authority follows.', 'Caller predecessor bytes plus the sole ledger bytes, registered demand fields, complete current ownership, all reference identities, the actual compiler and the exact selected statics catalog audit, assignment and ownership coordinate; captured dictionaries confer no acceptance authority.', 'Reads bounded current source and ledger inputs and constructs proposed registry metadata in memory; the guarded controller owns replacement.'), authority='The sole ledger declares demand; the current predicate establishes only supported association consistency. No caller capture grants fulfillment or publication authority.', states='Carried UNKNOWN, supported demand association, reviewed owner metadata, one closed statics source delta, held unsupported evidence, or refused invalid input; no fulfilled obligation is established The current-primary path is a new current review or exact recovery, never evidence of prior transaction continuity from CURRENT alone.', commit="Supported demand review changes only association placement. Owner review changes only exact payload, reason and representation records in one explicitly selected cohort: three EVENT/SPACE/TIME owners with nine source bindings, three HYPER/OWNER/TRAIN owners with eleven, one IDENTITY owner with six, or the fixed nine-owner agency-role-receipt selection with thirty-four. Their complete ordered surfaces, policy and review identities remain separate; the original seven owners retain three separate selections; the new nine form one different closed selection. IDENTITY preserves POLICY/PROTOCOL and actor/role operands and requires CONTROLLER UNRESOLVED. The separate statics review may change only forty-four source-reference digests, one current primary rationale, one reviewed path semantic identity, fifteen pending-to-recorded demand associations and their derived profile/graph commitments. Every other answer, status, declaration, source identity, complete surface and unrelated dependency is preserved. The distinct current-primary operation requires all forty-four associations already recorded, no selected pending association, and the exact current source, selected audit and ownership, sole-ledger demands, compiler reconstruction and provider bytes. A changed reason additionally requires a complete prior eighty-assignment profile body that reproduces the stored compiler reason; only pending-codec scope and VERIFIER reason prose may differ from the current body, while the other seventy-nine assignment values stay identical. It changes only one current VERIFIER reason and promotes no association; every reference, semantic identity, source-profile value, graph commitment and other answer stays exact. An already-current reason can receive only a fresh current review with prior-transaction continuity NOT_ESTABLISHED. Active recovery requires the exact retained proof. The legacy source-delta path keeps its partial-profile refusal. The new selection preserves the seven existing source VERIFIER root-role decisions, their canonical source specifications and their distinct exact stored specialization order, plus the separately reviewed ROLE/RECEIPT data and all seventy-four stored classification cells. Source-established roles and conservative obligation-retention roles remain separate; stored RECEIPT LEDGER UNRESOLVED and MEASUREMENT DOES_NOT_APPLY are not reconciled with the context audit's MEASUREMENT UNKNOWN. Aggregate conservation removes only complete source-specification duplicates and preserves original readiness, batch-status and unresolved sidecars. All 675 historical source questions, every answer and all fulfillment states remain unchanged; no eligible-association count is promised.", boundary='Current dependency, exact registered owner-scope metadata, or the closed statics source-change review only. No historical authorship, whole-catalog validation, source-role completeness, fulfillment, general freshness, admission, polish, release or external authority. Endpoint equality is not atomic or loaded-code authentication. A current-primary-only review changes one reason and no association, source reference, semantic identity, graph or unrelated answer; its prior body grants no historical authority.'),
+    ),
+    'vstd-package-source-profile-pending-view': _shared._review(
+        "VERIFIER", ('src/verifier/runtime/package_source_profile_pending_view.py',), (),
+        _diagnostic_profile('vstd-package-source-profile-pending-view', 'Rederive and validate bounded pending-coordinate pages and cursors.', 'The caller supplies predecessor bytes and census coordinates.', 'The view serializes page bytes in memory; cursor state is not consumption authority.'),
+    ),
+    'vstd-package-source-profile-diagnostic': _shared._review(
+        "VERIFIER", ('src/verifier/runtime/package_source_profile_diagnostic.py',), (),
+        _diagnostic_profile('vstd-package-source-profile-diagnostic', 'Inspect the selected root and emit a bounded diagnostic after endpoint checks.', 'The route reads selected target and source data; inspection may construct an in-memory preview.', 'The default route reads files, invokes Git-backed observation and writes standard output; explicit --carry delegates local generated-registry replacement while retaining unresolved review state.'),
+    ),
 }
 
 # These rows verify retained ROBOT/FINBOT evidence; the checker is not thereby
@@ -1278,6 +1323,8 @@ def _catalog_check() -> None:
     if tuple(_REVIEWS) != VERIFIER_OBJECT_IDS:
         raise AssertionError("VERIFIER review object order differs")
     for object_id, review in _REVIEWS.items():
+        if object_id in _DIAGNOSTIC_REVIEW_IDS and (review.applicable or review.refuted or review.primary_kind != "VERIFIER"):
+            raise AssertionError(object_id + " diagnostic added-kind state differs")
         if (
             review.primary_kind in REVIEW_KINDS
             and review.primary_kind not in review.applicable
@@ -1349,7 +1396,7 @@ _catalog_check()
 
 
 def review_document() -> dict[str, Any]:
-    """Return a defensive digest-free view of all eight exact reviews."""
+    """Return a defensive digest-free view of the selected exact reviews."""
     return {
         object_id: {
             "primary_kind": review.primary_kind,
@@ -1359,7 +1406,7 @@ def review_document() -> dict[str, Any]:
                 for kind in REVIEW_KINDS
             },
             "declarations": deepcopy(_shared._declarations(review)),
-            "claim_boundary": CLAIM_BOUNDARY,
+            "claim_boundary": (_DIAGNOSTIC_REVIEW_BOUNDARY if object_id in _DIAGNOSTIC_REVIEW_IDS else CLAIM_BOUNDARY),
         }
         for object_id, review in _REVIEWS.items()
     }
@@ -1418,7 +1465,7 @@ def apply_package_semantic_review_verifier(
     rows: Mapping[str, dict[str, Any]],
     files: Mapping[str, str],
 ) -> dict[str, dict[str, Any]]:
-    """Apply the complete eight-object source-bound review atomically."""
+    """Apply the complete selected-object source-bound review atomically."""
     selected_root = Path(root).resolve(strict=True)
     if not selected_root.is_dir():
         raise ValueError("PACKAGE_SEMANTIC_REVIEW_ROOT_INVALID")

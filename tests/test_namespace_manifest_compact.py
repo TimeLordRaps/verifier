@@ -11,6 +11,7 @@ import referencing
 from verifier.runtime.namespace_contracts import namespace_registry, registry_document
 from verifier.runtime.namespace_manifest import (
     COMPACT_SCHEMA,
+    MAX_COMPACT_EXPANDED_BYTES,
     MAX_COMPACT_EXPANDED_EVIDENCE_REFERENCES,
     MAX_COMPACT_SELECTORS,
     MAX_COMPACT_SELECTORS_PER_OBJECT,
@@ -181,6 +182,7 @@ def test_encoder_preserves_order_distinct_evidence_arrays() -> None:
 
 def test_compact_capacity_constants_retain_the_package_envelope() -> None:
     assert MAX_PACKAGE_MANIFEST_BYTES == 32 * 1024 * 1024
+    assert MAX_COMPACT_EXPANDED_BYTES == 48 * 1024 * 1024
     assert MAX_PACKAGE_MANIFEST_NODES == 1_000_000
     assert MAX_COMPACT_EVIDENCE_REFERENCES_PER_OBJECT == 65_536
     assert MAX_COMPACT_SELECTORS_PER_OBJECT == 65_536
@@ -373,6 +375,9 @@ def test_expanded_structural_nodes_are_globally_bounded_before_deepcopy(
     monkeypatch.setattr(
         namespace_manifest, "MAX_PACKAGE_MANIFEST_BYTES", 128 * 1024 * 1024,
     )
+    monkeypatch.setattr(
+        namespace_manifest, "MAX_COMPACT_EXPANDED_BYTES", 128 * 1024 * 1024,
+    )
     monkeypatch.setattr(namespace_manifest, "deepcopy", no_copy)
     _assert_rejected(
         compact, "NAMESPACE_COMPACT_EXPANDED_STRUCTURE_CAPACITY",
@@ -387,10 +392,66 @@ def test_expanded_canonical_bytes_are_bounded_before_deepcopy(
     compact = _compact_manifest()
     evidence = [_reference("p" * 4000, "e")]
     digest = _replace_evidence_set(compact, evidence)
-    _reuse_selector(compact, digest, obligation_count=9_000)
+    _reuse_selector(compact, digest, obligation_count=13_000)
 
     def no_copy(value: object) -> object:
         raise AssertionError("selector amplification was materialized")
 
     monkeypatch.setattr(namespace_manifest, "deepcopy", no_copy)
     _assert_rejected(compact, "NAMESPACE_COMPACT_EXPANDED_BYTE_CAPACITY")
+
+
+def test_expanded_and_transport_byte_ceilings_fail_closed_at_one_byte_over(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify exact N vs N + 1 byte boundaries for expanded and compact transport forms."""
+    from verifier.runtime import namespace_manifest
+    from verifier.runtime.tier_zero_profile import canonical_bytes
+
+    compact = _compact_manifest()
+    digest = _replace_evidence_set(compact, [_reference("p" * 4000, "e")])
+    _reuse_selector(compact, digest, obligation_count=2)
+    expanded = namespace_manifest.normalize_manifest(compact)
+
+    expanded_bytes = len(canonical_bytes(expanded)) + 1
+    compact_bytes = len(canonical_bytes(compact)) + 1
+    assert expanded_bytes > compact_bytes
+
+    # Exact equality is admitted on both expanded and compact transport limits.
+    monkeypatch.setattr(namespace_manifest, "MAX_COMPACT_EXPANDED_BYTES", expanded_bytes)
+    monkeypatch.setattr(namespace_manifest, "MAX_PACKAGE_MANIFEST_BYTES", compact_bytes)
+    assert namespace_manifest.normalize_manifest(compact) == expanded
+    assert namespace_manifest.compact_manifest(expanded) == compact
+
+    # One byte over the compact transport limit refuses compaction even when expanded fits.
+    monkeypatch.setattr(namespace_manifest, "MAX_PACKAGE_MANIFEST_BYTES", compact_bytes - 1)
+    with pytest.raises(ValueError, match="NAMESPACE_COMPACT_TRANSPORT_BYTE_CAPACITY"):
+        namespace_manifest.compact_manifest(expanded)
+
+    # One byte over the expanded byte limit refuses compaction and pre-copy expansion.
+    monkeypatch.setattr(namespace_manifest, "MAX_PACKAGE_MANIFEST_BYTES", compact_bytes)
+    monkeypatch.setattr(namespace_manifest, "MAX_COMPACT_EXPANDED_BYTES", expanded_bytes - 1)
+    with pytest.raises(ValueError, match="NAMESPACE_COMPACT_EXPANDED_BYTE_CAPACITY"):
+        namespace_manifest.compact_manifest(expanded)
+
+    def no_copy(value: object) -> object:
+        raise AssertionError("expanded over-capacity manifest must fail before copying")
+
+    monkeypatch.setattr(namespace_manifest, "deepcopy", no_copy)
+    _assert_rejected(compact, "NAMESPACE_COMPACT_EXPANDED_BYTE_CAPACITY")
+
+
+def test_expanded_ceiling_permits_mid_thirty_mebibyte_expansion_within_node_limit() -> None:
+    """Expansion between 32 and 48 mebibytes succeeds when compact wire size stays <= 32."""
+    from verifier.runtime import namespace_manifest
+    from verifier.runtime.tier_zero_profile import canonical_bytes
+
+    compact = _compact_manifest()
+    digest = _replace_evidence_set(compact, [_reference("p" * 4000, "e")])
+    _reuse_selector(compact, digest, obligation_count=9_000)
+
+    assert len(canonical_bytes(compact)) + 1 <= MAX_PACKAGE_MANIFEST_BYTES
+    expanded = namespace_manifest.normalize_manifest(compact)
+    expanded_size = len(canonical_bytes(expanded)) + 1
+    assert MAX_PACKAGE_MANIFEST_BYTES < expanded_size <= MAX_COMPACT_EXPANDED_BYTES
+

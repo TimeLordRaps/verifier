@@ -1,6 +1,6 @@
 # Language-neutral runners and object-specific sandbox requirements
 
-Verifier Standard (VSTD); JavaScript Object Notation (JSON); application programming
+abstract syntax tree (AST); Verifier Standard (VSTD); JavaScript Object Notation (JSON); application programming
 interface (API); operating system (OS); Windows Subsystem for Linux (WSL); virtual
 machine (VM); graphics processing unit (GPU); simulation (SIM); command-line
 interface (CLI); central processing unit (CPU); Secure Hash Algorithm 256-bit (SHA-256).

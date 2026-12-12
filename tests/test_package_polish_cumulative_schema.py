@@ -852,6 +852,8 @@ def _normal_report() -> dict:
                 "execution."
             ),
         },
+        "reason_authority": None,
+        "reason_reconciliation": None,
         "source_coordinate": None,
         "source_coordinate_digest": DIGEST,
         "mechanism_digest": DIGEST,
@@ -891,12 +893,14 @@ def _capacity_report() -> dict:
         "kind_denominators": kind_denominators(),
         "requested_tier": 3,
         "status": "UNKNOWN",
-        "blockers": ["PACKAGE_REPORT_CAPACITY_EXHAUSTED"],
+        "blockers": ["PACKAGE_INSTANCE_EVIDENCE_INCOMPLETE"],
         "manifest": {
             "path": "objects.vstd",
             "status": "SELECTED",
             "digest": DIGEST,
         },
+        "reason_authority": None,
+        "reason_reconciliation": None,
         "package_graph": None,
         "obligation_instances": [],
         "tier_results": _tier_results(),
@@ -3216,13 +3220,22 @@ def test_not_retained_capacity_receipt_remains_schema_valid_fail_closed() -> Non
     receipt["native_diagnostics"] = None
     receipt["tier_results"] = []
     receipt["denominator_status"] = "NOT_RETAINED"
+    receipt["blockers"] = ["PACKAGE_REPORT_CAPACITY_EXHAUSTED"]
     receipt["source_instance_count"] = 0
     receipt["obligation_index"]["instance_count"] = 0
     receipt["obligation_index"]["status_counts"] = {}
     receipt["obligation_index"]["entries"] = []
     receipt["omitted_sections"] = ["capacity_receipt_detail_unavailable"]
+    # This NOT_RETAINED fixture has no established source-reason boundary.
+    receipt["reason_authority"] = None
+    receipt["reason_reconciliation"] = None
 
     validator.validate(receipt)
+    for field in ("reason_authority", "reason_reconciliation"):
+        malformed = dict(receipt)
+        del malformed[field]
+        with pytest.raises(jsonschema.ValidationError):
+            validator.validate(malformed)
 
 
 def test_complete_capacity_exception_keeps_explicit_not_run_denominator() -> None:
@@ -3281,6 +3294,7 @@ def test_unavailable_source_report_encoding_requires_explicit_nulls() -> None:
     )
     receipt = _capacity_report()
     receipt["denominator_status"] = "NOT_RETAINED"
+    receipt["blockers"] = ["PACKAGE_REPORT_CAPACITY_EXHAUSTED"]
     receipt["package_graph_reference"] = None
     receipt["native_diagnostics"] = None
     receipt["tier_results"] = []
@@ -3415,6 +3429,7 @@ def test_not_retained_capacity_names_missing_cumulative_evidence() -> None:
     )
     receipt = _capacity_report()
     receipt["denominator_status"] = "NOT_RETAINED"
+    receipt["blockers"] = ["PACKAGE_REPORT_CAPACITY_EXHAUSTED"]
     receipt["omitted_sections"] = ["obligation_instances.evidence_bodies"]
 
     with pytest.raises(jsonschema.ValidationError):

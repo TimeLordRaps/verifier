@@ -76,7 +76,7 @@ EXPECTED_APPLICABILITY = {
         "POLICY",
         "TRANSACTION",
     },
-    "vstd-transaction-execution-coordinator": {"POLICY", "PROTOCOL", "TRANSACTION"},
+    "vstd-transaction-execution-coordinator": {"LEDGER", "POLICY", "PROTOCOL", "TRANSACTION"},
     "vstd-workflow-parser-protocol": {"PROTOCOL"},
 }
 
@@ -141,7 +141,6 @@ EXPECTED_UNLISTED = {
         "ASSET",
         "CONTROLLER",
         "FINBOT",
-        "LEDGER",
         "MARKET",
         "MEASUREMENT",
         "ROBOT",
@@ -160,6 +159,20 @@ CANONICAL_UNRESOLVED_REASON = (
     "Migration retains this applicability question. Static ownership alone cannot "
     "refute a {kind} role."
 )
+
+
+def test_transaction_coordinator_ledger_review_binds_local_journal() -> None:
+    row = review.review_document()["vstd-transaction-execution-coordinator"]
+    ledger = row["classification"]["LEDGER"]
+    assert ledger["status"] == "APPLIES"
+    assert ledger["evidence_paths"] == ["src/verifier/runtime/transaction_execution.py"]
+    declarations = row["declarations"]
+    history = declarations["LEDGER-0.1-authoritative-history"]
+    accounting = declarations["LEDGER-0.2-accounting-invariants"]
+    recovery = declarations["LEDGER-0.3-correction-and-recovery"]
+    assert "_ops" in history["state"] and "mutable" in history["ordering"]
+    assert "no monetary" in accounting["units"] and "no financial" in accounting["balance_rules"]
+    assert "not established" in recovery["recovery"].lower()
 
 # Simulated ACTUATOR/MEASUREMENT mechanism launched as a child by package_execution.
 EMULATOR_EXECUTION_PATHS = (
@@ -228,7 +241,7 @@ def test_review_document_is_complete_exact_and_defensive():
     assert set(catalog) == set(EXPECTED_APPLICABILITY)
     assert len(catalog) == 19
     assert sum(len(row["classification"]) for row in catalog.values()) == 228
-    assert sum(len(row["declarations"]) for row in catalog.values()) == 165
+    assert sum(len(row["declarations"]) for row in catalog.values()) == 168
 
     totals = {"APPLIES": 0, "DOES_NOT_APPLY": 0, "UNRESOLVED": 0}
     for object_id, item in catalog.items():
@@ -275,7 +288,7 @@ def test_review_document_is_complete_exact_and_defensive():
             assert all(value.strip() for value in declaration.values())
         assert "Tier-0" in item["claim_boundary"]
         assert "Tier-1-plus" in item["claim_boundary"]
-    assert totals == {"APPLIES": 55, "DOES_NOT_APPLY": 125, "UNRESOLVED": 48}
+    assert totals == {"APPLIES": 56, "DOES_NOT_APPLY": 125, "UNRESOLVED": 47}
 
     catalog["vstd-claim-garden-lifecycle"]["owned_paths"].clear()
     assert review.review_document()["vstd-claim-garden-lifecycle"]["owned_paths"]
@@ -309,7 +322,8 @@ def test_core_splits_keep_callbacks_observation_and_publication_distinct() -> No
     catalog = review.review_document()
     executor = catalog["vstd-core-mechanism-executor"]
     assert executor["primary_kind"] == "VERIFIER"
-    assert len(executor["owned_paths"]) == 7
+    assert len(executor["owned_paths"]) == 8
+    assert "src/verifier/core/artifact_delegation.py" in executor["owned_paths"]
     assert executor["classification"]["ACTUATOR"]["status"] == "UNRESOLVED"
     assert executor["classification"]["ACTUATOR"]["evidence_paths"] == []
     assert "not confinement" in executor["classification"]["ROBOT"]["reason"]
@@ -562,6 +576,25 @@ def test_apply_rejects_source_or_ownership_drift_without_mutation(tmp_path, fail
         rows[object_id]["surfaces"].append("file:unreviewed/extra.py")
     before = deepcopy(rows)
 
+    with pytest.raises(ValueError, match="PACKAGE_SEMANTIC_REVIEW_"):
+        review.apply_package_semantic_review_operations(root, rows, files)
+    assert rows == before
+
+
+@pytest.mark.parametrize("failure", ["stale", "missing", "unowned", "extra_owned"])
+def test_transaction_coordinator_ledger_refuses_source_drift_atomically(tmp_path, failure):
+    root, rows, files = _workspace(tmp_path)
+    object_id = "vstd-transaction-execution-coordinator"
+    path = "src/verifier/runtime/transaction_execution.py"
+    if failure == "stale":
+        files[path] = "sha256:" + "0" * 64
+    elif failure == "missing":
+        (root / path).unlink()
+    elif failure == "unowned":
+        rows[object_id]["surfaces"].remove("file:" + path)
+    else:
+        rows[object_id]["surfaces"].append("file:unreviewed/extra.py")
+    before = deepcopy(rows)
     with pytest.raises(ValueError, match="PACKAGE_SEMANTIC_REVIEW_"):
         review.apply_package_semantic_review_operations(root, rows, files)
     assert rows == before
@@ -1760,3 +1793,45 @@ def test_command_only_actuator_apply_forces_empty_unresolved_without_declaration
         name.startswith("ACTUATOR-")
         for name in selected[object_id]["obligations"]
     )
+
+
+@pytest.mark.parametrize("variant", ["reviewed", "changed_source", "second_owner", "partial"])
+def test_reopened_finite_issuance_roles_require_current_unique_source_and_blank_fields(tmp_path, variant):
+    root, rows, files = _workspace(tmp_path)
+    path, = review.review_document()[FINITE]["owned_paths"]
+    source = FINITE_SOURCE.read_bytes()
+    (root / path).write_bytes(source)
+    files[path] = _digest(source)
+    row = rows[FINITE]
+    kinds = ["LEDGER", "POLICY", "PROTOCOL"]
+    for kind in kinds:
+        row["classification"][kind] = {
+            "status": "UNRESOLVED", "evidence": [],
+            "reason": f"Reopened: the semantics of {path} changed after this answer was reviewed, "
+                      "so it is not inherited and must be reviewed again.",
+        }
+    names = sorted(n for n in row["obligations"] if n.split("-", 1)[0] in kinds)
+    gaps = [{"object_id": FINITE, "stage": "source_semantics", "gap": "SOURCE_SEMANTICS_CHANGED",
+             "path": path, "classifications": [*kinds, "MARKET"], "obligations": names.copy()}]
+    if variant == "changed_source":
+        (root / path).write_bytes(source + b"# changed\n")
+    if variant == "second_owner":
+        rows[TRAIN]["surfaces"].append("file:" + path)
+    if variant == "partial":
+        row["obligations"][names[-1]]["reason"] = "Unreviewed"
+    before = deepcopy(row)
+    if variant != "reviewed":
+        with pytest.raises(ValueError):
+            review.readopt_finite_issuance_roles(root, rows, files, gaps)
+        assert row == before
+        return
+    review.readopt_finite_issuance_roles(root, rows, files, gaps)
+    assert gaps[0]["classifications"] == ["MARKET"]
+    assert gaps[0]["obligations"] == []
+    assert gaps[0]["readopted_obligations"] == names
+    assert len(names) == 9
+    for kind in kinds:
+        assert row["classification"][kind]["status"] == "APPLIES"
+        assert row["classification"][kind]["evidence"] == [{"path": path, "sha256": files[path]}]
+    assert all(all(row["obligations"][n]["declaration"].values()) for n in names)
+    assert row["classification"]["MARKET"] == before["classification"]["MARKET"]

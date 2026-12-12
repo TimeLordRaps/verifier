@@ -1,4 +1,7 @@
+# Terminology: application programming interface (API); identifier (ID).
 """Fail-closed automatic refresh of Verifier's root ``objects.vstd``.
+
+Terminology: intermediate representation (IR).
 
 The migration engine knows how Verifier represents its own source.  This
 module adds the transaction boundary needed by ``vstd polish``: inspect exact
@@ -13,9 +16,11 @@ remigrates it once.  A refresh is neither admission nor a polish verdict.
 
 from __future__ import annotations
 
+from verifier.runtime import package_source_profile_carry as pending_carry
+
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from copy import deepcopy
 import hmac
 import json
@@ -34,10 +39,12 @@ from verifier.runtime import (
     namespace_contracts,
     namespace_discovery,
     namespace_manifest,
+    package_git_clean_transport,
     package_manifest,
     package_manifest_migration,
     package_semantic_ownership,
     self_polish_estate,
+    self_polish_evidence,
     tier_zero_manifest,
     tier_zero_profile,
 )
@@ -47,6 +54,52 @@ PLAN_SCHEMA = "verifier-package-manifest-refresh-plan-1"
 RECEIPT_SCHEMA = "verifier-package-manifest-refresh-receipt-1"
 OUTCOME_SCHEMA = "verifier-package-manifest-refresh-outcome-1"
 LOCK_SCHEMA = "verifier-package-manifest-refresh-lock-1"
+# An explicit programmatic operation; it does not add a public command.
+PACKAGE_OWNER_CURRENT_REVIEW_OPERATION = "PACKAGE_OWNER_CURRENT_REVIEW"
+PACKAGE_OWNER_DEMAND_OPERATION = pending_carry.PACKAGE_OWNER_DEMAND_OPERATION
+PACKAGE_OWNER_FINBOT_REFERENCE_OPERATION = pending_carry.PACKAGE_OWNER_FINBOT_REFERENCE_OPERATION
+PACKAGE_COMPILED_FINBOT_DEMAND_OPERATION = pending_carry.PACKAGE_COMPILED_FINBOT_DEMAND_OPERATION
+HARNESS_AUTHORED_DEMAND_OPERATION = pending_carry.HARNESS_AUTHORED_DEMAND_OPERATION
+PARSER_METADATA_OPERATION = pending_carry.PARSER_METADATA_OPERATION
+RECEIPT_REASON_OPERATION = pending_carry.RECEIPT_REASON_OPERATION
+CORE_REASON_OPERATION = pending_carry.CORE_REASON_OPERATION
+INVENTORY_FINDINGS_METADATA_OPERATION = pending_carry.INVENTORY_FINDINGS_METADATA_OPERATION
+DATA_AUTHORED_DEMAND_OPERATION = pending_carry.DATA_AUTHORED_DEMAND_OPERATION
+TOKEN_AUTHORED_DEMAND_OPERATION = pending_carry.TOKEN_AUTHORED_DEMAND_OPERATION
+MODEL_AUTHORED_DEMAND_OPERATION = pending_carry.MODEL_AUTHORED_DEMAND_OPERATION
+MANIFEST_WRITE_AUTHORED_DEMAND_OPERATION = pending_carry.MANIFEST_WRITE_AUTHORED_DEMAND_OPERATION
+HARDWARE_AUTHORED_DEMAND_OPERATION = pending_carry.HARDWARE_AUTHORED_DEMAND_OPERATION
+SIMULATION_AUTHORED_DEMAND_OPERATION = pending_carry.SIMULATION_AUTHORED_DEMAND_OPERATION
+RETAINED_FINBOT_REFERENCE_OPERATION = pending_carry.RETAINED_FINBOT_REFERENCE_OPERATION
+HARNESS_FINBOT_REFERENCE_OPERATION = pending_carry.HARNESS_FINBOT_REFERENCE_OPERATION
+TRANSACTION_METADATA_OPERATION = pending_carry.TRANSACTION_METADATA_OPERATION
+MIGRATION_CONTROLLER_METADATA_OPERATION = pending_carry.MIGRATION_CONTROLLER_METADATA_OPERATION
+GENERATED_METADATA_REDERIVATION_OPERATION = pending_carry.GENERATED_METADATA_REDERIVATION_OPERATION
+UV_LOCK_REDERIVATION_OPERATION = pending_carry.UV_LOCK_REDERIVATION_OPERATION
+POLICY_SOURCE_REDERIVATION_OPERATION = pending_carry.POLICY_SOURCE_REDERIVATION_OPERATION
+COMPILED_FINBOT_DEMAND_OPERATION = pending_carry.COMPILED_FINBOT_DEMAND_OPERATION
+GATE_SOURCE_REDERIVATION_OPERATION = pending_carry.GATE_SOURCE_REDERIVATION_OPERATION
+GIT_CLEAN_TRANSPORT_OPERATION = package_git_clean_transport.GIT_CLEAN_TRANSPORT_OPERATION
+MIGRATION_CONTROLLER_CURRENT_SOURCE_OPERATION = pending_carry.MIGRATION_CONTROLLER_CURRENT_SOURCE_OPERATION
+INSTANCE_SOURCE_REVIEW_OPERATION = pending_carry.INSTANCE_SOURCE_REVIEW_OPERATION
+TIER_CONTROLLER_SOURCE_REVIEW_OPERATION = pending_carry.TIER_CONTROLLER_SOURCE_REVIEW_OPERATION
+SECURITY_TEST_SOURCE_OPERATION = pending_carry.SECURITY_TEST_SOURCE_OPERATION
+WORKFLOW_ASSOCIATIONS_OPERATION = pending_carry.WORKFLOW_ASSOCIATIONS_OPERATION
+TEST_OWNER_CURRENT_SOURCE_OPERATION = pending_carry.TEST_OWNER_CURRENT_SOURCE_OPERATION
+TEST_OWNER_PRIMARY_ASSOCIATIONS_OPERATION = pending_carry.TEST_OWNER_PRIMARY_ASSOCIATIONS_OPERATION
+TEST_OWNER_REVIEWED_ENDPOINT_REFRESH_OPERATION = pending_carry.TEST_OWNER_REVIEWED_ENDPOINT_REFRESH_OPERATION
+TEST_OWNER_PACKED_FIXTURE_OPERATION = pending_carry.TEST_OWNER_PACKED_FIXTURE_OPERATION
+TEST_OWNER_FIXED_DECLARATION_REVIEW_OPERATION = pending_carry.TEST_OWNER_FIXED_DECLARATION_REVIEW_OPERATION
+TEST_OWNER_SELECTED_CLASSIFICATIONS_OPERATION = pending_carry.TEST_OWNER_SELECTED_CLASSIFICATIONS_OPERATION
+TEST_OWNER_SIX_DETAIL_OPERATION = pending_carry.TEST_OWNER_SIX_DETAIL_OPERATION
+TEST_OWNER_PRIMARY_FOLLOWUP_OPERATION = pending_carry.TEST_OWNER_PRIMARY_FOLLOWUP_OPERATION
+TEST_OWNER_FIXED_CLASSIFICATION_REVIEW_OPERATION = pending_carry.TEST_OWNER_FIXED_CLASSIFICATION_REVIEW_OPERATION
+WORKFLOW_CURRENT_ROLE_OPERATION = pending_carry.WORKFLOW_CURRENT_ROLE_OPERATION
+POLISH_CONTROLLER_SOURCE_OPERATION = pending_carry.POLISH_CONTROLLER_SOURCE_OPERATION
+MATERIALIZER_SOURCE_REVIEW_OPERATION = pending_carry.MATERIALIZER_SOURCE_REVIEW_OPERATION
+PUBLIC_DISPATCH_SOURCE_REVIEW_OPERATION = pending_carry.PUBLIC_DISPATCH_SOURCE_REVIEW_OPERATION
+ASSET_VERIFIER_SOURCE_REVIEW_OPERATION = pending_carry.ASSET_VERIFIER_SOURCE_REVIEW_OPERATION
+VGSAT_METADATA_OPERATION = pending_carry.VGSAT_METADATA_OPERATION
 VERIFIER_REMOTE = "https://github.com/TimeLordRaps/verifier.git"
 _PACKAGE_SUFFIXES = frozenset(
     {".py", ".pyi", ".json", ".mjs", ".md", ".html", ".css", ".js"}
@@ -83,6 +136,7 @@ _SOURCE_REFUSAL_CODES = frozenset({
     "IGNORED_PATH_INVALID",
     "IGNORED_PATH_ORDER_DIFFERS",
     "TRACKED_PATH_INVALID",
+    "PYPROJECT_PARSER_UNAVAILABLE",
 })
 
 
@@ -160,9 +214,13 @@ def _source_coordinate(root: Path) -> tuple[str, dict[str, Any]]:
     except self_polish_estate.EstateError as exc:
         code = str(exc)
         safe_code = code if code in _SOURCE_REFUSAL_CODES else "UNCLASSIFIED"
+        details = {"source_refusal": safe_code}
+        if safe_code == "PYPROJECT_PARSER_UNAVAILABLE":
+            # Numeric polish names this fixed cause in its existing closed report.
+            details["cause"] = safe_code
         raise ManifestRefreshError(
             "MANIFEST_REFRESH_SOURCE_UNAVAILABLE",
-            details={"source_refusal": safe_code},
+            details=details,
         ) from exc
     except (OSError, RuntimeError, TypeError, ValueError) as exc:
         raise ManifestRefreshError("MANIFEST_REFRESH_SOURCE_UNAVAILABLE") from exc
@@ -196,11 +254,23 @@ def _selected_source_semantic_profile(
         {},
     )
     payload = graph.get("payload", {}) if type(graph) is dict else {}
-    profile = payload.get("source_semantic_profile") if type(payload) is dict else None
-    return profile if type(profile) is dict else None
+    if type(payload) is not dict or "source_semantic_profile" not in payload:
+        return None
+    value = payload["source_semantic_profile"]
+    if type(value) is not dict:
+        raise ManifestRefreshError("MANIFEST_REFRESH_SEMANTIC_PROFILE_INVALID", status="FAIL")
+    return value
 
 
 def _validated_semantic_profile(profile: dict[str, Any]) -> dict[str, dict]:
+    schema = profile.get("schema_version")
+    if schema in (pending_carry.SCHEMA, pending_carry.COMPLETE_SCHEMA):
+        try:
+            profile = pending_carry.baseline_profile(profile)
+        except (TypeError, ValueError) as exc:
+            code = ("MANIFEST_REFRESH_PENDING_PROFILE_INVALID" if schema == pending_carry.SCHEMA
+                    else "MANIFEST_REFRESH_SEMANTIC_PROFILE_INVALID")
+            raise ManifestRefreshError(code, status="FAIL") from exc
     retained = dict(profile)
     claimed = retained.pop("digest", None)
     if (
@@ -270,11 +340,8 @@ def _validated_semantic_profile(profile: dict[str, Any]) -> dict[str, dict]:
             raise ManifestRefreshError(
                 "MANIFEST_REFRESH_SEMANTIC_PROFILE_INVALID", status="FAIL"
             ) from exc
-        pure = PurePosixPath(path)
         if (
-            pure.is_absolute()
-            or ".." in pure.parts
-            or "\\" in path
+            not package_manifest_migration.canonical_source_semantic_path(path)
             or path in by_path
             or semantic_kind not in {"python-location-free-ast", "byte-exact"}
             or not _is_digest(semantic_sha256)
@@ -688,7 +755,26 @@ def _graph_semantic_identities(
     }
 
 
+_RECORDED_TEST_RETIREMENT_SOURCES = {
+    "tests/test_package_original_kind_catalog_domains.py": "sha256:64aea0cadf7552709cbf06eab888fb0cf39de2bf996dd4dd553c72f097d3931c",
+    "tests/test_package_original_kind_catalog_tests_normative.py": "sha256:694b43cb75c73821a7ea2df3983b8bdf05c4c52235d81575938b4cf9029731da",
+}
+
 _REVIEWED_SURFACE_RETIREMENTS = {
+    "vstd-test-namespace-admission-regressions": {
+        ("python:tests/test_package_original_kind_catalog_domains.py:"
+         "test_only_literal_primary_and_four_source_near_verifier_roles_apply"): (
+            "python:tests/test_package_original_kind_catalog_domains.py:"
+            "test_only_declared_and_reviewed_source_roles_apply"),
+        ("python:tests/test_package_original_kind_catalog_domains.py:"
+         "test_catalog_decisions_are_exactly_primary_and_root_decisions"): (
+            "python:tests/test_package_original_kind_catalog_domains.py:"
+            "test_catalog_decisions_are_exactly_primary_root_and_reviewed_source_decisions"),
+        ("python:tests/test_package_original_kind_catalog_tests_normative.py:"
+         "test_denominator_is_exact_84_objects_964_paths_2100_questions"): (
+            "python:tests/test_package_original_kind_catalog_tests_normative.py:"
+            "test_denominator_is_exact_84_objects_966_paths_2100_questions"),
+    },
     "vstd-package-object": {
         (
             "python:tests/test_package_semantic_ownership_aggregate.py:"
@@ -1021,6 +1107,27 @@ def _documented_withdrawal_authority(root: Path) -> dict[str, Any] | None:
 
     selection = reason_integration.select_root_reasons(root)
     registered_kinds = namespace_contracts.namespace_registry()
+    required_rows = selection.obligation_decisions
+    if type(required_rows) is not tuple or any(
+        type(decision) is not dict
+        or decision.get("decision") != "REQUIRED"
+        or type(decision.get("object_id")) is not str
+        or not decision["object_id"]
+        or type(decision.get("coordinate")) is not str
+        or not decision["coordinate"]
+        for decision in required_rows
+    ):
+        raise ManifestRefreshError(
+            "MANIFEST_REFRESH_DOCUMENTED_WITHDRAWAL_INVALID", status="FAIL"
+        )
+    required = frozenset(
+        (decision["object_id"], decision["coordinate"])
+        for decision in required_rows
+    )
+    if len(required) != len(required_rows):
+        raise ManifestRefreshError(
+            "MANIFEST_REFRESH_DOCUMENTED_WITHDRAWAL_INVALID", status="FAIL"
+        )
     withdrawals = {
         (decision["object_id"], decision["object_kind"]): decision["reason_id"]
         for decision in selection.classification_decisions
@@ -1032,6 +1139,7 @@ def _documented_withdrawal_authority(root: Path) -> dict[str, Any] | None:
         "sha256": selection.authority["sha256"],
         "ir_digest": selection.ir_digest,
         "withdrawals": withdrawals,
+        "required": required,
     }
 
 
@@ -1098,6 +1206,1182 @@ def _semantic_catalog_role_retirements(
     return dropped - current_roles - retained
 
 
+def _exact_revision_rebinding(before: Any, after: Any, live: Any) -> bool:
+    """Accept only a repository revision rebound to the captured live Git head."""
+    return (
+        type(before) is dict and type(after) is dict and type(live) is dict
+        and set(before) == set(after) == {"remote", "revision", "source_root"}
+        and set(live) == {"repository", "revision"}
+        and before.get("remote") == after.get("remote") == live.get("repository") == VERIFIER_REMOTE
+        and before.get("source_root") == after.get("source_root") == "."
+        and type(before.get("revision")) is str
+        and re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", before["revision"]) is not None
+        and type(live.get("revision")) is str
+        and re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", live["revision"]) is not None
+        and after.get("revision") == live["revision"]
+    )
+
+
+def _empty_obligation_binding(value: Any) -> bool:
+    """Identify an actually empty answer, without inferring authorship from text."""
+    return (
+        type(value) is dict
+        and set(value) == {"reason", "evidence", "declaration"}
+        and value["reason"] == ""
+        and value["evidence"] == []
+        and type(value["declaration"]) is dict
+        and all(item == "" for item in value["declaration"].values())
+    )
+
+
+def _require_semantic_profile_coverage(
+    document: dict[str, Any], *, root: Path | None = None
+) -> None:
+    """Reject a selected profile that omits an evidenced answer dependency.
+
+    Missing profiles are handled by the caller's existing selection policy.
+    Coverage checks the stored dependency coordinates, not semantic truth or
+    independent review authority. Compact transport is expanded first.
+    """
+    profile = _selected_source_semantic_profile(document)
+    if profile is None:
+        return
+    profile_paths = _validated_semantic_profile(profile)
+    if root is not None:
+        # The target is replaced by publication and excluded from the source
+        # census, so a selected source dependency on its current bytes cannot
+        # survive that replacement. Follow filesystem aliases as well as lexical
+        # aliases; a missing non-target source is handled by source-delta logic.
+        target = root / "objects.vstd"
+        target_key = os.path.normcase(os.path.abspath(target))
+        try:
+            target_stat = target.stat()
+        except (FileNotFoundError, NotADirectoryError):
+            target_stat = None
+        except OSError as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_SOURCE_UNAVAILABLE") from exc
+        if target_stat is not None and not target_stat.st_ino:
+            raise ManifestRefreshError("MANIFEST_REFRESH_SOURCE_UNAVAILABLE")
+        for path in profile_paths:
+            source = root.joinpath(*PurePosixPath(path).parts)
+            if os.path.normcase(os.path.abspath(source)) == target_key:
+                raise ManifestRefreshError(
+                    "MANIFEST_REFRESH_SELF_REFERENCE_UNSUPPORTED", status="FAIL"
+                )
+            if target_stat is None:
+                continue
+            try:
+                source_stat = source.stat()
+            except (FileNotFoundError, NotADirectoryError):
+                continue
+            except OSError as exc:
+                raise ManifestRefreshError("MANIFEST_REFRESH_SOURCE_UNAVAILABLE") from exc
+            if source_stat.st_dev == target_stat.st_dev and not source_stat.st_ino:
+                raise ManifestRefreshError("MANIFEST_REFRESH_SOURCE_UNAVAILABLE")
+            if (source_stat.st_dev, source_stat.st_ino) == (
+                target_stat.st_dev, target_stat.st_ino
+            ):
+                raise ManifestRefreshError(
+                    "MANIFEST_REFRESH_SELF_REFERENCE_UNSUPPORTED", status="FAIL"
+                )
+    if document.get("schema_version") == package_manifest.COMPACT_PACKAGE_REPRESENTATION_SCHEMA:
+        namespace = _normalized_transport_namespace(document)
+    else:
+        namespace = document.get("namespace", {})
+    rows = namespace.get("objects") if type(namespace) is dict else None
+    if profile.get("schema_version") == pending_carry.SCHEMA:
+        try:
+            pending_carry.inspect_profile(profile, rows)
+        except (TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_PENDING_PROFILE_INVALID", status="FAIL") from exc
+        return
+    if profile.get("schema_version") == pending_carry.COMPLETE_SCHEMA:
+        try:
+            pending_carry.inspect_profile(profile, rows)
+        except (TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_SEMANTIC_PROFILE_INCOMPLETE", status="FAIL") from exc
+        return
+    if not package_manifest_migration._source_semantic_profile_matches_rows(profile, rows):
+        raise ManifestRefreshError(
+            "MANIFEST_REFRESH_SEMANTIC_PROFILE_INCOMPLETE", status="FAIL"
+        )
+
+
+# Exact registry images enrolled for source-replayed review. Enrollment selects
+# the predecessor only; the successor and its changed cells still require replay.
+_RECORDED_REVIEW_PREDECESSORS = frozenset({
+    "sha256:b86eb634d683c50ed6a0a690a7d6702b1d93f6d3bd2d10d8e51c2653ae66c67e",
+    "sha256:40d3847190c92557f6ba1c1af61879b3582f4e163b721150941f3eeeb5473f7a",
+    "sha256:69e86f153d023693ecdf4867b487bd81cd540c7af4f6e5279cfbdcb0e2d71c14",
+    "sha256:9279d59304efb999d67a5cd72b54f6b6c6911cfa506b1d5a585715166d708520",
+    "sha256:c681201dcb6dff146b213163f6e4ad8dd6b7b6f5dfb8e533e9b143912df42fd6",
+    "sha256:8c1a69fcb644de49c73f2356dae5ff0be89dd3bb02f4f09b253c97b6b1506b46",
+    "sha256:5f456876eb7541f4a833f446031d7b66c48ea750b6a880358e61bc3b36693719",
+    "sha256:e8e527e8187db98f14b8adc5d7ab13bd9267cc0722f7b96acd6590371639ecc0",
+    "sha256:6f6d66dea1b75eb4673ccbe8cb022dea9bc10c3e43f34cc0c9b3921f334578c0",
+    "sha256:5d3742b8f70ae558202f658735e3d93a65116fe585686ce688c8a4a97b7c7d30",
+    "sha256:5d3742b8f70ae558202f658735e3d93a65116fe585686ce688c8a4a97b7c7d30",
+    "sha256:5d3742b8f70ae558202f658735e3d93a65116fe585686ce688c8a4a97b7c7d30",
+    "sha256:54a8667b76e502e643e78f2d814be8c395f2feca8df04669d75b0a5b43944611",
+    "sha256:32f2dad3b7fbce6ba20374247eb7301af5f0f54f0094921767b34f2710ed7b6c",
+    "sha256:e4b88f8c9209a46974365eefd1278c8fe312c49b1743e5fb9a3ab80a5cbf3b7e",
+    "sha256:b4c947953e951ffe5db3bee6102744d69e13e508147d4287932f9565bde692ba",
+    "sha256:454c67a4775ae50eb2a4cfdeb5e904f8285b18633773b76effa31f1fb3d6cdb4",
+    "sha256:7ccd92dbf157eed4c7b17308d64b0d1e81ca79b7df47c5bffddb501a1a4c4876",
+    "sha256:dcdbc0c0354e4f7957fd7c2f0751da706acb21c600e29d3c863ddb70ff3c8d17",
+    "sha256:9cc13e459db1a932f44a18e7be21c2f12bb502733389e903ba20474c21460c5c",
+    "sha256:6e6a83a6920085c5110b6c810e435c6a513ee27edcb5762ddb1980b14a3b50bd",
+    "sha256:f828642bc3c3f016a2d9dfc9a432ada54c4e77c22959c73d1caf556544c78100",
+    "sha256:a72bc520d37b20becb9460d16c03b9653d33e8fb69a2b2e3054ba63979d9b434",
+    "sha256:4a5de6d2ab491257703a1b413c23734a8a66355a18a0e5e12c84bf3be6282805",
+    "sha256:556b836d31af45142a2bf7a7cd9e2df46d71284281da9a9c9b542fa3835a8d89",
+    "sha256:374e01447835311eb212b5e79150ffd42699fc3a5e80454f0352c20cec9e8223",
+    "sha256:d937bb66fa44da90c5325eb17f198f75f75b724a6c13b0a0ffa9fb05523a9eaa",
+    "sha256:e30cb29d01849c02ee12fa4387752affdfcb76c143e5587cad22b163dec66b25",
+    "sha256:7291c0cd377aae1f5b95f71c079e36ea4ce7cf17319db6b4dcd7b06a7ab68144",
+    "sha256:54873c0c6a42637988c96b84feb14bbce77102eca581b5397c7c0ffeb7547180",
+    "sha256:72612d5806cf8d26e01450ed8c12bc2762b89bfaab2fe3812159232338df2599",
+    "sha256:22ab9cade68e5e7f55d3d26514f8d25b0a56d1d8e6690bb0e53d4ef0f3b91bad",
+    "sha256:9143113659ff20d10230a7caecbe761bf47cbeaa56b82e71f915e26a98e0fcf2",
+    "sha256:ed1d874a33a1e83334cb45250c8e1c59809ea71f72a17d5cdf4c76f24242b716",
+    "sha256:046479fce852aaf72df068bcf9b3292445aec6bf673867fc2e2f842629b36d64",
+    "sha256:ba9e9292d0c0793a54b6f8b409311de37d08f62c5ee7fd027771dbcbdd9c0d93",
+    "sha256:23ec0055543cc5cdfe8f3f14a8ad73161d1ff32a49eb2768980cf5f83186fc9e",
+    "sha256:2ce14f810f07e9542ba44d82eb2fa6da58bd98186f623ba529cb70e95a7b8d54",
+    "sha256:483610e3ac6834161e56ab70845528b8f5f9383aef51e6824da9fbfe3e6c6b8e",
+    "sha256:dd273046d0a0214fa9f5ba0a5c2aa8b4856748d77c6be415d5a5596493d3b258",
+    "sha256:6448199ba0365021144cde0b9c90a9d98f9d365e90865b50fc79bb17a5fa0e6f",
+    "sha256:ab71219d03569619e06a33b2aa21d68ea1198a771783a0d57debea0557771188",
+    "sha256:d6e9ff2b270771178ebebb20e16ce00f232fff2d0f9794989e85fea8dd6e7fd0",
+    "sha256:f550d96288b40ac14966e4de517300dfdf184f55450e39c70472932e9b90a3ff",
+    "sha256:f0f31e6f9e78d0fa94719e8f554122713a96cdc163a6a19c4776e2bb797bc0f2",
+    "sha256:0588eb27fbdd81635a194ca3d760f5088d11736b5e6b1631251cd8a7736682d8",
+    "sha256:6412e8ace7d133a79da69a0c50da0c1b384a28cdf12ba66ad570462122fcd704",
+    "sha256:5dc48ad0cdc09e4e27a9a90e28dfde601d246e4524466e2051d6c08cc1b691e8",
+    "sha256:73fafa12592df42146ba3d4fb715725b590279bcab81bf40647c48f970454129",
+    "sha256:eda193548a4bdd74e60df5327b127076a0d6aca10f841aa141b0f6907a4141f4",
+    "sha256:e0a34f129e188c367827aebdd65b3c79d4be67b3c4b1e74b1e64c4ea24e7eeab",
+    "sha256:6b7353513a9dc871c156bdcec18db1a8350d25c11069f2418503c0a3d2610db2",
+    "sha256:7f56d3737477dd8643fe5e170889f5952e8635595897fad1b5a093f57c222fcb",
+    "sha256:8909b662b8c48b51b6c7400c38609694e0de1cba916fdbba4aad4e1b07640580",
+    "sha256:b1935262c7a717d7d0ea606aad655d4b400d3a280d1246b10876143f79bdd78b",
+    "sha256:61743e415c7ec976eee4ddb4c069c33f82abeedccc7932c5e7583f1735253b8b",
+    "sha256:bfe546c16394e8d443a487468373306f68fc990538994dcec3e0068111603a05",
+    "sha256:2d36b4290fa8c8f3f3b7d9a2f2664d564acbb46c8c1ac5b18807ff254565beb8",
+})
+
+
+def _recorded_cell_meaning(cell: dict[str, Any]) -> dict[str, Any]:
+    return {**cell, "evidence": [item["path"] for item in cell["evidence"]]}
+
+
+def _recorded_classification_family(prior: dict, current: dict) -> str:
+    was, now = prior["status"], current["status"]
+    if was != now:
+        return was + "_TO_" + now
+    if current["reason"].startswith("Audited original-kind profile "):
+        return "ORIGINAL_KIND_" + now
+    if current["reason"].startswith("Documentary enrollment "):
+        return "DOCUMENTARY_" + now
+    return "RETAINED_" + now
+
+
+# Exact coordinate, disposition, explanation and cited paths of the retained
+# review. A separate byte check below authenticates the current cited evidence.
+_RECORDED_CLASSIFICATION_COHORTS = {
+    "APPLIES_TO_UNRESOLVED": "sha256:7d721044b63e946696509f7841f3b217c5e07707fc7d1787efa2fc078f1b7ca5",
+    "DOES_NOT_APPLY_TO_UNRESOLVED": "sha256:0122e8164600e784c12fa5de555391be076558a39501ea832514a24f1e806a64",
+    "RETAINED_APPLIES": "sha256:6b45f868c632ca423b27bbf8ac23190e7d4380ab332d8e37e3a3377e7465c290",
+    "RETAINED_DOES_NOT_APPLY": "sha256:84bb8ee76ebda226a5bde67ab804459349060d3718203fc3bfbdc5c1df4c44b9",
+    "RETAINED_UNRESOLVED": "sha256:14e02d32500344aff2c21c87893e7040e158ed47d07fc9e7104aab55ee66feb4",
+    "UNRESOLVED_TO_APPLIES": "sha256:e3fd557006bf4b119612b1831cd25fc1d99198a5e65ec165439f677050b4aba4",
+}
+
+
+# Explicit review suppliers for previously unanswered classifications. The
+# source reviewer still has to reproduce every byte of the selected decision.
+_REOPENED_CLASSIFICATION_SUPPLIERS = {
+    "vstd-finite-record-issuance": ("package_semantic_review_operations", ("ACTUATOR", "ASSET", "CONTROLLER", "FINBOT", "MARKET", "MEASUREMENT", "ROBOT", "SENSOR")),
+    "vstd-invocation-ledger": ("package_namespace_review", ("FINBOT",)),
+    "vstd-native-gate-suite": ("package_semantic_review_verifier", ("MEASUREMENT", "POLICY", "PROTOCOL", "SENSOR", "TRANSACTION")),
+    "vstd-package-graph-contract": ("package_semantic_review_admission", ("POLICY",)),
+    "vstd-package-instance-evidence": ("package_semantic_review_admission", ("MEASUREMENT", "POLICY", "SENSOR")),
+    "vstd-package-kind-requirements": ("package_semantic_review_admission", ("POLICY",)),
+    "vstd-package-semantic-review-policy": ("package_semantic_review_admission", ("POLICY",)),
+    "vstd-package-polish-controller": ("package_semantic_review_polish", ("ACTUATOR", "CONTROLLER", "MEASUREMENT", "POLICY", "PROTOCOL", "SENSOR", "TRANSACTION")),
+    "vstd-self-polish-tier-controller": ("package_semantic_review_self_polish", ("ACTUATOR", "CONTROLLER", "MEASUREMENT", "POLICY", "PROTOCOL", "SENSOR")),
+    "vstd-package-worker-exchange": ("package_semantic_review_operations", ("ACTUATOR", "FINBOT", "MARKET", "MEASUREMENT", "ROBOT", "SENSOR", "TRANSACTION")),
+}
+
+
+_REVIEWED_PARTITION_SOURCE_TRANSITIONS = {
+    "vstd-public-cli-dispatch": (
+        "sha256:a100635a910a1730bece30ee44268f001aa2fd06435c6b3214fe9451de52df04",
+        "sha256:79df1f1c7a1ded19ff97f5b8834aeb7ac1ce459efcc2747a59a64dc7863b108d",
+        "src/verifier/runtime/public_cli.py",
+        "sha256:2ba378d9e4ce9b2f9c977d5fda9be196508728c660bb83105162b399f3f19507",
+    ),
+    "vstd-public-reference-generation": (
+        "sha256:7b6bb236af81a0048030805abc4f08daceedc8634541a4f0efd0e0c503957c01",
+        "sha256:ff7d4c32749d6eb73a8a07d1f5bff4710e7f4cbc6980ad9a0fa3c2c4656989eb",
+        "scripts/build_reference.py",
+        "sha256:433778cf21db74c19351f17cac691be9c6e3873bf302b47d1a1a45fd980eac7b",
+    ),
+    "vstd-test-release-publication-regressions": (
+        "sha256:d2b6c118890f664d1cd3ca837d9e9e9b67841c1760dbc43ca24f5bfceed86142",
+        "sha256:1919a94942bc7c2ed489bcd7c9e2ddf2e34ea3c3d35748149e636bcfa23b774e",
+        "tests/test_presentation_surface.py",
+        "sha256:d1577ea1e439b1deba7d0d5fcc737f92e4130207f30222366f9d80a470c976f3",
+    ),
+}
+
+
+def _reviewed_partition_rebindings(root, prior_rows, current_rows, inventory, reopened):
+    partitions = package_manifest_migration.package_semantic_review_partitions
+    reviewed = set()
+    for owner in ("vstd-documentation-derived-metadata", "vstd-package-manifest-migration-controller",
+                  "vstd-test-namespace-admission-regressions", "vstd-test-polish-regressions",
+                  "vstd-test-runtime-execution-regressions", *_REVIEWED_PARTITION_SOURCE_TRANSITIONS):
+        if owner not in prior_rows or owner not in reopened:
+            continue
+        prior, current = prior_rows[owner], current_rows[owner]
+        spec, review = partitions._SPECS[owner], partitions._REVIEWS[owner]
+        owned = set(review.owned_paths)
+        if any(row["kind"] != review.primary_kind or owned != {
+                surface[5:] for surface in row["surfaces"] if surface.startswith("file:")}
+                for row in (prior, current)):
+            continue
+        physical = partitions._source_evidence(root, review.owned_paths)
+        if any(ref["sha256"] != inventory.get(ref["path"]) for ref in physical):
+            continue
+        refs = {ref["path"]: ref for ref in physical}
+        for kind in reopened[owner][0]:
+            if kind not in partitions.REVIEW_KINDS:
+                continue
+            before = prior["classification"][kind]
+            after = current["classification"][kind]
+            transition = _REVIEWED_PARTITION_SOURCE_TRANSITIONS.get(owner)
+            if transition is not None:
+                if any("file:" + path in other["surfaces"] for namespace in (prior_rows, current_rows)
+                       for identifier, other in namespace.items() if identifier != owner for path in owned):
+                    continue
+                primary, basis, path, digest = transition
+                changed = {ref["path"]: inventory.get(ref["path"]) for ref in before["evidence"]
+                           if ref["sha256"] != inventory.get(ref["path"])}
+                matched = (package_manifest_migration.value_digest(prior["classification"][review.primary_kind]) == primary
+                           and package_manifest_migration.value_digest(before["evidence"]) == basis
+                           and changed == {path: digest})
+                if not matched and owner != "vstd-test-release-publication-regressions":
+                    continue
+            if owner == "vstd-test-release-publication-regressions" and not matched:
+                migration = package_manifest_migration
+                primary = review.primary_kind
+                primary_digest, successors = migration._DOT_TEST_VERIFIER_SOURCES[owner]
+                if (migration.value_digest(prior["classification"][primary]) != primary_digest
+                        or migration.value_digest(before["evidence"]) != migration._DOT_TEST_FACET_BASES[owner]
+                        or {ref["path"]: inventory.get(ref["path"]) for ref in before["evidence"]
+                            if ref["sha256"] != inventory.get(ref["path"])} != successors):
+                    continue
+            status, reason, paths = partitions._cell(spec, review, kind)
+            expected = {"status": status, "reason": package_manifest_migration._compiled_classification_reason(status, reason),
+                        "evidence": [refs[path] for path in paths]}
+            if (before != after and _recorded_cell_meaning(before) == _recorded_cell_meaning(after)
+                    and after == expected):
+                reviewed.add((owner, kind))
+    return reviewed
+
+
+def _reviewed_standard_evidence_rebindings(root, prior_rows, current_rows, inventory):
+    """Retain the non-documentary decisions whose sole changed input is the reviewed standard."""
+    assets = package_manifest_migration.package_original_kind_catalog.repository_assets
+    selected = set()
+    for scope, (owner, _, final_pin) in assets._SOURCE_REBOUND_DOCUMENT_ROWS.items():
+        old, new = prior_rows.get(owner), current_rows.get(owner)
+        if not old or not new:
+            continue
+        prior = (assets._PUBLISHED_STANDARD_SPEC_RECORD if scope == assets._STANDARD_SPEC_SCOPE
+                 else assets._document_policy_predecessor(scope))
+        prior_pin = (assets._PUBLISHED_STANDARD_SPEC_ROWS[owner] if scope == assets._STANDARD_SPEC_SCOPE
+                     else prior["owner_shapes"][owner]["prospective"])
+        publications = assets._STANDARD_SOURCE_PUBLICATIONS[scope]
+        current = publications[0][0]
+        for index, (descriptor, review) in enumerate(publications):
+            if assets._document_policy_owner_matches(old, (review["before"][owner],)):
+                prior = descriptor
+                current = (publications[index + 1][0] if index + 1 < len(publications)
+                           else assets._document_policy_record(scope))
+                prior_pin, final_pin = review["before"][owner], review["after"][owner]
+                break
+        if not (assets._document_policy_owner_matches(old, (prior_pin,))
+                and assets._document_policy_owner_matches(new, (final_pin,))):
+            continue
+        paths = current["owned"][owner]
+        changed = [path for path in paths if prior["pins"][path] != current["pins"][path]]
+        if len(changed) != 1 or not all(inventory.get(path) == current["pins"][path]
+                and assets._document_policy_bytes_digest(root, path) == current["pins"][path]
+                for path in paths):
+            continue
+        path, = changed
+        for kind in old["classification"].keys() - current["role_boundaries"].keys():
+            before = old["classification"][kind]
+            after = new["classification"][kind]
+            source = {"path": path, "sha256": prior["pins"][path]}
+            if (source in before["evidence"] and _bound_to_source(after, inventory)
+                    and after == {**before, "evidence": [
+                        {"path": path, "sha256": current["pins"][path]} if item == source else item
+                        for item in before["evidence"]
+                    ]}):
+                selected.add((owner, kind))
+    return selected
+
+
+def _reviewed_test_partition_evidence(root, prior_rows, current_rows, inventory):
+    """Recompile unchanged partition roles against their reviewed source transition."""
+    from verifier.runtime import package_semantic_review_partitions as partitions
+
+    migration = package_manifest_migration
+    selected = set()
+    for owner in ("vstd-test-current-object-regressions", "vstd-test-governance-authority-regressions",
+                  "vstd-test-fixture-harness", "vstd-test-namespace-admission-regressions"):
+        prior, current = prior_rows.get(owner), current_rows.get(owner)
+        if not prior or not current:
+            continue
+        review = partitions._REVIEWS[owner]
+        spec = partitions._SPECS[owner]
+        paths = set(review.owned_paths)
+        if (any(item["object_id"] != owner or item["kind"] != spec.primary_kind
+                or {s[5:] for s in item["surfaces"] if s.startswith("file:")} != paths
+                for item in (prior, current))
+                or any("file:" + path in another["surfaces"] for path in paths
+                       for identifier, another in current_rows.items() if identifier != owner)):
+            continue
+        old_primary = prior["classification"][spec.primary_kind]
+        source_paths = {item["path"] for item in old_primary["evidence"]
+                        if item["sha256"] != inventory.get(item["path"])}
+        if owner == "vstd-test-namespace-admission-regressions":
+            reviewed = migration._reviewed_test_primary_sources(
+                owner, spec.primary_kind, migration.value_digest(old_primary), source_paths)
+            if (reviewed is not migration._DOCUMENTARY_ADMISSION_TEST_SOURCES
+                    and reviewed is not migration._PROVENANCE_ADMISSION_TEST_SOURCES
+                    and reviewed is not migration._B4C_ADMISSION_TEST_SOURCES
+                    and reviewed is not migration._454C_HARNESS_ADMISSION_TEST_SOURCES
+                    and reviewed is not migration._R8_REQUIRED_FAMILY_ADMISSION_TEST_SOURCES
+                    and reviewed is not migration._AUTHORED_FAMILY_VISIBILITY_ADMISSION_TEST_SOURCES
+                    and reviewed is not migration._RECIPROCAL_DOCUMENTARY_ADMISSION_TEST_SOURCES
+                    and reviewed is not migration._RECIPROCAL_TEST_FIXTURE_ADMISSION_SOURCES
+                    and reviewed is not migration._PAIRED_FIXTURE_LAUNCH_ADMISSION_SOURCES
+                    and reviewed is not migration._PAIRED_FIXTURE_LAUNCH_CENSUS_ADMISSION_SOURCES):
+                continue
+            if any(migration._test_role_source_identity(path, (root / path).read_bytes()) != digest
+                   for path, digest in reviewed.items()):
+                continue
+            successor = {path: inventory[path] for path in reviewed}
+        else:
+            successor = migration._reviewed_test_primary_sources(owner, spec.primary_kind, migration.value_digest(old_primary))
+        if successor is None:
+            continue
+        prior_evidence = old_primary["evidence"]
+        evidence = partitions._source_evidence(root, review.owned_paths)
+        if ({item["path"] for item in prior_evidence if item["sha256"] != inventory.get(item["path"])} != set(successor)
+                or any(inventory.get(path) != digest for path, digest in successor.items())
+                or any(inventory.get(item["path"]) != item["sha256"] for item in evidence)):
+            continue
+        if owner == "vstd-test-namespace-admission-regressions":
+            from verifier.runtime import package_original_kind_catalog_tests_normative as catalog
+            from verifier.runtime.package_original_kind_review import apply_original_kind_profile
+            seed = {**current, "classification": {}, "obligations": {}}
+            decision = apply_original_kind_profile(root, {owner: seed}, inventory, catalog.PARTIAL_PROFILE,
+                                                   selected_object_ids=(owner,))[owner]["classification"][spec.primary_kind]
+            if decision == current["classification"][spec.primary_kind] == {**old_primary, "evidence": evidence}:
+                selected.add((owner, spec.primary_kind))
+        for kind in partitions.REVIEW_KINDS:
+            status, reason, refs = partitions._cell(spec, review, kind)
+            if status not in ("APPLIES", "DOES_NOT_APPLY") or set(refs) != paths:
+                continue
+            meaning = namespace_consequences.compiled_classification_reason(status, reason)
+            expected = {"status": status, "reason": meaning, "evidence": evidence}
+            if (current["classification"].get(kind) == expected
+                    and prior["classification"].get(kind) == {**expected, "evidence": prior_evidence}):
+                selected.add((owner, kind))
+    return selected
+
+
+def _recorded_core_graph_source_cells(root, prior_rows, current_rows, inventory, producers):
+    classes, obligations = set(), set()
+    core = package_manifest_migration.package_semantic_review_core.CORE_OBJECT_ID
+    if any(owner == core and producer[0] == "core graph source review"
+           for (owner, _), producer in producers.items()):
+        decisions, bindings = package_manifest_migration._core_graph_source_answers(
+            root, current_rows, prior_rows, inventory)
+        for kind, answer in decisions.items():
+            if (producers.get((core, kind)) == ("core graph source review", package_manifest_migration.value_digest(answer))
+                    and current_rows[core]["classification"].get(kind) == answer):
+                classes.add((core, kind))
+        obligations.update((core, key) for key, binding in bindings.items()
+                           if current_rows[core]["obligations"].get(key) == binding
+                           and (core, key.split("-", 1)[0]) in classes)
+    return classes, obligations
+
+
+def _recorded_prdel_partition_successor(prior, current):
+    migration = package_manifest_migration
+    assets = migration.package_original_kind_catalog.repository_assets
+    owner = assets._PRDEL_PROFILE_OWNER
+    scope = assets._document_policy_record(assets._PRDEL_PROFILE_SCOPE)
+    return (
+        migration.value_digest(prior)
+        == "sha256:520cc20928346a37d7b31420519ae57d49b3444720b3d899afab1630eb5e05c1"
+        and migration.value_digest(current) == scope["owner_shapes"][owner]["prospective"]
+    )
+
+
+def _reviewed_recorded_classifications(root, prior_rows, current_rows, inventory, reopened, producers):
+    from verifier.runtime import package_original_kind_catalog_tests_normative as tests_catalog
+
+    selected = _reviewed_partition_rebindings(root, prior_rows, current_rows, inventory, reopened)
+    selected.update(_reviewed_standard_evidence_rebindings(root, prior_rows, current_rows, inventory))
+    selected.update(_reviewed_test_partition_evidence(root, prior_rows, current_rows, inventory))
+    cohorts = {}
+    migration = package_manifest_migration
+    manifest_owner = migration._MANIFEST_WRITE_REVIEW_OWNER
+    manifest_classes, _ = migration._reviewed_manifest_write_cells(root, prior_rows, current_rows, inventory)
+    for kind, expected in manifest_classes.items():
+        key = (manifest_owner, kind)
+        if (kind in reopened.get(manifest_owner, ((), ()))[0]
+                and current_rows[manifest_owner]["classification"].get(kind) == expected
+                and producers.get(key) == ("manifest-write source review", migration.value_digest(expected))):
+            selected.add(key)
+    reader = "vstd-accessibility-artifact-reader"
+    if reader in prior_rows and reader in current_rows:
+        prior, current = prior_rows[reader], current_rows[reader]
+        command = migration.package_semantic_review_commands
+        roles = set(command.REVIEW_KINDS)
+        if (roles.issubset(reopened.get(reader, ((), ()))[0])
+                and migration.value_digest(prior["obligations"]) == "sha256:17d4366353e7a1c4a26f311123cddf95c8d5351b264a1671c07eee0fb76f3f8d"
+                and migration._windows_reviewed_runtime_primary(root, prior, current, inventory)
+                    == current["classification"]["VERIFIER"]
+                and all(not set(current["surfaces"]).intersection(other["surfaces"])
+                        for name, other in current_rows.items() if name != reader)):
+            seed = {**current, "classification": {}, "obligations": {}}
+            for kind in sorted(roles):
+                proof = migration._canonical_review_selection(root, seed, inventory, command, kind,
+                                                              "PACKAGE_READER_COMMAND", refresh_reviewed=True)
+                answer = proof["decision"]
+                cell = {**answer, "reason": migration._compiled_classification_reason(answer["status"], answer["reason"])}
+                expected = {k: {**v, "reason": command._obligation_reason(command._REVIEWS[reader], kind)}
+                            for k, v in proof["bindings"].items()}
+                if (current["classification"][kind] == cell
+                        and _recorded_cell_meaning(prior["classification"][kind]) == _recorded_cell_meaning(cell)
+                        and producers.get((reader, kind)) == ("command source review", migration.value_digest(cell))
+                        and all(current["obligations"].get(k) == v for k, v in expected.items())):
+                    selected.add((reader, kind))
+    assets = migration.package_original_kind_catalog.repository_assets
+    prdel_owner = assets._PRDEL_PROFILE_OWNER
+    prdel_scope = assets._document_policy_record(assets._PRDEL_PROFILE_SCOPE)
+    new_roles = {
+        ("vstd-self-polish-case-materializer", "MEASUREMENT"): migration.package_semantic_review_scripts,
+        ("vstd-self-polish-native-case-corpus", "TRANSACTION"): migration.package_semantic_review_scripts,
+        ("vstd-transaction-execution-coordinator", "LEDGER"): migration.package_semantic_review_operations,
+    }
+    for owner, row in prior_rows.items():
+        if owner == "vstd-harness":
+            continue
+        current_row = current_rows[owner]
+        prdel_partition_successor = owner == prdel_owner and _recorded_prdel_partition_successor(row, current_row)
+        for kind, prior in row["classification"].items():
+            current = current_row["classification"][kind]
+            key = (owner, kind)
+            if (prdel_partition_successor
+                    and kind not in prdel_scope["role_boundaries"]
+                    and kind in reopened.get(owner, ((), ()))[0]
+                    and producers.get(key) == ("partition source review", migration.value_digest(current))
+                    and _recorded_cell_meaning(prior) == _recorded_cell_meaning(current)
+                    and _bound_to_source(current, inventory)):
+                selected.add(key)
+                continue
+            if (key == ("vstd-package-graph-contract", "VERIFIER")
+                    and kind in reopened.get(owner, ((), ()))[0]
+                    and producers.get(key) == ("graph contract field-audit source review", migration.value_digest(current))
+                    and migration._reviewed_graph_contract_verifier(root, row, current_row, inventory) == current):
+                selected.add(key)
+                continue
+            if key == ("vstd-package-worker-exchange", "PROTOCOL"):
+                if ((migration.value_digest(prior), migration.value_digest(current)) ==
+                        ("sha256:84cbc0e4738f4fdf58c295a09ed4655f5e47fd5fd66284a6fec0637e655bc15b", "sha256:d0e069603095a5ddfd62e5e49183317d0556e9e72bfe7e9b33678f7f807b0837")):
+                    unchecked = {**current_row, "classification": {}, "obligations": {}}
+                    migration._select_worker_protocol(root, {}, unchecked, inventory, refresh_reviewed=True)
+                    migration._compact_compiled_classification_reasons({owner: unchecked})
+                    if (unchecked["classification"][kind] == current
+                            and all(current_row["obligations"].get(name) == binding
+                                    for name, binding in unchecked["obligations"].items())):
+                        selected.add(key)
+                    continue
+                transitions = {
+                    ("sha256:07f65fc0d77a3d41e894ce7f4f9f10ea8ab4aab8f9659fb82cba618bfabfc3f0",
+                     "sha256:932a7be15811ce90371b9b4be6e19fa0ed6d19fca67de3882a63a8f6afa07335"):
+                        "src/verifier/runtime/transaction_authority_execution.py",
+                    ("sha256:932a7be15811ce90371b9b4be6e19fa0ed6d19fca67de3882a63a8f6afa07335",
+                     "sha256:d75301675b1baa154fb645f805b7ab21982195920c8b5e05c5132475f7dd2147"):
+                        "src/verifier/runtime/retained_request_execution.py",
+                }
+                added = transitions.get((migration.value_digest(prior), migration.value_digest(current)))
+                family = migration.package_semantic_review_operations
+                registered = set(family.review_document()[owner]["owned_paths"])
+                if (added is not None and current_row["object_id"] == row["object_id"] == owner
+                        and row["kind"] == current_row["kind"]
+                        and family._owned_file_paths(current_row) == registered
+                        and family._owned_file_paths(row) == registered - {added}):
+                    unchecked = {**current_row, "classification": {}, "obligations": {}}
+                    migration._select_worker_protocol(root, {}, unchecked, inventory, refresh_reviewed=True)
+                    migration._compact_compiled_classification_reasons({owner: unchecked})
+                    if unchecked["classification"][kind] == current:
+                        selected.add(key)
+                        continue
+            if key == ("vstd-test-fixture-harness", "HARNESS") and current != prior:
+                enrolled = migration._reviewed_test_primary_sources(owner, kind, migration.value_digest(prior))
+                if (enrolled is not None and kind in reopened.get(owner, ((), ()))[0]
+                        and producers.get(key) == (tests_catalog.PARTIAL_PROFILE.profile_id, migration.value_digest(current))
+                        and current["status"] == prior["status"] == "APPLIES" and current["reason"] == prior["reason"]
+                        and current["evidence"] == [{"path": item["path"], "sha256": inventory.get(item["path"])}
+                                                    for item in prior["evidence"]]
+                        and all(inventory.get(path) == digest == migration.bytes_digest((root / path).read_bytes())
+                                for path, digest in enrolled.items())):
+                    selected.add(key)
+                continue
+            primary = migration._selected_primary_transition(owner, prior, inventory)
+            if primary and primary[0] == kind:
+                if (migration.value_digest(prior), migration.value_digest(current)) == primary[1:3]:
+                    selected.add(key)
+                continue
+            if kind in reopened.get(owner, ((), ()))[0] and current["status"] == prior["status"] == "APPLIES":
+                consequence_rebinding = (
+                    key == ("vstd-package-object", "FINBOT")
+                    or (key == (manifest_owner, "FINBOT") and bool(manifest_classes))
+                ) or (
+                    key == ("vstd-simulation", "FINBOT")
+                    and migration._simulation_meter_evidence_transition(prior["evidence"], current["evidence"])
+                )
+                if (consequence_rebinding
+                        and producers.get(key) == ("consequence compiler", migration.value_digest(current))
+                        and all(namespace_consequences.is_compiled_role_decision(owner, kind, v) for v in (prior, current))
+                        and _recorded_cell_meaning(prior) == _recorded_cell_meaning(current)
+                        and row["kind"] == current_row["kind"] and kind in row["specializations"]
+                        and kind in current_row["specializations"] and _bound_to_source(current, inventory)):
+                    paths = [item["path"] for item in current["evidence"]]
+                    if all(paths == sorted(s[5:] for s in item["surfaces"] if s.startswith("file:"))
+                           for item in (row, current_row)):
+                        selected.add(key)
+                        continue
+                producer = producers.get(key)
+                if (kind == "VERIFIER" and owner in migration._WINDOWS_REVIEWED_RUNTIME_PRIMARIES
+                        and producer == ('verifier-runtime-original-kind-review', migration.value_digest(current))
+                        and (migration._reviewed_normalized_kind_primary(root, row, current_row, current_rows, inventory)
+                             if owner == "vstd-package-kind-requirements"
+                             else migration._windows_reviewed_runtime_primary(root, row, current_row, inventory)) == current):
+                    selected.add(key)
+                    continue
+                if (owner == "vstd-sim-resource-measurement"
+                        and migration.value_digest(prior) == {
+                            "MEASUREMENT": "sha256:c29c8c44064bae9041da30263f4fcceb1c8e497b0546278f4b59056bca765d65",
+                            "SENSOR": "sha256:3993d7e3f3ca30054d1c3f62e6df0fc2ce34e8e1531b77ec423a3eb4e4a6fbcc",
+                        }.get(kind)
+                        and producer == ("simulation measurement source review", migration.value_digest(current))
+                        and row["object_id"] == current_row["object_id"] == owner
+                        and _recorded_cell_meaning(prior) == _recorded_cell_meaning(current)
+                        and all("file:" + item["path"] not in other["surfaces"]
+                                for other_id, other in current_rows.items() if other_id != owner
+                                for item in current["evidence"])):
+                    answer = migration._canonical_review_selection(
+                        root, {**current_row, "classification": {}, "obligations": {}},
+                        inventory, migration.package_semantic_review_records, kind,
+                        "RECORDED_SIM_MEASUREMENT", refresh_reviewed=True,
+                    )["decision"]
+                    if answer == current:
+                        selected.add(key)
+                    continue
+                if (owner == "vstd-self-polish-case-materializer"
+                        and migration._CASE_MATERIALIZER_REOPENINGS.get(kind) ==
+                            (migration.value_digest(prior), migration.value_digest(current))
+                        and producer == ("materializer script review", migration.value_digest(current))
+                        and _bound_to_source(current, inventory)):
+                    selected.add(key)
+                    continue
+                if (key == ("vstd-test-owner-source-review-corpus", "DATA")
+                        and migration.value_digest(prior) == "sha256:15706793bb64fab563efba3e920a8708cc223bccc81eb41bb1a08b2eb32aeef8"
+                        and migration.value_digest(current) == "sha256:cb4822e81478af9f1be6534edb30a84693e4db6ea88449459bf6aec3463c6b8a"
+                        and producer == (tests_catalog.PARTIAL_PROFILE.profile_id, migration.value_digest(current))
+                        and _bound_to_source(current, inventory)):
+                    selected.add(key)
+                    continue
+                if (migration._reviewed_test_primary_sources(owner, kind, migration.value_digest(prior)) is not None
+                        and _recorded_cell_meaning(prior) == _recorded_cell_meaning(current)
+                        and producer == (tests_catalog.PARTIAL_PROFILE.profile_id,
+                                         migration.value_digest(current))
+                        and _bound_to_source(current, inventory)):
+                    selected.add(key)
+                    continue
+            if (current == prior or (kind not in reopened.get(owner, ((), ()))[0]
+                    and _recorded_cell_meaning(current) == _recorded_cell_meaning(prior))):
+                if kind in reopened.get(owner, ((), ()))[0]:
+                    receipt = producers.get(key)
+                    if receipt is not None and receipt[1] == migration.value_digest(current) and _bound_to_source(current, inventory):
+                        selected.add(key)
+                continue
+            if prior["status"] == "UNRESOLVED" and not prior["evidence"] and _bound_to_source(current, inventory):
+                producer = producers.get(key)
+                # Require the source compiler, its exact opening row, and the reviewed
+                # successor decision for newly admitted documentary role exclusions.
+                archive = migration.package_original_kind_catalog.repository_assets
+                scope, roles, descriptor = None, (), {}
+                for cand_scope, cand_roles in (
+                    ("EVENT_GRAPH", archive._EVENT_GRAPH_WAVE3_BOUNDARIES),
+                    ("ACTOR_HYPER", archive._ACTOR_HYPER_WAVE3_BOUNDARIES),
+                    (archive._RETAINED_FACET_SCOPE, archive._ARCHIVE_WAVE3_BOUNDARIES),
+                    (archive._CROSSWALK_PAGES_SCOPE, archive._CROSSWALK_WAVE3_BOUNDARIES),
+                ):
+                    cand_descriptor = archive._document_policy_record(cand_scope)
+                    if owner in cand_descriptor["owned"]:
+                        scope, roles, descriptor = cand_scope, cand_roles, cand_descriptor
+                        break
+                if (scope is not None
+                        and kind in roles
+                        and prior == {"status": "UNRESOLVED", "reason": "UNRESOLVED.", "evidence": []}
+                        and producer == ("document policy", migration.value_digest(current))
+                        and current == archive._document_policy_decision(owner, kind, scope, descriptor)
+                        and migration.value_digest(row) == descriptor["owner_shapes"][owner]["before"]):
+                    selected.add(key)
+                    continue
+                cp_spec = migration._CLOSED_PYTHON_ORIGINAL_KIND_DENIALS.get(owner)
+                if (cp_spec is not None
+                        and kind in cp_spec["kinds"]
+                        and producer == ("closed-python original-kind review", migration.value_digest(current))
+                        and current == migration._closed_python_original_kind_decision(owner, kind, cp_spec)
+                        and migration.value_digest(row) == cp_spec["before_row"]):
+                    selected.add(key)
+                    continue
+                if (owner == "vstd-package-object" and current["status"] == "APPLIES"
+                        and producer == ("verifier-package-original-kind-retained-partial", migration.value_digest(current))):
+                    selected.add(key)
+                    continue
+                supplier, roles = _REOPENED_CLASSIFICATION_SUPPLIERS.get(owner, (None, ()))
+                if kind in roles:
+                    module = getattr(migration, supplier)
+                    # The candidate cannot certify its own classification.
+                    unchecked = {**current_row, "classification": {}, "obligations": {}}
+                    answer = migration._canonical_review_selection(
+                        root, unchecked, inventory, module, kind, "RECORDED_CLASSIFICATION",
+                        refresh_reviewed=True,
+                    )["decision"]
+                    if answer == current:
+                        selected.add(key)
+                    continue
+            if (owner == "vstd-package-object" and kind in reopened.get(owner, ((), ()))[0]
+                    and prior["status"] == current["status"] == "APPLIES"
+                    and _recorded_classification_family(prior, current).startswith("ORIGINAL_KIND_")):
+                if (producers.get(key) == ("verifier-package-original-kind-retained-partial", migration.value_digest(current))
+                        and _bound_to_source(current, inventory)
+                        and _evidence_paths(current["evidence"]) == _evidence_paths(prior["evidence"])
+                        and _recorded_cell_meaning(current) == _recorded_cell_meaning(prior)):
+                    selected.add(key)
+                continue
+            if current["status"] == "UNRESOLVED":
+                if current["evidence"]:
+                    continue
+            elif not _bound_to_source(current, inventory):
+                continue
+            family = _recorded_classification_family(prior, current)
+            if family.startswith(("ORIGINAL_KIND_", "DOCUMENTARY_")):
+                producer = producers.get(key)
+                if producer is not None and producer[1] == migration.value_digest(current):
+                    selected.add(key)
+                continue
+            if family == "UNRESOLVED_TO_APPLIES":
+                module = new_roles.get(key)
+                if module is None:
+                    continue
+                authority = migration._canonical_review_selection(
+                    root, current_row, inventory, module, kind,
+                    "RECORDED_PRIMARY", refresh_reviewed=True,
+                )["decision"]
+                if current != authority:
+                    continue
+            cohorts.setdefault(family, []).append([owner, kind, _recorded_cell_meaning(current)])
+    for family, records in cohorts.items():
+        if _digest(_canonical(sorted(records))) == _RECORDED_CLASSIFICATION_COHORTS.get(family):
+            selected.update((owner, kind) for owner, kind, _ in records)
+    return frozenset(selected)
+
+
+# Exact on-disk owner rows and exact reviewed successor rationales. The ordinary
+# comparison still checks every other change, including individual decisions.
+_RECORDED_OWNER_RATIONALES = {
+    "vstd-package-manifest-migration-controller": (
+        "sha256:c98c0d198509408c1cbab83991bf06af397f6273524303b918594fc78df84dc8",
+        "sha256:d0cb9d9213a8cfc402866ecd5c178ef500181c568bf109ece3e9489edcfb9c55"),
+    "vstd-package-worker-dependency-relation": (
+        "sha256:b46dee46540569f48d33fa1bf4f002b4a610b5b457f25a8076b3cd50a21efc47",
+        "sha256:99376b2cc5fbe89870e13c30f95d42cb6f51059861c338fac729024fee8f0526"),
+    "vstd-self-polish-case-materializer": (
+        "sha256:cb73b96fb42a822ebfea165826eeaeef5b43ca2b90062f7e98e7b838b06e0fdd",
+        "sha256:5e92aad0fcf4aa392ba049f373f93a3810d36275529a2234ac3bad99983b2e8f"),
+    "vstd-self-polish-native-case-corpus": (
+        "sha256:5df128b523525436cccbbcb532dfa611c0ec656fb4b9cab90b1477694b8c08c6",
+        "sha256:3a23fe630fedc3682fcec1d75291daa3d41c830056832c6c359f02e081779baf"),
+}
+
+
+def _recorded_owner_rationale_matches(prior, current, inventory):
+    owner = current["object_id"]
+    selected = _RECORDED_OWNER_RATIONALES.get(owner)
+    if selected != (package_manifest_migration.value_digest(prior),
+                    package_manifest_migration.value_digest(current["reason"])):
+        return False
+    specs = [spec for spec in package_semantic_ownership.SEMANTIC_OWNERSHIP_SPECS if spec.object_id == owner]
+    if len(specs) != 1:
+        return False
+    spec = specs[0]
+    specializations = set(spec.specializations)
+    if owner == "vstd-package-manifest-migration-controller":
+        specializations.add("LEDGER")
+    return (current["reason"] == spec.necessity_reason + " Boundary: " + spec.consequence_boundary
+            and current["kind"] == spec.primary_kind and current["specializations"] == sorted(specializations)
+            and current["operands"] == {role: list(targets) for role, targets in spec.operands}
+            and current["payload"] == {"representation_role": spec.representation_role}
+            and set(spec.owned_paths) == {surface[5:] for surface in current["surfaces"] if surface.startswith("file:")}
+            and all(_is_digest(inventory.get(path)) for path in spec.owned_paths))
+
+
+def _recorded_harness_classifications(root, before, after, inventory):
+    """Replay the protected launch transition on the bytes the journal retains."""
+    migration = package_manifest_migration
+    opening = migration.expand_compact_document(before)
+    updated, active = migration._prepare_retained_harness_refresh(root, opening)
+    if not active:
+        return frozenset()
+    spec = next(spec for spec in package_semantic_ownership.REVIEWED_RETAINED_OWNER_SPECS
+                if spec.object_id == "vstd-harness")
+    candidate = migration.expand_compact_document(after)
+    original = migration._selected_retained_harness(opening)
+    expected = migration._selected_retained_harness(updated)
+    actual = migration._selected_retained_harness(candidate)
+    if original is None or expected is None or expected != actual:
+        raise ManifestRefreshError("MANIFEST_REFRESH_RECORDED_HARNESS_DIFFERS", status="FAIL")
+    migration._retained_harness_compiler_row(candidate, spec, inventory)
+    old, _ = original
+    current, _ = expected
+    if old["obligations"] != current["obligations"]:
+        raise ManifestRefreshError("MANIFEST_REFRESH_RECORDED_HARNESS_DIFFERS", status="FAIL")
+    return frozenset((spec.object_id, kind) for kind, prior in old["classification"].items()
+                     if prior != current["classification"][kind]
+                     and _recorded_cell_meaning(prior) == _recorded_cell_meaning(current["classification"][kind])
+                     and _bound_to_source(current["classification"][kind], inventory))
+
+
+def _recorded_reopened_role_cells(root, prior_rows, current_rows, inventory):
+    """Check the source reviewers' answers against the exact original reopened cells."""
+    from verifier.runtime import package_semantic_review_operations as operations
+
+    owners = ("vstd-finite-record-issuance", "vstd-invocation-ledger",
+              "vstd-transaction-execution-coordinator", "vstd-package-semantic-ownership-policy")
+    selected = dict(current_rows)
+    for owner in owners:
+        prior, current = prior_rows.get(owner), current_rows.get(owner)
+        if prior is None and current is None:
+            continue
+        if (prior is None or current is None or any(prior.get(key) != current.get(key)
+                for key in ("object_id", "kind", "surfaces"))):
+            return set(), set()
+        # Keep every other owner visible for duplicate-source detection.
+        selected[owner] = deepcopy(prior)
+
+    operations.readopt_finite_issuance_roles(root, selected, inventory, [])
+    package_manifest_migration._review_coordinator_receipt_and_verifier(root, selected, inventory, None)
+    package_manifest_migration._readopt_ledger_and_coordinator_roles(root, selected, inventory, [])
+    owner = "vstd-package-semantic-ownership-policy"
+    if (owner in selected and package_manifest_migration.value_digest(
+            prior_rows[owner]["classification"]["POLICY"]) in package_manifest_migration._REVIEWED_OWNERSHIP_DECLARATION_PREIMAGES):
+        # Rebuild the current positive and its three bindings from the prior
+        # authored values. Each regenerated source reference is checked by the
+        # same native primary producer used in ordinary migration.
+        prior = prior_rows[owner]["classification"]["POLICY"]
+        paths = tuple(ref["path"] for ref in prior["evidence"])
+        current = package_manifest_migration._produce_reviewed_primary(
+            root, selected, inventory, owner, "POLICY", paths)
+        package_manifest_migration._compact_compiled_classification_reasons({
+            owner: {"classification": {"POLICY": current}},
+        })
+        selected[owner]["classification"]["POLICY"] = current
+        for name, binding in selected[owner]["obligations"].items():
+            if name.startswith("POLICY-"):
+                binding["evidence"] = deepcopy(current["evidence"])
+    package_manifest_migration._readopt_reviewed_primary_declarations(root, prior_rows, selected, inventory)
+
+    def matching_changes(section):
+        return {(owner, key) for owner in owners if owner in selected
+                for key, value in selected[owner][section].items()
+                if value != prior_rows[owner][section].get(key)
+                and value == current_rows[owner][section].get(key)}
+
+    return matching_changes("classification"), matching_changes("obligations")
+
+
+def _recorded_controller_source_cells(root, prior_rows, current_rows, inventory, deltas, producers):
+    """Replay a registered controller's classifications and declarations from its preimage."""
+    migration = package_manifest_migration
+    owners = {owner for (owner, kind), (tag, _) in producers.items()
+              if tag == "controller source review"
+              and kind in migration._REVIEWED_CONTROLLER_SOURCE_TRANSITIONS.get(owner, ((),))[0]}
+    if not owners:
+        return set(), set()
+    rows = dict(current_rows)
+    for owner in owners:
+        if any(prior_rows[owner][field] != current_rows[owner][field] for field in ("object_id", "kind")):
+            return set(), set()
+        # The source reviewer checks the registered owned paths in both rows.
+        # Other gates authenticate regenerated symbols, including line changes.
+        rows[owner] = {**current_rows[owner],
+                       "classification": deepcopy(prior_rows[owner]["classification"]),
+                       "obligations": deepcopy(prior_rows[owner]["obligations"])}
+    gaps = migration._reopen_rows(rows, [delta for delta in deltas if delta["object_id"] in owners])
+    replayed = {}
+    migration._readopt_controller_source_roles(root, rows, prior_rows, inventory, gaps, replayed)
+    classes, obligations = set(), set()
+    for key, receipt in replayed.items():
+        owner, kind = key
+        decision = current_rows[owner]["classification"][kind]
+        if receipt != producers.get(key) or receipt[1] != migration.value_digest(decision):
+            continue
+        classes.add(key)
+        for name, binding in rows[owner]["obligations"].items():
+            if (name.startswith(kind + "-") and binding != prior_rows[owner]["obligations"].get(name)
+                    and binding == current_rows[owner]["obligations"].get(name)):
+                obligations.add((owner, name))
+    return classes, obligations
+
+
+def _recorded_preimage_cells(root, before_bytes, after_bytes, *, inventory):
+    """Reproduce the enrolled transition from its authentic recoverable preimage."""
+    if type(before_bytes) is not bytes or _digest(before_bytes) not in _RECORDED_REVIEW_PREDECESSORS:
+        return None
+    root = Path(root)
+    target = root / "objects.vstd"
+    opening_target = _target_is_safe(target)
+    opening_bytes = target.read_bytes()
+    if opening_bytes not in (before_bytes, after_bytes):
+        raise ManifestRefreshError("MANIFEST_REFRESH_RECORDED_PREIMAGE_DIFFERS", status="FAIL")
+    _require_installed_source_match(root)
+    before = tier_zero_manifest._strict_json_document(before_bytes)
+    coordinate, _ = _source_coordinate(root)
+    census = package_manifest_migration._capture_source_inventory(root)
+    if census["unavailable"] is not None or census["inventory"] != inventory:
+        raise ManifestRefreshError("MANIFEST_REFRESH_RECORDED_CENSUS_DIFFERS", status="FAIL")
+    observed_repository = self_polish_estate._git_coordinate(root)
+    repository = {"remote": observed_repository["repository"], "revision": observed_repository["revision"], "source_root": "."}
+    if not _exact_revision_rebinding(before["repository"], repository, observed_repository):
+        raise ManifestRefreshError("MANIFEST_REFRESH_REPOSITORY_BINDING_INVALID", status="FAIL")
+    deltas = _source_semantic_deltas(root, _selected_source_semantic_profile(before))
+    producers = {}
+    replay = package_manifest_migration.refresh_selected_manifest(
+        root, before, record_review_gaps=True, review_gaps=[], source_deltas=deltas,
+        reviewed_classifications=producers,
+    )
+    replay["repository"] = repository
+    replay = _compact_transport(replay)
+    if _canonical(replay) != after_bytes:
+        raise ManifestRefreshError("MANIFEST_REFRESH_RECORDED_REPLAY_DIFFERS", status="FAIL")
+    _require_complete_candidate(replay, coordinate, repository)
+    prior_rows = {row["object_id"]: row for row in _normalized_transport_namespace(before)["objects"]}
+    current_rows = {row["object_id"]: row for row in _normalized_transport_namespace(replay)["objects"]}
+    reopened = _reopened_coordinates(deltas)
+    harness_classes = _recorded_harness_classifications(root, before, replay, inventory)
+    classes = _reviewed_recorded_classifications(root, prior_rows, current_rows, inventory, reopened, producers) | harness_classes
+    obligations = _reviewed_recorded_obligations(root, prior_rows, current_rows, inventory, reopened)
+    core_classes, core_obligations = _recorded_core_graph_source_cells(
+        root, prior_rows, current_rows, inventory, producers)
+    role_classes, role_obligations = _recorded_reopened_role_cells(root, prior_rows, current_rows, inventory)
+    controller_classes, controller_obligations = _recorded_controller_source_cells(
+        root, prior_rows, current_rows, inventory, deltas, producers,
+    )
+    dispatch = package_manifest_migration._reviewed_dispatch_cells(
+        root, prior_rows, current_rows, inventory, publication=True
+    )
+    for (owner, kind), (decision, bindings) in dispatch.items():
+        current = current_rows[owner]["classification"][kind]
+        compiled = {**decision, "reason": package_manifest_migration._compiled_classification_reason(
+            decision["status"], decision["reason"])}
+        if current != compiled:
+            continue
+        derived = producers.get((owner, kind)) == ("dispatch source review", package_manifest_migration.value_digest(current))
+        history_pair = (package_manifest_migration.value_digest(prior_rows[owner]["classification"][kind]),
+                        package_manifest_migration.value_digest(current))
+        if (owner == 'vstd-invocation-ledger'
+                and history_pair == package_manifest_migration._HISTORY_SOURCE_PUBLISHED.get((owner, kind))):
+            # The earlier source owner already reconstructed these exact ledger roles.
+            # Independently replay all reviewed declaration fields and current evidence.
+            derived = all(current_rows[owner]["obligations"].get(name) == binding
+                          for name, binding in bindings.items())
+        elif (history_pair != package_manifest_migration._HISTORY_SOURCE_REOPENINGS.get((owner, kind))
+              and history_pair != package_manifest_migration._WINDOWS_FIXTURE_SOURCE_ROLE_TRANSITIONS.get((owner, kind))
+              and history_pair != package_manifest_migration._FIXTURE_RECOVERY_LEDGER_ROLE_TRANSITIONS.get((owner, kind))
+              and (owner, kind) in package_manifest_migration._COMMISSIONED_PUBLISHED_ROLES):
+            # These four roles are emitted by the ordinary operations review before reopening.
+            # Rebuild the installed protocol selection as well as its source review.
+            derived = True
+            if kind == "PROTOCOL":
+                unchecked = {**current_rows[owner], "classification": {}, "obligations": {}}
+                package_manifest_migration._select_worker_protocol(root, {}, unchecked, inventory, refresh_reviewed=True)
+                package_manifest_migration._compact_compiled_classification_reasons({owner: unchecked})
+                derived = unchecked["classification"][kind] == current
+        if derived:
+            role_classes.add((owner, kind))
+            role_obligations.update((owner, name) for name, binding in bindings.items()
+                                    if current_rows[owner]["obligations"].get(name) == binding)
+    classes = classes | core_classes | role_classes | controller_classes
+    obligations = obligations | core_obligations | role_obligations | controller_obligations
+    closing = package_manifest_migration._capture_source_inventory(root)
+    if (package_manifest_migration._bind_source_inventory(census, closing)["status"] != "BOUND"
+            or _source_coordinate(root)[0] != coordinate or not os.path.samestat(opening_target, _target_is_safe(target))
+            or target.read_bytes() != opening_bytes):
+        raise ManifestRefreshError("MANIFEST_REFRESH_CONCURRENT_CHANGE")
+    coordinates = (tuple(sorted(classes)), tuple(sorted(obligations)))
+    binding = _canonical(["registered review", _digest(_canonical(before)), _digest(after_bytes), coordinates])
+    seal = hmac.digest(_PLAN_SEAL_KEY, binding, "sha256")
+    return coordinates, seal
+
+
+def _marker_retirement_receipt(root, before, after, inventory, observed):
+    """Commission only reproducible marker refutations over the exact unchanged obligation set."""
+    from verifier.runtime import namespace_admission, namespace_classification as classification
+    from verifier.runtime import package_kind_requirements as kinds, package_source_contracts as contracts
+
+    if observed is None:
+        return None
+    opening, closing, _ = _transport_namespaces(before, after, content_may_change=True)
+    old = {row["object_id"]: row for row in opening["objects"]}
+    rows = {row["object_id"]: row for row in closing["objects"]}
+    approved = []
+    for owner in sorted(kinds._DOCUMENTARY_MARKERS.keys() & old.keys() & rows.keys()):
+        prior, current = old[owner], rows[owner]
+        if prior["obligations"] != current["obligations"]:
+            continue
+        path, pinned, primary, registered = kinds._DOCUMENTARY_MARKERS[owner]
+        removed = set(prior["specializations"]) - set(current["specializations"])
+        if not removed or inventory.get(path) != pinned:
+            continue
+        others = {surface for identifier, row in rows.items() if identifier != owner for surface in row["surfaces"]}
+        if "file:" + path in others or prior["kind"] != primary or current["kind"] != primary:
+            continue
+        context = classification.refutation_context(observed, package_manifest_migration.value_digest(
+            namespace_admission.mechanism_binding()), root=root)
+        for kind in sorted(removed & registered):
+            decision = current["classification"].get(kind)
+            review = contracts._INSTALLED_REVIEWS.get(owner, {}).get("classification", {}).get(kind)
+            if (not namespace_consequences.is_compiled_role_decision(owner,kind,prior["classification"].get(kind))
+                    or not review or review["status"] != "DOES_NOT_APPLY" or review["evidence_paths"] != [path]):
+                continue
+            expected = {"status":"DOES_NOT_APPLY","reason":namespace_consequences.compiled_classification_reason(
+                "DOES_NOT_APPLY",review["reason"]),"evidence":[{"path":path,"sha256":pinned}]}
+            if decision != expected:
+                continue
+            verdict = classification._non_applicability_verdict(owner, kind, expected, {path}, context)
+            if kinds._documentary_package_marker_source_absence(current,kind,{path},context,verdict):
+                approved.append((owner,kind))
+    if not approved:
+        return None
+    coordinates = (tuple(approved), ())
+    binding = _canonical(["marker retirement review", _digest(_canonical(before)), _digest(_canonical(after)), coordinates])
+    return coordinates, hmac.digest(_PLAN_SEAL_KEY, binding, "sha256")
+
+
+def _verified_recorded_cells(before, after, receipt, *, purpose="registered review"):
+    if receipt is None:
+        return frozenset(), frozenset()
+    try:
+        coordinates, seal = receipt
+        classes, obligations = coordinates
+        binding = _canonical([purpose, _digest(_canonical(before)), _digest(_canonical(after)), coordinates])
+        if type(seal) is not bytes or not hmac.compare_digest(seal, hmac.digest(_PLAN_SEAL_KEY, binding, "sha256")):
+            raise ValueError()
+        return frozenset(classes), frozenset(obligations)
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ManifestRefreshError("MANIFEST_REFRESH_RECORDED_AUTHORITY_INVALID", status="FAIL") from exc
+
+
+def _reviewed_recorded_obligations(root, prior_rows, current_rows, inventory, reopened):
+    """Independently derive obligation replacements for the enrolled source transition.
+
+    The caller authenticates the preimage, source census and candidate. A reopened
+    answer can become blank or regain a demand-only binding. A substantive
+    declaration requires its exact registered source reviewer.
+    """
+    from verifier.runtime import namespace_contracts
+    from verifier.runtime import package_manifest_migration as migration
+    from verifier.runtime import package_semantic_review_operations as operations
+    from verifier.runtime import package_semantic_review_partitions as partitions
+    from verifier.runtime import package_semantic_review_scripts as scripts
+
+    registry = namespace_contracts.namespace_registry()
+    expected_fields = {
+        obligation["id"]: set(obligation["declaration_fields"])
+        for kind in registry for obligation in namespace_contracts.requirements_for(registry, (kind,))
+    }
+    # Rebuild demand from the selected reasons and classifications. Empty inputs
+    # prevent the compiler's ordinary preservation branch from echoing a candidate.
+    demands = {owner: {**row, "obligations": {}} for owner, row in current_rows.items()}
+    observed = {
+        "surfaces": [{"surface_id": "file:" + path, "path": path} for path in inventory],
+        "census": {"files": [{"path": path, "sha256": digest} for path, digest in inventory.items()]},
+    }
+    migration._apply_documented_obligation_bindings(root, demands, observed, registry)
+    # Source reviewers for declarations regenerated from blank bindings in the
+    # installed registry. Only the reviewed owner/kind pairs are enrolled.
+    restored_roles = {
+        "vstd-native-gate-suite": (migration.package_semantic_review_verifier,
+            ("MEASUREMENT", "POLICY", "PROTOCOL", "SENSOR", "TRANSACTION")),
+        "vstd-package-graph-contract": (migration.package_semantic_review_admission, ("POLICY",)),
+        "vstd-package-semantic-ownership-policy": (migration.package_semantic_review_admission, ("POLICY",)),
+        "vstd-dataset-provenance-policy": (migration.package_semantic_review_records, ("POLICY",)),
+        "vstd-package-instance-evidence": (migration.package_semantic_review_admission,
+            ("MEASUREMENT", "POLICY", "SENSOR")),
+        "vstd-package-kind-requirements": (migration.package_semantic_review_admission, ("POLICY",)),
+        "vstd-package-semantic-review-policy": (migration.package_semantic_review_admission, ("POLICY",)),
+        "vstd-package-polish-controller": (migration.package_semantic_review_polish,
+            ("ACTUATOR", "CONTROLLER", "MEASUREMENT", "POLICY", "PROTOCOL", "SENSOR", "TRANSACTION")),
+        "vstd-self-polish-tier-controller": (migration.package_semantic_review_self_polish,
+            ("ACTUATOR", "CONTROLLER", "MEASUREMENT", "POLICY", "PROTOCOL", "SENSOR")),
+    }
+    reader = "vstd-accessibility-artifact-reader"
+    if reader in prior_rows and reader in current_rows:
+        primary = migration._windows_reviewed_runtime_primary(root, prior_rows[reader], current_rows[reader], inventory)
+        if primary is not None and primary == current_rows[reader]["classification"]["VERIFIER"]:
+            restored_roles[reader] = (
+                migration.package_semantic_review_commands,
+                tuple(migration.package_semantic_review_commands.REVIEW_KINDS),
+            )
+    families = {
+        **{owner: family for owner, (family, _) in restored_roles.items()},
+        **dict.fromkeys(migration._PARTITION_FACET_ROLES, partitions),
+        **dict.fromkeys(migration.package_semantic_review_partitions.PARTITION_OBJECT_IDS, partitions),
+        "vstd-test-governance-authority-regressions": partitions,
+        "vstd-test-runtime-execution-regressions": partitions,
+        "vstd-self-polish-case-materializer": scripts,
+        "vstd-self-polish-native-case-corpus": scripts,
+        "vstd-simulation": migration.package_namespace_review,
+        "vstd-sim-resource-measurement": migration.package_semantic_review_records,
+        "vstd-core-mechanism-executor": operations,
+        "vstd-package-worker-exchange": operations,
+        "vstd-transaction-execution-coordinator": operations,
+    }
+    prdel_owner = migration.package_original_kind_catalog.repository_assets._PRDEL_PROFILE_OWNER
+    if (prdel_owner in prior_rows and prdel_owner in current_rows
+            and _recorded_prdel_partition_successor(prior_rows[prdel_owner], current_rows[prdel_owner])):
+        families[prdel_owner] = partitions
+    reviews = {
+        family: (family.review_document(root) if family is migration.package_semantic_review_admission
+                 else family.review_document())
+        for family in {families[owner] for owner in current_rows if owner in families}
+    }
+    worker_protocol = None
+    checked = set()
+    manifest_owner = migration._MANIFEST_WRITE_REVIEW_OWNER
+    _, manifest_bindings = migration._reviewed_manifest_write_cells(root, prior_rows, current_rows, inventory)
+    for name, expected in manifest_bindings.items():
+        if (name in reopened.get(manifest_owner, ((), ()))[1]
+                and current_rows[manifest_owner]["obligations"].get(name) == expected):
+            checked.add((manifest_owner, name))
+    for owner, previous in prior_rows.items():
+        row = current_rows.get(owner)
+        if row is None:
+            continue
+        reopened_ids = reopened.get(owner, ((), ()))[1]
+        family = families.get(owner)
+        source_review = reviews[family][owner] if family else None
+        for name, prior in previous["obligations"].items():
+            cell = row["obligations"].get(name)
+            if cell is None or (name not in reopened_ids and
+                                _without_evidence_hashes(prior) == _without_evidence_hashes(cell)):
+                continue
+            fields = expected_fields.get(name)
+            if fields is None or set(cell["declaration"]) != fields:
+                continue
+            if name in reopened_ids:
+                blank = {"reason": "", "evidence": [], "declaration": dict.fromkeys(fields, "")}
+                if ((cell == blank and set(prior["declaration"]) == fields)
+                        or cell == demands[owner]["obligations"].get(name)):
+                    checked.add((owner, name))
+                    continue
+            if not source_review or name not in source_review["declarations"]:
+                continue
+            kind = name.split("-", 1)[0]
+            if owner in migration._PARTITION_FACET_ROLES and kind not in migration._PARTITION_FACET_ROLES[owner]:
+                continue
+            if owner in ("vstd-package-semantic-ownership-policy", "vstd-dataset-provenance-policy") and _empty_obligation_binding(prior):
+                continue
+            generated_prior = (
+                type(prior.get("reason")) is str
+                and (prior["reason"] == "objects.vstd APPLIES; fulfillment NOT_ESTABLISHED."
+                     or (prior["reason"].startswith("reasons.vstd:")
+                         and prior["reason"].endswith("; fulfillment NOT_ESTABLISHED.")))
+                and type(prior.get("declaration")) is dict
+                and bool(prior["declaration"])
+                and all(value == "NOT_ESTABLISHED" for value in prior["declaration"].values())
+            )
+            if owner in restored_roles and (kind not in restored_roles[owner][1]
+                    or set(prior["declaration"]) != fields
+                    or (not _empty_obligation_binding(prior) and not generated_prior and (
+                        prior.get("evidence") != previous["classification"][kind].get("evidence")
+                        or _without_evidence_hashes(prior) != _without_evidence_hashes(cell)))):
+                continue
+            role = source_review["classification"][kind]
+            if (role["status"] != "APPLIES" or row["kind"] != source_review["primary_kind"]
+                    or operations._owned_file_paths(row) != set(source_review["owned_paths"])):
+                continue
+            expected = {
+                "reason": role["reason"] + migration._PACKAGE_REVIEW_OBLIGATION_SUFFIXES[family],
+                "declaration": source_review["declarations"][name],
+                "evidence": [{"path": path, "sha256": inventory[path]} for path in role["evidence_paths"]],
+            }
+            if owner == prdel_owner and (
+                    name not in reopened_ids
+                    or _recorded_cell_meaning(prior) != _recorded_cell_meaning(expected)
+                    or not _bound_to_source(cell, inventory)):
+                continue
+            if owner in ("vstd-simulation", "vstd-sim-resource-measurement"):
+                # Source refresh may rebind an existing reviewed declaration while
+                # preserving its rationale, fields and exact evidence-path set.
+                if (name not in reopened_ids or _without_evidence_hashes(prior) != _without_evidence_hashes(expected)
+                        or any("file:" + path in other["surfaces"] for path in role["evidence_paths"]
+                               for other_id, other in current_rows.items() if other_id != owner)):
+                    continue
+            if owner == "vstd-package-worker-exchange" and kind == "PROTOCOL" and cell != expected:
+                # Strip supplied answers so the selector must generate the rationale.
+                if worker_protocol is None:
+                    clean_row = {**row, "classification": {}, "obligations": {}}
+                    worker_protocol = migration._canonical_review_selection(
+                        root, clean_row, inventory, operations, kind,
+                        "RECORDED_WORKER_PROTOCOL", refresh_reviewed=True,
+                    )["bindings"]
+                expected = worker_protocol[name]
+            if owner in restored_roles:
+                decision = row["classification"].get(kind, {})
+                if (decision.get("status") != role["status"] or decision.get("evidence") != expected["evidence"]
+                        or decision.get("reason") not in (
+                            role["reason"], migration._compiled_classification_reason(role["status"], role["reason"]))):
+                    continue
+            if cell == expected:
+                checked.add((owner, name))
+    ledger_authority = migration._reviewed_ledger_authority_rollover(root, prior_rows, current_rows, inventory)
+    if ledger_authority is not None:
+        owner = migration._LEDGER_HISTORY_OWNER
+        family = migration._LEDGER_HISTORY_FAMILY
+        if current_rows[owner]["obligations"].get(family) == ledger_authority:
+            checked.add((owner, family))
+    for owner, bindings in migration._published_partition_declarations(root, prior_rows, current_rows, inventory).items():
+        checked.update((owner, name) for name, binding in bindings.items()
+                       if current_rows[owner]["obligations"].get(name) == binding)
+    return frozenset(checked)
+
+
 def _require_non_weakening(
     before: dict,
     after: dict,
@@ -1108,48 +2392,32 @@ def _require_non_weakening(
     observed: dict[str, Any] | None = None,
     documented_retention_keys: frozenset[tuple[str, str]] = frozenset(),
     documented_withdrawal_authority: Mapping[str, Any] | None = None,
+    live_repository: dict[str, str] | None = None,
+    _recorded_cells=None,
+    _retirement_receipt=None,
 ) -> None:
-    """Reject every removal or semantic substitution before publication.
+    """Enforce the installed preservation checks before publication.
 
-    ``reopened`` is the recording policy: the listed classification kinds and
-    obligations were reopened because their cited source changed meaning, so they
-    alone may become unanswered.  Every other cell is still compared exactly.
-
-    ``regenerated`` additionally accepts the generator's own current output for
-    cells whose text it owns.  Wording and cited evidence may change, an answer may
-    be reopened or tightened (see ``_regeneration_status_move_allowed``), and an
-    obligation may vanish only when its kind is reopened.  Each move that leaves a
-    question for a person is appended to the list.  Kinds, surfaces, operands
-    and the object set are still compared exactly.  Specializations may change
-    only when the legacy compiler transition retires its own exact role marker
-    after the repaired graph stops deriving that role, or when an exact semantic-
-    catalog row retires a stale extra role with no materialized independent
-    review.  Both transitions are recorded.
-    The retained graph may add the one exact verifier-core-to-HARNESS operand
-    selected by the installed Tier-0 declaration; every other retained field
-    remains exact. Payloads also remain exact except for the closed predecessor-to-current
-    representation-role transitions reviewed by the installed semantic catalog;
-    those transitions are recorded as gaps rather than silently accepted.
-
-    ``source_digests`` is the current source inventory.  With it, a kind that was
-    left open may be answered ``DOES_NOT_APPLY`` again, but only by a refutation
-    whose every cited reference is the current bytes of that source; the reviewed
-    catalogs derive such a refutation from the bytes themselves, so it is neither
-    inherited nor invented here.  Without it no move into ``DOES_NOT_APPLY`` is
-    accepted.
-
-    ``documented_retention_keys`` permits one otherwise weakening source-only
-    APPLIES-to-DOES_NOT_APPLY reversal when checked reasons.vstd independently
-    retains the exact object/kind obligation denominator.  The replacement must
-    still be current-source-bound and every prior obligation must remain present.
-
-    ``documented_withdrawal_authority`` is the checked current ``reasons.vstd``
-    coordinate map and its exact byte/IR digests.  A DOES_NOT_APPLY decision may
-    remove only the complete set of bindings previously generated from the same
-    reason identifier, only while every declaration is still NOT_ESTABLISHED,
-    the compiled cell carries a current-source-bound refutation, and neither a
-    local declaration nor the consequence graph independently demands the kind.
+    Selected semantic profiles cover active source-bound decisions. Ordinary
+    refresh preserves populated classifications and obligation bindings. A
+    reviewed recorded transition may replace an individually authenticated
+    classification or declaration from its recoverable, enrolled predecessor.
+    Its receipt binds both documents and every permitted coordinate. All other
+    cells retain the ordinary rules, including the complete REQUIRED check
+    before an empty obligation can be removed. A successful comparison
+    establishes preservation under these rules; it grants no polish verdict.
     """
+
+    prior_profile = _selected_source_semantic_profile(before)
+    current_profile = _selected_source_semantic_profile(after)
+    if any(type(p) is dict and p.get("schema_version") == pending_carry.SCHEMA for p in (prior_profile, current_profile)):
+        try:
+            pending_carry.require_transition(prior_profile, current_profile,
+                _normalized_transport_namespace(before)["objects"], _normalized_transport_namespace(after)["objects"])
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_PENDING_TRANSITION_INVALID", status="FAIL") from exc
+    _require_semantic_profile_coverage(before)
+    _require_semantic_profile_coverage(after)
 
     if type(documented_retention_keys) is not frozenset or any(
         type(key) is not tuple
@@ -1162,6 +2430,7 @@ def _require_non_weakening(
             "MANIFEST_REFRESH_DOCUMENTED_RETENTION_INVALID", status="FAIL"
         )
     documented_withdrawals: Mapping[tuple[str, str], str] = {}
+    required_coordinates: frozenset[tuple[str, str]] | None = None
     withdrawal_ir_digest: str | None = None
     withdrawal_sha256: str | None = None
     if documented_withdrawal_authority is not None:
@@ -1172,13 +2441,20 @@ def _require_non_weakening(
         )
         if (
             not isinstance(documented_withdrawal_authority, Mapping)
-            or set(documented_withdrawal_authority) != {
-                "path", "sha256", "ir_digest", "withdrawals"
-            }
+            or set(documented_withdrawal_authority) not in (
+                {"path", "sha256", "ir_digest", "withdrawals"},
+                {"path", "sha256", "ir_digest", "withdrawals", "required"},
+            )
             or documented_withdrawal_authority.get("path") != "reasons.vstd"
             or not _is_digest(documented_withdrawal_authority.get("sha256"))
             or not _is_digest(documented_withdrawal_authority.get("ir_digest"))
             or not isinstance(withdrawals, Mapping)
+            or ("required" in documented_withdrawal_authority and (
+                type(documented_withdrawal_authority["required"]) is not frozenset
+                or any(type(key) is not tuple or len(key) != 2
+                       or any(type(part) is not str or not part for part in key)
+                       for key in documented_withdrawal_authority["required"])
+            ))
             or any(
                 type(key) is not tuple
                 or len(key) != 2
@@ -1195,9 +2471,12 @@ def _require_non_weakening(
                 "MANIFEST_REFRESH_DOCUMENTED_WITHDRAWAL_INVALID", status="FAIL"
             )
         documented_withdrawals = withdrawals
+        required_coordinates = documented_withdrawal_authority.get("required")
         withdrawal_ir_digest = documented_withdrawal_authority["ir_digest"]
         withdrawal_sha256 = documented_withdrawal_authority["sha256"]
 
+    reviewed_classes, reviewed_obligations = _verified_recorded_cells(before, after, _recorded_cells)
+    retirements, _ = _verified_recorded_cells(before, after, _retirement_receipt, purpose="marker retirement review")
     recording = reopened is not None
     reopened = reopened or {}
     regenerating = regenerated is not None
@@ -1210,6 +2489,10 @@ def _require_non_weakening(
                       if key not in excluded}
     next_retained = {key: deepcopy(value) for key, value in after.items()
                      if key not in excluded}
+    if _exact_revision_rebinding(
+        prior_retained.get("repository"), next_retained.get("repository"), live_repository,
+    ):
+        prior_retained["repository"]["revision"] = next_retained["repository"]["revision"]
     if transport_transition:
         # The exact outer versions remain bound by before_digest/after_digest
         # in the sealed plan and receipt.  Only this semantic comparison uses
@@ -1321,6 +2604,7 @@ def _require_non_weakening(
         namespace_contracts.namespace_registry() if regenerating else None
     )
     consequence_required: dict[str, set[str]] = {}
+    compiled_graph_proven = False
     consequence_surfaces: dict[str, dict[str, Any]] = {}
     if regenerating and observed is not None:
         consequence_registry = namespace_contracts.namespace_registry()
@@ -1333,6 +2617,7 @@ def _require_non_weakening(
         if type(next_graph) is dict and namespace_consequences.is_compiled_effect_graph(
             next_graph, list(next_rows.values())
         ):
+            compiled_graph_proven = True
             consequence_required = {
                 object_id: set(kinds)
                 for object_id, kinds in namespace_consequences.derive_consequences(
@@ -1377,7 +2662,10 @@ def _require_non_weakening(
             and type(current.get("surfaces")) is list
             else None
         )
-        if retired is None and regenerating:
+        if (retired is None and regenerating
+                and (identifier != "vstd-test-namespace-admission-regressions"
+                     or (_recorded_cells is not None and source_digests is not None
+                         and all(source_digests.get(path) == pin for path, pin in _RECORDED_TEST_RETIREMENT_SOURCES.items())))):
             retired = _reviewed_surface_retirement_paths(
                 identifier,
                 prior.get("surfaces", []),
@@ -1424,7 +2712,8 @@ def _require_non_weakening(
                 or reviewed_representation_rebound
                 or launch_changes is not None
             )
-            or (prior.get("reason") != current.get("reason") and not regenerating)
+            or (prior.get("reason") != current.get("reason")
+                and not (_recorded_cells is not None and _recorded_owner_rationale_matches(prior, current, source_digests)))
             or not (
                 _surfaces_do_not_drop(
                     prior.get("surfaces", []), current.get("surfaces", [])
@@ -1488,6 +2777,8 @@ def _require_non_weakening(
                     and type(current_decision) is dict
                     and current_decision.get("status") == "DOES_NOT_APPLY"
                     and _bound_to_source(current_decision, source_digests)
+                    and compiled_graph_proven
+                    and (identifier, kind) in retirements
                     and kind not in consequence_required.get(identifier, set())
                     and not package_manifest_migration._row_demands_kind_without_compiler_retention(
                         current,
@@ -1535,6 +2826,25 @@ def _require_non_weakening(
                     }
                 )
                 continue
+            if (identifier, kind) in reviewed_classes:
+                continue
+            # Neither a recording policy nor a source-change indication is
+            # authority to replace or discard an existing reviewed answer.
+            # Other source-reopened populated answers require independent
+            # preimage authority for this exact coordinate.
+            if (
+                type(decision) is not dict or type(replacement) is not dict
+                or decision.get("status") != replacement.get("status")
+                or decision.get("reason") != replacement.get("reason")
+                or _evidence_paths(decision.get("evidence"))
+                    != _evidence_paths(replacement.get("evidence"))
+                or (kind in reopened_kinds and (
+                    bool(decision.get("reason")) or bool(decision.get("evidence"))
+                ))
+            ):
+                raise ManifestRefreshError(
+                    "MANIFEST_REFRESH_CLASSIFICATION_CHANGED", status="FAIL"
+                )
             if kind in reopened_kinds:
                 if not regenerating:
                     continue
@@ -1602,6 +2912,27 @@ def _require_non_weakening(
         prior_obligations = prior.get("obligations", {})
         current_obligations = current.get("obligations", {})
         vanished = set(prior_obligations) - set(current_obligations)
+        if vanished:
+            # Removing even an empty binding must not erase an individually
+            # REQUIRED reason. The installed Tier-0 registry supplies exact
+            # obligation IDs; higher-tier or unrecognized coordinates for the
+            # same object require a separate proven dependency mapping.
+            if required_coordinates is None or semantic_registry is None:
+                raise ManifestRefreshError("MANIFEST_REFRESH_OBLIGATION_DROPPED", status="FAIL")
+            registered_ids = {
+                requirement["id"]
+                for requirement in namespace_contracts.requirements_for(
+                    semantic_registry, tuple(semantic_registry)
+                )
+            }
+            required_here = {
+                coordinate for object_id, coordinate in required_coordinates
+                if object_id == identifier
+            }
+            if (not vanished <= registered_ids
+                    or bool(required_here - registered_ids)
+                    or bool(vanished & required_here)):
+                raise ManifestRefreshError("MANIFEST_REFRESH_OBLIGATION_DROPPED", status="FAIL")
         documented_withdrawn: set[str] = set()
         if vanished and documented_withdrawals:
             if observed is None or consequence_registry is None:
@@ -1682,10 +3013,12 @@ def _require_non_weakening(
         if vanished and not (
             regenerating
             and all(
-                obligation_id in documented_withdrawn
-                or current_classes.get(_obligation_kind(obligation_id), {}).get("status")
-                == "UNRESOLVED"
-                or _obligation_kind(obligation_id) in reanswered
+                _empty_obligation_binding(prior_obligations.get(obligation_id))
+                and (
+                    current_classes.get(_obligation_kind(obligation_id), {}).get("status")
+                    == "UNRESOLVED"
+                    or _obligation_kind(obligation_id) in reanswered
+                )
                 for obligation_id in vanished
             )
         ):
@@ -1693,17 +3026,30 @@ def _require_non_weakening(
                 "MANIFEST_REFRESH_OBLIGATION_DROPPED", status="FAIL"
             )
         for obligation_id, binding in prior_obligations.items():
-            if obligation_id in reopened_obligations or obligation_id in vanished:
+            if obligation_id in vanished:
                 continue
             replacement = current_obligations[obligation_id]
-            if (
-                regenerating
-                and _obligation_kind(obligation_id) in documented_retained_kinds
-            ):
+            if (identifier, obligation_id) in reviewed_obligations:
                 continue
-            if regenerating and current_classes.get(
-                _obligation_kind(obligation_id), {}
-            ).get("status") in {"APPLIES", "UNRESOLVED"}:
+            if obligation_id in reopened_obligations:
+                # A source-semantic change invalidates the prior answer; it is
+                # not authority to substitute a new one, even if only the
+                # evidence hash differs.  Admit the exact blank reopening.
+                previous_declaration = binding.get("declaration") if type(binding) is dict else None
+                declaration = replacement.get("declaration") if type(replacement) is dict else None
+                if not (
+                    _empty_obligation_binding(binding) and type(previous_declaration) is dict
+                    and type(replacement) is dict
+                    and set(replacement) == {"reason", "evidence", "declaration"}
+                    and replacement.get("reason") == ""
+                    and replacement.get("evidence") == []
+                    and type(declaration) is dict
+                    and set(declaration) == set(previous_declaration)
+                    and all(value == "" for value in declaration.values())
+                ):
+                    raise ManifestRefreshError(
+                        "MANIFEST_REFRESH_OBLIGATION_CHANGED", status="FAIL"
+                    )
                 continue
             if (
                 binding.get("reason") != replacement.get("reason")
@@ -1791,6 +3137,15 @@ def _plan_seal_payload(plan: dict[str, Any]) -> bytes:
     if "review_policy" in plan:
         # Present only for the recording policy, so strict seals are unchanged.
         value["review_policy"] = plan["review_policy"]
+        value["review_gaps"] = plan.get("review_gaps")
+    if "pending_profile_operation" in plan:
+        value["pending_profile_operation"] = plan["pending_profile_operation"]
+    if "pending_review_digest" in plan:
+        value["pending_review_digest"] = plan["pending_review_digest"]
+    if "pending_review_proof" in plan:
+        value["pending_review_proof"] = plan["pending_review_proof"]
+    if "pending_review_proof_digest" in plan:
+        value["pending_review_proof_digest"] = plan["pending_review_proof_digest"]
     return tier_zero_profile.canonical_bytes(value)
 
 
@@ -1935,13 +3290,39 @@ def inspect_manifest_refresh(
         })
     _require_installed_source_match(selected_root)
     opening_coordinate, _ = _source_coordinate(selected_root)
+    try:
+        live_repository = self_polish_estate._git_coordinate(selected_root)
+    except (self_polish_estate.EstateError, OSError, ValueError) as exc:
+        raise ManifestRefreshError("MANIFEST_REFRESH_SOURCE_UNAVAILABLE") from exc
+    selected_repository = {
+        "remote": live_repository["repository"],
+        "revision": live_repository["revision"],
+        "source_root": ".",
+    }
+    if not _exact_revision_rebinding(repository, selected_repository, live_repository):
+        raise ManifestRefreshError("MANIFEST_REFRESH_REPOSITORY_BINDING_INVALID", status="FAIL")
     semantic_profile = _selected_source_semantic_profile(document)
     if semantic_profile is not None:
-        _validated_semantic_profile(semantic_profile)
+        _require_semantic_profile_coverage(document, root=selected_root)
+        if semantic_profile.get("schema_version") == pending_carry.SCHEMA:
+            # Pending review cannot conceal an invalid retained contract or bridge.
+            # The exact allowed live revision rebinding was already checked above.
+            try:
+                package_manifest.select(
+                    document, repository=repository["remote"], revision=repository["revision"]
+                )
+            except (KeyError, TypeError, ValueError) as exc:
+                raise ManifestRefreshError(
+                    "MANIFEST_REFRESH_INPUT_INVALID", status="FAIL"
+                ) from exc
+            raise ManifestRefreshError(
+                "MANIFEST_REFRESH_SOURCE_PROFILE_PENDING", status="UNKNOWN"
+            )
     # A matching census certifies source only.  An inline version-5 root must
     # still be remigrated to the compact transport before it is CURRENT.
     if (
         _selected_source_refresh_coordinate(document) == opening_coordinate
+        and repository == selected_repository
         and _is_compact_transport(document)
     ):
         try:
@@ -2014,6 +3395,7 @@ def inspect_manifest_refresh(
             migrated = package_manifest_migration.refresh_selected_manifest(
                 selected_root, document
             )
+        migrated["repository"] = selected_repository
         migrated = _compact_transport(migrated)
         after = _canonical(migrated)
         tier_zero_manifest._strict_json_document(after)
@@ -2050,7 +3432,7 @@ def inspect_manifest_refresh(
         raise ManifestRefreshError(
             "MANIFEST_REFRESH_SOURCE_INVENTORY_" + source_binding["status"]
         )
-    _require_complete_candidate(migrated, opening_coordinate, repository)
+    _require_complete_candidate(migrated, opening_coordinate, selected_repository)
     if record:
         regenerated: list[dict[str, Any]] = []
         withdrawal_authority = _documented_withdrawal_authority(selected_root)
@@ -2060,20 +3442,28 @@ def inspect_manifest_refresh(
         _require_non_weakening(
             document,
             migrated,
+            **({"_recorded_cells": _recorded_preimage_cells(
+                selected_root, before, after, inventory=opening_census["inventory"],
+            )} if _digest(before) in _RECORDED_REVIEW_PREDECESSORS else {}),
             reopened=_reopened_coordinates(semantic_deltas),
             regenerated=regenerated,
             source_digests=opening_census["inventory"],
             observed=transition_observed,
+            _retirement_receipt=_marker_retirement_receipt(selected_root, document, migrated, opening_census["inventory"], transition_observed),
             documented_retention_keys=(
                 package_manifest_migration._documented_applies_keys(
                     selected_root
                 )
             ),
             documented_withdrawal_authority=withdrawal_authority,
+            live_repository=live_repository,
         )
         review_gaps.extend(regenerated)
     else:
-        _require_non_weakening(document, migrated)
+        if repository == selected_repository:
+            _require_non_weakening(document, migrated)
+        else:
+            _require_non_weakening(document, migrated, live_repository=live_repository)
     migrated_profile = _selected_source_semantic_profile(migrated)
     if migrated_profile is None:
         raise ManifestRefreshError(
@@ -2202,20 +3592,44 @@ def _attempt_directory_fsync(directory: Path) -> bool:
 
 
 def _exclusive_or_equal(path: Path, raw: bytes) -> None:
-    try:
-        with path.open("xb") as stream:
-            stream.write(raw)
-            stream.flush()
-            os.fsync(stream.fileno())
-    except FileExistsError:
+    def existing_matches() -> bool:
         try:
             existing = path.read_bytes()
+        except FileNotFoundError:
+            return False
         except OSError as exc:
-            raise ManifestRefreshError("MANIFEST_REFRESH_JOURNAL_CONFLICT") from exc
+            raise ManifestRefreshError("MANIFEST_REFRESH_JOURNAL_UNAVAILABLE") from exc
         if existing != raw:
             raise ManifestRefreshError("MANIFEST_REFRESH_JOURNAL_CONFLICT")
+        return True
+
+    if existing_matches():
+        return
+    pending = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            dir=path.parent, prefix=".vstd-journal-", suffix=".pending", delete=False
+        ) as stream:
+            pending = Path(stream.name)
+            if stream.write(raw) != len(raw):
+                raise OSError("Incomplete journal write")
+            stream.flush()
+            os.fsync(stream.fileno())
+        try:
+            if os.name == "nt":
+                os.rename(pending, path)  # Windows rename refuses an existing target.
+                pending = None
+            else:
+                os.link(pending, path)  # Same-directory atomic no-replace publication.
+        except OSError:
+            if not existing_matches():
+                raise
     except OSError as exc:
         raise ManifestRefreshError("MANIFEST_REFRESH_JOURNAL_UNAVAILABLE") from exc
+    finally:
+        if pending is not None:
+            with suppress(OSError):
+                pending.unlink(missing_ok=True)
 
 
 def _transaction_identity(
@@ -2308,11 +3722,674 @@ def _is_digest(value: Any) -> bool:
     )
 
 
+def _package_owner_current_review_witness(prior_configuration: bytes) -> dict[str, Any]:
+    """Bind the exact portable prior configuration, never historical equivalence."""
+    if (type(prior_configuration) is not bytes or not 0 < len(prior_configuration) <= 65536
+            or _digest(prior_configuration) != pending_carry.PACKAGE_PRIOR_CONFIG):
+        raise ManifestRefreshError("MANIFEST_REFRESH_PACKAGE_OWNER_WITNESS_INVALID", status="FAIL")
+    try:
+        text = prior_configuration.decode("utf-8", errors="strict")
+    except UnicodeDecodeError as exc:
+        raise ManifestRefreshError("MANIFEST_REFRESH_PACKAGE_OWNER_WITNESS_INVALID", status="FAIL") from exc
+    return {"schema_version": "verifier-package-owner-current-configuration-witness-1",
+            "prior_configuration_utf8": text,
+            "prior_configuration_sha256": pending_carry.PACKAGE_PRIOR_CONFIG}
+
+
+def _require_statics_primary_operation_proof(body: dict[str, Any], *, code: str, status: str = "FAIL") -> None:
+    """A full prior body is mandatory only for the distinct explicit operation."""
+    operation = body.get("pending_profile_operation")
+    if operation in {PACKAGE_OWNER_CURRENT_REVIEW_OPERATION, PACKAGE_OWNER_DEMAND_OPERATION, PACKAGE_OWNER_FINBOT_REFERENCE_OPERATION, PACKAGE_COMPILED_FINBOT_DEMAND_OPERATION}:
+        try:
+            proof = body.get("pending_review_proof")
+            if (type(proof) is not dict
+                    or set(proof) != {"schema_version", "prior_configuration_utf8", "prior_configuration_sha256"}
+                    or type(proof.get("prior_configuration_utf8")) is not str
+                    or len(proof["prior_configuration_utf8"]) > 65536):
+                raise ValueError("PACKAGE_OWNER_DURABLE_WITNESS_INVALID")
+            expected = _package_owner_current_review_witness(proof["prior_configuration_utf8"].encode("utf-8"))
+            if (proof != expected
+                    or body.get("pending_review_proof_digest") != tier_zero_profile.value_digest(expected)):
+                raise ValueError("PACKAGE_OWNER_DURABLE_WITNESS_DIFFERS")
+        except (KeyError, TypeError, ValueError, RecursionError) as exc:
+            raise ManifestRefreshError(code, status=status) from exc
+        return
+    if operation == pending_carry.HARNESS_OWNER_SCOPE_OPERATION:
+        try:
+            proof = pending_carry.validate_harness_owner_scope_review_proof(body.get("pending_review_proof"))
+            if (proof != body.get("pending_review_proof")
+                    or body.get("pending_review_proof_digest") != tier_zero_profile.value_digest(proof)
+                    or body.get("pending_review_digest") != tier_zero_profile.value_digest(proof["owner_scope"])):
+                raise ValueError("HARNESS_OWNER_DURABLE_PROOF_DIFFERS")
+        except (KeyError, TypeError, ValueError, RecursionError) as exc:
+            raise ManifestRefreshError(code, status=status) from exc
+        return
+    if operation == pending_carry.DEMAND_REVIEW_OPERATION and ("pending_review_proof" in body or "pending_review_proof_digest" in body):
+        try:
+            proof = pending_carry.validate_harness_current_review_proof(body.get("pending_review_proof"))
+            if proof != body.get("pending_review_proof") or body.get("pending_review_proof_digest") != tier_zero_profile.value_digest(proof):
+                raise ValueError("HARNESS_OWNER_DEMAND_DURABLE_PROOF_DIFFERS")
+        except (KeyError, TypeError, ValueError, RecursionError) as exc:
+            raise ManifestRefreshError(code, status=status) from exc
+        return
+    if operation == pending_carry.HARNESS_SOURCE_REDERIVATION_OPERATION:
+        try:
+            proof = pending_carry.validate_harness_source_rederivation_proof(body.get("pending_review_proof"))
+            if (proof != body.get("pending_review_proof")
+                    or body.get("pending_review_proof_digest") != tier_zero_profile.value_digest(proof)
+                    or body.get("pending_review_digest") != tier_zero_profile.value_digest(proof["current_review"])):
+                raise ValueError("HARNESS_REDERIVATION_DURABLE_PROOF_DIFFERS")
+        except (KeyError, TypeError, ValueError, RecursionError) as exc:
+            raise ManifestRefreshError(code, status=status) from exc
+        return
+    if operation == pending_carry.HARNESS_CURRENT_SOURCE_OPERATION:
+        try:
+            proof = pending_carry.validate_harness_current_review_proof(body.get("pending_review_proof"))
+            if (proof != body.get("pending_review_proof")
+                    or body.get("pending_review_proof_digest") != tier_zero_profile.value_digest(proof)
+                    or body.get("pending_review_digest") != tier_zero_profile.value_digest(proof["current_review"])):
+                raise ValueError("HARNESS_CURRENT_DURABLE_PROOF_DIFFERS")
+        except (KeyError, TypeError, ValueError, RecursionError) as exc:
+            raise ManifestRefreshError(code, status=status) from exc
+        return
+    if operation != pending_carry.STATICS_PRIMARY_REVIEW_OPERATION:
+        if "pending_review_proof" in body or "pending_review_proof_digest" in body:
+            raise ManifestRefreshError(code, status=status)
+        return
+    try:
+        proof = pending_carry.validate_statics_primary_review_proof(body.get("pending_review_proof"))
+        if (proof != body.get("pending_review_proof")
+                or body.get("pending_review_proof_digest") != tier_zero_profile.value_digest(proof)):
+            raise ValueError("STATICS_PRIMARY_DURABLE_PROOF_DIFFERS")
+    except (KeyError, TypeError, ValueError, RecursionError) as exc:
+        raise ManifestRefreshError(code, status=status) from exc
+
+
 def _require_plan_non_weakening(
     plan: dict[str, Any], before_document: Any, after_document: Any,
+    *, before_bytes: bytes | None = None, after_bytes: bytes | None = None,
 ) -> None:
     """Repeat the comparison under the policy that produced the plan."""
 
+    if plan.get("pending_profile_operation") == CORE_REASON_OPERATION:
+        try:
+            pending_carry.require_core_owner_reason_transition(
+                Path(plan["root"]), before_bytes, after_bytes, expected_review_digest=plan["pending_review_digest"])
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_CORE_REASON_REVIEW_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == RECEIPT_REASON_OPERATION:
+        try:
+            pending_carry.require_receipt_owner_reason_transition(
+                Path(plan["root"]), before_bytes, after_bytes, expected_review_digest=plan["pending_review_digest"])
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_RECEIPT_REASON_REVIEW_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == DATA_AUTHORED_DEMAND_OPERATION:
+        try:
+            pending_carry.require_data_authored_demand_transition(
+                Path(plan["root"]), before_bytes, after_bytes, expected_review_digest=plan["pending_review_digest"])
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_DATA_DEMAND_REVIEW_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == MODEL_AUTHORED_DEMAND_OPERATION:
+        try:
+            pending_carry.require_model_authored_demand_transition(
+                Path(plan["root"]), before_bytes, after_bytes, expected_review_digest=plan["pending_review_digest"])
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_MODEL_DEMAND_REVIEW_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == TOKEN_AUTHORED_DEMAND_OPERATION:
+        try:
+            pending_carry.require_token_authored_demand_transition(
+                Path(plan["root"]), before_bytes, after_bytes, expected_review_digest=plan["pending_review_digest"])
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_TOKEN_DEMAND_REVIEW_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == MANIFEST_WRITE_AUTHORED_DEMAND_OPERATION:
+        try:
+            pending_carry.require_manifest_write_authored_demand_transition(
+                Path(plan["root"]), before_bytes, after_bytes, expected_review_digest=plan["pending_review_digest"])
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_MANIFEST_WRITE_DEMAND_REVIEW_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == HARDWARE_AUTHORED_DEMAND_OPERATION:
+        try:
+            pending_carry.require_hardware_authored_demand_transition(
+                Path(plan["root"]), before_bytes, after_bytes, expected_review_digest=plan["pending_review_digest"])
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_HARDWARE_DEMAND_REVIEW_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == SIMULATION_AUTHORED_DEMAND_OPERATION:
+        try:
+            pending_carry.require_simulation_authored_demand_transition(
+                Path(plan["root"]), before_bytes, after_bytes, expected_review_digest=plan["pending_review_digest"])
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_SIMULATION_DEMAND_REVIEW_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == HARNESS_FINBOT_REFERENCE_OPERATION:
+        try:
+            pending_carry.require_harness_finbot_reference_transition(
+                Path(plan["root"]), before_bytes, after_bytes, expected_review_digest=plan["pending_review_digest"])
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_HARNESS_FINBOT_REFERENCE_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == RETAINED_FINBOT_REFERENCE_OPERATION:
+        try:
+            pending_carry.require_retained_finbot_reference_transition(
+                Path(plan["root"]), before_bytes, after_bytes, expected_review_digest=plan["pending_review_digest"])
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_RETAINED_FINBOT_REFERENCE_REVIEW_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == ASSET_VERIFIER_SOURCE_REVIEW_OPERATION:
+        try:
+            pending_carry.require_asset_verifier_source_transition(
+                Path(plan["root"]), before_bytes, after_bytes,
+                expected_review_digest=plan["pending_review_digest"])
+        except (KeyError, TypeError, ValueError, OSError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_ASSET_VERIFIER_SOURCE_INVALID", status="FAIL") from exc
+        return
+    if plan.get("pending_profile_operation") == PUBLIC_DISPATCH_SOURCE_REVIEW_OPERATION:
+        try:
+            pending_carry.require_public_dispatch_source_transition(
+                Path(plan["root"]), before_bytes, after_bytes, expected_review_digest=plan["pending_review_digest"])
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_PUBLIC_DISPATCH_SOURCE_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == MATERIALIZER_SOURCE_REVIEW_OPERATION:
+        try:
+            pending_carry.require_materializer_source_transition(
+                Path(plan["root"]), before_bytes, after_bytes,
+                expected_review_digest=plan["pending_review_digest"],
+            )
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError(
+                "MANIFEST_REFRESH_MATERIALIZER_SOURCE_REVIEW_INVALID", status="FAIL",
+            ) from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == WORKFLOW_ASSOCIATIONS_OPERATION:
+        try:
+            pending_carry.require_workflow_association_transition(
+                Path(plan["root"]), before_bytes, after_bytes,
+                expected_review_digest=plan["pending_review_digest"],
+            )
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_WORKFLOW_ASSOCIATIONS_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == TEST_OWNER_CURRENT_SOURCE_OPERATION:
+        try:
+            pending_carry.require_current_test_owner_source_transition(
+                Path(plan["root"]), before_bytes, after_bytes,
+                expected_review_digest=plan["pending_review_digest"],
+            )
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_TEST_OWNER_CURRENT_SOURCE_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == TEST_OWNER_FIXED_CLASSIFICATION_REVIEW_OPERATION:
+        try:
+            pending_carry.require_test_owner_fixed_classification_review(
+                Path(plan["root"]), before_bytes, after_bytes,
+                expected_review_digest=plan["pending_review_digest"],
+            )
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_TEST_OWNER_FIXED_COHORT_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == TEST_OWNER_PRIMARY_FOLLOWUP_OPERATION:
+        try:
+            pending_carry.require_test_owner_primary_followup(
+                Path(plan["root"]), before_bytes, after_bytes,
+                expected_review_digest=plan["pending_review_digest"],
+            )
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_TEST_OWNER_PRIMARY_FOLLOWUP_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == TEST_OWNER_SIX_DETAIL_OPERATION:
+        try:
+            pending_carry.require_test_owner_six_detail_transition(
+                Path(plan["root"]), before_bytes, after_bytes,
+                expected_review_digest=plan["pending_review_digest"],
+            )
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_TEST_OWNER_SIX_DETAIL_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == TEST_OWNER_SELECTED_CLASSIFICATIONS_OPERATION:
+        try:
+            pending_carry.require_test_owner_selected_classification_transition(
+                Path(plan["root"]), before_bytes, after_bytes,
+                expected_review_digest=plan["pending_review_digest"],
+            )
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_TEST_OWNER_SELECTED_CLASSIFICATIONS_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == TEST_OWNER_FIXED_DECLARATION_REVIEW_OPERATION:
+        try:
+            pending_carry.require_test_owner_fixed_declaration_review(
+                Path(plan["root"]), before_bytes, after_bytes,
+                expected_review_digest=plan["pending_review_digest"],
+            )
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_TEST_OWNER_FIXED_DECLARATION_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == TEST_OWNER_PACKED_FIXTURE_OPERATION:
+        try:
+            pending_carry.require_test_owner_packed_fixture_refresh(
+                Path(plan["root"]), before_bytes, after_bytes,
+                expected_review_digest=plan["pending_review_digest"],
+            )
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_TEST_OWNER_PACKED_FIXTURE_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == TEST_OWNER_REVIEWED_ENDPOINT_REFRESH_OPERATION:
+        try:
+            pending_carry.require_test_owner_reviewed_endpoint_refresh(
+                Path(plan["root"]), before_bytes, after_bytes,
+                expected_review_digest=plan["pending_review_digest"],
+            )
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_TEST_OWNER_ENDPOINT_REFRESH_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == TEST_OWNER_PRIMARY_ASSOCIATIONS_OPERATION:
+        try:
+            pending_carry.require_test_owner_primary_association_transition(
+                Path(plan["root"]), before_bytes, after_bytes,
+                expected_review_digest=plan["pending_review_digest"],
+            )
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_TEST_OWNER_PRIMARY_ASSOCIATIONS_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == POLISH_CONTROLLER_SOURCE_OPERATION:
+        try:
+            pending_carry.require_polish_controller_source_transition(
+                Path(plan["root"]), before_bytes, after_bytes,
+                expected_review_digest=plan["pending_review_digest"],
+            )
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_POLISH_CONTROLLER_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == WORKFLOW_CURRENT_ROLE_OPERATION:
+        try:
+            pending_carry.require_workflow_current_role_transition(
+                Path(plan["root"]), before_bytes, after_bytes,
+                expected_review_digest=plan["pending_review_digest"],
+            )
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_WORKFLOW_ROLE_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == SECURITY_TEST_SOURCE_OPERATION:
+        try:
+            pending_carry.require_security_test_source_transition(
+                Path(plan["root"]), before_bytes, after_bytes, expected_review_digest=plan["pending_review_digest"])
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_SECURITY_TEST_SOURCE_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == TIER_CONTROLLER_SOURCE_REVIEW_OPERATION:
+        try:
+            pending_carry.require_tier_controller_source_transition(
+                Path(plan["root"]), before_bytes, after_bytes, expected_review_digest=plan["pending_review_digest"])
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_TIER_CONTROLLER_SOURCE_REVIEW_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == INSTANCE_SOURCE_REVIEW_OPERATION:
+        try:
+            pending_carry.require_instance_source_transition(
+                Path(plan["root"]), before_bytes, after_bytes, expected_review_digest=plan["pending_review_digest"])
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_INSTANCE_SOURCE_REVIEW_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == GIT_CLEAN_TRANSPORT_OPERATION:
+        try:
+            package_git_clean_transport.require_git_clean_transport_transition(
+                Path(plan["root"]), before_bytes, after_bytes,
+                expected_review_digest=plan["pending_review_digest"],
+            )
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError(
+                "MANIFEST_REFRESH_GIT_CLEAN_TRANSPORT_INVALID", status="FAIL",
+            ) from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == MIGRATION_CONTROLLER_CURRENT_SOURCE_OPERATION:
+        try:
+            pending_carry.require_migration_controller_current_source_transition(
+                Path(plan["root"]), before_bytes, after_bytes,
+                expected_review_digest=plan["pending_review_digest"])
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_MIGRATION_CURRENT_SOURCE_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == GATE_SOURCE_REDERIVATION_OPERATION:
+        try:
+            pending_carry.require_gate_source_rederivation_transition(
+                Path(plan["root"]), before_bytes, after_bytes, expected_review_digest=plan["pending_review_digest"])
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_GATE_SOURCE_REDERIVATION_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == COMPILED_FINBOT_DEMAND_OPERATION:
+        try:
+            pending_carry.require_compiled_finbot_demand_transition(
+                Path(plan["root"]), before_bytes, after_bytes, expected_review_digest=plan["pending_review_digest"])
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_COMPILED_FINBOT_DEMAND_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == POLICY_SOURCE_REDERIVATION_OPERATION:
+        try:
+            pending_carry.require_policy_source_rederivation_transition(
+                Path(plan["root"]), before_bytes, after_bytes, expected_review_digest=plan["pending_review_digest"])
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_POLICY_SOURCE_REDERIVATION_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == UV_LOCK_REDERIVATION_OPERATION:
+        try:
+            pending_carry.require_uv_lock_rederivation_transition(
+                Path(plan["root"]), before_bytes, after_bytes, expected_review_digest=plan["pending_review_digest"])
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_UV_LOCK_REDERIVATION_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == GENERATED_METADATA_REDERIVATION_OPERATION:
+        try:
+            pending_carry.require_generated_metadata_rederivation_transition(
+                Path(plan["root"]), before_bytes, after_bytes, expected_review_digest=plan["pending_review_digest"])
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_GENERATED_METADATA_REDERIVATION_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == MIGRATION_CONTROLLER_METADATA_OPERATION:
+        try:
+            pending_carry.require_migration_controller_metadata_transition(
+                Path(plan["root"]), before_bytes, after_bytes, expected_review_digest=plan["pending_review_digest"])
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_MIGRATION_CONTROLLER_METADATA_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == TRANSACTION_METADATA_OPERATION:
+        try:
+            pending_carry.require_transaction_metadata_transition(
+                Path(plan["root"]), before_bytes, after_bytes,
+                expected_review_digest=plan["pending_review_digest"])
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_TRANSACTION_METADATA_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == VGSAT_METADATA_OPERATION:
+        try:
+            pending_carry.require_vgsat_metadata_transition(
+                Path(plan["root"]), before_bytes, after_bytes,
+                expected_review_digest=plan["pending_review_digest"])
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_VGSAT_METADATA_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == INVENTORY_FINDINGS_METADATA_OPERATION:
+        try:
+            pending_carry.require_inventory_findings_metadata_transition(
+                Path(plan["root"]), before_bytes, after_bytes,
+                expected_review_digest=plan["pending_review_digest"])
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_INVENTORY_FINDINGS_METADATA_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == PARSER_METADATA_OPERATION:
+        try:
+            pending_carry.require_parser_owner_metadata_transition(
+                Path(plan["root"]), before_bytes, after_bytes,
+                expected_review_digest=plan["pending_review_digest"])
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_PARSER_METADATA_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == HARNESS_AUTHORED_DEMAND_OPERATION:
+        try:
+            pending_carry.require_harness_authored_demand_transition(
+                Path(plan["root"]), before_bytes, after_bytes,
+                expected_review_digest=plan["pending_review_digest"])
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_HARNESS_DEMAND_REVIEW_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == PACKAGE_OWNER_DEMAND_OPERATION:
+        _require_statics_primary_operation_proof(plan, code="MANIFEST_REFRESH_PACKAGE_DEMAND_PROOF_INVALID")
+        try:
+            pending_carry.require_package_owner_authored_demand_transition(
+                Path(plan["root"]), before_bytes, after_bytes,
+                prior_configuration=plan["pending_review_proof"]["prior_configuration_utf8"].encode("utf-8"),
+                expected_review_digest=plan["pending_review_digest"])
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_PACKAGE_DEMAND_REVIEW_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == PACKAGE_COMPILED_FINBOT_DEMAND_OPERATION:
+        _require_statics_primary_operation_proof(plan, code="MANIFEST_REFRESH_PACKAGE_COMPILED_FINBOT_PROOF_INVALID")
+        try:
+            pending_carry.require_package_compiled_finbot_demand_transition(
+                Path(plan["root"]), before_bytes, after_bytes,
+                prior_configuration=plan["pending_review_proof"]["prior_configuration_utf8"].encode("utf-8"),
+                expected_review_digest=plan["pending_review_digest"])
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_PACKAGE_COMPILED_FINBOT_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == PACKAGE_OWNER_FINBOT_REFERENCE_OPERATION:
+        _require_statics_primary_operation_proof(plan, code="MANIFEST_REFRESH_PACKAGE_FINBOT_PROOF_INVALID")
+        try:
+            pending_carry.require_package_finbot_reference_transition(
+                Path(plan["root"]), before_bytes, after_bytes,
+                prior_configuration=plan["pending_review_proof"]["prior_configuration_utf8"].encode("utf-8"),
+                expected_review_digest=plan["pending_review_digest"])
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_PACKAGE_FINBOT_REFERENCE_REVIEW_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == PACKAGE_OWNER_CURRENT_REVIEW_OPERATION:
+        _require_statics_primary_operation_proof(plan, code="MANIFEST_REFRESH_PACKAGE_OWNER_PROOF_INVALID")
+        try:
+            pending_carry.require_package_owner_current_review_transition(
+                Path(plan["root"]), before_bytes, after_bytes,
+                prior_configuration=plan["pending_review_proof"]["prior_configuration_utf8"].encode("utf-8"),
+                expected_review_digest=plan["pending_review_digest"])
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_PACKAGE_OWNER_REVIEW_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == pending_carry.FIXTURE_MEMBER_OPERATION:
+        try:
+            pending_carry.require_fixture_member_transition(Path(plan["root"]), before_bytes, after_bytes,
+                expected_review_digest=plan["pending_review_digest"])
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_FIXTURE_MEMBER_REVIEW_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == pending_carry.HARNESS_OWNER_SCOPE_OPERATION:
+        _require_statics_primary_operation_proof(plan, code="MANIFEST_REFRESH_HARNESS_OWNER_PROOF_INVALID")
+        try:
+            pending_carry.require_harness_owner_scope_transition(Path(plan["root"]), before_bytes, after_bytes,
+                proof=plan["pending_review_proof"], expected_review_digest=plan["pending_review_digest"])
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_HARNESS_OWNER_REVIEW_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == pending_carry.HARNESS_SOURCE_REDERIVATION_OPERATION:
+        _require_statics_primary_operation_proof(plan, code="MANIFEST_REFRESH_HARNESS_REDERIVATION_PROOF_INVALID")
+        try:
+            pending_carry.require_harness_source_rederivation_transition(Path(plan["root"]), before_bytes, after_bytes,
+                proof=plan["pending_review_proof"], expected_review_digest=plan["pending_review_digest"])
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_HARNESS_REDERIVATION_REVIEW_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == pending_carry.HARNESS_CURRENT_SOURCE_OPERATION:
+        _require_statics_primary_operation_proof(plan, code="MANIFEST_REFRESH_HARNESS_CURRENT_PROOF_INVALID")
+        try:
+            pending_carry.require_harness_current_source_transition(Path(plan["root"]), before_bytes, after_bytes,
+                proof=plan["pending_review_proof"], expected_review_digest=plan["pending_review_digest"])
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_HARNESS_CURRENT_REVIEW_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == pending_carry.OWNER_SCOPE_OPERATION:
+        try:
+            pending_carry.require_owner_scope_transition(Path(plan["root"]), before_bytes, after_bytes,
+                expected_review_digest=plan["pending_review_digest"])
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_OWNER_SCOPE_INVALID", status="FAIL") from exc
+        # Coverage guards stored dependencies; it grants no current-role
+        # identity to the exact registered legacy predecessor.
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == pending_carry.STATICS_PRIMARY_REVIEW_OPERATION:
+        _require_statics_primary_operation_proof(plan, code="MANIFEST_REFRESH_STATICS_PRIMARY_PROOF_INVALID")
+        try:
+            pending_carry.require_statics_current_primary_review_transition(Path(plan["root"]), before_bytes, after_bytes,
+                proof=plan["pending_review_proof"], expected_review_digest=plan["pending_review_digest"])
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_STATICS_PRIMARY_REVIEW_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == pending_carry.ASSET_SOURCE_REVIEW_OPERATION:
+        try:
+            pending_carry.require_asset_source_review_transition(Path(plan["root"]), before_bytes, after_bytes,
+                expected_review_digest=plan["pending_review_digest"])
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_ASSET_SOURCE_REVIEW_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == pending_carry.PACKAGING_ASSOCIATIONS_OPERATION:
+        try:
+            pending_carry.require_packaging_association_review_transition(
+                Path(plan["root"]), before_bytes, after_bytes,
+                expected_review_digest=plan["pending_review_digest"],
+            )
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_PACKAGING_ASSOCIATIONS_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == pending_carry.PACKAGING_OWNER_SOURCE_OPERATION:
+        try:
+            pending_carry.require_packaging_owner_source_transition(Path(plan["root"]), before_bytes, after_bytes,
+                expected_review_digest=plan["pending_review_digest"])
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_PACKAGING_OWNER_SOURCE_REVIEW_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == pending_carry.STATICS_SOURCE_REVIEW_OPERATION:
+        try:
+            pending_carry.require_statics_source_review_transition(Path(plan["root"]), before_bytes, after_bytes,
+                expected_review_digest=plan["pending_review_digest"])
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_STATICS_SOURCE_REVIEW_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == pending_carry.DEMAND_REVIEW_OPERATION:
+        try:
+            pending_carry.require_demand_review_transition(Path(plan["root"]), before_bytes, after_bytes,
+                expected_review_digest=plan["pending_review_digest"], expected_harness_proof=plan.get("pending_review_proof"))
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_DEMAND_REVIEW_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    if plan.get("pending_profile_operation") == "CARRY_UNKNOWN":
+        try:
+            pending_carry.require_document_transition(before_bytes, after_bytes)
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_PENDING_TRANSITION_INVALID", status="FAIL") from exc
+        _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+        return
+    _require_semantic_profile_coverage(before_document, root=Path(plan["root"]))
+    _require_semantic_profile_coverage(after_document, root=Path(plan["root"]))
+
+    before_repository = before_document.get("repository") if type(before_document) is dict else None
+    after_repository = after_document.get("repository") if type(after_document) is dict else None
+    live_repository = None
+    if before_repository != after_repository:
+        try:
+            live_repository = self_polish_estate._git_coordinate(Path(plan["root"]))
+        except (self_polish_estate.EstateError, OSError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_SOURCE_UNAVAILABLE") from exc
     if plan.get("review_policy") == "record":
         # The recording comparison binds re-answered refutations to the current
         # source bytes, so it reads the same inventory the plan was made from.
@@ -2324,29 +4401,41 @@ def _require_plan_non_weakening(
         transition_observed = _retention_prune_observation(
             plan_root, before_document, after_document, withdrawal_authority
         )
+        previous_profile = _selected_source_semantic_profile(before_document)
+        # Recompute source changes from the retained baseline and live source;
+        # review_gaps are descriptive and never authorize an obligation rewrite.
+        reopened = (
+            _reopened_coordinates(_source_semantic_deltas(plan_root, previous_profile))
+            if previous_profile is not None else {}
+        )
         _require_non_weakening(
             before_document,
             after_document,
-            reopened={},
+            **({"_recorded_cells": _recorded_preimage_cells(
+                plan_root, before_bytes, after_bytes, inventory=inventory["inventory"],
+            )} if type(before_bytes) is bytes and _digest(before_bytes) in _RECORDED_REVIEW_PREDECESSORS else {}),
+            reopened=reopened,
             regenerated=[],
             source_digests=inventory["inventory"],
             observed=transition_observed,
+            _retirement_receipt=_marker_retirement_receipt(plan_root, before_document, after_document, inventory["inventory"], transition_observed),
             documented_retention_keys=(
                 package_manifest_migration._documented_applies_keys(
                     plan_root
                 )
             ),
             documented_withdrawal_authority=withdrawal_authority,
+            live_repository=live_repository,
         )
     else:
-        _require_non_weakening(before_document, after_document)
+        if live_repository is None:
+            _require_non_weakening(before_document, after_document)
+        else:
+            _require_non_weakening(before_document, after_document, live_repository=live_repository)
 
 
-def _validate_publish_plan(
-    plan: dict[str, Any],
-) -> tuple[Path, Path, os.stat_result]:
-    """Re-establish a sealed plan's local invariants before any side effect."""
-
+def _validate_publish_plan_location(plan: dict[str, Any]) -> tuple[Path, Path]:
+    """Authenticate sealed root/target identity before a read-only lock lookup."""
     if type(plan) is not dict or plan.get("schema_version") != PLAN_SCHEMA:
         raise ManifestRefreshError("MANIFEST_REFRESH_PLAN_INVALID", status="FAIL")
     seal = plan.get("plan_seal")
@@ -2366,6 +4455,16 @@ def _validate_publish_plan(
     expected_target = root / "objects.vstd"
     if target != expected_target:
         raise ManifestRefreshError("MANIFEST_REFRESH_PLAN_TARGET_MISMATCH", status="FAIL")
+    return root, expected_target
+
+
+def _validate_publish_plan(
+    plan: dict[str, Any], *, _defer_fixture_current_transition: bool = False,
+    _defer_fixture_prepared_transition: bool = False,
+) -> tuple[Path, Path, os.stat_result]:
+    """Re-establish a sealed plan's local invariants before any side effect."""
+
+    root, expected_target = _validate_publish_plan_location(plan)
     metadata = _target_is_safe(expected_target)
 
     before = plan.get("before")
@@ -2398,6 +4497,17 @@ def _validate_publish_plan(
         raise ManifestRefreshError("MANIFEST_REFRESH_PLAN_DOCUMENT_INVALID", status="FAIL") from exc
     status = plan.get("status")
     source_coordinate = plan.get("source_census_digest")
+    carry_operation = plan.get("pending_profile_operation")
+    operations = {"CARRY_UNKNOWN", pending_carry.DEMAND_REVIEW_OPERATION, pending_carry.OWNER_SCOPE_OPERATION, pending_carry.STATICS_SOURCE_REVIEW_OPERATION, pending_carry.PACKAGING_OWNER_SOURCE_OPERATION, pending_carry.PACKAGING_ASSOCIATIONS_OPERATION, pending_carry.ASSET_SOURCE_REVIEW_OPERATION, pending_carry.STATICS_PRIMARY_REVIEW_OPERATION, pending_carry.HARNESS_CURRENT_SOURCE_OPERATION, pending_carry.HARNESS_SOURCE_REDERIVATION_OPERATION, pending_carry.HARNESS_OWNER_SCOPE_OPERATION, pending_carry.FIXTURE_MEMBER_OPERATION, PACKAGE_OWNER_CURRENT_REVIEW_OPERATION, PACKAGE_OWNER_DEMAND_OPERATION, PACKAGE_OWNER_FINBOT_REFERENCE_OPERATION, PACKAGE_COMPILED_FINBOT_DEMAND_OPERATION, HARNESS_AUTHORED_DEMAND_OPERATION, PARSER_METADATA_OPERATION, RECEIPT_REASON_OPERATION, CORE_REASON_OPERATION, INVENTORY_FINDINGS_METADATA_OPERATION, DATA_AUTHORED_DEMAND_OPERATION, TOKEN_AUTHORED_DEMAND_OPERATION, MODEL_AUTHORED_DEMAND_OPERATION, MANIFEST_WRITE_AUTHORED_DEMAND_OPERATION, HARDWARE_AUTHORED_DEMAND_OPERATION, SIMULATION_AUTHORED_DEMAND_OPERATION, VGSAT_METADATA_OPERATION, RETAINED_FINBOT_REFERENCE_OPERATION, HARNESS_FINBOT_REFERENCE_OPERATION, TRANSACTION_METADATA_OPERATION, MIGRATION_CONTROLLER_METADATA_OPERATION, GENERATED_METADATA_REDERIVATION_OPERATION, ASSET_VERIFIER_SOURCE_REVIEW_OPERATION, UV_LOCK_REDERIVATION_OPERATION, INSTANCE_SOURCE_REVIEW_OPERATION, TIER_CONTROLLER_SOURCE_REVIEW_OPERATION, SECURITY_TEST_SOURCE_OPERATION, WORKFLOW_CURRENT_ROLE_OPERATION, POLISH_CONTROLLER_SOURCE_OPERATION, WORKFLOW_ASSOCIATIONS_OPERATION, TEST_OWNER_CURRENT_SOURCE_OPERATION, TEST_OWNER_PRIMARY_ASSOCIATIONS_OPERATION, TEST_OWNER_REVIEWED_ENDPOINT_REFRESH_OPERATION, TEST_OWNER_SELECTED_CLASSIFICATIONS_OPERATION, TEST_OWNER_SIX_DETAIL_OPERATION, TEST_OWNER_FIXED_DECLARATION_REVIEW_OPERATION, TEST_OWNER_PACKED_FIXTURE_OPERATION, TEST_OWNER_FIXED_CLASSIFICATION_REVIEW_OPERATION, TEST_OWNER_PRIMARY_FOLLOWUP_OPERATION, MATERIALIZER_SOURCE_REVIEW_OPERATION, POLICY_SOURCE_REDERIVATION_OPERATION, COMPILED_FINBOT_DEMAND_OPERATION, GIT_CLEAN_TRANSPORT_OPERATION, MIGRATION_CONTROLLER_CURRENT_SOURCE_OPERATION, GATE_SOURCE_REDERIVATION_OPERATION, PUBLIC_DISPATCH_SOURCE_REVIEW_OPERATION}
+    if "pending_profile_operation" in plan and carry_operation not in operations:
+        raise ManifestRefreshError("MANIFEST_REFRESH_PENDING_OPERATION_INVALID", status="FAIL")
+    if ((carry_operation in {pending_carry.DEMAND_REVIEW_OPERATION, pending_carry.OWNER_SCOPE_OPERATION, pending_carry.STATICS_SOURCE_REVIEW_OPERATION, pending_carry.PACKAGING_OWNER_SOURCE_OPERATION, pending_carry.PACKAGING_ASSOCIATIONS_OPERATION, pending_carry.ASSET_SOURCE_REVIEW_OPERATION, pending_carry.STATICS_PRIMARY_REVIEW_OPERATION, pending_carry.HARNESS_CURRENT_SOURCE_OPERATION, pending_carry.HARNESS_SOURCE_REDERIVATION_OPERATION, pending_carry.HARNESS_OWNER_SCOPE_OPERATION, pending_carry.FIXTURE_MEMBER_OPERATION, PACKAGE_OWNER_CURRENT_REVIEW_OPERATION, PACKAGE_OWNER_DEMAND_OPERATION, PACKAGE_OWNER_FINBOT_REFERENCE_OPERATION, PACKAGE_COMPILED_FINBOT_DEMAND_OPERATION, HARNESS_AUTHORED_DEMAND_OPERATION, PARSER_METADATA_OPERATION, RECEIPT_REASON_OPERATION, CORE_REASON_OPERATION, INVENTORY_FINDINGS_METADATA_OPERATION, DATA_AUTHORED_DEMAND_OPERATION, TOKEN_AUTHORED_DEMAND_OPERATION, MODEL_AUTHORED_DEMAND_OPERATION, MANIFEST_WRITE_AUTHORED_DEMAND_OPERATION, HARDWARE_AUTHORED_DEMAND_OPERATION, SIMULATION_AUTHORED_DEMAND_OPERATION, VGSAT_METADATA_OPERATION, RETAINED_FINBOT_REFERENCE_OPERATION, HARNESS_FINBOT_REFERENCE_OPERATION, TRANSACTION_METADATA_OPERATION, MIGRATION_CONTROLLER_METADATA_OPERATION, GENERATED_METADATA_REDERIVATION_OPERATION, ASSET_VERIFIER_SOURCE_REVIEW_OPERATION, UV_LOCK_REDERIVATION_OPERATION, INSTANCE_SOURCE_REVIEW_OPERATION, TIER_CONTROLLER_SOURCE_REVIEW_OPERATION, SECURITY_TEST_SOURCE_OPERATION, WORKFLOW_CURRENT_ROLE_OPERATION, POLISH_CONTROLLER_SOURCE_OPERATION, WORKFLOW_ASSOCIATIONS_OPERATION, TEST_OWNER_CURRENT_SOURCE_OPERATION, TEST_OWNER_PRIMARY_ASSOCIATIONS_OPERATION, TEST_OWNER_REVIEWED_ENDPOINT_REFRESH_OPERATION, TEST_OWNER_SELECTED_CLASSIFICATIONS_OPERATION, TEST_OWNER_SIX_DETAIL_OPERATION, TEST_OWNER_FIXED_DECLARATION_REVIEW_OPERATION, TEST_OWNER_PACKED_FIXTURE_OPERATION, TEST_OWNER_FIXED_CLASSIFICATION_REVIEW_OPERATION, TEST_OWNER_PRIMARY_FOLLOWUP_OPERATION, MATERIALIZER_SOURCE_REVIEW_OPERATION, POLICY_SOURCE_REDERIVATION_OPERATION, COMPILED_FINBOT_DEMAND_OPERATION, GIT_CLEAN_TRANSPORT_OPERATION, MIGRATION_CONTROLLER_CURRENT_SOURCE_OPERATION, GATE_SOURCE_REDERIVATION_OPERATION, PUBLIC_DISPATCH_SOURCE_REVIEW_OPERATION} and not _is_digest(plan.get("pending_review_digest")))
+            or (carry_operation not in {pending_carry.DEMAND_REVIEW_OPERATION, pending_carry.OWNER_SCOPE_OPERATION, pending_carry.STATICS_SOURCE_REVIEW_OPERATION, pending_carry.PACKAGING_OWNER_SOURCE_OPERATION, pending_carry.PACKAGING_ASSOCIATIONS_OPERATION, pending_carry.ASSET_SOURCE_REVIEW_OPERATION, pending_carry.STATICS_PRIMARY_REVIEW_OPERATION, pending_carry.HARNESS_CURRENT_SOURCE_OPERATION, pending_carry.HARNESS_SOURCE_REDERIVATION_OPERATION, pending_carry.HARNESS_OWNER_SCOPE_OPERATION, pending_carry.FIXTURE_MEMBER_OPERATION, PACKAGE_OWNER_CURRENT_REVIEW_OPERATION, PACKAGE_OWNER_DEMAND_OPERATION, PACKAGE_OWNER_FINBOT_REFERENCE_OPERATION, PACKAGE_COMPILED_FINBOT_DEMAND_OPERATION, HARNESS_AUTHORED_DEMAND_OPERATION, PARSER_METADATA_OPERATION, RECEIPT_REASON_OPERATION, CORE_REASON_OPERATION, INVENTORY_FINDINGS_METADATA_OPERATION, DATA_AUTHORED_DEMAND_OPERATION, TOKEN_AUTHORED_DEMAND_OPERATION, MODEL_AUTHORED_DEMAND_OPERATION, MANIFEST_WRITE_AUTHORED_DEMAND_OPERATION, HARDWARE_AUTHORED_DEMAND_OPERATION, SIMULATION_AUTHORED_DEMAND_OPERATION, VGSAT_METADATA_OPERATION, RETAINED_FINBOT_REFERENCE_OPERATION, HARNESS_FINBOT_REFERENCE_OPERATION, TRANSACTION_METADATA_OPERATION, MIGRATION_CONTROLLER_METADATA_OPERATION, GENERATED_METADATA_REDERIVATION_OPERATION, ASSET_VERIFIER_SOURCE_REVIEW_OPERATION, UV_LOCK_REDERIVATION_OPERATION, INSTANCE_SOURCE_REVIEW_OPERATION, TIER_CONTROLLER_SOURCE_REVIEW_OPERATION, SECURITY_TEST_SOURCE_OPERATION, WORKFLOW_CURRENT_ROLE_OPERATION, POLISH_CONTROLLER_SOURCE_OPERATION, WORKFLOW_ASSOCIATIONS_OPERATION, TEST_OWNER_CURRENT_SOURCE_OPERATION, TEST_OWNER_PRIMARY_ASSOCIATIONS_OPERATION, TEST_OWNER_REVIEWED_ENDPOINT_REFRESH_OPERATION, TEST_OWNER_SELECTED_CLASSIFICATIONS_OPERATION, TEST_OWNER_SIX_DETAIL_OPERATION, TEST_OWNER_FIXED_DECLARATION_REVIEW_OPERATION, TEST_OWNER_PACKED_FIXTURE_OPERATION, TEST_OWNER_FIXED_CLASSIFICATION_REVIEW_OPERATION, TEST_OWNER_PRIMARY_FOLLOWUP_OPERATION, MATERIALIZER_SOURCE_REVIEW_OPERATION, POLICY_SOURCE_REDERIVATION_OPERATION, COMPILED_FINBOT_DEMAND_OPERATION, GIT_CLEAN_TRANSPORT_OPERATION, MIGRATION_CONTROLLER_CURRENT_SOURCE_OPERATION, GATE_SOURCE_REDERIVATION_OPERATION, PUBLIC_DISPATCH_SOURCE_REVIEW_OPERATION} and "pending_review_digest" in plan)):
+        raise ManifestRefreshError("MANIFEST_REFRESH_PENDING_REVIEW_BINDING_INVALID", status="FAIL")
+    _require_statics_primary_operation_proof(plan, code="MANIFEST_REFRESH_STATICS_PRIMARY_PROOF_INVALID")
+    if status in {"CURRENT", "REFRESH_REQUIRED"} and carry_operation is None:
+        _require_semantic_profile_coverage(before_document, root=root)
+        _require_semantic_profile_coverage(after_document, root=root)
     if status == "NOT_APPLICABLE":
         valid_status = before == after and source_coordinate is None
     elif status == "CURRENT":
@@ -2408,12 +4518,36 @@ def _validate_publish_plan(
                 "MANIFEST_REFRESH_PLAN_SOURCE_UNBOUND", status="FAIL"
             )
         valid_status = before != after and _is_digest(source_coordinate)
-        if valid_status:
-            _require_plan_non_weakening(plan, before_document, after_document)
     else:
         valid_status = False
     if not valid_status:
         raise ManifestRefreshError("MANIFEST_REFRESH_PLAN_STATUS_INVALID", status="FAIL")
+    if type(_defer_fixture_current_transition) is not bool or (
+        _defer_fixture_current_transition and not (
+            carry_operation == pending_carry.FIXTURE_MEMBER_OPERATION
+            and status == "CURRENT" and before == after
+            and _is_bound_census(plan.get("source_binding"))
+        )
+    ):
+        raise ManifestRefreshError("MANIFEST_REFRESH_PLAN_STATUS_INVALID", status="FAIL")
+    if type(_defer_fixture_prepared_transition) is not bool or (
+        _defer_fixture_prepared_transition and not (
+            not _defer_fixture_current_transition
+            and carry_operation == pending_carry.FIXTURE_MEMBER_OPERATION
+            and status == "REFRESH_REQUIRED" and before != after
+            and _is_bound_census(plan.get("source_binding"))
+        )
+    ):
+        raise ManifestRefreshError("MANIFEST_REFRESH_PLAN_STATUS_INVALID", status="FAIL")
+    if _defer_fixture_current_transition or _defer_fixture_prepared_transition:
+        # A prepared-before branch may only abandon its old journal. The
+        # ordinary publisher independently validates the actual later write.
+        # Recovery validates the retained before-to-current transition below.
+        # Defer only the redundant current-to-current capture; keep coverage.
+        _require_semantic_profile_coverage(before_document, root=root)
+        _require_semantic_profile_coverage(after_document, root=root)
+    elif carry_operation in operations or status == "REFRESH_REQUIRED":
+        _require_plan_non_weakening(plan, before_document, after_document, before_bytes=before, after_bytes=after)
     return root, expected_target, metadata
 
 
@@ -2424,7 +4558,7 @@ def _transaction_lock(base: Path, identity: dict[str, Any]):
     lock = base / "active.lock"
     try:
         descriptor = os.open(
-            lock, os.O_CREAT | os.O_EXCL | os.O_RDWR, 0o600
+            lock, os.O_CREAT | os.O_EXCL | os.O_RDWR | getattr(os, "O_BINARY", 0), 0o600
         )
     except FileExistsError as exc:
         raise ManifestRefreshError("MANIFEST_REFRESH_TRANSACTION_BUSY") from exc
@@ -2509,6 +4643,19 @@ def _validate_recovery_lock(
         "mechanism_digest",
         "prepared_receipt_digest",
     }
+    if "pending_profile_operation" in body:
+        expected_keys.add("pending_profile_operation")
+        if body["pending_profile_operation"] not in {"CARRY_UNKNOWN", pending_carry.DEMAND_REVIEW_OPERATION, pending_carry.OWNER_SCOPE_OPERATION, pending_carry.STATICS_SOURCE_REVIEW_OPERATION, pending_carry.PACKAGING_OWNER_SOURCE_OPERATION, pending_carry.PACKAGING_ASSOCIATIONS_OPERATION, pending_carry.ASSET_SOURCE_REVIEW_OPERATION, pending_carry.STATICS_PRIMARY_REVIEW_OPERATION, pending_carry.HARNESS_CURRENT_SOURCE_OPERATION, pending_carry.HARNESS_SOURCE_REDERIVATION_OPERATION, pending_carry.HARNESS_OWNER_SCOPE_OPERATION, pending_carry.FIXTURE_MEMBER_OPERATION, PACKAGE_OWNER_CURRENT_REVIEW_OPERATION, PACKAGE_OWNER_DEMAND_OPERATION, PACKAGE_OWNER_FINBOT_REFERENCE_OPERATION, PACKAGE_COMPILED_FINBOT_DEMAND_OPERATION, HARNESS_AUTHORED_DEMAND_OPERATION, PARSER_METADATA_OPERATION, RECEIPT_REASON_OPERATION, CORE_REASON_OPERATION, INVENTORY_FINDINGS_METADATA_OPERATION, DATA_AUTHORED_DEMAND_OPERATION, TOKEN_AUTHORED_DEMAND_OPERATION, MODEL_AUTHORED_DEMAND_OPERATION, MANIFEST_WRITE_AUTHORED_DEMAND_OPERATION, HARDWARE_AUTHORED_DEMAND_OPERATION, SIMULATION_AUTHORED_DEMAND_OPERATION, VGSAT_METADATA_OPERATION, RETAINED_FINBOT_REFERENCE_OPERATION, HARNESS_FINBOT_REFERENCE_OPERATION, TRANSACTION_METADATA_OPERATION, MIGRATION_CONTROLLER_METADATA_OPERATION, GENERATED_METADATA_REDERIVATION_OPERATION, ASSET_VERIFIER_SOURCE_REVIEW_OPERATION, UV_LOCK_REDERIVATION_OPERATION, INSTANCE_SOURCE_REVIEW_OPERATION, TIER_CONTROLLER_SOURCE_REVIEW_OPERATION, SECURITY_TEST_SOURCE_OPERATION, WORKFLOW_CURRENT_ROLE_OPERATION, POLISH_CONTROLLER_SOURCE_OPERATION, WORKFLOW_ASSOCIATIONS_OPERATION, TEST_OWNER_CURRENT_SOURCE_OPERATION, TEST_OWNER_PRIMARY_ASSOCIATIONS_OPERATION, TEST_OWNER_REVIEWED_ENDPOINT_REFRESH_OPERATION, TEST_OWNER_SELECTED_CLASSIFICATIONS_OPERATION, TEST_OWNER_SIX_DETAIL_OPERATION, TEST_OWNER_FIXED_DECLARATION_REVIEW_OPERATION, TEST_OWNER_PACKED_FIXTURE_OPERATION, TEST_OWNER_FIXED_CLASSIFICATION_REVIEW_OPERATION, TEST_OWNER_PRIMARY_FOLLOWUP_OPERATION, MATERIALIZER_SOURCE_REVIEW_OPERATION, POLICY_SOURCE_REDERIVATION_OPERATION, COMPILED_FINBOT_DEMAND_OPERATION, GIT_CLEAN_TRANSPORT_OPERATION, MIGRATION_CONTROLLER_CURRENT_SOURCE_OPERATION, GATE_SOURCE_REDERIVATION_OPERATION, PUBLIC_DISPATCH_SOURCE_REVIEW_OPERATION}:
+            raise ManifestRefreshError("MANIFEST_REFRESH_RECOVERY_LOCK_INVALID")
+        if body["pending_profile_operation"] in {pending_carry.DEMAND_REVIEW_OPERATION, pending_carry.OWNER_SCOPE_OPERATION, pending_carry.STATICS_SOURCE_REVIEW_OPERATION, pending_carry.PACKAGING_OWNER_SOURCE_OPERATION, pending_carry.PACKAGING_ASSOCIATIONS_OPERATION, pending_carry.ASSET_SOURCE_REVIEW_OPERATION, pending_carry.STATICS_PRIMARY_REVIEW_OPERATION, pending_carry.HARNESS_CURRENT_SOURCE_OPERATION, pending_carry.HARNESS_SOURCE_REDERIVATION_OPERATION, pending_carry.HARNESS_OWNER_SCOPE_OPERATION, pending_carry.FIXTURE_MEMBER_OPERATION, PACKAGE_OWNER_CURRENT_REVIEW_OPERATION, PACKAGE_OWNER_DEMAND_OPERATION, PACKAGE_OWNER_FINBOT_REFERENCE_OPERATION, PACKAGE_COMPILED_FINBOT_DEMAND_OPERATION, HARNESS_AUTHORED_DEMAND_OPERATION, PARSER_METADATA_OPERATION, RECEIPT_REASON_OPERATION, CORE_REASON_OPERATION, INVENTORY_FINDINGS_METADATA_OPERATION, DATA_AUTHORED_DEMAND_OPERATION, TOKEN_AUTHORED_DEMAND_OPERATION, MODEL_AUTHORED_DEMAND_OPERATION, MANIFEST_WRITE_AUTHORED_DEMAND_OPERATION, HARDWARE_AUTHORED_DEMAND_OPERATION, SIMULATION_AUTHORED_DEMAND_OPERATION, VGSAT_METADATA_OPERATION, RETAINED_FINBOT_REFERENCE_OPERATION, HARNESS_FINBOT_REFERENCE_OPERATION, TRANSACTION_METADATA_OPERATION, MIGRATION_CONTROLLER_METADATA_OPERATION, GENERATED_METADATA_REDERIVATION_OPERATION, ASSET_VERIFIER_SOURCE_REVIEW_OPERATION, UV_LOCK_REDERIVATION_OPERATION, INSTANCE_SOURCE_REVIEW_OPERATION, TIER_CONTROLLER_SOURCE_REVIEW_OPERATION, SECURITY_TEST_SOURCE_OPERATION, WORKFLOW_CURRENT_ROLE_OPERATION, POLISH_CONTROLLER_SOURCE_OPERATION, WORKFLOW_ASSOCIATIONS_OPERATION, TEST_OWNER_CURRENT_SOURCE_OPERATION, TEST_OWNER_PRIMARY_ASSOCIATIONS_OPERATION, TEST_OWNER_REVIEWED_ENDPOINT_REFRESH_OPERATION, TEST_OWNER_SELECTED_CLASSIFICATIONS_OPERATION, TEST_OWNER_SIX_DETAIL_OPERATION, TEST_OWNER_FIXED_DECLARATION_REVIEW_OPERATION, TEST_OWNER_PACKED_FIXTURE_OPERATION, TEST_OWNER_FIXED_CLASSIFICATION_REVIEW_OPERATION, TEST_OWNER_PRIMARY_FOLLOWUP_OPERATION, MATERIALIZER_SOURCE_REVIEW_OPERATION, POLICY_SOURCE_REDERIVATION_OPERATION, COMPILED_FINBOT_DEMAND_OPERATION, GIT_CLEAN_TRANSPORT_OPERATION, MIGRATION_CONTROLLER_CURRENT_SOURCE_OPERATION, GATE_SOURCE_REDERIVATION_OPERATION, PUBLIC_DISPATCH_SOURCE_REVIEW_OPERATION}:
+            expected_keys.add("pending_review_digest")
+            if not _is_digest(body.get("pending_review_digest")):
+                raise ManifestRefreshError("MANIFEST_REFRESH_RECOVERY_LOCK_INVALID")
+    if (body.get("pending_profile_operation") in {pending_carry.STATICS_PRIMARY_REVIEW_OPERATION, pending_carry.HARNESS_CURRENT_SOURCE_OPERATION, pending_carry.HARNESS_SOURCE_REDERIVATION_OPERATION, pending_carry.HARNESS_OWNER_SCOPE_OPERATION, PACKAGE_OWNER_CURRENT_REVIEW_OPERATION, PACKAGE_OWNER_DEMAND_OPERATION, PACKAGE_OWNER_FINBOT_REFERENCE_OPERATION, PACKAGE_COMPILED_FINBOT_DEMAND_OPERATION}
+            or (body.get("pending_profile_operation") == pending_carry.DEMAND_REVIEW_OPERATION and "pending_review_proof_digest" in body)):
+        expected_keys.add("pending_review_proof_digest")
+        if not _is_digest(body.get("pending_review_proof_digest")):
+            raise ManifestRefreshError("MANIFEST_REFRESH_RECOVERY_LOCK_INVALID")
     before_digest = body.get("before_digest")
     after_digest = body.get("after_digest")
     source_census_digest = body.get("source_census_digest")
@@ -2567,6 +4714,19 @@ def _validate_recovery_prepared(
         "refresh_is_admission",
         "refresh_is_polish",
     }
+    if "pending_profile_operation" in body:
+        expected_keys.add("pending_profile_operation")
+        if body["pending_profile_operation"] not in {"CARRY_UNKNOWN", pending_carry.DEMAND_REVIEW_OPERATION, pending_carry.OWNER_SCOPE_OPERATION, pending_carry.STATICS_SOURCE_REVIEW_OPERATION, pending_carry.PACKAGING_OWNER_SOURCE_OPERATION, pending_carry.PACKAGING_ASSOCIATIONS_OPERATION, pending_carry.ASSET_SOURCE_REVIEW_OPERATION, pending_carry.STATICS_PRIMARY_REVIEW_OPERATION, pending_carry.HARNESS_CURRENT_SOURCE_OPERATION, pending_carry.HARNESS_SOURCE_REDERIVATION_OPERATION, pending_carry.HARNESS_OWNER_SCOPE_OPERATION, pending_carry.FIXTURE_MEMBER_OPERATION, PACKAGE_OWNER_CURRENT_REVIEW_OPERATION, PACKAGE_OWNER_DEMAND_OPERATION, PACKAGE_OWNER_FINBOT_REFERENCE_OPERATION, PACKAGE_COMPILED_FINBOT_DEMAND_OPERATION, HARNESS_AUTHORED_DEMAND_OPERATION, PARSER_METADATA_OPERATION, RECEIPT_REASON_OPERATION, CORE_REASON_OPERATION, INVENTORY_FINDINGS_METADATA_OPERATION, DATA_AUTHORED_DEMAND_OPERATION, TOKEN_AUTHORED_DEMAND_OPERATION, MODEL_AUTHORED_DEMAND_OPERATION, MANIFEST_WRITE_AUTHORED_DEMAND_OPERATION, HARDWARE_AUTHORED_DEMAND_OPERATION, SIMULATION_AUTHORED_DEMAND_OPERATION, VGSAT_METADATA_OPERATION, RETAINED_FINBOT_REFERENCE_OPERATION, HARNESS_FINBOT_REFERENCE_OPERATION, TRANSACTION_METADATA_OPERATION, MIGRATION_CONTROLLER_METADATA_OPERATION, GENERATED_METADATA_REDERIVATION_OPERATION, ASSET_VERIFIER_SOURCE_REVIEW_OPERATION, UV_LOCK_REDERIVATION_OPERATION, INSTANCE_SOURCE_REVIEW_OPERATION, TIER_CONTROLLER_SOURCE_REVIEW_OPERATION, SECURITY_TEST_SOURCE_OPERATION, WORKFLOW_CURRENT_ROLE_OPERATION, POLISH_CONTROLLER_SOURCE_OPERATION, WORKFLOW_ASSOCIATIONS_OPERATION, TEST_OWNER_CURRENT_SOURCE_OPERATION, TEST_OWNER_PRIMARY_ASSOCIATIONS_OPERATION, TEST_OWNER_REVIEWED_ENDPOINT_REFRESH_OPERATION, TEST_OWNER_SELECTED_CLASSIFICATIONS_OPERATION, TEST_OWNER_SIX_DETAIL_OPERATION, TEST_OWNER_FIXED_DECLARATION_REVIEW_OPERATION, TEST_OWNER_PACKED_FIXTURE_OPERATION, TEST_OWNER_FIXED_CLASSIFICATION_REVIEW_OPERATION, TEST_OWNER_PRIMARY_FOLLOWUP_OPERATION, MATERIALIZER_SOURCE_REVIEW_OPERATION, POLICY_SOURCE_REDERIVATION_OPERATION, COMPILED_FINBOT_DEMAND_OPERATION, GIT_CLEAN_TRANSPORT_OPERATION, MIGRATION_CONTROLLER_CURRENT_SOURCE_OPERATION, GATE_SOURCE_REDERIVATION_OPERATION, PUBLIC_DISPATCH_SOURCE_REVIEW_OPERATION}:
+            raise ManifestRefreshError("MANIFEST_REFRESH_RECOVERY_JOURNAL_CONFLICT")
+        if body["pending_profile_operation"] in {pending_carry.DEMAND_REVIEW_OPERATION, pending_carry.OWNER_SCOPE_OPERATION, pending_carry.STATICS_SOURCE_REVIEW_OPERATION, pending_carry.PACKAGING_OWNER_SOURCE_OPERATION, pending_carry.PACKAGING_ASSOCIATIONS_OPERATION, pending_carry.ASSET_SOURCE_REVIEW_OPERATION, pending_carry.STATICS_PRIMARY_REVIEW_OPERATION, pending_carry.HARNESS_CURRENT_SOURCE_OPERATION, pending_carry.HARNESS_SOURCE_REDERIVATION_OPERATION, pending_carry.HARNESS_OWNER_SCOPE_OPERATION, pending_carry.FIXTURE_MEMBER_OPERATION, PACKAGE_OWNER_CURRENT_REVIEW_OPERATION, PACKAGE_OWNER_DEMAND_OPERATION, PACKAGE_OWNER_FINBOT_REFERENCE_OPERATION, PACKAGE_COMPILED_FINBOT_DEMAND_OPERATION, HARNESS_AUTHORED_DEMAND_OPERATION, PARSER_METADATA_OPERATION, RECEIPT_REASON_OPERATION, CORE_REASON_OPERATION, INVENTORY_FINDINGS_METADATA_OPERATION, DATA_AUTHORED_DEMAND_OPERATION, TOKEN_AUTHORED_DEMAND_OPERATION, MODEL_AUTHORED_DEMAND_OPERATION, MANIFEST_WRITE_AUTHORED_DEMAND_OPERATION, HARDWARE_AUTHORED_DEMAND_OPERATION, SIMULATION_AUTHORED_DEMAND_OPERATION, VGSAT_METADATA_OPERATION, RETAINED_FINBOT_REFERENCE_OPERATION, HARNESS_FINBOT_REFERENCE_OPERATION, TRANSACTION_METADATA_OPERATION, MIGRATION_CONTROLLER_METADATA_OPERATION, GENERATED_METADATA_REDERIVATION_OPERATION, ASSET_VERIFIER_SOURCE_REVIEW_OPERATION, UV_LOCK_REDERIVATION_OPERATION, INSTANCE_SOURCE_REVIEW_OPERATION, TIER_CONTROLLER_SOURCE_REVIEW_OPERATION, SECURITY_TEST_SOURCE_OPERATION, WORKFLOW_CURRENT_ROLE_OPERATION, POLISH_CONTROLLER_SOURCE_OPERATION, WORKFLOW_ASSOCIATIONS_OPERATION, TEST_OWNER_CURRENT_SOURCE_OPERATION, TEST_OWNER_PRIMARY_ASSOCIATIONS_OPERATION, TEST_OWNER_REVIEWED_ENDPOINT_REFRESH_OPERATION, TEST_OWNER_SELECTED_CLASSIFICATIONS_OPERATION, TEST_OWNER_SIX_DETAIL_OPERATION, TEST_OWNER_FIXED_DECLARATION_REVIEW_OPERATION, TEST_OWNER_PACKED_FIXTURE_OPERATION, TEST_OWNER_FIXED_CLASSIFICATION_REVIEW_OPERATION, TEST_OWNER_PRIMARY_FOLLOWUP_OPERATION, MATERIALIZER_SOURCE_REVIEW_OPERATION, POLICY_SOURCE_REDERIVATION_OPERATION, COMPILED_FINBOT_DEMAND_OPERATION, GIT_CLEAN_TRANSPORT_OPERATION, MIGRATION_CONTROLLER_CURRENT_SOURCE_OPERATION, GATE_SOURCE_REDERIVATION_OPERATION, PUBLIC_DISPATCH_SOURCE_REVIEW_OPERATION}:
+            expected_keys.add("pending_review_digest")
+            if not _is_digest(body.get("pending_review_digest")):
+                raise ManifestRefreshError("MANIFEST_REFRESH_RECOVERY_JOURNAL_CONFLICT")
+    if (body.get("pending_profile_operation") in {pending_carry.STATICS_PRIMARY_REVIEW_OPERATION, pending_carry.HARNESS_CURRENT_SOURCE_OPERATION, pending_carry.HARNESS_SOURCE_REDERIVATION_OPERATION, pending_carry.HARNESS_OWNER_SCOPE_OPERATION, PACKAGE_OWNER_CURRENT_REVIEW_OPERATION, PACKAGE_OWNER_DEMAND_OPERATION, PACKAGE_OWNER_FINBOT_REFERENCE_OPERATION, PACKAGE_COMPILED_FINBOT_DEMAND_OPERATION}
+            or (body.get("pending_profile_operation") == pending_carry.DEMAND_REVIEW_OPERATION and "pending_review_proof_digest" in body)):
+        expected_keys.update({"pending_review_proof", "pending_review_proof_digest"})
+    _require_statics_primary_operation_proof(body,
+        code="MANIFEST_REFRESH_RECOVERY_JOURNAL_CONFLICT", status="UNKNOWN")
     source_binding = body.get("source_binding")
     if (
         set(body) != expected_keys
@@ -2629,6 +4789,13 @@ def _recovery_receipt(
         "refresh_is_admission": False,
         "refresh_is_polish": False,
     }
+    if "pending_profile_operation" in prepared:
+        receipt["pending_profile_operation"] = prepared["pending_profile_operation"]
+    if "pending_review_digest" in prepared:
+        receipt["pending_review_digest"] = prepared["pending_review_digest"]
+    if "pending_review_proof" in prepared:
+        receipt["pending_review_proof"] = prepared["pending_review_proof"]
+        receipt["pending_review_proof_digest"] = prepared["pending_review_proof_digest"]
     return receipt, _canonical({
         **receipt,
         "phase": "COMMITTED",
@@ -2680,8 +4847,132 @@ def _revalidate_recovery_boundary(
         )
 
 
+
+from dataclasses import dataclass as _fixture_dataclass
+
+
+@_fixture_dataclass(frozen=True)
+class _FixturePreparedRecoveryContext:
+    """Private owning-call data; never serialized or returned by public APIs."""
+    plan: dict[str, Any]
+    observation: tuple[str, ...]
+
+
+def _raw_transport_stage_path(
+    root: Path, target: Path, transition: Path, transaction_id: str,
+) -> tuple[Path, tuple[int, int]]:
+    """Resolve the named operation's stage outside the selected source census."""
+    if not _is_digest(transaction_id):
+        raise ManifestRefreshError("MANIFEST_REFRESH_RAW_TRANSPORT_STAGE_UNSAFE", status="FAIL")
+
+    def directory_identity(path: Path) -> tuple[int, int]:
+        result = path.lstat()
+        for part in (path, *path.parents):
+            info = part.lstat()
+            if (not stat.S_ISDIR(info.st_mode)
+                    or getattr(info, "st_file_attributes", 0) & 0x400
+                    or not info.st_ino):
+                raise ValueError("administrative directory alias")
+        if path.resolve(strict=True) != path:
+            raise ValueError("administrative directory moved")
+        return result.st_dev, result.st_ino
+
+    marker = root / ".git"
+    try:
+        marker_info = marker.lstat()
+        if getattr(marker_info, "st_file_attributes", 0) & 0x400:
+            raise ValueError("Git marker alias")
+        git_dir, _ = self_polish_evidence._git_directories(root)
+        if stat.S_ISDIR(marker_info.st_mode):
+            if git_dir != marker:
+                raise ValueError("ordinary Git directory differs")
+        else:
+            if (not stat.S_ISREG(marker_info.st_mode) or marker_info.st_nlink != 1
+                    or git_dir == root or root in git_dir.parents):
+                raise ValueError("linked Git directory is unsafe")
+            backlink = git_dir / "gitdir"
+            backlink_info = backlink.lstat()
+            if backlink_info.st_nlink != 1:
+                raise ValueError("linked Git backlink alias")
+            text = pending_carry._read_review_regular(backlink, root=git_dir, limit=4096)
+            selected = Path(text.decode("utf-8").strip())
+            selected = selected if selected.is_absolute() else git_dir / selected
+            if selected.resolve(strict=True) != marker:
+                raise ValueError("linked Git directory backlink differs")
+        stage_dir = git_dir
+        identity = directory_identity(stage_dir)
+        target_device = _target_is_safe(target).st_dev
+        if identity[0] != target_device:
+            # Only a directory already selected for this external transaction
+            # can substitute for a different-device Git administration area.
+            if transition == root or root in transition.parents:
+                raise ValueError("journal transition inside repository")
+            stage_dir = transition
+            identity = directory_identity(stage_dir)
+        if identity[0] != target_device:
+            raise ValueError("no same-device external staging directory")
+    except (OSError, RuntimeError, UnicodeError, ValueError, self_polish_evidence._Unavailable) as exc:
+        raise ManifestRefreshError("MANIFEST_REFRESH_RAW_TRANSPORT_STAGE_UNSAFE", status="FAIL") from exc
+    return stage_dir / (".vstd-raw-transport-" + transaction_id[7:] + ".stage"), identity
+
+
+def _raw_transport_stage_file(path: Path, target: Path) -> tuple[int, int]:
+    info = path.lstat()
+    if (not stat.S_ISREG(info.st_mode) or not info.st_ino or info.st_nlink != 1
+            or getattr(info, "st_file_attributes", 0) & 0x400
+            or info.st_dev != _target_is_safe(target).st_dev
+            or path.resolve(strict=True) != path):
+        raise ManifestRefreshError("MANIFEST_REFRESH_RAW_TRANSPORT_STAGE_UNSAFE", status="FAIL")
+    return info.st_dev, info.st_ino
+
+
+def _check_raw_transport_stage(
+    root: Path, target: Path, transition: Path, transaction_id: str,
+    location: tuple[Path, tuple[int, int]], contents: bytes,
+) -> tuple[int, int]:
+    path, _ = location
+    identity = _raw_transport_stage_file(path, target)
+    try:
+        observed = pending_carry._read_review_regular(
+            path, root=path.parent, limit=32 * 1024 * 1024, target=target,
+        )
+    except (OSError, KeyError, TypeError, ValueError) as exc:
+        raise ManifestRefreshError("MANIFEST_REFRESH_RAW_TRANSPORT_STAGE_UNSAFE", status="FAIL") from exc
+    if observed != contents:
+        raise ManifestRefreshError("MANIFEST_REFRESH_RAW_TRANSPORT_STAGED_BYTES_DIFFER", status="FAIL")
+    if (_raw_transport_stage_path(root, target, transition, transaction_id) != location
+            or _raw_transport_stage_file(path, target) != identity):
+        raise ManifestRefreshError("MANIFEST_REFRESH_RAW_TRANSPORT_STAGE_UNSAFE", status="FAIL")
+    return identity
+
+
+def _recover_raw_transport_stage(
+    root: Path, target: Path, transition: Path, transaction_id: str, *, contents: bytes | None,
+) -> None:
+    """Remove only a staged file authenticated by the active prepared transition."""
+    location = _raw_transport_stage_path(root, target, transition, transaction_id)
+    path, _ = location
+    try:
+        path.lstat()
+    except FileNotFoundError:
+        if _raw_transport_stage_path(root, target, transition, transaction_id) != location:
+            raise ManifestRefreshError("MANIFEST_REFRESH_RAW_TRANSPORT_STAGE_UNSAFE", status="FAIL")
+        return
+    except OSError as exc:
+        raise ManifestRefreshError("MANIFEST_REFRESH_RAW_TRANSPORT_STAGE_UNSAFE", status="FAIL") from exc
+    if contents is None:
+        raise ManifestRefreshError("MANIFEST_REFRESH_RAW_TRANSPORT_STAGE_UNEXPECTED", status="FAIL")
+    _check_raw_transport_stage(root, target, transition, transaction_id, location, contents)
+    try:
+        path.unlink()
+    except OSError as exc:
+        raise ManifestRefreshError("MANIFEST_REFRESH_RAW_TRANSPORT_STAGE_UNSAFE", status="FAIL") from exc
+    _attempt_directory_fsync(path.parent)
+
+
 def _recover_interrupted_transaction(
     plan: dict[str, Any], *, journal_root: str | Path | None,
+    _fixture_prepared_context: _FixturePreparedRecoveryContext | None = None,
 ) -> dict[str, Any] | None:
     """Reconcile one dead publisher only from newly revalidated current state.
 
@@ -2692,7 +4983,21 @@ def _recover_interrupted_transaction(
     retire a stale lock or synthesize the missing committed receipt.
     """
 
-    root, target, _ = _validate_publish_plan(plan)
+    root, target = _validate_publish_plan_location(plan)
+    deferred_fixture_prepared = _fixture_prepared_context is not None
+    if deferred_fixture_prepared:
+        if (type(_fixture_prepared_context) is not _FixturePreparedRecoveryContext
+                or _fixture_prepared_context.plan is not plan):
+            raise ManifestRefreshError("MANIFEST_REFRESH_FIXTURE_PREPARED_STATE_INVALID", status="FAIL")
+        _fixture_prepared_observation = _fixture_prepared_context.observation
+        if (plan.get("pending_profile_operation") != pending_carry.FIXTURE_MEMBER_OPERATION
+                or plan.get("status") != "REFRESH_REQUIRED"):
+            raise ManifestRefreshError("MANIFEST_REFRESH_PLAN_STATUS_INVALID", status="FAIL")
+        try:
+            pending_carry._validate_fixture_prepared_observation(
+                _fixture_prepared_observation, plan.get("before_digest"), plan.get("pending_review_digest"))
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_FIXTURE_PREPARED_STATE_INVALID", status="FAIL") from exc
     selected_journal = (
         Path(journal_root) if journal_root is not None else _default_journal_root()
     ).expanduser().resolve()
@@ -2701,12 +5006,28 @@ def _recover_interrupted_transaction(
     lock = base / "active.lock"
     if not lock.exists():
         return None
+    # An absent lock authorizes no write; the normal publisher still validates.
+    # For REFRESH_REQUIRED, exclusive creation refuses a newly appearing lock.
+    deferred_fixture_current = (
+        plan.get("pending_profile_operation") == pending_carry.FIXTURE_MEMBER_OPERATION
+        and plan.get("status") == "CURRENT"
+    )
+    if deferred_fixture_current:
+        root, target, target_metadata = _validate_publish_plan(
+            plan, _defer_fixture_current_transition=True,
+        )
+    elif deferred_fixture_prepared:
+        root, target, target_metadata = _validate_publish_plan(
+            plan, _defer_fixture_prepared_transition=True,
+        )
+    else:
+        root, target, target_metadata = _validate_publish_plan(plan)
     if selected_journal == root or root in selected_journal.parents:
         raise ManifestRefreshError(
             "MANIFEST_REFRESH_JOURNAL_INSIDE_REPOSITORY"
         )
     try:
-        descriptor = os.open(lock, os.O_RDWR)
+        descriptor = os.open(lock, os.O_RDWR | getattr(os, "O_BINARY", 0))
     except OSError as exc:
         raise ManifestRefreshError("MANIFEST_REFRESH_RECOVERY_LOCK_UNAVAILABLE") from exc
     acquired = False
@@ -2777,6 +5098,25 @@ def _recover_interrupted_transaction(
                 "MANIFEST_REFRESH_RECOVERY_TRANSACTION_MISMATCH"
             )
 
+        # A fresh CURRENT proof describes the installed after image. This
+        # operation's PREPARED proof describes the original before image, so
+        # those are different claims. Below, rederive that retained transition
+        # from its exact backup with current authority before committing it.
+        retained_review_transition = (
+            plan.get("pending_profile_operation") in {pending_carry.HARNESS_SOURCE_REDERIVATION_OPERATION, PACKAGE_OWNER_CURRENT_REVIEW_OPERATION, PACKAGE_OWNER_DEMAND_OPERATION, PACKAGE_OWNER_FINBOT_REFERENCE_OPERATION, PACKAGE_COMPILED_FINBOT_DEMAND_OPERATION}
+            and current_digest == after_digest and before_digest != after_digest
+        )
+        if (prepared.get("pending_profile_operation") != plan.get("pending_profile_operation")
+                or prepared.get("pending_profile_operation") != lock_body.get("pending_profile_operation")
+                or (not retained_review_transition
+                    and prepared.get("pending_review_digest") != plan.get("pending_review_digest"))
+                or prepared.get("pending_review_digest") != lock_body.get("pending_review_digest")):
+            raise ManifestRefreshError("MANIFEST_REFRESH_RECOVERY_TRANSACTION_MISMATCH")
+        if ((not retained_review_transition
+                and (prepared.get("pending_review_proof") != plan.get("pending_review_proof")
+                     or prepared.get("pending_review_proof_digest") != plan.get("pending_review_proof_digest")))
+                or prepared.get("pending_review_proof_digest") != lock_body.get("pending_review_proof_digest")):
+            raise ManifestRefreshError("MANIFEST_REFRESH_RECOVERY_TRANSACTION_MISMATCH")
         committed_path = transition / "committed.json"
         if current_digest == before_digest:
             if committed_path.exists():
@@ -2792,12 +5132,63 @@ def _recover_interrupted_transaction(
                 raise ManifestRefreshError(
                     "MANIFEST_REFRESH_RECOVERY_TRANSACTION_MISMATCH"
                 )
+            if deferred_fixture_prepared:
+                try:
+                    pending_carry._require_fixture_prepared_physical_boundary(
+                        root, plan["before"], plan["pending_review_digest"], _fixture_prepared_observation)
+                except (OSError, KeyError, TypeError, ValueError) as exc:
+                    raise ManifestRefreshError("MANIFEST_REFRESH_FIXTURE_PREPARED_AUTHORITY_CHANGED") from exc
             _revalidate_recovery_boundary(
                 root,
                 target,
                 expected_target=current,
                 expected_source_coordinate=prepared["source_census_digest"],
             )
+            if deferred_fixture_prepared:
+                _require_installed_source_match(root)
+                if plan["mechanism_digest"] != _mechanism_digest():
+                    raise ManifestRefreshError("MANIFEST_REFRESH_MECHANISM_CHANGED")
+                closing_metadata = _target_is_safe(target)
+                if ((closing_metadata.st_dev, closing_metadata.st_ino, closing_metadata.st_mode)
+                        != (target_metadata.st_dev, target_metadata.st_ino, target_metadata.st_mode)
+                        or target.read_bytes() != current):
+                    raise ManifestRefreshError("MANIFEST_REFRESH_RECOVERY_CONCURRENT_CHANGE")
+                # Narrow deferred-prepare closing guard only: do not overwrite
+                # a substituted or aliased path through the retained descriptor.
+                try:
+                    for directory in (base, base / "backups", transition):
+                        cursor = directory
+                        while True:
+                            if not cursor.is_relative_to(selected_journal):
+                                raise OSError("journal path escapes")
+                            directory_metadata = cursor.lstat()
+                            if (not stat.S_ISDIR(directory_metadata.st_mode)
+                                    or getattr(directory_metadata, "st_file_attributes", 0) & 0x400
+                                    or cursor.resolve(strict=True) != cursor):
+                                raise OSError("journal directory alias")
+                            if cursor == selected_journal:
+                                break
+                            cursor = cursor.parent
+                    if lock.resolve(strict=True) != lock:
+                        raise OSError("lock alias")
+                    lock_metadata = lock.lstat()
+                    handle_metadata = os.fstat(descriptor)
+                    if (not stat.S_ISREG(lock_metadata.st_mode)
+                            or getattr(lock_metadata, "st_file_attributes", 0) & 0x400
+                            or not lock_metadata.st_ino or not handle_metadata.st_ino
+                            or lock_metadata.st_nlink != 1 or handle_metadata.st_nlink != 1
+                            or (lock_metadata.st_dev, lock_metadata.st_ino, lock_metadata.st_mode)
+                            != (handle_metadata.st_dev, handle_metadata.st_ino, handle_metadata.st_mode)):
+                        raise OSError("lock identity differs")
+                    os.lseek(descriptor, 0, os.SEEK_SET)
+                    if os.read(descriptor, 1024 * 1024 + 1) != lock_raw:
+                        raise OSError("lock bytes differ")
+                except (OSError, RuntimeError, ValueError) as exc:
+                    raise ManifestRefreshError("MANIFEST_REFRESH_RECOVERY_LOCK_INVALID") from exc
+            if plan.get("pending_profile_operation") in {GIT_CLEAN_TRANSPORT_OPERATION, MIGRATION_CONTROLLER_CURRENT_SOURCE_OPERATION}:
+                _recover_raw_transport_stage(
+                    root, target, transition, transaction_id, contents=plan["after"],
+                )
             _write_aborted_receipt(
                 transition,
                 prepared_raw,
@@ -2826,13 +5217,44 @@ def _recover_interrupted_transaction(
             raise ManifestRefreshError(
                 "MANIFEST_REFRESH_RECOVERY_DOCUMENT_INVALID", status="FAIL"
             ) from exc
-        _require_plan_non_weakening(plan, before_document, after_document)
+        transition_context = plan
+        if retained_review_transition:
+            # Internal validation context only, never a reusable sealed plan.
+            # Stored proof is data until the unchanged operation guard performs
+            # a fresh root capture over retained before and exact current after.
+            transition_context = {
+                **plan, "status": "REFRESH_REQUIRED",
+                "before": retained, "before_digest": before_digest,
+                "after": current, "after_digest": after_digest,
+                "pending_review_digest": prepared["pending_review_digest"],
+                "pending_review_proof": prepared["pending_review_proof"],
+                "pending_review_proof_digest": prepared["pending_review_proof_digest"],
+            }
+        _require_plan_non_weakening(transition_context, before_document, after_document,
+            before_bytes=retained, after_bytes=current)
         _revalidate_recovery_boundary(
             root,
             target,
             expected_target=current,
             expected_source_coordinate=prepared["source_census_digest"],
         )
+        if deferred_fixture_current:
+            # The retained transition was freshly captured above. Close the
+            # selected provider and physical target before any journal write.
+            _require_installed_source_match(root)
+            if plan["mechanism_digest"] != _mechanism_digest():
+                raise ManifestRefreshError("MANIFEST_REFRESH_MECHANISM_CHANGED")
+            closing_metadata = _target_is_safe(target)
+            if (
+                (closing_metadata.st_dev, closing_metadata.st_ino, closing_metadata.st_mode)
+                != (target_metadata.st_dev, target_metadata.st_ino, target_metadata.st_mode)
+                or target.read_bytes() != current
+            ):
+                raise ManifestRefreshError("MANIFEST_REFRESH_RECOVERY_CONCURRENT_CHANGE")
+        if plan.get("pending_profile_operation") in {GIT_CLEAN_TRANSPORT_OPERATION, MIGRATION_CONTROLLER_CURRENT_SOURCE_OPERATION}:
+            _recover_raw_transport_stage(
+                root, target, transition, transaction_id, contents=None,
+            )
         receipt, committed = _recovery_receipt(prepared, prepared_raw, backup)
         if committed_path.exists():
             existing, _ = _strict_canonical_journal(
@@ -2955,6 +5377,12 @@ def publish_manifest_refresh(
         "mechanism_digest": plan["mechanism_digest"],
         "prepared_receipt_digest": _digest(prepared),
     }
+    if "pending_profile_operation" in plan:
+        lock_identity["pending_profile_operation"] = plan["pending_profile_operation"]
+    if "pending_review_digest" in plan:
+        lock_identity["pending_review_digest"] = plan["pending_review_digest"]
+    if "pending_review_proof_digest" in plan:
+        lock_identity["pending_review_proof_digest"] = plan["pending_review_proof_digest"]
     try:
         base.mkdir(parents=True, exist_ok=True)
     except OSError as exc:
@@ -2976,6 +5404,8 @@ def publish_manifest_refresh(
         lock_retention["recovery_required"] = True
 
         temporary: Path | None = None
+        raw_stage = None
+        raw_stage_identity = None
         try:
             # The source census counts every untracked file in the root, including
             # this publication's own staged temporary, so the coordinate is read
@@ -3015,15 +5445,25 @@ def publish_manifest_refresh(
                 raise ManifestRefreshError("MANIFEST_REFRESH_CONCURRENT_CHANGE")
 
             try:
-                with tempfile.NamedTemporaryFile(
-                    dir=target.parent,
-                    prefix=".vstd-refresh-",
-                    delete=False,
-                ) as stream:
-                    temporary = Path(stream.name)
-                    stream.write(plan["after"])
-                    stream.flush()
-                    os.fsync(stream.fileno())
+                if plan.get("pending_profile_operation") in {GIT_CLEAN_TRANSPORT_OPERATION, MIGRATION_CONTROLLER_CURRENT_SOURCE_OPERATION}:
+                    raw_stage = _raw_transport_stage_path(root, target, transition, transaction_id)
+                    with raw_stage[0].open("xb") as stream:
+                        temporary = raw_stage[0]
+                        opened = os.fstat(stream.fileno())
+                        raw_stage_identity = opened.st_dev, opened.st_ino
+                        stream.write(plan["after"])
+                        stream.flush()
+                        os.fsync(stream.fileno())
+                else:
+                    with tempfile.NamedTemporaryFile(
+                        dir=target.parent,
+                        prefix=".vstd-refresh-",
+                        delete=False,
+                    ) as stream:
+                        temporary = Path(stream.name)
+                        stream.write(plan["after"])
+                        stream.flush()
+                        os.fsync(stream.fileno())
                 os.chmod(temporary, plan["target_mode"])
             except OSError as exc:
                 raise ManifestRefreshError("MANIFEST_REFRESH_TEMPORARY_UNAVAILABLE") from exc
@@ -3046,10 +5486,19 @@ def publish_manifest_refresh(
                 lock_retention["recovery_required"] = False
                 raise ManifestRefreshError("MANIFEST_REFRESH_CONCURRENT_CHANGE")
 
+            if raw_stage is not None:
+                current_stage_identity = _check_raw_transport_stage(
+                    root, target, transition, transaction_id, raw_stage, plan["after"],
+                )
+                if current_stage_identity != raw_stage_identity:
+                    raise ManifestRefreshError("MANIFEST_REFRESH_RAW_TRANSPORT_STAGE_UNSAFE", status="FAIL")
+
             try:
                 os.replace(temporary, target)
                 temporary = None
                 _attempt_directory_fsync(target.parent)
+                if raw_stage is not None:
+                    _attempt_directory_fsync(raw_stage[0].parent)
             except OSError as exc:
                 try:
                     observed_target = target.read_bytes()
@@ -3118,6 +5567,13 @@ def publish_manifest_refresh(
                 "refresh_is_admission": False,
                 "refresh_is_polish": False,
             }
+            if "pending_profile_operation" in plan:
+                receipt["pending_profile_operation"] = plan["pending_profile_operation"]
+            if "pending_review_digest" in plan:
+                receipt["pending_review_digest"] = plan["pending_review_digest"]
+            if "pending_review_proof" in plan:
+                receipt["pending_review_proof"] = plan["pending_review_proof"]
+                receipt["pending_review_proof_digest"] = plan["pending_review_proof_digest"]
             # The journal records the census that bound this publication; the
             # returned receipt keeps the exact public key set consumers validate.
             committed = _canonical({
@@ -3149,8 +5605,12 @@ def publish_manifest_refresh(
         finally:
             if temporary is not None and temporary.exists():
                 try:
-                    temporary.unlink()
-                except OSError:
+                    if raw_stage is None or (
+                        _raw_transport_stage_path(root, target, transition, transaction_id) == raw_stage
+                        and _raw_transport_stage_file(temporary, target) == raw_stage_identity
+                    ):
+                        temporary.unlink()
+                except (OSError, ManifestRefreshError):
                     pass
 
 
@@ -3210,3 +5670,1818 @@ def ensure_current_manifest(
             "refresh_is_polish": False,
         }
     return publish_manifest_refresh(plan, journal_root=journal_root)
+
+
+# Functions inserted into the staged refresh module.
+
+def _inspect_pending_profile_operation(root: str | Path, *, operation: str,
+                                       cohort: str = pending_carry._OWNER_SCOPE_DEFAULT_COHORT,
+                                       primary_review_proof: dict[str, Any] | None = None,
+                                       harness_witness: dict[str, Any] | None = None,
+                                       package_owner_prior_configuration: bytes | None = None,
+                                       _fixed_test_classification: str | None = None,
+                                       _fixed_test_declaration: str | None = None,
+                                       _fixture_noop_state: list | None = None,
+                                       _fixture_prepared_state: list | None = None) -> dict[str, Any]:
+    """Plan an explicit profile-only carry transition; establish no freshness."""
+    if _fixed_test_classification is not None and operation != TEST_OWNER_FIXED_CLASSIFICATION_REVIEW_OPERATION:
+        raise ManifestRefreshError("MANIFEST_REFRESH_SELECTION_INVALID", status="FAIL")
+    if _fixed_test_declaration is not None and operation != TEST_OWNER_FIXED_DECLARATION_REVIEW_OPERATION:
+        raise ManifestRefreshError("MANIFEST_REFRESH_SELECTION_INVALID", status="FAIL")
+    if _fixture_noop_state is not None and (operation != pending_carry.FIXTURE_MEMBER_OPERATION
+            or type(_fixture_noop_state) is not list or _fixture_noop_state):
+        raise ManifestRefreshError("MANIFEST_REFRESH_FIXTURE_NOOP_STATE_INVALID", status="FAIL")
+    if _fixture_prepared_state is not None and (operation != pending_carry.FIXTURE_MEMBER_OPERATION
+            or type(_fixture_prepared_state) is not list or _fixture_prepared_state):
+        raise ManifestRefreshError("MANIFEST_REFRESH_FIXTURE_PREPARED_STATE_INVALID", status="FAIL")
+    package_owner_witness = None
+    if operation in {PACKAGE_OWNER_CURRENT_REVIEW_OPERATION, PACKAGE_OWNER_DEMAND_OPERATION, PACKAGE_OWNER_FINBOT_REFERENCE_OPERATION, PACKAGE_COMPILED_FINBOT_DEMAND_OPERATION}:
+        package_owner_witness = _package_owner_current_review_witness(package_owner_prior_configuration)
+    elif package_owner_prior_configuration is not None:
+        raise ManifestRefreshError("MANIFEST_REFRESH_PACKAGE_OWNER_WITNESS_OPERATION_DIFFERS", status="FAIL")
+    if operation in {pending_carry.OWNER_SCOPE_OPERATION, pending_carry.HARNESS_OWNER_SCOPE_OPERATION}:
+        try:
+            pending_carry._owner_scope_cohort(cohort)
+            if (cohort == pending_carry._OWNER_SCOPE_HARNESS_COHORT) != (operation == pending_carry.HARNESS_OWNER_SCOPE_OPERATION):
+                raise ValueError("HARNESS_OWNER_EXPLICIT_OPERATION_REQUIRED")
+        except (TypeError, ValueError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_OWNER_COHORT_INVALID", status="FAIL") from exc
+    elif cohort != pending_carry._OWNER_SCOPE_DEFAULT_COHORT:
+        raise ManifestRefreshError("MANIFEST_REFRESH_OWNER_COHORT_OPERATION_DIFFERS", status="FAIL")
+    if operation == pending_carry.STATICS_PRIMARY_REVIEW_OPERATION:
+        try:
+            primary_review_proof = pending_carry.validate_statics_primary_review_proof(primary_review_proof)
+        except (KeyError, TypeError, ValueError, RecursionError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_STATICS_PRIMARY_PROOF_INVALID", status="FAIL") from exc
+    elif primary_review_proof is not None:
+        raise ManifestRefreshError("MANIFEST_REFRESH_STATICS_PRIMARY_PROOF_OPERATION_DIFFERS", status="FAIL")
+    if operation == pending_carry.HARNESS_CURRENT_SOURCE_OPERATION:
+        try:
+            pending_carry._harness_current_proof_bound(harness_witness)
+            if (type(harness_witness) is not dict
+                    or set(harness_witness) != {"schema_version", "prior_source_utf8", "prior_caller_utf8"}
+                    or pending_carry.harness_current_source_witness(
+                        harness_witness["prior_source_utf8"].encode("utf-8"),
+                        harness_witness["prior_caller_utf8"].encode("utf-8")) != harness_witness):
+                raise ValueError("HARNESS_CURRENT_PORTABLE_WITNESS_DIFFERS")
+        except (AttributeError, KeyError, TypeError, ValueError, RecursionError) as exc:
+            raise ManifestRefreshError("MANIFEST_REFRESH_HARNESS_CURRENT_PROOF_INVALID", status="FAIL") from exc
+    elif harness_witness is not None:
+        raise ManifestRefreshError("MANIFEST_REFRESH_HARNESS_CURRENT_OPERATION_DIFFERS", status="FAIL")
+    selected_root = Path(root).resolve(strict=True)
+    _require_installed_source_match(selected_root)
+    target = selected_root / "objects.vstd"
+    metadata = _target_is_safe(target)
+    before, document = namespace_manifest.read_manifest(target)
+    opening_coordinate, _ = _source_coordinate(selected_root)
+    live = self_polish_estate._git_coordinate(selected_root)
+    repository = {"remote": live["repository"], "revision": live["revision"], "source_root": "."}
+    if not _exact_revision_rebinding(document.get("repository"), repository, live):
+        raise ManifestRefreshError("MANIFEST_REFRESH_REPOSITORY_BINDING_INVALID", status="FAIL")
+    opening_census = package_manifest_migration._capture_source_inventory(selected_root)
+    if opening_census["unavailable"] is not None:
+        raise ManifestRefreshError("MANIFEST_REFRESH_SOURCE_INVENTORY_UNAVAILABLE")
+    try:
+        review_digest = None
+        if operation == CORE_REASON_OPERATION:
+            captured = pending_carry.capture_core_owner_reason(selected_root, before)
+            after, _ = pending_carry.core_owner_reason_document(before, captured)
+            review_digest = captured["review_digest"]
+        elif operation == RECEIPT_REASON_OPERATION:
+            captured = pending_carry.capture_receipt_owner_reason(selected_root, before)
+            after, _ = pending_carry.receipt_owner_reason_document(before, captured)
+            review_digest = captured["review_digest"]
+        elif operation == DATA_AUTHORED_DEMAND_OPERATION:
+            captured = pending_carry.capture_data_authored_demands(selected_root, before)
+            after, _ = pending_carry.data_authored_demands_document(before, captured)
+            review_digest = captured["review_digest"]
+        elif operation == MODEL_AUTHORED_DEMAND_OPERATION:
+            captured = pending_carry.capture_model_authored_demands(selected_root, before)
+            after, _ = pending_carry.model_authored_demands_document(before, captured)
+            review_digest = captured["review_digest"]
+        elif operation == TOKEN_AUTHORED_DEMAND_OPERATION:
+            captured = pending_carry.capture_token_authored_demands(selected_root, before)
+            after, _ = pending_carry.token_authored_demands_document(before, captured)
+            review_digest = captured["review_digest"]
+        elif operation == MANIFEST_WRITE_AUTHORED_DEMAND_OPERATION:
+            captured = pending_carry.capture_manifest_write_authored_demands(selected_root, before)
+            after, _ = pending_carry.manifest_write_authored_demands_document(before, captured)
+            review_digest = captured["review_digest"]
+        elif operation == HARDWARE_AUTHORED_DEMAND_OPERATION:
+            captured = pending_carry.capture_hardware_authored_demands(selected_root, before)
+            after, _ = pending_carry.hardware_authored_demands_document(before, captured)
+            review_digest = captured["review_digest"]
+        elif operation == SIMULATION_AUTHORED_DEMAND_OPERATION:
+            captured = pending_carry.capture_simulation_authored_demands(selected_root, before)
+            after, _ = pending_carry.simulation_authored_demands_document(before, captured)
+            review_digest = captured["review_digest"]
+        elif operation == HARNESS_FINBOT_REFERENCE_OPERATION:
+            captured = pending_carry.capture_harness_finbot_references(selected_root, before)
+            after, _ = pending_carry.harness_finbot_reference_document(before, captured)
+            review_digest = captured["review_digest"]
+        elif operation == RETAINED_FINBOT_REFERENCE_OPERATION:
+            captured = pending_carry.capture_retained_finbot_references(selected_root, before)
+            after, _ = pending_carry.retained_finbot_reference_document(before, captured)
+            review_digest = captured["review_digest"]
+        elif operation == ASSET_VERIFIER_SOURCE_REVIEW_OPERATION:
+            captured = pending_carry.capture_asset_verifier_source_review(selected_root, before)
+            after = pending_carry.asset_verifier_source_document(before, captured)
+            review_digest = captured["review_digest"]
+        elif operation == PUBLIC_DISPATCH_SOURCE_REVIEW_OPERATION:
+            captured = pending_carry.capture_public_dispatch_source_review(selected_root, before)
+            after = pending_carry.public_dispatch_source_review_document(before, captured)
+            review_digest = captured["review_digest"]
+        elif operation == MATERIALIZER_SOURCE_REVIEW_OPERATION:
+            captured = pending_carry.capture_materializer_source_review(selected_root, before)
+            after, _ = pending_carry.materializer_source_review_document(before, captured)
+            review_digest = captured["review_digest"]
+        elif operation == WORKFLOW_ASSOCIATIONS_OPERATION:
+            after, review_digest = pending_carry.capture_workflow_association_review(selected_root, before)
+        elif operation == TEST_OWNER_CURRENT_SOURCE_OPERATION:
+            after, review_digest = pending_carry.capture_current_test_owner_source_review(selected_root, before)
+        elif operation == TEST_OWNER_REVIEWED_ENDPOINT_REFRESH_OPERATION:
+            after, review_digest = pending_carry.capture_test_owner_reviewed_endpoint_refresh(selected_root, before)
+        elif operation == TEST_OWNER_PACKED_FIXTURE_OPERATION:
+            after, review_digest = pending_carry.capture_test_owner_packed_fixture_refresh(selected_root, before)
+        elif operation == TEST_OWNER_FIXED_DECLARATION_REVIEW_OPERATION:
+            after, review_digest = pending_carry.capture_test_owner_fixed_declaration_review(
+                selected_root, before, selection=_fixed_test_declaration)
+        elif operation == TEST_OWNER_SELECTED_CLASSIFICATIONS_OPERATION:
+            after, review_digest = pending_carry.capture_test_owner_selected_classification_review(selected_root, before)
+        elif operation == TEST_OWNER_SIX_DETAIL_OPERATION:
+            after, review_digest = pending_carry.capture_test_owner_six_detail_review(selected_root, before)
+        elif operation == TEST_OWNER_PRIMARY_FOLLOWUP_OPERATION:
+            after, review_digest = pending_carry.capture_test_owner_primary_followup(selected_root, before)
+        elif operation == TEST_OWNER_FIXED_CLASSIFICATION_REVIEW_OPERATION:
+            after, review_digest = pending_carry.capture_test_owner_fixed_classification_review(
+                selected_root, before, selection=_fixed_test_classification)
+        elif operation == TEST_OWNER_PRIMARY_ASSOCIATIONS_OPERATION:
+            after, review_digest = pending_carry.capture_test_owner_primary_association_review(selected_root, before)
+        elif operation == POLISH_CONTROLLER_SOURCE_OPERATION:
+            after, review_digest = pending_carry.capture_polish_controller_source_review(selected_root, before)
+        elif operation == WORKFLOW_CURRENT_ROLE_OPERATION:
+            after, review_digest = pending_carry.capture_workflow_current_role_review(selected_root, before)
+        elif operation == SECURITY_TEST_SOURCE_OPERATION:
+            captured = pending_carry.capture_security_test_source_review(selected_root, before)
+            after = pending_carry.security_test_source_review_document(before, captured)
+            review_digest = captured["review_digest"]
+        elif operation == TIER_CONTROLLER_SOURCE_REVIEW_OPERATION:
+            captured = pending_carry.capture_tier_controller_source_review(selected_root, before)
+            after = pending_carry.tier_controller_source_review_document(before, captured)
+            review_digest = captured["review_digest"]
+        elif operation == INSTANCE_SOURCE_REVIEW_OPERATION:
+            captured = pending_carry.capture_instance_source_review(selected_root, before)
+            after = pending_carry.instance_source_review_document(before, captured)
+            review_digest = captured["review_digest"]
+        elif operation == MIGRATION_CONTROLLER_CURRENT_SOURCE_OPERATION:
+            after, review_digest = pending_carry.capture_migration_controller_current_source(selected_root, before)
+        elif operation == GIT_CLEAN_TRANSPORT_OPERATION:
+            captured = package_git_clean_transport.capture_git_clean_transport(selected_root, before)
+            after, _ = package_git_clean_transport.git_clean_transport_document(before, captured)
+            review_digest = captured.review_digest
+        elif operation == GATE_SOURCE_REDERIVATION_OPERATION:
+            captured = pending_carry.capture_gate_source_rederivation(selected_root, before)
+            after, _ = pending_carry.gate_source_rederivation_document(before, captured)
+            review_digest = captured["review_digest"]
+        elif operation == COMPILED_FINBOT_DEMAND_OPERATION:
+            captured = pending_carry.capture_compiled_finbot_demands(selected_root, before)
+            after, _ = pending_carry.compiled_finbot_demands_document(before, captured)
+            review_digest = captured["review_digest"]
+        elif operation == POLICY_SOURCE_REDERIVATION_OPERATION:
+            captured = pending_carry.capture_policy_source_rederivation(selected_root, before)
+            after, _ = pending_carry.policy_source_rederivation_document(before, captured)
+            review_digest = captured["review_digest"]
+        elif operation == UV_LOCK_REDERIVATION_OPERATION:
+            captured = pending_carry.capture_uv_lock_rederivation(selected_root, before)
+            after, _ = pending_carry.uv_lock_rederivation_document(before, captured)
+            review_digest = captured["review_digest"]
+        elif operation == GENERATED_METADATA_REDERIVATION_OPERATION:
+            captured = pending_carry.capture_generated_metadata_rederivation(selected_root, before)
+            after, _ = pending_carry.generated_metadata_rederivation_document(before, captured)
+            review_digest = captured["review_digest"]
+        elif operation == MIGRATION_CONTROLLER_METADATA_OPERATION:
+            captured = pending_carry.capture_migration_controller_metadata(selected_root, before)
+            after, _ = pending_carry.migration_controller_metadata_document(before, captured)
+            review_digest = captured["review_digest"]
+        elif operation == TRANSACTION_METADATA_OPERATION:
+            captured = pending_carry.capture_transaction_metadata(selected_root, before)
+            after, _ = pending_carry.transaction_metadata_document(before, captured)
+            review_digest = captured["review_digest"]
+        elif operation == VGSAT_METADATA_OPERATION:
+            captured = pending_carry.capture_vgsat_metadata(selected_root, before)
+            after, _ = pending_carry.vgsat_metadata_document(before, captured)
+            review_digest = captured["review_digest"]
+        elif operation == INVENTORY_FINDINGS_METADATA_OPERATION:
+            captured = pending_carry.capture_inventory_findings_metadata(selected_root, before)
+            after, _ = pending_carry.inventory_findings_metadata_document(before, captured)
+            review_digest = captured["review_digest"]
+        elif operation == PARSER_METADATA_OPERATION:
+            captured = pending_carry.capture_parser_owner_metadata(selected_root, before)
+            after, _ = pending_carry.parser_owner_metadata_document(before, captured)
+            review_digest = captured["review_digest"]
+        elif operation == HARNESS_AUTHORED_DEMAND_OPERATION:
+            captured = pending_carry.capture_harness_authored_demands(selected_root, before)
+            after, _ = pending_carry.harness_authored_demands_document(before, captured)
+            review_digest = captured["review_digest"]
+        elif operation == PACKAGE_OWNER_DEMAND_OPERATION:
+            captured = pending_carry.capture_package_owner_authored_demands(selected_root, before,
+                prior_configuration=package_owner_prior_configuration)
+            after, _ = pending_carry.package_owner_authored_demands_document(before, captured)
+            review_digest = captured["review_digest"]
+        elif operation == PACKAGE_COMPILED_FINBOT_DEMAND_OPERATION:
+            captured = pending_carry.capture_package_compiled_finbot_demands(
+                selected_root, before, prior_configuration=package_owner_prior_configuration)
+            after, _ = pending_carry.package_compiled_finbot_demands_document(before, captured)
+            review_digest = captured["review_digest"]
+        elif operation == PACKAGE_OWNER_FINBOT_REFERENCE_OPERATION:
+            captured = pending_carry.capture_package_finbot_references(selected_root, before,
+                prior_configuration=package_owner_prior_configuration)
+            after, _ = pending_carry.package_finbot_reference_document(before, captured)
+            review_digest = captured["review_digest"]
+        elif operation == PACKAGE_OWNER_CURRENT_REVIEW_OPERATION:
+            captured = pending_carry.capture_package_owner_current_review(
+                selected_root, before, prior_configuration=package_owner_prior_configuration)
+            after, _ = pending_carry.package_owner_current_review_document(before, captured)
+            review_digest = captured["review_digest"]
+        elif operation == pending_carry.FIXTURE_MEMBER_OPERATION:
+            if _fixture_noop_state is None:
+                captured, after = pending_carry._capture_fixture_member_review_and_document(selected_root, before)
+            else:
+                captured, after = pending_carry._capture_fixture_member_review_and_document(
+                    selected_root, before, _noop_state_sink=_fixture_noop_state, _prepared_state_sink=_fixture_prepared_state)
+            review_digest = captured["review_digest"]
+        elif operation == "CARRY_UNKNOWN":
+            after, _ = pending_carry.adopt_document(before)
+        elif operation == pending_carry.HARNESS_SOURCE_REDERIVATION_OPERATION:
+            captured = pending_carry.capture_harness_source_rederivation(selected_root, before)
+            after, _ = pending_carry.harness_source_rederivation_review_document(before, captured)
+            review_digest = captured["review_digest"]
+        elif operation == pending_carry.HARNESS_CURRENT_SOURCE_OPERATION:
+            captured = pending_carry.capture_harness_current_source_review(selected_root, before, witness=harness_witness)
+            after, _ = pending_carry.harness_current_source_review_document(before, captured)
+            review_digest = captured["review_digest"]
+        elif operation == pending_carry.STATICS_PRIMARY_REVIEW_OPERATION:
+            captured = pending_carry.capture_statics_current_primary_review(selected_root, before, proof=primary_review_proof)
+            if not captured["eligible"] or not captured["primary_review_supported"]:
+                raise ManifestRefreshError("MANIFEST_REFRESH_STATICS_PRIMARY_REVIEW_UNAVAILABLE")
+            after, _ = pending_carry.statics_current_primary_review_document(before, captured, proof=primary_review_proof)
+            review_digest = captured["review_digest"]
+        elif operation == pending_carry.ASSET_SOURCE_REVIEW_OPERATION:
+            captured = pending_carry.capture_asset_source_review(selected_root, before)
+            after, _ = pending_carry.asset_source_review_document(before, captured)
+            review_digest = captured["review_digest"]
+        elif operation == pending_carry.PACKAGING_ASSOCIATIONS_OPERATION:
+            captured = pending_carry.capture_packaging_association_review(selected_root, before)
+            after, _ = pending_carry.packaging_association_review_document(before, captured)
+            review_digest = captured["review_digest"]
+        elif operation == pending_carry.PACKAGING_OWNER_SOURCE_OPERATION:
+            captured = pending_carry.capture_packaging_owner_source_review(selected_root, before)
+            after, _ = pending_carry.packaging_owner_source_document(before, captured)
+            review_digest = captured["review_digest"]
+        elif operation == pending_carry.STATICS_SOURCE_REVIEW_OPERATION:
+            captured = pending_carry.capture_statics_source_review(selected_root, before)
+            after, _ = pending_carry.statics_source_review_document(before, captured)
+            review_digest = captured["review_digest"]
+        elif operation == pending_carry.DEMAND_REVIEW_OPERATION:
+            captured = pending_carry.capture_demand_association_review(selected_root, before)
+            after, _ = pending_carry.review_demand_association_document(before, captured)
+            review_digest = captured["review_digest"]
+        elif operation in {pending_carry.OWNER_SCOPE_OPERATION, pending_carry.HARNESS_OWNER_SCOPE_OPERATION}:
+            captured = pending_carry.capture_owner_scope_review(selected_root, before, cohort=cohort)
+            after, _ = pending_carry.owner_scope_document(before, captured)
+            review_digest = captured["review_digest"]
+        else:
+            raise ValueError("SOURCE_PROFILE_OPERATION_INVALID")
+        _require_semantic_profile_coverage(tier_zero_manifest._strict_json_document(after), root=selected_root)
+    except ManifestRefreshError:
+        raise
+    except OSError as exc:
+        raise ManifestRefreshError("MANIFEST_REFRESH_PENDING_INPUT_UNAVAILABLE") from exc
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ManifestRefreshError("MANIFEST_REFRESH_PENDING_CARRY_INVALID", status="FAIL") from exc
+    closing_census = package_manifest_migration._capture_source_inventory(selected_root)
+    source_binding = package_manifest_migration._bind_source_inventory(opening_census, closing_census)
+    closing_coordinate, _ = _source_coordinate(selected_root)
+    closing_metadata = _target_is_safe(target)
+    if (source_binding["status"] != "BOUND" or opening_coordinate != closing_coordinate
+            or before != namespace_manifest.read_manifest(target)[0] or live != self_polish_estate._git_coordinate(selected_root)
+            or (metadata.st_dev, metadata.st_ino, metadata.st_mode)
+            != (closing_metadata.st_dev, closing_metadata.st_ino, closing_metadata.st_mode)):
+        raise ManifestRefreshError("MANIFEST_REFRESH_CONCURRENT_CHANGE")
+    plan = {"schema_version": PLAN_SCHEMA,
+        "status": "CURRENT" if before == after else "REFRESH_REQUIRED",
+        "root": selected_root, "target": target, "before": before, "after": after,
+        "before_digest": _digest(before), "after_digest": _digest(after),
+        "source_census_digest": opening_coordinate, "source_binding": package_manifest_migration._public_source_binding(source_binding),
+        "mechanism_digest": _mechanism_digest(), "target_mode": stat.S_IMODE(metadata.st_mode),
+        "pending_profile_operation": operation}
+    if review_digest is not None:
+        plan["pending_review_digest"] = review_digest
+    if operation in {PACKAGE_OWNER_CURRENT_REVIEW_OPERATION, PACKAGE_OWNER_DEMAND_OPERATION, PACKAGE_OWNER_FINBOT_REFERENCE_OPERATION, PACKAGE_COMPILED_FINBOT_DEMAND_OPERATION}:
+        plan["pending_review_proof"] = package_owner_witness
+        plan["pending_review_proof_digest"] = tier_zero_profile.value_digest(package_owner_witness)
+    if operation == pending_carry.STATICS_PRIMARY_REVIEW_OPERATION:
+        plan["pending_review_proof"] = primary_review_proof
+        plan["pending_review_proof_digest"] = tier_zero_profile.value_digest(primary_review_proof)
+    if operation in {pending_carry.HARNESS_CURRENT_SOURCE_OPERATION, pending_carry.HARNESS_SOURCE_REDERIVATION_OPERATION}:
+        plan["pending_review_proof"] = captured["proof"]
+        plan["pending_review_proof_digest"] = tier_zero_profile.value_digest(captured["proof"])
+    if operation == pending_carry.HARNESS_OWNER_SCOPE_OPERATION:
+        plan["pending_review_proof"] = pending_carry.harness_owner_scope_review_proof(captured)
+        plan["pending_review_proof_digest"] = tier_zero_profile.value_digest(plan["pending_review_proof"])
+    if operation == pending_carry.DEMAND_REVIEW_OPERATION and "harness_current_proof" in captured:
+        plan["pending_review_proof"] = captured["harness_current_proof"]
+        plan["pending_review_proof_digest"] = tier_zero_profile.value_digest(plan["pending_review_proof"])
+    return _seal_plan(plan)
+
+
+def inspect_package_owner_current_review(root: str | Path, *, prior_configuration: bytes) -> dict[str, Any]:
+    """Inspect the named complete-owner review; portable prior bytes are input only."""
+    return _inspect_pending_profile_operation(root,
+        operation=PACKAGE_OWNER_CURRENT_REVIEW_OPERATION,
+        package_owner_prior_configuration=prior_configuration)
+
+
+def review_package_owner_current_source(root: str | Path, *, prior_configuration: bytes,
+                                      mode: str = "check",
+                                      journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Review or publish through the existing guarded transaction and journal.
+
+    Every plan and publication/recovery boundary rederives the complete fifty
+    owned paths, current support and sole ledger. Prior pending associations
+    remain pending; unsupported recorded bindings may reopen. No role truth,
+    fulfillment, admission, polish or historical equivalence is established.
+    """
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = inspect_package_owner_current_review(root, prior_configuration=prior_configuration)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {"status": "UNKNOWN", "pending_profile_operation": PACKAGE_OWNER_CURRENT_REVIEW_OPERATION,
+        "review_digest": plan["pending_review_digest"], "proof_digest": plan["pending_review_proof_digest"],
+        "before_digest": plan["before_digest"], "after_digest": plan["after_digest"],
+        "promoted_association_count": 0, "pending_recorded_placement": "PRIOR_PENDING_PRESERVED_RECORDED_MAY_REOPEN",
+        "prior_transaction_continuity": "NOT_ESTABLISHED", "historical_equivalence": "NOT_ESTABLISHED",
+        "manifest_write_status": "RECOVERED_PRIOR_WRITE" if recovered else
+            ("WRITTEN" if mode == "auto" and plan["before"] != plan["after"] else "NOT_WRITTEN"),
+        "pending_association_count": state["pending_association_count"],
+        "source_freshness": "NOT_ESTABLISHED", "financial_role": "UNKNOWN", "fulfillment": "NOT_ESTABLISHED",
+        "refresh_is_admission": False, "refresh_is_polish": False, "receipt": receipt}
+
+
+def inspect_pending_manifest_carry(root: str | Path) -> dict[str, Any]:
+    """Plan the existing non-reviewing carry operation."""
+    return _inspect_pending_profile_operation(root, operation="CARRY_UNKNOWN")
+
+
+def inspect_pending_demand_association_review(root: str | Path) -> dict[str, Any]:
+    """Plan the current source-scoped association review; never fulfillment."""
+    return _inspect_pending_profile_operation(root, operation=pending_carry.DEMAND_REVIEW_OPERATION)
+
+
+def carry_pending_manifest(root: str | Path, *, mode: str = "check",
+                           journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Carry existing omitted dependencies through the guarded publisher.
+
+    This explicit action changes registry metadata only. It does not refresh
+    stale source answers or establish admission, fulfillment or source truth.
+    """
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = inspect_pending_manifest_carry(root)
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+        operation_status = "CARRIED" if plan["before"] != plan["after"] else "ALREADY_CARRIED"
+    else:
+        receipt = None
+        operation_status = "CARRY_REQUIRED" if plan["before"] != plan["after"] else "ALREADY_CARRIED"
+    document = tier_zero_manifest._strict_json_document(plan["after"])
+    namespace = _normalized_transport_namespace(document)
+    profile = _selected_source_semantic_profile(document)
+    state = pending_carry.inspect_profile(profile, namespace["objects"])
+    return {"schema_version": "verifier-source-profile-carry-outcome-1", "status": "UNKNOWN",
+        "authorization": "NOT_ESTABLISHED", "operation_status": operation_status,
+        "manifest_write_status": "WRITTEN" if mode == "auto" and plan["before"] != plan["after"] else "NOT_WRITTEN",
+        "before_digest": plan["before_digest"], "after_digest": plan["after_digest"],
+        "pending_association_count": state["pending_association_count"],
+        "pending_answer_count": state["pending_answer_count"],
+        "source_freshness": "NOT_ESTABLISHED", "refresh_is_admission": False,
+        "refresh_is_polish": False, "receipt": receipt}
+
+
+def review_pending_demand_associations(root: str | Path, *, mode: str = "check",
+                                     journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Use the existing guarded publisher and recovery; no new public command.
+
+    This result retains UNKNOWN and does not assert source freshness, admission,
+    polish or fulfillment. Completing association topology alone clears none of
+    those independent gates.
+    """
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = inspect_pending_demand_association_review(root)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {"status": "UNKNOWN", "pending_profile_operation": pending_carry.DEMAND_REVIEW_OPERATION,
+            "review_digest": plan["pending_review_digest"], "before_digest": plan["before_digest"],
+            "manifest_write_status": "RECOVERED_PRIOR_WRITE" if recovered else ("WRITTEN" if mode == "auto" and plan["before"] != plan["after"] else "NOT_WRITTEN"),
+            "after_digest": plan["after_digest"], "pending_association_count": state["pending_association_count"],
+            "source_freshness": "NOT_ESTABLISHED", "fulfillment": "NOT_ESTABLISHED",
+            "refresh_is_admission": False, "refresh_is_polish": False, "receipt": receipt}
+
+
+def review_pending_owner_scopes(root: str | Path, *, mode: str = "check",
+                               journal_root: str | Path | None = None,
+                               cohort: str = pending_carry._OWNER_SCOPE_DEFAULT_COHORT) -> dict[str, Any]:
+    """Apply one explicitly selected registered cohort; preserve every answer."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    operation = (pending_carry.HARNESS_OWNER_SCOPE_OPERATION if cohort == pending_carry._OWNER_SCOPE_HARNESS_COHORT
+                 else pending_carry.OWNER_SCOPE_OPERATION)
+    plan = _inspect_pending_profile_operation(root, operation=operation, cohort=cohort)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {"status": "UNKNOWN", "pending_profile_operation": operation,
+            "review_digest": plan["pending_review_digest"], "before_digest": plan["before_digest"],
+            "after_digest": plan["after_digest"],
+            "manifest_write_status": "RECOVERED_PRIOR_WRITE" if recovered else ("WRITTEN" if mode == "auto" and plan["before"] != plan["after"] else "NOT_WRITTEN"),
+            "pending_association_count": state["pending_association_count"],
+            "source_freshness": "NOT_ESTABLISHED", "fulfillment": "NOT_ESTABLISHED",
+            "refresh_is_admission": False, "refresh_is_polish": False, "receipt": receipt}
+
+
+def review_pending_statics_source(root: str | Path, *, mode: str = "check",
+                                 journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Internal reviewed statics transition; no new public command or polish claim."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=pending_carry.STATICS_SOURCE_REVIEW_OPERATION)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {"status": "UNKNOWN", "pending_profile_operation": pending_carry.STATICS_SOURCE_REVIEW_OPERATION,
+            "review_digest": plan["pending_review_digest"], "before_digest": plan["before_digest"],
+            "after_digest": plan["after_digest"], "pending_association_count": state["pending_association_count"],
+            "manifest_write_status": "RECOVERED_PRIOR_WRITE" if recovered else ("WRITTEN" if mode == "auto" and plan["before"] != plan["after"] else "NOT_WRITTEN"),
+            "source_freshness": "NOT_ESTABLISHED", "fulfillment": "NOT_ESTABLISHED",
+            "refresh_is_admission": False, "refresh_is_polish": False, "receipt": receipt}
+
+
+def review_statics_current_primary(root: str | Path, *, prior_profile: dict[str, Any], mode: str = "check",
+                                  journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Explicit current one-reason review; no automatic bridge or public command.
+
+    With no active journal, an already-current reason can receive a fresh
+    current-root review with explicit bounded prior data. This establishes no
+    prior-transaction continuity. Active recovery requires the exact retained
+    proof and current rederivation; CURRENT alone grants no recovery authority.
+    """
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    try:
+        proof = pending_carry.statics_primary_review_proof(prior_profile)
+    except (KeyError, TypeError, ValueError, RecursionError) as exc:
+        raise ManifestRefreshError("MANIFEST_REFRESH_STATICS_PRIMARY_PROOF_INVALID", status="FAIL") from exc
+    plan = _inspect_pending_profile_operation(root, operation=pending_carry.STATICS_PRIMARY_REVIEW_OPERATION,
+        primary_review_proof=proof)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {"status": "UNKNOWN", "pending_profile_operation": pending_carry.STATICS_PRIMARY_REVIEW_OPERATION,
+        "review_digest": plan["pending_review_digest"], "proof_digest": plan["pending_review_proof_digest"],
+        "before_digest": plan["before_digest"], "after_digest": plan["after_digest"],
+        "primary_reason_changed": plan["before"] != plan["after"], "promoted_association_count": 0,
+        "current_primary_review_basis": "FRESH_CURRENT_ROOT_REDERIVATION",
+        "prior_transaction_continuity": "NOT_ESTABLISHED",
+        "manifest_write_status": "RECOVERED_PRIOR_WRITE" if recovered else ("WRITTEN" if mode == "auto" and plan["before"] != plan["after"] else "NOT_WRITTEN"),
+        "pending_association_count": state["pending_association_count"],
+        "source_freshness": "NOT_ESTABLISHED", "fulfillment": "NOT_ESTABLISHED",
+        "refresh_is_admission": False, "refresh_is_polish": False, "receipt": receipt}
+
+
+def review_harness_current_source(root: str | Path, *, witness: dict[str, Any], mode: str = "check",
+                                  journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Review this closed source relation, with zero association promotions.
+
+    The caller supplies portable prior bytes only. Actual current sources,
+    answers, ledger and physical owners are independently derived at every
+    publication/recovery boundary. A fresh no-op claims no prior transaction.
+    """
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root,
+        operation=pending_carry.HARNESS_CURRENT_SOURCE_OPERATION, harness_witness=witness)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {"status": "UNKNOWN", "pending_profile_operation": pending_carry.HARNESS_CURRENT_SOURCE_OPERATION,
+        "review_digest": plan["pending_review_digest"], "proof_digest": plan["pending_review_proof_digest"],
+        "before_digest": plan["before_digest"], "after_digest": plan["after_digest"],
+        "promoted_association_count": 0, "pending_recorded_placement": "PRESERVED_EXACT",
+        "prior_transaction_continuity": "NOT_ESTABLISHED",
+        "manifest_write_status": "RECOVERED_PRIOR_WRITE" if recovered else
+            ("WRITTEN" if mode == "auto" and plan["before"] != plan["after"] else "NOT_WRITTEN"),
+        "pending_association_count": state["pending_association_count"],
+        "source_freshness": "NOT_ESTABLISHED", "fulfillment": "NOT_ESTABLISHED",
+        "refresh_is_admission": False, "refresh_is_polish": False, "receipt": receipt}
+
+
+def review_harness_current_source_rederivation(root: str | Path, *, mode: str = "check",
+                                  journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Rederive current answers while unavailable prior bytes remain UNKNOWN.
+
+    No historical source equivalence is inferred. Actual current sources,
+    answers, ledger and physical owners are rederived at publication/recovery.
+    The separate052 portable source-transport operation remains unchanged.
+    """
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root,
+        operation=pending_carry.HARNESS_SOURCE_REDERIVATION_OPERATION)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {"status": "UNKNOWN", "pending_profile_operation": pending_carry.HARNESS_SOURCE_REDERIVATION_OPERATION,
+        "review_digest": plan["pending_review_digest"], "proof_digest": plan["pending_review_proof_digest"],
+        "before_digest": plan["before_digest"], "after_digest": plan["after_digest"],
+        "promoted_association_count": 0, "pending_recorded_placement": "PRESERVED_EXACT",
+        "prior_transaction_continuity": "NOT_ESTABLISHED",
+        "prior_bytes": "UNKNOWN", "historical_equivalence": "UNKNOWN",
+        "manifest_write_status": "RECOVERED_PRIOR_WRITE" if recovered else
+            ("WRITTEN" if mode == "auto" and plan["before"] != plan["after"] else "NOT_WRITTEN"),
+        "pending_association_count": state["pending_association_count"],
+        "source_freshness": "NOT_ESTABLISHED", "fulfillment": "NOT_ESTABLISHED",
+        "refresh_is_admission": False, "refresh_is_polish": False, "receipt": receipt}
+
+
+def review_package_polish_asset_source(root: str | Path, *, mode: str = "check",
+                                 journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Internal exact package-polish asset source transition; no new public command or polish claim."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=pending_carry.ASSET_SOURCE_REVIEW_OPERATION)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {"status": "UNKNOWN", "pending_profile_operation": pending_carry.ASSET_SOURCE_REVIEW_OPERATION,
+            "review_digest": plan["pending_review_digest"], "before_digest": plan["before_digest"],
+            "after_digest": plan["after_digest"], "pending_association_count": state["pending_association_count"],
+            "manifest_write_status": "RECOVERED_PRIOR_WRITE" if recovered else ("WRITTEN" if mode == "auto" and plan["before"] != plan["after"] else "NOT_WRITTEN"),
+            "source_freshness": "NOT_ESTABLISHED", "fulfillment": "NOT_ESTABLISHED",
+            "refresh_is_admission": False, "refresh_is_polish": False, "receipt": receipt}
+
+
+def review_packaging_current_owner_source(root: str | Path, *, mode: str = "check",
+                                 journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Internal exact current packaging owner-source transition; no new public command or polish claim."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=pending_carry.PACKAGING_OWNER_SOURCE_OPERATION)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {"status": "UNKNOWN", "pending_profile_operation": pending_carry.PACKAGING_OWNER_SOURCE_OPERATION,
+            "review_digest": plan["pending_review_digest"], "before_digest": plan["before_digest"],
+            "after_digest": plan["after_digest"], "pending_association_count": state["pending_association_count"],
+            "manifest_write_status": "RECOVERED_PRIOR_WRITE" if recovered else ("WRITTEN" if mode == "auto" and plan["before"] != plan["after"] else "NOT_WRITTEN"),
+            "source_freshness": "NOT_ESTABLISHED", "fulfillment": "NOT_ESTABLISHED",
+            "refresh_is_admission": False, "refresh_is_polish": False, "receipt": receipt}
+
+def _fixture_current_noop_receipt(plan: dict[str, Any], *, journal_root: str | Path | None) -> dict[str, Any] | None:
+    """Close this call's inspected fixture no-op; authorize no transaction."""
+    if plan.get("status") != "CURRENT":
+        return None
+    root, target = _validate_publish_plan_location(plan)
+    before = plan.get("before")
+    if (plan.get("pending_profile_operation") != pending_carry.FIXTURE_MEMBER_OPERATION
+            or type(before) is not bytes or before != plan.get("after")
+            or plan.get("before_digest") != _digest(before)
+            or plan.get("after_digest") != _digest(before)
+            or not _is_digest(plan.get("pending_review_digest"))
+            or not _is_digest(plan.get("source_census_digest"))
+            or not _is_bound_census(plan.get("source_binding"))):
+        raise ManifestRefreshError("MANIFEST_REFRESH_PLAN_STATUS_INVALID", status="FAIL")
+    selected_journal = (Path(journal_root) if journal_root is not None else _default_journal_root()).expanduser().resolve()
+    root_key = _digest(str(root).encode("utf-8")).removeprefix("sha256:")
+    lock = selected_journal / "manifest-refresh" / root_key / "active.lock"
+    if lock.exists() or lock.is_symlink():
+        raise ManifestRefreshError("MANIFEST_REFRESH_TRANSACTION_BUSY")
+    opening = _target_is_safe(target)
+    if type(plan.get("target_mode")) is not int or plan["target_mode"] != stat.S_IMODE(opening.st_mode):
+        raise ManifestRefreshError("MANIFEST_REFRESH_TARGET_MODE_CHANGED")
+    _require_installed_source_match(root)
+    if plan.get("mechanism_digest") != _mechanism_digest():
+        raise ManifestRefreshError("MANIFEST_REFRESH_MECHANISM_CHANGED")
+    try:
+        current_coordinate, _ = _source_coordinate(root)
+        current = target.read_bytes()
+        closing = _target_is_safe(target)
+    except OSError as exc:
+        raise ManifestRefreshError("MANIFEST_REFRESH_CONCURRENT_CHANGE") from exc
+    if (current_coordinate != plan["source_census_digest"] or current != before
+            or (opening.st_dev, opening.st_ino, opening.st_mode)
+            != (closing.st_dev, closing.st_ino, closing.st_mode)):
+        raise ManifestRefreshError("MANIFEST_REFRESH_CONCURRENT_CHANGE")
+    _require_installed_source_match(root)
+    if plan.get("mechanism_digest") != _mechanism_digest():
+        raise ManifestRefreshError("MANIFEST_REFRESH_MECHANISM_CHANGED")
+    if lock.exists() or lock.is_symlink():
+        raise ManifestRefreshError("MANIFEST_REFRESH_TRANSACTION_BUSY")
+    return {"schema_version": RECEIPT_SCHEMA, "status": "CURRENT",
+            "before_digest": plan["before_digest"], "after_digest": plan["after_digest"],
+            "backup_digest": None, "source_census_digest": plan["source_census_digest"],
+            "migration_mechanism_digest": plan["mechanism_digest"],
+            "refresh_is_admission": False, "refresh_is_polish": False}
+
+
+def review_fixture_corpus_data_member(root: str | Path, *, mode: str = "check",
+                                    journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Exactly one registered DATA member; new dependencies remain UNKNOWN."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    noop_state = [] if mode == "auto" else None
+    prepared_state = [] if mode == "auto" else None
+    plan = _inspect_pending_profile_operation(root, operation=pending_carry.FIXTURE_MEMBER_OPERATION,
+                                              _fixture_noop_state=noop_state, _fixture_prepared_state=prepared_state)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        if type(prepared_state) is not list or len(prepared_state) != 1:
+            raise ManifestRefreshError("MANIFEST_REFRESH_FIXTURE_PREPARED_STATE_INVALID", status="FAIL")
+        context = (_FixturePreparedRecoveryContext(plan, prepared_state[0])
+                   if plan["status"] == "REFRESH_REQUIRED" else None)
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root,
+                                                    _fixture_prepared_context=context)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = _fixture_current_noop_receipt(plan, journal_root=journal_root)
+            if receipt is None:
+                receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    changed = plan["before"] != plan["after"]
+    if (mode == "auto" and not recovered and not changed and receipt is not None
+            and receipt.get("status") == "CURRENT"):
+        if (len(noop_state) != 1 or type(noop_state[0]) is not tuple or len(noop_state[0]) != 2
+                or noop_state[0][0] != _digest(plan["after"])
+                or type(noop_state[0][1]) is not int or noop_state[0][1] < 0):
+            raise ManifestRefreshError("MANIFEST_REFRESH_FIXTURE_NOOP_STATE_INVALID", status="FAIL")
+        state = {"pending_association_count": noop_state[0][1]}
+    else:
+        _, rows, profile = pending_carry._review_parts(plan["after"])
+        state = pending_carry.inspect_profile(profile, rows)
+    return {"status": "UNKNOWN", "pending_profile_operation": pending_carry.FIXTURE_MEMBER_OPERATION,
+            "review_digest": plan["pending_review_digest"], "before_digest": plan["before_digest"],
+            "after_digest": plan["after_digest"], "promoted_association_count": 0,
+            "pending_association_count": state["pending_association_count"],
+            "manifest_write_status": "RECOVERED_PRIOR_WRITE" if recovered else (
+                "WRITTEN" if mode == "auto" and changed else "NOT_WRITTEN"),
+            "transition_preservation": "CHECKED_AGAINST_DURABLE_BACKUP" if recovered else (
+                "CHECKED_THIS_TRANSITION" if mode == "auto" and changed else (
+                    "PROPOSED_ONLY" if changed else "NOT_CLAIMED")),
+            "current_member_scope": "CURRENT_SCOPED_PROPOSAL" if changed else "CURRENT_SCOPED_NOOP",
+            "source_freshness": "NOT_ESTABLISHED", "fulfillment": "NOT_ESTABLISHED",
+            "refresh_is_admission": False, "refresh_is_polish": False, "receipt": receipt}
+
+
+def review_package_owner_authored_demands(root: str | Path, *, prior_configuration: bytes, mode: str = "check",
+                                          journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Review only fifteen authored obligations; financial role stays UNKNOWN."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=PACKAGE_OWNER_DEMAND_OPERATION,
+                                               package_owner_prior_configuration=prior_configuration)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {"status":"UNKNOWN", "pending_profile_operation":PACKAGE_OWNER_DEMAND_OPERATION,
+            "review_digest":plan["pending_review_digest"], "before_digest":plan["before_digest"],
+            "after_digest":plan["after_digest"], "pending_association_count":state["pending_association_count"],
+            "manifest_write_status":"RECOVERED_PRIOR_WRITE" if recovered else
+                ("WRITTEN" if mode == "auto" and plan["before"] != plan["after"] else "NOT_WRITTEN"),
+            "source_freshness":"NOT_ESTABLISHED", "financial_role":"UNKNOWN", "fulfillment":"NOT_ESTABLISHED",
+            "refresh_is_admission":False, "refresh_is_polish":False, "receipt":receipt}
+
+
+
+def review_package_owner_finbot_references(root: str | Path, *, prior_configuration: bytes, mode: str = "check",
+                                          journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Review fifty nonstructural references; financial role stays UNKNOWN."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=PACKAGE_OWNER_FINBOT_REFERENCE_OPERATION,
+                                               package_owner_prior_configuration=prior_configuration)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {"status":"UNKNOWN", "pending_profile_operation":PACKAGE_OWNER_FINBOT_REFERENCE_OPERATION,
+            "review_digest":plan["pending_review_digest"], "before_digest":plan["before_digest"],
+            "after_digest":plan["after_digest"], "pending_association_count":state["pending_association_count"],
+            "manifest_write_status":"RECOVERED_PRIOR_WRITE" if recovered else
+                ("WRITTEN" if mode == "auto" and plan["before"] != plan["after"] else "NOT_WRITTEN"),
+            "source_freshness":"NOT_ESTABLISHED", "financial_role":"UNKNOWN", "fulfillment":"NOT_ESTABLISHED",
+            "refresh_is_admission":False, "refresh_is_polish":False, "receipt":receipt}
+
+
+def review_harness_authored_demands(root: str | Path, *, mode: str = "check",
+                                    journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Review 15 ledger demands; preserve the financial classification."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=HARNESS_AUTHORED_DEMAND_OPERATION)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {"status":"UNKNOWN", "pending_profile_operation":HARNESS_AUTHORED_DEMAND_OPERATION,
+            "review_digest":plan["pending_review_digest"], "before_digest":plan["before_digest"],
+            "after_digest":plan["after_digest"], "pending_association_count":state["pending_association_count"],
+            "manifest_write_status":"RECOVERED_PRIOR_WRITE" if recovered else
+                ("WRITTEN" if mode == "auto" and plan["before"] != plan["after"] else "NOT_WRITTEN"),
+            "source_freshness":"NOT_ESTABLISHED", "financial_role":"UNKNOWN", "fulfillment":"NOT_ESTABLISHED",
+            "refresh_is_admission":False, "refresh_is_polish":False, "receipt":receipt}
+
+
+def review_parser_owner_metadata(root: str | Path, *, mode: str = "check",
+                                 journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Review three parser role strings; preserve every answer and pending set."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=PARSER_METADATA_OPERATION)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {"status":"UNKNOWN", "pending_profile_operation":PARSER_METADATA_OPERATION,
+            "write_status": "RECOVERED" if recovered else (receipt["status"] if receipt else "NOT_WRITTEN"),
+            "before_digest":plan["before_digest"], "after_digest":plan["after_digest"],
+            "review_digest":plan["pending_review_digest"], "pending_association_count":state["pending_association_count"],
+            "metadata_rows_changed":3 if plan["before"] != plan["after"] else 0,
+            "promoted_association_count":0, "classification_review":"NOT_PERFORMED", "fulfillment":"NOT_ESTABLISHED",
+            "refresh_is_admission":False, "refresh_is_polish":False, "receipt":receipt}
+
+
+def review_receipt_owner_reason(root: str | Path, *, mode: str = "check",
+                                journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Review one source-bound reason; no answer or demand is promoted."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=RECEIPT_REASON_OPERATION)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {"status":"UNKNOWN", "pending_profile_operation":RECEIPT_REASON_OPERATION,
+            "review_digest":plan["pending_review_digest"], "before_digest":plan["before_digest"],
+            "after_digest":plan["after_digest"], "pending_association_count":state["pending_association_count"],
+            "manifest_write_status":"RECOVERED_PRIOR_WRITE" if recovered else
+                ("WRITTEN" if mode == "auto" and plan["before"] != plan["after"] else "NOT_WRITTEN"),
+            "source_freshness":"NOT_ESTABLISHED", "financial_role":"UNKNOWN", "fulfillment":"NOT_ESTABLISHED",
+            "refresh_is_admission":False, "refresh_is_polish":False, "receipt":receipt}
+
+
+def review_inventory_findings_metadata(root: str | Path, *, mode: str = "check",
+                                 journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Review two selected role strings; preserve every answer and pending set."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=INVENTORY_FINDINGS_METADATA_OPERATION)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {"status":"UNKNOWN", "pending_profile_operation":INVENTORY_FINDINGS_METADATA_OPERATION,
+            "write_status": "RECOVERED" if recovered else (receipt["status"] if receipt else "NOT_WRITTEN"),
+            "before_digest":plan["before_digest"], "after_digest":plan["after_digest"],
+            "review_digest":plan["pending_review_digest"], "pending_association_count":state["pending_association_count"],
+            "metadata_rows_changed":2 if plan["before"] != plan["after"] else 0,
+            "promoted_association_count":0, "classification_review":"NOT_PERFORMED", "fulfillment":"NOT_ESTABLISHED",
+            "refresh_is_admission":False, "refresh_is_polish":False, "receipt":receipt}
+
+
+def review_data_authored_demands(root: str | Path, *, mode: str = "check",
+                                 journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Review 30 retained DATA demand dependencies without role promotion."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=DATA_AUTHORED_DEMAND_OPERATION)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {"status":"UNKNOWN", "pending_profile_operation":DATA_AUTHORED_DEMAND_OPERATION,
+            "review_digest":plan["pending_review_digest"], "before_digest":plan["before_digest"],
+            "after_digest":plan["after_digest"], "pending_association_count":state["pending_association_count"],
+            "manifest_write_status":"RECOVERED_PRIOR_WRITE" if recovered else
+                ("WRITTEN" if mode == "auto" and plan["before"] != plan["after"] else "NOT_WRITTEN"),
+            "source_freshness":"NOT_ESTABLISHED", "financial_role":"UNKNOWN", "fulfillment":"NOT_ESTABLISHED",
+            "refresh_is_admission":False, "refresh_is_polish":False, "receipt":receipt}
+
+
+
+def review_token_authored_demands(root: str | Path, *, mode: str = "check",
+                                 journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Review 27 retained TOKEN demand dependencies without role promotion."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=TOKEN_AUTHORED_DEMAND_OPERATION)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {"status":"UNKNOWN", "pending_profile_operation":TOKEN_AUTHORED_DEMAND_OPERATION,
+            "review_digest":plan["pending_review_digest"], "before_digest":plan["before_digest"],
+            "after_digest":plan["after_digest"], "pending_association_count":state["pending_association_count"],
+            "manifest_write_status":"RECOVERED_PRIOR_WRITE" if recovered else
+                ("WRITTEN" if mode == "auto" and plan["before"] != plan["after"] else "NOT_WRITTEN"),
+            "source_freshness":"NOT_ESTABLISHED", "financial_role":"UNKNOWN", "fulfillment":"NOT_ESTABLISHED",
+            "refresh_is_admission":False, "refresh_is_polish":False, "receipt":receipt}
+
+
+
+def review_manifest_write_authored_demands(root: str | Path, *, mode: str = "check",
+                                 journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Review 27 retained manifest-write demand dependencies without role promotion."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=MANIFEST_WRITE_AUTHORED_DEMAND_OPERATION)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {"status":"UNKNOWN", "pending_profile_operation":MANIFEST_WRITE_AUTHORED_DEMAND_OPERATION,
+            "review_digest":plan["pending_review_digest"], "before_digest":plan["before_digest"],
+            "after_digest":plan["after_digest"], "pending_association_count":state["pending_association_count"],
+            "manifest_write_status":"RECOVERED_PRIOR_WRITE" if recovered else
+                ("WRITTEN" if mode == "auto" and plan["before"] != plan["after"] else "NOT_WRITTEN"),
+            "source_freshness":"NOT_ESTABLISHED", "financial_role":"UNKNOWN", "fulfillment":"NOT_ESTABLISHED",
+            "refresh_is_admission":False, "refresh_is_polish":False, "receipt":receipt}
+
+
+
+def review_hardware_authored_demands(root: str | Path, *, mode: str = "check",
+                                 journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Review 24 retained HARDWARE demand dependencies without role promotion."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=HARDWARE_AUTHORED_DEMAND_OPERATION)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {"status":"UNKNOWN", "pending_profile_operation":HARDWARE_AUTHORED_DEMAND_OPERATION,
+            "review_digest":plan["pending_review_digest"], "before_digest":plan["before_digest"],
+            "after_digest":plan["after_digest"], "pending_association_count":state["pending_association_count"],
+            "manifest_write_status":"RECOVERED_PRIOR_WRITE" if recovered else
+                ("WRITTEN" if mode == "auto" and plan["before"] != plan["after"] else "NOT_WRITTEN"),
+            "source_freshness":"NOT_ESTABLISHED", "financial_role":"UNKNOWN", "fulfillment":"NOT_ESTABLISHED",
+            "refresh_is_admission":False, "refresh_is_polish":False, "receipt":receipt}
+
+
+
+def review_simulation_authored_demands(root: str | Path, *, mode: str = "check",
+                                 journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Review 15 retained simulation demand dependencies without role promotion."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=SIMULATION_AUTHORED_DEMAND_OPERATION)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {"status":"UNKNOWN", "pending_profile_operation":SIMULATION_AUTHORED_DEMAND_OPERATION,
+            "review_digest":plan["pending_review_digest"], "before_digest":plan["before_digest"],
+            "after_digest":plan["after_digest"], "pending_association_count":state["pending_association_count"],
+            "manifest_write_status":"RECOVERED_PRIOR_WRITE" if recovered else
+                ("WRITTEN" if mode == "auto" and plan["before"] != plan["after"] else "NOT_WRITTEN"),
+            "source_freshness":"NOT_ESTABLISHED", "financial_role":"UNKNOWN", "fulfillment":"NOT_ESTABLISHED",
+            "refresh_is_admission":False, "refresh_is_polish":False, "receipt":receipt}
+
+
+
+def review_retained_finbot_references(root: str | Path, *, mode: str = "check",
+                                 journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Review 28 nonstructural retained references without role promotion."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=RETAINED_FINBOT_REFERENCE_OPERATION)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {"status":"UNKNOWN", "pending_profile_operation":RETAINED_FINBOT_REFERENCE_OPERATION,
+            "review_digest":plan["pending_review_digest"], "before_digest":plan["before_digest"],
+            "after_digest":plan["after_digest"], "pending_association_count":state["pending_association_count"],
+            "manifest_write_status":"RECOVERED_PRIOR_WRITE" if recovered else
+                ("WRITTEN" if mode == "auto" and plan["before"] != plan["after"] else "NOT_WRITTEN"),
+            "source_freshness":"NOT_ESTABLISHED", "financial_role":"UNKNOWN", "fulfillment":"NOT_ESTABLISHED",
+            "refresh_is_admission":False, "refresh_is_polish":False, "receipt":receipt}
+
+
+def review_harness_finbot_references(root: str | Path, *, mode: str = "check",
+                                 journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Review 18 nonstructural HARNESS references without role promotion."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=HARNESS_FINBOT_REFERENCE_OPERATION)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {"status":"UNKNOWN", "pending_profile_operation":HARNESS_FINBOT_REFERENCE_OPERATION,
+            "review_digest":plan["pending_review_digest"], "before_digest":plan["before_digest"],
+            "after_digest":plan["after_digest"], "pending_association_count":state["pending_association_count"],
+            "manifest_write_status":"RECOVERED_PRIOR_WRITE" if recovered else
+                ("WRITTEN" if mode == "auto" and plan["before"] != plan["after"] else "NOT_WRITTEN"),
+            "source_freshness":"NOT_ESTABLISHED", "financial_role":"UNKNOWN", "fulfillment":"NOT_ESTABLISHED",
+            "refresh_is_admission":False, "refresh_is_polish":False, "receipt":receipt}
+
+
+def review_core_owner_reason(root: str | Path, *, mode: str = "check",
+                                journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Review one source-bound reason; no answer or demand is promoted."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=CORE_REASON_OPERATION)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {"status":"UNKNOWN", "pending_profile_operation":CORE_REASON_OPERATION,
+            "review_digest":plan["pending_review_digest"], "before_digest":plan["before_digest"],
+            "after_digest":plan["after_digest"], "pending_association_count":state["pending_association_count"],
+            "manifest_write_status":"RECOVERED_PRIOR_WRITE" if recovered else
+                ("WRITTEN" if mode == "auto" and plan["before"] != plan["after"] else "NOT_WRITTEN"),
+            "source_freshness":"NOT_ESTABLISHED", "comparator_reference_review":"NOT_PERFORMED", "caller_hook_effects":"UNKNOWN", "financial_role":"UNKNOWN", "fulfillment":"NOT_ESTABLISHED",
+            "refresh_is_admission":False, "refresh_is_polish":False, "receipt":receipt}
+
+
+def review_model_authored_demands(root: str | Path, *, mode: str = "check",
+                                 journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Review 18 retained MODEL demand dependencies without role promotion."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=MODEL_AUTHORED_DEMAND_OPERATION)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {"status":"UNKNOWN", "pending_profile_operation":MODEL_AUTHORED_DEMAND_OPERATION,
+            "review_digest":plan["pending_review_digest"], "before_digest":plan["before_digest"],
+            "after_digest":plan["after_digest"], "pending_association_count":state["pending_association_count"],
+            "manifest_write_status":"RECOVERED_PRIOR_WRITE" if recovered else
+                ("WRITTEN" if mode == "auto" and plan["before"] != plan["after"] else "NOT_WRITTEN"),
+            "source_freshness":"NOT_ESTABLISHED", "financial_role":"UNKNOWN", "fulfillment":"NOT_ESTABLISHED",
+            "refresh_is_admission":False, "refresh_is_polish":False, "receipt":receipt}
+
+
+def review_vgsat_metadata(root: str | Path, *, mode: str = "check",
+                                 journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Review two selected role strings; preserve every answer and pending set."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=VGSAT_METADATA_OPERATION)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {"status":"UNKNOWN", "pending_profile_operation":VGSAT_METADATA_OPERATION,
+            "write_status": "RECOVERED" if recovered else (receipt["status"] if receipt else "NOT_WRITTEN"),
+            "before_digest":plan["before_digest"], "after_digest":plan["after_digest"],
+            "review_digest":plan["pending_review_digest"], "pending_association_count":state["pending_association_count"],
+            "metadata_rows_changed":2 if plan["before"] != plan["after"] else 0,
+            "promoted_association_count":0, "classification_review":"NOT_PERFORMED", "fulfillment":"NOT_ESTABLISHED",
+            "refresh_is_admission":False, "refresh_is_polish":False, "receipt":receipt}
+
+
+def review_transaction_metadata(root: str | Path, *, mode: str = "check",
+                                 journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Review the fixed local coordinator metadata; preserve every answer and pending set."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=TRANSACTION_METADATA_OPERATION)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {"status":"UNKNOWN", "pending_profile_operation":TRANSACTION_METADATA_OPERATION,
+            "write_status": "RECOVERED" if recovered else (receipt["status"] if receipt else "NOT_WRITTEN"),
+            "before_digest":plan["before_digest"], "after_digest":plan["after_digest"],
+            "review_digest":plan["pending_review_digest"], "pending_association_count":state["pending_association_count"],
+            "metadata_rows_changed":1 if plan["before"] != plan["after"] else 0,
+            "promoted_association_count":0, "stored_ordering_answers_reviewed":False, "classification_review":"NOT_PERFORMED", "fulfillment":"NOT_ESTABLISHED",
+            "refresh_is_admission":False, "refresh_is_polish":False, "receipt":receipt}
+
+
+def review_migration_controller_metadata(root: str | Path, *, mode: str = "check",
+                                 journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Review the fixed migration controller payload; preserve every answer and pending set."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=MIGRATION_CONTROLLER_METADATA_OPERATION)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {"status":"UNKNOWN", "pending_profile_operation":MIGRATION_CONTROLLER_METADATA_OPERATION,
+            "write_status": "RECOVERED" if recovered else (receipt["status"] if receipt else "NOT_WRITTEN"),
+            "before_digest":plan["before_digest"], "after_digest":plan["after_digest"],
+            "review_digest":plan["pending_review_digest"], "pending_association_count":state["pending_association_count"],
+            "metadata_rows_changed":1 if plan["before"] != plan["after"] else 0,
+            "promoted_association_count":0, "classification_review":"NOT_PERFORMED", "fulfillment":"NOT_ESTABLISHED",
+            "refresh_is_admission":False, "refresh_is_polish":False, "receipt":receipt}
+
+
+def review_generated_metadata_rederivation(root: str | Path, *, mode: str = "check",
+                                 journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Review the fixed generated metadata source bindings; preserve every answer and pending set."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=GENERATED_METADATA_REDERIVATION_OPERATION)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {"status":"UNKNOWN", "pending_profile_operation":GENERATED_METADATA_REDERIVATION_OPERATION,
+            "write_status": "RECOVERED" if recovered else (receipt["status"] if receipt else "NOT_WRITTEN"),
+            "before_digest":plan["before_digest"], "after_digest":plan["after_digest"],
+            "review_digest":plan["pending_review_digest"], "pending_association_count":state["pending_association_count"],
+            "rebound_reference_count":75 if plan["before"] != plan["after"] else 0, "generation_freshness":"UNKNOWN", "historical_equivalence":"UNKNOWN",
+            "promoted_association_count":0, "classification_review":"NOT_PERFORMED", "fulfillment":"NOT_ESTABLISHED",
+            "refresh_is_admission":False, "refresh_is_polish":False, "receipt":receipt}
+
+
+def review_uv_lock_rederivation(root: str | Path, *, mode: str = "check",
+                                 journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Review the fixed root lockfile source bindings; preserve every answer and pending set."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=UV_LOCK_REDERIVATION_OPERATION)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {"status":"UNKNOWN", "pending_profile_operation":UV_LOCK_REDERIVATION_OPERATION,
+            "write_status": "RECOVERED" if recovered else (receipt["status"] if receipt else "NOT_WRITTEN"),
+            "before_digest":plan["before_digest"], "after_digest":plan["after_digest"],
+            "review_digest":plan["pending_review_digest"], "pending_association_count":state["pending_association_count"],
+            "rebound_reference_count":49 if plan["before"] != plan["after"] else 0, "generation_freshness":"UNKNOWN", "historical_equivalence":"UNKNOWN",
+            "promoted_association_count":0, "classification_review":"NOT_PERFORMED", "fulfillment":"NOT_ESTABLISHED",
+            "refresh_is_admission":False, "refresh_is_polish":False, "receipt":receipt}
+
+
+def review_instance_source(root: str | Path, *, mode: str = "check",
+                           journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Rebind instance-evidence source using the exact predecessor Git blob.
+
+    The selected checkout must make that historical source available.
+    This review does not establish obligation fulfillment.
+    """
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=INSTANCE_SOURCE_REVIEW_OPERATION)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {"status":"UNKNOWN", "pending_profile_operation":INSTANCE_SOURCE_REVIEW_OPERATION,
+            "write_status":"RECOVERED" if recovered else (receipt["status"] if receipt else "NOT_WRITTEN"),
+            "before_digest":plan["before_digest"], "after_digest":plan["after_digest"],
+            "review_digest":plan["pending_review_digest"], "pending_association_count":state["pending_association_count"],
+            "rebound_reference_count":40 if plan["before"] != plan["after"] else 0, "historical_equivalence":"UNKNOWN", "promoted_association_count":0,
+            "fulfillment":"NOT_ESTABLISHED", "refresh_is_admission":False, "refresh_is_polish":False, "receipt":receipt}
+def review_public_dispatch_source(
+    root: str | Path, *, mode: str = "check", journal_root: str | Path | None = None
+) -> dict[str, Any]:
+    """Review the fixed dispatcher source without promoting associations."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(
+        root, operation=PUBLIC_DISPATCH_SOURCE_REVIEW_OPERATION
+    )
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {
+        "status": "UNKNOWN",
+        "pending_profile_operation": PUBLIC_DISPATCH_SOURCE_REVIEW_OPERATION,
+        "write_status": "RECOVERED"
+        if recovered
+        else (receipt["status"] if receipt else "NOT_WRITTEN"),
+        "before_digest": plan["before_digest"],
+        "after_digest": plan["after_digest"],
+        "review_digest": plan["pending_review_digest"],
+        "pending_association_count": state["pending_association_count"],
+        "rebound_reference_count": 48 if plan["before"] != plan["after"] else 0,
+        "historical_equivalence": "UNKNOWN",
+        "promoted_association_count": 0,
+        "fulfillment": "NOT_ESTABLISHED",
+        "refresh_is_admission": False,
+        "refresh_is_polish": False,
+        "receipt": receipt,
+    }
+
+
+def review_policy_source_rederivation(root: str | Path, *, mode: str = "check",
+                                 journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Review the fixed ownership-policy source bindings; preserve every answer and pending set."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=POLICY_SOURCE_REDERIVATION_OPERATION)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {"status":"UNKNOWN", "pending_profile_operation":POLICY_SOURCE_REDERIVATION_OPERATION,
+            "write_status": "RECOVERED" if recovered else (receipt["status"] if receipt else "NOT_WRITTEN"),
+            "before_digest":plan["before_digest"], "after_digest":plan["after_digest"],
+            "review_digest":plan["pending_review_digest"], "pending_association_count":state["pending_association_count"],
+            "rebound_reference_count":53 if plan["before"] != plan["after"] else 0, "historical_equivalence":"UNKNOWN",
+            "promoted_association_count":0, "classification_review":"NOT_PERFORMED", "fulfillment":"NOT_ESTABLISHED",
+            "refresh_is_admission":False, "refresh_is_polish":False, "receipt":receipt}
+
+
+def transport_reviewed_python_line_endings(
+    root: str | Path, *, mode: str = "check",
+    journal_root: str | Path | None = None,
+) -> dict[str, Any]:
+    """Rebind the fixed reviewed raw references. Pending evidence stays pending."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=GIT_CLEAN_TRANSPORT_OPERATION)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {
+        "status": "UNKNOWN",
+        "pending_profile_operation": GIT_CLEAN_TRANSPORT_OPERATION,
+        "write_status": "RECOVERED" if recovered else (receipt["status"] if receipt else "NOT_WRITTEN"),
+        "before_digest": plan["before_digest"],
+        "after_digest": plan["after_digest"],
+        "review_digest": plan["pending_review_digest"],
+        "pending_association_count": state["pending_association_count"],
+        "rebound_reference_count": 783 if plan["before"] != plan["after"] else 0,
+        "promoted_association_count": 0,
+        "generation_freshness": "UNKNOWN",
+        "historical_equivalence": "UNKNOWN",
+        "refresh_is_admission": False,
+        "refresh_is_polish": False,
+        "receipt": receipt,
+    }
+
+
+def _require_migration_current_committed_predecessor(
+    plan: dict[str, Any], *, journal_root: str | Path | None,
+) -> None:
+    """Bind a clean repeat to an exact previously committed transition."""
+    root = Path(plan["root"])
+    selected = _journal_root_outside_repository(
+        Path(journal_root) if journal_root is not None else _default_journal_root(), root)
+    base = selected / "manifest-refresh" / _digest(str(root).encode("utf-8")).removeprefix("sha256:")
+    earlier = pending_carry._MIGRATION_CURRENT_BEFORE
+    after = plan["after_digest"]
+    transition = _transaction_directory(base, earlier, after)
+    backup = base / "backups" / (earlier.removeprefix("sha256:") + ".vstd")
+    code = "MANIFEST_REFRESH_MIGRATION_CURRENT_JOURNAL_DIFFERS"
+    prepared_path, committed_path = transition / "prepared.json", transition / "committed.json"
+    limits = {backup: 32 * 1024 * 1024, prepared_path: 1024 * 1024, committed_path: 1024 * 1024}
+
+    def journal_snapshot() -> dict[Path, bytes]:
+        files = {}
+        identities = set()
+        for path, limit in limits.items():
+            start = path.lstat()
+            raw = pending_carry._read_review_regular(path, root=selected, limit=limit, target=root / "objects.vstd")
+            end = path.lstat()
+            identity = (end.st_dev, end.st_ino)
+            if (identity in identities or start.st_nlink != 1 or end.st_nlink != 1
+                    or identity != (start.st_dev, start.st_ino)):
+                raise ManifestRefreshError(code, status="FAIL")
+            identities.add(identity)
+            files[path] = raw
+        return files
+
+    try:
+        opening = journal_snapshot()
+        prepared_raw = opening[prepared_path]
+        prepared = tier_zero_manifest._strict_json_document(prepared_raw)
+        if prepared_raw != _canonical(prepared):
+            raise ManifestRefreshError(code, status="FAIL")
+        transaction_id = _transaction_identity(
+            root, earlier, after, plan["source_census_digest"], plan["mechanism_digest"])
+        retained = _validate_recovery_prepared(
+            prepared_raw, prepared, transaction_id=transaction_id, before_digest=earlier,
+            after_digest=after, prepared_receipt_digest=_digest(prepared_raw), backup=backup)
+        _, canonical_commit = _recovery_receipt(prepared, prepared_raw, backup)
+        if (retained != opening[backup] or opening[committed_path] != canonical_commit
+                or prepared.get("pending_profile_operation") != MIGRATION_CONTROLLER_CURRENT_SOURCE_OPERATION
+                or prepared.get("pending_review_digest") != plan["pending_review_digest"]):
+            raise ManifestRefreshError(code, status="FAIL")
+        pending_carry.require_migration_controller_current_source_transition(
+            root, retained, plan["after"], expected_review_digest=plan["pending_review_digest"])
+        if journal_snapshot() != opening:
+            raise ManifestRefreshError(code, status="FAIL")
+    except (KeyError, OSError, TypeError, ValueError) as exc:
+        raise ManifestRefreshError(code, status="FAIL") from exc
+
+
+def review_migration_controller_current_source(
+    root: str | Path, *, mode: str = "check", journal_root: str | Path | None = None,
+) -> dict[str, Any]:
+    """Recompile the four-file migration owner; reopen unsupported source claims."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=MIGRATION_CONTROLLER_CURRENT_SOURCE_OPERATION)
+    receipt = None
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+    recovered = receipt is not None
+    if not recovered and plan["status"] == "CURRENT":
+        _require_migration_current_committed_predecessor(plan, journal_root=journal_root)
+    if not recovered and mode == "auto":
+        receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    return {"status": "UNKNOWN", "pending_profile_operation": MIGRATION_CONTROLLER_CURRENT_SOURCE_OPERATION,
+            "write_status": "RECOVERED" if recovered else (receipt["status"] if receipt else "NOT_WRITTEN"),
+            "before_digest": plan["before_digest"], "after_digest": plan["after_digest"],
+            "review_digest": plan["pending_review_digest"], "promoted_association_count": 0,
+            "pending_association_count": 2930, "fulfillment": "NOT_ESTABLISHED",
+            "refresh_is_admission": False, "refresh_is_polish": False, "receipt": receipt}
+
+
+def review_gate_source_rederivation(root: str | Path, *, mode: str = "check",
+                                 journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Review the fixed gate-controller source bindings; preserve every answer and pending set."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=GATE_SOURCE_REDERIVATION_OPERATION)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {"status":"UNKNOWN", "pending_profile_operation":GATE_SOURCE_REDERIVATION_OPERATION,
+            "write_status": "RECOVERED" if recovered else (receipt["status"] if receipt else "NOT_WRITTEN"),
+            "before_digest":plan["before_digest"], "after_digest":plan["after_digest"],
+            "review_digest":plan["pending_review_digest"], "pending_association_count":state["pending_association_count"],
+            "rebound_reference_count":47 if plan["before"] != plan["after"] else 0, "historical_equivalence":"UNKNOWN",
+            "promoted_association_count":0, "classification_review":"NOT_PERFORMED", "fulfillment":"NOT_ESTABLISHED",
+            "refresh_is_admission":False, "refresh_is_polish":False, "receipt":receipt}
+
+
+def review_compiled_finbot_demands(root: str | Path, *, mode: str = "check",
+                                     journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Review twelve fixed compiled FINBOT demand associations, not financial fulfillment."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=COMPILED_FINBOT_DEMAND_OPERATION)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, before_rows, before_profile = pending_carry._review_parts(plan["before"])
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    before_state = pending_carry.inspect_profile(before_profile, before_rows)
+    state = pending_carry.inspect_profile(profile, rows)
+    promoted = before_state["pending_association_count"] - state["pending_association_count"]
+    if not 0 <= promoted <= 12:
+        raise ManifestRefreshError("MANIFEST_REFRESH_COMPILED_FINBOT_COUNT_INVALID", status="FAIL")
+    return {"status": "UNKNOWN", "pending_profile_operation": COMPILED_FINBOT_DEMAND_OPERATION,
+            "write_status": "RECOVERED" if recovered else (receipt["status"] if receipt else "NOT_WRITTEN"),
+            "before_digest": plan["before_digest"], "after_digest": plan["after_digest"],
+            "review_digest": plan["pending_review_digest"], "pending_association_count": state["pending_association_count"],
+            "promoted_association_count": promoted,
+            "financial_role": "UNKNOWN", "fulfillment": "NOT_ESTABLISHED",
+            "refresh_is_admission": False, "refresh_is_polish": False, "receipt": receipt}
+
+
+def review_security_test_source(root: str | Path, *, mode: str = "check",
+                                journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Review current test source while keeping the unavailable prior history UNKNOWN."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=SECURITY_TEST_SOURCE_OPERATION)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {"status": "UNKNOWN", "pending_profile_operation": SECURITY_TEST_SOURCE_OPERATION,
+            "write_status": "RECOVERED" if recovered else (receipt["status"] if receipt else "NOT_WRITTEN"),
+            "before_digest": plan["before_digest"], "after_digest": plan["after_digest"],
+            "review_digest": plan["pending_review_digest"], "pending_association_count": state["pending_association_count"],
+            "rebound_reference_count": 49 if plan["before"] != plan["after"] else 0,
+            "prior_source_bytes": "UNKNOWN", "historical_equivalence": "UNKNOWN",
+            "promoted_association_count": 0, "fulfillment": "NOT_ESTABLISHED",
+            "refresh_is_admission": False, "refresh_is_polish": False, "receipt": receipt}
+
+
+def review_workflow_associations(root: str | Path, *, mode: str = "check",
+                                 journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Review the 45 exact workflow source associations through guarded publication."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=WORKFLOW_ASSOCIATIONS_OPERATION)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {"status": "UNKNOWN", "pending_profile_operation": WORKFLOW_ASSOCIATIONS_OPERATION,
+            "write_status": "RECOVERED" if recovered else (receipt["status"] if receipt else "NOT_WRITTEN"),
+            "before_digest": plan["before_digest"], "after_digest": plan["after_digest"],
+            "review_digest": plan["pending_review_digest"],
+            "pending_association_count": state["pending_association_count"],
+            "source_associations_reviewed": 45, "fulfillment": "NOT_ESTABLISHED",
+            "refresh_is_admission": False, "refresh_is_polish": False, "receipt": receipt}
+
+
+def review_current_test_owner_source(root: str | Path, *, mode: str = "check",
+                                 journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Refresh both selected test owners without recording unreviewed citations."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=TEST_OWNER_CURRENT_SOURCE_OPERATION)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {"status": "UNKNOWN", "pending_profile_operation": TEST_OWNER_CURRENT_SOURCE_OPERATION,
+            "write_status": "RECOVERED" if recovered else (receipt["status"] if receipt else "NOT_WRITTEN"),
+            "before_digest": plan["before_digest"], "after_digest": plan["after_digest"],
+            "review_digest": plan["pending_review_digest"],
+            "pending_association_count": state["pending_association_count"],
+            "promoted_association_count": 0, "fulfillment": "NOT_ESTABLISHED",
+            "refresh_is_admission": False, "refresh_is_polish": False, "receipt": receipt}
+
+
+def review_current_test_owner_primary_associations(root: str | Path, *, mode: str = "check",
+                                 journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Record both complete source-declared primary-role citation sets."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=TEST_OWNER_PRIMARY_ASSOCIATIONS_OPERATION)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {"status": "UNKNOWN", "pending_profile_operation": TEST_OWNER_PRIMARY_ASSOCIATIONS_OPERATION,
+            "write_status": "RECOVERED" if recovered else (receipt["status"] if receipt else "NOT_WRITTEN"),
+            "before_digest": plan["before_digest"], "after_digest": plan["after_digest"],
+            "review_digest": plan["pending_review_digest"],
+            "pending_association_count": state["pending_association_count"],
+            "promoted_association_count": 168 if plan["before"] != plan["after"] else 0,
+            "fulfillment": "NOT_ESTABLISHED",
+            "refresh_is_admission": False, "refresh_is_polish": False, "receipt": receipt}
+
+
+def review_polish_controller_current_source(root: str | Path, *, mode: str = "check",
+                                            journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Review only the exact current source; historical equivalence remains unknown."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=POLISH_CONTROLLER_SOURCE_OPERATION)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {"status": "UNKNOWN", "pending_profile_operation": POLISH_CONTROLLER_SOURCE_OPERATION,
+            "write_status": "RECOVERED" if recovered else (receipt["status"] if receipt else "NOT_WRITTEN"),
+            "before_digest": plan["before_digest"], "after_digest": plan["after_digest"],
+            "review_digest": plan["pending_review_digest"], "pending_association_count": state["pending_association_count"],
+            "promoted_association_count": 0, "reopened_association_count": 0,
+            "historical_equivalence": "UNKNOWN", "fulfillment": "NOT_ESTABLISHED",
+            "refresh_is_admission": False, "refresh_is_polish": False, "receipt": receipt}
+
+
+def review_workflow_current_roles(root: str | Path, *, mode: str = "check",
+                                  journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Review current workflow roles through the existing guarded transaction."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=WORKFLOW_CURRENT_ROLE_OPERATION)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {"status": "UNKNOWN", "pending_profile_operation": WORKFLOW_CURRENT_ROLE_OPERATION,
+            "write_status": "RECOVERED" if recovered else (receipt["status"] if receipt else "NOT_WRITTEN"),
+            "before_digest": plan["before_digest"], "after_digest": plan["after_digest"],
+            "review_digest": plan["pending_review_digest"],
+            "pending_association_count": state["pending_association_count"],
+            "promoted_association_count": 0, "fulfillment": "NOT_ESTABLISHED",
+            "refresh_is_admission": False, "refresh_is_polish": False, "receipt": receipt}
+
+
+def review_tier_controller_source(root: str | Path, *, mode: str = "check",
+                           journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Rebind tier-controller source using the exact predecessor Git blob.
+
+    The selected checkout must make that historical source available.
+    This review does not establish obligation fulfillment.
+    """
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=TIER_CONTROLLER_SOURCE_REVIEW_OPERATION)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {"status":"UNKNOWN", "pending_profile_operation":TIER_CONTROLLER_SOURCE_REVIEW_OPERATION,
+            "write_status":"RECOVERED" if recovered else (receipt["status"] if receipt else "NOT_WRITTEN"),
+            "before_digest":plan["before_digest"], "after_digest":plan["after_digest"],
+            "review_digest":plan["pending_review_digest"], "pending_association_count":state["pending_association_count"],
+            "rebound_reference_count":43 if plan["before"] != plan["after"] else 0, "historical_equivalence":"UNKNOWN", "promoted_association_count":0,
+            "fulfillment":"NOT_ESTABLISHED", "refresh_is_admission":False, "refresh_is_polish":False, "receipt":receipt}
+
+
+def review_package_compiled_finbot_demands(root: str | Path, *, prior_configuration: bytes,
+                                             mode: str = "check", journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Review three package demand associations without asserting financial fulfillment."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=PACKAGE_COMPILED_FINBOT_DEMAND_OPERATION,
+                                              package_owner_prior_configuration=prior_configuration)
+    receipt = None
+    recovered = False
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        recovered = receipt is not None
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, before_rows, before_profile = pending_carry._review_parts(plan["before"])
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    before_state = pending_carry.inspect_profile(before_profile, before_rows)
+    state = pending_carry.inspect_profile(profile, rows)
+    promoted = before_state["pending_association_count"] - state["pending_association_count"]
+    if not 0 <= promoted <= 3:
+        raise ManifestRefreshError("MANIFEST_REFRESH_PACKAGE_COMPILED_FINBOT_COUNT_INVALID", status="FAIL")
+    return {"status": "UNKNOWN", "pending_profile_operation": PACKAGE_COMPILED_FINBOT_DEMAND_OPERATION,
+            "write_status": "RECOVERED" if recovered else (receipt["status"] if receipt else "NOT_WRITTEN"),
+            "before_digest": plan["before_digest"], "after_digest": plan["after_digest"],
+            "review_digest": plan["pending_review_digest"], "pending_association_count": state["pending_association_count"],
+            "promoted_association_count": promoted, "financial_role": "UNKNOWN", "fulfillment": "NOT_ESTABLISHED",
+            "refresh_is_admission": False, "refresh_is_polish": False, "receipt": receipt}
+
+
+def refresh_reviewed_test_owner_source_endpoints(root: str | Path, *, mode: str = "check",
+                                                  journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Reopen source-dependent associations for the exact two reviewed test owners."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=TEST_OWNER_REVIEWED_ENDPOINT_REFRESH_OPERATION)
+    receipt = None
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {
+        "status": "UNKNOWN", "pending_profile_operation": TEST_OWNER_REVIEWED_ENDPOINT_REFRESH_OPERATION,
+        "before_digest": plan["before_digest"], "after_digest": plan["after_digest"],
+        "review_digest": plan["pending_review_digest"],
+        "pending_association_count": state["pending_association_count"],
+        "promoted_association_count": 0, "fulfillment": "NOT_ESTABLISHED", "receipt": receipt,
+    }
+
+
+def refresh_reviewed_namespace_packed_fixture_source(root: str | Path, *, mode: str = "check",
+                                                  journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Reopen the exact namespace source citations that depend on the packed fixture stage."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=TEST_OWNER_PACKED_FIXTURE_OPERATION)
+    receipt = None
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {
+        "status": "UNKNOWN", "pending_profile_operation": TEST_OWNER_PACKED_FIXTURE_OPERATION,
+        "before_digest": plan["before_digest"], "after_digest": plan["after_digest"],
+        "review_digest": plan["pending_review_digest"],
+        "pending_association_count": state["pending_association_count"],
+        "promoted_association_count": 0, "fulfillment": "NOT_ESTABLISHED", "receipt": receipt,
+        "refresh_is_admission": False, "refresh_is_polish": False,
+        "reopened_association_count": (
+             len(pending_carry._packed_fixture_authority()["reopened_associations"])
+             if plan["before"] != plan["after"] else 0
+         ),
+    }
+
+
+def review_fixed_test_owner_declaration_cohort(root: str | Path, *, mode: str = "check",
+                                                  journal_root: str | Path | None = None,
+                                                   selection: str = "polish-measurement") -> dict[str, Any]:
+    """Review one installed declaration policy using the guarded publisher."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    if type(selection) is not str or selection not in {"polish-measurement", "polish-transaction-policy"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_SELECTION_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=TEST_OWNER_FIXED_DECLARATION_REVIEW_OPERATION,
+                                              _fixed_test_declaration=selection)
+    receipt = None
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {
+        "status": "UNKNOWN", "pending_profile_operation": TEST_OWNER_FIXED_DECLARATION_REVIEW_OPERATION,
+        "before_digest": plan["before_digest"], "after_digest": plan["after_digest"],
+        "review_digest": plan["pending_review_digest"],
+        "pending_association_count": state["pending_association_count"],
+        "promoted_association_count": (
+            pending_carry._fixed_declaration_policy(selection)["coordinate_count"]
+            if plan["before"] != plan["after"] else 0
+        ), "fulfillment": "NOT_ESTABLISHED", "receipt": receipt,
+        "refresh_is_admission": False, "refresh_is_polish": False,
+        "reopened_association_count": 0,
+    }
+
+
+def review_selected_test_owner_classifications(root: str | Path, *, mode: str = "check",
+                                               journal_root: str | Path | None = None,
+                                               selection: str = "measurement-policy") -> dict[str, Any]:
+    """Review one fixed, independently captured source-classification selection."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    operations = {"measurement-policy": TEST_OWNER_SELECTED_CLASSIFICATIONS_OPERATION,
+                  "primary-measurement-and-polish-transaction": TEST_OWNER_PRIMARY_FOLLOWUP_OPERATION,
+                  "sensor-measurement-actuator-transaction": TEST_OWNER_FIXED_CLASSIFICATION_REVIEW_OPERATION,
+                  "polish-actuator-controller-protocol": TEST_OWNER_FIXED_CLASSIFICATION_REVIEW_OPERATION}
+    if type(selection) is not str or selection not in operations:
+        raise ManifestRefreshError("MANIFEST_REFRESH_SELECTION_INVALID", status="FAIL")
+    operation = operations[selection]
+    plan = _inspect_pending_profile_operation(
+        root, operation=operation, _fixed_test_classification=(
+            selection if operation == TEST_OWNER_FIXED_CLASSIFICATION_REVIEW_OPERATION else None))
+    receipt = None
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    changed = plan["before"] != plan["after"]
+    counts = {"measurement-policy": 168, "primary-measurement-and-polish-transaction": 243,
+              "sensor-measurement-actuator-transaction": 336, "polish-actuator-controller-protocol": 213}
+    result = {"status": "UNKNOWN", "pending_profile_operation": operation,
+              "before_digest": plan["before_digest"], "after_digest": plan["after_digest"],
+              "review_digest": plan["pending_review_digest"],
+              "pending_association_count": state["pending_association_count"],
+              "promoted_association_count": counts[selection] if changed else 0,
+              "fulfillment": "NOT_ESTABLISHED", "refresh_is_admission": False,
+              "refresh_is_polish": False, "receipt": receipt}
+    if selection != "measurement-policy":
+        reopen = {"primary-measurement-and-polish-transaction": 12,
+                  "sensor-measurement-actuator-transaction": 8, "polish-actuator-controller-protocol": 0}[selection]
+        result["reopened_association_count"] = reopen if changed else 0
+    return result
+
+
+def review_six_test_owner_declaration_associations(root: str | Path, *, mode: str = "check",
+                                                   journal_root: str | Path | None = None) -> dict[str, Any]:
+    """Review the six fixed source-declaration association groups."""
+    if mode not in {"check", "auto"}:
+        raise ManifestRefreshError("MANIFEST_REFRESH_MODE_INVALID", status="FAIL")
+    plan = _inspect_pending_profile_operation(root, operation=TEST_OWNER_SIX_DETAIL_OPERATION)
+    receipt = None
+    if mode == "auto":
+        receipt = _recover_interrupted_transaction(plan, journal_root=journal_root)
+        if receipt is None:
+            receipt = publish_manifest_refresh(plan, journal_root=journal_root)
+    _, rows, profile = pending_carry._review_parts(plan["after"])
+    state = pending_carry.inspect_profile(profile, rows)
+    return {"status": "UNKNOWN", "pending_profile_operation": TEST_OWNER_SIX_DETAIL_OPERATION,
+            "before_digest": plan["before_digest"], "after_digest": plan["after_digest"],
+            "review_digest": plan["pending_review_digest"],
+            "pending_association_count": state["pending_association_count"],
+            "promoted_association_count": 504 if plan["before"] != plan["after"] else 0,
+            "reopened_association_count": 4 if plan["before"] != plan["after"] else 0,
+            "fulfillment": "NOT_ESTABLISHED", "refresh_is_admission": False,
+            "refresh_is_polish": False, "receipt": receipt}

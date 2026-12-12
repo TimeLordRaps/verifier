@@ -78,17 +78,27 @@ formatting and line movement can rebind automatically. Other source types remain
 byte-exact until a selected language extension supplies a bounded semantic parser.
 Repeated object/question sets are interned once and referenced by bounded integer
 indexes, avoiding per-path duplication inside the GRAPH payload.
-Changed semantics, unavailable paths, or added/removed reviewed bindings return
-`MANIFEST_REFRESH_REVIEW_REQUIRED` under `--manifest-review-policy refuse`;
-automatic refresh cannot inherit the old answer or create the one-time profile
-selection. The default policy, `record`, regenerates instead: each reviewed answer
-whose cited source changed meaning is reopened (its applicability decision becomes
-UNRESOLVED and its obligation loses its authored text), the semantic profile is
-rebuilt over the answers that remain, and every unanswered question stays in the
-regenerated `objects.vstd` as UNKNOWN for assessment to report. Nothing is refuted
-or approved by recording. Corruption still refuses under both policies: evidence
-citing a file its object does not own, a dropped profile, or a weakened answer that
-was not reopened.
+Under `--manifest-review-policy refuse`, changed semantics, unavailable paths,
+or added/removed reviewed bindings may produce `MANIFEST_REFRESH_REVIEW_REQUIRED`
+when the semantic-delta check is reached. Earlier source, input or profile checks
+may refuse first with their own findings.
+The polish command defaults to `record`, which may construct a candidate with
+affected answers reopened and report review gaps. Candidate reopening does not
+authorize publication or preservation of the prior answer by itself.
+
+Before a candidate can be published, the installed preservation guard checks it
+against the existing registry. Prior classification status, reason and evidence
+paths must remain unchanged; a source-reopened classification with an existing
+reason or evidence is refused. A source-reopened obligation is accepted only
+when both bindings are blank and retain the same declaration keys. Other retained
+obligations must preserve their reason, declaration and evidence paths. The guard
+compares evidence paths, not equality of every evidence digest. Narrow removal of
+an empty binding also depends on independently checked required-coordinate and
+registry conditions; populated replacements and generated withdrawals do not
+have preserved-preimage transition authority in this transport. If these checks
+or semantic-profile coverage fail, refresh is blocked rather than publishing the
+reopened candidate. No review, source truth, admission or polish result follows
+from recording a gap.
 
 Publication serializes cooperating refresh writers with an exclusive external
 lock. It prepares and fsyncs the candidate before immediately recapturing source
@@ -137,6 +147,14 @@ retains the admitted GRAPH's exact object ID, declared kind and object-digest
 ledger. Every compact obligation entry is checked against that ledger and the
 installed route's tier, proposition, mechanism and scope before completeness is
 claimed; a count-matching ghost object or similarly named route is rejected.
+
+A `COMPLETE` capacity replay selects the co-located `reasons.vstd` and matches
+its root-reason authority to the source report. It checks that reason bytes remain
+unchanged during replay. An older report without a matching reason-authority
+record cannot establish a complete replay and is reported as `NOT_RETAINED`;
+reevaluate it from the selected source and ledger. This binding identifies the
+selected reason bytes and does not authenticate their authorship, prove source-role
+truth, or authorize release.
 When the source report uses projection transport, the capacity receipt retains
 the conditional-refutation count and digest in a commitment bound to that exact
 `source_report_digest`; it does not duplicate the potentially large conditional
@@ -340,6 +358,27 @@ and other refinements in `refinement_coverage`. Missing specialized contracts
 are reported separately, never counted as implemented routes or waived by a
 base-kind PASS. Missing discovery cannot establish an empty denominator.
 
+### Commissioning local workers
+
+The operator can pass a detached authority selector to the command-line interface. From PowerShell in the selected repository root, use the following invocation after publishing the registry and reviewing the worker roster. The two environment variables stand for a file supplied by the operator and its independently authenticated Secure Hash Algorithm 256-bit (SHA-256) digest, written as `sha256:` followed by 64 lowercase hexadecimal digits. The digest is dimensionless and identifies the exact selector bytes.
+
+```console
+vstd polish 3 --source-root . --worker-authority "$env:VSTD_OPERATOR_SELECTOR" --worker-authority-digest "$env:VSTD_OPERATOR_SELECTOR_DIGEST"
+```
+
+The selector uses `verifier-worker-authority-selection-1`. It names the root verifier, its object digest, and the composition digest of the selected collection. It embeds the parent grant record and the lifecycle record supplied by the operator. The loader checks the external selector digest, computes both embedded record digests from their canonical bytes, and requires the lifecycle's `parent_digest` to identify that parent. Before accepting a delegated result it rereads the pinned file and checks the grant against the current time and revocation list. Replacement invalidates the open selection. A later invocation can select replacement bytes with a new independently authenticated digest.
+
+To review the roster, select the published `objects.vstd` against the actual source repository and revision. For every unique `(object_id, mechanism)` in `namespace.execution_checks`, check the evidence files against their declared digests and the installed worker and dispatcher against the selected source root. The required reply subject is the digest of that worker. The operation is `worker.reply.` followed by the mechanism name. Compute its target using `package_execution.worker_reply_target` with the selected object, collection digest and dispatcher digest. Review every selected reply before commissioning the whole namespace.
+
+The fixture recovery worker also requires `fixture-corpus.prepare` and `fixture-corpus.recover`. Each targets the canonical digest of the object with fields `schema_version` (value `verifier-fixture-journal-target-1`), `verifier_digest`, `owner_digest`, `collection_digest` and `phase` (value `prepare` or `recover`). The operator chooses which operations to inscribe. An absent commission leaves fixture recovery `UNKNOWN`. Stale source evidence, a substituted target, an expired or revoked grant, or changed selector bytes prevent acceptance. A successful private recovery establishes fresh-process recovery for the selected journal and registry. Power-loss durability and external publication authority remain `NOT_ESTABLISHED`.
+
+For a runnable scoped example, this regression creates an ephemeral test-operator selector in a temporary directory and calls the actual focused package gate. It exercises a single ledger worker and revocation.
+
+```console
+python -m pytest -q "tests/test_package_ledger_execution.py::test_commissioned_registered_ledger_gate[focused]"
+```
+
+
 ### Contract aggregation and explicit semantic remainders
 
 `kind_requirements.contract_coverage` is a versioned
@@ -369,7 +408,7 @@ The reference implementation names these exact boundaries
 package contract profile and Tier 0--3 contract matrix. A count-preserving kind
 substitution therefore fails even when all three scalar counts still match.
 The same partition contributes exactly 194 core routes (116 behavioral plus 78
-source-adaptation) and 99 added-kind routes (63 behavioral plus 36
+source-adaptation) and 104 added-kind routes (68 behavioral plus 36
 source-adaptation); both subtotals are independently audited.
 Each profile keeps two mappings distinct: `obligation_route_mapping` names the
 three exact per-tier focused-gate obligation identifiers that actually exist in
@@ -378,33 +417,30 @@ routes to the 62 semantic family obligations. A tier-collapsed `KIND-SOURCE-0.1`
 family alias is never reported as the identifier of a focused gate row.
 
 The installed denominator has 38 profiles: 26 core kinds and 12 added kinds (those
-whose namespace contract sets `extends`). Tiers 1 through 3 contain 293 distinct
-routes, split 105, 97 and 91 by tier. Each kind has exactly one source-adaptation
-route per tier, so `114 = 38 x 3`. The 179 behavioral routes decompose as
-`179 = 116 core + 63 added`:
+whose namespace contract sets `extends`). Tiers 1 through 3 contain 298 distinct
+routes, split 106, 99 and 93 by tier. Each kind has exactly one source-adaptation
+route per tier, so `114 = 38 x 3`. The 184 behavioral routes decompose as
+`184 = 116 core + 68 added`:
 
 | Route class (contract matrix) | Count | Members |
 | --- | ---: | --- |
 | `SOURCE_ADAPTER` | 114 | one per kind per tier (38 x 3) |
 | `NATIVE_RECHECKER` | 113 | native behavioral routes with no adapter |
-| `PACKAGE_EXECUTION_ADAPTER` | 45 | exactly `package_execution.catalog()`, including the 12 local-invocation-ledger routes |
+| `PACKAGE_EXECUTION_ADAPTER` | 50 | exactly `package_execution.catalog()`, including the 12 local-invocation-ledger routes |
 | `ADDED_KIND_BEHAVIORAL` | 21 | 9 retained added-kind behavioral, 3 BOT agency-surface, 6 ROBOT/FINBOT agency-surface, 3 POLICY enforcement |
-| **Total** | **293** | `114 + 113 + 45 + 21` |
+| **Total** | **298** | `114 + 113 + 50 + 21` |
 
 The same routes read by kind group: core `116 = 113 native + 3 BOT agency-surface`;
-added `63 = 45 package-execution + 9 retained added-kind + 6 ROBOT/FINBOT
+added `68 = 50 package-execution + 9 retained added-kind + 6 ROBOT/FINBOT
 agency-surface + 3 POLICY enforcement`. The 12 local-ledger routes are part of the
-45, not an addition to it. Grouping by adapter name alone yields 57
-execution-class routes (`45 + 12`, the 12 being the agency-surface and policy
+50, not an addition to it. Grouping by adapter name alone yields 61
+execution-class routes (`50 + 12`, the 12 being the agency-surface and policy
 routes); that is a grouping error, not a package-execution count.
 
-The older figures are subtractions from this total, not alternatives to it. 281
-equals `293 - 12`: it omits the 12 retained agency-surface and policy-enforcement
-routes, so it is not a Tier 1 through 3 catalog total. The older 113 and 54 are
-likewise `116 - 3 BOT` and `63 - 9 (ROBOT, FINBOT and POLICY)`. The Tier-0
+The Tier-0
 admission ledger has 9 obligations and the profile obligations number 62 (26 core,
 one each, plus 36 added, three each), so `71 = 9 + 62` family obligations and
-`364 = 293 + 71` defined obligations. Those are separate denominators from the
+`369 = 298 + 71` defined obligations. Those are separate denominators from the
 route count and from the 408 registered route memberships.
 
 Claim boundary: a catalog row is a registered route; a mechanism execution is one
@@ -614,7 +650,7 @@ The current catalog adds twelve bounded propositions without changing the origin
 | `TRANSACTION-2.1-local-commit-boundary` | Failure before commit rolls back; lost acknowledgement after commit preserves one row. |
 | `TRANSACTION-3.1-local-replay-and-epoch` | Concurrent duplicate exclusion; stale epochs fail and consumed identifiers stay consumed. |
 | `LEDGER-1.2-local-provisioning-continuity` | Reprovisioning preserves records; different ledger/domain/epoch metadata is refused. |
-| `LEDGER-2.2-local-retention-boundaries` | Actual 4,096-record and 67,108,864-byte caps; exhaustion preserves state and known duplicates remain failures. |
+| `LEDGER-2.2-local-retention-boundaries` | Actual 4,096-record and 68,108,864-byte caps; exhaustion preserves state and known duplicates remain failures. |
 | `LEDGER-3.2-local-record-integrity` | Five stored-field corruptions fail read-only replay/recovery; restoration restores replay. |
 | `TRANSACTION-1.2-local-resource-selection` | Missing storage is never implicitly created; invalid identity, epoch or selection type is refused. |
 | `TRANSACTION-2.2-local-cancellation-boundary` | Cancellation/interruption around commit remains uncertain; recovery distinguishes actual retained effects. |
@@ -663,6 +699,8 @@ counts and proposal bytes. Other variants need their own mechanisms and applicab
 evidence. Even twelve passing checks leave full refinement coverage and package
 normative completeness unestablished; necessary broader obligations remain visible.
 
+A host-provisioned parent artifact can authorize a specific local ledger append. The writer checks the grant and its current lifecycle inside the database transaction. Replay checks the retained delegation trace. Substituting the target or revoking the grant leaves the invocation unconsumed. The host remains the source of the selected roots.
+
 ### Selected fresh manifest-publication TRANSACTION executions
 
 `verifier-manifest-publication-1` selects the exact owned
@@ -676,8 +714,13 @@ tiers use the same source-bound worker path as a focused gate.
 | --- | --- |
 | `TRANSACTION-1.3-manifest-input-preconditions` | Invalid inputs remain unchanged; preview returns canonical content without publishing. |
 | `TRANSACTION-1.4-manifest-effect-scope` | Exact draft publication preserves source; formatting retains unverified evidence fields. |
+| `TRANSACTION-1.5-keyed-request-authority` | The in-memory coordinator prepares a correctly tagged request from a named key and refuses changed effects, operations, keys and unknown authorizers. External identity and settlement remain outside this claim. |
+| `PROTOCOL-2.3-retained-request-selection` | The current typed-facet consumer refuses a different subject or a historical policy in place of each selected current request. The exact roster contains 56 request and certificate pairs. |
+| `PROTOCOL-3.3-retained-request-recovery` | After refusing substituted evidence, a fresh bounded invocation reproduces and checks the same certificate for each enrolled request. Historical issuer identity and network progress remain unestablished. |
+| `POLICY-3.4-provenance-rule-selection-and-precedence` | The provenance engine checks rule selection across six recorded grandparent statuses and two licenses, then exercises disconnected, joined, malformed and conflicting cases. The checker verifies the resulting bounded decisions. |
 | `TRANSACTION-2.3-manifest-publication-boundary` | Errors before/after replacement leave old/new bytes; an edit detected before replacement is preserved; unpublished temporary files are removed. |
 | `TRANSACTION-2.4-manifest-partial-create` | Partial creation raises an error and retains partial bytes; retry refuses to overwrite them. |
+| `TRANSACTION-2.5-fixture-publication-recovery` | Under separate host phase grants, a fresh worker recovers the private registry transition identified by the prepared journal observed after the first worker exits. |
 | `TRANSACTION-3.3-manifest-retry-behavior` | Duplicate creation refuses; repeated formatting is content-idempotent and preserves unrelated files. |
 | `TRANSACTION-3.4-manifest-concurrent-create` | Two synchronized creators both discover first; exactly one publishes and one refuses. |
 
@@ -727,6 +770,8 @@ route has a necessity reason, exact finite claim and current-source binding:
 | `PROTOCOL-2.2-failure-without-retry` | Injected timeout and failed exit yield no reply and no automatic repeat attempt. |
 | `PROTOCOL-3.1-executable-source-binding` | Missing selected source prevents launch; substituted peer pins or changed final source recapture refuse. |
 | `PROTOCOL-3.2-response-capacity` | A valid response at 1,048,576 bytes is accepted; one byte above is refused. |
+
+The delegated exchange checks an artifact grant for the selected worker, operation and target before launch and at response acceptance. Independent observation replay checks the retained trace. The substitution and revocation controls require refusal before a worker starts. Host selection of the parent and current lifecycle snapshot defines the authority boundary.
 
 The fixed private worker executes the real dispatcher and two actual ledger-worker
 peers against temporary databases. Malformed peers and transport failure are

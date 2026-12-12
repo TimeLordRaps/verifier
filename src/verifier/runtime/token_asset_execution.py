@@ -8,6 +8,7 @@ issuer authority, physical custody, financial backing or actual enforcement.
 from __future__ import annotations
 
 import base64
+from hashlib import sha256
 from typing import Any
 
 from verifier.core.namespace import NamespaceObject
@@ -224,6 +225,153 @@ def check_observations(coordinate: str, observed: dict[str, Any]) -> bool:
     raise ValueError("PACKAGE_EXECUTION_COORDINATE_UNREGISTERED")
 
 
+_SELECTED_CHECKS = {
+    "ASSET-1.1": "windows", "ASSET-2.1": "tenure", "ASSET-3.1": "delegation",
+    "TOKEN-2.1": "tenure", "TOKEN-3.1": "windows",
+}
+_NATIVE_TOKEN_COORDINATES = frozenset({"TOKEN-2.1", "TOKEN-3.1"})
+_SELECTED_INPUTS_SUFFIX = ".token-asset-inputs.json"
+_MAX_SELECTED_INPUTS = 128 * 1024
+
+
+PACKAGE_SPECIMEN_PATH = 'src/verifier/domains/contracts/token_vstd-token.token-asset-inputs.json'
+PACKAGE_SPECIMEN_SHA256 = 'sha256:4d7c84a9f3123aef157adc9e12187c291a0cb7371ea6de132d4beeca40c6a1d2'
+
+
+def _selected_evidence(raw: bytes, item: NamespaceObject | None = None) -> dict[str, Any]:
+    from verifier.domains.contracts import token_checks
+
+    evidence = strict_json_loads(raw.decode("utf-8"))
+    if (
+        type(evidence) is not dict
+        or set(evidence) != {"schema_version", "objects", "inputs"}
+        or evidence["schema_version"] != token_checks.EVIDENCE_VERSION
+        or type(evidence["objects"]) is not list
+        or len(evidence["objects"]) != 1
+        or type(evidence["inputs"]) is not dict
+        or set(evidence["inputs"]) != {"tokens", "epochs"}
+        or raw not in (canonical_bytes(evidence), canonical_bytes(evidence) + b"\n")
+        or (item is not None and evidence["objects"] != [item.to_dict()])
+    ):
+        raise ValueError("PACKAGE_TOKEN_ASSET_SELECTED_INPUTS_DIFFERS")
+    return evidence
+
+
+def read_package_specimen(root: Any) -> NamespaceObject:
+    """Select the one explicitly enrolled documentary Verifier self-test."""
+    from verifier.runtime import package_source_profile_carry
+
+    raw = package_source_profile_carry._read_review_source(root, PACKAGE_SPECIMEN_PATH)
+    if "sha256:" + sha256(raw).hexdigest() != PACKAGE_SPECIMEN_SHA256:
+        raise ValueError("PACKAGE_TOKEN_SPECIMEN_SOURCE_DIFFERS")
+    record, = _selected_evidence(raw)["objects"]
+    item = NamespaceObject.create(**record)
+    if item.object_id != "vstd-token" or not _typed_selected_token(item):
+        raise ValueError("PACKAGE_TOKEN_SPECIMEN_SUBJECT_DIFFERS")
+    return item
+
+
+def _typed_selected_token(item: NamespaceObject) -> bool:
+    payload = item.payload
+    return (item.kind.value == "TOKEN" and set(payload) == {"scope", "clock_unit", "artifact"}
+            and payload["scope"] == _DECLARATION["record_model"])
+
+
+def requires_native_token_selection(item: NamespaceObject, route: dict[str, Any]) -> bool:
+    return route.get("coordinate") in _NATIVE_TOKEN_COORDINATES and _typed_selected_token(item)
+
+
+def disallows_source_nontrigger(item: NamespaceObject, route: dict[str, Any]) -> bool:
+    return ((route.get("coordinate") in _NATIVE_TOKEN_COORDINATES or route.get("coordinate") == "TOKEN-1.1")
+            and _typed_selected_token(item))
+
+
+def _replay_selected_subject(
+    snapshot: Any, item: NamespaceObject, selection: dict[str, Any], coordinate: str
+) -> dict[str, Any] | None:
+    """Replay one owned retained TOKEN inventory for the exact selected record."""
+    from verifier.core.namespace import composition_digest
+    from verifier.domains.contracts import token_checks
+
+    if not _typed_selected_token(item):
+        return None
+    names = {item.object_id + _SELECTED_INPUTS_SUFFIX, "token_" + item.object_id + _SELECTED_INPUTS_SUFFIX}
+    candidates = [ref for ref in selection["evidence"] if ref["path"].rsplit("/", 1)[-1] in names]
+    if not candidates:
+        return None
+    if (
+        len(candidates) != 1
+        or "file:" + candidates[0]["path"] not in snapshot.rows[item.object_id]["surfaces"]
+        or sum(obj == item for obj in snapshot.objects) != 1
+    ):
+        raise ValueError("PACKAGE_TOKEN_ASSET_SELECTED_BINDING_DIFFERS")
+    ref = candidates[0]
+    raw = snapshot._read(ref, _MAX_SELECTED_INPUTS)
+    selected = _selected_evidence(raw, item)
+    snapshot.read(ref)  # Include the selected input in the ordinary closing source capture.
+    policy = token_checks.token_checks_policy(trust_roots=["package:source-bound-selected-token-asset"])
+    request = token_checks.token_checks_request(
+        check=_SELECTED_CHECKS[coordinate], subject_id=item.object_id, object_digest=item.digest,
+        collection_digest=composition_digest([item]), evidence_ref=value_digest(selected), policy=policy,
+    )
+    certificate = token_checks.build_token_checks_certificate(request, canonical_bytes(selected), policy=policy)
+    replay = token_checks.recheck_token_checks_certificate(certificate, expected_request=request, policy=policy)
+    if replay["status"] not in {"PASS", "FAIL", "UNKNOWN"} or any(
+        replay.get(field) != value for field, value in _RESULT_BOUNDARY.items()
+    ):
+        raise ValueError("PACKAGE_TOKEN_ASSET_SELECTED_REPLAY_BOUNDARY_DIFFERS")
+    try:
+        stable = snapshot._read(ref, _MAX_SELECTED_INPUTS) == raw
+    except (OSError, ValueError):
+        stable = False
+    if not stable:
+        raise OSError("PACKAGE_TOKEN_ASSET_SELECTED_INPUTS_CHANGED")
+    return {"source": dict(ref), "collection_digest": snapshot.collection_digest,
+            "request": request, "policy": policy,
+            "certificate": base64.b64encode(certificate).decode("ascii"), "result": replay}
+
+
+def evaluate_native_token_selection(snapshot: Any, item: NamespaceObject, route: dict[str, Any]) -> dict[str, Any]:
+    """A typed selected TOKEN triggers its two native predicates independently of ASSET."""
+    from verifier.domains.contracts import current_object_routes, token_checks
+    from verifier.runtime.package_execution import _obligation_result
+
+    coordinate = route["coordinate"]
+    if not requires_native_token_selection(item, route):
+        raise ValueError("PACKAGE_TOKEN_NATIVE_ROUTE_DIFFERS")
+    registered = current_object_routes.select_current_object_route(
+        semantic_version=route["semantic_version"], objective=coordinate, represented_kind="TOKEN",
+    )
+    check = _SELECTED_CHECKS[coordinate]
+    if registered.fixed_kind != "TOKEN" or registered.scope != route["scope"] or (
+        route["proposition_digest"] != token_checks.proposition_digest(check)
+    ):
+        raise ValueError("PACKAGE_TOKEN_NATIVE_ROUTE_DIFFERS")
+    selection = snapshot.execution_checks.get((item.object_id, ADAPTER))
+    result = {"status": "UNKNOWN", "evidence_origin": "MANIFEST_SELECTED_INSTANCE",
+              "object_id": item.object_id, "object_digest": item.digest, "collection_digest": snapshot.collection_digest,
+              "coordinate": coordinate, "obligation_id": route.get("obligation_id", coordinate),
+              "semantic_version": route["semantic_version"],
+              "proposition_digest": route["proposition_digest"], "checking_mechanism": route["checking_mechanism"],
+              "selection": selection, "selection_digest": value_digest(selection), "replay": None,
+              "reason": "The selected typed TOKEN requires independently bound retained inputs.",
+              "applicability_established": True,
+              "applicability_reason": "This is an explicit typed retained TOKEN record with the registered finite capability-token scope."}
+    if selection is None:
+        return result
+    try:
+        for ref in selection["evidence"]:
+            snapshot.read(ref)
+        proof = _replay_selected_subject(snapshot, item, selection, coordinate)
+        if proof is not None:
+            result.update(status=proof["result"]["status"], replay=proof, reason=proof["result"]["evaluation"]["details"])
+    except (OSError, ImportError, MemoryError, RecursionError) as exc:
+        result["status"], result["reason"] = _obligation_result(exc, "UNKNOWN")
+    except (ValueError, TypeError, KeyError, OverflowError) as exc:
+        result["status"], result["reason"] = _obligation_result(exc, "FAIL")
+    return result
+
+
 def _execute(snapshot: Any, item: NamespaceObject, selection: dict[str, Any]) -> dict[str, Any]:
     from verifier.runtime.package_execution import execute_bound
 
@@ -231,7 +379,39 @@ def _execute(snapshot: Any, item: NamespaceObject, selection: dict[str, Any]) ->
 
 
 def evaluate(snapshot: Any, item: NamespaceObject, route: dict[str, Any]) -> dict[str, Any] | None:
-    from verifier.runtime.package_execution import evaluate_selected
+    from verifier.runtime.package_execution import _obligation_result, _post_verdict_stable, evaluate_selected
 
-    return evaluate_selected(snapshot, item, route)
+    result = evaluate_selected(snapshot, item, route)
+    if result is not None and result.get("status") == "PASS":
+        try:
+            proof = _replay_selected_subject(snapshot, item, result["selection"], route["coordinate"])
+            if proof is not None:
+                _post_verdict_stable(snapshot, (item.object_id, ADAPTER), result["replay"])
+        except (OSError, ImportError, MemoryError, RecursionError) as exc:
+            result["status"], result["reason"] = _obligation_result(exc, "UNKNOWN")
+            return result
+        except (ValueError, TypeError, KeyError, OverflowError) as exc:
+            result["status"], result["reason"] = _obligation_result(exc, "FAIL")
+            return result
+        if proof is not None:
+            status = proof["result"]["status"]
+            result.update(status=status, selected_subject_replay=proof, reason=(
+                "Selected retained TOKEN evidence was certified and rechecked separately from the fixed worker controls. "
+                + BOUNDARY if status == "PASS" else proof["result"]["evaluation"]["details"]
+            ))
+            return result
+        # The worker's TOKEN evidence is a fixed internal fixture.  The outer
+        # transport binds this execution to the selected source carrier, but
+        # it does not select that carrier's TOKEN payload as the checked TOKEN.
+        # Keep the successful fixture replay visible without turning it into
+        # selected-subject fulfillment.
+        result.update(
+            status="UNKNOWN",
+            reason=(
+                "The fixed TOKEN fixture passed its bounded checker; the selected "
+                "carrier's TOKEN subject was not bound to that fixture evidence; "
+                "selected-subject fulfillment is NOT_ESTABLISHED."
+            ),
+        )
+    return result
 

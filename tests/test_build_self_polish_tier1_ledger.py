@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from copy import deepcopy
+import hashlib
 import json
 from pathlib import Path
+import subprocess
 
 import pytest
 
@@ -24,9 +26,6 @@ EXPECTED_TIER1_IDENTITY_DIGEST = (
 )
 EXPECTED_MAPPING_DIGEST = (
     "sha256:adc9358a4f73f2a6b673b277ff8fe684f43fc939879d6b2cdaec254fe618bf99"
-)
-EXPECTED_MANIFEST_DIGEST = (
-    "sha256:d1a9f847d0645d893b4c6afc5944e85f2209c20670c7b4fa69f1cd76b41be4b3"
 )
 
 
@@ -222,13 +221,51 @@ def test_evidence_manifest_has_exact_unique_semantic_denominator_and_digests() -
         if row["obligation_id"] == identifier
     ] == list(self_polish_evidence.CASE_KIND_ORDER) for identifier in identifiers)
     assert builder._obligation_mapping_digest(identifiers) == EXPECTED_MAPPING_DIGEST
-    assert self_polish_evidence.bytes_digest(
-        self_polish_evidence.canonical_bytes(manifest)
-    ) == EXPECTED_MANIFEST_DIGEST
+    def git(*args: str) -> str:
+        return subprocess.check_output(["git", *args], cwd=ROOT, text=True, timeout=10).strip()
+
+    assert manifest["source_coordinate"] == {
+        "repository": git("config", "--get", "remote.origin.url"),
+        "revision": git("rev-parse", "HEAD"),
+    }
+    expected_paths = {self_polish_evidence.PRIMARY_MECHANISM_PATH}
+    expected_paths.update(row[key] for row in obligations for key in ("source_path", "test_path"))
+    assert {row["path"] for row in manifest["files"]} == expected_paths
+    for row in manifest["files"]:
+        selected_bytes = (ROOT / row["path"]).read_bytes()
+        assert row["sha256"] == "sha256:" + hashlib.sha256(selected_bytes).hexdigest(), row["path"]
     assert len(manifest["files"]) == 32
     assert {row["role"] for row in manifest["files"]} == {
         "SOURCE", "TEST", "MECHANISM",
     }
+
+
+def test_manifest_digest_wire_vector_binds_repository_and_revision() -> None:
+    # A digest vector only, deliberately not a replayable manifest.
+    manifest = {
+        "source_coordinate": {
+            "revision": "1" * 40,
+            "repository": "https://example.invalid/facets",
+        },
+        "schema_version": "coordinate-digest-vector",
+        "obligations": [],
+        "files": [],
+    }
+    raw = self_polish_evidence.canonical_bytes(manifest)
+    expected_bytes = (
+        b'{"files":[],"obligations":[],"schema_version":"coordinate-digest-vector",'
+        b'"source_coordinate":{"repository":"https://example.invalid/facets",'
+        b'"revision":"'+b'1111111111'*4+b'"}}'
+    )
+    assert raw == expected_bytes
+    assert self_polish_evidence.bytes_digest(raw) == "sha256:0c62c8caf657539576aa841c74f2d0d730906c0181f59aa1c36a2fa713ab1310"
+    for key, different in (("revision", "2" * 40),
+                           ("repository", "https://example.invalid/other")):
+        changed = deepcopy(manifest)
+        changed["source_coordinate"][key] = different
+        assert self_polish_evidence.bytes_digest(
+            self_polish_evidence.canonical_bytes(changed)
+        ) != self_polish_evidence.bytes_digest(raw)
 
 
 @pytest.mark.parametrize("mutation", [

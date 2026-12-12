@@ -21,6 +21,11 @@ git rev-parse HEAD
 vstd demo
 ```
 
+The `test` extra is a lean test installation; tests that need an absent
+cryptographic backend can skip with their stated reason. To install the `seal`
+and `scitt` optional backends as well, use `python -m pip install -e ".[test,seal,scitt]"`.
+Availability remains subject to the selected platform and environment.
+
 Record the full commit when reporting behavior. A dirty checkout also needs its
 patch or exact changed files; a commit alone does not identify uncommitted work.
 The current repository may contain additions beyond the latest package release.

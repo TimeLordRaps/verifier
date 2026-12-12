@@ -23,6 +23,7 @@ from hashlib import sha256
 from pathlib import Path
 from typing import Any, Mapping
 
+from verifier.runtime.tier_zero_profile import value_digest
 from verifier.runtime import package_original_kind_review
 from verifier.runtime.package_original_kind_profiles import (
     APPLIES,
@@ -388,6 +389,38 @@ def _scope_reason(spec: Any) -> str:
     )
 
 
+_REVIEWED_SOURCE_ROLES = {
+    ('vstd-application-requirements-compiler', 'RECEIPT'): (
+        'src/verifier/domains/contracts/application_requirements.py', 'def recheck_current_application_requirements(',
+        'The retained requirements manifest records the exact source scope and collection. Rechecking derives the manifest from those inputs and compares the complete selection.',
+    ),
+    ('vstd-consent-certificate-verifier', 'OWNER'): (
+        'src/verifier/domains/contracts/consent_checks.py', 'admitted.grantor_id != holder["holder_id"]',
+        'The configured ownership relation binds each selected holder to its grantor policy for the requested artifact. Completeness of holders and real-world ownership remain unestablished.',
+    ),
+    ('vstd-consent-certificate-verifier', 'RECEIPT'): (
+        'src/verifier/domains/contracts/consent_checks.py', 'def recheck_consent_checks_certificate(',
+        'The selected-holder consent certificate encodes its result for the exact request and policy; replay checks those inputs against the retained certificate.',
+    ),
+    ('vstd-domain-certificate-engine', 'RECEIPT'): (
+        'src/verifier/domains/certification.py', 'def recheck_domain_certificate(',
+        'The domain certificate binds the request, evidence and policy. Rechecking compares the resulting domain certificate at those coordinates.',
+    ),
+    ('vstd-object-governance-protocol', 'COLLECTIVE'): (
+        'src/verifier/domains/contracts/object_governance.py', 'if approvals < policy["quorum"]:',
+        'The selected governing group admits decisions through distinct authorized signers and a configured approval quorum. This is a bounded group decision under the selected policy.',
+    ),
+    ('vstd-object-governance-protocol', 'RECEIPT'): (
+        'src/verifier/domains/contracts/object_governance.py', 'def recheck_governance_certificate(',
+        'The retained governance certificate encodes the signed decisions and quorum admission for a subject. Replay is bound to the expected request and selected policy.',
+    ),
+    ('vstd-object-governance-protocol', 'ROLE'): (
+        'src/verifier/domains/contracts/object_governance.py', 'keys = selected["decision_keys"]',
+        'The selected policy assigns distinct decision and status roles. It binds actor identities to their allowed keys and checks approvals against the role-specific inventory.',
+    ),
+}
+
+
 def _source_decisions(spec: Any) -> tuple[OriginalKindDecision, ...]:
     """Join the literal original primary with explicit cross-root reviews."""
     decisions = {
@@ -414,6 +447,9 @@ def _source_decisions(spec: Any) -> tuple[OriginalKindDecision, ...]:
             + " role. This establishes role applicability only, not mechanism "
             "truth or any additional root role.",
         )
+    for (owner, kind), (_path, _anchor, reason) in _REVIEWED_SOURCE_ROLES.items():
+        if owner == spec.object_id:
+            decisions[kind] = OriginalKindDecision(kind, APPLIES, reason)
     for kind in _PROPOSED_IDENTITY_REFUTATIONS.get(spec.object_id, ()):
         if not _admits_refutation(
             spec.object_id, kind, _closure_status(spec.object_id), ()
@@ -487,7 +523,7 @@ DOMAIN_ORIGINAL_KIND_AUDITS = tuple(_audit(spec) for spec in DOMAIN_OWNERSHIP_SP
 
 DOMAIN_ORIGINAL_KIND_PROFILE = seal_profile(
     "verifier-domain-original-kind-review",
-    2,
+    3,
     CLAIM_BOUNDARY,
     tuple(
         OriginalKindAssignment(
@@ -534,7 +570,8 @@ def _source_snapshot(root: Path, audit: DomainOriginalKindAudit) -> tuple[dict[s
             target.relative_to(root)
             if not target.is_file():
                 raise ValueError(path)
-            digest = "sha256:" + sha256(target.read_bytes()).hexdigest()
+            raw = target.read_bytes()
+            digest = "sha256:" + sha256(raw).hexdigest()
         except (OSError, ValueError) as exc:
             raise ValueError(
                 "PACKAGE_DOMAIN_ORIGINAL_KIND_SOURCE_UNAVAILABLE:"
@@ -549,6 +586,9 @@ def _source_snapshot(root: Path, audit: DomainOriginalKindAudit) -> tuple[dict[s
                 + ":"
                 + path
             )
+        for (owner, kind), (source, anchor, _reason) in _REVIEWED_SOURCE_ROLES.items():
+            if owner == audit.object_id and source == path and anchor.encode() not in raw:
+                raise ValueError("PACKAGE_DOMAIN_ORIGINAL_KIND_SOURCE_ROLE_DIFFERS:" + owner + ":" + kind)
         evidence.append({"path": path, "sha256": digest})
     return tuple(evidence)
 
@@ -631,10 +671,102 @@ def _refutation_guard(
             )
 
 
+_SUPERSEDED_DOMAIN_EXCLUSIONS_DIGEST = "sha256:c7b287c5bcd969e236ade32dd458458924ae3b6326b071339f41bf9511f0b033"
+
+
+def _retained_closed_python_denials(
+    root: Path, rows: dict[str, dict[str, Any]], files: dict[str, str],
+    documented_keys: frozenset[tuple[str, str]],
+) -> frozenset[tuple[str, str]]:
+    """Replay independently authored exclusions already installed in the rooted registry."""
+    from verifier.runtime import package_manifest_migration as migration
+    from verifier.runtime import package_original_kind_catalog as catalog
+
+    enrolled = {}
+    for audit in DOMAIN_ORIGINAL_KIND_AUDITS:
+        owner = audit.object_id
+        spec = migration._CLOSED_PYTHON_ORIGINAL_KIND_DENIALS.get(owner)
+        if spec is None:
+            continue
+        cells = rows.get(owner, {}).get("classification", {})
+        decisions = {
+            kind: migration._closed_python_original_kind_decision(owner, kind, spec)
+            for kind in spec["kinds"]
+        }
+        if any(cells.get(kind) == decision for kind, decision in decisions.items()):
+            if any(cells.get(kind) != decision for kind, decision in decisions.items()):
+                raise ValueError("PACKAGE_DOMAIN_CLOSED_PYTHON_RETAINED_DIFFERS:" + owner)
+            enrolled[owner] = decisions
+    if not enrolled:
+        return frozenset()
+    namespace, reasons = catalog._receipt_source_selection_context(root, None, None)
+    installed = {row["object_id"]: row for row in namespace["objects"]}
+    demanded = {
+        (decision["object_id"], decision["object_kind"])
+        for decision in reasons.classification_decisions if decision.get("decision") == "APPLIES"
+    }
+    graph = namespace.get("consequence_graph")
+    if type(graph) is not dict or not {"edges", "effects"} <= graph.keys():
+        raise ValueError("PACKAGE_DOMAIN_CLOSED_PYTHON_GRAPH_MISSING")
+    previous = {}
+    replay = dict(rows)
+    keys = frozenset((owner, kind) for owner, decisions in enrolled.items() for kind in decisions)
+    if not keys <= demanded or (documented_keys and not keys <= documented_keys):
+        raise ValueError("PACKAGE_DOMAIN_CLOSED_PYTHON_DEMAND_DIFFERS")
+    for owner, decisions in enrolled.items():
+        prior = installed.get(owner, {})
+        if any(prior.get("classification", {}).get(kind) != cell for kind, cell in decisions.items()):
+            raise ValueError("PACKAGE_DOMAIN_CLOSED_PYTHON_INSTALLED_DIFFERS:" + owner)
+        previous[owner] = prior
+        replay[owner] = {**rows[owner], "classification": dict(rows[owner]["classification"])}
+    migration._apply_closed_python_original_kind_denials(
+        root, replay, previous, files, graph, reasons, current_source_profile=True,
+    )
+    return keys
+
+
+def _reopen_documented_source_exclusions(
+    rows: Mapping[str, dict[str, Any]],
+    documented_retention_keys: frozenset[tuple[str, str]],
+    retained: frozenset[tuple[str, str]] = frozenset(),
+) -> Mapping[str, dict[str, Any]]:
+    """Reopen the exact superseded exclusions without granting their source roles."""
+    historical = []
+    for audit in DOMAIN_ORIGINAL_KIND_AUDITS:
+        cells = rows.get(audit.object_id, {}).get("classification", {})
+        for question in audit.questions:
+            prior = cells.get(question.kind)
+            if ((audit.object_id, question.kind) not in retained
+                    and question.status == UNRESOLVED and type(prior) is dict
+                    and prior.get("status") == DOES_NOT_APPLY):
+                historical.append({"owner": audit.object_id, "kind": question.kind, "prior": prior})
+    if not historical:
+        return rows
+    historical.sort(key=lambda item: (item["owner"], item["kind"]))
+    if (value_digest(historical) != _SUPERSEDED_DOMAIN_EXCLUSIONS_DIGEST
+            or any((item["owner"], item["kind"]) not in documented_retention_keys for item in historical)):
+        raise ValueError("PACKAGE_DOMAIN_ORIGINAL_KIND_PRIOR_EXCLUSIONS_DIFFER")
+    result = dict(rows)
+    for item in historical:
+        owner, kind = item["owner"], item["kind"]
+        if result[owner] is rows[owner]:
+            result[owner] = {**rows[owner], "classification": dict(rows[owner]["classification"])}
+        result[owner]["classification"][kind] = {
+            "status": UNRESOLVED,
+            "reason": f"The current domain source review leaves {kind} unresolved for {owner}. "
+                      "The sole authored reasons.vstd retains its obligations. Superseded source exclusion "
+                      + value_digest(item["prior"]) + ".",
+            "evidence": [],
+        }
+    return result
+
+
 def apply_domain_original_kind_profile(
     root: str | Path,
     rows: Mapping[str, dict[str, Any]],
     files: Mapping[str, str],
+    *,
+    documented_retention_keys: frozenset[tuple[str, str]] = frozenset(),
 ) -> dict[str, dict[str, Any]]:
     """Apply the partial profile while preserving every unresolved question.
 
@@ -646,6 +778,9 @@ def apply_domain_original_kind_profile(
     selected_root = Path(root).resolve(strict=True)
     if type(rows) is not dict or type(files) is not dict:
         raise ValueError("PACKAGE_DOMAIN_ORIGINAL_KIND_INPUT_INVALID")
+    retained = _retained_closed_python_denials(selected_root, rows, files, documented_retention_keys)
+    if documented_retention_keys:
+        rows = _reopen_documented_source_exclusions(rows, documented_retention_keys, retained)
     openings: dict[str, tuple[dict[str, str], ...]] = {}
     explicit = {
         audit.object_id: {
@@ -758,7 +893,8 @@ def apply_domain_original_kind_profile(
                     + ":"
                     + kind
                 )
-            if status != UNRESOLVED and explicit[audit.object_id].get(kind) != status:
+            if (status != UNRESOLVED and explicit[audit.object_id].get(kind) != status
+                    and (audit.object_id, kind) not in retained):
                 raise ValueError(
                     "PACKAGE_DOMAIN_ORIGINAL_KIND_UNREVIEWED_DECISION:"
                     + audit.object_id
@@ -797,6 +933,17 @@ def apply_domain_original_kind_profile(
     return result
 
 
+_REVIEWED_PRIOR_SOURCE_CELLS = {
+    ('vstd-application-requirements-compiler', 'RECEIPT'): 'sha256:98b4f376f3242176723099f6fea757b2b62da04acfda687dff2df7f50b71a78c',
+    ('vstd-consent-certificate-verifier', 'OWNER'): 'sha256:bb02943ae846ffc04690ba1ac60a0aaa355d316c71495446a7c17cdc2a0cecac',
+    ('vstd-consent-certificate-verifier', 'RECEIPT'): 'sha256:3c345ebd45dbdd65621cd84aecccdf5048890bd43358dd19f3c570e628720e1f',
+    ('vstd-domain-certificate-engine', 'RECEIPT'): 'sha256:ae834620bf169aa551f6890b5195cde9e9e8eb026f1f5af62791f8c30a00b532',
+    ('vstd-object-governance-protocol', 'COLLECTIVE'): 'sha256:90d041197fd73693033eb40eda83041da5c98c87c5a2ba601b9d3abdcf0d5c68',
+    ('vstd-object-governance-protocol', 'RECEIPT'): 'sha256:87f694d87f71d2de246ced0953826e6ca2a45195f5d16667d952ef3c3f7052ba',
+    ('vstd-object-governance-protocol', 'ROLE'): 'sha256:0e1a72da8fddf9dd2eed28a566a889d6cbb49890b79887d0f1c2c308a2dc214a',
+}
+
+
 _DECLARATION_HEAD = "The package object declares "
 _DECLARATION_MIDDLE = " as its primary original namespace kind. Its source-owned object reason is: "
 _DECLARATION_TAIL = (
@@ -827,6 +974,19 @@ def _is_installed_placeholder(
         or prior.get("evidence") != canonical.get("evidence")
     ):
         return False
+    if value_digest(prior) == _REVIEWED_PRIOR_SOURCE_CELLS.get((object_id, kind)):
+        return True
+    prior_profile_prefix = (
+        "Audited original-kind profile verifier-domain-original-kind-review revision 2 "
+        "(sha256:c88b34ef0bdcfcc47d530c0fee068ad03c40fad25eafc49a2bd766860d83034c) "
+    )
+    current_profile_prefix = (
+        "Audited original-kind profile verifier-domain-original-kind-review revision 3 "
+        f"({DOMAIN_ORIGINAL_KIND_PROFILE.canonical_digest}) "
+    )
+    if (reason.startswith(prior_profile_prefix)
+            and current_profile_prefix + reason[len(prior_profile_prefix):] == canonical["reason"]):
+        return True
     if reason.startswith(_DECLARATION_HEAD + kind + _DECLARATION_MIDDLE) and reason.endswith(
         _DECLARATION_TAIL
     ):
@@ -840,6 +1000,59 @@ _OWNERSHIP_ROLE_REASONS = frozenset(
     for decision in spec.root_role_decisions
     if decision.status == APPLIES
 )
+
+
+_CERTIFICATE_DEPENDENCY_GRAPH_OWNER = 'vstd-certificate-dependency-controller'
+_CERTIFICATE_DEPENDENCY_GRAPH_REVIEW = {'owned_path': 'src/verifier/domains/contracts/certificate_dag.py',
+ 'owner_identity': 'sha256:fc8729e52771af821ef25b51725e0d1b930f5e29cb6f0096bac68d5e2c78f70d',
+ 'base_profile': 'sha256:b0fbb35578d0563d9883e11cb001a4d762ba6616ab75f7e507599ed7ed42ec86',
+ 'opening_answer': 'sha256:65413975dcd6fcb5ff91a8513b88cbbd122936f3ece7715ca59e75a5698638d1',
+ 'scoped_profile': 'sha256:237aca8417baf924bffcf7eae336f6ad7a643885093db04bf5bc4145d907ad89',
+ 'answer': 'sha256:cb54dfe4684e194c4af2911d64298aa06d002084b7c254dc9b0b13547e7aa74a',
+ 'boundary': 'The exact owned dependency controller independently derives expected prerequisite edges from '
+             'the selected profiles and operands, rejects cycles, and computes deterministic prerequisite and '
+             'root closure. Exact independent certificate bytes and replay are separate. This source review '
+             'establishes no supplied certificate validity or verification effect.',
+ 'imports': ('verifier.core.certificate',
+             'verifier.core.namespace',
+             'verifier.core.receipt',
+             'verifier.domains.contracts.current_object_routes'),
+ 'physical_sources': {'src/verifier/domains/contracts/certificate_dag.py': ('vstd-certificate-dependency-controller',
+                                                                            'sha256:b185b4b32c1dcc36701141b6b0853e8351ee7ed1895c9a27fe5c2e4a26b999d7'),
+                      'src/verifier/core/certificate.py': ('vstd-core-pure-verifier',
+                                                           'sha256:c657e7777a850e584b7c010f8f7ff778b5269507db3eb0b2ac362a7cdac4cd67'),
+                      'src/verifier/core/namespace.py': ('vstd-core-pure-verifier',
+                                                         'sha256:8b308b945300ba024315875dd9fcd455db72309e269dffc15d5ee47a671358b6'),
+                      'src/verifier/core/receipt.py': ('vstd-core-receipt-transaction',
+                                                       'sha256:f45335e0415fbc305d9bf36950edd2cc42c119477e4fc8c77eadd591e5309d27'),
+                      'src/verifier/domains/contracts/current_object_routes.py': ('vstd-current-object-replay-router',
+                                                                                  'sha256:f3b22b1485897fb2661467be2bd44ac42f0915a4a7da3c344ba87006dd92d61d')},
+ 'reason_scope': 'sha256:c73f294da0ee3017b88682560c60c43d7dea0a10225fd74d800f7c4b6e8eac3e',
+ 'reason_windows': {'graph-source-route-3088ec6ad86a8b3bed1c': 'sha256:6e082726248e73f9b2b6ab080c3af47048df2c42f86d811035492778e29bb7d4',
+                    'graph-source-route-6f8a5efe8bcc5c3ab1e3': 'sha256:9873ae1a5a9570e24c6ce4bc33a2fe9bfa55a0e80d0b7961a30cc403192e47e3',
+                    'graph-source-route-f04fde96704456dbe1ed': 'sha256:3e646337481fcdf90d68015fe473275238169bdf935b8a1fbabe13796eab45ae',
+                    'tier0-graph-vstd-certificate-dependency-controller-7d37e3db9fc4': 'sha256:5fdc1606af4b4d7f75f4286792443a7dd11a1ea5f32fb6908f382829349bdda5',
+                    'tier1-obligation-2fa1aeceb797610c088a': 'sha256:9dae312cfb7a89e3f16108c8f25c9fb37440c3b21cf3b961c5740c3984fc22d8',
+                    'tier2-obligation-d7c27337861b521af39f': 'sha256:0eab86114537baa779ae15d193cdd268e415400967f24bb655efe98190962540',
+                    'tier3-obligation-2ec381099bd4d17a4a68': 'sha256:811d005c0d70658e4a22a4a1814a0a7acc4ca3daba9a3696d5619502b37951b1'}}
+
+
+def compile_certificate_dependency_graph_source(
+    root: str | Path,
+    rows: Mapping[str, Mapping[str, Any]],
+    files: Mapping[str, str],
+    namespace: Mapping[str, Any],
+    reason_selection: Any,
+) -> dict[str, Any]:
+    """Compile the exact selected prerequisite-graph role in this domain partition."""
+    from verifier.runtime.package_original_kind_catalog_experiments_hardware import (
+        _compile_secondary_graph_source,
+    )
+
+    return _compile_secondary_graph_source(
+        root, rows, files, namespace, reason_selection, _CERTIFICATE_DEPENDENCY_GRAPH_OWNER,
+    )
+
 
 
 def review_document() -> dict[str, Any]:
@@ -932,7 +1145,7 @@ def _catalog_check() -> None:
         for object_id, kinds in proposed.items()
         for kind in kinds
     )
-    if applies != 28 or refuted != admitted or unresolved != 950 - 28 - admitted:
+    if applies != 35 or refuted != admitted or unresolved != 950 - 35 - admitted:
         raise AssertionError("domain original-kind decision denominator differs")
 
 

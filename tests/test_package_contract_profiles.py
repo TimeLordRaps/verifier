@@ -30,12 +30,12 @@ EXPECTED_REVIEW_MODULE_COUNTS = {
     "package_semantic_review_records": 13,
     "package_semantic_review_operations": 19,
     "package_semantic_review_subjects": 9,
-    "package_semantic_review_verifier": 8,
+    "package_semantic_review_verifier": 11,
     "package_semantic_review_scripts": 6,
     "package_semantic_review_admission": 13,
     "package_semantic_review_commands": 13,
     "package_semantic_review_hardware_cli": 5,
-    "package_semantic_review_partitions": 319,
+    "package_semantic_review_partitions": 320,
     "package_semantic_review_polish": 18,
     "package_semantic_review_self_polish": 14,
     "package_original_review_people": 7,
@@ -44,7 +44,7 @@ EXPECTED_REVIEW_MODULE_COUNTS = {
     "package_semantic_review_core": 1,
     "package_semantic_review_package_object": 1,
 }
-EXPECTED_REVIEW_OBJECT_TOTAL = 468
+EXPECTED_REVIEW_OBJECT_TOTAL = 472
 
 # The generic fallback that an added kind would silently inherit if it had no
 # explicit exclusion table entry.
@@ -447,7 +447,7 @@ def test_profile_registry_is_exactly_38_kinds_and_self_bound() -> None:
     assert {kind for kind, row in document["profiles"].items()
             if len(row["family_obligation_route_mapping"]) == 3} == ADDED
     assert sum(len(routes) for row in document["profiles"].values()
-               for routes in row["behavioral_routes"].values()) == 179
+               for routes in row["behavioral_routes"].values()) == 184
 
 
 def test_base_core_and_package_kind_denominators_are_an_exact_partition() -> None:
@@ -477,8 +477,8 @@ def test_base_core_and_package_kind_denominators_are_an_exact_partition() -> Non
     matrix = profiles.contract_coverage_matrix()
     assert matrix["kind_denominators"] == denominators
     assert matrix["base_core_route_denominator"] == 194
-    assert matrix["package_added_route_denominator"] == 99
-    assert matrix["route_denominator"] == 293
+    assert matrix["package_added_route_denominator"] == 104
+    assert matrix["route_denominator"] == 298
 
 
 def test_profile_constructor_rejects_object_kind_enum_drift(
@@ -574,11 +574,15 @@ def test_cumulative_coordinates_never_drop_lower_tiers() -> None:
 
 
 def test_source_prefix_alone_cannot_erase_behavioral_routes() -> None:
+    from verifier.runtime.manifest_gate import obligation_catalog
+    route_obligations = {
+        row["coordinate"]: row["obligation_id"] for row in obligation_catalog()
+    }
     kinds = SimpleNamespace(registry=namespace_registry())
     for kind in namespace_registry():
         clauses = [{"coordinate": f"{kind}-{tier}.90", "closure_status": "PASS",
                     "checking_mechanism": "source"} for tier in (1, 2, 3)]
-        residuals = coverage._residuals(kind, 3, kinds, {}, clauses)
+        residuals = coverage._residuals(kind, 3, kinds, {}, clauses, route_obligations=route_obligations)
         required_behavior = set(profiles.required_coordinates(kind, 3) or ()) - {
             f"{kind}-{tier}.90" for tier in (1, 2, 3)
         }
@@ -656,14 +660,14 @@ def test_contract_matrix_binds_exact_tier_zero_through_three_denominator() -> No
     assert matrix["repository_admission_obligation_denominator"] == 9
     assert matrix["profile_obligation_denominator"] == 62
     assert matrix["family_obligation_denominator"] == 71
-    assert matrix["defined_obligation_denominator"] == 364
-    assert matrix["route_denominator"] == 293
+    assert matrix["defined_obligation_denominator"] == 369
+    assert matrix["route_denominator"] == 298
     assert set(matrix["kinds"]) == set(namespace_registry())
     assert sum(len(row["profile_obligations"])
                for row in matrix["kinds"].values()) == 62
     routes = [route for row in matrix["kinds"].values()
               for route in row["routes"]]
-    assert len(routes) == 293
+    assert len(routes) == 298
     repository_admission = matrix["repository_admission_obligations"]
     assert [row["coordinate"] for row in repository_admission] == [
         f"VSTD-T0.{index}" for index in range(1, 10)
@@ -688,13 +692,13 @@ def test_contract_matrix_binds_exact_tier_zero_through_three_denominator() -> No
     }
     route_obligation_ids = {route["obligation_id"] for route in routes}
     assert len(family_obligation_ids) == 71
-    assert len(route_obligation_ids) == 293
-    assert len(family_obligation_ids | route_obligation_ids) == 364
+    assert len(route_obligation_ids) == 298
+    assert len(family_obligation_ids | route_obligation_ids) == 369
     assert sum(route["route_type"] == "SOURCE_ADAPTER" for route in routes) == 114
     assert Counter(route["route_type"] for route in routes) == {
         "SOURCE_ADAPTER": 114,
         "NATIVE_RECHECKER": 113,
-        "PACKAGE_EXECUTION_ADAPTER": 45,
+        "PACKAGE_EXECUTION_ADAPTER": 50,
         "ADDED_KIND_BEHAVIORAL": 21,
     }
     assert all(route["catalog_presence"] == "PRESENT_NOT_CONFORMANCE"
@@ -746,29 +750,49 @@ def test_contract_matrix_binds_exact_tier_zero_through_three_denominator() -> No
         for fields in profiles._DECLARATION_FIELD_BINDINGS.values()
         for binding in fields.values()
     )
-    # POLICY reconciliation: scope M->P (route scope is fixture-bound), and four
-    # MISSING POLICY fields become PARTIAL with the route self-declarations.
+    # PROTOCOL participants, states, transitions, and termination have bounded
+    # local mappings; external identity and distributed authority remain excluded.
     assert audited_field_counts == {
-        "MECHANIZED": 78,
-        "PARTIAL": 31,
+        "MECHANIZED": 72,
+        "PARTIAL": 57,
         "PRESENCE_ONLY": 2,
-        "BOUNDARY_EXCLUDED": 14,
-        "MISSING": 20,
+        "BOUNDARY_EXCLUDED": 12,
+        "MISSING": 2,
     }
     # Concurrent checker edits deliberately reopen pinned M rows rather than
     # silently inheriting the prior audit.  The static adjudication denominator
     # stays exact while current evidence separates still-bound M from drift.
     current_field_counts = Counter(row["status"] for row in field_rows)
+    measurement_fields = obligations["MEASUREMENT-0.2-units-time-and-uncertainty"][
+        "declaration_field_evidence"]["field_bindings"]
+    drifted_partial = sum(row["status"] == "UNKNOWN_SOURCE_OR_ROUTE_DRIFT"
+                          for row in measurement_fields
+                          if row["field"] in {"observation_time", "arrival_time"})
+    drifted_partial += sum(
+        row["status"] == "UNKNOWN_SOURCE_OR_ROUTE_DRIFT"
+        for obligation_id in (
+            "MARKET-0.1-orders-and-access", "MARKET-0.2-matching-and-allocation",
+            "MARKET-0.3-settlement-and-disruption",
+        )
+        for row in obligations[obligation_id]["declaration_field_evidence"]["field_bindings"]
+        if profiles._DECLARATION_FIELD_BINDINGS[obligation_id][row["field"]]["status"] == "PARTIAL"
+    )
+    drifted_partial += sum(
+        field["status"] == "UNKNOWN_SOURCE_OR_ROUTE_DRIFT"
+        for obligation_id, field_name in (set(profiles._EMULATOR_FIELD_STATUS_REASONS) | profiles._ARTIFACT_AUTHORITY_FIELDS | {profiles._PROTOCOL_RECOVERY_FIELD} | set(profiles._SENSOR_ACQUISITION_FIELDS))
+        for field in obligations[obligation_id]["declaration_field_evidence"]["field_bindings"]
+        if field["field"] == field_name
+    )
     assert current_field_counts["MECHANIZED"] \
-        + current_field_counts["UNKNOWN_SOURCE_OR_ROUTE_DRIFT"] == 78
+        + current_field_counts["UNKNOWN_SOURCE_OR_ROUTE_DRIFT"] == 72 + drifted_partial
     assert {
         status: current_field_counts[status]
         for status in ("PARTIAL", "PRESENCE_ONLY", "BOUNDARY_EXCLUDED", "MISSING")
     } == {
-        "PARTIAL": 31,
+        "PARTIAL": 57 - drifted_partial,
         "PRESENCE_ONLY": 2,
-        "BOUNDARY_EXCLUDED": 14,
-        "MISSING": 20,
+        "BOUNDARY_EXCLUDED": 12,
+        "MISSING": 2,
     }
     field_unknowns = {
         obligation_id for obligation_id, obligation in obligations.items()
@@ -779,7 +803,7 @@ def test_contract_matrix_binds_exact_tier_zero_through_three_denominator() -> No
         for obligation_id, fields in profiles._DECLARATION_FIELD_BINDINGS.items()
         if any(binding["status"] != "MECHANIZED" for binding in fields.values())
     }
-    assert len(audited_field_unknowns) == 30
+    assert len(audited_field_unknowns) == 29
     assert audited_field_unknowns <= field_unknowns
     for obligation_id in field_unknowns - audited_field_unknowns:
         assert "UNKNOWN_SOURCE_OR_ROUTE_DRIFT" in {
@@ -834,10 +858,13 @@ def test_contract_matrix_binds_exact_tier_zero_through_three_denominator() -> No
     )
     assessments = matrix["package_instance_applicability_assessments"]
     assert set(assessments) == {"MARKET", "ROBOT", "FINBOT"}
+    # Namespace-admission and polish regression owners retain their unresolved
+    # applicability. The three source-profile owners and the owner-review
+    # fixture corpus also enter these counts with unresolved applicability.
     expected_counts = {
-        "MARKET": (15, 15, 363, 90),
-        "ROBOT": (15, 15, 363, 90),
-        "FINBOT": (16, 16, 364, 88),
+        "MARKET": (15, 15, 361, 96),
+        "ROBOT": (15, 15, 361, 96),
+        "FINBOT": (16, 16, 362, 94),
     }
     for kind, assessment in assessments.items():
         assert assessment["kind"] == kind
@@ -909,7 +936,7 @@ def _review_module_counts(modules: tuple | None = None) -> dict[str, int]:
 def test_package_review_denominator_matches_literal_module_counts() -> None:
     counts = _review_module_counts()
     assert counts == EXPECTED_REVIEW_MODULE_COUNTS
-    assert sum(counts.values()) == EXPECTED_REVIEW_OBJECT_TOTAL == 468
+    assert sum(counts.values()) == EXPECTED_REVIEW_OBJECT_TOTAL
 
 
 @pytest.mark.parametrize("mutation", ["omit", "add"])
@@ -965,7 +992,7 @@ def test_every_route_is_necessary_or_conditional_and_added_kinds_keep_object_bas
     matrix = profiles.contract_coverage_matrix()
     routes = [route for row in matrix["kinds"].values() for route in row["routes"]]
     modes = Counter(route["applicability"]["mode"] for route in routes)
-    assert sum(modes.values()) == 293
+    assert sum(modes.values()) == 298
     assert set(modes) <= {"NECESSARY", "CONDITIONAL"}
     assert modes["OPTIONAL"] == 0
     for kind in sorted(ADDED):
@@ -1105,7 +1132,7 @@ def test_denominator_diagnostics_name_the_exact_current_counts() -> None:
     routes = profiles.MATRIX_ROUTE_DENOMINATOR
     defined = profiles.MATRIX_DEFINED_OBLIGATION_DENOMINATOR
 
-    assert (routes, defined) == (293, 364)
+    assert (routes, defined) == (298, 369)
     assert findings["PACKAGE_CONTRACT_MATRIX_ROUTE_DENOMINATOR_DIFFERS"] == (
         f"The exact {routes} Tier 1-3 coordinates are not unique and complete."
     )
@@ -1192,6 +1219,407 @@ def test_declaration_field_bindings_match_every_exact_installed_field() -> None:
     )
 
 
+@pytest.mark.parametrize(
+    ("obligation_id", "scope_phrase"),
+    [
+        ("PROTOCOL-0.1-participants-and-states", "NOT_ESTABLISHED"),
+    ],
+)
+def test_bounded_protocol_field_mapping_retains_scope(
+    obligation_id: str, scope_phrase: str,
+) -> None:
+    evidence = profiles.declaration_field_evidence(obligation_id)
+    assert evidence is not None
+    assert evidence["status"] == "BOUNDED"
+    assert evidence["status_counts"] == {"MECHANIZED": 4}
+    assert evidence["route_binding_digest"] == evidence["required_route_binding_digest"]
+    scoped = [row for row in evidence["field_bindings"] if scope_phrase in row["reason"]]
+    assert len(scoped) >= 2
+
+
+def test_bounded_robot_path_fields_retain_physical_boundary() -> None:
+    evidence = profiles.declaration_field_evidence("ROBOT-0.1-agent-to-actuator-binding")
+    assert evidence["status"] == "BOUNDED"
+    assert evidence["status_counts"] == {"MECHANIZED": 4}
+    assert evidence["route_binding_digest"] == evidence["required_route_binding_digest"]
+    assert {row["field"] for row in evidence["field_bindings"]} == {
+        "agent", "harness", "controllers", "actuators",
+    }
+    assert all("NOT_ESTABLISHED" in row["reason"] for row in evidence["field_bindings"])
+
+
+def test_asset_token_delegation_does_not_close_financial_encumbrance_fields() -> None:
+    evidence = profiles.declaration_field_evidence("ASSET-0.3-custody-and-encumbrance")
+    fields = {row["field"]: row for row in evidence["field_bindings"]}
+    assert fields["encumbrances"]["status"] == "PARTIAL"
+    assert fields["reconciliation"]["status"] == "PARTIAL"
+    assert fields["custody"]["status"] == "BOUNDARY_EXCLUDED"
+    assert all("TOKEN" in fields[field]["reason"] for field in ("encumbrances", "reconciliation"))
+    assert all("NOT_ESTABLISHED" in fields[field]["reason"] for field in ("encumbrances", "reconciliation"))
+    assert evidence["status"] == "UNKNOWN"
+
+
+def test_asset_token_fixture_does_not_close_selected_quantity_fields() -> None:
+    evidence = profiles.declaration_field_evidence("ASSET-0.1-identity-and-quantity")
+    fields = {row["field"]: row for row in evidence["field_bindings"]}
+    assert {fields[field]["status"] for field in ("units", "precision")} == {"PARTIAL"}
+    assert all("fixture" in fields[field]["reason"].lower() for field in ("units", "precision"))
+    assert all("NOT_ESTABLISHED" in fields[field]["reason"] for field in ("units", "precision"))
+    assert evidence["status"] == "UNKNOWN"
+
+
+def test_market_retained_trace_does_not_close_selected_subject_rules() -> None:
+    obligation = "MARKET-0.1-orders-and-access"
+    evidence = profiles.declaration_field_evidence(obligation)
+    assert evidence["status"] == "UNKNOWN"
+    assert evidence["status_counts"] == {"PARTIAL": 4}
+    assert {row["field"] for row in evidence["field_bindings"]} == {
+        "participant_access", "order_states", "validation", "cancellation",
+    }
+    assert all("retained" in row["reason"].lower()
+               and "NOT_ESTABLISHED" in row["reason"]
+               for row in evidence["field_bindings"])
+    assert profiles.semantic_mapping_blocker(obligation) is not None
+
+
+@pytest.mark.parametrize("obligation", [
+    "MARKET-0.1-orders-and-access",
+    "MARKET-0.2-matching-and-allocation",
+    "MARKET-0.3-settlement-and-disruption",
+])
+def test_market_selector_source_drift_reopens_field_and_mapping_audits(
+    monkeypatch: pytest.MonkeyPatch, obligation: str,
+) -> None:
+    path = "src/verifier/runtime/package_instance_evidence.py"
+    fields = profiles.declaration_field_evidence(obligation)
+    supporting = {row["path"]: row for row in fields["supporting_source_bindings"]}
+    assert supporting[path]["sha256"] == supporting[path]["required_sha256"]
+    binding = profiles._SEMANTIC_MAPPING_BINDINGS[obligation]
+    assert binding["source_digests"][path] == supporting[path]["sha256"]
+    # Isolate selector drift from independent, already-open route/mechanism drift.
+    measured = profiles._semantic_mapping_evidence(obligation)
+    monkeypatch.setitem(binding, "route_binding_digest", measured["route_binding_digest"])
+    monkeypatch.setitem(binding, "catalog_mechanism_digest", measured["catalog_mechanism_digest"])
+    monkeypatch.setitem(profiles._DECLARATION_FIELD_ROUTE_DIGESTS, obligation, fields["route_binding_digest"])
+    assert profiles._semantic_mapping_evidence(obligation)["status"] == (
+        "SOURCE_BOUND_EXECUTABLE_MAPPING_NOT_CONFORMANCE"
+    )
+
+    root = Path(profiles.__file__).resolve().parents[3]
+    original = Path.read_bytes
+
+    def changed(source: Path) -> bytes:
+        content = original(source)
+        return content + b"\n# altered selector\n" if source == root / path else content
+
+    monkeypatch.setattr(Path, "read_bytes", changed)
+    drifted = profiles.declaration_field_evidence(obligation)
+    assert drifted["status"] == "UNKNOWN"
+    assert {row["status"] for row in drifted["field_bindings"]} == {
+        "UNKNOWN_SOURCE_OR_ROUTE_DRIFT"
+    }
+    mapping = profiles._semantic_mapping_evidence(obligation)
+    assert mapping["status"] == "UNKNOWN"
+    assert path in mapping["reason"]
+
+
+def test_market_same_trace_does_not_check_distinct_selected_subjects(tmp_path: Path) -> None:
+    from test_added_kind_instance_evidence import _fixture, _market_parts
+    from verifier.core.namespace import NamespaceObject
+    from verifier.domains.contracts import market_checks
+    from verifier.runtime import package_instance_evidence
+    from verifier.runtime.self_polish_estate import bytes_digest
+    from verifier.runtime.tier_zero_profile import canonical_bytes
+
+    results = []
+    for name, rule, source in (
+        ("deny", "deny all orders", b"def deny_orders():\n    return True\n"),
+        ("allow", "allow all orders", b"def allow_orders():\n    return True\n"),
+    ):
+        root = tmp_path / name
+        root.mkdir()
+        _, _, row, declaration, check, route = _fixture(root, "MARKET", 1)
+        item = NamespaceObject.create("market", "OBJECT", {"rules": rule})
+        row.update(item.to_dict())
+        (root / "subject.py").write_bytes(source)
+        digest = bytes_digest(source)
+        check["evidence"][0]["sha256"] = digest
+        order_access, matching, settlement = _market_parts()
+        retained = market_checks.market_checks_evidence(
+            subject_id=item.object_id, source_digest=digest, order_access=order_access,
+            matching_allocation=matching, settlement_disruption=settlement,
+        )
+        policy = market_checks.market_checks_policy(trust_roots=["selected-retained-fixture"])
+        request = market_checks.market_checks_request(
+            check="lifecycle", subject_id=item.object_id, source_digest=digest,
+            evidence_ref=market_checks.market_evidence_reference(retained), policy=policy,
+        )
+        certificate = market_checks.build_market_checks_certificate(request, retained, policy=policy)
+        for key, raw in (("request", canonical_bytes(request)),
+                         ("policy", canonical_bytes(policy)), ("certificate", certificate)):
+            (root / check[key]["path"]).write_bytes(raw)
+            check[key]["sha256"] = bytes_digest(raw)
+        package_instance_evidence.validate_checks([check], declaration["objects"], namespace_registry())
+        result = package_instance_evidence.InstanceEvidence(root, (item,), declaration).evaluate(item, route)
+        assert result["status"] == "PASS" and result["applicability_established"] is False
+        results.append((item.digest, digest, value_digest(order_access)))
+    assert results[0][0] != results[1][0]
+    assert results[0][1] != results[1][1]
+    assert results[0][2] == results[1][2]
+    assert profiles.declaration_field_evidence("MARKET-0.1-orders-and-access")["status"] == "UNKNOWN"
+
+
+@pytest.mark.parametrize("field", ["participant_access", "order_states", "validation", "cancellation"])
+def test_market_trace_boundary_refuses_field_overclaim(
+    monkeypatch: pytest.MonkeyPatch, field: str,
+) -> None:
+    obligation = "MARKET-0.1-orders-and-access"
+    monkeypatch.setitem(profiles._DECLARATION_FIELD_BINDINGS[obligation][field], "status", "MECHANIZED")
+    with pytest.raises(ValueError, match="PACKAGE_CONTRACT_DECLARATION_FIELD_BOUNDARY_OVERCLAIMED"):
+        profiles.declaration_field_evidence(obligation)
+
+
+def test_market_family_stays_open_even_when_both_routes_pass() -> None:
+    obligation = "MARKET-0.1-orders-and-access"
+    kinds = SimpleNamespace(registry=namespace_registry())
+    clauses = [
+        {"coordinate": coordinate, "obligation_id": obligation,
+         "closure_status": "PASS", "checker_status": "PASS",
+         "applicability": {"classification": "NECESSARY"},
+         "fulfillment_required": True}
+        for coordinate in ("MARKET-1.90", "MARKET-1.1")
+    ]
+    residual = next(row for row in coverage._residuals("MARKET", 1, kinds, {}, clauses)
+                    if row["source_id"] == obligation)
+    assert residual["status"] == "UNKNOWN"
+    assert residual["source"] == "admission-contract-semantic-remainder"
+    assert "participant_access=PARTIAL" in residual["boundary"]
+    assert residual["next_action"] == ["vstd", "polish", "1"]
+
+
+_MARKET_SELECTED_FIELD_CAPS = [
+    ("MARKET-0.2-matching-and-allocation", "matching"),
+    ("MARKET-0.2-matching-and-allocation", "allocation"),
+    ("MARKET-0.3-settlement-and-disruption", "finality"),
+    ("MARKET-0.3-settlement-and-disruption", "disruption"),
+]
+
+
+@pytest.mark.parametrize(("obligation", "field"), _MARKET_SELECTED_FIELD_CAPS)
+def test_market_selected_field_boundary_refuses_overclaim(
+    monkeypatch: pytest.MonkeyPatch, obligation: str, field: str,
+) -> None:
+    binding = profiles._DECLARATION_FIELD_BINDINGS[obligation][field]
+    assert binding["status"] == "PARTIAL"
+    assert profiles._BOUNDARY_STATUS_PINS[(obligation, field)] == "PARTIAL"
+    assert "NOT_ESTABLISHED" in binding["reason"]
+    monkeypatch.setitem(binding, "status", "MECHANIZED")
+    with pytest.raises(ValueError, match="PACKAGE_CONTRACT_DECLARATION_FIELD_BOUNDARY_OVERCLAIMED"):
+        profiles.declaration_field_evidence(obligation)
+
+
+@pytest.mark.parametrize("tier", [2, 3])
+def test_market_selected_replays_do_not_establish_subject_matching_or_settlement(
+    tmp_path: Path, tier: int,
+) -> None:
+    import base64
+    import json
+    import test_added_kind_instance_evidence as fixture
+    from verifier.core.namespace import NamespaceObject
+    from verifier.runtime import package_instance_evidence as instance
+
+    observations = []
+    for subject, rule, source in (
+        ("market-a", "deny all matching", b"def first():\n    return None\n"),
+        ("market-b", "allow any matching", b"def second():\n    return 42\n"),
+    ):
+        root = tmp_path / subject
+        root.mkdir()
+        _, _, row, declaration, check, route = fixture._fixture(
+            root, "MARKET", tier, subject_id=subject, source=source,
+        )
+        item = NamespaceObject.create(subject, "OBJECT", {"rules": rule})
+        row.update(item.to_dict())
+        selected = instance.InstanceEvidence(root, (item,), declaration).evaluate(item, route)
+        assert selected["status"] == selected["replay"]["status"] == "PASS"
+        assert selected["applicability_established"] is False
+        assert selected["replay"]["runtime_correspondence"] == "NOT_ESTABLISHED"
+        envelope = json.loads((root / check["certificate"]["path"]).read_bytes())
+        evidence = json.loads(base64.b64decode(envelope["evidence_payload"]))
+        trace = {key: evidence[key] for key in (
+            "order_access", "matching_allocation", "settlement_disruption")}
+        observations.append((item.digest, evidence["source_digest"], value_digest(trace)))
+    assert observations[0][0] != observations[1][0]
+    assert observations[0][1] != observations[1][1]
+    assert observations[0][2] == observations[1][2]
+
+
+@pytest.mark.parametrize("tier", [2, 3])
+@pytest.mark.parametrize("outcome", ["FAIL", "UNKNOWN"])
+def test_market_selected_replay_preserves_tier_specific_nonpass(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, tier: int, outcome: str,
+) -> None:
+    import test_added_kind_instance_evidence as fixture
+    from verifier.runtime import package_instance_evidence as instance
+
+    order, matching, settlement = deepcopy(fixture._market_parts())
+    if outcome == "FAIL" and tier == 2:
+        matching["matches"][0]["price_units"] = 999
+        matching["replay_digest"] = value_digest({"orders": order["orders"], "matches": matching["matches"]})
+    elif outcome == "FAIL":
+        settlement["settlements"][0]["cash_units"] = 999
+    elif tier == 2:
+        matching["trace_complete"] = False
+    else:
+        settlement["trace_complete"] = False
+    monkeypatch.setattr(fixture, "_market_parts", lambda: (order, matching, settlement))
+    item, items, _, declaration, _, route = fixture._fixture(tmp_path, "MARKET", tier)
+    selected = instance.InstanceEvidence(tmp_path, items, declaration).evaluate(item, route)
+    assert selected["status"] == selected["replay"]["status"] == outcome
+    assert selected["applicability_established"] is False
+
+
+@pytest.mark.parametrize(("mutation", "status", "phrase"), [
+    ("duplicate_finality", "FAIL", "match finality is duplicated"),
+    ("foreign_disruption", "FAIL", "target is absent"),
+    ("unanswered_uncertain", "UNKNOWN", "lacks a disruption response"),
+])
+def test_market_selected_settlement_finality_and_disruption_controls(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mutation: str, status: str, phrase: str,
+) -> None:
+    import test_added_kind_instance_evidence as fixture
+    from verifier.runtime import package_instance_evidence as instance
+
+    order, matching, settlement = deepcopy(fixture._market_parts())
+    if mutation == "duplicate_finality":
+        duplicate = deepcopy(settlement["settlements"][0])
+        duplicate["settlement_id"] = "other"
+        settlement["settlements"].append(duplicate)
+    elif mutation == "foreign_disruption":
+        settlement["disruptions"].append({"event_id": "event", "affected_settlement_id": "absent",
+                                          "kind": "outage", "response": "review", "sequence": 1})
+    else:
+        settlement["settlements"][0].update(status="UNCERTAIN", quantity_units=0, cash_units=0)
+    monkeypatch.setattr(fixture, "_market_parts", lambda: (order, matching, settlement))
+    item, items, _, declaration, _, route = fixture._fixture(tmp_path, "MARKET", 3)
+    selected = instance.InstanceEvidence(tmp_path, items, declaration).evaluate(item, route)
+    assert selected["status"] == selected["replay"]["status"] == status
+    assert phrase in selected["replay"]["evaluation"]["reason"]
+    assert selected["applicability_established"] is False
+
+
+@pytest.mark.parametrize(("tier", "obligation"), [
+    (2, "MARKET-0.2-matching-and-allocation"),
+    (3, "MARKET-0.3-settlement-and-disruption"),
+])
+def test_market_matching_and_settlement_remainder_stays_unknown_with_route_passes(
+    tier: int, obligation: str,
+) -> None:
+    clauses = [{"coordinate": f"MARKET-{tier}.{number}", "obligation_id": obligation,
+                "closure_status": "PASS", "checker_status": "PASS",
+                "applicability": {"classification": "NECESSARY"}, "fulfillment_required": True}
+               for number in (90, 1)]
+    residual = next(row for row in coverage._residuals(
+        "MARKET", tier, SimpleNamespace(registry=namespace_registry()), {}, clauses,
+    ) if row["source_id"] == obligation)
+    assert residual["status"] == "UNKNOWN"
+
+
+@pytest.mark.parametrize("field", ["units", "precision"])
+def test_asset_fixture_quantity_boundary_refuses_overclaim(monkeypatch: pytest.MonkeyPatch, field: str) -> None:
+    obligation = "ASSET-0.1-identity-and-quantity"
+    monkeypatch.setitem(profiles._DECLARATION_FIELD_BINDINGS[obligation][field], "status", "MECHANIZED")
+    with pytest.raises(ValueError, match="PACKAGE_CONTRACT_DECLARATION_FIELD_BOUNDARY_OVERCLAIMED"):
+        profiles.declaration_field_evidence(obligation)
+
+
+@pytest.mark.parametrize("field", ["encumbrances", "reconciliation", "custody"])
+def test_asset_custody_boundary_refuses_overclaim(monkeypatch: pytest.MonkeyPatch, field: str) -> None:
+    obligation = "ASSET-0.3-custody-and-encumbrance"
+    binding = profiles._DECLARATION_FIELD_BINDINGS[obligation][field]
+    monkeypatch.setitem(binding, "status", "MECHANIZED")
+    with pytest.raises(ValueError, match="PACKAGE_CONTRACT_DECLARATION_FIELD_BOUNDARY_OVERCLAIMED"):
+        profiles.declaration_field_evidence(obligation)
+
+
+@pytest.mark.parametrize("obligation", [
+    "ASSET-0.1-identity-and-quantity",
+    "ASSET-0.2-issuance-and-redemption",
+    "ASSET-0.3-custody-and-encumbrance",
+])
+@pytest.mark.parametrize("path", [
+    "src/verifier/domains/contracts/token_checks.py",
+    "src/verifier/runtime/token_asset_worker.py",
+    "src/verifier/runtime/package_execution.py",
+])
+def test_asset_field_audit_binds_its_producer_and_token_checker(
+    monkeypatch: pytest.MonkeyPatch, obligation: str, path: str,
+) -> None:
+    evidence = profiles.declaration_field_evidence(obligation)
+    supporting = {row["path"]: row for row in evidence["supporting_source_bindings"]}
+    assert supporting[path]["sha256"] == supporting[path]["required_sha256"]
+    monkeypatch.setitem(profiles._DECLARATION_FIELD_SOURCE_DIGESTS, path, "sha256:" + "0" * 64)
+    drifted = profiles.declaration_field_evidence(obligation)
+    assert drifted["status"] == "UNKNOWN"
+    assert "supporting source differs" in drifted["reason"]
+
+
+def test_sensor_acquisition_fields_require_the_reviewed_worker(monkeypatch: pytest.MonkeyPatch) -> None:
+    obligation = "SENSOR-0.3-sampling-and-faults"
+    selected = {"latency", "recovery"}
+
+    def statuses():
+        evidence = profiles.declaration_field_evidence(obligation)
+        return {row["field"]: row["status"] for row in evidence["field_bindings"] if row["field"] in selected}
+
+    assert statuses() == dict.fromkeys(selected, "PARTIAL")
+    monkeypatch.setitem(profiles._DECLARATION_FIELD_SOURCE_DIGESTS,
+                        "src/verifier/runtime/resource_measurement_worker.py", "sha256:" + "0" * 64)
+    assert statuses() == dict.fromkeys(selected, "UNKNOWN_SOURCE_OR_ROUTE_DRIFT")
+
+
+def test_protocol_order_and_compatibility_are_bounded_to_one_local_exchange() -> None:
+    evidence = profiles.declaration_field_evidence("PROTOCOL-0.2-ordering-and-replay")
+    fields = {row["field"]: row for row in evidence["field_bindings"]}
+    assert {fields[name]["status"] for name in ("ordering", "compatibility", "replay")} == {"MECHANIZED"}
+    assert fields["message_authority"]["status"] == "PARTIAL"
+    assert "distributed" in fields["ordering"]["reason"].lower()
+    assert "NOT_ESTABLISHED" in fields["compatibility"]["reason"]
+    assert evidence["status"] == "UNKNOWN"
+    assert {row["path"] for row in evidence["supporting_source_bindings"]} == {
+        "src/verifier/core/artifact_delegation.py",
+        "src/verifier/core/kernel.py",
+        "src/verifier/core/grounding.py",
+        "src/verifier/core/certificate.py",
+        "src/verifier/core/receipt.py",
+        "src/verifier/standard/VSTD-4.md",
+        "src/verifier/runtime/package_execution_observation.py",
+        "src/verifier/runtime/worker_protocol_worker.py",
+        "src/verifier/runtime/package_execution.py",
+        "src/verifier/runtime/local_ledger_execution.py",
+        "src/verifier/runtime/local_ledger_worker.py",
+    }
+
+
+@pytest.mark.parametrize("path", [
+    "src/verifier/core/artifact_delegation.py",
+    "src/verifier/core/kernel.py",
+    "src/verifier/runtime/package_execution_observation.py",
+    "src/verifier/runtime/worker_protocol_execution.py",
+    "src/verifier/runtime/worker_protocol_worker.py",
+    "src/verifier/runtime/package_execution.py",
+    "src/verifier/runtime/local_ledger_execution.py",
+    "src/verifier/runtime/local_ledger_worker.py",
+])
+def test_protocol_field_audit_reopens_when_source_drifts(monkeypatch: pytest.MonkeyPatch, path: str) -> None:
+    obligation = "PROTOCOL-0.2-ordering-and-replay"
+    monkeypatch.setitem(profiles._DECLARATION_FIELD_SOURCE_DIGESTS, path, "sha256:" + "0" * 64)
+    evidence = profiles.declaration_field_evidence(obligation)
+    assert all(row["status"] == "UNKNOWN_SOURCE_OR_ROUTE_DRIFT" for row in evidence["field_bindings"]
+               if row["field"] in {"ordering", "compatibility", "replay", "message_authority"})
+    assert evidence["status"] == "UNKNOWN"
+
+
 def test_transaction_retry_limits_are_mechanized_by_all_four_tier_three_routes() -> None:
     """No Tier-2 retry probe or status-table edit can substitute for all Tier-3 routes."""
     obligation_id = "TRANSACTION-0.3-retry-and-replay"
@@ -1263,6 +1691,127 @@ def test_measurement_observation_vs_estimate_is_mechanized_without_claiming_phys
     )
 
 
+def test_measurement_field_mapping_names_fixed_workload_boundary() -> None:
+    evidence = profiles.declaration_field_evidence("MEASUREMENT-0.1-phenomenon-and-method")
+    assert evidence["status"] == "BOUNDED"
+    assert all("fixed" in row["reason"].lower() and "NOT_ESTABLISHED" in row["reason"]
+               for row in evidence["field_bindings"])
+
+
+_MEASUREMENT_02_SUPPORTING_SOURCES = (
+    "src/verifier/__init__.py",
+    "src/verifier/core/certificate.py",
+    "src/verifier/core/checker.py",
+    "src/verifier/core/evidence.py",
+    "src/verifier/core/namespace.py",
+    "src/verifier/core/owned_process.py",
+    "src/verifier/core/provenance.py",
+    "src/verifier/core/receipt.py",
+    "src/verifier/core/signature_keys.py",
+    "src/verifier/domains/__init__.py",
+    "src/verifier/domains/common.py",
+    "src/verifier/domains/sim.py",
+    "src/verifier/domains/contracts/__init__.py",
+    "src/verifier/domains/contracts/sim_fresh_bootstrap.py",
+    "src/verifier/domains/contracts/sim_fresh_worker.py",
+    "src/verifier/domains/contracts/sim_dynamics.py",
+    "src/verifier/domains/contracts/retained_selection.py",
+    "src/verifier/domains/contracts/current_object_routes.py",
+    "src/verifier/domains/contracts/sim_resource_fresh.py",
+    "src/verifier/runtime/package_execution.py",
+    "src/verifier/runtime/resource_measurement_execution.py",
+    "src/verifier/runtime/package_execution_observation.py",
+    "src/verifier/runtime/package_instance_evidence.py",
+    "src/verifier/runtime/package_checker_worker.py",
+    "src/verifier/runtime/local_ledger_worker.py",
+    "src/verifier/runtime/tier_zero_profile.py",
+    "src/verifier/runtime/self_polish_estate.py",
+    "src/verifier/runtime/namespace_contracts.py",
+    "src/verifier/runtime/added_kind_behavioral_routes.py",
+    "src/verifier/runtime/resource_measurement_worker.py",
+    "src/verifier/standard/NAMESPACE_OBJECTS.md",
+    "src/verifier/standard/CURRENT_SIM_DYNAMICS.md",
+    "src/verifier/standard/CURRENT_SIM_RESOURCE_FRESH.md",
+)
+
+
+@pytest.mark.parametrize("path", _MEASUREMENT_02_SUPPORTING_SOURCES)
+def test_measurement_02_field_audit_reopens_on_supporting_source_drift(
+        monkeypatch: pytest.MonkeyPatch, path: str) -> None:
+    from verifier.runtime import package_execution
+
+    obligation = "MEASUREMENT-0.2-units-time-and-uncertainty"
+    catalog = package_execution.catalog()
+    inventory = profiles._declaration_field_source_inventory(catalog)
+    # Isolate source drift from any independently stale route pin.
+    measured = profiles.declaration_field_evidence(obligation, catalog=catalog, source_inventory=inventory)
+    monkeypatch.setitem(profiles._DECLARATION_FIELD_ROUTE_DIGESTS, obligation, measured["route_binding_digest"])
+    assert next(row for row in profiles.declaration_field_evidence(
+        obligation, catalog=catalog, source_inventory=inventory)["field_bindings"]
+        if row["field"] == "units")["status"] == "MECHANIZED"
+    changed = dict(inventory)
+    changed[path] = "sha256:" + "0" * 64
+    evidence = profiles.declaration_field_evidence(obligation, catalog=catalog, source_inventory=changed)
+    fields = {row["field"]: row["status"] for row in evidence["field_bindings"]}
+    assert all(fields[name] == "UNKNOWN_SOURCE_OR_ROUTE_DRIFT" for name in
+               ("units", "reference_frame", "observation_time", "arrival_time"))
+    assert fields["uncertainty"] == "BOUNDARY_EXCLUDED"
+
+
+@pytest.mark.parametrize("path", _MEASUREMENT_02_SUPPORTING_SOURCES)
+def test_measurement_02_semantic_mapping_reopens_on_supporting_source_drift(
+        monkeypatch: pytest.MonkeyPatch, path: str) -> None:
+    from verifier.runtime import package_execution
+
+    obligation = "MEASUREMENT-0.2-units-time-and-uncertainty"
+    catalog = package_execution.catalog()
+    binding = profiles._SEMANTIC_MAPPING_BINDINGS[obligation]
+    measured = profiles._semantic_mapping_evidence(obligation, catalog=catalog)
+    monkeypatch.setitem(binding, "route_binding_digest", measured["route_binding_digest"])
+    assert profiles._semantic_mapping_evidence(obligation, catalog=catalog)["status"] == "SOURCE_BOUND_EXECUTABLE_MAPPING_NOT_CONFORMANCE"
+    root = Path(profiles.__file__).resolve().parents[3]
+    original = Path.read_bytes
+
+    def changed(source: Path) -> bytes:
+        content = original(source)
+        return content + b"\n# altered source\n" if source == root / path else content
+
+    monkeypatch.setattr(Path, "read_bytes", changed)
+    evidence = profiles._semantic_mapping_evidence(obligation, catalog=catalog)
+    assert evidence["status"] == "UNKNOWN"
+    assert path in evidence["reason"]
+
+
+def test_measurement_02_fields_name_partial_local_time_and_excluded_uncertainty() -> None:
+    evidence = profiles.declaration_field_evidence("MEASUREMENT-0.2-units-time-and-uncertainty")
+    fields = {row["field"]: row for row in evidence["field_bindings"]}
+    assert {field: row["status"] for field, row in fields.items()} == {
+        "units": "MECHANIZED", "reference_frame": "MECHANIZED",
+        "observation_time": "PARTIAL", "arrival_time": "PARTIAL",
+        "uncertainty": "BOUNDARY_EXCLUDED"}
+    assert evidence["status"] == "UNKNOWN"
+    assert all("NOT_ESTABLISHED" in fields[field]["reason"]
+               for field in ("units", "reference_frame", "observation_time", "arrival_time", "uncertainty"))
+
+
+def test_measurement_02_changed_route_claim_reopens_both_audits() -> None:
+    from verifier.runtime import package_execution
+
+    obligation = "MEASUREMENT-0.2-units-time-and-uncertainty"
+    catalog = deepcopy(package_execution.catalog())
+    route = next(row for row in catalog if row["coordinate"] == "MEASUREMENT-2.1")
+    route["exact_claim"] += " A changed claim."
+    mapping = profiles._semantic_mapping_evidence(obligation, catalog=catalog)
+    fields = profiles.declaration_field_evidence(obligation, catalog=catalog)
+    assert mapping["status"] == "UNKNOWN"
+    assert {row["field"]: row["status"] for row in fields["field_bindings"]} == {
+        "units": "UNKNOWN_SOURCE_OR_ROUTE_DRIFT",
+        "reference_frame": "UNKNOWN_SOURCE_OR_ROUTE_DRIFT",
+        "observation_time": "UNKNOWN_SOURCE_OR_ROUTE_DRIFT",
+        "arrival_time": "UNKNOWN_SOURCE_OR_ROUTE_DRIFT",
+        "uncertainty": "BOUNDARY_EXCLUDED"}
+
+
 def test_missing_binding_stays_unknown_and_bogus_field_fails_closed(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -1295,11 +1844,17 @@ def test_missing_binding_stays_unknown_and_bogus_field_fails_closed(
 
 
 @pytest.mark.parametrize("drift", ["route", "source"])
+@pytest.mark.parametrize(("obligation_id", "path"), [
+    ("MARKET-0.1-orders-and-access", "src/verifier/domains/contracts/market_checks.py"),
+    ("ROBOT-0.1-agent-to-actuator-binding", "src/verifier/domains/contracts/robot_checks.py"),
+    ("ROBOT-0.1-agent-to-actuator-binding", "src/verifier/domains/contracts/agency_surface.py"),
+])
 def test_declaration_field_source_or_route_drift_reopens_mechanized_fields(
     monkeypatch: pytest.MonkeyPatch,
     drift: str,
+    obligation_id: str,
+    path: str,
 ) -> None:
-    obligation_id = "MARKET-0.1-orders-and-access"
     if drift == "route":
         monkeypatch.setitem(
             profiles._DECLARATION_FIELD_ROUTE_DIGESTS,
@@ -1307,7 +1862,6 @@ def test_declaration_field_source_or_route_drift_reopens_mechanized_fields(
             "sha256:" + "0" * 64,
         )
     else:
-        path = "src/verifier/domains/contracts/market_checks.py"
         monkeypatch.setitem(
             profiles._DECLARATION_FIELD_SOURCE_DIGESTS,
             path,
@@ -1359,22 +1913,12 @@ def test_ledger_field_audit_binds_every_transitive_execution_source(
         row["path"] == path and row["required_sha256"] == "sha256:" + "0" * 64
         for row in evidence["supporting_source_bindings"]
     ) or path == "src/verifier/runtime/local_ledger_execution.py"
-    assert all(
-        row["status"] == "UNKNOWN_SOURCE_OR_ROUTE_DRIFT"
-        for row in evidence["field_bindings"]
-        if profiles._DECLARATION_FIELD_BINDINGS[obligation_id][row["field"]][
-            "status"
-        ] == "MECHANIZED"
-    )
-    assert all(
-        row["status"] == profiles._DECLARATION_FIELD_BINDINGS[obligation_id][
-            row["field"]
-        ]["status"]
-        for row in evidence["field_bindings"]
-        if profiles._DECLARATION_FIELD_BINDINGS[obligation_id][row["field"]][
-            "status"
-        ] != "MECHANIZED"
-    )
+    for row in evidence["field_bindings"]:
+        original = profiles._DECLARATION_FIELD_BINDINGS[obligation_id][row["field"]]["status"]
+        uses_checked_source = original == "MECHANIZED" or (
+            obligation_id == "LEDGER-0.1-authoritative-history" and row["field"] == "authority"
+        )
+        assert row["status"] == ("UNKNOWN_SOURCE_OR_ROUTE_DRIFT" if uses_checked_source else original)
 
 
 @pytest.mark.parametrize(
@@ -1420,20 +1964,52 @@ def test_consequential_semantic_mapping_pins_reopen_unknown_on_drift(
     assert expected_phrase in evidence["reason"]
 
 
+@pytest.mark.parametrize(("obligation_id", "fields"), [
+    ("CONTROLLER-0.1-feedback-and-authority", {"objectives"}),
+    ("CONTROLLER-0.2-timing-and-stability", {"timing"}),
+    ("CONTROLLER-0.3-intervention-and-failure", {"feedback_loss", "arbitration"}),
+    ("ACTUATOR-0.2-response-and-limits", {"response"}),
+    ("ACTUATOR-0.3-feedback-and-interlocks", {"effect_feedback", "failure_states", "recovery"}),
+])
+def test_emulator_field_claims_bind_worker_and_preserve_external_unknowns(
+    obligation_id: str, fields: set[str],
+) -> None:
+    worker = "src/verifier/runtime/emulator_control_worker.py"
+    evidence = profiles.declaration_field_evidence(obligation_id)
+    assert evidence is not None and evidence["status"] == "UNKNOWN"
+    unmapped = {row["field"]: row for row in evidence["unmapped_declaration_fields"]}
+    for name in fields:
+        assert unmapped[name]["status"] == "PARTIAL"
+        assert "NOT_ESTABLISHED" in unmapped[name]["reason"]
+    sources = {row["path"]: row["sha256"] for row in evidence["supporting_source_bindings"]}
+    assert sources[worker] == profiles._DECLARATION_FIELD_SOURCE_DIGESTS[worker]
+    observed = dict(profiles._DECLARATION_FIELD_SOURCE_DIGESTS)
+    observed[worker] = "sha256:" + "0" * 64
+    drifted = profiles.declaration_field_evidence(obligation_id, source_inventory=observed)
+    assert drifted is not None
+    statuses = {row["field"]: row["status"] for row in drifted["field_bindings"]}
+    for name in fields:
+        assert statuses[name] == "UNKNOWN_SOURCE_OR_ROUTE_DRIFT"
+    if obligation_id == "CONTROLLER-0.1-feedback-and-authority":
+        assert statuses["authority"] == "MISSING"
+    if obligation_id == "CONTROLLER-0.2-timing-and-stability":
+        assert statuses["stability_assumptions"] == "BOUNDARY_EXCLUDED"
+
+
 def test_consequential_field_statuses_preserve_external_unknowns() -> None:
     """Retained-record coverage remains distinct from real-world truth."""
     expected = {
         "MARKET-0.2-matching-and-allocation": {
-            "matching": "MECHANIZED",
+            "matching": "PARTIAL",
             "price_formation": "PARTIAL",
-            "allocation": "MECHANIZED",
+            "allocation": "PARTIAL",
             "manipulation_controls": "PARTIAL",
         },
         "MARKET-0.3-settlement-and-disruption": {
             "settlement_dependencies": "PARTIAL",
-            "finality": "MECHANIZED",
+            "finality": "PARTIAL",
             "participant_failure": "PARTIAL",
-            "disruption": "MECHANIZED",
+            "disruption": "PARTIAL",
         },
         "ROBOT-0.2-physical-reach-and-observation": {
             "physical_reach": "PARTIAL",
@@ -1476,7 +2052,9 @@ def test_consequential_field_statuses_preserve_external_unknowns() -> None:
         assert current == {
             field: (
                 "UNKNOWN_SOURCE_OR_ROUTE_DRIFT"
-                if status == "MECHANIZED" and source_or_route_drift
+                if source_or_route_drift and (status == "MECHANIZED" or (
+                    status == "PARTIAL" and obligation_id.startswith("MARKET-0.")
+                ))
                 else status
             )
             for field, status in statuses.items()
@@ -1490,7 +2068,7 @@ def test_ledger_field_statuses_preserve_external_accounting_boundaries() -> None
             "history": "MECHANIZED",
             "state": "MECHANIZED",
             "ordering": "MECHANIZED",
-            "authority": "BOUNDARY_EXCLUDED",
+            "authority": "PARTIAL",
         },
         "LEDGER-0.2-accounting-invariants": {
             "units": "MECHANIZED",
@@ -1593,7 +2171,8 @@ def test_contract_matrix_adversarial_omissions_fail_with_exact_focus(
     mutation: str,
     expected_code: str,
 ) -> None:
-    candidate = deepcopy(profiles.contract_coverage_matrix())
+    baseline = profiles.contract_coverage_matrix()
+    candidate = deepcopy(baseline)
     asset = candidate["kinds"]["ASSET"]
     if mutation == "kind":
         candidate["kinds"].pop("ASSET")
@@ -1622,7 +2201,7 @@ def test_contract_matrix_adversarial_omissions_fail_with_exact_focus(
         )
         asset["routes"].append(forged)
 
-    audited = profiles.audit_contract_coverage_matrix(candidate)
+    audited = profiles.audit_contract_coverage_matrix(candidate, _expected=baseline)
 
     assert audited["status"] == "FAIL"
     finding = next(row for row in audited["findings"]
@@ -1678,49 +2257,65 @@ def test_accepted_receipts_name_their_boundaries() -> None:
 
 
 @pytest.mark.parametrize(
-    ("coordinate", "obligation_id"),
+    ("coordinate", "obligation_id", "prior_route_digest", "prior_mechanism_digest"),
     [
-        ("MARKET-2.1", "MARKET-0.2-matching-and-allocation"),
-        ("MARKET-3.1", "MARKET-0.3-settlement-and-disruption"),
-        ("FINBOT-1.1", "FINBOT-0.1-agent-and-financial-authority"),
+        (
+            "MARKET-2.1", "MARKET-0.2-matching-and-allocation",
+            "sha256:45b504c0eb29207f48aa061491ee0d1403746e46c96589773399316316c5093c",
+            "sha256:9ee8f924c77d0c88cd3b537fc8a807400cba880efc38271fd8ec8b37e07c0cc8",
+        ),
+        (
+            "MARKET-3.1", "MARKET-0.3-settlement-and-disruption",
+            "sha256:4f23207b9181928d844e15b3c3115a16f843ee2799b5087219c14835f9b30fa8",
+            "sha256:9ee8f924c77d0c88cd3b537fc8a807400cba880efc38271fd8ec8b37e07c0cc8",
+        ),
+        (
+            "FINBOT-1.1", "FINBOT-0.1-agent-and-financial-authority",
+            "sha256:42e9d823569d127ac820e95bc886feca4d4b4cf095e7ee7ff938a570b185eb98",
+            "sha256:f01f081ac8115f8e64bc0ed1ae5288f794b4311c03abd92ebce71b150cad934a",
+        ),
     ],
 )
 def test_route_binding_drift_is_exactly_the_mechanism_digest_field(
     coordinate: str,
     obligation_id: str,
+    prior_route_digest: str,
+    prior_mechanism_digest: str,
 ) -> None:
-    """Forged old/new variants: only the mechanism_digest projection field differs."""
-    from verifier.runtime import added_kind_behavioral_routes
+    """The prior route reconstructs when only its mechanism digest is restored."""
+    from verifier.runtime import manifest_gate
 
-    binding = profiles._SEMANTIC_MAPPING_BINDINGS[obligation_id]
-    route = next(
-        row for row in added_kind_behavioral_routes.catalog()
-        if row["coordinate"] == coordinate
-    )
+    catalog = manifest_gate.obligation_catalog()
+    route = next(row for row in catalog if row["coordinate"] == coordinate)
     current = {field: route[field] for field in profiles._ROUTE_BINDING_FIELDS}
-    old_variant = {**current, "mechanism_digest": binding["catalog_mechanism_digest"]}
+    prior = {**current, "mechanism_digest": prior_mechanism_digest}
 
-    assert value_digest(old_variant) == binding["route_binding_digest"]
-    assert value_digest(current) != binding["route_binding_digest"]
-    assert current["mechanism_digest"] != binding["catalog_mechanism_digest"]
-    assert all(
-        current[field] == old_variant[field]
-        for field in profiles._ROUTE_BINDING_FIELDS
-        if field != "mechanism_digest"
-    )
-    evidence = profiles._semantic_mapping_evidence(obligation_id)
-    assert evidence is not None
-    assert evidence["status"] == "UNKNOWN"
+    assert value_digest(prior) == prior_route_digest
+    assert value_digest(current) != prior_route_digest
+    assert current["mechanism_digest"] != prior_mechanism_digest
+
+    bound = profiles._semantic_mapping_evidence(obligation_id, catalog=catalog)
+    assert bound is not None
+    assert bound["status"] == "SOURCE_BOUND_EXECUTABLE_MAPPING_NOT_CONFORMANCE"
+    drifted_catalog = [
+        {**row, "mechanism_digest": prior_mechanism_digest}
+        if row["coordinate"] == coordinate else row
+        for row in catalog
+    ]
+    drifted = profiles._semantic_mapping_evidence(obligation_id, catalog=drifted_catalog)
+    assert drifted is not None and drifted["status"] == "UNKNOWN"
 
 
 @pytest.mark.parametrize(
     ("coordinate", "obligation_id"),
     [
         ("MARKET-1.1", "MARKET-0.1-orders-and-access"),
+        ("MARKET-2.1", "MARKET-0.2-matching-and-allocation"),
+        ("MARKET-3.1", "MARKET-0.3-settlement-and-disruption"),
         ("ROBOT-1.1", "ROBOT-0.1-agent-to-actuator-binding"),
     ],
 )
-def test_reviewed_tier_one_route_binds_the_reproducible_current_mechanism(
+def test_reviewed_route_binds_the_reproducible_current_mechanism(
     coordinate: str,
     obligation_id: str,
 ) -> None:
@@ -1746,13 +2341,20 @@ def test_reviewed_tier_one_route_binds_the_reproducible_current_mechanism(
 
 
 def test_package_execution_route_catalog_is_pinned_while_transport_changes() -> None:
-    """Execution transport may change; the 45 route predicates and ceilings may not, silently."""
+    """Execution transport may change; the registered route predicates and ceilings may not, silently."""
     from verifier.runtime import package_execution
 
     catalog = package_execution.catalog()
-    assert len(catalog) == 45
-    assert value_digest(catalog) == (
-        "sha256:a2c69df733042d148601e8c0c4284a66762aa6dafda0a67cedd798967978f445"
+    assert len(catalog) == 50
+    # The six worker protocol projections bind the delegated exchange boundary
+    # and its version; PROTOCOL-1.1 checks the grant and MEASUREMENT-2.1 binds
+    # the parent monotonic clock and explicit uncertainty limits.
+    added = {"POLICY-3.4", "PROTOCOL-2.3", "PROTOCOL-3.3", "TRANSACTION-2.5"}
+    assert {row["coordinate"] for row in catalog if row["coordinate"] in added} == added
+    retained = [row for row in catalog if row["coordinate"] not in added]
+    assert retained[-1]["coordinate"] == "TRANSACTION-1.5"
+    assert value_digest(retained[:-1]) == (
+        "sha256:27db29ab1de72ab8c2f37ef740c66a01d8868d03acf84fe34011b3d24ccf7fd5"
     )
 
 

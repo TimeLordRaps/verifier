@@ -6,7 +6,7 @@ unresolved, not evidence that the kind does not apply.  A repository-specific
 catalog must list every affirmative and negative decision literally, bind the
 exact object identifier, primary kind, owned-path set, object scope, profile
 revision, and canonical profile digest, and survive full-closure validation
-before it can close the current 468-object denominator.
+before it can close the current 472-object denominator.
 
 The data model is reusable so feature-near review partitions can be authored
 and audited independently.  It does not itself decide outstanding cross-root
@@ -54,9 +54,9 @@ ORIGINAL_NON_OBJECT_KINDS = (
 )
 
 # The central denominator is the disjoint sum of eight source-owned catalog
-# partitions.  Its exact equation and the four additions since 464 are pinned in
+# partitions.  Its exact equation and the eight additions since 464 are pinned in
 # tests/test_package_original_kind_catalog.py; this number is not an estimate.
-VERIFIER_PACKAGE_OBJECT_DENOMINATOR = 468
+VERIFIER_PACKAGE_OBJECT_DENOMINATOR = 472
 PROFILE_SCHEMA = "verifier-package-original-kind-profile-1"
 APPLIES = "APPLIES"
 DOES_NOT_APPLY = "DOES_NOT_APPLY"

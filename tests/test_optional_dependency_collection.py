@@ -1,13 +1,13 @@
 """A test module that needs an optional extra must skip, not break the run, where the extra is absent.
 
-Terminology: abstract syntax tree (AST); continuous integration (CI). The CI jobs named ``base`` and ``coverage`` install
-only the ``test`` extra of ``pyproject.toml``, so the packages of every other extra (``cryptography``, ``cbor2``,
-``scitt_cose``, ``llguidance``, ``torch`` and ``twine``) and ``transformers`` are absent there, while a developer
-environment usually has some of them. A test module that imports one of them while it is being imported, without a guard,
+Terminology: abstract syntax tree (AST); continuous integration (CI). A lean developer installation of the ``test`` extra may lack the packages of other extras (``cryptography``,
+``cbor2``, ``scitt_cose``, ``llguidance``, ``torch`` and ``twine``) and ``transformers``. The base and coverage
+CI jobs additionally install and require the ``seal`` extra; the child-process checks below deliberately simulate
+an environment without the optional packages, regardless of the current environment. A test module that imports one of them while it is being imported, without a guard,
 is a collection error there, and one collection error interrupts the whole pytest run before any test starts (exit
 status 2). A test that imports one inside a function, without a guard, fails there instead. The first kind is found by
-collecting the modules that can import an extra in a child process that refuses those imports, the way those two jobs see
-them; this module is collected beside them as a control that needs no extra, because a run in which every selected module
+collecting the modules that can import an extra in a child process that refuses those imports.
+This module is collected beside them as a control that needs no extra, because a run in which every selected module
 skips itself collects nothing and pytest then exits with status 5, which must not pass for a clean run. The second kind is
 found by reading each function that imports an extra for the ``pytest.importorskip`` that must precede the import.
 """
@@ -15,6 +15,7 @@ found by reading each function that imports an extra for the ``pytest.importorsk
 from __future__ import annotations
 
 import ast
+import importlib.metadata
 import os
 from pathlib import Path
 import re
@@ -31,6 +32,8 @@ TESTS = Path(__file__).resolve().parent
 PYPROJECT = REPO_ROOT / "pyproject.toml"
 # A distribution whose import name differs from its normalised distribution name.
 IMPORT_NAME = {"scitt-cose": "scitt_cose", "pyyaml": "yaml"}
+# Declared mandatory transitives; the installed parent metadata must confirm each requirement.
+REQUIRED_BY = {"referencing": "jsonschema", "packaging": "pytest"}
 # The logits-constraints CI job installs this one outside any extra.
 OUTSIDE_EXTRAS = frozenset({"transformers"})
 # This module needs no extra: it is collected beside the selected modules as the control that proves collection ran.
@@ -97,10 +100,28 @@ def declared_extras(text: str) -> dict[str, list[str]]:
     return {name: [_normal(item) for item in re.findall(r'"([A-Za-z0-9_.-]+)', body)] for name, body in groups}
 
 
-def optional_import_names(text: str) -> frozenset[str]:
+def optional_import_names(
+    text: str, *, requirements_by_parent: dict[str, list[str]] | None = None,
+) -> frozenset[str]:
     """Import names of the optional packages that the ``test`` extra does not install."""
     extras = declared_extras(text)
     installed = set(extras["test"])
+    for dependency, parent in REQUIRED_BY.items():
+        if parent not in installed:
+            continue
+        try:
+            requirements = (
+                importlib.metadata.requires(parent)
+                if requirements_by_parent is None
+                else requirements_by_parent.get(parent)
+            ) or []
+        except importlib.metadata.PackageNotFoundError:
+            continue
+        unconditional = [requirement for requirement in requirements if ";" not in requirement]
+        required_names = {_normal(re.split(r"[\s;<>=!~\[(]", requirement, maxsplit=1)[0])
+                          for requirement in unconditional}
+        if _normal(dependency) in required_names:
+            installed.add(_normal(dependency))
     optional = {item for items in extras.values() for item in items} - installed
     return frozenset(IMPORT_NAME.get(item, item.replace("-", "_")) for item in optional) | OUTSIDE_EXTRAS
 
@@ -264,6 +285,27 @@ def test_the_refused_names_are_the_optional_extras_that_the_test_extra_does_not_
     assert all(name.isidentifier() for name in names)
 
 
+def test_required_transitives_need_present_parent_and_matching_metadata() -> None:
+    text = '[project.optional-dependencies]\ntest = ["pytest>=8.0"]\nscitt = ["packaging==26.3", "referencing>=1.0", "cryptography==50.0.0"]\n[tool.other]\n'
+    parent_metadata = {"pytest": ["packaging>=20"]}
+    names = optional_import_names(text, requirements_by_parent=parent_metadata)
+    assert "packaging" not in names and "referencing" in names and "cryptography" in names
+    without_parent = text.replace('"pytest>=8.0"', '"pyyaml>=6.0"')
+    assert "packaging" in optional_import_names(without_parent, requirements_by_parent=parent_metadata)
+    assert "packaging" in optional_import_names(text, requirements_by_parent={"pytest": []})
+    assert "packaging" in optional_import_names(text, requirements_by_parent={})
+
+
+def test_conditional_parent_requirements_remain_optional() -> None:
+    text = '[project.optional-dependencies]\ntest = ["pytest>=8.0"]\nscitt = ["packaging==26.3", "cryptography==50.0.0"]\n[tool.other]\n'
+    conditional = ["packaging>=20; python_version < '0'",
+                   "packaging>=20; extra=='optional'",
+                   "packaging>=20; extra == 'optional'"]
+    for requirement in conditional:
+        names = optional_import_names(text, requirements_by_parent={"pytest": [requirement]})
+        assert "packaging" in names and "cryptography" in names
+
+
 def test_a_new_optional_extra_is_refused_without_editing_the_test() -> None:
     text = '[project.optional-dependencies]\ntest = ["pytest>=8.0", "pyyaml>=6.0"]\nyaml = ["pyyaml>=6.0"]\nfast = ["some-fast-lib==1.0"]\n[tool.other]\n'
     assert optional_import_names(text) == frozenset({"some_fast_lib"}) | OUTSIDE_EXTRAS
@@ -356,7 +398,7 @@ def test_every_module_that_can_import_an_extra_collects_where_the_extras_are_abs
     status, output = collect_without(names, *modules, CONTROL, cwd=REPO_ROOT)
     problems = collection_problems(status, output, modules, CONTROL)
     assert not problems, (
-        "collection where the optional extras are absent, as in the base and coverage CI jobs, is not clean: " + "; ".join(problems)
+        "collection where optional extras are deliberately absent is not clean: " + "; ".join(problems)
         + ". Guard each module that needs an extra with pytest.importorskip(..., reason='OPTIONAL_DEPENDENCY_ABSENT: ...') "
         "before the import."
     )

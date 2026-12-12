@@ -1,3 +1,4 @@
+# Terminology: identifier (ID).
 """Exact package-instance certificate selection for Verifier Standard (VSTD).
 
 Only installed native routes execute. No subject command, module name or claimed
@@ -8,9 +9,12 @@ JavaScript Object Notation (JSON); Secure Hash Algorithm 256-bit (SHA-256).
 from __future__ import annotations
 
 import base64
+from dataclasses import dataclass
+import os
 from pathlib import Path, PurePosixPath
 import re
 import stat
+import time
 from typing import Any
 
 from verifier.core.namespace import NamespaceObject, composition_digest
@@ -58,6 +62,18 @@ def _path(value: str) -> PurePosixPath:
              and not path.is_absolute() and str(path) == value and ".." not in path.parts
              and path.name != "objects.vstd" and path.parts != (".",), "PACKAGE_INSTANCE_PATH_INVALID")
     return path
+
+
+def canonical_source_semantic_path(path: object) -> bool:
+    """Recognize a canonical relative path under the semantic profile policy."""
+    return (
+        type(path) is str
+        and bool(path)
+        and "\\" not in path
+        and ":" not in path
+        and not any(ord(character) < 32 or ord(character) == 127 for character in path)
+        and all(part not in {"", ".", ".."} for part in path.split("/"))
+    )
 
 
 def _source_semantic_profile(value: Any) -> dict[str, Any]:
@@ -143,12 +159,8 @@ def _source_semantic_profile(value: Any) -> dict[str, Any]:
             raise ValueError(
                 "PACKAGE_GRAPH_SOURCE_SEMANTIC_PROFILE_INVALID"
             ) from exc
-        pure = PurePosixPath(path)
         _require(
-            bool(path)
-            and not pure.is_absolute()
-            and ".." not in pure.parts
-            and "\\" not in path
+            canonical_source_semantic_path(path)
             and semantic_kind in {"python-location-free-ast", "byte-exact"}
             and _HASH.fullmatch(semantic_digest) is not None
             and str(binding_index) == binding_index_text
@@ -435,6 +447,127 @@ def validate_checks(checks: Any, rows: list[dict[str, Any]], registry: dict[str,
             _path(ref["path"])
 
 
+@dataclass(frozen=True)
+class HostWorkerAuthority:
+    """Host commission for a specific root verifier and exact object collection."""
+
+    verifier_id: str
+    verifier_digest: str
+    collection_digest: str
+    exchange: Any
+
+    def bind(self, verifier: NamespaceObject, collection_digest: str):
+        from verifier.runtime.package_execution import WorkerExchangeAuthority
+
+        if (self.verifier_id != verifier.object_id or self.verifier_digest != verifier.digest
+                or self.collection_digest != collection_digest):
+            raise ValueError("PACKAGE_WORKER_AUTHORITY_SCOPE_DIFFERS")
+        if not isinstance(self.exchange, WorkerExchangeAuthority):
+            raise ValueError("PACKAGE_WORKER_AUTHORITY_SELECTION_INVALID")
+        return self.exchange
+
+
+    def fixture_phase_grant(self, verifier: NamespaceObject, objects: tuple[NamespaceObject, ...],
+                           owner: NamespaceObject, worker_digest: str, phase: str) -> dict[str, Any]:
+        """Check one local journal effect against the caller's selected host authority."""
+        from verifier.core.artifact_delegation import verify_artifact_delegation
+        from verifier.runtime.package_semantic_review_partitions import FIXTURE_CORPUS_REVIEW_OBJECT_ID
+
+        collection = composition_digest(objects)
+        exchange = self.bind(verifier, collection)
+        if (phase not in ("prepare", "recover") or owner.object_id != FIXTURE_CORPUS_REVIEW_OBJECT_ID
+                or [member for member in objects if member.object_id == owner.object_id] != [owner]
+                or [member for member in objects if member.object_id == verifier.object_id] != [verifier]):
+            raise ValueError("PACKAGE_FIXTURE_COMMISSION_SCOPE_DIFFERS")
+        target = value_digest({"schema_version": "verifier-fixture-journal-target-1",
+                               "verifier_digest": verifier.digest, "owner_digest": owner.digest,
+                               "collection_digest": collection, "phase": phase})
+        lifecycle, lifecycle_digest, now = exchange.read_current_lifecycle()
+        return verify_artifact_delegation(
+            exchange.parent_bytes, lifecycle, expected_parent_digest=exchange.expected_parent_digest,
+            expected_lifecycle_digest=lifecycle_digest, subject_digest=worker_digest,
+            operation="fixture-corpus." + phase, target_digest=target, evaluation_time=now,
+        )
+
+
+def bind_worker_authority(selection, verifier: NamespaceObject, collection_digest: str):
+    if selection is None:
+        return None
+    if not isinstance(selection, HostWorkerAuthority):
+        raise ValueError("PACKAGE_WORKER_AUTHORITY_SELECTION_INVALID")
+    return selection.bind(verifier, collection_digest)
+
+
+def load_host_worker_authority(path, expected_digest: str | None) -> HostWorkerAuthority | None:
+    """A caller-selected digest commits the entire detached selector, including both evidence records."""
+    from verifier.core.artifact_delegation import LIFECYCLE_SCHEMA, MAX_RECORD_BYTES, PARENT_SCHEMA
+    from verifier.runtime.package_execution import WorkerExchangeAuthority
+
+    if path is None and expected_digest is None:
+        return None
+    if not path or type(expected_digest) is not str or not _HASH.fullmatch(expected_digest):
+        raise ValueError("PACKAGE_WORKER_AUTHORITY_SELECTION_INVALID")
+    selected_path = Path(path).absolute()
+    limit = 2 * MAX_RECORD_BYTES + 4096
+
+    def pinned_bytes():
+        try:
+            descriptor = os.open(selected_path, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0)
+                                 | getattr(os, "O_BINARY", 0))
+            with os.fdopen(descriptor, "rb") as stream:
+                if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+                    raise ValueError("PACKAGE_WORKER_AUTHORITY_SELECTION_INVALID")
+                raw = stream.read(limit + 1)
+        except OSError:
+            raise OSError("PACKAGE_WORKER_AUTHORITY_SELECTION_UNAVAILABLE") from None
+        if len(raw) > limit:
+            raise ValueError("PACKAGE_WORKER_AUTHORITY_SELECTION_OVERSIZED")
+        if bytes_digest(raw) != expected_digest:
+            raise ValueError("PACKAGE_WORKER_AUTHORITY_SELECTION_DIGEST_DIFFERS")
+        return raw
+
+    raw = pinned_bytes()
+    try:
+        doc = strict_json_loads(raw.decode("utf-8"))
+        if (type(doc) is not dict or set(doc) != {"schema_version", "verifier_id", "verifier_digest",
+                "collection_digest", "parent", "lifecycle"}
+                or doc["schema_version"] not in {"verifier-worker-authority-selection-1", "verifier-worker-authority-fixture-only-selection-1"}
+                or type(doc["verifier_id"]) is not str or not 0 < len(doc["verifier_id"]) <= 256
+                or any(type(doc[key]) is not str or not _HASH.fullmatch(doc[key])
+                       for key in ("verifier_digest", "collection_digest"))
+                or type(doc["parent"]) is not dict or type(doc["lifecycle"]) is not dict):
+            raise ValueError
+        fixture_only = doc["schema_version"] == "verifier-worker-authority-fixture-only-selection-1"
+        if fixture_only:
+            grants = doc["parent"].get("grants")
+            if (type(grants) is not list or len(grants) != 3
+                    or not all(type(grant) is dict for grant in grants)
+                    or {grant.get("operation") for grant in grants} != {
+                        "fixture-corpus.prepare", "fixture-corpus.recover",
+                        "worker.reply.verifier-fixture-corpus-recovery-1",
+                    } or len({grant.get("subject_digest") for grant in grants}) != 1):
+                raise ValueError
+        parent = canonical_bytes(doc["parent"])
+        lifecycle = canonical_bytes(doc["lifecycle"])
+        if (doc["parent"].get("schema_version") != PARENT_SCHEMA
+                or doc["lifecycle"].get("schema_version") != LIFECYCLE_SCHEMA
+                or doc["lifecycle"].get("parent_digest") != bytes_digest(parent)
+                or max(len(parent), len(lifecycle)) > MAX_RECORD_BYTES):
+            raise ValueError
+    except (UnicodeError, ValueError, TypeError, RecursionError, OverflowError):
+        raise ValueError("PACKAGE_WORKER_AUTHORITY_SELECTION_INVALID") from None
+    parent_digest, lifecycle_digest = bytes_digest(parent), bytes_digest(lifecycle)
+
+    def read_current_lifecycle():
+        # Any rotation or withdrawal closes this pinned selection. A subsequent
+        # operator selection may admit a different snapshot for a new invocation.
+        pinned_bytes()
+        return lifecycle, lifecycle_digest, int(time.time())
+
+    return HostWorkerAuthority(doc["verifier_id"], doc["verifier_digest"], doc["collection_digest"],
+                               WorkerExchangeAuthority(parent, parent_digest, read_current_lifecycle, fixture_only=fixture_only))
+
+
 class InstanceEvidence:
     """One assessment's bounded byte snapshot, with a mandatory closing recapture.
 
@@ -443,11 +576,17 @@ class InstanceEvidence:
     """
 
     def __init__(self, root: Path, objects: tuple[NamespaceObject, ...], declaration: dict[str, Any], *,
-                 package_graph_id: str | None = None,
+                 package_graph_id: str | None = None, worker_exchange_authority=None,
+                 host_worker_authority: HostWorkerAuthority | None = None,
                  representation_updates: list[dict[str, Any]] | None = None) -> None:
         self.root = root.resolve(strict=True)
         self.objects = objects
         self.package_graph_id = package_graph_id
+        self.worker_exchange_authority = worker_exchange_authority
+        self.host_worker_authority = host_worker_authority
+        self.fixture_phase_receipts = {}
+        self.ledger_history_checks = {}
+        self.worker_exchange_receipts: dict[tuple[str, str], dict[str, Any]] = {}
         self.representations = {row["object_id"]: row for row in representation_updates or []}
         self.collection_digest = composition_digest(objects)
         self.declaration_rows = declaration.get("objects", [])
@@ -479,7 +618,12 @@ class InstanceEvidence:
         if info.st_size > limit:
             raise OSError("PACKAGE_INSTANCE_EVIDENCE_CAPACITY")
         with current.open("rb") as stream:
-            raw = stream.read(limit + 1)
+            # Ask for the observed size plus one byte on the common path.
+            # A full read here means the file grew. Continue to EOF or the
+            # original capacity bound before checking this fresh byte image.
+            raw = stream.read(info.st_size + 1)
+            if info.st_size < len(raw) <= limit:
+                raw += stream.read(limit + 1 - len(raw))
         if len(raw) > limit:
             raise OSError("PACKAGE_INSTANCE_EVIDENCE_CAPACITY")
         _require(bytes_digest(raw) == ref["sha256"], "PACKAGE_INSTANCE_EVIDENCE_DIGEST_DIFFERS")
@@ -544,7 +688,8 @@ class InstanceEvidence:
             and _HASH.fullmatch(payload["source_refresh_coordinate"]) is not None,
             "PACKAGE_GRAPH_SOURCE_REFRESH_COORDINATE_INVALID",
         )
-        semantic_profile = _source_semantic_profile(
+        from verifier.runtime import package_source_profile_carry
+        semantic_profile = package_source_profile_carry.validate_profile(
             payload["source_semantic_profile"]
         )
 
@@ -805,8 +950,15 @@ class InstanceEvidence:
             result.update(
                 status=replay["status"], replay=replay, reason=reason,
                 selection=selection, selection_digest=value_digest(selection),
-                applicability_established=True,
+                # MARKET's replay checks a retained trace; a subject ID and
+                # owned-source hash bind the selection but do not establish
+                # that the selected source implements MARKET behavior.
+                applicability_established=route["object_kind"] != "MARKET",
                 applicability_reason=(
+                    "The selected finite MARKET trace was replayed and the source "
+                    "coordinate bound; the source's MARKET behavior and trace "
+                    "correspondence remain unestablished."
+                    if route["object_kind"] == "MARKET" else
                     "The manifest explicitly assigns the selected object the "
                     f"{route['object_kind']} role, binds the exact current owned "
                     "source, request, policy and certificate bytes, and selects "
@@ -826,6 +978,61 @@ class InstanceEvidence:
             result.update(status="FAIL", reason=str(exc) or type(exc).__name__)
         result["result_digest"] = value_digest(result)
         return result
+
+    def _registered_marker_lineage_applies(
+        self, item: NamespaceObject, route: dict[str, Any],
+        check: dict[str, Any], request: dict[str, Any],
+    ) -> bool:
+        """Recognize the existing exact first-version cohort, not generic lineage."""
+        if route.get("coordinate") != "OBJECT-2.1":
+            return False
+        from verifier.domains.contracts import object_lineage
+        from verifier.runtime import namespace_admission
+
+        if (
+            (
+                "object_kind" in route and route["object_kind"] != "OBJECT"
+            ) or route.get("checking_mechanism") != (
+                "verifier.domains.contracts.object_lineage.recheck_object_lineage_certificate"
+            )
+            or route.get("scope") != object_lineage.SCOPE
+            or route.get("semantic_version") != object_lineage.SEMANTIC_VERSION
+            or route.get("proposition_digest") != object_lineage.PROPOSITION_DIGEST
+        ):
+            return False
+        owner = item.object_id
+        path = namespace_admission._MARKER_REQUIRED_PATHS.get(owner)
+        registration = namespace_admission._MARKER_PROSPECTIVE_LINEAGE_CHECKS.get(owner)
+        row = self.rows.get(owner)
+        if (
+            path is None or registration is None or row is None
+            or f"file:{path}" not in row["surfaces"] or item.operands
+            or check != self.checks.get((owner, object_lineage.COORDINATE))
+        ):
+            return False
+        selected_shape = {**check, "request": check["request"]["path"],
+                          "certificate": check["certificate"]["path"]}
+        if (
+            value_digest(selected_shape) != registration
+            or not any(
+                ref["path"] == path
+                and ref["sha256"] == namespace_admission._MARKER_REQUIRED_SOURCE_PINS[path]
+                for ref in check["evidence"]
+            )
+        ):
+            return False
+        lineage = item.payload.get("lineage")
+        lineage_id = owner + "-retained-lineage"
+        return (
+            type(lineage) is dict and type(lineage.get("version")) is int
+            and lineage == {"lineage_id": lineage_id, "version": 1,
+                            "predecessor": None, "operand_digests": {}}
+            and request.get("lineage_id") == lineage_id
+            and request.get("subject_id") == owner
+            and request.get("object_kind") == item.kind.value
+            and request.get("object_digest") == item.digest
+            and request.get("collection_digest") == self.collection_digest
+        )
 
     def evaluate(self, item: NamespaceObject, route: dict[str, Any]) -> dict[str, Any] | None:
         package_graph = (
@@ -878,6 +1085,10 @@ class InstanceEvidence:
                 )
             result["result_digest"] = value_digest(result)
             return result
+        from verifier.runtime import token_asset_execution
+
+        if token_asset_execution.requires_native_token_selection(item, route):
+            return token_asset_execution.evaluate_native_token_selection(self, item, route)
         check = self.checks.get((item.object_id, route["coordinate"]))
         if check is None:
             return None
@@ -936,7 +1147,11 @@ class InstanceEvidence:
             # typed layout. This establishes only that registered proposition.
             # Other conditional/domain applicability needs its own predicate;
             # a reason, hash or successful native replay cannot invent one.
-            result["applicability_established"] = route["scope"] in STRUCTURAL
+            result["applicability_established"] = (
+                route["scope"] in STRUCTURAL
+                or (result["status"] == "PASS"
+                    and self._registered_marker_lineage_applies(item, route, check, request))
+            )
         except (OSError, ImportError, MemoryError, RecursionError, routes.CurrentObjectRouteUnavailable) as exc:
             reason = str(exc)
             result.update(status="UNKNOWN", reason=reason if reason.startswith("PACKAGE_") else type(exc).__name__)

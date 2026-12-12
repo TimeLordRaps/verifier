@@ -2038,12 +2038,14 @@ def _handle_prdel_command(args: argparse.Namespace) -> int:
 
 
 
-def add_gate_parsers(subparsers: Any) -> None:
+def add_gate_parsers(subparsers: Any, *, run_metadata: dict[str, str] | None = None) -> None:
     gate_parser = subparsers.add_parser(
         "gate",
         help="Plan and run bounded automation, scan selected inputs, and check retained receipts.",
     )
     gate_parser.add_argument("--object", help="Exact object identifier in the selected root objects.vstd.")
+    gate_parser.add_argument("--worker-authority", help="Host-selected worker grant and lifecycle selector file.")
+    gate_parser.add_argument("--worker-authority-digest", help="Independently selected sha256: digest of that file.")
     gate_parser.add_argument("--obligation", help="Exact readable obligation identifier printed by package polish.")
     gate_parser.add_argument("--source-root", help="Repository root for a manifest-object gate (default: current directory).")
     gate_parser.add_argument("--json", action="store_true", help="Emit a structured manifest-object gate result.")
@@ -2243,15 +2245,16 @@ def add_gate_parsers(subparsers: Any) -> None:
     boundary_parser.add_argument("--json", action="store_true", help="Emit JSON output.")
 
     # vstd gate attest
+    metadata = os.environ if run_metadata is None else run_metadata
     attest_parser = sub.add_parser("attest", help="Record supplied run metadata with digest integrity or optional shared-key authentication; does not verify execution.")
-    attest_parser.add_argument("--workflow", default=os.environ.get("GITHUB_WORKFLOW", "ci"), help="Workflow name.")
-    attest_parser.add_argument("--run-id", default=os.environ.get("GITHUB_RUN_ID", "1"), help="Pipeline run reference.")
-    attest_parser.add_argument("--run-number", default=os.environ.get("GITHUB_RUN_NUMBER", "1"), help="Pipeline run number.")
-    attest_parser.add_argument("--job", default=os.environ.get("GITHUB_JOB", "conformance-gate"), help="Pipeline job name.")
-    attest_parser.add_argument("--actor", default=os.environ.get("GITHUB_ACTOR", "ci-runner"), help="Actor name.")
-    attest_parser.add_argument("--sha", default=os.environ.get("GITHUB_SHA", "0000000000000000000000000000000000000000"), help="Commit hash reference.")
-    attest_parser.add_argument("--ref", default=os.environ.get("GITHUB_REF", "refs/heads/main"), help="Git ref.")
-    attest_parser.add_argument("--event-name", default=os.environ.get("GITHUB_EVENT_NAME", "push"), help="Event name.")
+    attest_parser.add_argument("--workflow", default=metadata.get("GITHUB_WORKFLOW", "ci"), help="Workflow name.")
+    attest_parser.add_argument("--run-id", default=metadata.get("GITHUB_RUN_ID", "1"), help="Pipeline run reference.")
+    attest_parser.add_argument("--run-number", default=metadata.get("GITHUB_RUN_NUMBER", "1"), help="Pipeline run number.")
+    attest_parser.add_argument("--job", default=metadata.get("GITHUB_JOB", "conformance-gate"), help="Pipeline job name.")
+    attest_parser.add_argument("--actor", default=metadata.get("GITHUB_ACTOR", "ci-runner"), help="Actor name.")
+    attest_parser.add_argument("--sha", default=metadata.get("GITHUB_SHA", "0000000000000000000000000000000000000000"), help="Commit hash reference.")
+    attest_parser.add_argument("--ref", default=metadata.get("GITHUB_REF", "refs/heads/main"), help="Git ref.")
+    attest_parser.add_argument("--event-name", default=metadata.get("GITHUB_EVENT_NAME", "push"), help="Event name.")
     attest_parser.add_argument("--status", default="PASS", choices=["PASS", "FAIL"], help="Pipeline run outcome (default: PASS).")
     attest_parser.add_argument("--key", help="Optional secret key for HMAC-SHA256 signature.")
     attest_parser.add_argument("--key-env", help="Read the shared authentication key from this environment variable.")
@@ -2265,7 +2268,7 @@ def handle_gate_command(args: argparse.Namespace) -> int:
     if sub is None:
         from verifier.runtime.manifest_gate import handle_manifest_gate
         return handle_manifest_gate(args)
-    if any(getattr(args, name, None) is not None for name in ("object", "obligation", "source_root")):
+    if any(getattr(args, name, None) is not None for name in ("object", "obligation", "source_root", "worker_authority", "worker_authority_digest")):
         raise ValueError("Manifest-object selectors cannot be combined with a gate subcommand.")
     if sub == "secrets":
         from verifier.runtime.secret_gate import handle_secret_command

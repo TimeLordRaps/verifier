@@ -699,6 +699,14 @@ class ProvenancePolicyVerifier:
                 f"no ancestor of {target_artifact_id} is a root source, so no source "
                 "licence is recorded and approval cannot follow from zero sources.",
             )
+        if isinstance(approved_spdx_licenses, (str, bytes, bytearray)) or not isinstance(
+            approved_spdx_licenses, Sequence
+        ):
+            raise PolicyEncodingError("Approved licenses must be a sequence of exact license identifiers.")
+        approved_spdx_licenses = tuple(approved_spdx_licenses)
+        if any(type(identifier) is not str or not identifier for identifier in approved_spdx_licenses):
+            raise PolicyEncodingError("Approved licenses must contain non-empty strings.")
+
         unapproved = []
 
         for r_id in roots:

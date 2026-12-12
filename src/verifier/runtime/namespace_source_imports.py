@@ -226,9 +226,11 @@ def _scoped_bindings(nodes: list[ast.AST], parents: dict[ast.AST, ast.AST]) \
     return result
 
 
-def _imports(tree: ast.Module, bindings: dict[str, list[ast.AST]]) \
-        -> tuple[dict[tuple[str, ...], str], set[tuple[str, ...]]]:
-    """Return exact function and ``Path`` spellings with unshadowed owners."""
+def _import_candidates(
+    tree: ast.Module,
+) -> tuple[list[tuple[tuple[str, ...], str, str, ast.alias]],
+           list[tuple[tuple[str, ...], str, ast.alias]]]:
+    """Identify possible top-level loader and path spellings."""
     candidates: list[tuple[tuple[str, ...], str, str, ast.alias]] = []
     path_candidates: list[tuple[tuple[str, ...], str, ast.alias]] = []
     for statement in tree.body:
@@ -263,6 +265,15 @@ def _imports(tree: ast.Module, bindings: dict[str, list[ast.AST]]) \
                     local = alias.asname or alias.name
                     path_candidates.append(((local,), local, alias))
 
+    return candidates, path_candidates
+
+
+def _imports(
+    candidates: list[tuple[tuple[str, ...], str, str, ast.alias]],
+    path_candidates: list[tuple[tuple[str, ...], str, ast.alias]],
+    bindings: dict[str, list[ast.AST]],
+) -> tuple[dict[tuple[str, ...], str], set[tuple[str, ...]]]:
+    """Select loader and path spellings whose owners are unshadowed."""
     functions: dict[tuple[str, ...], str] = {}
     for spelling, operation, owner, alias in candidates:
         if bindings.get(owner) == [alias]:
@@ -1361,7 +1372,7 @@ def _test_checker_source_sites(
 ) -> tuple[list[dict[str, Any]], set[ast.AST]] | None:
     """Bind the exact test-local generated checker module construction."""
 
-    if importer != "tests/test_package_checker_source_binding.py":
+    if importer != _TEST_CHECKER_SOURCE_PATH:
         return None
     selected = {
         node.name: node
@@ -1425,6 +1436,10 @@ def _test_checker_source_sites(
     return [surface], permitted
 
 
+_HELD_CHECKER_SUFFIX = ("verifier", "runtime", "package_checker_worker.py")
+_TEST_CHECKER_SOURCE_PATH = "tests/test_package_checker_source_binding.py"
+
+
 def _held_checker_source_sites(
     root: Path,
     importer: str,
@@ -1445,11 +1460,7 @@ def _held_checker_source_sites(
     """
 
     pure = PurePosixPath(importer)
-    if pure.parts[-3:] != (
-        "verifier",
-        "runtime",
-        "package_checker_worker.py",
-    ):
+    if pure.parts[-3:] != _HELD_CHECKER_SUFFIX:
         return None
 
     selected_functions = [
@@ -1592,12 +1603,17 @@ def _held_checker_source_sites(
 def discover(root: Path, importer: str, tree: ast.Module,
              entries: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], set[ast.AST]]:
     """Return digest-bound import surfaces and exactly exempted loader references."""
+    candidates, path_candidates = _import_candidates(tree)
+    if (not candidates and importer not in _TEST_WORKER_SITES
+            and importer != _TEST_CHECKER_SOURCE_PATH
+            and PurePosixPath(importer).parts[-3:] != _HELD_CHECKER_SUFFIX):
+        return [], set()
     nodes = list(ast.walk(tree))
     if len(nodes) > 250_000:
         return [], set()
     parents = {child: node for node in nodes for child in ast.iter_child_nodes(node)}
     bindings = _bindings(nodes)
-    functions, constructors = _imports(tree, bindings)
+    functions, constructors = _imports(candidates, path_candidates, bindings)
     assignments = _direct_assignments(nodes, parents)
     scoped_bindings = _scoped_bindings(nodes, parents)
     paths = _Paths(root, importer, tree, parents, assignments, scoped_bindings,

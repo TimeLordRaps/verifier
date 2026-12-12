@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import base64
 import hashlib
+from importlib.metadata import version
 import json
 from pathlib import Path
 from typing import Any
@@ -38,10 +39,10 @@ from verifier.runtime import core_obligation_union
 from verifier.runtime import self_polish_native_cases
 from verifier.runtime import self_polish_native_replay
 
-try:
+if __package__:
     from scripts import render_self_polish_native_case_module as source_rebinding
     from scripts import build_self_polish_sim_case_patch as sim_patch
-except ImportError:  # Direct ``python scripts/...`` execution.
+else:  # Direct ``python scripts/...`` execution.
     import render_self_polish_native_case_module as source_rebinding
     import build_self_polish_sim_case_patch as sim_patch
 
@@ -58,6 +59,13 @@ SIM_POSITIVE = {
 MAX_ENCODED_PAYLOAD_BYTES = 1024 * 1024
 MAX_DECOMPRESSED_PAYLOAD_BYTES = 8 * 1024 * 1024
 MAX_LEDGER_BYTES = 8 * 1024 * 1024
+
+# Independently selected committed specimen images. Requalification never derives
+# these coordinates from the candidate or the current installation.
+REFERENCE_NATIVE_SOURCE = "sha256:c8f9ec8e25eeaf73aa1bfa16e8b3f0f0a78bbfcb4600bef0e691be920bd1c2c3"
+REFERENCE_SIM_SOURCE = "sha256:96d7c75fabb7a4c978a4b2eaa5da878378053cea068a997d7d8c278a6f07f242"
+REFERENCE_SEED = "sha256:912f2d8e438a65e1cb7081532aa0e2d5f1b90e8114d87ec7ff4507d7e58b2fc2"
+REFERENCE_REVIEW = "sha256:24e229f01f62834700a57cbb6e737ddffe851193eaf17662abd23b74f783d0af"
 SOURCE_REVIEW_SCHEMA = "verifier-self-polish-native-source-review-1"
 HISTORICAL_FIXTURE_COMMIT = "NON_AUTHORITATIVE_HISTORICAL_FIXTURE"
 ROOT = Path(__file__).resolve().parents[1]
@@ -588,9 +596,10 @@ def _closure_of(module: Any) -> list[dict[str, str]]:
     finally:
         Path.read_bytes = original  # type: ignore[assignment]
     closure = []
+    installed_root = Path(core_obligation_union.__file__).resolve().parents[1]
     for item in sorted(set(reads)):
         path = Path(item)
-        relative = path.relative_to(ROOT).as_posix()
+        relative = "src/verifier/" + path.relative_to(installed_root).as_posix()
         closure.append({
             "path": relative,
             "sha256": core_obligation_union.bytes_digest(path.read_bytes()),
@@ -801,9 +810,23 @@ def _installed_cases_view(
     return value
 
 
-def build_installed_sources() -> dict[str, bytes]:
-    """Derive base, overlay, ledger and native module bytes in one process."""
+def qualify_host_sources() -> tuple[dict[str, bytes], dict[str, Any]]:
+    """Rebuild all native controls locally and retain independent review boundaries."""
+    import platform
+    import sys
+    from verifier.runtime import self_polish_native_sim_case_patch as installed_patch
 
+    digest = core_obligation_union.bytes_digest
+    reference_paths = {Path(self_polish_native_cases.__file__): REFERENCE_NATIVE_SOURCE,
+                       Path(installed_patch.__file__): REFERENCE_SIM_SOURCE}
+    def check_reference():
+        if any(digest(path.read_bytes()) != expected for path, expected in reference_paths.items()):
+            raise RuntimeError("native qualification reference source differs")
+    check_reference()
+    if (digest(_canonical(_seed_cases())) != REFERENCE_SEED
+            or self_polish_native_cases.SOURCE_REVIEW_DIGEST != REFERENCE_REVIEW):
+        raise RuntimeError("native qualification reference seed or review differs")
+    reference_rows = self_polish_native_cases._ledger_rows()
     base_raw, base_encoded, triads = build_payload_with_triads()
     seed = json.loads(base_raw)
     patch_module, patch = sim_patch.render_patch_module(base_raw)
@@ -813,19 +836,74 @@ def build_installed_sources() -> dict[str, bytes]:
         )
     cases = _installed_cases_view(base_raw, patch)
     ledger = build_source_review(cases, triads, seed)
+    changed = []
+    if {row["identifier"] for row in ledger["rows"]} != set(reference_rows):
+        raise RuntimeError("native qualification denominator differs")
+    for row in ledger["rows"]:
+        identifier = row["identifier"]
+        old = reference_rows[identifier]
+        for field in ("checking_mechanism", "reviewed_closure_digest", "intended_negative_refusal_codes",
+                      "verified_triad", "prior_pin_source_revision", "stored_policy_mechanism_digest"):
+            if row[field] != old[field]:
+                raise RuntimeError("native qualification baseline differs: " + identifier + " " + field)
+        if row["case_digest"] == old["case_digest"] and row["triad_cases"] == old["triad_cases"]:
+            if row["disposition"] != old["disposition"]:
+                raise RuntimeError("native qualification prior disposition differs: " + identifier)
+        else:
+            changed.append(identifier)
+            row.update(disposition="UNKNOWN_HOST_REVIEW", baseline_status="HOST_REPLAYED_REVIEW_PENDING",
+                       reason="This host replayed new inputs. The reference review covers different case bytes.",
+                       next_action="Review this host's exact case and policy before accepting its repin.")
+    accepted = {row["identifier"] for row in ledger["rows"] if row["disposition"] == "ACCEPT_REPIN"}
+    counts = {}
+    for row in ledger["rows"]:
+        disposition = row["disposition"]
+        counts[disposition] = counts.get(disposition, 0) + 1
+    ledger.update(status="PASS" if len(accepted) == len(seed) else "UNKNOWN", disposition_counts=counts)
     ledger_raw = _canonical(ledger)
     if len(ledger_raw) > MAX_LEDGER_BYTES:
         raise RuntimeError("source review ledger exceeds installed bounds")
     ledger_encoded = base64.b85encode(zlib.compress(ledger_raw, 9))
-    return {
+    sources = {
         "native_cases": render_native_cases_module(
-            base_encoded, base_raw, ledger_encoded, ledger_raw, len(seed),
+            base_encoded, base_raw, ledger_encoded, ledger_raw, len(seed), accepted,
         ),
         "sim_patch": patch_module,
     }
+    check_reference()
+    interpreter = [sys.implementation.name, *sys.version_info[:3]]
+    crypto_version = version("cryptography")
+    if crypto_version != "50.0.0":
+        raise RuntimeError("native qualification cryptography backend differs")
+    source_digests = {name: digest(raw) for name, raw in sources.items()}
+    reference_runtime = (interpreter == ["cpython", 3, 12, 8] and sys.platform == "win32"
+                         and platform.machine().lower() in {"amd64", "x86_64"})
+    if reference_runtime and (changed or source_digests != {
+            "native_cases": REFERENCE_NATIVE_SOURCE, "sim_patch": REFERENCE_SIM_SOURCE}):
+        raise RuntimeError("native qualification exact reference regeneration differs")
+    receipt = {
+        "schema_version": "verifier-native-host-qualification-1",
+        "runtime": interpreter, "platform": sys.platform, "machine": platform.machine(),
+        "cryptography": crypto_version, "reference_runtime": reference_runtime,
+        "reference_native_source": REFERENCE_NATIVE_SOURCE, "reference_sim_source": REFERENCE_SIM_SOURCE,
+        "reference_seed": REFERENCE_SEED, "reference_review": REFERENCE_REVIEW,
+        "prior_baseline_digest": REVIEWED_PRIOR_BASELINE_DIGEST,
+        "host_case_count": len(seed), "host_triad_count": len(triads),
+        "host_case_registry_digest": digest(base_raw), "host_review_digest": digest(ledger_raw),
+        "sources": source_digests,
+        "changed_case_ids": sorted(changed), "changed_case_review": "UNKNOWN" if changed else "NOT_APPLICABLE",
+        "release_authorized": False,
+    }
+    return sources, receipt
+
+
+def build_installed_sources() -> dict[str, bytes]:
+    return qualify_host_sources()[0]
 
 
 _CASES_TEMPLATE = '''"""Versioned installed specimens for native self-polish replay.
+
+Terminology: line feed (LF); Transparency Service (TS).
 
 The compressed payload is generated from the contract builders at the selected
 source revision. Runtime decoding does not import tests and no stored outcome
@@ -1102,7 +1180,7 @@ def _chunks(encoded: bytes) -> str:
 
 def render_native_cases_module(
         encoded: bytes, raw: bytes, ledger_encoded: bytes, ledger_raw: bytes,
-        entry_count: int,
+        entry_count: int, accepted_identifiers: set[str] | frozenset[str] = ACCEPTED_REPIN_IDENTIFIERS,
         ) -> bytes:
     """Render the complete native case module from the builder template."""
 
@@ -1111,7 +1189,7 @@ def render_native_cases_module(
         for identifier, code in sorted(NEGATIVE_REFUSAL_CODES.items())
     ) + "}"
     accepted = "(" + ", ".join(
-        repr(identifier) for identifier in sorted(ACCEPTED_REPIN_IDENTIFIERS)
+        repr(identifier) for identifier in sorted(accepted_identifiers)
     ) + ",)"
     source = (
         _CASES_TEMPLATE
@@ -1121,8 +1199,8 @@ def render_native_cases_module(
         .replace("@@LEDGER_DIGEST@@", repr(core_obligation_union.bytes_digest(ledger_raw)))
         .replace("@@BASELINE_DIGEST@@", repr(REVIEWED_PRIOR_BASELINE_DIGEST))
         .replace("@@ACCEPTED_IDENTIFIERS@@", accepted)
-        .replace("@@ACCEPTED_COUNT@@", str(len(ACCEPTED_REPIN_IDENTIFIERS)))
-        .replace("@@UNKNOWN_COUNT@@", str(entry_count - len(ACCEPTED_REPIN_IDENTIFIERS)))
+        .replace("@@ACCEPTED_COUNT@@", str(len(accepted_identifiers)))
+        .replace("@@UNKNOWN_COUNT@@", str(entry_count - len(accepted_identifiers)))
         .replace("@@NEGATIVE_CODES@@", codes)
         .replace("@@MAX_ENCODED@@", str(MAX_ENCODED_PAYLOAD_BYTES))
         .replace("@@MAX_DECOMPRESSED@@", str(MAX_DECOMPRESSED_PAYLOAD_BYTES))
@@ -1133,19 +1211,30 @@ def render_native_cases_module(
     return source.encode("utf-8")
 
 
+def write_qualified_host_sources(output_dir: Path) -> dict[str, Any]:
+    """Publish two host artifacts and a qualification receipt into a new directory."""
+    sources, receipt = qualify_host_sources()
+    output_dir.mkdir(parents=True, exist_ok=False)
+    (output_dir / "self_polish_native_cases.py").write_bytes(sources["native_cases"])
+    (output_dir / "self_polish_native_sim_case_patch.py").write_bytes(sources["sim_patch"])
+    (output_dir / "native-host-qualification.json").write_bytes(_canonical(receipt))
+    return receipt
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output-dir", type=Path)
+    outputs = parser.add_mutually_exclusive_group()
+    outputs.add_argument("--output-dir", type=Path)
+    outputs.add_argument("--qualify-dir", type=Path, help="Write a new host-qualified candidate and its qualification receipt.")
     args = parser.parse_args()
+    if args.qualify_dir is not None:
+        print(json.dumps(write_qualified_host_sources(args.qualify_dir), sort_keys=True))
+        return 0
     sources = build_installed_sources()
     if args.output_dir is not None:
         args.output_dir.mkdir(parents=True, exist_ok=True)
-        (args.output_dir / "self_polish_native_cases.py").write_bytes(
-            sources["native_cases"]
-        )
-        (args.output_dir / "self_polish_native_sim_case_patch.py").write_bytes(
-            sources["sim_patch"]
-        )
+        (args.output_dir / "self_polish_native_cases.py").write_bytes(sources["native_cases"])
+        (args.output_dir / "self_polish_native_sim_case_patch.py").write_bytes(sources["sim_patch"])
     print(json.dumps({
         name: core_obligation_union.bytes_digest(data)
         for name, data in sorted(sources.items())

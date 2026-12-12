@@ -735,7 +735,19 @@ def test_audit13_forged_kind_in_catalog_is_substituted_not_accepted() -> None:
 def test_unreviewed_package_surfaces_are_explicit_unknown_blockers() -> None:
     reviewed = {path for _kind, paths, _count in AUDITED.values() for path in paths}
     expected = {p.relative_to(ROOT).as_posix() for p in (ROOT / "src/verifier").glob("**/__init__.py")} - reviewed
-    assert len(expected) == 10
+    assert expected == {
+        "src/verifier/__init__.py",
+        "src/verifier/artifact_control/__init__.py",
+        "src/verifier/constraints/__init__.py",
+        "src/verifier/domains/__init__.py",
+        "src/verifier/domains/contracts/__init__.py",
+        "src/verifier/governance/__init__.py",
+        "src/verifier/interoperability/scitt/__init__.py",
+        "src/verifier/privacy/__init__.py",
+        "src/verifier/runtime/__init__.py",
+        "src/verifier/runtime/tier_zero_reasoning/__init__.py",
+        "src/verifier/schemas/__init__.py",
+    }
     report = admission.assess(ROOT)
     blockers = [f for f in report.unadmitted_findings if f.code == "SURFACE_UNREVIEWED"]
     assert {f.path for f in blockers} == expected
@@ -922,4 +934,4 @@ def test_r10_default_catalog_drift_from_its_pin_is_fail(monkeypatch) -> None:
 
 
 # Pinned by hand from the independent recomputation above; a change to ADMITTED must update both sources.
-EXPECTED_CATALOG_DIGEST = "sha256:3d6f943301c1c06199aa6721e420f2047e7d5a61a6c4858695348a6acdb2d24f"
+EXPECTED_CATALOG_DIGEST = "sha256:100760bfb063629c9f14dd2b1f9f6abc8ecb0414cdca4feed85902d6c4f7edeb"

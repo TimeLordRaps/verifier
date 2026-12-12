@@ -209,12 +209,13 @@ _SCRIPT_OWNERSHIP_SPECS: tuple[SemanticOwnershipSpec, ...] = (
         "CONTROLLER",
         (
             "scripts/migrate_package_manifest.py",
+            "src/verifier/runtime/package_git_clean_transport.py",
             "src/verifier/runtime/package_manifest_migration.py",
             "src/verifier/runtime/package_manifest_refresh.py",
         ),
         "Installed Verifier-repository manifest migration and polish refresh with a maintainer compatibility command, semantic-ownership review retention, external recovery journal, and guarded atomic replacement.",
         "The installed controller observes current source, applies repository-specific ownership and review policy, and under the selected polish or maintainer workflow plans and replaces one selected manifest.",
-        "Preview is not application, and a written declaration is not mechanism truth, namespace admission, polish conformance, exclusive-workspace proof, or release authority. The transaction recovery journal is not an accounting LEDGER: it declares no units, balances, issuance, or sources and sinks.",
+        "Preview is not application, and a written declaration is not mechanism truth, namespace admission, polish conformance, exclusive-workspace proof, or release authority. The recovery journal records discrete manifest transitions. Its scope contains no fungible balances, financial issuance, or external accounting authority.",
         "ACTUATOR",
         "MEASUREMENT",
         "POLICY",
@@ -1056,17 +1057,17 @@ _ROOT_ROLE_DECISIONS_BY_OWNER: dict[str, tuple[RootRoleDecision, ...]] = {
         root_role_decision(
             "ENV",
             "APPLIES",
-            "src/verifier/runtime/package_manifest_refresh.py selects its external recovery-journal root from VSTD_STATE_DIR, LOCALAPPDATA, or XDG_STATE_HOME when no explicit root is supplied (lines 1030 to 1041).",
+            "src/verifier/runtime/package_manifest_refresh.py selects a default recovery-journal root from VSTD_STATE_DIR, Windows LOCALAPPDATA, XDG_STATE_HOME, or a home state-directory fallback in _default_journal_root, and rejects a root inside the repository through _journal_root_outside_repository.",
         ),
         root_role_decision(
             "RECEIPT",
             "APPLIES",
-            "src/verifier/runtime/package_manifest_refresh.py defines verifier-package-manifest-refresh-receipt-1 and writes bounded prepared, committed, recovered, and aborted result records (lines 40, 1464 to 1510, 1718 to 1749, and 1793 to 1965).",
+            "src/verifier/runtime/package_manifest_refresh.py declares verifier-package-manifest-refresh-receipt-1 in RECEIPT_SCHEMA, records PREPARED and COMMITTED journal states in publish_manifest_refresh, writes abort records in _write_aborted_receipt, and reconstructs committed receipts in _recovery_receipt under _recover_interrupted_transaction.",
         ),
         root_role_decision(
             "VERIFIER",
             "APPLIES",
-            "src/verifier/runtime/package_manifest_refresh.py emits fail-closed status FAIL refusals against the current source and retained semantic profile before replacement (lines 204 to 721).",
+            "src/verifier/runtime/package_manifest_refresh.py retains selected-profile coverage and sealed predecessor, source and recovery checks. Its owner-scope branch rebinds the sole ledger bytes, complete frozen surfaces and logical/physical owners for exactly one explicitly selected registered cohort: three EVENT/SPACE/TIME metadata updates with nine source identities, three HYPER/OWNER/TRAIN updates with eleven, one IDENTITY update with six, nine agency-role-receipt updates with thirty-four, the execution-environment singleton with six, the protected package-GRAPH singleton with four, or the separately proof-bearing protected HARNESS singleton with eighteen. The cohorts have distinct policy/review bindings, freshly rederived at publication and recovery; unknown selectors, an implicit next group and a batch combining the original seven owners are refused. IDENTITY keeps its declared POLICY/PROTOCOL and actor/role layout and refuses to resolve CONTROLLER. Its separate statics branch rederives the closed current-source review before accepting only forty-four source-reference digests, one current primary rationale, one reviewed semantic identity, fifteen pending-to-recorded demand associations and their derived profile/graph commitments. All other answer content and dependencies remain unchanged. The controller retains exact optional-parser unavailability through a bounded cause channel. These operations establish no fulfilled obligation, general freshness, whole-catalog truth, bearer authenticity, role authority, admission, polish or external authority. Its distinct current-primary-only path requires the complete bounded prior profile body, all forty-four current recorded associations, selected current source/audit/spec, sole-ledger and compiler proofs, and provider recapture before one reason can change with zero promotions. The full proof and digest are sealed and retained in prepared/committed records; the lock binds the proof and prepared digest. Fresh CURRENT no-ops establish no prior-transaction continuity; active recovery compares exact retained proof and rederives from the preserved predecessor. Lock descriptors use explicit binary flags for raw record transport; that mechanical source change establishes no whole-platform recovery or directory durability. The new selection preserves the seven existing source VERIFIER root-role decisions, their canonical source specifications and their distinct exact stored specialization order, plus the separately reviewed ROLE/RECEIPT data and all seventy-four stored classification cells. Source-established roles and conservative obligation-retention roles remain separate; stored RECEIPT LEDGER UNRESOLVED and MEASUREMENT DOES_NOT_APPLY are not reconciled with the context audit's MEASUREMENT UNKNOWN. Aggregate conservation removes only complete source-specification duplicates and preserves original readiness, batch-status and unresolved sidecars. All 675 historical source questions and all fulfillment states remain unchanged. Each operation permits only its explicitly named field changes and preserves every other answer; no eligible-association count is promised. A distinct HARNESS current-source association operation accepts a bounded portable prior-source witness and reconstructs the current whole-path review through the official selected full-profile applicator and namespace review builders from empty classification and obligation maps. It requires the complete eighteen-file, 387-surface compound, current logical and physical ownership, sole-ledger and fixed-provider proofs, and every same-path association. It permits only the selected reference digests, one semantic identity and the derived graph commitment, preserving recorded and pending placement, all other answer content and the exact forty-five-row protected launch payload. Unsupported, inactive, missing or conflicting citations refuse the whole path. The full witness and current-review proof are sealed, retained and freshly rederived at publication and recovery. It promotes no association and grants no HARNESS owner registration, launch-currentness, external-source freshness, fulfilled obligation or historical authority. The HARNESS selection preserves eighteen files, 387 surfaces, forty-five launches, thirty-seven classifications and 675 historical questions. Canonical prior bytes are DATA. Fresh root, compiler, ledger, provider and physical owner proof plus completed zero-promotion transport precede one reason change. Full proof is sealed, PREPARED and exactly rederived at recovery. Demand eligibility needs fresh proof; no fixed count. Component views and AGENT UNKNOWN remain. Both protected owners bind raw or normalized rows only to the SAME selected document via the unchanged decoder. No effect, permission, fulfillment, polish or historical authority follows.",
         ),
     ),
     "vstd-platform-evidence-recording": (
@@ -1104,7 +1105,7 @@ _ROOT_ROLE_DECISIONS_BY_OWNER: dict[str, tuple[RootRoleDecision, ...]] = {
         root_role_decision(
             "ENV",
             "APPLIES",
-            "scripts/build_reference.py clears GitHub-specific environment variables and patches os.environ during generation (lines 486 to 488).",
+            "scripts/build_reference.py selects an empty run_metadata mapping for the gate parser, fixing the documented workflow environment inputs independently of the generating process.",
         ),
         root_role_decision(
             "HARNESS",
@@ -1121,7 +1122,7 @@ _ROOT_ROLE_DECISIONS_BY_OWNER: dict[str, tuple[RootRoleDecision, ...]] = {
         root_role_decision(
             "HARNESS",
             "APPLIES",
-            "scripts/check_namespace_closure.py (lines 311, 358, and 413) and scripts/check_terminology.py (line 84) run git through subprocess.run to enumerate exact current and historical source inventories.",
+            "scripts/check_namespace_closure.py (lines 313, 360, and 415) and scripts/check_terminology.py (line 84) run git through subprocess.run to enumerate exact current and historical source inventories.",
         ),
     ),
     "vstd-publication-state-observers": (
@@ -1218,8 +1219,8 @@ _ROOT_ROLE_DECISIONS_BY_OWNER: dict[str, tuple[RootRoleDecision, ...]] = {
         ),
         root_role_decision(
             "RECEIPT",
-            "DOES_NOT_APPLY",
-            "This owner contains a local transparency-log protocol and generated receipt corpus; it is not one typed RECEIPT instance with singular subject and hardware operands.",
+            "APPLIES",
+            "The owner constructs a VSTD-4 receipt bound to the selected artifact and retains it alongside a local signed-log receipt and verification outputs, so RECEIPT obligations accumulate. This establishes no typed namespace admission, subject or HARDWARE operand binding, public registration, checker PASS, or conformance.",
         ),
     ),
     "vstd-scitt-native-comparison-plan": (
@@ -1288,7 +1289,7 @@ _ROOT_ROLE_DECISIONS_BY_OWNER: dict[str, tuple[RootRoleDecision, ...]] = {
         root_role_decision(
             "HARNESS",
             "APPLIES",
-            "examples/stored_components/build_reference_package.py launches the reference build through subprocess.run with captured streams (line 100).",
+            "examples/stored_components/build_reference_package.py runs git through subprocess.run with captured stdout and stderr to read the selected source inventory (lines 100 to 109).",
         ),
     ),
     "vstd-verification-geometry-residual": (

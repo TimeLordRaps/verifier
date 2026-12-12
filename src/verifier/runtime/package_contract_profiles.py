@@ -1,4 +1,7 @@
+# Terminology: carriage return and line feed (CRLF); identifier (ID); line feed (LF).
 """Installed package-variant closure profiles for Verifier Standard (VSTD) Polish 1--3.
+
+Terminology: central processing unit (CPU).
 
 The ordinary object routes describe retained runtime subjects.  Verifier's own
 ``objects.vstd`` instead admits reviewed source representations.  A source
@@ -39,9 +42,9 @@ MATRIX_ADMISSION_OBLIGATION_DENOMINATOR = 36
 MATRIX_PROFILE_OBLIGATION_DENOMINATOR = 62
 MATRIX_FAMILY_OBLIGATION_DENOMINATOR = 71
 MATRIX_BASE_CORE_ROUTE_DENOMINATOR = 194
-MATRIX_PACKAGE_ADDED_ROUTE_DENOMINATOR = 99
-MATRIX_ROUTE_DENOMINATOR = 293
-MATRIX_DEFINED_OBLIGATION_DENOMINATOR = 364
+MATRIX_PACKAGE_ADDED_ROUTE_DENOMINATOR = 104
+MATRIX_ROUTE_DENOMINATOR = 298
+MATRIX_DEFINED_OBLIGATION_DENOMINATOR = 369
 
 
 # This namespace denominator is independent of the route tables below. A kind
@@ -97,30 +100,70 @@ _PACKAGE_INSTANCE_EFFECT_DOMAIN = {
     "ROBOT": "REAL_PHYSICAL",
     "FINBOT": "REAL_FINANCIAL",
 }
-_PACKAGE_REVIEW_COORDINATE_RECEIPT = {
-    "object_id": "vstd-source-provenance-observer",
-    "expected_source_coordinate_digest": (
-        "sha256:734ee3544cb81511d9abe4c8e0a8dc5d3675fd5c01dd6e125b3e61d32fc1b0be"
-    ),
-    "source_digests": {
-        "src/verifier/runtime/package_semantic_ownership.py": (
-            "sha256:cf0cd27f46e147263459579908ad573e504ddbeee4b99cec9ee8f95a30eff4bd"
-        ),
-        "src/verifier/runtime/package_semantic_review_verifier.py": (
-            "sha256:55a26474b8994f802f05073214fda9b96e51f4f3565dbded6ec00f5a21525afd"
-        ),
-        "src/verifier/runtime/package_original_kind_catalog_runtime.py": (
-            "sha256:4d2fc07fa0631f0352a97c564d51781cee595a62d5e695726ca438ad694f1dda"
-        ),
-    },
-    "evidence": (
-        "The source partition has 122 rows and the focused observer/catalog lane "
-        "passes; ACTUATOR is retired for this object and the fsmonitor claim is "
-        "limited to the mutable worktree-state capture."
-    ),
-    "not_established": (
-        "Whole-package conformance, full-application coverage, release, and deployment.",
-    ),
+_PACKAGE_REVIEW_COORDINATE_RECEIPT = {'object_id': 'vstd-source-provenance-observer', 'expected_source_coordinate_digest': 'sha256:734ee3544cb81511d9abe4c8e0a8dc5d3675fd5c01dd6e125b3e61d32fc1b0be', 'source_digests': {'src/verifier/runtime/package_semantic_ownership.py': 'sha256:3fe27833844641c7b6276c9a76582ff52d6433cd800bb03536be28337945b6d2', 'src/verifier/runtime/package_semantic_review_verifier.py': 'sha256:0619bf93d1dcdf45ab7a34dd7457268a6d2b866ae4ce313fafcb3fd664e5d9be', 'src/verifier/runtime/package_original_kind_catalog_runtime.py': 'sha256:53c6e9926d3dd61a75e1b1d805d784fae42cfcfbc62213306dcd84e24d2a2d4f'}, 'evidence': 'Closed current-source review binds only the three named supporting observer modules to their actual current bytes. The observer declaration coordinate, capture function bodies, role decisions and finite mutable-worktree claim remain unchanged; ACTUATOR remains UNRESOLVED. The first two owner cohorts and the separately selected six-file, 204-surface IDENTITY cohort retain their exact recipes, operand order and CONTROLLER UNRESOLVED guard. The separately registered nine-owner agency-role-receipt metadata operation preserves complete existing source specifications and VERIFIER root decisions, exact stored specialization order, all thirty-four source files and 1,222 surfaces, and all stored classifications and declarations. The source-equal aggregate handoff conserves rows without changing original readiness/status/UNKNOWN sidecars. Its current source implementation was reviewed independently, but actual runtime and eligibility remain unestablished; no association count or historical approval follows from these pins. All 675 historical questions stay intact. Pending-codec descriptions now distinguish the original closed statics source delta from explicit current-primary-only review: the latter requires current source/audit/spec, all forty-four source associations already recorded, no selected pending association, sole-ledger/compiler/provider recapture and a complete bounded prior profile with eighty assignments; it changes one reason with no association promotion and grants no prior-transaction continuity from a fresh CURRENT no-op. Exact prepared proof remains mandatory for recovery. These raw-source bindings establish no historical review, new applicability, source fulfillment, whole-catalog truth or publication authority. The distinct protected-GRAPH source extension preserves all earlier finite recipes and every historical question. Its compiler route requires the full selected namespace and current census, preserving the selected GRAPH row and existing representation update or refusing a new review. The separate package applicability consumer now reads the co-located registry with the canonical bounded reader, expands compact transport, validates the package bridge and exact protected GRAPH layout, supplies that whole namespace to full catalog validation and rejects closing-byte movement. Static profile caching does not cache this selected context or applicability assessment. Missing, invalid or changing context remains UNKNOWN; no role-only bootstrap, source freshness, current-owner adoption or fulfilled obligation is inferred. The unchanged provenance observer declaration/capture identity remains distinct from this changed applicability consumer. These reviewed current source-byte pins do not establish actual GRAPH execution, ordinary migration compatibility, physical authority or historical approval. The separate HARNESS current-source association operation accepts only portable reviewed prior-source data and guarded current compiler reconstruction for one whole path. Its bounded eighteen-source compound and all same-path answers are checked before exact reference, semantic-identity and graph-commitment changes; recorded/pending placement and the protected forty-five launch rows stay exact, with zero promotions. The new selected full-profile applicator slice retains whole-profile validation and default behavior. Current source-byte observer pins and source-role descriptions establish neither successful reconstruction nor owner registration, launch-currentness, recovery, publication or historical authority. The optional protected-GRAPH fallback in the sealed owner-cohort resolver now translates only capture ValueError into the existing OWNER_SCOPE_INPUT_BINDING_DIFFERS contract, retaining the original exception cause. Other exceptions propagate, and successful capture still must bind the exact sealed identity. This source review preserves every prior capture, authorization, metadata-only transform and recovery guard; the new current byte pins establish no actual fallback, owner adoption, ordinary compiler success, fulfilled obligation or publication authority. This source-only HARNESS compound proposal adds a distinct full-proof owner handoff and current-root compiler requirement before any generic demand eligibility. The canonical prior witness is bounded DATA, never history or authority by itself. Fresh selected source/sole-ledger/provider/physical checks and full sealed/PREPARED/recovery proof equality remain mandatory; current byte observers do not establish actual handoff, transport, promoted membership, launch freshness, fulfillment or publication authority. The finite FINBOT (registered financial-automation kind) reference-retention addition changes the runtime catalog only at the current carry-source byte reference. This current supporting-source pin follows the independently inspected additive carry definitions; the observer declaration coordinate, capture function bodies and every role/operand decision remain unchanged. It grants no actual complete-owner capture, current configuration re-review, source-review activation, financial truth, fulfillment or publication authority. The complete package-owner current-review addition binds the current carry source through the runtime catalog. The existing provenance observer declaration and all role/operand assessment functions remain unchanged. The named current review separates nineteen conservative demand interpretations, six documentary interpretations and nine-file positive configuration support from complete fifty-path source capture. It grants no native capture, source-review activation, financial truth, fulfillment, promotion or publication authority. The current carry source narrows its temporary documented-retention question row to the nineteen conservative kinds. Unrelated unresolved questions and six documentary interpretations remain outside that query; the exact nineteen-answer digest, all311 authored demands and complete-owner source/bridge checks remain unchanged. Fresh native qualification is required. The current carry source returns an already computed immutable projection from a private complete-capture helper only after all existing closing checks. The public capture contract remains unchanged, and the fresh transition guard performs a new complete capture while comparing that returned projection without duplicate derivation. No cache crosses invocations; source, ledger, bridge, endpoint and exact digest/afterimage checks and all budgets remain unchanged. Fresh native qualification is required. The dependency-relation boundary update excludes twelve non-high-risk original roles in the runtime catalog over unchanged endpoints while preserving all seven high-risk kinds, GRAPH, and VERIFIER as UNRESOLVED. The current projection binds the exact worker-delegation launch denominator and adds the artifact delegation source to its verifier owner. The runtime catalog binds 31 previously selected positive role classifications to their reviewed implementation bytes. The scope and coordinate of the observer are unchanged. Execution-infrastructure ownership now includes the coordinator authority adapter, and retained graph ownership checks exact member identities and graph layout. The next source review compared the two revised adjacent ownership records against their prior bytes. The self-polish case materializer now declares MEASUREMENT and the native case corpus declares TRANSACTION. Both records revise their necessity reasons. The current source review checks the observer declaration coordinate and the 472 source-owned review records. The harness review binds its selected 46-site launch denominator to the exact owner, representation update and current source. The current review also binds the policy route literal update to its exact 46-launch owner and representation update. Two retained language adapter descriptions now record optional extension registration and required toolchains; Classic Visual Basic remains unimplemented. The observer declaration, its operands and its capture functions are unchanged.', 'not_established': ('Whole-package conformance, full-application coverage, release, and deployment.',)}
+
+_PACKAGE_REVIEW_PRIOR_EXACT_SOURCE_DIGESTS = {'src/verifier/runtime/package_semantic_ownership.py': 'sha256:60a9ff5d36e6da9b4d5bc797b1f596b230cc55bff8450fe6fd77f5e9151ba92e', 'src/verifier/runtime/package_semantic_review_verifier.py': 'sha256:0619bf93d1dcdf45ab7a34dd7457268a6d2b866ae4ce313fafcb3fd664e5d9be', 'src/verifier/runtime/package_original_kind_catalog_runtime.py': 'sha256:6970d493b8e1b0637932bc9abc86c502a6f3c218efacce42648a3c7016c66a06'}
+
+# A historical source observation remains valid only as its complete inventory.
+# Its observer coordinate and the namespace checks below are unchanged.
+_PACKAGE_REVIEW_HISTORICAL_SOURCE_DIGESTS = {
+    "src/verifier/runtime/package_semantic_ownership.py": "sha256:1df58828daca9a8e7850d367b81bbd20ba0f6ae6d9ca4caae42c077d2a473d40",
+    "src/verifier/runtime/package_semantic_review_verifier.py": "sha256:0619bf93d1dcdf45ab7a34dd7457268a6d2b866ae4ce313fafcb3fd664e5d9be",
+    "src/verifier/runtime/package_original_kind_catalog_runtime.py": "sha256:5929f65f1561e378f703bc1a61c0a334df6e1cf884d4b8875437e9351431f6c7",
+}
+
+_PACKAGE_REVIEW_PRIOR_HARNESS_SOURCE_DIGESTS = {
+    "src/verifier/runtime/package_semantic_ownership.py": "sha256:8a21deb7e57e5bbe1e6b1bd7b1094bc4f8c583ac9da2c35bdfba3352e3024d39",
+    "src/verifier/runtime/package_semantic_review_verifier.py": "sha256:0619bf93d1dcdf45ab7a34dd7457268a6d2b866ae4ce313fafcb3fd664e5d9be",
+    "src/verifier/runtime/package_original_kind_catalog_runtime.py": "sha256:6970d493b8e1b0637932bc9abc86c502a6f3c218efacce42648a3c7016c66a06",
+}
+
+
+
+# The prior budget and fixture-ledger launch view remains independently
+# accepted as its complete inventory. The observer coordinate is unchanged.
+_PACKAGE_REVIEW_PRIOR_FIXTURE_LEDGER_SOURCE_DIGESTS = {
+    "src/verifier/runtime/package_semantic_ownership.py": "sha256:b53ce2b694ae1abf1e61fd66891dee80b80a30a28141510370c887c97ceedeb3",
+    "src/verifier/runtime/package_semantic_review_verifier.py": "sha256:0619bf93d1dcdf45ab7a34dd7457268a6d2b866ae4ce313fafcb3fd664e5d9be",
+    "src/verifier/runtime/package_original_kind_catalog_runtime.py": "sha256:6970d493b8e1b0637932bc9abc86c502a6f3c218efacce42648a3c7016c66a06",
+}
+
+# Preserve the complete previously selected documentary fixture launch inventory.
+_PACKAGE_REVIEW_PRIOR_DOCUMENTARY_COHORT_SOURCE_DIGESTS = {
+    "src/verifier/runtime/package_semantic_ownership.py": "sha256:31e785c170b72af2be614dd07df03075a3a220af5914902fed3413706b595d8e",
+    "src/verifier/runtime/package_semantic_review_verifier.py": "sha256:0619bf93d1dcdf45ab7a34dd7457268a6d2b866ae4ce313fafcb3fd664e5d9be",
+    "src/verifier/runtime/package_original_kind_catalog_runtime.py": "sha256:6970d493b8e1b0637932bc9abc86c502a6f3c218efacce42648a3c7016c66a06",
+}
+
+
+# Preserve the complete previously selected documentary fixture launch inventory.
+_PACKAGE_REVIEW_PRIOR_NO_LINK_DOCUMENTARY_SOURCE_DIGESTS = {
+    "src/verifier/runtime/package_semantic_ownership.py": "sha256:1c3b3d1eba175d7ff319d498c298d44dbb2f1ade79406f1bc75b602374f47904",
+    "src/verifier/runtime/package_semantic_review_verifier.py": "sha256:0619bf93d1dcdf45ab7a34dd7457268a6d2b866ae4ce313fafcb3fd664e5d9be",
+    "src/verifier/runtime/package_original_kind_catalog_runtime.py": "sha256:6970d493b8e1b0637932bc9abc86c502a6f3c218efacce42648a3c7016c66a06",
+}
+
+
+# Preserve the complete previously selected documentary fixture launch inventory.
+_PACKAGE_REVIEW_PRIOR_RETAINED_FACET_DOCUMENTARY_SOURCE_DIGESTS = {
+    "src/verifier/runtime/package_semantic_ownership.py": "sha256:d0f70f1d5e8468091b558a16ed2307a3ff485bb0e1c680120648642aead7f2cc",
+    "src/verifier/runtime/package_semantic_review_verifier.py": "sha256:0619bf93d1dcdf45ab7a34dd7457268a6d2b866ae4ce313fafcb3fd664e5d9be",
+    "src/verifier/runtime/package_original_kind_catalog_runtime.py": "sha256:6970d493b8e1b0637932bc9abc86c502a6f3c218efacce42648a3c7016c66a06",
+}
+
+
+# Preserve the complete previously selected documentary fixture launch inventory.
+_PACKAGE_REVIEW_PRIOR_PAGES_SCHEMA_SOURCE_DIGESTS = {
+    "src/verifier/runtime/package_semantic_ownership.py": "sha256:3a2dfe76074ab0e23ec2aec2b128d23a24d43c756ad7ac52e55f4b748aaf8c56",
+    "src/verifier/runtime/package_semantic_review_verifier.py": "sha256:0619bf93d1dcdf45ab7a34dd7457268a6d2b866ae4ce313fafcb3fd664e5d9be",
+    "src/verifier/runtime/package_original_kind_catalog_runtime.py": "sha256:6970d493b8e1b0637932bc9abc86c502a6f3c218efacce42648a3c7016c66a06",
+}
+
+
+_PACKAGE_REVIEW_PRIOR_PAGES_ONLY_SOURCE_DIGESTS = {
+    "src/verifier/runtime/package_semantic_ownership.py": "sha256:92a20c856ad32b5e1b594579ade15f2efcdb8ea3b0a218ee9820ee3ea52a0926",
+    "src/verifier/runtime/package_semantic_review_verifier.py": "sha256:0619bf93d1dcdf45ab7a34dd7457268a6d2b866ae4ce313fafcb3fd664e5d9be",
+    "src/verifier/runtime/package_original_kind_catalog_runtime.py": "sha256:6970d493b8e1b0637932bc9abc86c502a6f3c218efacce42648a3c7016c66a06"
 }
 
 
@@ -141,7 +184,7 @@ _ROUTE_BINDING_FIELDS = (
 # UNKNOWN instead of silently inheriting yesterday's audit.
 _ADDED_KIND_SEMANTIC_SOURCE_DIGESTS = {
     "src/verifier/runtime/added_kind_behavioral_routes.py": "sha256:19f121645632ef499d6dc60ff5fc8b7ab7c0ed8a3fc34cdf9d023cbf44687775",
-    "src/verifier/runtime/namespace_consequences.py": "sha256:aba836fcadc2e6432a207ddfe1ec4c2b7e891c5d4215bfe767b117b2eb5a20b9",
+    "src/verifier/runtime/namespace_consequences.py": "sha256:b12d7836fe4f69a9fad63539dc3696a0231a76f765b39dcea976c971f7ed0f84",
     "src/verifier/runtime/namespace_contracts.py": "sha256:acd60dc68b87188790a50bd20ba548955dd581e87396c23d3c07c0f73f36470f",
 }
 _ADDED_KIND_CHECKER_SOURCE_DIGESTS = {
@@ -157,6 +200,57 @@ _ADDED_KIND_CHECKER_SOURCE_DIGESTS = {
 }
 
 
+# Source closure imported by the MEASUREMENT-2.1 isolated experiment.
+_MEASUREMENT_02_SOURCE_DIGESTS = {
+    "src/verifier/__init__.py": "sha256:791e8b10f24de0aed7b43e55cbad926dcd80e0047d76fe3ce1426dedd60df576",
+    "src/verifier/core/certificate.py": "sha256:c657e7777a850e584b7c010f8f7ff778b5269507db3eb0b2ac362a7cdac4cd67",
+    "src/verifier/core/checker.py": "sha256:89eb998f1b19003ad87671c16f1623f58b4035c9c8ff4f3a405a7a2fbb7c23f7",
+    "src/verifier/core/evidence.py": "sha256:6f014ca0d2fb7c9525e8b5e9785fdee907c59a51cef138fe5a4addadb72111e7",
+    "src/verifier/core/namespace.py": "sha256:8b308b945300ba024315875dd9fcd455db72309e269dffc15d5ee47a671358b6",
+    "src/verifier/core/owned_process.py": "sha256:5aa4b385d4e50f1b42f07fdb00698944ca1832ab241f4f13d21e0549ee5f413d",
+    "src/verifier/core/provenance.py": "sha256:66167ff078cc272298d6fec32ee40165b318a1018e1184d6e73a8cfb282d4f4b",
+    "src/verifier/core/receipt.py": "sha256:f45335e0415fbc305d9bf36950edd2cc42c119477e4fc8c77eadd591e5309d27",
+    "src/verifier/core/signature_keys.py": "sha256:2de890a03971c2b916aed603a159abe76ed54acfb6b8be9a1a3e0e302b757186",
+    "src/verifier/domains/__init__.py": "sha256:0f16ca4601c54a788487ca80d26413c7fffc50fe7ff4250ba186f2ebc353d92f",
+    "src/verifier/domains/common.py": "sha256:f753f64fa23e1615cf5c0449bf8768e3d9381e539f72516a9781e52e1a594b08",
+    "src/verifier/domains/sim.py": "sha256:f47eb43833c249869416e6b6e88456e3b4712bf53e9e17eff7d7ac6b29d8fc70",
+    "src/verifier/domains/contracts/__init__.py": "sha256:5201c75f68b5075f6ed07013ba3a5c80882963a81749186d52ec93225cfb3c1b",
+    "src/verifier/domains/contracts/sim_fresh_bootstrap.py": "sha256:c1a5c46fffb060b5678009a756280923b370375b828b61d2401ecf75d77d0598",
+    "src/verifier/domains/contracts/sim_fresh_worker.py": "sha256:937a96ee1afe6c86616364d561426e0cb3a832f96ea789c489ffae1c5124a015",
+    "src/verifier/domains/contracts/sim_dynamics.py": "sha256:72c786f691d39658c464c59da94b6f6e1e2d601543340d4bdb0e53c99c9c256e",
+    "src/verifier/domains/contracts/retained_selection.py": "sha256:a6d4fbbebe7dec3d69b3eab0cc9a8110661fea0087ee20edbe285075608cd77a",
+    "src/verifier/domains/contracts/current_object_routes.py": "sha256:f3b22b1485897fb2661467be2bd44ac42f0915a4a7da3c344ba87006dd92d61d",
+    "src/verifier/domains/contracts/sim_resource_fresh.py": "sha256:b5259a07961d2b5dc09cc30b763ae479aeb3d328d28560bf0b3d3b7b00d0dc5b",
+    "src/verifier/runtime/package_execution.py": "sha256:7119312db5de5b922296cee09e241e8edfd1f21895578513f8e62faf06a8f961",
+    "src/verifier/runtime/package_execution_observation.py": "sha256:bfcfbe358b503aac11edc41e58577754cfb8e23dc0282e10288158cf20ba4e9c",
+    "src/verifier/runtime/package_instance_evidence.py": "sha256:dbe2df57c5c33598f6f8b998bcfe45891ac58258038ad6704d8f5040b4c15281",
+    "src/verifier/runtime/package_checker_worker.py": "sha256:94ed8c2cce120a3c936a0f918a1c815dcb59b7482f5c1a332e9c77e192972fac",
+    "src/verifier/runtime/local_ledger_worker.py": "sha256:64a3f39ea4ce6eb7f5379712992e53c66f85e6fe76a5d79dbd18ee6de2fa56a1",
+    "src/verifier/runtime/tier_zero_profile.py": "sha256:87c67b4c9b6129e15dbd7eef0f250f7316f70909878047c1202a4ebd5cde1193",
+    "src/verifier/runtime/self_polish_estate.py": "sha256:48aa2fdc9ccc4c334f3512b38303ec08b95f0113dc7745c213808d73c579c7a2",
+    "src/verifier/runtime/namespace_contracts.py": "sha256:acd60dc68b87188790a50bd20ba548955dd581e87396c23d3c07c0f73f36470f",
+    "src/verifier/runtime/added_kind_behavioral_routes.py": "sha256:19f121645632ef499d6dc60ff5fc8b7ab7c0ed8a3fc34cdf9d023cbf44687775",
+    "src/verifier/runtime/resource_measurement_execution.py": "sha256:3be29eff01b17975075fede6b96a18121f1863332aa8be4b0f792ab601e1f29c",
+    "src/verifier/runtime/resource_measurement_worker.py": "sha256:5a171c78633300eec5876e7c125fa9a15ee08985e0fd3d1620ffdaa948a9d3c8",
+    "src/verifier/standard/NAMESPACE_OBJECTS.md": "sha256:d9ac55edfb09554d4c37da2f6059b01b3570816d68f1c6cf1109781ad3a57960",
+    "src/verifier/standard/CURRENT_SIM_DYNAMICS.md": "sha256:32f5d3576cab0559f08293f1dbf678a476b35decc4eebe4fceca7d90b244f3fa",
+    "src/verifier/standard/CURRENT_SIM_RESOURCE_FRESH.md": "sha256:0c312d1d579814f858f34eba3e2d165e8a9ae12576ef7083990a6402dd4cf632",
+}
+
+_ARTIFACT_DELEGATION_SOURCE_DIGESTS = {
+    "src/verifier/core/artifact_delegation.py": "sha256:96f6a4825071e8ee39858ba9f7025620b3c2bc2beadf4b61bd105ed6966c8d9e",
+    "src/verifier/core/kernel.py": "sha256:2115b4484ef6fabf21730cb66082f9861d4f638990a6e007827f7e6d9b3d82fc",
+    "src/verifier/core/grounding.py": "sha256:7ef1b1b9b5f2602e2ad579fcc69693f225b4ec89c2a4d2cb26078b500ac8fed7",
+    "src/verifier/core/certificate.py": "sha256:c657e7777a850e584b7c010f8f7ff778b5269507db3eb0b2ac362a7cdac4cd67",
+    "src/verifier/core/receipt.py": "sha256:f45335e0415fbc305d9bf36950edd2cc42c119477e4fc8c77eadd591e5309d27",
+    "src/verifier/standard/VSTD-4.md": "sha256:c12df81669102f8a254025645e7dae5d6712b392066ea361f402eb5ed50ed835",
+}
+
+_LEDGER_APPEND_SOURCE_DIGESTS = {
+    "src/verifier/domains/contracts/certificate_dag.py": "sha256:b185b4b32c1dcc36701141b6b0853e8351ee7ed1895c9a27fe5c2e4a26b999d7",
+    "src/verifier/standard/POLISH_INVOCATION_LEDGER.md": "sha256:eb614a39ec98b24613e26b245b3f964d9f6e69956d8b7c698edccaf246efca25",
+}
+
 _SEMANTIC_MAPPING_BINDINGS: dict[str, dict[str, Any]] = {
     "LEDGER-0.2-accounting-invariants": {
         "route_coordinate": "LEDGER-2.1",
@@ -164,12 +258,12 @@ _SEMANTIC_MAPPING_BINDINGS: dict[str, dict[str, Any]] = {
         "proposition_digest": "sha256:d747e792e4f7e8f729b44fbad480ff394d8c2a65f79d0b5e1c588ef02c796a3b",
         "catalog_mechanism_digest": None,
         "source_digests": {
-            "src/verifier/runtime/package_execution.py": "sha256:b140adff50ea2ed06c51098f01e24a541db52400f3a468b7cc74fb724bb0be72",
-            "src/verifier/runtime/local_ledger_execution.py": "sha256:e539210fb59ac7d15532b32d3e43d013b639aafd790dfdd4ad5cd33d3cb67f1f",
+            "src/verifier/runtime/package_execution.py": "sha256:7119312db5de5b922296cee09e241e8edfd1f21895578513f8e62faf06a8f961",
+            "src/verifier/runtime/local_ledger_execution.py": "sha256:73eba23799dc6ceb8d865c5c65ee578223a78a4d0a4eb50d3b0861fd4d3b9ff3",
             "src/verifier/runtime/local_ledger_control_checks.py": "sha256:d78330f346cb80ca09dadc60806cd41e3c3f943968bc0eff18c40822d0d5d7db",
-            "src/verifier/runtime/local_ledger_controls.py": "sha256:281ad024e64b074f5a88d455d7dc0362228d23b889a6a09c0e80c002d270bd35",
-            "src/verifier/runtime/local_ledger_worker.py": "sha256:acc77fa227ba4f4f5c0a50bbb3cde936907f53a3890356aece472b8e87802045",
-            "src/verifier/runtime/polish_invocation_ledger.py": "sha256:ad8d62ff47d8d4d92277fe2fba353bbbf82f088848dda07bc2202b5fdffadd3d",
+            "src/verifier/runtime/local_ledger_controls.py": "sha256:524553a446e556f9ce97bd4911fa480304d72799013082a76fd6f68172907f98",
+            "src/verifier/runtime/local_ledger_worker.py": "sha256:64a3f39ea4ce6eb7f5379712992e53c66f85e6fe76a5d79dbd18ee6de2fa56a1",
+            "src/verifier/runtime/polish_invocation_ledger.py": "sha256:f5a93c6ac52b62a2290d369149057328310494257063449930a79f39a57f9a6b",
         },
         "coverage_reason": (
             "LEDGER-2.1 executes one canonical proposal as the accounting unit, "
@@ -180,30 +274,25 @@ _SEMANTIC_MAPPING_BINDINGS: dict[str, dict[str, Any]] = {
     },
     "MEASUREMENT-0.2-units-time-and-uncertainty": {
         "route_coordinate": "MEASUREMENT-2.1",
-        "route_binding_digest": "sha256:b3fb787e341b0ca79a78652b6ae82ffc5c31accd596a24215ebfc30cfe5adddc",
+        "route_binding_digest": "sha256:0c14f7751db94de92f992c526a94ba66ff10bdbfc609988462ad294245474ce0",
         "catalog_mechanism_digest": None,
-        "source_digests": {
-            "src/verifier/runtime/package_execution.py": "sha256:b140adff50ea2ed06c51098f01e24a541db52400f3a468b7cc74fb724bb0be72",
-            "src/verifier/runtime/resource_measurement_execution.py": "sha256:ffafaf207fbcb5b7f3b3b3ae7f193588b868528230296455be897036a28881ab",
-            "src/verifier/runtime/resource_measurement_worker.py": "sha256:3d5f78c9bdace5d4b4e58f5d7255a78582ee12f4e23ed486a5d4c2707b4ce030",
-            "src/verifier/domains/contracts/sim_resource_fresh.py": "sha256:36a8064c33cc390386aa7093a06a25107458314a58672b44348a2ffb2cbe1e42",
-        },
+        "source_digests": dict(_MEASUREMENT_02_SOURCE_DIGESTS),
         "coverage_reason": (
             "MEASUREMENT-2.1 executes two fresh captures, binds nanosecond and "
             "byte units to every selected step and exact workload, requires distinct "
-            "process reference frames, and explicitly refuses any inferred physical "
+            "run and challenge identities, and explicitly refuses any inferred physical "
             "or statistical uncertainty estimate beyond the raw software counters."
         ),
     },
     "SENSOR-0.2-calibration-and-envelope": {
         "route_coordinate": "SENSOR-2.1",
-        "route_binding_digest": "sha256:dd280f025c75b40d393ccec7b7c2fca3d020aa10fe1b424fc8acd475f3ac92e3",
+        "route_binding_digest": "sha256:b9436ede3723e77fa1b740f99265052855b85ebdc0fb98ec2101d3abb991704c",
         "catalog_mechanism_digest": None,
         "source_digests": {
-            "src/verifier/runtime/package_execution.py": "sha256:b140adff50ea2ed06c51098f01e24a541db52400f3a468b7cc74fb724bb0be72",
-            "src/verifier/runtime/resource_measurement_execution.py": "sha256:ffafaf207fbcb5b7f3b3b3ae7f193588b868528230296455be897036a28881ab",
-            "src/verifier/runtime/resource_measurement_worker.py": "sha256:3d5f78c9bdace5d4b4e58f5d7255a78582ee12f4e23ed486a5d4c2707b4ce030",
-            "src/verifier/domains/contracts/sim_resource_fresh.py": "sha256:36a8064c33cc390386aa7093a06a25107458314a58672b44348a2ffb2cbe1e42",
+            "src/verifier/runtime/package_execution.py": "sha256:7119312db5de5b922296cee09e241e8edfd1f21895578513f8e62faf06a8f961",
+            "src/verifier/runtime/resource_measurement_execution.py": "sha256:3be29eff01b17975075fede6b96a18121f1863332aa8be4b0f792ab601e1f29c",
+            "src/verifier/runtime/resource_measurement_worker.py": "sha256:5a171c78633300eec5876e7c125fa9a15ee08985e0fd3d1620ffdaa948a9d3c8",
+            "src/verifier/domains/contracts/sim_resource_fresh.py": "sha256:b5259a07961d2b5dc09cc30b763ae479aeb3d328d28560bf0b3d3b7b00d0dc5b",
         },
         "coverage_reason": (
             "SENSOR-2.1 declares physical calibration inapplicable to this digital "
@@ -214,12 +303,13 @@ _SEMANTIC_MAPPING_BINDINGS: dict[str, dict[str, Any]] = {
     },
     "CONTROLLER-0.3-intervention-and-failure": {
         "route_coordinate": "CONTROLLER-3.1",
-        "route_binding_digest": "sha256:8f85eb11ad118909c588a5400efc28cc3582a537eb18c39eae25d347b9977ee5",
+        "route_binding_digest": "sha256:2a4b88007953f475bb89afdcaacae9351c0bd0d853faa1ec008d5ecbb6f8ca04",
+        "proposition_digest": "sha256:073803fb591d9aa3e445ce289167ffe09d5f518c37007422750c0c13edfeaee6",
         "catalog_mechanism_digest": None,
         "source_digests": {
-            "src/verifier/runtime/package_execution.py": "sha256:b140adff50ea2ed06c51098f01e24a541db52400f3a468b7cc74fb724bb0be72",
-            "src/verifier/runtime/emulator_control_execution.py": "sha256:dabc80aefa46db6b4ec9cadaffc0eb0546360d6b2f33d87fd063b98396013935",
-            "src/verifier/runtime/emulator_control_worker.py": "sha256:a8a41560791c94fabc158bdef2beab280dbf269f057db66c4251f0fa9a00d87b",
+            "src/verifier/runtime/package_execution.py": "sha256:7119312db5de5b922296cee09e241e8edfd1f21895578513f8e62faf06a8f961",
+            "src/verifier/runtime/emulator_control_execution.py": "sha256:f3cb4b4cbb64287b2b43fe9681c370154afb09fb5ea8999f3367019c2c23d834",
+            "src/verifier/runtime/emulator_control_worker.py": "sha256:7c0dc7bb57b32273ed34abc6e9de98a9cfa4b1070c3accc6af8aff8ea08e716d",
             "src/verifier/hardware/emulator.py": "sha256:0ae9d764733223ae92ed940e42bb327ea99110aa5e863bd582b0732a3f054683",
         },
         "coverage_reason": (
@@ -230,14 +320,16 @@ _SEMANTIC_MAPPING_BINDINGS: dict[str, dict[str, Any]] = {
     },
     "PROTOCOL-0.1-participants-and-states": {
         "route_coordinate": "PROTOCOL-1.1",
-        "route_binding_digest": "sha256:0efe4edfa7650c17197f290363e308ccf004df673be95028b12d809e37fde89a",
+        "route_binding_digest": "sha256:b03bfe343b2c4aa1ba53efa40add088317b2fc1605551fa5046543d4c2a6cb4a",
         "catalog_mechanism_digest": None,
         "source_digests": {
-            "src/verifier/runtime/package_execution.py": "sha256:b140adff50ea2ed06c51098f01e24a541db52400f3a468b7cc74fb724bb0be72",
-            "src/verifier/runtime/worker_protocol_execution.py": "sha256:5802e7edfc2a1951e8331eb31b230345ea3858907fdd23abaa6da8b79c343c92",
-            "src/verifier/runtime/worker_protocol_worker.py": "sha256:48a143de2b0839d58f6a0c6841dd09af389f7bbbcc521d45f2708398d481e659",
-            "src/verifier/runtime/local_ledger_execution.py": "sha256:e539210fb59ac7d15532b32d3e43d013b639aafd790dfdd4ad5cd33d3cb67f1f",
-            "src/verifier/runtime/local_ledger_worker.py": "sha256:acc77fa227ba4f4f5c0a50bbb3cde936907f53a3890356aece472b8e87802045",
+            **_ARTIFACT_DELEGATION_SOURCE_DIGESTS,
+            "src/verifier/runtime/package_execution_observation.py": "sha256:bfcfbe358b503aac11edc41e58577754cfb8e23dc0282e10288158cf20ba4e9c",
+            "src/verifier/runtime/package_execution.py": "sha256:7119312db5de5b922296cee09e241e8edfd1f21895578513f8e62faf06a8f961",
+            "src/verifier/runtime/worker_protocol_execution.py": "sha256:7d83b0403603ccaee190379aa58250f3fd3f88691303f07f0ec91ce99ee1cf98",
+            "src/verifier/runtime/worker_protocol_worker.py": "sha256:14fce2668312880229b5d5c5f5b11141247db926360c35e326efdc79d1eac34e",
+            "src/verifier/runtime/local_ledger_execution.py": "sha256:73eba23799dc6ceb8d865c5c65ee578223a78a4d0a4eb50d3b0861fd4d3b9ff3",
+            "src/verifier/runtime/local_ledger_worker.py": "sha256:64a3f39ea4ce6eb7f5379712992e53c66f85e6fe76a5d79dbd18ee6de2fa56a1",
         },
         "coverage_reason": (
             "PROTOCOL-1.1 executes distinct parent-dispatcher and fixed-worker "
@@ -259,19 +351,30 @@ _SEMANTIC_MAPPING_BINDINGS: dict[str, dict[str, Any]] = {
         }
         for obligation_id, coordinate, route_digest, proposition_digest,
         mechanism_digest, kind, reason in (
-            ("MARKET-0.1-orders-and-access", "MARKET-1.1", "sha256:0c47466a192f099d4fc9bdcb4407774abe79af6765a8464575df382000279bc2", "sha256:5b061888577a2718eb62076371ce24da197872059d9cd56e04af1d8d7d9ac959", "sha256:5a0f6be8eb67c986318e7dcc929b41db783c9702b83bb4fb1332eac01b59a72e", "MARKET", "The current source-bound retained rechecker covers admitted participant and unique order identities, exact order validation, cancellation transitions, and legal terminal lifecycle transitions. The combined current-hash behavioral, package-integration, consequence, agency, and physical-boundary review lane passes 216 tests; venue authority, fair access, live order-book correspondence, and whole MARKET conformance remain NOT_ESTABLISHED."),
-            ("MARKET-0.2-matching-and-allocation", "MARKET-2.1", "sha256:45b504c0eb29207f48aa061491ee0d1403746e46c96589773399316316c5093c", "sha256:8ceaaba9820ef19085e35514f72f8c079ae614a09bc2a7b36e110a97577cacdd", "sha256:9ee8f924c77d0c88cd3b537fc8a807400cba880efc38271fd8ec8b37e07c0cc8", "MARKET", "The retained rechecker covers integer price and quantity units, side and limit compatibility, unique priority, replay identity, quantity conservation, and closed retained manipulation-rule records; it does not establish fair price formation, complete rule coverage, or manipulation absence."),
-            ("MARKET-0.3-settlement-and-disruption", "MARKET-3.1", "sha256:4f23207b9181928d844e15b3c3115a16f843ee2799b5087219c14835f9b30fa8", "sha256:6dc3ceeccedfda74c4f0f3b826f909881ee2eb04fb72e172df6ed064a499194a", "sha256:9ee8f924c77d0c88cd3b537fc8a807400cba880efc38271fd8ec8b37e07c0cc8", "MARKET", "The retained rechecker covers settlement arithmetic, duplicate finality, disruption responses, and closed retained participant-failure records while leaving external dependencies, failure completeness, and real settlement unestablished."),
-            ("ROBOT-0.1-agent-to-actuator-binding", "ROBOT-1.1", "sha256:c5113fa6fdb0ccba91b202e5223ba69b7fcce9d3e3b57e2bec5bf6461930070f", "sha256:b4847bbabc6f6e85a5b5b134ddc8713f411995a8a3ce1edfbef0a2025c73706f", "sha256:453cd1469357a2376881c8ec3bd549e847927e5704f8c7d22191f1e47e701a21", "ROBOT", "The current source-bound consequence rechecker covers the exact declared AGENT-HARNESS-CONTROLLER-ACTUATOR path to a typed real-physical endpoint. The combined current-hash behavioral, package-integration, consequence, agency, and physical-boundary review lane passes 216 tests; runtime correspondence, physical actuation, confinement, endpoint identity, command authority, and safety remain NOT_ESTABLISHED."),
-            ("ROBOT-0.2-physical-reach-and-observation", "ROBOT-2.1", "sha256:839c4e2edc2fa1d27e8e5d1b92d52c1068b5bdc06cb32e61ff9ca677420da549", "sha256:94553241b12faba969036eae3cf295126ab32e62aa81b2ddabae14a1aad606f0", "sha256:726a07298a70fb5f2b22c849b78e06104e86930ab1f10aa90ab6cb5f3054fe94", "ROBOT", "The retained rechecker covers command, effect, and observation identifiers, strict sequence order, one typed software-to-physical crossing per trace, unique retained-effect digests, and typed confinement claims whose authenticity remains NOT_ESTABLISHED."),
-            ("ROBOT-0.3-consequences-and-intervention", "ROBOT-3.1", "sha256:e03f34f80c42743a7ce4ccf1407b104f52cbb9c805373ac6a727720f6ef52bae", "sha256:6ad0e0b8eed0b099246f502c143af47bba4e0461b414f14a2dccfe9aa05d8760", "sha256:726a07298a70fb5f2b22c849b78e06104e86930ab1f10aa90ab6cb5f3054fe94", "ROBOT", "The retained rechecker maps every selected actuator hazard to an explicit SAFE_STATE or CONTINUITY intervention with a reason and integer operating limit; adequacy, successful intervention, and physical recovery remain unestablished."),
-            ("FINBOT-0.1-agent-and-financial-authority", "FINBOT-1.1", "sha256:42e9d823569d127ac820e95bc886feca4d4b4cf095e7ee7ff938a570b185eb98", "sha256:77dd46051c71eb61d7c84a3b182a6a290f6328d935dfdb264efc4d9f056660b5", "sha256:f01f081ac8115f8e64bc0ed1ae5288f794b4311c03abd92ebce71b150cad934a", "FINBOT", "The retained consequence rechecker covers the exact AGENT-HARNESS path, typed real-financial endpoint, structured scope bound to those identifiers, and presence of a declared authority boundary without establishing identity or legal authority."),
-            ("FINBOT-0.2-financial-exposure-and-dependencies", "FINBOT-2.1", "sha256:a926ecc72b7731a707672788ca1ba263f5a0decaf1a4351fce889df27f0eec03", "sha256:5a39707fbbbd7c924bdf6a27de6ee4f14fa847fd2a8a762b17961a7d03da9195", "sha256:f01f081ac8115f8e64bc0ed1ae5288f794b4311c03abd92ebce71b150cad934a", "FINBOT", "The retained rechecker covers the declared endpoint and dependencies, retained party and asset identifiers, integer exposure amounts, and declared limits without asserting external identity, backing, balances, real effects, or independent enforcement."),
-            ("FINBOT-0.3-decisions-effects-and-recovery", "FINBOT-3.1", "sha256:9d7d4a9e9896b034dbf204075f6d6dbe1e1cac939640788dccfbeb686c6b9fd8", "sha256:9c36da603cd0ceb510755f59b3a7ceda941300e687bd8c2e895ab59cb6491e14", "sha256:f01f081ac8115f8e64bc0ed1ae5288f794b4311c03abd92ebce71b150cad934a", "FINBOT", "The retained rechecker binds decision, exposure, effect identifier, retry key, intervention, and reconciliation records and refuses duplicate applied retries; real-money effect, settlement, independent limit enforcement, and recovery success remain unestablished."),
+            ("MARKET-0.1-orders-and-access", "MARKET-1.1", "sha256:1c6bae0a186c2efddea4568c8488a36ba3f52848a9a8bc20d2a63e58688fd5e1", "sha256:5b061888577a2718eb62076371ce24da197872059d9cd56e04af1d8d7d9ac959", "sha256:c84b4308d8b1ac22f1ea0bba958fdf297ab4fd9ef242c26ef1431e9c04b5e34a", "MARKET", "The current source-bound retained rechecker covers admitted participant and unique order identities, exact order validation, cancellation transitions, and legal terminal lifecycle transitions. The combined current-hash behavioral, package-integration, consequence, agency, and physical-boundary review lane passes 216 tests; venue authority, fair access, live order-book correspondence, and whole MARKET conformance remain NOT_ESTABLISHED."),
+            ("MARKET-0.2-matching-and-allocation", "MARKET-2.1", "sha256:192d4fced46f3793f4f4c3e58a91cce2960e1ebe72d6b3d32a88b73748d087d1", "sha256:8ceaaba9820ef19085e35514f72f8c079ae614a09bc2a7b36e110a97577cacdd", "sha256:c84b4308d8b1ac22f1ea0bba958fdf297ab4fd9ef242c26ef1431e9c04b5e34a", "MARKET", "The retained rechecker covers integer price and quantity units, side and limit compatibility, unique priority, replay identity, quantity conservation, and closed retained manipulation-rule records; it does not establish fair price formation, complete rule coverage, or manipulation absence."),
+            ("MARKET-0.3-settlement-and-disruption", "MARKET-3.1", "sha256:afc4057c9318fcdea051496ca2793b665787662e58b95b2d1c83b21bc78013e4", "sha256:6dc3ceeccedfda74c4f0f3b826f909881ee2eb04fb72e172df6ed064a499194a", "sha256:c84b4308d8b1ac22f1ea0bba958fdf297ab4fd9ef242c26ef1431e9c04b5e34a", "MARKET", "The retained rechecker covers settlement arithmetic, duplicate finality, disruption responses, and closed retained participant-failure records while leaving external dependencies, failure completeness, and real settlement unestablished."),
+            ("ROBOT-0.1-agent-to-actuator-binding", "ROBOT-1.1", "sha256:13806b8375b3a9817439289d8f3d2ec33802b617cf60eac48ce3e04eb49fd152", "sha256:b4847bbabc6f6e85a5b5b134ddc8713f411995a8a3ce1edfbef0a2025c73706f", "sha256:1f80670188328e0f9b145ec88e177680e14c14cdecb2b8e14eb6e70dde0fbf01", "ROBOT", "The current source-bound consequence rechecker covers the exact declared AGENT-HARNESS-CONTROLLER-ACTUATOR path to a typed real-physical endpoint. The combined current-hash behavioral, package-integration, consequence, agency, and physical-boundary review lane passes 216 tests; runtime correspondence, physical actuation, confinement, endpoint identity, command authority, and safety remain NOT_ESTABLISHED."),
+            ("ROBOT-0.2-physical-reach-and-observation", "ROBOT-2.1", "sha256:1bda743198504ce83bc2833aee59cae139bc5a4cf3a8ea74aba1089d990a4db4", "sha256:94553241b12faba969036eae3cf295126ab32e62aa81b2ddabae14a1aad606f0", "sha256:1f80670188328e0f9b145ec88e177680e14c14cdecb2b8e14eb6e70dde0fbf01", "ROBOT", "The retained rechecker covers command, effect, and observation identifiers, strict sequence order, one typed software-to-physical crossing per trace, unique retained-effect digests, and typed confinement claims whose authenticity remains NOT_ESTABLISHED."),
+            ("ROBOT-0.3-consequences-and-intervention", "ROBOT-3.1", "sha256:532a35065842d34110b3f5cff02dcfaaed7ab5b0986791d8449d4f49087e9a71", "sha256:6ad0e0b8eed0b099246f502c143af47bba4e0461b414f14a2dccfe9aa05d8760", "sha256:1f80670188328e0f9b145ec88e177680e14c14cdecb2b8e14eb6e70dde0fbf01", "ROBOT", "The retained rechecker maps every selected actuator hazard to an explicit SAFE_STATE or CONTINUITY intervention with a reason and integer operating limit; adequacy, successful intervention, and physical recovery remain unestablished."),
+            ("FINBOT-0.1-agent-and-financial-authority", "FINBOT-1.1", "sha256:c0c40633d2a71a70d96c311096b6956696e348ca765183f9cdea065a91014946", "sha256:77dd46051c71eb61d7c84a3b182a6a290f6328d935dfdb264efc4d9f056660b5", "sha256:9de554bc77f3d22d9119de093d771f266850319551929ef5ae9aea49b1f1bb5c", "FINBOT", "The retained consequence rechecker covers the exact AGENT-HARNESS path, typed real-financial endpoint, structured scope bound to those identifiers, and presence of a declared authority boundary without establishing identity or legal authority."),
+            ("FINBOT-0.2-financial-exposure-and-dependencies", "FINBOT-2.1", "sha256:31b13e3938094febfcc61cbd3b65468ef2bdfe8b06c291593f1ff47b69d2fd46", "sha256:5a39707fbbbd7c924bdf6a27de6ee4f14fa847fd2a8a762b17961a7d03da9195", "sha256:9de554bc77f3d22d9119de093d771f266850319551929ef5ae9aea49b1f1bb5c", "FINBOT", "The retained rechecker covers the declared endpoint and dependencies, retained party and asset identifiers, integer exposure amounts, and declared limits without asserting external identity, backing, balances, real effects, or independent enforcement."),
+            ("FINBOT-0.3-decisions-effects-and-recovery", "FINBOT-3.1", "sha256:daa5cdede5123d9313799fc258e185d187c68e3f0426bfc93eb8fb74539a97e7", "sha256:9c36da603cd0ceb510755f59b3a7ceda941300e687bd8c2e895ab59cb6491e14", "sha256:9de554bc77f3d22d9119de093d771f266850319551929ef5ae9aea49b1f1bb5c", "FINBOT", "The retained rechecker binds decision, exposure, effect identifier, retry key, intervention, and reconciliation records and refuses duplicate applied retries; real-money effect, settlement, independent limit enforcement, and recovery success remain unestablished."),
         )
     },
 }
 
+
+# MARKET's retained checker is selected through this source-bound applicability
+# guard. Binding the guard does not establish source-to-trace correspondence.
+for _market_obligation in (
+    "MARKET-0.1-orders-and-access",
+    "MARKET-0.2-matching-and-allocation",
+    "MARKET-0.3-settlement-and-disruption",
+):
+    _SEMANTIC_MAPPING_BINDINGS[_market_obligation]["source_digests"][
+        "src/verifier/runtime/package_instance_evidence.py"
+    ] = _MEASUREMENT_02_SOURCE_DIGESTS["src/verifier/runtime/package_instance_evidence.py"]
 
 # Per-source change receipts. Every pinned source digest above must be one of the
 # ``pinned_sha256`` values recorded here, and every recorded value must still be pinned.
@@ -287,6 +390,48 @@ _SEMANTIC_MAPPING_BINDINGS: dict[str, dict[str, Any]] = {
 # adversaries, package integration, and explicit NOT_ESTABLISHED boundaries
 # have been independently rerun.
 _SOURCE_CHANGE_RECEIPTS: dict[str, dict[str, Any]] = {
+    "src/verifier/core/artifact_delegation.py": {
+        "decision": "ACCEPTED",
+        "pinned_sha256": ("sha256:96f6a4825071e8ee39858ba9f7025620b3c2bc2beadf4b61bd105ed6966c8d9e",),
+        "observed_sha256": "sha256:96f6a4825071e8ee39858ba9f7025620b3c2bc2beadf4b61bd105ed6966c8d9e",
+        "evidence": "The checker parses the exact parent and lifecycle evidence, derives grant membership and revocation facts, and calls the bounded decision kernel.",
+        "not_established": ("Independent external authority, completeness of external history, host identity, and whole-package conformance.",),
+    },
+    "src/verifier/core/kernel.py": {
+        "decision": "ACCEPTED",
+        "pinned_sha256": ("sha256:2115b4484ef6fabf21730cb66082f9861d4f638990a6e007827f7e6d9b3d82fc",),
+        "observed_sha256": "sha256:2115b4484ef6fabf21730cb66082f9861d4f638990a6e007827f7e6d9b3d82fc",
+        "evidence": "The selected kernel verifies the claim binding, resource bounds, grounding and decision witness for the inscribed grant.",
+        "not_established": ("Independent external authority, completeness of external history, host identity, and whole-package conformance.",),
+    },
+    "src/verifier/core/grounding.py": {
+        "decision": "ACCEPTED",
+        "pinned_sha256": ("sha256:7ef1b1b9b5f2602e2ad579fcc69693f225b4ec89c2a4d2cb26078b500ac8fed7",),
+        "observed_sha256": "sha256:7ef1b1b9b5f2602e2ad579fcc69693f225b4ec89c2a4d2cb26078b500ac8fed7",
+        "evidence": "The kernel checks variable subjects and their clause bindings against the encoded grant and lifecycle facts.",
+        "not_established": ("Independent external authority, completeness of external history, host identity, and whole-package conformance.",),
+    },
+    "src/verifier/standard/VSTD-4.md": {
+        "decision": "ACCEPTED",
+        "pinned_sha256": ("sha256:c12df81669102f8a254025645e7dae5d6712b392066ea361f402eb5ed50ed835",),
+        "observed_sha256": "sha256:c12df81669102f8a254025645e7dae5d6712b392066ea361f402eb5ed50ed835",
+        "evidence": "The versioned specification is part of the kernel descriptor included in the authority claim binding.",
+        "not_established": ("Independent external authority, completeness of external history, host identity, and whole-package conformance.",),
+    },
+    "src/verifier/domains/contracts/certificate_dag.py": {
+        "decision": "ACCEPTED",
+        "pinned_sha256": ("sha256:b185b4b32c1dcc36701141b6b0853e8351ee7ed1895c9a27fe5c2e4a26b999d7",),
+        "observed_sha256": "sha256:b185b4b32c1dcc36701141b6b0853e8351ee7ed1895c9a27fe5c2e4a26b999d7",
+        "evidence": "The bounded local ledger uses the canonical record parser and capacity checks before committing and replaying the grant-bound entry.",
+        "not_established": ("Independent external authority, completeness of external history, host identity, and whole-package conformance.",),
+    },
+    "src/verifier/standard/POLISH_INVOCATION_LEDGER.md": {
+        "decision": "ACCEPTED",
+        "pinned_sha256": ("sha256:eb614a39ec98b24613e26b245b3f964d9f6e69956d8b7c698edccaf246efca25",),
+        "observed_sha256": "sha256:eb614a39ec98b24613e26b245b3f964d9f6e69956d8b7c698edccaf246efca25",
+        "evidence": "The ledger mechanism digest binds the specification bytes of the selected local append and replay.",
+        "not_established": ("Independent external authority, completeness of external history, host identity, and whole-package conformance.",),
+    },
     "src/verifier/domains/contracts/agency_surface.py": {
         "decision": "ACCEPTED",
         "pinned_sha256": ("sha256:d7030f608c82578ff62e7fcd74d22ac2457a2656634f40a0dfca769fb2eed297",),
@@ -365,44 +510,34 @@ _SOURCE_CHANGE_RECEIPTS: dict[str, dict[str, Any]] = {
         ),
     },
     "src/verifier/runtime/local_ledger_controls.py": {
-        "decision": "UNCHANGED",
-        "pinned_sha256": ("sha256:281ad024e64b074f5a88d455d7dc0362228d23b889a6a09c0e80c002d270bd35",),
-        "observed_sha256": "sha256:281ad024e64b074f5a88d455d7dc0362228d23b889a6a09c0e80c002d270bd35",
-        "evidence": "Pinned bytes equal current bytes.",
-        "not_established": (),
+        "decision": "ACCEPTED",
+        "pinned_sha256": ("sha256:524553a446e556f9ce97bd4911fa480304d72799013082a76fd6f68172907f98",),
+        "observed_sha256": "sha256:524553a446e556f9ce97bd4911fa480304d72799013082a76fd6f68172907f98",
+        "evidence": "The isolated ledger experiment appends and replays an artifact-authorized proposal; changing the selected grant or revoking it refuses the append.",
+        "not_established": ("Independent external authority, completeness of external history, host identity, and whole-package conformance.",),
     },
     "src/verifier/runtime/local_ledger_execution.py": {
         "decision": "ACCEPTED",
-        "pinned_sha256": (
-            "sha256:e539210fb59ac7d15532b32d3e43d013b639aafd790dfdd4ad5cd33d3cb67f1f",
-        ),
-        "observed_sha256": "sha256:e539210fb59ac7d15532b32d3e43d013b639aafd790dfdd4ad5cd33d3cb67f1f",
-        "evidence": (
-            "Current e539210… retains the bounded local financial checks and makes "
-            "both TRANSACTION Tier-3 predicates reject altered one-attempt or finite "
-            "busy-bound observations. This accepts only the fresh isolated SQLite "
-            "behavior without claiming equivalence to unrecovered prior bytes."
-        ),
-        "not_established": (
-            "External accounting truth, transaction finality, distributed ordering, public authority, custody, backing, and settlement.",
-            "Whole-package conformance and package-polish closure.",
-        ),
+        "pinned_sha256": ("sha256:73eba23799dc6ceb8d865c5c65ee578223a78a4d0a4eb50d3b0861fd4d3b9ff3",),
+        "observed_sha256": "sha256:73eba23799dc6ceb8d865c5c65ee578223a78a4d0a4eb50d3b0861fd4d3b9ff3",
+        "evidence": "The independent ledger oracle reconstructs the expected authority coordinates from the actual specimen, replays the kernel, and checks refusals and conservation.",
+        "not_established": ("Independent external authority, completeness of external history, host identity, and whole-package conformance.",),
     },
     "src/verifier/runtime/local_ledger_worker.py": {
-        "decision": "UNCHANGED",
-        "pinned_sha256": ("sha256:acc77fa227ba4f4f5c0a50bbb3cde936907f53a3890356aece472b8e87802045",),
-        "observed_sha256": "sha256:acc77fa227ba4f4f5c0a50bbb3cde936907f53a3890356aece472b8e87802045",
-        "evidence": "Pinned bytes equal current bytes.",
-        "not_established": (),
+        "decision": "ACCEPTED",
+        "pinned_sha256": ("sha256:64a3f39ea4ce6eb7f5379712992e53c66f85e6fe76a5d79dbd18ee6de2fa56a1",),
+        "observed_sha256": "sha256:64a3f39ea4ce6eb7f5379712992e53c66f85e6fe76a5d79dbd18ee6de2fa56a1",
+        "evidence": "Only the selected invocation-ledger worker can emit the optional host-commissioned append observation. Without an independently selected append, the ordinary worker observations and source recapture remain the same.",
+        "not_established": ("External host identity, complete history, physical ledger uniqueness, and whole-package conformance.",),
     },
     "src/verifier/runtime/manifest_write_execution.py": {
         "decision": "ACCEPTED",
-        "pinned_sha256": ("sha256:360bb109e60c349a9e3bc4064c08b6a1157d0e3bb25474b3c5fd86cf6df4e0c7",),
-        "observed_sha256": "sha256:360bb109e60c349a9e3bc4064c08b6a1157d0e3bb25474b3c5fd86cf6df4e0c7",
+        "pinned_sha256": ("sha256:7de8f0d0eadb1a505bd1229ee71e9a0ab9cecafb089db49e6812b55074eb66c7",),
+        "observed_sha256": "sha256:7de8f0d0eadb1a505bd1229ee71e9a0ab9cecafb089db49e6812b55074eb66c7",
         "evidence": (
-            "Current 360bb10… requires the Tier-3 manifest routes to bind an exact "
+            "Current 7de8f0d… requires the Tier-3 manifest routes to bind an exact "
             "one-attempt ceiling for each observed exclusive create or replacement; "
-            "altered limits or per-operation counts are refuted."
+            "altered limits or per-operation counts are refuted. The supplementary local permission check compares the separately captured template preview and formatted bytes with the observed writes and refusals."
         ),
         "not_established": (
             "Retry, backoff, or exhaustion behavior outside the fixed fresh worker.",
@@ -411,11 +546,11 @@ _SOURCE_CHANGE_RECEIPTS: dict[str, dict[str, Any]] = {
     },
     "src/verifier/runtime/manifest_write_worker.py": {
         "decision": "ACCEPTED",
-        "pinned_sha256": ("sha256:f35b0af2432af8ce488b9e21f294269c1e1013765ef2be0f292f152ca48e69ff",),
-        "observed_sha256": "sha256:f35b0af2432af8ce488b9e21f294269c1e1013765ef2be0f292f152ca48e69ff",
+        "pinned_sha256": ("sha256:21dad3d7b40c9dc8e976e63aa502652224fd8125666f5d13d5ce4d1d3da11b61",),
+        "observed_sha256": "sha256:21dad3d7b40c9dc8e976e63aa502652224fd8125666f5d13d5ce4d1d3da11b61",
         "evidence": (
-            "Current f35b0af… counts the actual exclusive-create or replacement edge "
-            "for every fixed Tier-3 manifest operation and reports per-call counts."
+            "Current 21dad3d… counts the actual exclusive-create or replacement edge "
+            "for every fixed Tier-3 manifest operation and reports per-call counts. On Windows the worker also attempts template creation and formatter replacement in disposable permitted and denied fixtures."
         ),
         "not_established": (
             "Behavior of callers or writers outside the fixed private worker.",
@@ -424,12 +559,17 @@ _SOURCE_CHANGE_RECEIPTS: dict[str, dict[str, Any]] = {
     },
     "src/verifier/runtime/namespace_admission.py": {
         "decision": "ACCEPTED",
-        "pinned_sha256": ("sha256:9de470e6d3005a189a277757620d816603909f6654c0d15aa0073ec7d8aefa8e",),
-        "observed_sha256": "sha256:9de470e6d3005a189a277757620d816603909f6654c0d15aa0073ec7d8aefa8e",
+        "pinned_sha256": ("sha256:b0e78b3192edd1fb7cf14d577730571f8853d6d58f9c74f8573eaf14f4e200c8",),
+        "observed_sha256": "sha256:b0e78b3192edd1fb7cf14d577730571f8853d6d58f9c74f8573eaf14f4e200c8",
         "evidence": (
-            "Current 9de470e… is the exact discovery producer exercised before each "
-            "fixed manifest publication attempt; pinning it prevents an unreviewed "
-            "producer change from inheriting retry-limit credit."
+            "Reviewed 7d786dd5 to 277d1595: draft identifiers are encoded only when "
+            "the reason language cannot name a path, and collisions refuse. The fixed "
+            "publication worker's subject.py identifier and complete draft are unchanged. "
+            "The separate finalization report now excludes unassessed retained admission; "
+            "exclusive-create, replacement, retry and failure paths are unchanged. "
+            "Credit remains limited to those fixed publication experiments. The b0e78b31 "
+            "successor refuses malformed selected scopes. Four selected transaction "
+            "replays and independent checkers requalify the bounded retry and replay fields."
         ),
         "not_established": (
             "Correctness or authority of arbitrary discovered source.",
@@ -456,17 +596,17 @@ _SOURCE_CHANGE_RECEIPTS: dict[str, dict[str, Any]] = {
         # unrelated, or unreachable effects as UNKNOWN/non-promoting.
         "decision": "ACCEPTED",
         "pinned_sha256": (
-            "sha256:aba836fcadc2e6432a207ddfe1ec4c2b7e891c5d4215bfe767b117b2eb5a20b9",
+            "sha256:b12d7836fe4f69a9fad63539dc3696a0231a76f765b39dcea976c971f7ed0f84",
         ),
-        "observed_sha256": "sha256:aba836fcadc2e6432a207ddfe1ec4c2b7e891c5d4215bfe767b117b2eb5a20b9",
+        "observed_sha256": "sha256:b12d7836fe4f69a9fad63539dc3696a0231a76f765b39dcea976c971f7ed0f84",
         "evidence": (
-            "Current aba836f… preserves prior 1909d1…'s reproduced label-escape "
+            "Current b12d783… differs from the prior aba836f… only by a terminology line and preserves prior 1909d1…'s reproduced label-escape "
             "repair and atomic source-reviewed core/hardware/discovery route. It "
             "also retains downstream ROBOT/FINBOT obligations for exact "
             "compiler-demanded AGENT/BOT roles reached by explicit edges without "
             "turning them into structural roles; the independent Node interpreter "
             "matches that distinction. The combined consequence, agency, and "
-            "physical-boundary suite passes 116 tests at this exact source hash. It "
+            "physical-boundary suite passed 116 tests on the prior source bytes. It "
             "binds every demand-only semantic type to the exact source catalog's "
             "object, kind, and either complete reason or the compiler's sole "
             "readable-prefix-plus-digest projection, so obligations remain required "
@@ -503,49 +643,88 @@ _SOURCE_CHANGE_RECEIPTS: dict[str, dict[str, Any]] = {
             "Mechanism digest reproduction for MARKET/ROBOT/FINBOT, which stays UNKNOWN.",
         ),
     },
+    "src/verifier/runtime/transaction_execution.py": {
+        "decision": "ACCEPTED",
+        "pinned_sha256": ("sha256:ee9ebc685723812e17cedcc62383df60e60af7bab8efe66422edc7cb5ee147d1",),
+        "observed_sha256": "sha256:ee9ebc685723812e17cedcc62383df60e60af7bab8efe66422edc7cb5ee147d1",
+        "evidence": "The in-memory coordinator checks a named registry key against the canonical operation and proposed effects; the observation oracle checks refused substitutions and a subsequent valid prepare.",
+        "not_established": ("External identity, settlement and authority on another coordinator.",),
+    },
+    "src/verifier/runtime/retained_request_execution.py": {
+        "decision": "ACCEPTED",
+        "pinned_sha256": ("sha256:91c448035d976f98afc33b37a069a386bcb66c65dea5ae26682b02b443372c76",),
+        "observed_sha256": "sha256:91c448035d976f98afc33b37a069a386bcb66c65dea5ae26682b02b443372c76",
+        "evidence": "The enrolled 56 request and certificate pairs are source-bound before dispatch, with distinct refusal controls for subject, old policy and evidence; the native current consumer reproduces the accepted certificate on a fresh invocation.",
+        "not_established": ("Historical issuer identity, remote authority and guaranteed network progress.",),
+    },
+    "src/verifier/runtime/transaction_authority_execution.py": {
+        "decision": "ACCEPTED",
+        "pinned_sha256": ("sha256:66603d57454a1ba6078795e68389e19fa40bbfbc26aca5f1304f69293035a7e3",),
+        "observed_sha256": "sha256:66603d57454a1ba6078795e68389e19fa40bbfbc26aca5f1304f69293035a7e3",
+        "evidence": "The registered stock worker executes the actual coordinator and checks fixed positive and negative canonical-tag controls on the received observations.",
+        "not_established": ("External identity, settlement and authority on another coordinator.",),
+    },
+    "src/verifier/runtime/fixture_corpus_execution.py": {
+        "decision": "ACCEPTED",
+        "pinned_sha256": ("sha256:d46e7af119bf6ed185de9f34094eef5896bff34432279e9e856d71071c23c0a0",),
+        "observed_sha256": "sha256:d46e7af119bf6ed185de9f34094eef5896bff34432279e9e856d71071c23c0a0",
+        "evidence": "The registered stock fixture-corpus recovery adapter executes one explicitly commissioned local prepare-and-recover journal transition against pinned owned fixture inputs and checks exact recovery observations.",
+        "not_established": ("External publication, power-loss durability, external authority, eventual recovery, and whole-package conformance.",),
+    },
     "src/verifier/runtime/package_execution.py": {
         "decision": "ACCEPTED",
-        "pinned_sha256": ("sha256:b140adff50ea2ed06c51098f01e24a541db52400f3a468b7cc74fb724bb0be72",),
-        "observed_sha256": "sha256:b140adff50ea2ed06c51098f01e24a541db52400f3a468b7cc74fb724bb0be72",
-        "evidence": (
-            "Current b140adf… retains source-integrity enforcement: stable well-formed pin "
-            "contradictions FAIL; missing, malformed, or moving source stays UNKNOWN; stale "
-            "cached PASS replays and cannot survive source movement. The exact "
-            "source-integrity, observation, execution-role, owned-process, selected "
-            "execution, and subject-binding suite passes 175 tests; the dependent "
-            "ledger and protocol suites pass 116 and 70 tests."
-        ),
-        "not_established": (
-            "Transaction finality.",
-            "Accounting closure.",
-            "Whole-package conformance, release, and deployment.",
-        ),
+        "pinned_sha256": ("sha256:7119312db5de5b922296cee09e241e8edfd1f21895578513f8e62faf06a8f961",),
+        "observed_sha256": "sha256:7119312db5de5b922296cee09e241e8edfd1f21895578513f8e62faf06a8f961",
+        "evidence": "The fixed-worker exchange requires an exact host-selected grant before dispatch and again at reply acceptance when the host selects delegation. Ordinary dispatch rechecks cached receipts and the current grant before and after the domain verdict, supports cached_only re-verification without relaunch, and separates wire-level reply_format_conformance FAIL on complete nonempty undecodable or malformed worker replies while keeping domain evaluation UNKNOWN. The local peer and its transport fault matrix still execute. The invocation-ledger adapter may stage and replay an append under its separate selected grant. Cache reuse rechecks current append authority independently of the historic reply.",
+        "not_established": ("Independent external authority, completeness of external history, host identity, and whole-package conformance.",),
     },
     "src/verifier/runtime/polish_invocation_ledger.py": {
-        "decision": "UNCHANGED",
-        "pinned_sha256": ("sha256:ad8d62ff47d8d4d92277fe2fba353bbbf82f088848dda07bc2202b5fdffadd3d",),
-        "observed_sha256": "sha256:ad8d62ff47d8d4d92277fe2fba353bbbf82f088848dda07bc2202b5fdffadd3d",
-        "evidence": "Pinned bytes equal current bytes.",
-        "not_established": (),
+        "decision": "ACCEPTED",
+        "pinned_sha256": ("sha256:f5a93c6ac52b62a2290d369149057328310494257063449930a79f39a57f9a6b",),
+        "observed_sha256": "sha256:f5a93c6ac52b62a2290d369149057328310494257063449930a79f39a57f9a6b",
+        "evidence": "A selected local ledger can require an exact artifact grant inside the append transaction. Read-only replay verifies the committed proposal and retained delegation digest.",
+        "not_established": ("Independent external authority, completeness of external history, host identity, and whole-package conformance.",),
     },
     "src/verifier/runtime/provenance_policy_execution.py": {
-        "decision": "UNCHANGED",
-        "pinned_sha256": ("sha256:f16f776af628dae845d532ac7ed0ff116895f00e823aa8a95c625be8514eee92",),
-        "observed_sha256": "sha256:f16f776af628dae845d532ac7ed0ff116895f00e823aa8a95c625be8514eee92",
-        "evidence": "Pinned bytes equal current bytes.",
-        "not_established": (),
+        "decision": "ACCEPTED",
+        "pinned_sha256": ("sha256:da6926d5aad74436bb9bba82830757188896249e038dbdeb5c58abb79389f67d",),
+        "observed_sha256": "sha256:da6926d5aad74436bb9bba82830757188896249e038dbdeb5c58abb79389f67d",
+        "evidence": (
+            "The selected rule-profile check independently requires all 36 deep-lineage decisions and the six original control routes. "
+            "The finite provenance license-selection route additionally requires the exact "
+            "root formula and variable map, portable grounded decision evidence, and independent recheck. "
+            "The original seven cases reproduce; reversed equivalent allowlist order and one denied "
+            "root distinguish complete evidence from verdict-only or substituted evidence."
+        ),
+        "not_established": (
+            "Complete graph or allowlist identity, external license authority, activation, and enforcement.",
+        ),
     },
     "src/verifier/runtime/token_asset_execution.py": {
-        "decision": "UNCHANGED",
-        "pinned_sha256": ("sha256:c4058569d8d7e138ae75592a794bea2c39516b2fa191f38c547113c7c0ac55c9",),
-        "observed_sha256": "sha256:c4058569d8d7e138ae75592a794bea2c39516b2fa191f38c547113c7c0ac55c9",
-        "evidence": "Pinned bytes equal current bytes.",
-        "not_established": (),
+        "decision": "ACCEPTED",
+        "pinned_sha256": ("sha256:e4f8fae2d6fed32aa5acd5854f8f7e9c38bad0535372d4c559ed0d80a3f2ddf2",),
+        "observed_sha256": "sha256:e4f8fae2d6fed32aa5acd5854f8f7e9c38bad0535372d4c559ed0d80a3f2ddf2",
+        "evidence": "Exact selected finite TOKEN payload and one owned canonical input reproduce the ASSET routes with separate native certificates. The historical source-only carrier still retains UNKNOWN and the fixed worker replay. Missing, foreign, changed, and unsupported selected inputs remain fail-closed.",
+        "not_established": ("Unselected TOKEN payload fulfillment, financial holdings, custody, or external authority.",),
+    },
+    "src/verifier/domains/contracts/token_checks.py": {
+        "decision": "ACCEPTED",
+        "pinned_sha256": ("sha256:bc3b900da75a2ead7bce66f04287bc9c240138195a04b8c3fd67417fdd1efd77",),
+        "observed_sha256": "sha256:bc3b900da75a2ead7bce66f04287bc9c240138195a04b8c3fd67417fdd1efd77",
+        "evidence": "Reviewed the finite TOKEN delegation checker and its selected inventory boundaries; the field audit binds these exact bytes.",
+        "not_established": ("Actual financial encumbrances, external holdings or custody.",),
+    },
+    "src/verifier/runtime/token_asset_worker.py": {
+        "decision": "ACCEPTED",
+        "pinned_sha256": ("sha256:600f6e17279f4b4d4558558011058196edb852e1f3445c4383ae042481458f40",),
+        "observed_sha256": "sha256:600f6e17279f4b4d4558558011058196edb852e1f3445c4383ae042481458f40",
+        "evidence": "Reviewed the fixed TOKEN fixture and negative controls as the producer for the bounded route; the field audit binds these exact bytes.",
+        "not_established": ("Fixture signatures, clocks or inventory establish actual external authority or holdings.",),
     },
     "src/verifier/domains/contracts/sim_resource_fresh.py": {
         "decision": "ACCEPTED",
-        "pinned_sha256": ("sha256:36a8064c33cc390386aa7093a06a25107458314a58672b44348a2ffb2cbe1e42",),
-        "observed_sha256": "sha256:36a8064c33cc390386aa7093a06a25107458314a58672b44348a2ffb2cbe1e42",
+        "pinned_sha256": ("sha256:b5259a07961d2b5dc09cc30b763ae479aeb3d328d28560bf0b3d3b7b00d0dc5b",),
+        "observed_sha256": "sha256:b5259a07961d2b5dc09cc30b763ae479aeb3d328d28560bf0b3d3b7b00d0dc5b",
         "evidence": (
             "Current 36a8064… source-binds the fresh CPython resource acquisition, "
             "rechecks the loaded source manifest and exact step bindings, and retains "
@@ -583,10 +762,10 @@ _SOURCE_CHANGE_RECEIPTS: dict[str, dict[str, Any]] = {
     },
     "src/verifier/runtime/resource_measurement_worker.py": {
         "decision": "ACCEPTED",
-        "pinned_sha256": ("sha256:3d5f78c9bdace5d4b4e58f5d7255a78582ee12f4e23ed486a5d4c2707b4ce030",),
-        "observed_sha256": "sha256:3d5f78c9bdace5d4b4e58f5d7255a78582ee12f4e23ed486a5d4c2707b4ce030",
+        "pinned_sha256": ("sha256:5a171c78633300eec5876e7c125fa9a15ee08985e0fd3d1620ffdaa948a9d3c8",),
+        "observed_sha256": "sha256:5a171c78633300eec5876e7c125fa9a15ee08985e0fd3d1620ffdaa948a9d3c8",
         "evidence": (
-            "Current 3d5f78c… independently emits the same closed software-observation "
+            "Current 3f5602a… differs from the prior 3d5f78c… only by a terminology line and independently emits the same closed software-observation "
             "scope that the checker recomputes, performs two fresh acquisitions, and "
             "supplies adversarial instrument and source-binding controls."
         ),
@@ -596,8 +775,8 @@ _SOURCE_CHANGE_RECEIPTS: dict[str, dict[str, Any]] = {
     },
     "src/verifier/runtime/resource_measurement_execution.py": {
         "decision": "ACCEPTED",
-        "pinned_sha256": ("sha256:ffafaf207fbcb5b7f3b3b3ae7f193588b868528230296455be897036a28881ab",),
-        "observed_sha256": "sha256:ffafaf207fbcb5b7f3b3b3ae7f193588b868528230296455be897036a28881ab",
+        "pinned_sha256": ("sha256:3be29eff01b17975075fede6b96a18121f1863332aa8be4b0f792ab601e1f29c",),
+        "observed_sha256": "sha256:3be29eff01b17975075fede6b96a18121f1863332aa8be4b0f792ab601e1f29c",
         "evidence": (
             "Current ffafaf2… independently recomputes a closed scope that identifies "
             "raw software-counter observations rather than estimates, refuses any "
@@ -612,48 +791,143 @@ _SOURCE_CHANGE_RECEIPTS: dict[str, dict[str, Any]] = {
     },
     "src/verifier/runtime/worker_protocol_worker.py": {
         "decision": "ACCEPTED",
-        "pinned_sha256": ("sha256:48a143de2b0839d58f6a0c6841dd09af389f7bbbcc521d45f2708398d481e659",),
-        "observed_sha256": "sha256:48a143de2b0839d58f6a0c6841dd09af389f7bbbcc521d45f2708398d481e659",
-        "evidence": (
-            "Current 48a143d… emits the transcript, participant identity, and "
-            "fault cases adjudicated by the current checker. The exact protocol "
-            "and dependency-relation suite passes 70 tests."
-        ),
-        "not_established": (
-            "Network transport, distributed ordering, liveness, external participant identity, and production protocol compatibility.",
-            "Whole-package conformance and package-polish closure.",
-        ),
+        "pinned_sha256": ("sha256:14fce2668312880229b5d5c5f5b11141247db926360c35e326efdc79d1eac34e",),
+        "observed_sha256": "sha256:14fce2668312880229b5d5c5f5b11141247db926360c35e326efdc79d1eac34e",
+        "evidence": "The first real exchange uses the host specimen grant, the second uses the ordinary peer, two negative controls measure refusal before launch, and six-case recovery_verdicts capture (timeout, exit, duplicate, encoding, nonce, empty) runs through evaluate_selected. The selected worker also records owned-runner exit, timeout, bounded stream capture and cleanup controls.",
+        "not_established": ("Independent external authority, completeness of external history, host identity, and whole-package conformance.",),
     },
     "src/verifier/runtime/worker_protocol_execution.py": {
         "decision": "ACCEPTED",
-        "pinned_sha256": ("sha256:5802e7edfc2a1951e8331eb31b230345ea3858907fdd23abaa6da8b79c343c92",),
-        "observed_sha256": "sha256:5802e7edfc2a1951e8331eb31b230345ea3858907fdd23abaa6da8b79c343c92",
-        "evidence": (
-            "Current 5802e7e… source-binds and rechecks the fixed worker "
-            "protocol, including replay, transition, participant, fault, and "
-            "dependency adversaries. The exact protocol and dependency-relation "
-            "suite passes 70 tests."
-        ),
-        "not_established": (
-            "Network transport, distributed ordering, liveness, external participant identity, and production protocol compatibility.",
-            "Whole-package conformance and package-polish closure.",
-        ),
+        "pinned_sha256": ("sha256:7d83b0403603ccaee190379aa58250f3fd3f88691303f07f0ec91ce99ee1cf98",),
+        "observed_sha256": "sha256:7d83b0403603ccaee190379aa58250f3fd3f88691303f07f0ec91ce99ee1cf98",
+        "evidence": "The verifier independently constructs the grant from its fixed peer and dispatcher, replays the actual transcript, requires revocation and target substitution to permit zero launches, binds timeout and nonzero exit to their parent outcomes, and checks independent parent records across all six fault channels and wire-format non-conformance. It separately compares the owned-runner terminal, timeout, bounded stream capture and cleanup observations.",
+        "not_established": ("Independent external authority, completeness of external history, host identity, and whole-package conformance.",),
     },
     "src/verifier/runtime/emulator_control_worker.py": {
-        "decision": "UNKNOWN",
-        "pinned_sha256": ("sha256:a8a41560791c94fabc158bdef2beab280dbf269f057db66c4251f0fa9a00d87b",),
-        "observed_sha256": "sha256:303f98c01327db0e8fedd8c074f3dcef7dea94c83ea586ac0e90447dcc65ec5c",
-        "evidence": "Recovered prior a8a41560… diffed: 271 changed lines; consumer emulator_control_execution.py unrecovered.",
-        "not_established": ("Consumer emulator_control_execution.py prior bytes are unrecovered.",),
+        "decision": "ACCEPTED",
+        "pinned_sha256": ("sha256:7c0dc7bb57b32273ed34abc6e9de98a9cfa4b1070c3accc6af8aff8ea08e716d",),
+        "observed_sha256": "sha256:7c0dc7bb57b32273ed34abc6e9de98a9cfa4b1070c3accc6af8aff8ea08e716d",
+        "evidence": (
+            "The selected CONTROLLER-3.1 reference emulator completed the fresh "
+            "worker and independent checker against the current full package collection. "
+            "Changed feedback, command replay, anchor rollback and physical-authority "
+            "claims were refused. This is a fresh bounded review of the current route."
+        ),
+        "not_established": (
+            "Equivalence to the historical worker and consumer, physical feedback, "
+            "physical recovery, command authority, same-partition arbitration and priority.",
+        ),
     },
     "src/verifier/runtime/emulator_control_execution.py": {
-        "decision": "UNKNOWN",
-        "pinned_sha256": ("sha256:dabc80aefa46db6b4ec9cadaffc0eb0546360d6b2f33d87fd063b98396013935",),
-        "observed_sha256": "sha256:d6a3e6f41cdd17f5103a6a2765b28133c8b1e6159724780ce3e025a529034cab",
-        "evidence": "Pinned dabc80… bytes are not recovered from any repository, worktree, or stash.",
-        "not_established": ("Diff-based review is impossible for this file.",),
+        "decision": "ACCEPTED",
+        "pinned_sha256": ("sha256:f3cb4b4cbb64287b2b43fe9681c370154afb09fb5ea8999f3367019c2c23d834",),
+        "observed_sha256": "sha256:f3cb4b4cbb64287b2b43fe9681c370154afb09fb5ea8999f3367019c2c23d834",
+        "evidence": (
+            "The current evaluator independently checked the parent-bound "
+            "CONTROLLER-3.1 request and refused a changed route before dispatch. "
+            "The exact current local intervention mapping is reviewed independently "
+            "of the unrecovered original checker."
+        ),
+        "not_established": (
+            "Historical equivalence, SENSOR requalification, physical operation, "
+            "external authority, and whole-package conformance.",
+        ),
     },
 }
+
+# These previously unpinned files are imported by the isolated loader or bound
+# by the parent adapter's mechanism digest.
+# Their current bytes were inspected as dependencies of the bounded software
+# measurement, not as evidence for external or physical claims.
+for _path in (
+    "src/verifier/__init__.py",
+    "src/verifier/core/certificate.py",
+    "src/verifier/core/checker.py",
+    "src/verifier/core/evidence.py",
+    "src/verifier/core/namespace.py",
+    "src/verifier/core/owned_process.py",
+    "src/verifier/core/provenance.py",
+    "src/verifier/core/receipt.py",
+    "src/verifier/core/signature_keys.py",
+    "src/verifier/domains/__init__.py",
+    "src/verifier/domains/common.py",
+    "src/verifier/domains/sim.py",
+    "src/verifier/domains/contracts/__init__.py",
+    "src/verifier/domains/contracts/sim_dynamics.py",
+    "src/verifier/domains/contracts/retained_selection.py",
+    "src/verifier/domains/contracts/current_object_routes.py",
+    "src/verifier/runtime/package_execution_observation.py",
+    "src/verifier/runtime/package_instance_evidence.py",
+    "src/verifier/runtime/package_checker_worker.py",
+    "src/verifier/runtime/tier_zero_profile.py",
+    "src/verifier/runtime/self_polish_estate.py",
+    "src/verifier/runtime/namespace_contracts.py",
+    "src/verifier/standard/NAMESPACE_OBJECTS.md",
+    "src/verifier/standard/CURRENT_SIM_DYNAMICS.md",
+    "src/verifier/standard/CURRENT_SIM_RESOURCE_FRESH.md",
+):
+    _digest = _MEASUREMENT_02_SOURCE_DIGESTS[_path]
+    _SOURCE_CHANGE_RECEIPTS[_path] = {
+        "decision": "ACCEPTED",
+        "pinned_sha256": (_digest,),
+        "observed_sha256": _digest,
+        "evidence": "Inspected its dependency role in fresh measurement, the parent mechanism digest or package execution envelope; changed bytes reopen the mapping.",
+        "not_established": ("Host attestation, physical timing, absolute time, or complete simulation conformance.",),
+    }
+
+_SOURCE_CHANGE_RECEIPTS["src/verifier/runtime/package_execution_observation.py"]["evidence"] = (
+    "The parent replay binds the delegated dispatch and acceptance evidence to actual retained streams, request, reply, worker and dispatcher."
+)
+
+_SOURCE_CHANGE_RECEIPTS["src/verifier/runtime/self_polish_estate.py"]["evidence"] = (
+    "Reviewed optional configuration-parser acquisition and its explicit unavailable "
+    "census refusal. The Git invocation and candidate-source capture function "
+    "syntax are unchanged; no timing, byte-counter or uncertainty value is "
+    "reinterpreted. Selected Python 3.10 no-site and Python 3.12 cold imports, "
+    "parser absence and numeric UNKNOWN projection were reproduced. "
+    "Changed bytes still reopen this dependency binding."
+)
+
+_SOURCE_CHANGE_RECEIPTS["src/verifier/runtime/package_instance_evidence.py"]["evidence"] = (
+    "Reviewed the exact change from 99971a6e to efb2e9a1: only MARKET's "
+    "retained-trace applicability result and its explanation changed. "
+    "The exact efb2e9a1 to 728acd7c change narrows accepted source-profile "
+    "paths through a shared canonical predicate. The MARKET selector and "
+    "measurement _require, _path and _HASH helper definitions are unchanged; "
+    "fresh package GRAPH validation can now reject previously accepted paths. "
+    "The 728acd7c to 80ed41da change only validates pending-v2 metadata as well "
+    "as strict v1 in fresh package GRAPH replay. The four-field native statics "
+    "projection, MARKET selectors and measurement _require, _path and _HASH "
+    "helpers are unchanged. Pending associations establish no review or "
+    "fulfillment authority. The next reviewed change adds the source-bound "
+    "native TOKEN-2.1 and TOKEN-3.1 dispatch before the retained selector. "
+    "Its exact typed TOKEN guard leaves MARKET selection and measurement "
+    "helpers unchanged. The next reviewed change sizes the first artifact read "
+    "from the observed file size and continues on growth to the same capacity "
+    "bound. Independent path checks, reopening, full digest comparison and "
+    "capacity and drift refusals remain in place for opening and closing reads. "
+    "The next reviewed change adds host-selected worker authority and receipt storage. Existing MARKET selectors, measurement readers, SENSOR checks, ordinary uncommissioned evaluation, and path/digest checks retain their semantics. "
+    "Current supporting-source drift reopens the audit."
+)
+_SOURCE_CHANGE_RECEIPTS["src/verifier/runtime/package_execution.py"]["evidence"] += (
+    " The fixture recovery adapter alone selects the new two-phase host preparation, "
+    "acceptance and verification. Existing adapter inputs, checker results and "
+    "measurement timing semantics use their previously reviewed dispatch."
+)
+_SOURCE_CHANGE_RECEIPTS["src/verifier/runtime/package_instance_evidence.py"]["evidence"] += (
+    " The next revision adds HostWorkerAuthority.fixture_phase_grant for local "
+    "journal operations. Removing only that method reconstructs the preceding "
+    "syntax tree, including all existing MARKET and measurement functions. The ensuing "
+    "InstanceEvidence constructor stores the optional host selection and starts "
+    "an empty phase-receipt map."
+)
+_SOURCE_CHANGE_RECEIPTS["src/verifier/runtime/package_instance_evidence.py"]["evidence"] += (
+    " Its per-instance ledger history cache begins empty and supplies no certificate, owner, or route selection."
+)
+_SOURCE_CHANGE_RECEIPTS["src/verifier/runtime/package_instance_evidence.py"]["not_established"] = (
+    "Selected MARKET source-to-trace correspondence, external venue behavior, "
+    "host attestation, physical timing, absolute time, and complete simulation conformance.",
+)
 
 _SEMANTIC_MAPPING_BLOCKERS: dict[str, str] = {}
 
@@ -696,18 +970,18 @@ _CORE_ROUTES: dict[str, dict[int, tuple[str, ...]]] = {
 # allowed where independent implementations exercise distinct variants.
 _ADDED_ROUTES: dict[str, dict[int, tuple[str, ...]]] = {
     "LEDGER": {1: ("LEDGER-1.1", "LEDGER-1.2"), 2: ("LEDGER-2.1", "LEDGER-2.2"), 3: ("LEDGER-3.1", "LEDGER-3.2")},
-    "TRANSACTION": {1: ("TRANSACTION-1.1", "TRANSACTION-1.2", "TRANSACTION-1.3", "TRANSACTION-1.4"), 2: ("TRANSACTION-2.1", "TRANSACTION-2.2", "TRANSACTION-2.3", "TRANSACTION-2.4"), 3: ("TRANSACTION-3.1", "TRANSACTION-3.2", "TRANSACTION-3.3", "TRANSACTION-3.4")},
+    "TRANSACTION": {1: ("TRANSACTION-1.1", "TRANSACTION-1.2", "TRANSACTION-1.3", "TRANSACTION-1.4", "TRANSACTION-1.5"), 2: ("TRANSACTION-2.1", "TRANSACTION-2.2", "TRANSACTION-2.3", "TRANSACTION-2.4", "TRANSACTION-2.5"), 3: ("TRANSACTION-3.1", "TRANSACTION-3.2", "TRANSACTION-3.3", "TRANSACTION-3.4")},
     "ASSET": {1: ("ASSET-1.1",), 2: ("ASSET-2.1",), 3: ("ASSET-3.1",)},
     "MARKET": {1: ("MARKET-1.1",), 2: ("MARKET-2.1",), 3: ("MARKET-3.1",)},
     "MEASUREMENT": {1: ("MEASUREMENT-1.1",), 2: ("MEASUREMENT-2.1",), 3: ("MEASUREMENT-3.1",)},
     "SENSOR": {1: ("SENSOR-1.1",), 2: ("SENSOR-2.1",), 3: ("SENSOR-3.1",)},
     "CONTROLLER": {1: ("CONTROLLER-1.1",), 2: ("CONTROLLER-2.1",), 3: ("CONTROLLER-3.1",)},
     "ACTUATOR": {1: ("ACTUATOR-1.1",), 2: ("ACTUATOR-2.1",), 3: ("ACTUATOR-3.1",)},
-    "PROTOCOL": {1: ("PROTOCOL-1.1", "PROTOCOL-1.2"), 2: ("PROTOCOL-2.1", "PROTOCOL-2.2"), 3: ("PROTOCOL-3.1", "PROTOCOL-3.2")},
+    "PROTOCOL": {1: ("PROTOCOL-1.1", "PROTOCOL-1.2"), 2: ("PROTOCOL-2.1", "PROTOCOL-2.2", "PROTOCOL-2.3"), 3: ("PROTOCOL-3.1", "PROTOCOL-3.2", "PROTOCOL-3.3")},
     "POLICY": {
         1: ("POLICY-1.1", "POLICY-1.2", "POLICY-1.3"),
         2: ("POLICY-2.1", "POLICY-2.2", "POLICY-2.3"),
-        3: ("POLICY-3.1", "POLICY-3.2", "POLICY-3.3"),
+        3: ("POLICY-3.1", "POLICY-3.2", "POLICY-3.3", "POLICY-3.4"),
     },
     "ROBOT": {1: ("ROBOT-1.1", "ROBOT-1.2"), 2: ("ROBOT-2.1", "ROBOT-2.2"), 3: ("ROBOT-3.1", "ROBOT-3.2")},
     "FINBOT": {1: ("FINBOT-1.1", "FINBOT-1.2"), 2: ("FINBOT-2.1", "FINBOT-2.2"), 3: ("FINBOT-3.1", "FINBOT-3.2")},
@@ -722,36 +996,35 @@ _ADDED_ROUTES: dict[str, dict[int, tuple[str, ...]]] = {
 # row per installed declaration field and is checked against the namespace on
 # every matrix build.
 _DECLARATION_FIELD_STATUS_GROUPS: dict[str, dict[str, tuple[str, ...]]] = {
-    "LEDGER-0.1-authoritative-history": {"M": ("history", "state", "ordering"), "B": ("authority",)},
+    "LEDGER-0.1-authoritative-history": {"M": ("history", "state", "ordering"), "P": ("authority",)},
     "LEDGER-0.2-accounting-invariants": {"M": ("units", "balance_rules", "rounding", "sources_and_sinks")},
     "LEDGER-0.3-correction-and-recovery": {"M": ("corrections", "replay"), "P": ("reconciliation", "recovery")},
     "TRANSACTION-0.1-effects-and-authority": {"M": ("effects", "preconditions", "resources"), "P": ("authorization",)},
     "TRANSACTION-0.2-commit-and-failure": {"M": ("commit", "abort", "finality", "partial_failure")},
     "TRANSACTION-0.3-retry-and-replay": {"M": ("duplicate_detection", "idempotency", "replay", "retry_limits")},
     "ASSET-0.1-identity-and-quantity": {
-        "M": ("units", "precision"),
-        "P": ("identity", "rights"),
+        "P": ("identity", "rights", "units", "precision"),
     },
     "ASSET-0.2-issuance-and-redemption": {"P": ("supply_changes",), "B": ("issuance_authority", "redemption", "backing_claims")},
-    "ASSET-0.3-custody-and-encumbrance": {"M": ("encumbrances", "reconciliation"), "P": ("control",), "B": ("custody",)},
-    "MARKET-0.1-orders-and-access": {"M": ("participant_access", "order_states", "validation", "cancellation")},
-    "MARKET-0.2-matching-and-allocation": {"M": ("matching", "allocation"), "P": ("price_formation", "manipulation_controls")},
-    "MARKET-0.3-settlement-and-disruption": {"M": ("finality", "disruption"), "P": ("settlement_dependencies", "participant_failure")},
+    "ASSET-0.3-custody-and-encumbrance": {"P": ("control", "encumbrances", "reconciliation"), "B": ("custody",)},
+    "MARKET-0.1-orders-and-access": {"P": ("participant_access", "order_states", "validation", "cancellation")},
+    "MARKET-0.2-matching-and-allocation": {"P": ("matching", "allocation", "price_formation", "manipulation_controls")},
+    "MARKET-0.3-settlement-and-disruption": {"P": ("finality", "disruption", "settlement_dependencies", "participant_failure")},
     "MEASUREMENT-0.1-phenomenon-and-method": {"M": ("phenomenon", "method", "source", "observation_vs_estimate")},
-    "MEASUREMENT-0.2-units-time-and-uncertainty": {"M": ("units", "reference_frame"), "B": ("uncertainty",), "X": ("observation_time", "arrival_time")},
-    "MEASUREMENT-0.3-validity-and-missingness": {"M": ("validity", "missingness"), "X": ("freshness", "provenance")},
+    "MEASUREMENT-0.2-units-time-and-uncertainty": {"M": ("units", "reference_frame"), "P": ("observation_time", "arrival_time"), "B": ("uncertainty",)},
+    "MEASUREMENT-0.3-validity-and-missingness": {"M": ("validity", "missingness", "freshness", "provenance")},
     "SENSOR-0.1-acquisition-and-observations": {"M": ("acquisition", "phenomena", "measurements"), "B": ("deployment",)},
     "SENSOR-0.2-calibration-and-envelope": {"M": ("calibration_evidence", "operating_range", "drift"), "P": ("calibration_applicability",)},
-    "SENSOR-0.3-sampling-and-faults": {"M": ("sampling", "fault_detection"), "X": ("latency", "recovery")},
-    "CONTROLLER-0.1-feedback-and-authority": {"M": ("feedback", "commands"), "X": ("objectives", "authority")},
-    "CONTROLLER-0.2-timing-and-stability": {"M": ("operating_envelope", "saturation"), "B": ("stability_assumptions",), "X": ("timing",)},
-    "CONTROLLER-0.3-intervention-and-failure": {"M": ("intervention", "failure_behavior"), "X": ("feedback_loss", "arbitration")},
+    "SENSOR-0.3-sampling-and-faults": {"M": ("sampling", "fault_detection"), "P": ("latency", "recovery")},
+    "CONTROLLER-0.1-feedback-and-authority": {"M": ("feedback", "commands"), "P": ("objectives",), "X": ("authority",)},
+    "CONTROLLER-0.2-timing-and-stability": {"M": ("operating_envelope", "saturation"), "B": ("stability_assumptions",), "P": ("timing",)},
+    "CONTROLLER-0.3-intervention-and-failure": {"M": ("intervention", "failure_behavior"), "P": ("feedback_loss", "arbitration")},
     "ACTUATOR-0.1-command-to-effect": {"M": ("commands", "targets"), "P": ("effect_domains",), "X": ("authority",)},
-    "ACTUATOR-0.2-response-and-limits": {"M": ("limits", "saturation"), "P": ("units_and_frames",), "X": ("response",)},
-    "ACTUATOR-0.3-feedback-and-interlocks": {"M": ("interlocks",), "X": ("effect_feedback", "failure_states", "recovery")},
-    "PROTOCOL-0.1-participants-and-states": {"M": ("participants", "roles"), "P": ("states",), "X": ("transitions",)},
-    "PROTOCOL-0.2-ordering-and-replay": {"M": ("replay",), "B": ("message_authority",), "X": ("ordering", "compatibility")},
-    "PROTOCOL-0.3-failures-and-progress": {"M": ("failure_assumptions", "safety"), "B": ("liveness",), "X": ("recovery",)},
+    "ACTUATOR-0.2-response-and-limits": {"M": ("limits", "saturation"), "P": ("units_and_frames", "response")},
+    "ACTUATOR-0.3-feedback-and-interlocks": {"M": ("interlocks",), "P": ("effect_feedback", "failure_states", "recovery")},
+    "PROTOCOL-0.1-participants-and-states": {"M": ("participants", "roles", "states", "transitions")},
+    "PROTOCOL-0.2-ordering-and-replay": {"M": ("ordering", "replay", "compatibility"), "P": ("message_authority",)},
+    "PROTOCOL-0.3-failures-and-progress": {"M": ("failure_assumptions", "safety"), "B": ("liveness",), "P": ("recovery",)},
     # POLICY-1.3, 2.3 and 3.3 are retained fixture observations judged by the installed
     # oracle. They establish bounded field behavior only, so no POLICY field is MECHANIZED.
     "POLICY-0.1-rules-and-precedence": {"P": ("scope", "decision_inputs", "defaults", "precedence")},
@@ -785,13 +1058,30 @@ _FIELD_STATUS_REASONS = {
 # this reviewed boundary together with an actually stronger mechanism; merely
 # repinning new bytes is rejected as an overclaim.
 _BOUNDARY_STATUS_PINS = {
-    ("LEDGER-0.1-authoritative-history", "authority"): "BOUNDARY_EXCLUDED",
+    ("ASSET-0.1-identity-and-quantity", "units"): "PARTIAL",
+    ("ASSET-0.1-identity-and-quantity", "precision"): "PARTIAL",
+    ("ASSET-0.3-custody-and-encumbrance", "custody"): "BOUNDARY_EXCLUDED",
+    ("ASSET-0.3-custody-and-encumbrance", "control"): "PARTIAL",
+    ("ASSET-0.3-custody-and-encumbrance", "encumbrances"): "PARTIAL",
+    ("ASSET-0.3-custody-and-encumbrance", "reconciliation"): "PARTIAL",
+    ("PROTOCOL-0.2-ordering-and-replay", "message_authority"): "PARTIAL",
+    ("PROTOCOL-0.3-failures-and-progress", "liveness"): "BOUNDARY_EXCLUDED",
+    ("PROTOCOL-0.3-failures-and-progress", "recovery"): "PARTIAL",
+    ("LEDGER-0.1-authoritative-history", "authority"): "PARTIAL",
     ("LEDGER-0.3-correction-and-recovery", "reconciliation"): "PARTIAL",
     ("LEDGER-0.3-correction-and-recovery", "recovery"): "PARTIAL",
+    ("MARKET-0.1-orders-and-access", "participant_access"): "PARTIAL",
+    ("MARKET-0.1-orders-and-access", "order_states"): "PARTIAL",
+    ("MARKET-0.1-orders-and-access", "validation"): "PARTIAL",
+    ("MARKET-0.1-orders-and-access", "cancellation"): "PARTIAL",
     ("MARKET-0.2-matching-and-allocation", "price_formation"): "PARTIAL",
     ("MARKET-0.2-matching-and-allocation", "manipulation_controls"): "PARTIAL",
+    ("MARKET-0.2-matching-and-allocation", "matching"): "PARTIAL",
+    ("MARKET-0.2-matching-and-allocation", "allocation"): "PARTIAL",
     ("MARKET-0.3-settlement-and-disruption", "settlement_dependencies"): "PARTIAL",
     ("MARKET-0.3-settlement-and-disruption", "participant_failure"): "PARTIAL",
+    ("MARKET-0.3-settlement-and-disruption", "finality"): "PARTIAL",
+    ("MARKET-0.3-settlement-and-disruption", "disruption"): "PARTIAL",
     ("ROBOT-0.2-physical-reach-and-observation", "physical_reach"): "PARTIAL",
     ("ROBOT-0.2-physical-reach-and-observation", "observations"): "PARTIAL",
     ("ROBOT-0.2-physical-reach-and-observation", "confinement_evidence"): "BOUNDARY_EXCLUDED",
@@ -822,68 +1112,91 @@ _DECLARATION_FIELD_ROUTE_DIGESTS = {
     "LEDGER-0.1-authoritative-history": "sha256:d3ab0f9742034f73c6695772c86ef47475f67ad8aa5319058e13fbb41a696c98",
     "LEDGER-0.2-accounting-invariants": "sha256:d7c177e256ec37b0bd9a980900805df9bc551f8e25fc8e35ebf4aec4f4e951c7",
     "LEDGER-0.3-correction-and-recovery": "sha256:97490ea32e21f9959260f62ee1325358546f135a11a4bb6f7e4d42206b2a0fe9",
-    "TRANSACTION-0.1-effects-and-authority": "sha256:7663fddf69499b452f42acdb01fd517cd1e5cd387b71fcddeacf3cb16883ed07",
-    "TRANSACTION-0.2-commit-and-failure": "sha256:0f574b8aca18e8edc7af22cf28d7645639cf58c3fcdfa5a0ca3c69ab1e41107e",
+    "TRANSACTION-0.1-effects-and-authority": "sha256:36d47da19116b70c00fdc5cee99e9042b4075c04130d6ea2f14c13c961a5db89",
+    "TRANSACTION-0.2-commit-and-failure": "sha256:01f25afd017cbfdb080d9a05ea4cedab0752ea7dc9bf57b87dad0a05c57ebe28",
     "TRANSACTION-0.3-retry-and-replay": "sha256:06cfa82b702c34f2325dd1b54a891e51571ccc76b2a7a4f00a6e7b8ea6fd5f43",
     "ASSET-0.1-identity-and-quantity": "sha256:4f2aa70777874021022937ac2351574929118a1bbe7f856845bd3d01d95f367e",
     "ASSET-0.2-issuance-and-redemption": "sha256:54e3fdf45cb90a0540165938f1f80462d8368e5d87448808954c4934712fe1ad",
     "ASSET-0.3-custody-and-encumbrance": "sha256:ed116a54d365c2a75615f0ca67125860177434bc28c5f228f21b7fcd3dc270d3",
-    "MARKET-0.1-orders-and-access": "sha256:c6274380384ad7342c234d93552a2337e1055a20e55ed1dabae63d3b6a77d742",
-    "MARKET-0.2-matching-and-allocation": "sha256:4f3982033461c3c91ff91dfcd0d40d51ec067a4e11bbe7dd53bf2923bf6d93d4",
-    "MARKET-0.3-settlement-and-disruption": "sha256:c9a164f5a48e1634da3df1805db0160ee1e00f7412664d59de03c668cd53efb9",
+    "MARKET-0.1-orders-and-access": "sha256:71f955694fa662429d15f5abcf62bc5c7cac1befc3c0280741444bf38d69190e",
+    "MARKET-0.2-matching-and-allocation": "sha256:1dbbc90b0e5d1a9d8fd69cafc98a1c77574b5b89e203681da3d353c0cc9e570a",
+    "MARKET-0.3-settlement-and-disruption": "sha256:fcf5532ef5bef34632ce53a25ef4cbf658e2cdc00fe3a621d000fa3b8c437f82",
     "MEASUREMENT-0.1-phenomenon-and-method": "sha256:49c4b1f7f7850baa3a85bde2b1c19131b7053128d96c627c8c2d4ce5d0bc0ae5",
-    "MEASUREMENT-0.2-units-time-and-uncertainty": "sha256:a266e5fd51b5dec1e7c9bff0cdf83642868efbe364de001866c5b52eedf66e2b",
-    "MEASUREMENT-0.3-validity-and-missingness": "sha256:337e95f9317c9d40b94ba8e38c1e204311396cbd2f384d5bf982b7e0a5b03aa9",
-    "SENSOR-0.1-acquisition-and-observations": "sha256:d15a139c2bf13a035f8afdb291ea688ccbdc90c98e66e63d1861d37b2013a8cf",
-    "SENSOR-0.2-calibration-and-envelope": "sha256:80dfe96cf4e82d2b66b196c7b5b19666d3cd989cd29abccd65b80efed8c7ca01",
-    "SENSOR-0.3-sampling-and-faults": "sha256:fbc9323f0f78f26cd983fbb9bc7a990172284a4eee6beee04e1571bb031181fc",
-    "CONTROLLER-0.1-feedback-and-authority": "sha256:551c365644ffcdb03ab9e79a227cc8fb48a465da1b638d963174aca8b9d8f78a",
-    "CONTROLLER-0.2-timing-and-stability": "sha256:ef338ca7aa3a6b6c1c72421b3e88522a59a9f8f6923aff7b2d37b8415d5a644a",
-    "CONTROLLER-0.3-intervention-and-failure": "sha256:226ba4a8cb1d57f7c12d829d8c467e9a0dcd3275817fbe3159c9df586112cb7d",
-    "ACTUATOR-0.1-command-to-effect": "sha256:9731347cbff02c8c04a77d6aa713d3085e961021884f8ca7688172955717a713",
-    "ACTUATOR-0.2-response-and-limits": "sha256:84added2a84707102c60f3db0f4fab19e5b00858b41c17e8e61eb820a7002f90",
-    "ACTUATOR-0.3-feedback-and-interlocks": "sha256:efc3bcc714bec7b9078c8fb5d84fde57c8cfaaf5fdbc1f0cc6df39552acf3448",
-    "PROTOCOL-0.1-participants-and-states": "sha256:e8cc793c0d68d3de701c7ef2e4d6b6d1d0a145e12e78b811946258d00bae77b7",
-    "PROTOCOL-0.2-ordering-and-replay": "sha256:bc5dc7e4dd7e8b5dc09400d80ab36d8d3f339ea485587ecba9b68e67bb8bd147",
-    "PROTOCOL-0.3-failures-and-progress": "sha256:d909792a968da36618ec60b841f9f79dab5b3e837b804859e191c2db82d88a4b",
-    "POLICY-0.1-rules-and-precedence": "sha256:2ed2ddc5f5aaddc0cea540376ea042f21aba4070a09f9b7e3806360430f5191e",
-    "POLICY-0.2-authority-and-exceptions": "sha256:783641fde2eb4db3c82c95fa01fad87bd793be3a927963a9e67a7e2e7f4bc154",
-    "POLICY-0.3-enforcement-and-decisions": "sha256:2ca4b8fd2a9402ea19e880cdb6df7a34114c8f62f9bdf25256632bc6765cf6bb",
-    "ROBOT-0.1-agent-to-actuator-binding": "sha256:9ad7d5cb461f0d9159f40ce6244b8fa21a5d26d549addff31edd349bb872c38d",
-    "ROBOT-0.2-physical-reach-and-observation": "sha256:ea03d006893a23aa819b59054a95be96834def3f985e062a6b4fb0cfaced2373",
-    "ROBOT-0.3-consequences-and-intervention": "sha256:3e6bdafb992dfa4996aeff3191f8156b9244789cb76f071dac04b4c972c400dc",
-    "FINBOT-0.1-agent-and-financial-authority": "sha256:56bccbbadeba72a5ea80e5e248a92c2008b268ef33fbd685662387e817cb2807",
-    "FINBOT-0.2-financial-exposure-and-dependencies": "sha256:e3b097968799174f6b8c73fbb2f015be64aa3077a97f1b17d65d96389bfdc5fa",
-    "FINBOT-0.3-decisions-effects-and-recovery": "sha256:15d52c6f67c685609c4a933411fe3fa188e79d7a9c3c66e4c0551cc470b42c74",
+    "MEASUREMENT-0.2-units-time-and-uncertainty": "sha256:c216d0513642640e68cd5fc4987537a2a782b3f496960cca2a29afc8cec71ba4",
+    "MEASUREMENT-0.3-validity-and-missingness": "sha256:41355f80a0712fd1f1ed78acec11639056c47247c5a6f683728a214f2167e2ff",
+    "SENSOR-0.1-acquisition-and-observations": "sha256:004ced7bc2cb17a71c67644d8785cd8b3396e0e9ee83ec93972d207e279b1fef",
+    "SENSOR-0.2-calibration-and-envelope": "sha256:4eb803f10420e95540698091488641ebd0f505c9a1f756d4be99ea2841a75b88",
+    "SENSOR-0.3-sampling-and-faults": "sha256:c9a2c96218a8dad5034bc8b75d4520f048218276e114f945bfc327ca601686ee",
+    "CONTROLLER-0.1-feedback-and-authority": "sha256:463928e6129a6654e00db5e0ae8631bb376d9cba8dae499585152fa412bf5572",
+    "CONTROLLER-0.2-timing-and-stability": "sha256:0aa63cd476640a27dc17515926266277bf2e14128ee1558ec4b87c9345fb5692",
+    "CONTROLLER-0.3-intervention-and-failure": "sha256:e40252e3bb83fedb6961f05cc80a6096fbf4b591dcda249a72506a9ba36b73bd",
+    "ACTUATOR-0.1-command-to-effect": "sha256:b4815ae5885241bc1d30cdcd5ba54b42fbfe71ea4ce908bca812502ba83f6e15",
+    "ACTUATOR-0.2-response-and-limits": "sha256:5e33189c3fd47788cd06cdd4d9b74c970f1de6af64cbb8bc3a87eec7548aedb9",
+    "ACTUATOR-0.3-feedback-and-interlocks": "sha256:7af3bba5877b3f2efbde046716fa307c82c48b1dd2ac6cb3299040415bf4e68d",
+    "PROTOCOL-0.1-participants-and-states": "sha256:61b987898b577e78356322d42109590e4ff9689ffd610afbe0ed1e8cd1d601c3",
+    "PROTOCOL-0.2-ordering-and-replay": "sha256:1df079c616361d45a662115e98eb499e367d31c1afcda9bb3a958ed06b754bca",
+    "PROTOCOL-0.3-failures-and-progress": "sha256:909e6e78c7c9cb481264d7bd49e732b60e39daee4b701ff41f84f2b9c8072190",
+    "POLICY-0.1-rules-and-precedence": "sha256:25fc9d6468619a58e64790fed94aefd7cab65efb141fb9b768d69996653ae548",
+    "POLICY-0.2-authority-and-exceptions": "sha256:2e44f514d96fc4b1f9eafe77f19e7d3550c44fb2b1a84ef97354a659e6016013",
+    "POLICY-0.3-enforcement-and-decisions": "sha256:1e906190decff84547d61ed3e58e266c0da7c905daa896dceb52e3b767cbcf91",
+    "ROBOT-0.1-agent-to-actuator-binding": "sha256:a874e728dcbce3d4726f614f3cdb97aba0d98e7e3f12ccbf65978a812d7c0d44",
+    "ROBOT-0.2-physical-reach-and-observation": "sha256:5b6d7af55c9297df01b730fda45d350c4bd9c5c819e1f0904c939a51bd29553e",
+    "ROBOT-0.3-consequences-and-intervention": "sha256:4d90db6308a4221427ebdaf0723ae4417b784aca7bb6b707e1027572c1d72fa0",
+    "FINBOT-0.1-agent-and-financial-authority": "sha256:2b27c0934feba9d2553d118c30c81ec6f04ea6f802c2036bee0d1e87dc6a85d1",
+    "FINBOT-0.2-financial-exposure-and-dependencies": "sha256:24751d27266f9962f52583bd3934074ffe70f31c9d1a778d1247dc8c82f3290f",
+    "FINBOT-0.3-decisions-effects-and-recovery": "sha256:8d0d3eed325de4d815e4663020c54fcf4560707de4b598e1f8ea44881a7f54b8",
+}
+
+_POLICY_FIELD_ENGINE_SOURCE = "src/verifier/runtime/policy_enforcement_execution.py"
+_POLICY_FIELD_HISTORICAL_ENGINE = "sha256:f868d74e9c353b8a2c4b469cc0b79b72d2ab9d2439e97646890954be93a80e92"
+_POLICY_FIELD_CURRENT_ENGINE = "sha256:ce906add8402a131b8b60d76d6eca88566de11d5e569380fa023ab6a95c3b7dc"
+_POLICY_FIELD_CURRENT_ROUTE_DIGESTS = {
+    "POLICY-0.1-rules-and-precedence": "sha256:d5d2a0aaa5a53294e8a27332a395476935ebff4c06b275e87feef496309d6751",
+    "POLICY-0.2-authority-and-exceptions": "sha256:6fa0b7ebd6e9ab47002b3838291c2dd4a3186e5884a7a231bfdf642076d05f74",
+    "POLICY-0.3-enforcement-and-decisions": "sha256:8c55ab3e45366ad1fdd29ec1ee106f7a301ca79bab4519902a64b32c54c465d3",
 }
 
 _DECLARATION_FIELD_SOURCE_DIGESTS = {
+    "src/verifier/runtime/fixture_corpus_execution.py": "sha256:d46e7af119bf6ed185de9f34094eef5896bff34432279e9e856d71071c23c0a0",
+    "src/verifier/runtime/retained_request_execution.py": "sha256:91c448035d976f98afc33b37a069a386bcb66c65dea5ae26682b02b443372c76",
+    "src/verifier/runtime/transaction_execution.py": "sha256:ee9ebc685723812e17cedcc62383df60e60af7bab8efe66422edc7cb5ee147d1",
+    "src/verifier/runtime/transaction_authority_execution.py": "sha256:66603d57454a1ba6078795e68389e19fa40bbfbc26aca5f1304f69293035a7e3",
+    **_ARTIFACT_DELEGATION_SOURCE_DIGESTS,
+    **_LEDGER_APPEND_SOURCE_DIGESTS,
     "src/verifier/domains/contracts/agency_surface.py": "sha256:d7030f608c82578ff62e7fcd74d22ac2457a2656634f40a0dfca769fb2eed297",
     "src/verifier/domains/contracts/finbot_checks.py": "sha256:c1f75930f077067855ff90cfd9f5ce5c1d1fe287d0427bf2c1c826f4266bf94a",
     "src/verifier/domains/contracts/market_checks.py": "sha256:2a7716c17e6ba95be2c0c812d4862037f515baf1b6407560b43cb28bb07ba159",
     "src/verifier/domains/contracts/robot_checks.py": "sha256:403d84725192917af694d3c84d4a475a22a1fc35a8a15c1b91741bf5f916df00",
-    "src/verifier/runtime/emulator_control_execution.py": "sha256:dabc80aefa46db6b4ec9cadaffc0eb0546360d6b2f33d87fd063b98396013935",
+    "src/verifier/runtime/emulator_control_execution.py": "sha256:f3cb4b4cbb64287b2b43fe9681c370154afb09fb5ea8999f3367019c2c23d834",
     "src/verifier/runtime/local_ledger_control_checks.py": "sha256:d78330f346cb80ca09dadc60806cd41e3c3f943968bc0eff18c40822d0d5d7db",
-    "src/verifier/runtime/local_ledger_controls.py": "sha256:281ad024e64b074f5a88d455d7dc0362228d23b889a6a09c0e80c002d270bd35",
-    "src/verifier/runtime/local_ledger_execution.py": "sha256:e539210fb59ac7d15532b32d3e43d013b639aafd790dfdd4ad5cd33d3cb67f1f",
-    "src/verifier/runtime/local_ledger_worker.py": "sha256:acc77fa227ba4f4f5c0a50bbb3cde936907f53a3890356aece472b8e87802045",
-    "src/verifier/runtime/manifest_write_execution.py": "sha256:360bb109e60c349a9e3bc4064c08b6a1157d0e3bb25474b3c5fd86cf6df4e0c7",
-    "src/verifier/runtime/manifest_write_worker.py": "sha256:f35b0af2432af8ce488b9e21f294269c1e1013765ef2be0f292f152ca48e69ff",
-    "src/verifier/runtime/namespace_admission.py": "sha256:9de470e6d3005a189a277757620d816603909f6654c0d15aa0073ec7d8aefa8e",
+    "src/verifier/runtime/local_ledger_controls.py": "sha256:524553a446e556f9ce97bd4911fa480304d72799013082a76fd6f68172907f98",
+    "src/verifier/runtime/local_ledger_execution.py": "sha256:73eba23799dc6ceb8d865c5c65ee578223a78a4d0a4eb50d3b0861fd4d3b9ff3",
+    "src/verifier/runtime/local_ledger_worker.py": "sha256:64a3f39ea4ce6eb7f5379712992e53c66f85e6fe76a5d79dbd18ee6de2fa56a1",
+    "src/verifier/runtime/manifest_write_execution.py": "sha256:7de8f0d0eadb1a505bd1229ee71e9a0ab9cecafb089db49e6812b55074eb66c7",
+    "src/verifier/runtime/manifest_write_worker.py": "sha256:21dad3d7b40c9dc8e976e63aa502652224fd8125666f5d13d5ce4d1d3da11b61",
+    "src/verifier/runtime/namespace_admission.py": "sha256:b0e78b3192edd1fb7cf14d577730571f8853d6d58f9c74f8573eaf14f4e200c8",
     "src/verifier/runtime/namespace_cli.py": "sha256:70319f32d64fbe25a2a0d49bb46a285d476cd339af632394d2e35325fe0cb7db",
     "src/verifier/domains/contracts/sim_fresh_bootstrap.py": "sha256:c1a5c46fffb060b5678009a756280923b370375b828b61d2401ecf75d77d0598",
     "src/verifier/domains/contracts/sim_fresh_worker.py": "sha256:937a96ee1afe6c86616364d561426e0cb3a832f96ea789c489ffae1c5124a015",
-    "src/verifier/domains/contracts/sim_resource_fresh.py": "sha256:36a8064c33cc390386aa7093a06a25107458314a58672b44348a2ffb2cbe1e42",
-    "src/verifier/runtime/provenance_policy_execution.py": "sha256:f16f776af628dae845d532ac7ed0ff116895f00e823aa8a95c625be8514eee92",
-    "src/verifier/runtime/package_execution.py": "sha256:b140adff50ea2ed06c51098f01e24a541db52400f3a468b7cc74fb724bb0be72",
-    "src/verifier/runtime/polish_invocation_ledger.py": "sha256:ad8d62ff47d8d4d92277fe2fba353bbbf82f088848dda07bc2202b5fdffadd3d",
-    "src/verifier/runtime/resource_measurement_execution.py": "sha256:ffafaf207fbcb5b7f3b3b3ae7f193588b868528230296455be897036a28881ab",
-    "src/verifier/runtime/resource_measurement_worker.py": "sha256:3d5f78c9bdace5d4b4e58f5d7255a78582ee12f4e23ed486a5d4c2707b4ce030",
-    "src/verifier/runtime/token_asset_execution.py": "sha256:c4058569d8d7e138ae75592a794bea2c39516b2fa191f38c547113c7c0ac55c9",
-    "src/verifier/runtime/worker_protocol_execution.py": "sha256:5802e7edfc2a1951e8331eb31b230345ea3858907fdd23abaa6da8b79c343c92",
+    "src/verifier/domains/contracts/sim_resource_fresh.py": "sha256:b5259a07961d2b5dc09cc30b763ae479aeb3d328d28560bf0b3d3b7b00d0dc5b",
+    "src/verifier/runtime/provenance_policy_execution.py": "sha256:da6926d5aad74436bb9bba82830757188896249e038dbdeb5c58abb79389f67d",
+    "src/verifier/runtime/package_execution.py": "sha256:7119312db5de5b922296cee09e241e8edfd1f21895578513f8e62faf06a8f961",
+    "src/verifier/runtime/polish_invocation_ledger.py": "sha256:f5a93c6ac52b62a2290d369149057328310494257063449930a79f39a57f9a6b",
+    "src/verifier/runtime/resource_measurement_execution.py": "sha256:3be29eff01b17975075fede6b96a18121f1863332aa8be4b0f792ab601e1f29c",
+    "src/verifier/runtime/resource_measurement_worker.py": "sha256:5a171c78633300eec5876e7c125fa9a15ee08985e0fd3d1620ffdaa948a9d3c8",
+    "src/verifier/runtime/token_asset_execution.py": "sha256:e4f8fae2d6fed32aa5acd5854f8f7e9c38bad0535372d4c559ed0d80a3f2ddf2",
+    "src/verifier/domains/contracts/token_checks.py": "sha256:bc3b900da75a2ead7bce66f04287bc9c240138195a04b8c3fd67417fdd1efd77",
+    "src/verifier/runtime/token_asset_worker.py": "sha256:600f6e17279f4b4d4558558011058196edb852e1f3445c4383ae042481458f40",
+    "src/verifier/runtime/worker_protocol_execution.py": "sha256:7d83b0403603ccaee190379aa58250f3fd3f88691303f07f0ec91ce99ee1cf98",
+    "src/verifier/runtime/worker_protocol_worker.py": "sha256:14fce2668312880229b5d5c5f5b11141247db926360c35e326efdc79d1eac34e",
     # The POLICY-1.3/2.3/3.3 checker lives in this module, so its bytes are pinned as a checker source.
     "src/verifier/runtime/added_kind_behavioral_routes.py": "sha256:19f121645632ef499d6dc60ff5fc8b7ab7c0ed8a3fc34cdf9d023cbf44687775",
 }
+_DECLARATION_FIELD_SOURCE_DIGESTS.update(_MEASUREMENT_02_SOURCE_DIGESTS)
+_EMULATOR_FIELD_SOURCE_DIGESTS = _SEMANTIC_MAPPING_BINDINGS[
+    "CONTROLLER-0.3-intervention-and-failure"
+]["source_digests"]
+_DECLARATION_FIELD_SOURCE_DIGESTS.update(_EMULATOR_FIELD_SOURCE_DIGESTS)
 
 # Field-level LEDGER adjudication spans the route predicate, independent state
 # predicates, fixed experiment producer, worker, execution envelope, and the
@@ -904,6 +1217,38 @@ _DECLARATION_FIELD_ADDITIONAL_SOURCE_PATHS = {
         "LEDGER-0.3-correction-and-recovery",
     )
 }
+for _emulator_obligation in (
+    "CONTROLLER-0.1-feedback-and-authority",
+    "CONTROLLER-0.2-timing-and-stability",
+    "CONTROLLER-0.3-intervention-and-failure",
+    "ACTUATOR-0.2-response-and-limits",
+    "ACTUATOR-0.3-feedback-and-interlocks",
+):
+    _DECLARATION_FIELD_ADDITIONAL_SOURCE_PATHS[_emulator_obligation] = tuple(
+        path for path in _EMULATOR_FIELD_SOURCE_DIGESTS
+        if path != "src/verifier/runtime/emulator_control_execution.py"
+    )
+for _asset_obligation in (
+    "ASSET-0.1-identity-and-quantity",
+    "ASSET-0.2-issuance-and-redemption",
+    "ASSET-0.3-custody-and-encumbrance",
+):
+    _DECLARATION_FIELD_ADDITIONAL_SOURCE_PATHS[_asset_obligation] = (
+        "src/verifier/domains/contracts/token_checks.py",
+        "src/verifier/runtime/token_asset_worker.py",
+        "src/verifier/runtime/package_execution.py",
+    )
+for _protocol_obligation in (
+    "PROTOCOL-0.1-participants-and-states",
+    "PROTOCOL-0.2-ordering-and-replay",
+    "PROTOCOL-0.3-failures-and-progress",
+):
+    _DECLARATION_FIELD_ADDITIONAL_SOURCE_PATHS[_protocol_obligation] = (
+        "src/verifier/runtime/worker_protocol_worker.py",
+        "src/verifier/runtime/package_execution.py",
+        "src/verifier/runtime/local_ledger_execution.py",
+        "src/verifier/runtime/local_ledger_worker.py",
+    )
 _DECLARATION_FIELD_ADDITIONAL_SOURCE_PATHS[
     "TRANSACTION-0.3-retry-and-replay"
 ] = (
@@ -924,6 +1269,47 @@ _DECLARATION_FIELD_ADDITIONAL_SOURCE_PATHS[
     "src/verifier/runtime/package_execution.py",
     "src/verifier/runtime/resource_measurement_worker.py",
 )
+_DECLARATION_FIELD_ADDITIONAL_SOURCE_PATHS["TRANSACTION-0.1-effects-and-authority"] = (
+    "src/verifier/runtime/transaction_execution.py",
+)
+# These local authority experiments replay the selected decision kernel. Changing
+# either the proof machinery or the selected executable invalidates the field.
+for _obligation in (
+    "LEDGER-0.1-authoritative-history",
+    "TRANSACTION-0.1-effects-and-authority",
+    "PROTOCOL-0.1-participants-and-states",
+    "PROTOCOL-0.2-ordering-and-replay",
+):
+    _extra_paths = tuple(_ARTIFACT_DELEGATION_SOURCE_DIGESTS)
+    if _obligation.startswith("PROTOCOL-"):
+        _extra_paths += ("src/verifier/runtime/package_execution_observation.py",)
+    else:
+        _extra_paths += tuple(_LEDGER_APPEND_SOURCE_DIGESTS) + (
+            "src/verifier/runtime/local_ledger_controls.py",
+            "src/verifier/runtime/local_ledger_worker.py",
+            "src/verifier/runtime/polish_invocation_ledger.py",
+        )
+    _DECLARATION_FIELD_ADDITIONAL_SOURCE_PATHS[_obligation] = tuple(dict.fromkeys((
+        *_DECLARATION_FIELD_ADDITIONAL_SOURCE_PATHS.get(_obligation, ()), *_extra_paths,
+    )))
+
+for _measurement_obligation in (
+    "SENSOR-0.3-sampling-and-faults",
+    "MEASUREMENT-0.2-units-time-and-uncertainty",
+    "MEASUREMENT-0.3-validity-and-missingness",
+):
+    _DECLARATION_FIELD_ADDITIONAL_SOURCE_PATHS[_measurement_obligation] = tuple(
+        path for path in _MEASUREMENT_02_SOURCE_DIGESTS
+        if path != "src/verifier/runtime/resource_measurement_execution.py"
+    )
+for _market_obligation in (
+    "MARKET-0.1-orders-and-access",
+    "MARKET-0.2-matching-and-allocation",
+    "MARKET-0.3-settlement-and-disruption",
+):
+    _DECLARATION_FIELD_ADDITIONAL_SOURCE_PATHS[_market_obligation] = (
+        "src/verifier/runtime/package_instance_evidence.py",
+    )
 
 _LEDGER_FIELD_STATUS_REASONS = {
     ("LEDGER-0.1-authoritative-history", "history"): (
@@ -937,7 +1323,7 @@ _LEDGER_FIELD_STATUS_REASONS = {
         "The tested local journal has gap-free persisted sequence order across commit, replay, rollback, and lost acknowledgement; distributed ordering and finality remain unestablished."
     ),
     ("LEDGER-0.1-authoritative-history", "authority"): (
-        "The local route retains only a syntactically valid authority-status digest and explicitly reports public consumption authentication NOT_ESTABLISHED; it does not authenticate independent authority."
+        "The kernel checks a host-selected parent grant and lifecycle for the exact local writer and append. Substitution and revocation leave the invocation unconsumed. Public consumption authentication and external history completeness remain NOT_ESTABLISHED."
     ),
     ("LEDGER-0.2-accounting-invariants", "units"): (
         "The executed unit is one exact canonical proposal and its persisted integer sequence; it is not money, an asset unit, or a claim about backing."
@@ -979,8 +1365,52 @@ _TRANSACTION_FIELD_STATUS_REASONS = {
 
 
 _MEASUREMENT_FIELD_STATUS_REASONS = {
+    ("MEASUREMENT-0.2-units-time-and-uncertainty", "units"): (
+        "The selected fixed workload binds raw thread CPU nanoseconds, traced Python peak bytes and monotonic interval nanoseconds; physical calibration and total resource use remain NOT_ESTABLISHED."
+    ),
+    ("MEASUREMENT-0.2-units-time-and-uncertainty", "reference_frame"): (
+        "Each fresh capture binds its challenge, run ID, process ID, instrument and workload; distinct operating-system process IDs and cross-process clock comparison remain NOT_ESTABLISHED."
+    ),
+    ("MEASUREMENT-0.2-units-time-and-uncertainty", "observation_time"): (
+        "The fixed workload retains a process-local monotonic interval containing each transition; absolute wall-clock time and transition-exclusive timing remain NOT_ESTABLISHED."
+    ),
+    ("MEASUREMENT-0.2-units-time-and-uncertainty", "arrival_time"): (
+        "The worker records a local interval after the observation and allocation read. A separately bound receiving process brackets completed nested output on its own clock. Historical timestamps, per-step delivery, network latency and absolute wall-clock time remain NOT_ESTABLISHED."
+    ),
+    ("MEASUREMENT-0.3-validity-and-missingness", "validity"): (
+        "The fixed local record checker refuses invalid numeric types, ranges "
+        "and record shapes for each selected step. Physical validity remains NOT_ESTABLISHED."
+    ),
+    ("MEASUREMENT-0.3-validity-and-missingness", "missingness"): (
+        "Missing steps and unavailable or timed-out transport refuse the local "
+        "capture, so this specimen reports no successful zero observation."
+    ),
+    ("MEASUREMENT-0.3-validity-and-missingness", "freshness"): (
+        "The two local captures require distinct request challenges and run identifiers "
+        "on the same workload. External timing guarantees remain NOT_ESTABLISHED."
+    ),
+    ("MEASUREMENT-0.3-validity-and-missingness", "provenance"): (
+        "Both retained and loaded source manifests, the bootstrap digest, and the "
+        "closing source recapture must agree with the selected local sources. "
+        "Host authenticity remains NOT_ESTABLISHED."
+    ),
+    ("MEASUREMENT-0.2-units-time-and-uncertainty", "uncertainty"): (
+        "The route retains raw software counter values only; statistical uncertainty, physical sensitivity and calibration remain NOT_ESTABLISHED."
+    ),
+    ("MEASUREMENT-0.1-phenomenon-and-method", "phenomenon"): (
+        "Fresh observations measure the fixed two-step software workload; "
+        "carrier-specific trajectories and external phenomena remain NOT_ESTABLISHED."
+    ),
+    ("MEASUREMENT-0.1-phenomenon-and-method", "method"): (
+        "The fixed workload uses a declared thread clock and traced Python allocation; "
+        "physical calibration and transition-exclusive cost remain NOT_ESTABLISHED."
+    ),
+    ("MEASUREMENT-0.1-phenomenon-and-method", "source"): (
+        "The fixed workload is bound to the selected source implementation and loaded "
+        "source records; host attestation and external identity remain NOT_ESTABLISHED."
+    ),
     ("MEASUREMENT-0.1-phenomenon-and-method", "observation_vs_estimate"): (
-        "The worker independently emits and the checker recomputes a closed claim "
+        "For the fixed workload, the worker independently emits and the checker recomputes a closed claim "
         "scope that labels the fresh raw thread-clock and traced-allocation values "
         "OBSERVATION_OF_SOFTWARE_COUNTERS rather than an estimate. Any substitution "
         "refutes every route before its claim-specific predicate; statistical "
@@ -1033,6 +1463,178 @@ _POLICY_FIELD_STATUS_REASONS = {
 }
 
 
+_EMULATOR_FIELD_STATUS_REASONS = {
+    ("CONTROLLER-0.1-feedback-and-authority", "objectives"): (
+        "The execution request binds the selected workload to its objective digest. "
+        "Whether the controller achieves a real objective remains NOT_ESTABLISHED."
+    ),
+    ("CONTROLLER-0.2-timing-and-stability", "timing"): (
+        "The emulator checks exact scripted start, feedback and completion times and their ordering. "
+        "Measured latency and real control-loop timing remain NOT_ESTABLISHED."
+    ),
+    ("CONTROLLER-0.3-intervention-and-failure", "feedback_loss"): (
+        "The emulator interrupts the execution when feedback is withdrawn and rejects late feedback "
+        "without changing state. Physical link failures remain NOT_ESTABLISHED."
+    ),
+    ("CONTROLLER-0.3-intervention-and-failure", "arbitration"): (
+        "Commands on distinct simulated partitions keep separate feedback streams in one ordered "
+        "device history. Same-partition arbitration and priority policy remain NOT_ESTABLISHED."
+    ),
+    ("ACTUATOR-0.2-response-and-limits", "response"): (
+        "The emulator orders typed accounting feedback between submission and completion. "
+        "Measured actuator response time remains NOT_ESTABLISHED."
+    ),
+    ("ACTUATOR-0.3-feedback-and-interlocks", "effect_feedback"): (
+        "The reference emulator binds typed accounting feedback to the simulated command. "
+        "Correspondence with a physical effect remains NOT_ESTABLISHED."
+    ),
+    ("ACTUATOR-0.3-feedback-and-interlocks", "failure_states"): (
+        "The emulator checks refusal of invalid commands without a state change and records "
+        "an interrupted execution. Hardware failure states remain NOT_ESTABLISHED."
+    ),
+    ("ACTUATOR-0.3-feedback-and-interlocks", "recovery"): (
+        "After interruption the emulator anchors the reset epoch and completes a new command "
+        "on the new topology. Physical device recovery remains NOT_ESTABLISHED."
+    ),
+}
+
+_ARTIFACT_AUTHORITY_FIELDS = {
+    ("LEDGER-0.1-authoritative-history", "authority"),
+    ("PROTOCOL-0.2-ordering-and-replay", "message_authority"),
+}
+
+_PROTOCOL_RECOVERY_FIELD = ("PROTOCOL-0.3-failures-and-progress", "recovery")
+
+_SENSOR_ACQUISITION_FIELDS = {
+    ("SENSOR-0.3-sampling-and-faults", "latency"): (
+        "The checked software capture bounds each arrival interval at one second on its process clock. "
+        "Upstream physical or network delay is outside that interval."
+    ),
+    ("SENSOR-0.3-sampling-and-faults", "recovery"): (
+        "Each injected acquisition fault must leave tracing inactive and permit a clean subsequent sample. "
+        "The recovery capture spans at most fifteen seconds. Sensor replacement and physical recovery remain unestablished."
+    ),
+}
+
+_BOUNDED_FIELD_STATUS_REASONS = {
+    **_SENSOR_ACQUISITION_FIELDS,
+    _PROTOCOL_RECOVERY_FIELD: (
+        "Unavailable selected source terminates without a launch. A substituted peer source, "
+        "changed source at recapture, and a response one byte over capacity each terminate "
+        "after one launch with no retry. Later recovery and eventual progress remain NOT_ESTABLISHED."
+    ),
+    ("PROTOCOL-0.2-ordering-and-replay", "message_authority"): (
+        "The kernel checks a host-selected artifact grant for the exact local worker exchange. "
+        "The dispatcher checks the grant before launch and again at response acceptance. "
+        "External sender identity and distributed authority remain NOT_ESTABLISHED."
+    ),
+    **_EMULATOR_FIELD_STATUS_REASONS,
+    ("ASSET-0.1-identity-and-quantity", "units"): (
+        "The fixed TOKEN fixture tests declared time and dimensionless count units; "
+        "the selected subject's quantities and units remain NOT_ESTABLISHED."
+    ),
+    ("ASSET-0.1-identity-and-quantity", "precision"): (
+        "The fixed TOKEN fixture tests integer precision and invalid inputs; "
+        "precision of the selected subject's quantities remains NOT_ESTABLISHED."
+    ),
+    ("PROTOCOL-0.3-failures-and-progress", "failure_assumptions"): (
+        "The fixed local dispatcher checks unavailable selected source, changed "
+        "peer source, final source movement and the exact 1048576-byte response "
+        "allowance. Arbitrary network and participant failures remain NOT_ESTABLISHED."
+    ),
+    ("PROTOCOL-0.3-failures-and-progress", "safety"): (
+        "Unavailable selected source prevents launch, changed source refuses the "
+        "reply, and a response one byte over the bound records OUTPUT_CAP_EXCEEDED "
+        "without an accepted reply. Eventual recovery and network safety remain NOT_ESTABLISHED."
+    ),
+    ("PROTOCOL-0.2-ordering-and-replay", "ordering"): (
+        "The same two selected local worker exchanges retain and recheck their ordered "
+        "parent and worker transcripts; distributed ordering remains NOT_ESTABLISHED."
+    ),
+    ("PROTOCOL-0.2-ordering-and-replay", "compatibility"): (
+        "The same local observation refuses malformed and downgraded peer envelopes "
+        "against the exact declared schema; general external compatibility remains NOT_ESTABLISHED."
+    ),
+    ("PROTOCOL-0.2-ordering-and-replay", "replay"): (
+        "Two source-bound local exchanges require distinct nonces and reject substituted "
+        "request bindings; authenticated remote message authority remains NOT_ESTABLISHED."
+    ),
+    ("ASSET-0.3-custody-and-encumbrance", "encumbrances"): (
+        "The selected TOKEN route checks finite capability-delegation restrictions; "
+        "pledges, liens and actual holdings remain NOT_ESTABLISHED."
+    ),
+    ("ASSET-0.3-custody-and-encumbrance", "reconciliation"): (
+        "The selected TOKEN route checks its finite delegation inventory; reconciliation "
+        "of actual claimed holdings or external statements remains NOT_ESTABLISHED."
+    ),
+    ("ROBOT-0.1-agent-to-actuator-binding", "agent"): (
+        "The retained consequence path and independently replayed agency children bind "
+        "the same selected agent; external identity and runtime correspondence remain NOT_ESTABLISHED."
+    ),
+    ("ROBOT-0.1-agent-to-actuator-binding", "harness"): (
+        "The retained agent operand and agency child certificates bind the same governing "
+        "harness; external authority and runtime enforcement remain NOT_ESTABLISHED."
+    ),
+    ("ROBOT-0.1-agent-to-actuator-binding", "controllers"): (
+        "The retained controller identifiers exactly match the selected controls edges; "
+        "physical controller correspondence and command authority remain NOT_ESTABLISHED."
+    ),
+    ("ROBOT-0.1-agent-to-actuator-binding", "actuators"): (
+        "The retained actuator identifiers match the selected actuates edges and declared "
+        "physical endpoints; actual actuation, endpoint identity and safety remain NOT_ESTABLISHED."
+    ),
+    ("MARKET-0.1-orders-and-access", "participant_access"): (
+        "The retained trace checks unique participant identifiers and refuses an "
+        "accepted order for a denied participant; correspondence to the selected "
+        "subject's access rules, actual identity and venue authority remain NOT_ESTABLISHED."
+    ),
+    ("MARKET-0.1-orders-and-access", "order_states"): (
+        "The selected finite order records begin with submission and use the closed "
+        "retained transition table; correspondence to the selected subject's state "
+        "rules and live order book remains NOT_ESTABLISHED."
+    ),
+    ("MARKET-0.1-orders-and-access", "validation"): (
+        "The retained checker validates order identity, participant, side, integer "
+        "quantity, price and priority fields; correspondence to the selected subject's "
+        "validation rules and external order validity remain NOT_ESTABLISHED."
+    ),
+    ("MARKET-0.1-orders-and-access", "cancellation"): (
+        "The retained lifecycle allows cancellation after acceptance and rejects "
+        "invalid transitions; correspondence to the selected subject's cancellation "
+        "rules and real cancellation or trading remain NOT_ESTABLISHED."
+    ),
+    ("MARKET-0.2-matching-and-allocation", "matching"): (
+        "The retained trace checks match identities, referenced order sides and matchable "
+        "states, and price bounds; correspondence to the selected subject's matching "
+        "rules and live matching remains NOT_ESTABLISHED."
+    ),
+    ("MARKET-0.2-matching-and-allocation", "allocation"): (
+        "The retained trace checks per-order matched quantity limits and unique ascending "
+        "allocation sequence labels; selected subject allocation policy, priority "
+        "enforcement and complete fills remain NOT_ESTABLISHED."
+    ),
+    ("MARKET-0.3-settlement-and-disruption", "finality"): (
+        "The retained trace permits at most one outcome per retained match and checks "
+        "FINAL quantity and cash arithmetic; the selected subject's finality rules "
+        "and real settlement remain NOT_ESTABLISHED."
+    ),
+    ("MARKET-0.3-settlement-and-disruption", "disruption"): (
+        "The retained trace binds disruption identifiers and sequence to settlement "
+        "records and requires a nonblank response for non-final outcomes; the selected "
+        "subject's disruption handling and response effectiveness remain NOT_ESTABLISHED."
+    ),
+    ("PROTOCOL-0.1-participants-and-states", "states"): (
+        "The fixed local exchange checks parent and worker request, launch and reply "
+        "states; external participant identity and distributed state remain NOT_ESTABLISHED."
+    ),
+    ("PROTOCOL-0.1-participants-and-states", "transitions"): (
+        "The checker observes and orders the fixed request-to-worker-to-reply "
+        "transcript and refuses substituted transitions; general protocol behavior "
+        "and message authority remain NOT_ESTABLISHED."
+    ),
+}
+
+
 def _expand_declaration_field_bindings() -> dict[str, dict[str, dict[str, Any]]]:
     result: dict[str, dict[str, dict[str, Any]]] = {}
     for obligation_id, groups in _DECLARATION_FIELD_STATUS_GROUPS.items():
@@ -1042,14 +1644,17 @@ def _expand_declaration_field_bindings() -> dict[str, dict[str, dict[str, Any]]]
         result[obligation_id] = {
             field: {
                 "status": _FIELD_STATUS_NAMES[code],
-                "reason": _LEDGER_FIELD_STATUS_REASONS.get(
+                "reason": _BOUNDED_FIELD_STATUS_REASONS.get(
                     (obligation_id, field),
-                    _TRANSACTION_FIELD_STATUS_REASONS.get(
+                    _LEDGER_FIELD_STATUS_REASONS.get(
                         (obligation_id, field),
-                        _MEASUREMENT_FIELD_STATUS_REASONS.get(
+                        _TRANSACTION_FIELD_STATUS_REASONS.get(
                             (obligation_id, field),
-                            _POLICY_FIELD_STATUS_REASONS.get(
-                                (obligation_id, field), _FIELD_STATUS_REASONS[code]
+                            _MEASUREMENT_FIELD_STATUS_REASONS.get(
+                                (obligation_id, field),
+                                _POLICY_FIELD_STATUS_REASONS.get(
+                                    (obligation_id, field), _FIELD_STATUS_REASONS[code]
+                                ),
                             ),
                         ),
                     ),
@@ -1303,7 +1908,7 @@ def _semantic_mapping_evidence(
         return None
     if catalog is None:
         # The boundary needs only the two source-owning registries for these
-        # 14 mappings. Rebuilding the 293-route aggregate once per object would
+        # 14 mappings. Rebuilding the route aggregate once per object would
         # make package-graph cost depend on unrelated route volume.
         from verifier.runtime import (
             added_kind_behavioral_routes,
@@ -1402,6 +2007,9 @@ def _checking_mechanism_callable(dotted: Any) -> Any:
     if dotted == "verifier.runtime.emulator_control_execution.evaluate":
         from verifier.runtime import emulator_control_execution
         return emulator_control_execution.evaluate
+    if dotted == "verifier.runtime.fixture_corpus_execution.evaluate":
+        from verifier.runtime import fixture_corpus_execution
+        return fixture_corpus_execution.evaluate
     if dotted == "verifier.runtime.local_ledger_execution.evaluate":
         from verifier.runtime import local_ledger_execution
         return local_ledger_execution.evaluate
@@ -1432,6 +2040,12 @@ def _checking_mechanism_callable(dotted: Any) -> Any:
     if dotted == "verifier.runtime.tier_zero.assess_tier_zero":
         from verifier.runtime import tier_zero
         return tier_zero.assess_tier_zero
+    if dotted == "verifier.runtime.retained_request_execution.evaluate":
+        from verifier.runtime import retained_request_execution
+        return retained_request_execution.evaluate
+    if dotted == "verifier.runtime.transaction_authority_execution.evaluate":
+        from verifier.runtime import transaction_authority_execution
+        return transaction_authority_execution.evaluate
     if dotted == "verifier.runtime.transaction_execution.check_observations":
         from verifier.runtime import transaction_execution
         return transaction_execution.check_observations
@@ -1498,6 +2112,17 @@ def _checking_mechanism_source(
     return relative, selected
 
 
+# TRANSACTION-0.3 admits an exact supporting-source pair for each reviewed
+# reconciler replay scope. The transaction route checks remain unchanged.
+_TRANSACTION_03_RECONCILER_PATHS = ('src/verifier/runtime/namespace_admission.py', 'src/verifier/runtime/namespace_reconcile.mjs')
+_TRANSACTION_03_RECONCILER_LEGACY = ('sha256:b0e78b3192edd1fb7cf14d577730571f8853d6d58f9c74f8573eaf14f4e200c8', 'sha256:02811ccddde9d96f0d58b45e845128b82dfe53c6a83bc94e62c10045e8054951')
+_TRANSACTION_03_RECONCILER_NUMBERED_SCOPE = ('sha256:566d3286d0175a60fbcd9205831bfb79ce1ad06bd4d3bc551ab6a0a8e76bde7c', 'sha256:36c44bbd4d140d4762f872815885d186c9cd4f3fa48d9ec5fd4f1857f2429d82')
+_TRANSACTION_03_RECONCILER_ADMISSION_SUCCESSOR = ("sha256:c519cf69878120924221c5263c063c142663ad673263088e37d0de784d37e2f6", "sha256:36c44bbd4d140d4762f872815885d186c9cd4f3fa48d9ec5fd4f1857f2429d82")
+
+
+_TRANSACTION_03_FIXTURE_ONLY_SOURCE_TRIPLE = ('sha256:d06db9e76beb8152440bd3ac0186a3d498f89e12448fc4cb54f825070fd3e893', 'sha256:36c44bbd4d140d4762f872815885d186c9cd4f3fa48d9ec5fd4f1857f2429d82', 'sha256:96d9f2d076ad620ee44a774287e941aea7f38ec03c2eec175e7faf876a9d10a9')
+
+
 def _declaration_field_source_inventory(
     catalog: list[dict[str, Any]],
 ) -> dict[str, str | None]:
@@ -1518,7 +2143,8 @@ def _declaration_field_source_inventory(
         if relative is not None:
             paths.add(relative)
     inventory: dict[str, str | None] = {}
-    for relative in sorted(paths | set(_DECLARATION_FIELD_SOURCE_DIGESTS)):
+    for relative in sorted(paths | set(_DECLARATION_FIELD_SOURCE_DIGESTS)
+                           | {_POLICY_FIELD_ENGINE_SOURCE, _TRANSACTION_03_RECONCILER_PATHS[1]}):
         try:
             target = (root / relative).resolve(strict=True)
             target.relative_to(root)
@@ -1526,6 +2152,13 @@ def _declaration_field_source_inventory(
         except (OSError, ValueError):
             inventory[relative] = None
     return inventory
+
+
+_MEASUREMENT_02_LEDGER_SUCCESSOR_SOURCES = {
+    "src/verifier/runtime/package_execution.py": "sha256:7119312db5de5b922296cee09e241e8edfd1f21895578513f8e62faf06a8f961",
+    "src/verifier/runtime/package_instance_evidence.py": "sha256:dbe2df57c5c33598f6f8b998bcfe45891ac58258038ad6704d8f5040b4c15281",
+    "src/verifier/runtime/local_ledger_worker.py": "sha256:64a3f39ea4ce6eb7f5379712992e53c66f85e6fe76a5d79dbd18ee6de2fa56a1",
+}
 
 
 def declaration_field_evidence(
@@ -1648,11 +2281,30 @@ def declaration_field_evidence(
             "required_sha256": required_source,
         })
     additional_sources: list[dict[str, Any]] = []
+    numbered_reconciler = False
+    observed_triple = (*tuple(source_inventory.get(path) for path in _TRANSACTION_03_RECONCILER_PATHS), source_inventory.get('src/verifier/runtime/package_execution.py'))
+    fixture_only_successor = (
+        obligation_id in ('LEDGER-0.2-accounting-invariants', 'PROTOCOL-0.1-participants-and-states', 'MEASUREMENT-0.1-phenomenon-and-method', 'TRANSACTION-0.3-retry-and-replay')
+        and observed_triple == _TRANSACTION_03_FIXTURE_ONLY_SOURCE_TRIPLE
+    )
+    if obligation_id == "TRANSACTION-0.3-retry-and-replay":
+        observed_pair = tuple(source_inventory.get(path) for path in _TRANSACTION_03_RECONCILER_PATHS)
+        numbered_reconciler = observed_pair in (_TRANSACTION_03_RECONCILER_NUMBERED_SCOPE,
+                                                _TRANSACTION_03_RECONCILER_ADMISSION_SUCCESSOR)
+        numbered_reconciler = numbered_reconciler or fixture_only_successor
+        if not numbered_reconciler and observed_pair != _TRANSACTION_03_RECONCILER_LEGACY:
+            failures.append("supporting reconciliation source pair differs")
     for relative in _DECLARATION_FIELD_ADDITIONAL_SOURCE_PATHS.get(
         obligation_id, ()
     ):
         observed_source = source_inventory.get(relative)
         required_source = _DECLARATION_FIELD_SOURCE_DIGESTS.get(relative)
+        if numbered_reconciler and relative == _TRANSACTION_03_RECONCILER_PATHS[0]:
+            required_source = observed_pair[0]
+        if fixture_only_successor and relative == 'src/verifier/runtime/package_execution.py':
+            required_source = _TRANSACTION_03_FIXTURE_ONLY_SOURCE_TRIPLE[2]
+        if obligation_id == "MEASUREMENT-0.2-units-time-and-uncertainty":
+            required_source = _MEASUREMENT_02_LEDGER_SUCCESSOR_SOURCES.get(relative, required_source)
         if required_source is None or observed_source != required_source:
             failures.append("supporting source differs: " + relative)
         additional_sources.append({
@@ -1660,8 +2312,28 @@ def declaration_field_evidence(
             "sha256": observed_source,
             "required_sha256": required_source,
         })
+    if numbered_reconciler:
+        additional_sources.append({
+            "path": _TRANSACTION_03_RECONCILER_PATHS[1],
+            "sha256": observed_pair[1],
+            "required_sha256": observed_pair[1],
+        })
     route_digest = value_digest(route_projections)
     required_route_digest = _DECLARATION_FIELD_ROUTE_DIGESTS.get(obligation_id)
+    current_policy_route = _POLICY_FIELD_CURRENT_ROUTE_DIGESTS.get(obligation_id)
+    if current_policy_route is not None:
+        observed_engine = source_inventory.get(_POLICY_FIELD_ENGINE_SOURCE)
+        historical_engine = observed_engine == _POLICY_FIELD_HISTORICAL_ENGINE
+        required_engine = _POLICY_FIELD_HISTORICAL_ENGINE if historical_engine else _POLICY_FIELD_CURRENT_ENGINE
+        if not historical_engine:
+            required_route_digest = current_policy_route
+        if observed_engine != required_engine:
+            failures.append("supporting source differs: " + _POLICY_FIELD_ENGINE_SOURCE)
+        additional_sources.append({
+            "path": _POLICY_FIELD_ENGINE_SOURCE,
+            "sha256": observed_engine,
+            "required_sha256": required_engine,
+        })
     if route_digest != required_route_digest:
         failures.append("the audited field route binding digest differs")
     expected_source_subset = {
@@ -1678,7 +2350,18 @@ def declaration_field_evidence(
         audited_status = binding["status"]
         effective_status = (
             "UNKNOWN_SOURCE_OR_ROUTE_DRIFT"
-            if audited_status == "MECHANIZED" and failures
+            if (audited_status == "MECHANIZED"
+                or (obligation_id, field) in _SENSOR_ACQUISITION_FIELDS
+                or (obligation_id, field) == _PROTOCOL_RECOVERY_FIELD
+                or (obligation_id, field) in _ARTIFACT_AUTHORITY_FIELDS
+                or (obligation_id, field) in _EMULATOR_FIELD_STATUS_REASONS or (
+                obligation_id in {
+                    "MEASUREMENT-0.2-units-time-and-uncertainty",
+                    "MARKET-0.1-orders-and-access",
+                    "MARKET-0.2-matching-and-allocation",
+                    "MARKET-0.3-settlement-and-disruption",
+                }
+                and audited_status == "PARTIAL")) and failures
             else audited_status
         )
         rows.append({
@@ -1796,6 +2479,42 @@ def _package_review_source_snapshot(
     return result
 
 
+def _source_package_namespace_context(
+    root: Path, *, closing_against: bytes | None = None,
+) -> tuple[bytes, dict[str, Any] | None]:
+    """Read fresh complete selected layout; grant no installed-owner authority.
+
+    The canonical bounded reader, compact inverse and package bridge preserve
+    the complete selected namespace. Only the exact registered protected GRAPH
+    layout is accepted. This is no source-freshness, physical-owner, admission,
+    obligation-fulfillment or publication claim, and it is never cached in the
+    static profile-document scope. A closing read may reuse the exact
+    validated opening bytes after a fresh canonical and portable read.
+    That closing-only path returns no namespace document.
+    """
+    from verifier.runtime import (
+        namespace_manifest,
+        package_manifest,
+        package_manifest_migration,
+        package_semantic_ownership,
+    )
+
+    try:
+        raw, document = namespace_manifest.read_manifest(root / "objects.vstd")
+        if closing_against is not None and raw == closing_against:
+            return raw, None
+        document = package_manifest_migration.expand_compact_document(document)
+        package_manifest.validate_bridge(document)
+        graph_specs = tuple(spec for spec in package_semantic_ownership.REVIEWED_RETAINED_OWNER_SPECS
+                            if spec.object_id == "vstd-package-graph")
+        if len(graph_specs) != 1:
+            raise ValueError("PACKAGE_INSTANCE_APPLICABILITY_GRAPH_SPEC_DIFFERS")
+        package_semantic_ownership._protected_graph_source_context(graph_specs[0], document)
+    except (KeyError, TypeError, ValueError, RecursionError, OverflowError) as exc:
+        raise ValueError("PACKAGE_INSTANCE_APPLICABILITY_SELECTED_NAMESPACE_INVALID") from exc
+    return raw, document
+
+
 def _source_owned_package_review() -> dict[str, dict[str, Any]]:
     """Read the one migration-owned review denominator without copying its table.
 
@@ -1812,7 +2531,9 @@ def _source_owned_package_review() -> dict[str, dict[str, Any]]:
 
     root = Path(__file__).resolve().parents[3]
     receipt = _PACKAGE_REVIEW_COORDINATE_RECEIPT
-    for relative, expected_digest in receipt["source_digests"].items():
+    expected_source_digests = receipt["source_digests"]
+    observed_source_digests = {}
+    for relative in expected_source_digests:
         try:
             target = (root / relative).resolve(strict=True)
             target.relative_to(root)
@@ -1822,12 +2543,31 @@ def _source_owned_package_review() -> dict[str, dict[str, Any]]:
                 "PACKAGE_INSTANCE_APPLICABILITY_REVIEW_SOURCE_UNAVAILABLE:"
                 + relative
             ) from exc
-        if observed_digest != expected_digest:
-            raise ValueError(
-                "PACKAGE_INSTANCE_APPLICABILITY_REVIEW_SOURCE_DIFFERS:"
-                + relative
-            )
-    catalog_rows = package_semantic_ownership.catalog_document(root)["objects"]
+        observed_source_digests[relative] = observed_digest
+    if observed_source_digests not in (
+        _PACKAGE_REVIEW_PRIOR_DOCUMENTARY_COHORT_SOURCE_DIGESTS,
+        _PACKAGE_REVIEW_PRIOR_NO_LINK_DOCUMENTARY_SOURCE_DIGESTS,
+        _PACKAGE_REVIEW_PRIOR_RETAINED_FACET_DOCUMENTARY_SOURCE_DIGESTS,
+        _PACKAGE_REVIEW_PRIOR_PAGES_ONLY_SOURCE_DIGESTS,
+        _PACKAGE_REVIEW_PRIOR_PAGES_SCHEMA_SOURCE_DIGESTS,
+        _PACKAGE_REVIEW_PRIOR_FIXTURE_LEDGER_SOURCE_DIGESTS,
+        _PACKAGE_REVIEW_PRIOR_EXACT_SOURCE_DIGESTS,
+        expected_source_digests, _PACKAGE_REVIEW_PRIOR_HARNESS_SOURCE_DIGESTS,
+        _PACKAGE_REVIEW_HISTORICAL_SOURCE_DIGESTS,
+    ):
+        changed = next(
+            relative for relative, expected_digest in expected_source_digests.items()
+            if observed_source_digests[relative] != expected_digest
+        )
+        raise ValueError("PACKAGE_INSTANCE_APPLICABILITY_REVIEW_SOURCE_DIFFERS:" + changed)
+    selected_namespace_raw, namespace_document = _source_package_namespace_context(root)
+    namespace_document, _ = package_manifest_migration._prepare_retained_harness_refresh(
+        root, namespace_document
+    )
+    catalog_rows = package_semantic_ownership.catalog_document(
+        root, namespace_document=namespace_document,
+        qualify_current_harness_applicability=True,
+    )["objects"]
     selected = [
         row for row in catalog_rows if row.get("object_id") == receipt["object_id"]
     ]
@@ -1875,6 +2615,11 @@ def _source_owned_package_review() -> dict[str, dict[str, Any]]:
         result.update(deepcopy(document))
     if not result:
         raise ValueError("PACKAGE_INSTANCE_APPLICABILITY_OBJECT_DENOMINATOR_EMPTY")
+    closing_namespace_raw, _ = _source_package_namespace_context(
+        root, closing_against=selected_namespace_raw,
+    )
+    if closing_namespace_raw != selected_namespace_raw:
+        raise ValueError("PACKAGE_INSTANCE_APPLICABILITY_SELECTED_NAMESPACE_CHANGED")
     return result
 
 
@@ -3309,13 +4054,13 @@ def audit_contract_coverage_matrix(
         add(
             "PACKAGE_CONTRACT_MATRIX_ROUTE_DENOMINATOR_DIFFERS",
             None,
-            "The exact 293 Tier 1-3 coordinates are not unique and complete.",
+            f"The exact {MATRIX_ROUTE_DENOMINATOR} Tier 1-3 coordinates are not unique and complete.",
         )
     if len(all_route_obligations) != MATRIX_ROUTE_DENOMINATOR:
         add(
             "PACKAGE_CONTRACT_MATRIX_ROUTE_OBLIGATION_DENOMINATOR_DIFFERS",
             None,
-            "The exact 293 numbered route-obligation identifiers are not unique and complete.",
+            f"The exact {MATRIX_ROUTE_DENOMINATOR} numbered route-obligation identifiers are not unique and complete.",
         )
     repository_obligation_ids = {
         row.get("obligation_id") for row in repository_by_coordinate.values()
@@ -3326,7 +4071,7 @@ def audit_contract_coverage_matrix(
         add(
             "PACKAGE_CONTRACT_MATRIX_DEFINED_OBLIGATION_DENOMINATOR_DIFFERS",
             None,
-            "The exact 364 repository, family, and numbered route obligations are not unique and complete.",
+            f"The exact {MATRIX_DEFINED_OBLIGATION_DENOMINATOR} repository, family, and numbered route obligations are not unique and complete.",
         )
     incoming_digest = selected.get("matrix_digest")
     incoming_body = {

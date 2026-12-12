@@ -146,6 +146,45 @@ def test_public_data_receipt_round_trip(tmp_path: Path, capsys) -> None:
     assert reproduce_data_receipt(tmp_path) == 0
 
 
+def test_reproduce_refuses_receipt_replaced_after_validation(
+    tmp_path: Path, capsys, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    receipt_path = _receipt().save_to_directory(tmp_path).resolve()
+    opening = receipt_path.read_bytes()
+    replacement = json.loads(opening)
+    replacement["receipt_id"] = "VFY-DATA-PUBLIC-SWAP"
+    _rehash(replacement)
+    replacement_text = json.dumps(replacement, indent=2, sort_keys=True)
+    if b"\r\n" in opening:
+        replacement_text = replacement_text.replace("\n", "\r\n")
+    replacement_bytes = replacement_text.encode("utf-8")
+    assert len(replacement_bytes) == len(opening) and replacement_bytes != opening
+    replacement_path = tmp_path / "replacement.json"
+    replacement_path.write_bytes(replacement_bytes)
+    assert validate_data_receipt(receipt_path) == validate_data_receipt(replacement_path) == 0
+    capsys.readouterr()
+
+    original_open = Path.open
+    reads = 0
+
+    def open_selected(path, mode="r", *args, **kwargs):
+        nonlocal reads
+        if path == receipt_path and mode in ("r", "rb"):
+            reads += 1
+            if reads == 3:
+                # The command has dispatched and validated the opening receipt.
+                replacement_path.replace(receipt_path)
+        return original_open(path, mode, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", open_selected)
+    exit_code = main(["reproduce", str(receipt_path)])
+    result = capsys.readouterr()
+    assert reads == 3
+    assert exit_code == 1
+    assert "Dataset receipt changed after validation" in result.err
+    assert "REPRODUCTION RESULT" not in result.out
+
+
 def test_graph_validate_and_inspect_honor_json(tmp_path: Path, capsys) -> None:
     _receipt().save_to_directory(tmp_path)
 

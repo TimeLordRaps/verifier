@@ -1,5 +1,7 @@
 """Adversarial completeness checks for cumulative capacity receipts.
 
+Terminology: directed acyclic graph (DAG).
+
 Terminology: identifier (ID).
 
 These tests deliberately exercise the compact-report boundary rather than the
@@ -470,6 +472,12 @@ def _valid_tier_three_report() -> dict[str, Any]:
         "requested_tier": 3,
         "status": "UNKNOWN",
         "blockers": ["PACKAGE_INSTANCE_EVIDENCE_INCOMPLETE"],
+        "reason_authority": {
+            "schema_version": "verifier-package-root-reason-authority-1",
+            "path": "reasons.vstd", "sha256": _digest("c"),
+            "authored_input_count": 1, "objects_registry_path": "objects.vstd",
+            "only_authored_reason_input": True,
+        },
         "manifest": {
             "path": "objects.vstd",
             "status": "SELECTED",
@@ -579,6 +587,7 @@ def _fixture_source_capacity_binding(
     )
     return {
         "source_coordinate": deepcopy(report["source_coordinate"]),
+        "reason_authority": deepcopy(report["reason_authority"]),
         "manifest": deepcopy(report["manifest"]),
         "selected_instance_index": [
             row for row in _selected_instance_index(
@@ -1638,6 +1647,19 @@ def test_complete_capacity_runtime_accepts_exact_source_manifest(
     assert receipt["denominator_status"] == "COMPLETE"
 
 
+@pytest.mark.parametrize("mutation", ["missing", "changed_digest", "changed_path"])
+def test_complete_capacity_runtime_rejects_missing_or_changed_reason_authority(mutation):
+    report = _valid_tier_three_report()
+    if mutation == "missing":
+        report["reason_authority"] = None
+    elif mutation == "changed_digest":
+        report["reason_authority"]["sha256"] = _digest("d")
+    else:
+        report["reason_authority"]["path"] = "other.vstd"
+    receipt = package_polish._capacity_receipt(report)
+    assert receipt["denominator_status"] == "NOT_RETAINED"
+
+
 def test_complete_capacity_runtime_rejects_duplicate_installed_route_key(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -2042,6 +2064,8 @@ def test_source_capacity_replay_rejects_nonmanifest_source_change(
 ) -> None:
     """Recapture the whole source after replay, not just objects.vstd."""
 
+    (tmp_path / "objects.vstd").write_text("{}", encoding="utf-8")
+    (tmp_path / "reasons.vstd").write_text("# Empty fixture ledger.\n", encoding="utf-8")
     raw = b"{}"
     graph_object = SimpleNamespace(
         object_id="capacity-package-graph",
@@ -2148,6 +2172,8 @@ def test_source_capacity_replay_evaluates_only_refutable_routes(
 ) -> None:
     """Keep every selected row while replaying only possible refutations."""
 
+    (tmp_path / "objects.vstd").write_text("{}", encoding="utf-8")
+    (tmp_path / "reasons.vstd").write_text("# Empty fixture ledger.\n", encoding="utf-8")
     def route(coordinate: str, mode: str, scope: str) -> dict[str, Any]:
         applicability = {
             "mode": mode,

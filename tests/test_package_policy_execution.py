@@ -23,6 +23,7 @@ PROVENANCE_NAMES = {
     "POLICY-1.1-provenance-input-scope", "POLICY-1.2-provenance-rule-defaults",
     "POLICY-2.1-provenance-decision-encoding", "POLICY-2.2-license-selection",
     "POLICY-3.1-incomplete-lineage", "POLICY-3.2-encoding-contradiction",
+    "POLICY-3.4-provenance-rule-selection-and-precedence",
 }
 ENFORCEMENT_NAMES = {
     "POLICY-1.3-enforcement-rule-semantics",
@@ -45,12 +46,13 @@ POLICY_ROUTES_BY_TIER = {
         "POLICY-3.1-incomplete-lineage",
         "POLICY-3.2-encoding-contradiction",
         "POLICY-3.3-enforcement-decision-correspondence",
+        "POLICY-3.4-provenance-rule-selection-and-precedence",
     },
 }
 POLICY_COORDINATES_BY_TIER = {
     1: {"POLICY-1.1", "POLICY-1.2", "POLICY-1.3"},
     2: {"POLICY-2.1", "POLICY-2.2", "POLICY-2.3"},
-    3: {"POLICY-3.1", "POLICY-3.2", "POLICY-3.3"},
+    3: {"POLICY-3.1", "POLICY-3.2", "POLICY-3.3", "POLICY-3.4"},
 }
 
 
@@ -130,6 +132,11 @@ def test_actual_policy_executions_satisfy_finite_claim(observations: dict[str, A
     ("POLICY-2.2", ("licenses", 2, "result", "verdict"), "VERIFIED"),
     ("POLICY-2.2", ("licenses", 6, "result", "passed"), False),
     ("POLICY-2.2", ("licenses", 3, "allowed"), None),
+    ("POLICY-2.2", ("licenses", 0, "result", "clauses"), [[1]]),
+    ("POLICY-2.2", ("licenses", 0, "result", "variable_map", "APPROVED_root"), True),
+    ("POLICY-2.2", ("joined_licenses", 2, "evidence", "target_artifact_id"), "unrelated"),
+    ("POLICY-2.2", ("joined_licenses", 2, "evidence", "member_values"), {"root": "UNAPPROVED"}),
+    ("POLICY-2.2", ("joined_licenses", 2, "evidence", "clauses"), [[1]]),
     ("POLICY-3.1", ("invalid", "no_revoked", "returned"), True),
     ("POLICY-3.1", ("cycle", "passed"), True),
     ("POLICY-3.2", ("controls", "direct-conflict", "returned"), True),
@@ -146,6 +153,23 @@ def test_policy_oracle_refuses_wrong_inputs_decisions_and_proofs(observations: d
         row = row[part]
     row[path[-1]] = replacement
     assert not execution.check_observations(coordinate, changed)
+
+
+def test_license_route_preserves_equivalent_order_and_requires_grounded_evidence(
+        observations: dict[str, Any]) -> None:
+    original, reordered, denied = observations["joined_licenses"]
+    assert original["allowed"] != reordered["allowed"]
+    assert original["evidence"] == reordered["evidence"]
+    assert denied["evidence"]["member_values"] == {"root-extra": "UNAPPROVED"}
+    assert execution.check_observations("POLICY-2.2", observations)
+
+    absent_clause = deepcopy(observations)
+    del absent_clause["licenses"][0]["result"]["clauses"]
+    assert not execution.check_observations("POLICY-2.2", absent_clause)
+
+    substituted_evidence = deepcopy(observations)
+    substituted_evidence["joined_licenses"][2]["evidence"] = original["evidence"]
+    assert not execution.check_observations("POLICY-2.2", substituted_evidence)
 
 
 @pytest.mark.parametrize("coordinate,section,name", [
@@ -205,7 +229,7 @@ def test_actual_policy_selection_reaches_package_and_focused_gate(declared_packa
                     if row["object_id"] == "external" and row["kind"] == "POLICY")
     assert contract["finite_check_status"] == "UNKNOWN"
     assert contract["status"] == "UNKNOWN" and contract["residual_requirements"]
-    assert report["status"] == "UNKNOWN" and not report["polished"]
+    assert report["status"] == "UNKNOWN" and not report["polished"], report["blockers"]
     gate = assess_object_gate("external", "POLICY-3.2-encoding-contradiction", root)
     assert gate["status"] == "PASS", gate["findings"]
     assert gate["instance"]["selected_package_check"]["replay"]["request"]["nonce"] != own[0]["selected_package_check"]["replay"]["request"]["nonce"]
@@ -301,3 +325,67 @@ def test_reviewed_policy_selection_is_explicit_idempotent_and_no_overwrite(confl
             {"path": execution.IMPLEMENTATION, "sha256": files[execution.IMPLEMENTATION]}
         ]
         assert len(row["obligations"]) == 3 and len(namespace["execution_checks"]) == 1
+
+
+def test_rule_profile_refuses_substituted_lineage_or_precedence():
+    from verifier.runtime import provenance_policy_worker
+
+    observed = provenance_policy_worker.observe()
+    assert execution.check_observations(execution.DECLARED_RULE_ROUTE, observed)
+    swapped = deepcopy(observed)
+    swapped["deep_lineages"][0]["decisions"]["licenses"]["target_artifact_id"] = "orphan"
+    assert not execution.check_observations(execution.DECLARED_RULE_ROUTE, swapped)
+    missing = {**observed, "deep_lineages": observed["deep_lineages"][:-1]}
+    assert not execution.check_observations(execution.DECLARED_RULE_ROUTE, missing)
+    conflict = deepcopy(observed)
+    conflict["controls"]["solver-conflict"]["returned"] = True
+    assert not execution.check_observations(execution.DECLARED_RULE_ROUTE, conflict)
+
+
+def test_declared_policy_rejects_substituted_call_evidence():
+    from verifier.runtime import provenance_policy_worker
+
+    observed = provenance_policy_worker.observe()
+    route = execution.DECLARED_RULE_ROUTE
+    assert execution.check_observations(route, observed)
+    for name in ("no_revoked", "all_valid", "licenses"):
+        for case, field, changed in (
+            ("positive", "target_artifact_id", "orphan"),
+            ("negative", "policy_id", "other-policy"),
+        ):
+            substituted = deepcopy(observed)
+            substituted["policy_calls"][name][case]["evidence"][field] = changed
+            assert not execution.check_observations(route, substituted)
+        absent = deepcopy(observed)
+        absent["policy_calls"][name]["absent"]["evidence"] = observed["policy_calls"][name]["positive"]["evidence"]
+        assert not execution.check_observations(route, absent)
+        override = deepcopy(observed)
+        override["policy_calls"][name]["override_returned"] = True
+        assert not execution.check_observations(route, override)
+    changed_selection = deepcopy(observed)
+    selections = changed_selection["policy_calls"]["licenses"]["selections"]
+    selections[1] = selections[0]
+    assert not execution.check_observations(route, changed_selection)
+
+
+def test_declared_policy_rejects_leaked_selections_cached_decisions_and_private_summary():
+    from verifier.runtime import provenance_policy_worker
+
+    observed = provenance_policy_worker.observe()
+    route = execution.DECLARED_RULE_ROUTE
+    assert execution.check_observations(route, observed)
+    calls = observed["policy_calls"]
+    stale = deepcopy(observed)
+    stale["policy_calls"]["licenses"]["selections"][2] = calls["licenses"]["selections"][1]
+    assert not execution.check_observations(route, stale)
+    rootless = deepcopy(observed)
+    rootless["rootless_evidence"] = calls["licenses"]["positive"]["evidence"]
+    assert not execution.check_observations(route, rootless)
+    for name in ("no_revoked", "all_valid", "licenses"):
+        uncaptured = deepcopy(observed)
+        wrong_case = "negative" if name == "licenses" else "positive"
+        uncaptured["policy_calls"][name]["after_revocation"] = calls[name][wrong_case]["summary"]
+        assert not execution.check_observations(route, uncaptured)
+        private = deepcopy(observed)
+        private["policy_calls"][name]["positive"]["summary"]["member_values"] = {}
+        assert not execution.check_observations(route, private)

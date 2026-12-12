@@ -19,6 +19,235 @@ from verifier.runtime import package_polish_schema_validation
 from verifier.runtime.public_cli import main
 
 
+def _documented_source_role_residual_report() -> dict:
+    """One checked retained demand without adopted source-role evidence."""
+    object_id = "vstd-amd-live-sensor"
+    object_digest = "sha256:" + "1" * 64
+    source_digest = "sha256:" + "2" * 64
+    collection_digest = "sha256:" + "3" * 64
+    kind = "ASSET"
+    route = next(row for row in package.package_source_contracts.catalog()
+                 if row["coordinate"] == "ASSET-1.90")
+    reason = "reasons.vstd: APPLIES; adoption/source truth remain NOT_ESTABLISHED."
+    basis = {"kind": kind, "declared": False, "necessity": "NECESSARY",
+             "reasons": [reason], "source_census_digest": source_digest}
+    classified = {"object_id": object_id, "declared_kinds": ["SENSOR"],
+                  "effective_kinds": ["ASSET", "SENSOR"],
+                  "necessary_kinds": ["ASSET", "SENSOR"],
+                  "kind_reasons": {"ASSET": [reason]},
+                  "classification": [{"kind": "ASSET", "decision": "UNRESOLVED",
+                      "detail_profile": "DOCUMENTED_APPLIES_RETENTION",
+                      "reason_decision": "APPLIES", "reason_status": "DOCUMENTED",
+                      "reason_id": "reason-asset", "semantic_classification_status": "NOT_ESTABLISHED"}]}
+    residual = {"source": "installed-package-variant-profile", "source_id": "ASSET-1.90",
+                "status": "UNKNOWN", "tier": 1,
+                "question": "Run or explicitly refute the exact installed package-variant route ASSET-1.90.",
+                "next_action": ["vstd", "gate", "--object", object_id,
+                                "--obligation", route["obligation_id"]]}
+    contract = {"object_id": object_id, "object_digest": object_digest, "kind": kind,
+                "status": "UNKNOWN", "finite_check_status": "PASS", "profile_status": "NOT_PROFILED",
+                "kind_requirement": basis,
+                "clauses": [{"coordinate": "ASSET-1.1", "closure_status": "PASS", "checker_status": "NOT_REQUIRED"}],
+                "residual_requirements": [residual]}
+    coverage = {"schema_version": "verifier-package-contract-coverage-2", "through_tier": 3,
+                "registry_digest": "sha256:" + "4" * 64, "collection_digest": collection_digest,
+                "source_census_digest": source_digest, "verifier_id": "verifier-core-self",
+                "expected_instance_count": 1, "observed_instance_count": 1,
+                "denominator_status": "PASS", "finite_check_status": "PASS",
+                "status": "UNKNOWN", "normative_coverage": "UNKNOWN", "contracts": [contract], "findings": []}
+    coverage["assessment_digest"] = binding.value_digest(coverage)
+    return {"requested_tier": 3, "package_graph": {"collection_digest": collection_digest,
+                "objects": [{"object_id": object_id, "object_digest": object_digest}]},
+            "kind_requirements": {"source_census_digest": source_digest, "objects": [classified],
+                                  "contract_coverage": coverage}}
+
+
+def test_documented_source_role_residual_is_actionable_without_selecting_a_new_route() -> None:
+    report = _documented_source_role_residual_report()
+    finding = package._source_role_residual_finding(report)
+    assert finding["status"] == "UNKNOWN"
+    assert finding["object_id"] == "vstd-amd-live-sensor"
+    assert finding["object_kind"] == "ASSET"
+    assert finding["coordinate"] == "ASSET-1.90"
+    assert finding["rerun_argv"] == ["vstd", "polish", "3"]
+    assert package._package_next_target([finding], 3) is None
+    import jsonschema
+    schema = json.loads((Path(package.__file__).parents[1] /
+        "schemas/verifier-manifest-package-polish-capacity-2.schema.json").read_bytes())
+    jsonschema.Draft202012Validator({"$defs": schema["$defs"],
+        "$ref": "#/$defs/finding"}).validate(finding)
+
+
+def test_documented_source_role_reaches_package_findings(monkeypatch: pytest.MonkeyPatch) -> None:
+    report = _documented_source_role_residual_report()
+    report["blockers"] = []
+    monkeypatch.setattr(manifest_gate, "package_findings", lambda _: [])
+    findings = package._package_findings_with_exact_native_focus(report)
+    assert len(findings) == 1 and findings[0]["coordinate"] == "ASSET-1.90"
+    assert findings[0]["status"] == "UNKNOWN"
+
+
+@pytest.mark.parametrize("mutation", ["unsealed", "cross_object", "cross_action", "missing_reason"])
+def test_documented_source_role_residual_refuses_unbound_or_cross_object_claim(mutation: str) -> None:
+    report = _documented_source_role_residual_report()
+    coverage = report["kind_requirements"]["contract_coverage"]
+    if mutation == "unsealed":
+        coverage["contracts"][0]["residual_requirements"][0]["source_id"] = "ASSET-2.90"
+    elif mutation == "cross_object":
+        coverage["contracts"][0]["object_id"] = "some-other-object"
+    elif mutation == "cross_action":
+        coverage["contracts"][0]["residual_requirements"][0]["next_action"][3] = "some-other-object"
+    else:
+        report["kind_requirements"]["objects"][0]["classification"][0]["reason_id"] = None
+    if mutation in {"cross_object", "cross_action"}:
+        coverage["assessment_digest"] = binding.value_digest({key: value for key, value in coverage.items()
+                                                               if key != "assessment_digest"})
+    assert package._source_role_residual_finding(report) is None
+
+
+@pytest.mark.parametrize("mutation", ["kind_reasons", "classification", "clauses",
+                                     "source_missing", "source_malformed",
+                                     "collection_missing", "collection_malformed"])
+def test_source_role_projection_rejects_malformed_shapes_and_unbound_digests(mutation: str) -> None:
+    report = _documented_source_role_residual_report()
+    coverage = report["kind_requirements"]["contract_coverage"]
+    entry = report["kind_requirements"]["objects"][0]
+    if mutation == "kind_reasons":
+        entry["kind_reasons"] = []
+    elif mutation == "classification":
+        entry["classification"] = ["not a classification"]
+    elif mutation == "clauses":
+        coverage["contracts"][0]["clauses"] = ["not a clause"]
+    elif mutation.startswith("source_"):
+        digest = None if mutation.endswith("missing") else "not-a-digest"
+        report["kind_requirements"]["source_census_digest"] = digest
+        coverage["source_census_digest"] = digest
+    else:
+        digest = None if mutation.endswith("missing") else "not-a-digest"
+        report["package_graph"]["collection_digest"] = digest
+        coverage["collection_digest"] = digest
+    coverage["assessment_digest"] = binding.value_digest({
+        key: value for key, value in coverage.items() if key != "assessment_digest"})
+    assert package._source_role_residual_finding(report) is None
+
+
+@pytest.mark.parametrize("factored", [False, True])
+def test_documented_source_role_survives_coverage_projection_and_refuses_rebinding(
+        monkeypatch: pytest.MonkeyPatch, factored: bool) -> None:
+    report = _documented_source_role_residual_report()
+    original = package._source_role_residual_finding(report)
+    assert original is not None
+    report["findings"] = [original]
+    if factored:
+        monkeypatch.setattr(package, "MAX_INLINE_CONTRACT_COVERAGE_BYTES", 1)
+    coverage = package._contract_coverage_reference(report["kind_requirements"]["contract_coverage"])
+    report["kind_requirements"]["contract_coverage"] = coverage
+    assert coverage["schema_version"].endswith("reference-2" if factored else "reference-1")
+    projected = package._source_role_residual_finding(report)
+    assert projected["coverage_assessment_verification"] == "UNVERIFIED_COMPACT_REFERENCE"
+    for key in ("object_id", "object_kind", "coordinate", "obligation_id", "status",
+                "coverage_assessment_digest", "coverage_contract", "rerun_argv"):
+        assert projected[key] == original[key]
+
+    changed = deepcopy(report)
+    changed["findings"][0]["coverage_contract"]["residual_requirements"][0]["next_action"][3] = "other-object"
+    assert package._source_role_residual_finding(changed) is None
+
+    changed = deepcopy(report)
+    changed_coverage = changed["kind_requirements"]["contract_coverage"]
+    if factored:
+        changed_coverage["contracts"][0][0] = "other-object"
+        changed_coverage["contracts_digest"] = binding.value_digest(changed_coverage["contracts"])
+    else:
+        changed_coverage["contracts"][0]["object_id"] = "other-object"
+    assert package._source_role_residual_finding(changed) is None
+
+
+def test_source_role_compact_reference_rejects_inconsistent_nonpass_count() -> None:
+    report = _documented_source_role_residual_report()
+    finding = package._source_role_residual_finding(report)
+    report["findings"] = [finding]
+    coverage = package._contract_coverage_reference(report["kind_requirements"]["contract_coverage"])
+    assert coverage["schema_version"].endswith("reference-1")
+    report["kind_requirements"]["contract_coverage"] = coverage
+    coverage["contracts"][0]["nonpass_clause_count"] = 999
+    assert package._source_role_residual_finding(report) is None
+
+
+@pytest.mark.parametrize("factored", [False, True])
+def test_source_role_compact_ledger_pointer_is_explicitly_unverified(
+        monkeypatch: pytest.MonkeyPatch, factored: bool) -> None:
+    report = _documented_source_role_residual_report()
+    original = package._source_role_residual_finding(report)
+    assert original["coverage_assessment_verification"] == "FULL_LEDGER_DIGEST_CHECKED"
+    report["findings"] = [original]
+    if factored:
+        monkeypatch.setattr(package, "MAX_INLINE_CONTRACT_COVERAGE_BYTES", 1)
+    coverage = package._contract_coverage_reference(report["kind_requirements"]["contract_coverage"])
+    report["kind_requirements"]["contract_coverage"] = coverage
+    # Equal, syntactically valid pointers are not authentication of omitted bytes.
+    coverage["assessment_digest"] = "sha256:" + "f" * 64
+    report["findings"][0]["coverage_assessment_digest"] = coverage["assessment_digest"]
+    projected = package._source_role_residual_finding(report)
+    assert projected["status"] == "UNKNOWN"
+    assert projected["coverage_assessment_verification"] == "UNVERIFIED_COMPACT_REFERENCE"
+    assert "source replay" in projected["coverage_assessment_boundary"].lower()
+
+
+def test_capacity_definition_index_preserves_exact_refusals() -> None:
+    applicability = {
+        "status": "PASS", "classification": "CONDITION_NOT_MET",
+        "assessment_required": True, "reason": "The condition is absent.",
+    }
+    body = {"definition_kind": "SEMANTIC", "applicability": applicability}
+    digest = binding.value_digest(body)
+    definition = {"definition_digest": digest, **body}
+    reason = "See pass_instance_definitions semantic definition " + digest + "."
+    row = {
+        "reason": reason,
+        "repository_realization": {
+            "schema_version": "verifier-pass-instance-definition-reference-2",
+            "semantic_definition_digest": digest,
+        },
+        "applicability": {
+            "status": "PASS", "classification": "CONDITION_NOT_MET",
+            "assessment_required": True, "reason": reason,
+        },
+    }
+    report = {"pass_instance_definitions": [definition]}
+    index = package._capacity_definition_index(report)
+    assert index is not None
+    assert package._capacity_source_applicability(
+        report, row, definition_index=index
+    ) == package._capacity_source_applicability(report, row) == applicability
+
+    duplicate = {"pass_instance_definitions": [definition, deepcopy(definition)]}
+    duplicate_index = package._capacity_definition_index(duplicate)
+    assert duplicate_index is not None
+    assert package._capacity_source_applicability(
+        duplicate, row, definition_index=duplicate_index
+    ) is None
+    forged = deepcopy(definition)
+    forged["applicability"]["reason"] = "changed after digesting"
+    forged_report = {"pass_instance_definitions": [forged]}
+    assert package._capacity_source_applicability(
+        forged_report, row,
+        definition_index=package._capacity_definition_index(forged_report),
+    ) is None
+
+    # Unusual values fall back to the original equality scan, including string
+    # subclasses that can compare equal to a valid digest and form a duplicate.
+    class DigestSubclass(str):
+        pass
+
+    unusual_digest = DigestSubclass(digest)
+    malformed = {"pass_instance_definitions": [
+        definition, {"definition_digest": unusual_digest},
+    ]}
+    assert package._capacity_definition_index(malformed) is None
+    assert package._capacity_source_applicability(malformed, row) is None
+
+
 def test_next_target_selects_exact_lowest_tier_example() -> None:
     findings = [
         {
@@ -53,10 +282,10 @@ def test_next_target_selects_exact_lowest_tier_example() -> None:
             "explanation": "A later tier is refuted.",
             "next_action": "Repair the later tier.",
             "object_id": "later-object",
-            "obligation_id": "VSTD-T2.1-later",
+            "obligation_id": "later-tier-2",
             "rerun_argv": [
                 "vstd", "gate", "--object", "later-object",
-                "--obligation", "VSTD-T2.1-later",
+                "--obligation", "later-tier-2",
             ],
         },
     ]
@@ -1539,7 +1768,18 @@ def declared_package(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[P
     """
     manifest = package.package_manifest.retained_contract(json.loads((ROOT / "objects.vstd").read_bytes()))
     (tmp_path / "objects.vstd").write_bytes(binding.canonical_bytes(manifest) + b"\n")
-    (tmp_path / "reasons.vstd").write_bytes((ROOT / "reasons.vstd").read_bytes())
+    # Keep fixture obligations inside the retained object graph. Tests that
+    # need the whole product ledger or another claim select it explicitly.
+    verifier, = (row["object_id"] for row in manifest["objects"]
+                 if row["object_kind"] == "VERIFIER")
+    (tmp_path / "reasons.vstd").write_text(
+        "reason fixture-verifier-check\n"
+        f"  about    {verifier}\n"
+        f"  claim    obligation {verifier} VERIFIER-1.1 REQUIRED\n"
+        "  basis    declared objects.vstd\n"
+        "  note     This fixture selects the verifier obligation for the aggregation test.\n",
+        encoding="utf-8",
+    )
     manifest_digest = binding.bytes_digest((tmp_path / "objects.vstd").read_bytes())
     monkeypatch.setattr(
         package_manifest_refresh,
@@ -2171,6 +2411,31 @@ def test_package_report_schema_accepts_real_declared_graph_and_refuses_false_pas
             validator.validate(altered)
 
 
+def test_legacy_checked_required_reason_keeps_unknown_applicability_and_seals(
+        declared_package: tuple) -> None:
+    """The authored reason survives without changing the published v1 question."""
+    root = declared_package[0]
+    selected = package.reason_integration.select_root_reasons(root)
+    checked = {(row["object_id"], row["coordinate"]): row
+               for row in selected.obligation_decisions if row["decision"] == "REQUIRED"}
+    report = package.assess_package_polish(3, root)
+    rows = [row for row in report["obligation_instances"]
+            if (row["object_id"], row["coordinate"]) in checked]
+    assert rows
+    for row in rows:
+        reason = checked[(row["object_id"], row["coordinate"])]
+        assert row["reason"] == reason["reason"]
+        assert row["repository_realization"]["root_reason"]["reason_id"] == reason["reason_id"]
+        assert row["applicability"]["status"] == "UNKNOWN"
+        assert row["applicability"]["classification"] == "UNDETERMINED"
+        assert "PACKAGE_INSTANCE_APPLICABILITY_NOT_ESTABLISHED" in row["blockers"]
+    assert report["reason_reconciliation"]["reconciled_obligation_count"] >= len(rows)
+    assert report["report_digest"] == binding.value_digest(
+        {key: value for key, value in report.items() if key != "report_digest"})
+    validation = package_polish_schema_validation.validate_package_polish_report(report)
+    assert validation.valid, validation.errors
+
+
 def test_seal_resource_failure_retains_reason_bearing_finding(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -2424,17 +2689,17 @@ def test_unselected_reason_provider_is_not_silently_replaced(declared_package: t
     manifest["obligation_reason_provider"] = {"selection_status": "NOT_SELECTED", "path": None, "sha256": None}
     (root / "objects.vstd").write_bytes(binding.canonical_bytes(manifest) + b"\n")
     report = package.assess_package_polish(3, root)
-    assert report["status"] == "UNKNOWN"
-    assert "PACKAGE_REASON_PROVIDER_NOT_SELECTED" in report["blockers"]
+    assert report["status"] == "FAIL"
+    assert "TIER_ZERO_REASON_AUTHORITY_DIFFERS" in report["blockers"]
     assert report["obligation_instances"] == [] and not calls
 
 
-def test_wrong_reason_provider_bytes_are_refuted(declared_package: tuple) -> None:
+def test_invalid_root_reason_bytes_are_refuted(declared_package: tuple) -> None:
     root, _, calls = declared_package
-    (root / "src/verifier/runtime/tier_zero_reasons.py").write_bytes(b"substituted\n")
+    (root / "reasons.vstd").write_bytes(b"\xff")
     report = package.assess_package_polish(3, root)
     assert report["status"] == "FAIL"
-    assert "PACKAGE_REASON_PROVIDER_DIGEST_DIFFERS" in report["blockers"]
+    assert "PACKAGE_ROOT_REASONS_UTF8_INVALID" in report["blockers"]
     assert not calls
 
 

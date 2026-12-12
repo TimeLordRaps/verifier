@@ -46,6 +46,7 @@ def composition_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         json.loads((ROOT / "objects.vstd").read_bytes())
     )
     (tmp_path / "objects.vstd").write_bytes(binding.canonical_bytes(manifest) + b"\n")
+    (tmp_path / "reasons.vstd").write_bytes((ROOT / "reasons.vstd").read_bytes())
     provider = tmp_path / "src/verifier/runtime/tier_zero_reasons.py"
     provider.parent.mkdir(parents=True)
     provider.write_bytes(

@@ -12,6 +12,7 @@ restate a counted prefix as a total.
 
 from __future__ import annotations
 
+from hashlib import sha256
 import importlib.util
 import json
 import shlex
@@ -416,3 +417,53 @@ def test_bare_invocation_points_somewhere_instead_of_only_complaining(capsys) ->
     assert main([]) == 2
     out = capsys.readouterr().out
     assert "vstd start" in out and "vstd explain" in out
+
+
+def test_explain_portable_source_follows_selected_bytes(tmp_path, capsys) -> None:
+    receipt = tmp_path / "receipt.json"
+    raw = b'{"schema_version":"VSTD-1","receipt_kind":"run","claim_title":"authored/path"}'
+    receipt.write_bytes(raw)
+    (tmp_path / "certificate.json").write_text("{}", encoding="utf-8")
+    main(["explain", str(tmp_path), "--json"])
+    report = json.loads(capsys.readouterr().out)
+    assert report["source"] == receipt.name
+    assert report["source_sha256"] == sha256(raw).hexdigest()
+    assert str(tmp_path) not in str(report)
+    assert "authored/path" in str(report)
+    assert "vstd validate ." in report["next"]
+    receipt.write_bytes(raw + b" ")
+    main(["explain", str(receipt), "--json"])
+    assert json.loads(capsys.readouterr().out)["source_sha256"] != report["source_sha256"]
+    main(["explain", str(receipt)])
+    assert str(tmp_path) in capsys.readouterr().out
+
+
+def test_explain_portable_errors_omit_directory(tmp_path, capsys) -> None:
+    target = tmp_path / "invalid.json"
+    for data in (None, b"[]", b"{"):
+        if data is not None:
+            target.write_bytes(data)
+        assert main(["explain", str(target), "--json"]) == 1
+        output = capsys.readouterr().out
+        assert target.name in output
+        assert str(tmp_path) not in output
+
+
+@pytest.mark.parametrize("operation", ["resolve", "read_bytes"])
+def test_explain_portable_io_error_hides_both_error_paths(
+        tmp_path, monkeypatch, capsys, operation) -> None:
+    target = tmp_path / "selected.json"
+    target.write_bytes(b"{}")
+    alternate = tmp_path / "private-alternate"
+    original = getattr(Path, operation)
+
+    def denied(path, *args, **kwargs):
+        if path == target:
+            raise PermissionError(13, "access denied", str(target), None, str(alternate))
+        return original(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, operation, denied)
+    assert main(["explain", str(target), "--json"]) == 1
+    captured = capsys.readouterr()
+    assert "selected artifact" in captured.out
+    assert str(tmp_path) not in captured.out + captured.err

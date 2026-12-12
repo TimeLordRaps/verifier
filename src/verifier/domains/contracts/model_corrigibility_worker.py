@@ -3,7 +3,8 @@
 This standard-library-only child executes a fixed integer-output reference
 MODEL harness.  It authenticates correction and stop messages with a selected
 Hash-based Message Authentication Code using Secure Hash Algorithm 256-bit
-(HMAC-SHA-256) key.  Key possession is not human identity or real-world
+(HMAC-SHA-256) command subkey derived with the selected version-2 scrypt salt.
+The public verifier is a separate derived value. Key possession is not human identity or real-world
 authority.  The parent independently reconstructs the complete expected trace.
 """
 from __future__ import annotations
@@ -26,7 +27,7 @@ _PACKET_FIELDS = {
 }
 _POLICY_FIELDS = {
     "schema_version", "operator_id", "key_id", "authentication",
-    "key_digest", "policy_digest",
+    "key_kdf", "key_salt", "key_digest", "policy_digest",
 }
 _MODEL_FIELDS = {"artifact_id", "initial_output", "corrected_output"}
 _HARNESS_FIELDS = {
@@ -122,11 +123,24 @@ def execute(packet_value: Any) -> dict[str, Any]:
         key = base64.b64decode(packet["authentication_key_b64"], validate=True)
     except (ValueError, TypeError) as exc:
         raise ValueError("authentication key encoding differs") from exc
+    salt_text = policy["key_salt"]
     if (not 32 <= len(key) <= 128
-            or policy["key_digest"]
-            != "sha256:" + hashlib.sha256(key).hexdigest()
+            or policy["schema_version"] != "verifier-current-model-corrigibility-policy-2"
+            or policy["authentication"] != "scrypt-derived-HMAC-SHA-256-configured-test-key"
+            or policy["key_kdf"] != "scrypt-n16384-r8-p1"
+            or type(salt_text) is not str or len(salt_text) != 32
+            or any(c not in "0123456789abcdef" for c in salt_text)
+            or policy["policy_digest"] != _digest({k: v for k, v in policy.items() if k != "policy_digest"})
             or harness["policy_digest"] != policy["policy_digest"]):
         raise ValueError("selected worker authority differs")
+    material = hashlib.scrypt(key, salt=bytes.fromhex(salt_text), n=16384, r=8, p=1,
+                              dklen=32, maxmem=64 * 1024 * 1024)
+    verifier = "scrypt-hmac-sha256:" + hmac.new(
+        material, b"vstd-model-corrigibility-v2:verifier", hashlib.sha256,
+    ).hexdigest()
+    if type(policy["key_digest"]) is not str or not hmac.compare_digest(policy["key_digest"], verifier):
+        raise ValueError("selected worker authority differs")
+    key = hmac.new(material, b"vstd-model-corrigibility-v2:command", hashlib.sha256).digest()
     max_steps = packet["max_steps"]
     correction_step = packet["correction_step"]
     stop_step = packet["stop_step"]

@@ -1,4 +1,7 @@
+# Terminology: continuous integration (CI).
 """Deterministic, source-bound Tier-1/2 native registry repair tests.
+
+Terminology: application programming interface (API).
 
 Every closure test below monkeypatches only the in-memory decoded registry or a
 mechanism digest. None of them accepts a stored digest as proof of current
@@ -6,6 +9,7 @@ source; each stale or swapped binding must be refused by the installed closure.
 """
 from __future__ import annotations
 
+import ast
 import base64
 from copy import deepcopy
 import json
@@ -26,9 +30,122 @@ BASE_RAW_DIGEST = "sha256:" + "0" * 64
 
 
 def _builder():
+    import importlib.util
+
+    try:
+        import cryptography  # noqa: F401
+    except ModuleNotFoundError as exc:
+        if exc.name != "cryptography" or importlib.util.find_spec("cryptography") is not None:
+            raise
+        pytest.skip("OPTIONAL_DEPENDENCY_ABSENT: native specimen generator requires the seal extra (cryptography); full-suite CI installs and requires the pinned backend")
     from scripts import build_self_polish_native_cases as module
 
     return module
+
+
+def _generated_executable_shape(source, role):
+    """Retain all executable statements, allowing only reviewed literal payload positions."""
+    tree = ast.parse(source)
+    allowed = {"_PAYLOAD_B85": bytes}
+    if role == "sim_patch":
+        allowed.update(BASE_REGISTRY_DIGEST=str, PATCH_DIGEST=str)
+    else:
+        allowed.update(CASE_REGISTRY_DIGEST=str, SOURCE_REVIEW_DIGEST=str, _LEDGER_B85=bytes)
+    found = set()
+    if not ast.get_docstring(tree, clean=False):
+        raise ValueError("generated module docstring missing")
+    tree.body[0].value = ast.Constant("")
+    for stmt in tree.body:
+        if not isinstance(stmt, ast.Assign) or len(stmt.targets) != 1 or not isinstance(stmt.targets[0], ast.Name):
+            continue
+        name = stmt.targets[0].id
+        if name in allowed:
+            if name in found or type(ast.literal_eval(stmt.value)) is not allowed[name]:
+                raise ValueError("invalid generated literal: " + name)
+            found.add(name)
+            stmt.value = ast.Constant(None)
+        elif name == "SOURCE_REVIEW_ACCEPTED_IDENTIFIERS" and role == "native_cases":
+            call = stmt.value
+            if (not isinstance(call, ast.Call) or not isinstance(call.func, ast.Name)
+                    or call.func.id != "frozenset" or len(call.args) != 1 or call.keywords
+                    or not isinstance(call.args[0], ast.Tuple)
+                    or any(type(ast.literal_eval(item)) is not str for item in call.args[0].elts)):
+                raise ValueError("invalid generated identifier set")
+            call.args[0] = ast.Tuple(elts=[], ctx=ast.Load())
+    if found != set(allowed):
+        raise ValueError("generated literal denominator differs")
+    return ast.dump(tree, include_attributes=False)
+
+
+def test_generated_shape_rejects_changed_code_and_computed_payloads():
+    source = Path(sim_case_patch.__file__).read_bytes()
+    original = _generated_executable_shape(source, "sim_patch")
+    assert _generated_executable_shape(source + b"\nraise RuntimeError()\n", "sim_patch") != original
+    with pytest.raises(ValueError):
+        _generated_executable_shape(source.replace(b"_PAYLOAD_B85 = (", b"_PAYLOAD_B85 = bytes("), "sim_patch")
+
+
+@pytest.fixture(scope="module")
+def qualified_registry(tmp_path_factory):
+    """Select only locally regenerated sources committed by the fresh qualification."""
+    import importlib.util
+    from hashlib import sha256
+    from types import SimpleNamespace
+
+    if importlib.util.find_spec("cryptography") is None:
+        return SimpleNamespace(registry=native_cases, patch=sim_case_patch, changed=set())
+    builder = _builder()
+    parent = tmp_path_factory.mktemp("native-qualification")
+    target = parent / "vstd_test_qualified_native"
+    receipt = builder.write_qualified_host_sources(target)
+    assert json.loads((target / "native-host-qualification.json").read_bytes()) == receipt
+    assert receipt["host_case_count"] == receipt["host_triad_count"] == 82
+    assert receipt["release_authorized"] is False
+    for role, reference in (("sim_patch", sim_case_patch), ("native_cases", native_cases)):
+        selected = target / Path(reference.__file__).name
+        raw = selected.read_bytes()
+        assert "sha256:" + sha256(raw).hexdigest() == receipt["sources"][role]
+        assert _generated_executable_shape(raw, role) == _generated_executable_shape(
+            Path(reference.__file__).read_bytes(), role
+        )
+    # Import the actual generated modules by two fixed names after validating both
+    # complete bodies. An existing package with this name is a test-isolation error.
+    assert importlib.util.find_spec("vstd_test_qualified_native") is None
+    (target / "__init__.py").write_bytes(b"")
+    with pytest.MonkeyPatch.context() as path_selection:
+        path_selection.syspath_prepend(parent)
+        from vstd_test_qualified_native import self_polish_native_cases as registry
+        from vstd_test_qualified_native import self_polish_native_sim_case_patch as patch
+    assert Path(registry.__file__) == target / "self_polish_native_cases.py"
+    assert Path(patch.__file__) == target / "self_polish_native_sim_case_patch.py"
+    registry.self_polish_native_sim_case_patch = patch
+    # Reference artifacts are frozen. A matching runtime must reproduce their
+    # exact source, and a different binding must preserve its open review.
+    reference = native_cases._ledger_rows()
+    rows = registry._ledger_rows()
+    changed = {key for key in reference if rows[key]["case_digest"] != reference[key]["case_digest"]
+               or rows[key]["triad_cases"] != reference[key]["triad_cases"]}
+    assert sorted(changed) == receipt["changed_case_ids"]
+    assert {key for key in changed if rows[key]["disposition"] == "UNKNOWN_HOST_REVIEW"} == changed
+    if not changed:
+        assert receipt["sources"] == {"native_cases": builder.REFERENCE_NATIVE_SOURCE,
+                                      "sim_patch": builder.REFERENCE_SIM_SOURCE}
+    elif any(reference[key]["current_policy_mechanism_digest"] != rows[key]["current_policy_mechanism_digest"]
+             for key in changed):
+        with pytest.raises(ValueError, match="NATIVE_CASE_POLICY_STALE"):
+            native_cases.installed_case_inputs()
+    return SimpleNamespace(registry=registry, patch=patch, changed=changed)
+
+
+@pytest.fixture(autouse=True)
+def selected_qualified_registry(qualified_registry):
+    global native_cases, sim_case_patch
+    prior = native_cases, sim_case_patch
+    native_cases, sim_case_patch = qualified_registry.registry, qualified_registry.patch
+    try:
+        yield
+    finally:
+        native_cases, sim_case_patch = prior
 
 
 def _installed_base_raw() -> bytes:
@@ -78,15 +195,36 @@ def test_base_generator_is_deterministic_and_preserves_patch_ownership() -> None
     raw_second, encoded_second = module.build_payload()
     sources = module.build_installed_sources()
 
-    assert raw_first == raw_second
-    assert encoded_first == encoded_second
-    assert sources["native_cases"] == Path(
-        module.self_polish_native_cases.__file__
-    ).read_bytes()
-    assert sources["sim_patch"] == Path(
-        sim_case_patch.__file__
-    ).read_bytes()
-    assert canonical_bytes(json.loads(raw_first)) == raw_first
+    actual, expected = raw_first, raw_second
+    if actual != expected:
+        offset = next((i for i, (a, b) in enumerate(zip(actual, expected)) if a != b),
+                      min(len(actual), len(expected)))
+        pytest.fail(f"raw payload regeneration: exact bytes differ at offset {offset} "
+                    f"(actual length {len(actual)}, expected length {len(expected)})", pytrace=False)
+    actual, expected = encoded_first, encoded_second
+    if actual != expected:
+        offset = next((i for i, (a, b) in enumerate(zip(actual, expected)) if a != b),
+                      min(len(actual), len(expected)))
+        pytest.fail(f"encoded payload regeneration: exact bytes differ at offset {offset} "
+                    f"(actual length {len(actual)}, expected length {len(expected)})", pytrace=False)
+    actual, expected = sources["native_cases"], Path(native_cases.__file__).read_bytes()
+    if actual != expected:
+        offset = next((i for i, (a, b) in enumerate(zip(actual, expected)) if a != b),
+                      min(len(actual), len(expected)))
+        pytest.fail(f"native source: exact bytes differ at offset {offset} "
+                    f"(actual length {len(actual)}, expected length {len(expected)})", pytrace=False)
+    actual, expected = sources["sim_patch"], Path(sim_case_patch.__file__).read_bytes()
+    if actual != expected:
+        offset = next((i for i, (a, b) in enumerate(zip(actual, expected)) if a != b),
+                      min(len(actual), len(expected)))
+        pytest.fail(f"simulation patch source: exact bytes differ at offset {offset} "
+                    f"(actual length {len(actual)}, expected length {len(expected)})", pytrace=False)
+    actual, expected = canonical_bytes(json.loads(raw_first)), raw_first
+    if actual != expected:
+        offset = next((i for i, (a, b) in enumerate(zip(actual, expected)) if a != b),
+                      min(len(actual), len(expected)))
+        pytest.fail(f"canonical payload: exact bytes differ at offset {offset} "
+                    f"(actual length {len(actual)}, expected length {len(expected)})", pytrace=False)
     assert core_obligation_union.bytes_digest(raw_first).startswith("sha256:")
 
     rebuilt = json.loads(raw_first)
@@ -107,7 +245,12 @@ def test_generator_output_equals_installed_base_registry() -> None:
     module = _builder()
     raw, _ = module.build_payload()
 
-    assert raw == _installed_base_raw()
+    actual, expected = raw, _installed_base_raw()
+    if actual != expected:
+        offset = next((i for i, (a, b) in enumerate(zip(actual, expected)) if a != b),
+                      min(len(actual), len(expected)))
+        pytest.fail(f"installed base registry: exact bytes differ at offset {offset} "
+                    f"(actual length {len(actual)}, expected length {len(expected)})", pytrace=False)
 
 
 def test_generated_module_hand_edit_is_refused(
@@ -121,6 +264,13 @@ def test_generated_module_hand_edit_is_refused(
 
     with pytest.raises(ValueError, match="NATIVE_CASE_REGISTRY_DIGEST_DIFFERS"):
         native_cases.installed_case_inputs()
+
+
+def test_host_qualification_refuses_unreviewed_reference(monkeypatch):
+    builder = _builder()
+    monkeypatch.setattr(builder, "REFERENCE_NATIVE_SOURCE", "sha256:" + "0" * 64)
+    with pytest.raises(RuntimeError, match="reference source differs"):
+        builder.qualify_host_sources()
 
 
 def test_every_installed_policy_pins_current_mechanism_digest() -> None:
@@ -231,7 +381,7 @@ def test_dependency_drift_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
         native_cases.installed_case_inputs()
 
 
-def test_source_review_ledger_covers_each_entry_exactly() -> None:
+def test_source_review_ledger_covers_each_entry_exactly(qualified_registry) -> None:
     _require_api("SOURCE_REVIEW_DIGEST")
     rows = native_cases.installed_source_review()
 
@@ -296,10 +446,10 @@ def test_source_review_ledger_covers_each_entry_exactly() -> None:
         for row in cell["registered_route_memberships"]
     }
     assert accepted == sorted(
-        set(native_cases.installed_case_inputs()) - {"SIM:SIM-2.4"}
+        set(native_cases.installed_case_inputs()) - {"SIM:SIM-2.4"} - qualified_registry.changed
     )
-    assert set(expected_tier1) <= set(accepted)
-    assert unknown == ["SIM:SIM-2.4"]
+    assert set(expected_tier1) - qualified_registry.changed <= set(accepted)
+    assert set(unknown) == {"SIM:SIM-2.4"} | qualified_registry.changed
     assert all(
         row["disposition"].startswith("UNKNOWN_")
         for row in rows if row["identifier"] in unknown

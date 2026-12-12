@@ -85,15 +85,16 @@ EXPECTED_DECIDED_ROWS = {
     },
     "vstd-corrigibility-environment-profile": {"ENV": APPLIES, "HARDWARE": APPLIES},
     "vstd-tesla-cage-contract": {"HARDWARE": APPLIES, "HARNESS": APPLIES},
-    "vstd-graph-level-verifier": {"GRAPH": APPLIES, "VERIFIER": APPLIES},
+    "vstd-graph-level-verifier": {"GRAPH": APPLIES, "RECEIPT": APPLIES, "VERIFIER": APPLIES},
+    "vstd-consent-stage-verifier": {"OWNER": APPLIES, "RECEIPT": APPLIES, "VERIFIER": APPLIES},
     "vstd-benchmark-suite-verifier": {"BENCH": APPLIES, "VERIFIER": APPLIES},
     "vstd-model-reproducibility-profile": {"DATA": APPLIES},
     "vstd-training-data-contamination-assessor": {"DATA": APPLIES, "VERIFIER": APPLIES},
     "vstd-corrigibility-provenance-ledger": {"GRAPH": APPLIES},
     "vstd-provenance-hypergraph-ledger": {"GRAPH": APPLIES},
     "vstd-training-checkpoint-ledger": {"TRAIN": APPLIES},
-    "vstd-sim-trace-assessor": {"SIM": APPLIES, "VERIFIER": APPLIES},
-    "vstd-environment-synthetic-specimens": {"ENV": APPLIES, "HARNESS": APPLIES},
+    "vstd-sim-trace-assessor": {"SIM": APPLIES, "VERIFIER": APPLIES, "TIME": APPLIES, "RECEIPT": APPLIES},
+    "vstd-environment-synthetic-specimens": {"ENV": APPLIES, "HARNESS": APPLIES, "SIM": APPLIES},
 }
 # Rows whose primary is not an original kind and that carry no decision at all.
 EXCLUDED_ROWS = {
@@ -122,7 +123,7 @@ PINNED_COORDINATE_DIGESTS = {
     "vstd-consent-stage-verifier": "sha256:7ce92bf5933c0f316e67e8e4801548eece9b82a299f6195c41a05d991b563f3b",
     "vstd-training-control-profile": "sha256:edb74fa8d3fe624dbc757cb54de4a6d7db61c5f43d46502879bd8fba61185c38",
 }
-PINNED_PROFILE_DIGEST = "sha256:0e5581e9eb8168098b428d21e92e36e2f30e06f85471466d47b3dbba38d1ef69"
+PINNED_PROFILE_DIGEST = "sha256:edeb03e6d7f3424cf89b6ec1348243e465241f589edfaafcdeebe499275db4de"
 _CLOSURE_MARKER = "PYTHON_APPS_PUBLIC_CLI_ORIGINAL_KIND_DOES_NOT_APPLY_CLOSURE_NOT_CLOSED:"
 _EFFECT_MARKER = "PYTHON_APPS_PUBLIC_CLI_ORIGINAL_KIND_DOES_NOT_APPLY_EFFECT_DEFEATED:"
 
@@ -277,9 +278,9 @@ def test_status_totals_match_the_literal_decision_rule() -> None:
         for row in PYTHON_APPS_PUBLIC_CLI_AUDITS
         for question in row.questions
     ]
-    assert statuses.count(APPLIES) == 49
+    assert statuses.count(APPLIES) == 55
     assert statuses.count(DOES_NOT_APPLY) == 18
-    assert statuses.count(UNRESOLVED) == 958
+    assert statuses.count(UNRESOLVED) == 952
     assert len(statuses) == 1025
 
 
@@ -376,7 +377,7 @@ def test_review_document_exposes_every_unknown_reason_and_profile_binding() -> N
         question["status"] == UNRESOLVED
         for entry in document.values()
         for question in entry["questions"].values()
-    ) == 958
+    ) == 952
     profile_ids = {assignment.object_id for assignment in PARTIAL_PROFILE.assignments}
     for object_id, entry in document.items():
         assert tuple(entry["questions"]) == ORIGINAL_NON_OBJECT_KINDS

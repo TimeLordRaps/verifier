@@ -245,7 +245,7 @@ def test_review_paths_are_current_ordinary_files_with_pinned_inventory() -> None
         raw = target.read_bytes()
         inventory.append(f"{path}\t{len(raw)}\t{sha256(raw).hexdigest()}")
     assert _line_digest(inventory) == (
-        "6e1e30cddbe47d434b2627acad8a4921d072419d03071c8ede7d322f3a02945e"
+        "77b0cb9311cfabf8baffa484ed6097a4c3f67d6ca51b3a91b13029d3bb969a8a"
     )
 
 
@@ -692,3 +692,49 @@ def test_apply_rejects_shared_or_cyclic_mutable_referents_atomically(
     ):
         review.apply_package_semantic_review_core(root, rows, files)
     assert rows == before
+
+
+def test_core_graph_reopens_and_replays_exact_source_grants():
+    from verifier.runtime import package_manifest_migration as migration
+    from verifier.runtime import package_manifest_refresh as publication
+    from verifier.runtime.package_original_kind_catalog_retained import RETAINED_PARTIAL_PROFILE
+    from verifier.runtime.package_original_kind_review import apply_original_kind_profile
+
+    owner = review.CORE_OBJECT_ID
+    rows = _row()
+    files = _repository_files()
+    native = review.apply_package_semantic_review_core(ROOT, rows, files)[owner]
+    retained = apply_original_kind_profile(
+        ROOT, rows, files, RETAINED_PARTIAL_PROFILE, selected_object_ids=(owner,)
+    )[owner]
+    prior = deepcopy(native)
+    kinds = migration._CORE_GRAPH_REVIEW_KINDS
+    path = migration._CORE_GRAPH_PATH
+    for kind in kinds:
+        source = native if kind in review.REVIEW_KINDS else retained
+        prior["classification"][kind] = deepcopy(source["classification"][kind])
+    names = [key for key in prior["obligations"] if key.split("-", 1)[0] in kinds]
+    for cell in [prior["classification"][k] for k in kinds] + [prior["obligations"][k] for k in names]:
+        for ref in cell["evidence"]:
+            if ref["path"] == path:
+                ref["sha256"] = "sha256:0487e17fc19fb5397787a4c1582bedf0910169b5d58ed96eff40ddc224e555dc"
+    previous = {owner: prior}
+    candidate = deepcopy(previous)
+    delta = {"path": path, "object_id": owner, "classifications": list(kinds), "obligations": names}
+    gaps = migration._reopen_rows(candidate, [delta], previous)
+    producers = {}
+    migration._readopt_core_graph_source(ROOT, candidate, previous, files, gaps, producers)
+    classes, bindings = publication._recorded_core_graph_source_cells(ROOT, previous, candidate, files, producers)
+    assert classes == {(owner, kind) for kind in kinds} and len(classes) == 16
+    assert bindings == {(owner, name) for name in names} and len(bindings) == 12
+    assert gaps[0]["classifications"] == [] and gaps[0]["obligations"] == []
+
+    changed = deepcopy(candidate)
+    changed[owner]["obligations"][names[0]]["reason"] = "substituted"
+    assert publication._recorded_core_graph_source_cells(ROOT, previous, changed, files, producers) == (
+        classes, bindings - {(owner, names[0])}
+    )
+    wrong_files = {**files, path: _digest(b"substituted")}
+    assert publication._recorded_core_graph_source_cells(ROOT, previous, candidate, wrong_files, producers) == (
+        set(), set()
+    )

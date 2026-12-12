@@ -129,9 +129,36 @@ def select_execution(root: Path, retained: dict[str, Any]) -> dict[str, Any]:
     return document
 
 
+# These two real assessments have a finite integration-test watchdog.
+# Product worker and checker deadlines remain independently enforced.
+@pytest.mark.timeout(180)
 def test_selected_manifest_execution_reaches_package_and_focused_gates(declared_package: tuple, monkeypatch: pytest.MonkeyPatch) -> None:
     root, retained, _ = declared_package
     select_execution(root, retained)
+    # Bind the temporary specimen's authority to its fourteen external TRANSACTION
+    # obligations. The checkout ledger names owners absent from this fixture.
+    # REQUIRED retains each route; it supplies no checker or whole-package PASS.
+    own_coordinates = {
+        "TRANSACTION-1.3", "TRANSACTION-1.4", "TRANSACTION-2.3",
+        "TRANSACTION-2.4", "TRANSACTION-3.3", "TRANSACTION-3.4",
+    }
+    other_coordinates = {
+        "TRANSACTION-1.1", "TRANSACTION-1.2", "TRANSACTION-1.5",
+        "TRANSACTION-2.1", "TRANSACTION-2.2", "TRANSACTION-2.5",
+        "TRANSACTION-3.1", "TRANSACTION-3.2",
+    }
+    assert {item["coordinate"] for item in execution.catalog()} == own_coordinates
+    (root / "reasons.vstd").write_text(
+        "\n".join(
+            f"reason manifest-publication-fixture-{coordinate.removeprefix('TRANSACTION-')}\n"
+            f"  claim obligation external {coordinate} REQUIRED\n"
+            "  basis declared objects.vstd\n"
+            "  note This finite publication specimen requires the selected route; "
+            "checker fulfillment and whole-package conformance remain unestablished.\n"
+            for coordinate in sorted(own_coordinates | other_coordinates)
+        ),
+        encoding="utf-8",
+    )
     calls, execute = [], execution._execute
 
     def counted(*args: Any, **kwargs: Any) -> dict:
@@ -143,7 +170,8 @@ def test_selected_manifest_execution_reaches_package_and_focused_gates(declared_
     rows = [row for row in report["obligation_instances"] if row["object_id"] == "external" and row["object_kind"] == "TRANSACTION"]
     own = [row for row in rows if row["coordinate"] in {item["coordinate"] for item in execution.catalog()}]
     other = [row for row in rows if row not in own]
-    assert len(own) == len(other) == 6
+    assert len(own) == len(own_coordinates) and {row["coordinate"] for row in own} == own_coordinates
+    assert len(other) == len(other_coordinates) and {row["coordinate"] for row in other} == other_coordinates
     assert all(row["status"] == "PASS" for row in own), own
     assert all(row["status"] == "UNKNOWN" and row["selected_package_check"] is None for row in other)
     assert calls == [1] and report["status"] == "UNKNOWN" and not report["polished"]
@@ -155,6 +183,9 @@ def test_selected_manifest_execution_reaches_package_and_focused_gates(declared_
     assert gate["instance"]["selected_package_check"]["replay"]["request"]["nonce"] != own[0]["selected_package_check"]["replay"]["request"]["nonce"]
 
 
+# These refusal cases still perform a real source-bound focused assessment.
+# Bound the integration observation without changing product deadlines.
+@pytest.mark.timeout(180)
 @pytest.mark.parametrize("fault", ["unowned", "stale-source", "empty-reason", "unavailable", "stale-response"])
 def test_selection_failures_never_borrow_a_pass(selected_root: Path, monkeypatch: pytest.MonkeyPatch, fault: str) -> None:
     document = select_execution(selected_root, json.loads((selected_root / "objects.vstd").read_bytes()))

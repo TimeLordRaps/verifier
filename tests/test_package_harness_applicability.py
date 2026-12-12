@@ -1,4 +1,7 @@
-"""Falsification controls for the non-executing package launch denominator."""
+"""Falsification controls for the non-executing package launch denominator.
+
+Terminology: abstract syntax tree (AST).
+"""
 from __future__ import annotations
 
 import ast
@@ -12,6 +15,27 @@ from verifier.runtime import package_harness_applicability as harness
 
 ROOT = Path(__file__).parents[1]
 WORKER_CONTAINER = '''WORKER = """import subprocess\nsubprocess.run([\"compiler\"])\nsubprocess.run([\"subject\"])\n"""\n'''
+
+
+def test_location_free_launch_digests_preserve_literals_and_enclosing_syntax():
+    source = "class Controller:\n    async def run(self):\n        subprocess.run(['literal type_params=[]'])\n"
+
+    def digests(text):
+        tree = ast.parse(text)
+        call, = (node for node in ast.walk(tree) if isinstance(node, ast.Call))
+        before = ast.dump(tree, include_attributes=True)
+        result = harness._ast_digest(tree), harness._call_digest(call)
+        assert ast.dump(tree, include_attributes=True) == before
+        return result
+
+    tree_digest, call_digest = digests(source)
+    assert tree_digest == "sha256:e9c95ac4f46a5d9455934e59dba0dc54df339dbaf7c5044463241562828ead33"
+    assert call_digest == "sha256:a0d3d3e5420c2131d55ff81c657a4df29452ac58c301111323eecaca8b781e66"
+    assert digests("# location change\n" + source) == (tree_digest, call_digest)
+    renamed_tree, unchanged_call = digests(source.replace("Controller", "Peer"))
+    assert renamed_tree != tree_digest and unchanged_call == call_digest
+    changed_tree, changed_call = digests(source.replace("literal type_params=[]", "literal"))
+    assert changed_tree != tree_digest and changed_call != call_digest
 
 
 def repository(tmp_path: Path, source: str, worker: str = WORKER_CONTAINER) -> Path:
@@ -116,15 +140,15 @@ def _mutant_tree(tmp_path: Path, relative: str, old: str, new: str) -> tuple[Pat
     return root, scoped
 
 
-def test_current_package_has_exact_reviewed_45_direct_launch_denominator() -> None:
+def test_current_package_has_exact_reviewed_46_direct_launch_denominator() -> None:
     report = harness.assess_repository(ROOT)
     assert report["status"] == "PASS", report["findings"]
-    assert report["declared_launch_count"] == report["discovered_launch_count"] == 45
-    assert report["ordinary_launch_count"] == 39
+    assert report["declared_launch_count"] == report["discovered_launch_count"] == 46
+    assert report["ordinary_launch_count"] == 40
     assert report["embedded_launch_count"] == 6
     assert report["profile"] == "verifier-self-direct-python-launches-1"
     assert report["applicability"] == "VERIFIER_SELF_ONLY"
-    assert len(harness.PACKAGE_LAUNCH_DECLARATIONS) == 45
+    assert len(harness.PACKAGE_LAUNCH_DECLARATIONS) == 46
     assert all(row["necessity_reason"].strip() for row in harness.PACKAGE_LAUNCH_DECLARATIONS)
     assert all(row["unobserved_gaps"] for row in harness.PACKAGE_LAUNCH_DECLARATIONS)
     # The removed capture_run row was the only PARENT_INTERFACE_OBSERVED row; it is not
@@ -139,12 +163,12 @@ def test_current_package_has_exact_reviewed_45_direct_launch_denominator() -> No
     assert "not a generic third-party package requirement" in report["claim_boundary"]
 
 
-def test_reviewed_denominator_is_exactly_the_live_45_identity_set() -> None:
+def test_reviewed_denominator_is_exactly_the_live_46_identity_set() -> None:
     discovery = harness.discover_repository(ROOT)
     assert discovery["status"] == "PASS", discovery["issues"]
     live = {row["launch_id"] for row in discovery["launches"]}
     catalog = _catalog_by_id()
-    assert len(harness.PACKAGE_LAUNCH_DECLARATIONS) == len(catalog) == len(live) == 45
+    assert len(harness.PACKAGE_LAUNCH_DECLARATIONS) == len(catalog) == len(live) == 46
     assert set(catalog) == live
     assert ADDED_LAUNCH_IDS <= live
     assert len(ADDED_LAUNCH_IDS) == 10
@@ -152,7 +176,8 @@ def test_reviewed_denominator_is_exactly_the_live_45_identity_set() -> None:
     assert len(REASONING_LAUNCH_IDS) == 5
     assert not (REMOVED_LAUNCH_IDS & live)
     # 32 prior - 2 removed = 30 retained; 10 earlier and 5 reasoning additions.
-    assert len(live - ADDED_LAUNCH_IDS - REASONING_LAUNCH_IDS) == 30
+    fixture, = (key for key in live if "/fixture_recovery_inputs.py|" in key)
+    assert len(live - ADDED_LAUNCH_IDS - REASONING_LAUNCH_IDS - {fixture}) == 30
 
 
 def test_removed_capture_run_launch_is_absent_because_it_routes_through_owned_process() -> None:
@@ -168,7 +193,9 @@ def test_removed_capture_run_launch_is_absent_because_it_routes_through_owned_pr
 def test_removed_execute_bound_launch_is_relocated_with_the_same_call_ast() -> None:
     execute = _top_level_function("src/verifier/runtime/package_execution.py", "execute_bound")
     calls = _calls_in(execute)
-    assert "subprocess.run" not in calls and "_run_package_worker" in calls
+    assert "subprocess.run" not in calls and "_execute_exchange" in calls
+    shared = _calls_in(_top_level_function("src/verifier/runtime/package_execution.py", "_execute_exchange"))
+    assert "subprocess.run" not in shared and "_run_package_worker" in shared
     discovery = harness.discover_repository(ROOT)
     relocated = [row for row in discovery["launches"]
                  if row["scope"] == "<module>.<locals>._run_package_worker"]
@@ -298,7 +325,7 @@ def test_policy_repository_state_same_call_semantics_mutant_is_refuted(tmp_path:
     assert "DIRECT_LAUNCH_CALL_CHANGED" not in codes
 
 
-def test_reviewed_45_denominator_round_trips_through_the_manifest_owner() -> None:
+def test_reviewed_46_denominator_round_trips_through_the_manifest_owner() -> None:
     catalog = tuple(dict(row) for row in harness.PACKAGE_LAUNCH_DECLARATIONS)
     owner = {
         "surfaces": [harness.SELECTION_SURFACE],
@@ -316,7 +343,7 @@ def test_reviewed_45_denominator_round_trips_through_the_manifest_owner() -> Non
     report = harness.assess_selected_repository(ROOT, declaration)
     assert report["status"] == "PASS", report["findings"]
     assert report["owner_object_id"] == "vstd-harness"
-    assert report["declared_launch_count"] == 45
+    assert report["declared_launch_count"] == 46
 
 
 @pytest.mark.parametrize(("select_profile", "refresh_reviewed"), [
@@ -343,34 +370,253 @@ def test_advance_requires_the_explicit_select_and_refresh_pair(
         )
 
 
-def test_migration_installed_latest_harness_advance_is_exact() -> None:
-    """The reviewed PRDEL large-artifact source-AST refresh is installed.
+def _before_gate_worker_source_review(rows):
+    prior = {
+        'src/verifier/runtime/gate.py': (525,
+            'sha256:3be3e8016cf64e077f766150f2a9103164269793d33435eb74f248eadf6cf9eb',
+            'sha256:7ee7367c94d8d059a61ad67761f381a2fb72808ad7d91272d682bf5f1b6efc8e'),
+        'src/verifier/runtime/package_execution.py': (75,
+            'sha256:56ef7848cd50c21459a02d04478167771eb249f712293f739a910cfbe64ffb12',
+            'sha256:5705ccacabaec1bc35bf69fb96e3b1241f77afcb42fd1b33c48da90cfc981fc1'),
+    }
+    for row in rows:
+        if row["path"] in prior:
+            row["line"], row["source_sha256"], row["source_ast_sha256"] = prior[row["path"]]
 
-    Partial, forged, and future candidates remain refused in the migration tests.
-    """
 
-    from verifier.runtime import namespace_manifest
+def _before_peer_recovery(rows):
+    _before_gate_worker_source_review(rows)
+    prior = {
+        "src/verifier/runtime/package_execution.py": {
+            "source_ast_sha256": "sha256:e095801203297a0d20aecd9aaa74e1a5274c1f4bb55432215d1ade6b13998ffa",
+            "source_sha256": "sha256:3fd46113b334c6b6a34914cfb1fafab4995ff54f129a0442d8c9bd6691f42507"
+        },
+        "src/verifier/runtime/worker_protocol_worker.py": {
+            "source_ast_sha256": "sha256:c2348b7800b9d29dbd1989376d5c11c7624a00088e462aec5c7b9695d365e6e7",
+            "source_sha256": "sha256:7eae993c709e54d5a699d2a01bb6d9f1d7006b8b7ac38c9f300ecf96c3ad9836"
+        }
+    }
+    for row in rows:
+        if row["path"] in prior:
+            row.update(prior[row["path"]])
+
+
+def _before_fixture_recovery(rows):
+    _before_peer_recovery(rows)
+    fixture, = (row for row in rows if row["path"].endswith("/fixture_recovery_inputs.py"))
+    rows.remove(fixture)
+    dispatcher, = (row for row in rows if row["path"].endswith("/package_execution.py"))
+    dispatcher.update(
+        source_sha256="sha256:8c5d93bb711bed70e3674071737c266e97e868c700716935abdf2ed954511a60",
+        source_ast_sha256="sha256:95ed164b428eac59ac76a86900bdba20e437d9f7e8bafe0cae143abf9d91ba4f",
+    )
+    simulation, = (row for row in rows if row["path"].endswith("/sim_resource_fresh.py"))
+    simulation.update(
+        line=141, source_sha256="sha256:36a8064c33cc390386aa7093a06a25107458314a58672b44348a2ffb2cbe1e42",
+        source_ast_sha256="sha256:6653cfcd051b032dff53ac45ea75d6fe6e986a4ecc301edbfd1c8c8c3af0e31a",
+    )
+
+
+def _before_worker_delegation(rows):
+    """Reconstruct the three exact source-only rows preceding delegated exchange."""
+    _before_fixture_recovery(rows)
+    pins = {
+        "src/verifier/runtime/gate.py": (
+            525, "sha256:944105d4c12e4a0465301e7c52717a4042ab167e6139d231db6e96dab5d60f67",
+            "sha256:e2cdaeffa92c26e68c1a130f0b49205088d5635d7e40f3aef2786d220be29ff3"),
+        "src/verifier/runtime/package_execution.py": (
+            73, "sha256:584b6e0a635b6515f7b22cd6c969f41155de6262e126319f136f7ca14c4dd2c6",
+            "sha256:c81bf8df7e3f025abe9ab9ed07ce6ed5a539f896ef02924e11dc5cd8e4e0312e"),
+        "src/verifier/runtime/worker_protocol_worker.py": (
+            98, "sha256:48a143de2b0839d58f6a0c6841dd09af389f7bbbcc521d45f2708398d481e659",
+            "sha256:8f2a55b7851eb0353e59cc16009e92da21afb00f5827a47baa04f4b6c02db5d8"),
+    }
+    for path, (line, source, syntax) in pins.items():
+        row, = (candidate for candidate in rows if candidate["path"] == path)
+        row.update(line=line, source_sha256=source, source_ast_sha256=syntax)
+
+
+def _prior_tier_zero_launch_bindings(
+    rows,
+    *,
+    source_sha256="sha256:5c6cb5b31c0753979bd2c01670d5fed0d80f4ed69ebfabf2aa961bfc43ea144b",
+    source_ast_sha256="sha256:953cfe60a20be31c4e3a64f2bd0057ff4537d7d32ab9fb9d72a9d4471d49d807",
+) -> None:
+    """Restore the exact historical source bindings for the unchanged Node launch."""
+    previous, = [row for row in rows if row["launch_id"] == (
+        "src/verifier/runtime/tier_zero.py|scope=<module>.<locals>."
+        "_node_structural_reconciliation|callee=subprocess.run|ordinal=1"
+    )]
+    previous.update(
+        source_sha256=source_sha256,
+        source_ast_sha256=source_ast_sha256,
+    )
+
+
+@pytest.fixture(scope="module")
+def namespace_profile_transition_inputs():
     from verifier.runtime import package_manifest_migration as migration
 
-    _, document = namespace_manifest.read_manifest(ROOT / "objects.vstd")
-    owner = next(row for row in document["namespace"]["objects"]
-                 if row["object_id"] == "vstd-harness")
+    discovery = harness.discover_repository(ROOT)
+    assert discovery["status"] == "PASS", discovery["issues"]
+    catalog = deepcopy(list(harness.PACKAGE_LAUNCH_DECLARATIONS))
+    _before_worker_delegation(catalog)
+    _before_worker_delegation(discovery["launches"])
+    _prior_tier_zero_launch_bindings(catalog)
+    _prior_tier_zero_launch_bindings(discovery["launches"])
+    prior = deepcopy(catalog)
+    old_sources = {
+        "src/verifier/runtime/namespace_admission.py|scope=<module>.<locals>._run_bounded_reconciler|callee=subprocess.Popen|ordinal=1": {
+            "source_sha256": "sha256:9de470e6d3005a189a277757620d816603909f6654c0d15aa0073ec7d8aefa8e",
+            "source_ast_sha256": "sha256:7c1d95849c9e57820d4f8711a0e2923b467756c1c9bd9f09a05e86af47a13984",
+            "line": 270
+        },
+        "src/verifier/runtime/namespace_admission.py|scope=<module>.<locals>._source_revision|callee=subprocess.run|ordinal=1": {
+            "source_sha256": "sha256:9de470e6d3005a189a277757620d816603909f6654c0d15aa0073ec7d8aefa8e",
+            "source_ast_sha256": "sha256:7c1d95849c9e57820d4f8711a0e2923b467756c1c9bd9f09a05e86af47a13984",
+            "line": 346
+        },
+        "src/verifier/runtime/secret_gate.py|scope=<module>.<locals>._process|callee=subprocess.Popen|ordinal=1": {
+            "source_sha256": "sha256:e797d5d9d74f809a75f75a7c5dcbfa662220e8235ed9a82dba45d7605ffb6aac",
+            "source_ast_sha256": "sha256:702344ee261072f8d99e0ec4acf8f44374b9e37c9d99e2bdc1e4acb0f35152b5",
+            "line": 158
+        },
+        "src/verifier/runtime/self_polish_estate.py|scope=<module>.<locals>._run_git|callee=subprocess.run|ordinal=1": {
+            "source_sha256": "sha256:2a1e4727c73da171eac2d902f8e7340b4554a3640b3f4111f29cfbf0bc2a24fd",
+            "source_ast_sha256": "sha256:61f99fc1c9d1afd950ea14ba453e6b877fbeb39792acc79d992f0094569cd244",
+            "line": 241
+        }
+    }
+    for row in prior:
+        if row["launch_id"] in old_sources:
+            row.update(old_sources[row["launch_id"]])
+    spec = migration._PACKAGE_HARNESS_NAMESPACE_PROFILE_TRANSITION
+    assert migration._is_exact_harness_scope_transition(
+        prior, catalog, discovery, transition=spec)
+    return prior, catalog, discovery, spec
+
+
+def test_namespace_profile_reviewed_source_transition_is_installed(
+        namespace_profile_transition_inputs, monkeypatch) -> None:
+    from verifier.runtime import package_manifest_migration as migration
+
+    prior, catalog, discovery, _ = namespace_profile_transition_inputs
+    monkeypatch.setattr(harness, "PACKAGE_LAUNCH_DECLARATIONS", tuple(catalog))
+    monkeypatch.setattr(harness, "discover_repository", lambda _root: deepcopy(discovery))
+    owner = {"surfaces": [harness.SELECTION_SURFACE], "payload": {
+        "direct_launch_denominator": harness.denominator_document(prior)}}
+    saved = deepcopy(owner)
+    destination = {"surfaces": [harness.SELECTION_SURFACE], "payload": {}}
+    migration._refresh_harness_launch_denominator(
+        ROOT, destination, owner, select_profile=True,
+        refresh_reviewed=True, advance_reviewed=False,
+    )
+    assert owner == saved
+    current = destination["payload"]["direct_launch_denominator"]["launches"]
+    assert current == catalog
+    assert len(current) == 45
+
+
+@pytest.mark.parametrize("mutation", [
+    "predecessor", "catalog_source", "catalog_reason", "catalog_gaps",
+    "catalog_call", "observed_ast", "observed_call", "namespace_source",
+    "missing", "duplicate",
+])
+def test_namespace_profile_transition_rejects_forged_or_future_coordinates(
+    namespace_profile_transition_inputs, mutation: str
+) -> None:
+    from verifier.runtime import package_manifest_migration as migration
+
+    prior, catalog, discovery, spec = deepcopy(namespace_profile_transition_inputs)
+    old = next(row for row in prior if row["path"].endswith("/secret_gate.py"))
+    new = next(row for row in catalog if row["path"].endswith("/secret_gate.py"))
+    live = next(row for row in discovery["launches"]
+                if row["path"].endswith("/secret_gate.py"))
+    if mutation == "predecessor":
+        old["source_sha256"] = "sha256:" + "0" * 64
+    elif mutation == "catalog_source":
+        new["source_ast_sha256"] = "sha256:" + "0" * 64
+    elif mutation == "catalog_reason":
+        new["necessity_reason"] += " changed"
+    elif mutation == "catalog_gaps":
+        new["unobserved_gaps"].pop()
+    elif mutation == "catalog_call":
+        new["call_sha256"] = "sha256:" + "0" * 64
+    elif mutation == "observed_ast":
+        live["source_ast_sha256"] = "sha256:" + "0" * 64
+    elif mutation == "observed_call":
+        live["call_sha256"] = "sha256:" + "0" * 64
+    elif mutation == "namespace_source":
+        namespace = next(row for row in discovery["launches"]
+                         if row["path"].endswith("/namespace_admission.py"))
+        namespace["source_sha256"] = "sha256:" + "0" * 64
+    elif mutation == "missing":
+        discovery["launches"].remove(live)
+    else:
+        discovery["launches"].append(deepcopy(live))
+    assert not migration._is_exact_harness_scope_transition(
+        prior, catalog, discovery, transition=spec)
+
+
+def test_stable_literal_schema_caller_predecessor_remains_exact(monkeypatch) -> None:
+    from verifier.runtime import package_manifest_migration as migration
+
+    catalog = deepcopy(list(harness.PACKAGE_LAUNCH_DECLARATIONS))
+    discovery = harness.discover_repository(ROOT)
+    for rows in (catalog, discovery["launches"]):
+        _before_worker_delegation(rows)
+        _prior_tier_zero_launch_bindings(
+            rows,
+            source_sha256="sha256:cf52dce64a9815538bfe129f4aefac91d90c8396382f9993289836935d9fc5e8",
+            source_ast_sha256="sha256:8917f8c12090980e8a84eadb93aa31eaf89b3bf7d1304761376b5712e91ec9ac",
+        )
+    prior = deepcopy(catalog)
+    _prior_tier_zero_launch_bindings(
+        prior,
+        source_sha256="sha256:1d8996e9ad23d9acdaf023475e8c32355a1d1c28d46a105217a80680f40ec86e",
+        source_ast_sha256="sha256:a31a64119da9933d045473338c5c49f0d345da3ff5e0702a2abff67f3f657a3c",
+    )
+    spec = migration._PACKAGE_HARNESS_STABLE_LITERAL_SCHEMA_CALLER_TRANSITION
+    assert migration._is_exact_harness_scope_transition(prior, catalog, discovery, transition=spec)
+    monkeypatch.setattr(harness, "PACKAGE_LAUNCH_DECLARATIONS", tuple(catalog))
+    monkeypatch.setattr(harness, "discover_repository", lambda _root: deepcopy(discovery))
+    owner = {"surfaces": [harness.SELECTION_SURFACE], "payload": {
+        "direct_launch_denominator": harness.denominator_document(prior)}}
+    destination = {"surfaces": [harness.SELECTION_SURFACE], "payload": {}}
+    migration._refresh_harness_launch_denominator(
+        ROOT, destination, owner, select_profile=True, refresh_reviewed=True, advance_reviewed=False)
+    assert destination["payload"]["direct_launch_denominator"] == harness.denominator_document(catalog)
+
+
+def test_migration_installed_latest_harness_advance_is_exact() -> None:
+    """Migrate the exact reviewed predecessor while rejecting unrelated changes."""
+    from verifier.runtime import package_manifest_migration as migration
+
+    prior = deepcopy(list(harness.PACKAGE_LAUNCH_DECLARATIONS))
+    _before_gate_worker_source_review(prior)
+    historical = deepcopy(prior)
+    _before_peer_recovery(historical)
+    assert migration.value_digest(historical) == migration._PACKAGE_HARNESS_PEER_RECOVERY_TRANSITION["prior"]
+    transition = migration._PACKAGE_HARNESS_GATE_WORKER_SOURCE_TRANSITION
+    assert migration.value_digest(prior) == transition["prior"]
+    previous = {"surfaces": [harness.SELECTION_SURFACE], "payload": {
+        "direct_launch_denominator": harness.denominator_document(prior)}}
     destination = {"surfaces": [harness.SELECTION_SURFACE], "payload": {}}
     migration._refresh_harness_launch_denominator(
         ROOT,
         destination,
-        owner,
+        previous,
         select_profile=True,
         refresh_reviewed=True,
-        advance_reviewed=True,
+        advance_reviewed=False,
     )
     launches = destination["payload"]["direct_launch_denominator"]["launches"]
-    assert len(launches) == 45
-    assert migration.value_digest(launches) == (
-        migration._PACKAGE_HARNESS_PRDEL_LARGE_ARTIFACT_TRANSITION[
-            "refreshed"
-        ]
-    )
+    assert len(launches) == 46
+    assert migration.value_digest(launches) == transition["refreshed"]
+    assert launches == list(harness.PACKAGE_LAUNCH_DECLARATIONS)
+    assert len(transition["source_only"]) == 2
+    assert not transition["added"]
+    assert not any(transition[key] for key in ("removed", "call_changed", "annotation_changed"))
 
 
 def test_package_execution_source_body_drift_refutes_unchanged_launch_call(

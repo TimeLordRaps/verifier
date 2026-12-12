@@ -188,6 +188,8 @@ _BOT_PATHS = (
     "src/verifier/domains/contracts/bot_checks.py",
     "src/verifier/domains/contracts/bot_inherited_ceiling.py",
 )
+from verifier.runtime.token_asset_execution import PACKAGE_SPECIMEN_PATH, read_package_specimen
+
 _TOKEN_PATHS = (
     "src/verifier/domains/token.py",
     "src/verifier/domains/contracts/token_checks.py",
@@ -466,6 +468,9 @@ def _mechanism_words(root: Path, object_id: str, paths: tuple[str, ...]) -> set[
     words: set[str] = set()
     for path in paths:
         try:
+            if object_id == "vstd-token" and path == PACKAGE_SPECIMEN_PATH:
+                read_package_specimen(root)
+                continue
             text = (root / path).read_text(encoding="utf-8")
             words |= _code_words(text)
             if _physical_control_alias_words(text):
@@ -1088,7 +1093,7 @@ _REVIEWS = {
     ),
     "vstd-token": _review(
         "TOKEN",
-        _TOKEN_PATHS,
+        (*_TOKEN_PATHS, PACKAGE_SPECIMEN_PATH),
         {
             "ASSET": _TOKEN_PATHS,
             "PROTOCOL": _TOKEN_PATHS,
@@ -1171,8 +1176,8 @@ def _catalog_check() -> None:
                 raise AssertionError(
                     path + " owned by both " + prior + " and " + object_id
                 )
-    if len(owned) != 30:
-        raise AssertionError("original review must own exactly 30 current paths")
+    if len(owned) != 31:
+        raise AssertionError("original review must own exactly 31 current paths")
 
 
 _catalog_check()

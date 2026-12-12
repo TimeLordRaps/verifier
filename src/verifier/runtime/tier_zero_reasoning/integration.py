@@ -1,3 +1,4 @@
+# Terminology: intermediate representation (IR).
 """One-coordinate runner for Verifier Standard (VSTD) Tier-zero reason analysis.
 
 The runner executes every lower-tier mechanism against one selected source tree

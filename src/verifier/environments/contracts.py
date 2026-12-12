@@ -12,8 +12,8 @@ from enum import Enum
 import hashlib
 import json
 import re
-from types import UnionType
-from typing import Any, ClassVar, Mapping, TypeVar, get_args, get_origin, get_type_hints
+from types import MappingProxyType, UnionType
+from typing import Any, ClassVar, Mapping, TypeVar, get_args, get_origin
 
 from verifier.hardware.models import WorkloadIdentity
 from verifier.interoperability.catalog import InteroperabilityComponentDescriptor, InteractionMode
@@ -23,6 +23,38 @@ from verifier.interoperability.storage import PackageArtifact
 MAX_RECORD_BYTES = 2 * 1024 * 1024
 MAX_ITEMS = 256
 T = TypeVar("T", bound="EnvironmentRecord")
+
+_WORKLOAD_FIELD_TYPES: Mapping[str, Any] = MappingProxyType({
+    "workload_id": str,
+    "executable_digest": str,
+    "source_tree_digest": str,
+    "container_image_digest": str,
+    "model_commitments": tuple[str, ...],
+    "input_commitments": tuple[str, ...],
+    "dataset_commitments": tuple[str, ...],
+    "environment_digest": str,
+    "compiler": str,
+    "accelerator_runtime": str,
+    "driver": str,
+    "libraries_digest": str,
+    "kernel_commitments": tuple[str, ...],
+    "invocation_commitment": str,
+    "orchestrator_job_id": str,
+    "cloud_resource_id": str,
+    "tenant_commitment": str,
+    "parent_run_id": str,
+})
+
+
+def _record_field_types(cls: type[EnvironmentRecord]) -> Mapping[str, Any]:
+    """Resolve registered environment record field types without dynamic eval."""
+    hints = _RECORD_FIELD_TYPES.get(cls)
+    if hints is None:
+        raise EnvironmentContractError(f"unsupported environment record type: {cls.__name__}")
+    expected = {f.name for f in fields(cls)}
+    if set(hints) != expected:
+        raise EnvironmentContractError(f"environment record field schema mismatch: {cls.__name__}")
+    return hints
 
 
 class EnvironmentContractError(ValueError):
@@ -76,10 +108,12 @@ def _decode(kind: Any, value: Any) -> Any:
     if isinstance(kind, type) and issubclass(kind, EnvironmentRecord):
         return kind.from_dict(value)
     if kind is WorkloadIdentity:
-        if not isinstance(value, Mapping) or set(value) != {f.name for f in fields(kind)}:
+        if not isinstance(value, Mapping) or set(value) != {f.name for f in fields(WorkloadIdentity)}:
             raise EnvironmentContractError("workload must contain exactly its defined fields")
         # WorkloadIdentity intentionally permits empty optional strings.
-        hints = get_type_hints(kind)
+        hints = _WORKLOAD_FIELD_TYPES
+        if set(hints) != {f.name for f in fields(WorkloadIdentity)}:
+            raise EnvironmentContractError("workload field schema mismatch")
         for key, item in value.items():
             if hints[key] is str and not isinstance(item, str):
                 raise EnvironmentContractError("workload fields must retain their declared types")
@@ -88,12 +122,19 @@ def _decode(kind: Any, value: Any) -> Any:
                 or not all(isinstance(part, str) for part in item)
             ):
                 raise EnvironmentContractError("workload commitments must be a bounded string array")
-        return kind(**{key: tuple(item) if isinstance(item, list) else item for key, item in value.items()})
+        return WorkloadIdentity(**{key: tuple(item) if isinstance(item, list) else item for key, item in value.items()})
     raise EnvironmentContractError(f"unsupported contract field type: {kind}")
 
 
 def _unique(items: tuple[Any, ...], key: str | None = None) -> None:
-    values = [getattr(item, key) if key else item for item in items]
+    if key is None:
+        values = list(items)
+    elif key == "path":
+        values = [item.path for item in items]
+    elif key == "mechanism_id":
+        values = [item.mechanism_id for item in items]
+    else:
+        raise EnvironmentContractError(f"unsupported uniqueness key: {key}")
     if len(set(values)) != len(values):
         raise EnvironmentContractError("duplicate record identifiers or declarations")
 
@@ -103,13 +144,13 @@ class EnvironmentRecord:
 
     SCHEMA: ClassVar[str] = ""
 
-    def __post_init__(self) -> None:
-        hints = get_type_hints(type(self))
-        for field in fields(self):
-            value = getattr(self, field.name)
-            object.__setattr__(self, field.name, _decode(hints[field.name], _encode(value)))
+    def _check_byte_bound(self) -> None:
         if len(self.canonical_json_bytes()) > MAX_RECORD_BYTES:
             raise EnvironmentContractError("environment record exceeds byte bound")
+
+    def __post_init__(self) -> None:
+        _record_field_types(type(self))
+        self._check_byte_bound()
 
     def to_dict(self) -> dict[str, Any]:
         payload = {f.name: _encode(getattr(self, f.name)) for f in fields(self)}
@@ -131,7 +172,7 @@ class EnvironmentRecord:
             raise EnvironmentContractError(f"{cls.__name__} must contain exactly its defined fields")
         if cls.SCHEMA and value["schema_version"] != cls.SCHEMA:
             raise EnvironmentContractError("unsupported environment schema version")
-        hints = get_type_hints(cls)
+        hints = _record_field_types(cls)
         try:
             return cls(**{f.name: _decode(hints[f.name], value[f.name]) for f in fields(cls)})
         except (TypeError, ValueError, KeyError, RecursionError) as exc:
@@ -164,7 +205,10 @@ class ArtifactBinding(EnvironmentRecord):
     digest: str
 
     def __post_init__(self) -> None:
-        super().__post_init__()
+        hints = _record_field_types(type(self))
+        for field_name in ("path", "digest"):
+            object.__setattr__(self, field_name, _decode(hints[field_name], _encode(getattr(self, field_name))))
+        self._check_byte_bound()
         _digest(self.digest)
         PackageArtifact(self.path, "application/octet-stream", b"")
 
@@ -173,6 +217,12 @@ class ArtifactBinding(EnvironmentRecord):
 class EnvironmentMechanism(EnvironmentRecord):
     mechanism_id: str
     implementation: ArtifactBinding
+
+    def __post_init__(self) -> None:
+        hints = _record_field_types(type(self))
+        for field_name in ("mechanism_id", "implementation"):
+            object.__setattr__(self, field_name, _decode(hints[field_name], _encode(getattr(self, field_name))))
+        self._check_byte_bound()
 
 
 @dataclass(frozen=True)
@@ -184,7 +234,10 @@ class EnvironmentComponent(EnvironmentRecord):
     mechanisms: tuple[EnvironmentMechanism, ...] = ()
 
     def __post_init__(self) -> None:
-        super().__post_init__()
+        hints = _record_field_types(type(self))
+        for field_name in ("descriptor", "roles", "artifacts", "lineage", "mechanisms"):
+            object.__setattr__(self, field_name, _decode(hints[field_name], _encode(getattr(self, field_name))))
+        self._check_byte_bound()
         if not self.roles or not self.artifacts:
             raise EnvironmentContractError("components need roles and retained implementation bindings")
         _unique(self.roles)
@@ -202,6 +255,12 @@ class EnvironmentConnection(EnvironmentRecord):
     target_component_id: str
     contract: str
 
+    def __post_init__(self) -> None:
+        hints = _record_field_types(type(self))
+        for field_name in ("source_component_id", "target_component_id", "contract"):
+            object.__setattr__(self, field_name, _decode(hints[field_name], _encode(getattr(self, field_name))))
+        self._check_byte_bound()
+
 
 @dataclass(frozen=True)
 class EnvironmentDefinition(EnvironmentRecord):
@@ -218,7 +277,13 @@ class EnvironmentDefinition(EnvironmentRecord):
     limitations: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
-        super().__post_init__()
+        hints = _record_field_types(type(self))
+        for field_name in (
+            "environment_id", "version", "statement", "roles", "components",
+            "interaction_mode", "capabilities", "connections", "assumptions", "limitations",
+        ):
+            object.__setattr__(self, field_name, _decode(hints[field_name], _encode(getattr(self, field_name))))
+        self._check_byte_bound()
         if not self.roles or not self.components or not self.limitations:
             raise EnvironmentContractError("definition needs roles, components, and explicit limitations")
         _unique(self.roles)
@@ -239,7 +304,13 @@ class EnvironmentInstance(EnvironmentRecord):
     evaluator_only_paths: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
-        super().__post_init__()
+        hints = _record_field_types(type(self))
+        for field_name in (
+            "instance_id", "definition_digest", "configuration", "initialization",
+            "inputs", "model_visible_paths", "evaluator_only_paths",
+        ):
+            object.__setattr__(self, field_name, _decode(hints[field_name], _encode(getattr(self, field_name))))
+        self._check_byte_bound()
         _digest(self.definition_digest)
         _unique(self.inputs, "path")
         _unique(self.model_visible_paths)
@@ -255,6 +326,12 @@ class ModelInteractionBinding(EnvironmentRecord):
     parameters: ArtifactBinding
     request: ArtifactBinding
     response: ArtifactBinding
+
+    def __post_init__(self) -> None:
+        hints = _record_field_types(type(self))
+        for field_name in ("model", "tokenizer", "parameters", "request", "response"):
+            object.__setattr__(self, field_name, _decode(hints[field_name], _encode(getattr(self, field_name))))
+        self._check_byte_bound()
 
 
 @dataclass(frozen=True)
@@ -272,9 +349,80 @@ class EnvironmentRunBinding(EnvironmentRecord):
     model_interaction: ModelInteractionBinding | None = None
 
     def __post_init__(self) -> None:
-        super().__post_init__()
+        hints = _record_field_types(type(self))
+        for field_name in (
+            "run_id", "instance_digest", "workload", "evaluator_component_id",
+            "execution_evidence", "trace", "evaluation", "reward",
+            "measurements", "model_interaction",
+        ):
+            object.__setattr__(self, field_name, _decode(hints[field_name], _encode(getattr(self, field_name))))
+        self._check_byte_bound()
         _digest(self.instance_digest)
         _unique(self.execution_evidence, "path")
+
+
+_RECORD_FIELD_TYPES: Mapping[type[EnvironmentRecord], Mapping[str, Any]] = MappingProxyType({
+    ArtifactBinding: MappingProxyType({
+        "path": str,
+        "digest": str,
+    }),
+    EnvironmentMechanism: MappingProxyType({
+        "mechanism_id": str,
+        "implementation": ArtifactBinding,
+    }),
+    EnvironmentComponent: MappingProxyType({
+        "descriptor": InteroperabilityComponentDescriptor,
+        "roles": tuple[ComponentRole, ...],
+        "artifacts": tuple[ArtifactBinding, ...],
+        "lineage": tuple[ArtifactBinding, ...],
+        "mechanisms": tuple[EnvironmentMechanism, ...],
+    }),
+    EnvironmentConnection: MappingProxyType({
+        "source_component_id": str,
+        "target_component_id": str,
+        "contract": str,
+    }),
+    EnvironmentDefinition: MappingProxyType({
+        "environment_id": str,
+        "version": str,
+        "statement": str,
+        "roles": tuple[EnvironmentRole, ...],
+        "components": tuple[EnvironmentComponent, ...],
+        "interaction_mode": InteractionMode,
+        "capabilities": tuple[EnvironmentCapability, ...],
+        "connections": tuple[EnvironmentConnection, ...],
+        "assumptions": tuple[str, ...],
+        "limitations": tuple[str, ...],
+    }),
+    EnvironmentInstance: MappingProxyType({
+        "instance_id": str,
+        "definition_digest": str,
+        "configuration": ArtifactBinding,
+        "initialization": ArtifactBinding,
+        "inputs": tuple[ArtifactBinding, ...],
+        "model_visible_paths": tuple[str, ...],
+        "evaluator_only_paths": tuple[str, ...],
+    }),
+    ModelInteractionBinding: MappingProxyType({
+        "model": ArtifactBinding,
+        "tokenizer": ArtifactBinding,
+        "parameters": ArtifactBinding,
+        "request": ArtifactBinding,
+        "response": ArtifactBinding,
+    }),
+    EnvironmentRunBinding: MappingProxyType({
+        "run_id": str,
+        "instance_digest": str,
+        "workload": WorkloadIdentity,
+        "evaluator_component_id": str,
+        "execution_evidence": tuple[ArtifactBinding, ...],
+        "trace": ArtifactBinding | None,
+        "evaluation": ArtifactBinding | None,
+        "reward": ArtifactBinding | None,
+        "measurements": ArtifactBinding | None,
+        "model_interaction": ModelInteractionBinding | None,
+    }),
+})
 
 
 def load_environment_record(payload: bytes, *, expected_digest: str | None = None) -> EnvironmentRecord:

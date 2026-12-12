@@ -47,6 +47,7 @@ from verifier.runtime.namespace_contracts import ancestors, namespace_registry
 from verifier.runtime.tier_zero_profile import (
     applicability_declaration,
     applicability_digest,
+    canonical_bytes,
     validate_applicability_binding,
     value_digest,
 )
@@ -183,6 +184,468 @@ def _review_catalog() -> dict[str, dict[str, Any]]:
             if type(object_id) is not str or type(row) is not dict:
                 raise ValueError("PACKAGE_SOURCE_REVIEW_DOCUMENT_INVALID")
             result[object_id] = row
+    # The exact reviewed representations are local retained lineage inputs and outputs.
+    lineage_reviews = {'vstd-current-marker-lineage-certificates': {'claim_boundary': 'Bounded static lineage '
+                                                                    'representation only. No '
+                                                                    'unrelated implementation or '
+                                                                    'package verdict.',
+                                                  'classification': {'DATA': {'evidence_paths': ['docs/verification/marker-lineage-certificate-source.json'],
+                                                                              'reason': 'Canonical '
+                                                                                        'lineage '
+                                                                                        'certificate '
+                                                                                        'bytes '
+                                                                                        'selected '
+                                                                                        'for native '
+                                                                                        'replay on '
+                                                                                        'six first '
+                                                                                        'retained '
+                                                                                        'configurations; '
+                                                                                        'retention '
+                                                                                        'does not '
+                                                                                        'itself '
+                                                                                        'assert '
+                                                                                        'PASS.',
+                                                                              'status': 'APPLIES'}},
+                                                  'classification_scope_paths': ['docs/verification/marker-lineage-certificate-source.json'],
+                                                  'declarations': {},
+                                                  'owned_paths': ['.vstd/instance-evidence/proposed-marker-lineage/vstd-domain-contracts-package-marker.certificate.json',
+                                                                  '.vstd/instance-evidence/proposed-marker-lineage/vstd-domains-package-marker.certificate.json',
+                                                                  '.vstd/instance-evidence/proposed-marker-lineage/vstd-runtime-package-marker.certificate.json',
+                                                                  '.vstd/instance-evidence/proposed-marker-lineage/vstd-schema-package-marker.certificate.json',
+                                                                  '.vstd/instance-evidence/proposed-marker-lineage/vstd-scitt-native-package-marker.certificate.json',
+                                                                  '.vstd/instance-evidence/proposed-marker-lineage/vstd-vgsat-package-marker.certificate.json',
+                                                                  'docs/verification/marker-lineage-certificate-source.json'],
+                                                  'primary_kind': 'DATA'},
+     'vstd-current-marker-lineage-policy-inputs': {'claim_boundary': 'Bounded static lineage '
+                                                                     'representation only. No '
+                                                                     'unrelated implementation or '
+                                                                     'package verdict.',
+                                                   'classification': {'POLICY': {'evidence_paths': ['docs/verification/marker-lineage-policy-source.json'],
+                                                                                 'reason': 'Policy '
+                                                                                           'inputs '
+                                                                                           'that '
+                                                                                           'bind the '
+                                                                                           'lineage '
+                                                                                           'certificate '
+                                                                                           'checker, '
+                                                                                           'trust '
+                                                                                           'roots, '
+                                                                                           'and size '
+                                                                                           'limits '
+                                                                                           'for six '
+                                                                                           'explicit '
+                                                                                           'first '
+                                                                                           'retained '
+                                                                                           'configurations.',
+                                                                                 'status': 'APPLIES'}},
+                                                   'classification_scope_paths': ['docs/verification/marker-lineage-policy-source.json'],
+                                                   'declarations': {'POLICY-0.1-rules-and-precedence': {'decision_inputs': 'The '
+                                                                                                                           'request '
+                                                                                                                           'commits '
+                                                                                                                           'the '
+                                                                                                                           'policy '
+                                                                                                                           'digest, '
+                                                                                                                           'trust '
+                                                                                                                           'roots, '
+                                                                                                                           'mechanism '
+                                                                                                                           'and '
+                                                                                                                           'certificate '
+                                                                                                                           'size '
+                                                                                                                           'bound.',
+                                                                                                        'defaults': 'A '
+                                                                                                                    'mismatch '
+                                                                                                                    'is '
+                                                                                                                    'refused. '
+                                                                                                                    'Evidence '
+                                                                                                                    'absence '
+                                                                                                                    'may '
+                                                                                                                    'yield '
+                                                                                                                    'an '
+                                                                                                                    'UNKNOWN '
+                                                                                                                    'certificate, '
+                                                                                                                    'never '
+                                                                                                                    'a '
+                                                                                                                    'PASS.',
+                                                                                                        'precedence': 'Validate '
+                                                                                                                      'the '
+                                                                                                                      'selected '
+                                                                                                                      'policy '
+                                                                                                                      'and '
+                                                                                                                      'exact '
+                                                                                                                      'request '
+                                                                                                                      'digest '
+                                                                                                                      'before '
+                                                                                                                      'evaluating '
+                                                                                                                      'evidence '
+                                                                                                                      'bytes.',
+                                                                                                        'scope': 'The '
+                                                                                                                 'policy '
+                                                                                                                 'selects '
+                                                                                                                 'only '
+                                                                                                                 'the '
+                                                                                                                 'local '
+                                                                                                                 'OBJECT-2.1 '
+                                                                                                                 'lineage '
+                                                                                                                 'checker '
+                                                                                                                 'for '
+                                                                                                                 'the '
+                                                                                                                 'six '
+                                                                                                                 'registered '
+                                                                                                                 'subjects.'},
+                                                                    'POLICY-0.2-authority-and-exceptions': {'activation': 'An '
+                                                                                                                          'instance '
+                                                                                                                          'check '
+                                                                                                                          'binds '
+                                                                                                                          'a '
+                                                                                                                          'policy '
+                                                                                                                          'file '
+                                                                                                                          'and '
+                                                                                                                          'the '
+                                                                                                                          'exact '
+                                                                                                                          'request '
+                                                                                                                          'before '
+                                                                                                                          'semantic '
+                                                                                                                          'replay.',
+                                                                                                            'authority': 'The '
+                                                                                                                         'local '
+                                                                                                                         'runtime '
+                                                                                                                         'selects '
+                                                                                                                         'an '
+                                                                                                                         'exact '
+                                                                                                                         'checker '
+                                                                                                                         'and '
+                                                                                                                         'a '
+                                                                                                                         'bounded '
+                                                                                                                         'local '
+                                                                                                                         'trust-root '
+                                                                                                                         'identifier; '
+                                                                                                                         'this '
+                                                                                                                         'asserts '
+                                                                                                                         'no '
+                                                                                                                         'external '
+                                                                                                                         'signatory '
+                                                                                                                         'authority.',
+                                                                                                            'exceptions': 'There '
+                                                                                                                          'is '
+                                                                                                                          'no '
+                                                                                                                          'alternate-policy '
+                                                                                                                          'or '
+                                                                                                                          'unbound-evidence '
+                                                                                                                          'exception '
+                                                                                                                          'in '
+                                                                                                                          'this '
+                                                                                                                          'route.',
+                                                                                                            'revisions': 'A '
+                                                                                                                         'different '
+                                                                                                                         'selected '
+                                                                                                                         'policy '
+                                                                                                                         'changes '
+                                                                                                                         'its '
+                                                                                                                         'request '
+                                                                                                                         'digest '
+                                                                                                                         'binding '
+                                                                                                                         'and '
+                                                                                                                         'cannot '
+                                                                                                                         'reuse '
+                                                                                                                         'a '
+                                                                                                                         'certificate '
+                                                                                                                         'from '
+                                                                                                                         'the '
+                                                                                                                         'old '
+                                                                                                                         'one.'},
+                                                                    'POLICY-0.3-enforcement-and-decisions': {'bypass_handling': 'Policy '
+                                                                                                                                'disagreement '
+                                                                                                                                'or '
+                                                                                                                                'a '
+                                                                                                                                'different '
+                                                                                                                                'selected '
+                                                                                                                                'certificate '
+                                                                                                                                'is '
+                                                                                                                                'refused; '
+                                                                                                                                'no '
+                                                                                                                                'substitute '
+                                                                                                                                'verdict '
+                                                                                                                                'is '
+                                                                                                                                'synthesized.',
+                                                                                                             'decision_evidence': 'The '
+                                                                                                                                  'canonical '
+                                                                                                                                  'certificate '
+                                                                                                                                  'records '
+                                                                                                                                  'its '
+                                                                                                                                  'request, '
+                                                                                                                                  'policy, '
+                                                                                                                                  'mechanism, '
+                                                                                                                                  'retained '
+                                                                                                                                  'evidence '
+                                                                                                                                  'and '
+                                                                                                                                  'result, '
+                                                                                                                                  'then '
+                                                                                                                                  'the '
+                                                                                                                                  'rechecker '
+                                                                                                                                  'rebuilds '
+                                                                                                                                  'it.',
+                                                                                                             'enforcement_points': 'The '
+                                                                                                                                   'installed '
+                                                                                                                                   'OBJECT-2.1 '
+                                                                                                                                   'builder '
+                                                                                                                                   'and '
+                                                                                                                                   'rechecker '
+                                                                                                                                   'validate '
+                                                                                                                                   'policy '
+                                                                                                                                   'selection '
+                                                                                                                                   'and '
+                                                                                                                                   'evidence '
+                                                                                                                                   'bounds.',
+                                                                                                             'unavailable_behavior': 'Absence '
+                                                                                                                                     'of '
+                                                                                                                                     'the '
+                                                                                                                                     'evidence '
+                                                                                                                                     'cannot '
+                                                                                                                                     'produce '
+                                                                                                                                     'a '
+                                                                                                                                     'passing '
+                                                                                                                                     'lineage '
+                                                                                                                                     'result.'}},
+                                                   'owned_paths': ['.vstd/instance-evidence/proposed-marker-lineage/vstd-domain-contracts-package-marker.policy.json',
+                                                                   '.vstd/instance-evidence/proposed-marker-lineage/vstd-domains-package-marker.policy.json',
+                                                                   '.vstd/instance-evidence/proposed-marker-lineage/vstd-runtime-package-marker.policy.json',
+                                                                   '.vstd/instance-evidence/proposed-marker-lineage/vstd-schema-package-marker.policy.json',
+                                                                   '.vstd/instance-evidence/proposed-marker-lineage/vstd-scitt-native-package-marker.policy.json',
+                                                                   '.vstd/instance-evidence/proposed-marker-lineage/vstd-vgsat-package-marker.policy.json',
+                                                                   'docs/verification/marker-lineage-policy-source.json'],
+                                                   'primary_kind': 'POLICY'},
+     'vstd-current-marker-lineage-request-inputs': {'claim_boundary': 'Bounded static lineage '
+                                                                      'representation only. No '
+                                                                      'unrelated implementation or '
+                                                                      'package verdict.',
+                                                    'classification': {'PROTOCOL': {'evidence_paths': ['docs/verification/marker-lineage-request-source.json'],
+                                                                                    'reason': 'Canonical '
+                                                                                              'lineage '
+                                                                                              'request '
+                                                                                              'messages '
+                                                                                              'that '
+                                                                                              'bind '
+                                                                                              'the '
+                                                                                              'precise '
+                                                                                              'subject, '
+                                                                                              'version '
+                                                                                              'and '
+                                                                                              'collection '
+                                                                                              'for '
+                                                                                              'six '
+                                                                                              'first '
+                                                                                              'retained '
+                                                                                              'configurations.',
+                                                                                    'status': 'APPLIES'}},
+                                                    'classification_scope_paths': ['docs/verification/marker-lineage-request-source.json'],
+                                                    'declarations': {'PROTOCOL-0.1-participants-and-states': {'participants': 'Local '
+                                                                                                                              'request '
+                                                                                                                              'producer, '
+                                                                                                                              'certificate '
+                                                                                                                              'mechanism, '
+                                                                                                                              'and '
+                                                                                                                              'native '
+                                                                                                                              'package '
+                                                                                                                              'replay '
+                                                                                                                              'evaluator; '
+                                                                                                                              'no '
+                                                                                                                              'network '
+                                                                                                                              'quorum.',
+                                                                                                              'roles': 'The '
+                                                                                                                       'producer '
+                                                                                                                       'selects '
+                                                                                                                       'scope, '
+                                                                                                                       'the '
+                                                                                                                       'mechanism '
+                                                                                                                       'derives '
+                                                                                                                       'the '
+                                                                                                                       'receipt, '
+                                                                                                                       'and '
+                                                                                                                       'replay '
+                                                                                                                       'compares '
+                                                                                                                       'it '
+                                                                                                                       'under '
+                                                                                                                       'the '
+                                                                                                                       'exact '
+                                                                                                                       'request '
+                                                                                                                       'and '
+                                                                                                                       'policy.',
+                                                                                                              'states': 'A '
+                                                                                                                        'bounded '
+                                                                                                                        'request '
+                                                                                                                        'is '
+                                                                                                                        'selected, '
+                                                                                                                        'evidence '
+                                                                                                                        'is '
+                                                                                                                        'resolved '
+                                                                                                                        'or '
+                                                                                                                        'unavailable, '
+                                                                                                                        'then '
+                                                                                                                        'evaluation '
+                                                                                                                        'refuses '
+                                                                                                                        'or '
+                                                                                                                        'returns '
+                                                                                                                        'a '
+                                                                                                                        'bounded '
+                                                                                                                        'certificate.',
+                                                                                                              'transitions': 'Only '
+                                                                                                                             'an '
+                                                                                                                             'exact '
+                                                                                                                             'request '
+                                                                                                                             'and '
+                                                                                                                             'policy '
+                                                                                                                             'select '
+                                                                                                                             'replay; '
+                                                                                                                             'the '
+                                                                                                                             'verifier '
+                                                                                                                             'rejects '
+                                                                                                                             'unrecognized '
+                                                                                                                             'semantic '
+                                                                                                                             'versions.'},
+                                                                     'PROTOCOL-0.2-ordering-and-replay': {'compatibility': 'The '
+                                                                                                                           'checker '
+                                                                                                                           'requires '
+                                                                                                                           'the '
+                                                                                                                           'registered '
+                                                                                                                           'request '
+                                                                                                                           'schema, '
+                                                                                                                           'semantic '
+                                                                                                                           'version, '
+                                                                                                                           'objective '
+                                                                                                                           'and '
+                                                                                                                           'proposition '
+                                                                                                                           'digest.',
+                                                                                                          'message_authority': 'The '
+                                                                                                                               'selected '
+                                                                                                                               'package '
+                                                                                                                               'entry '
+                                                                                                                               'and '
+                                                                                                                               'exact '
+                                                                                                                               'request '
+                                                                                                                               'bytes '
+                                                                                                                               'identify '
+                                                                                                                               'the '
+                                                                                                                               'expected '
+                                                                                                                               'subject '
+                                                                                                                               'and '
+                                                                                                                               'collection; '
+                                                                                                                               'no '
+                                                                                                                               'global '
+                                                                                                                               'author '
+                                                                                                                               'identity '
+                                                                                                                               'claim.',
+                                                                                                          'ordering': 'Selection '
+                                                                                                                      'identities '
+                                                                                                                      'are '
+                                                                                                                      'keyed '
+                                                                                                                      'by '
+                                                                                                                      'subject '
+                                                                                                                      'and '
+                                                                                                                      'coordinate. '
+                                                                                                                      'Reordering '
+                                                                                                                      'independent '
+                                                                                                                      'entries '
+                                                                                                                      'is '
+                                                                                                                      'not '
+                                                                                                                      'a '
+                                                                                                                      'different '
+                                                                                                                      'transition.',
+                                                                                                          'replay': 'Exact '
+                                                                                                                    'historical '
+                                                                                                                    'replay '
+                                                                                                                    'is '
+                                                                                                                    'deterministic '
+                                                                                                                    'within '
+                                                                                                                    'the '
+                                                                                                                    'same '
+                                                                                                                    'selection. '
+                                                                                                                    'A '
+                                                                                                                    'different '
+                                                                                                                    'subject '
+                                                                                                                    'or '
+                                                                                                                    'collection '
+                                                                                                                    'cannot '
+                                                                                                                    'reuse '
+                                                                                                                    'the '
+                                                                                                                    'receipt.'},
+                                                                     'PROTOCOL-0.3-failures-and-progress': {'failure_assumptions': 'This '
+                                                                                                                                   'local '
+                                                                                                                                   'route '
+                                                                                                                                   'assumes '
+                                                                                                                                   'bounded '
+                                                                                                                                   'readable '
+                                                                                                                                   'input '
+                                                                                                                                   'and '
+                                                                                                                                   'the '
+                                                                                                                                   'selected '
+                                                                                                                                   'checker; '
+                                                                                                                                   'it '
+                                                                                                                                   'supplies '
+                                                                                                                                   'no '
+                                                                                                                                   'network '
+                                                                                                                                   'progress '
+                                                                                                                                   'guarantee.',
+                                                                                                            'liveness': 'For '
+                                                                                                                        'supplied '
+                                                                                                                        'bounded '
+                                                                                                                        'inputs '
+                                                                                                                        'the '
+                                                                                                                        'checker '
+                                                                                                                        'terminates '
+                                                                                                                        'with '
+                                                                                                                        'a '
+                                                                                                                        'certificate '
+                                                                                                                        'or '
+                                                                                                                        'refusal; '
+                                                                                                                        'no '
+                                                                                                                        'global '
+                                                                                                                        'completion '
+                                                                                                                        'promise '
+                                                                                                                        'is '
+                                                                                                                        'made.',
+                                                                                                            'recovery': 'Retry '
+                                                                                                                        'only '
+                                                                                                                        'with '
+                                                                                                                        'the '
+                                                                                                                        'exact '
+                                                                                                                        'compatible '
+                                                                                                                        'selection '
+                                                                                                                        'after '
+                                                                                                                        'restoring '
+                                                                                                                        'valid '
+                                                                                                                        'evidence, '
+                                                                                                                        'or '
+                                                                                                                        'generate '
+                                                                                                                        'a '
+                                                                                                                        'new '
+                                                                                                                        'receipt '
+                                                                                                                        'for '
+                                                                                                                        'a '
+                                                                                                                        'changed '
+                                                                                                                        'selection.',
+                                                                                                            'safety': 'Incompatible, '
+                                                                                                                      'duplicate, '
+                                                                                                                      'wrong-subject '
+                                                                                                                      'and '
+                                                                                                                      'wrong-collection '
+                                                                                                                      'selections '
+                                                                                                                      'are '
+                                                                                                                      'refused; '
+                                                                                                                      'missing '
+                                                                                                                      'evidence '
+                                                                                                                      'cannot '
+                                                                                                                      'pass.'}},
+                                                    'owned_paths': ['.vstd/instance-evidence/proposed-marker-lineage/vstd-domain-contracts-package-marker.request.json',
+                                                                    '.vstd/instance-evidence/proposed-marker-lineage/vstd-domains-package-marker.request.json',
+                                                                    '.vstd/instance-evidence/proposed-marker-lineage/vstd-runtime-package-marker.request.json',
+                                                                    '.vstd/instance-evidence/proposed-marker-lineage/vstd-schema-package-marker.request.json',
+                                                                    '.vstd/instance-evidence/proposed-marker-lineage/vstd-scitt-native-package-marker.request.json',
+                                                                    '.vstd/instance-evidence/proposed-marker-lineage/vstd-vgsat-package-marker.request.json',
+                                                                    'docs/verification/marker-lineage-request-source.json'],
+                                                    'primary_kind': 'PROTOCOL'}}
+    if result.keys() & lineage_reviews.keys():
+        raise ValueError("PACKAGE_LINEAGE_SOURCE_REVIEW_DUPLICATED")
+    result.update(lineage_reviews)
     retained = package_original_kind_catalog_retained.review_document()
     for object_id, row in list(result.items()):
         original = retained.get(object_id)
@@ -383,7 +846,37 @@ def applies_to(item: NamespaceObject, declaration: Mapping[str, Any],
                 and type(expected) is dict and expected.get("status") == "APPLIES"
                 and type(selected) is dict and selected.get("status") == "APPLIES")
     if kind == "OBJECT":
-        return "OBJECT" in kinds.kinds(item.object_id)
+        if "OBJECT" in kinds.kinds(item.object_id):
+            return True
+        # This narrowly scoped source adaptation does not add an OBJECT
+        # specialization. Bind the exact installed marker, its selected
+        # physical source and the reviewed source route before dispatch.
+        from verifier.runtime import namespace_admission
+        if route not in [_CATALOG["OBJECT", depth] for depth in (1, 2, 3)]:
+            return False
+        owner = item.object_id
+        path = namespace_admission._MARKER_REQUIRED_PATHS.get(owner)
+        if (
+            path is None
+            or owner not in namespace_admission._MARKER_PROSPECTIVE_LINEAGE_CHECKS
+            or declaration != kinds.declarations.get(owner)
+            or file_surfaces != {path}
+            or item.kind.value != declaration.get("kind")
+            or declaration.get("specializations")
+            or item.operands
+        ):
+            return False
+        observed = next((row["sha256"] for row in kinds.census["files"]
+                         if row["path"] == path), None)
+        lineage_id = owner + "-retained-lineage"
+        lineage = item.payload.get("lineage")
+        return (
+            observed is not None
+            and observed == namespace_admission._MARKER_REQUIRED_SOURCE_PINS.get(path)
+            and type(lineage) is dict and type(lineage.get("version")) is int
+            and lineage == {"lineage_id": lineage_id, "version": 1,
+                            "predecessor": None, "operand_digests": {}}
+        )
     if item.kind.value == kind and declaration.get("kind") == kind:
         return True
     selected = declaration.get("classification", {}).get(kind)
@@ -660,11 +1153,59 @@ def _declared_surface_negative_control(declared_surfaces: Any, discovered: Any,
     )
 
 
+def _read_behavioral_variant(
+    route: Mapping[str, Any],
+) -> tuple[bool, dict[str, Any] | None]:
+    from verifier.runtime import added_kind_behavioral_routes
+
+    if not added_kind_behavioral_routes.is_route(route):
+        return False, None
+    selected = [
+        row for row in added_kind_behavioral_routes.catalog()
+        if row.get("obligation_id") == route.get("obligation_id")
+    ]
+    if len(selected) != 1:
+        return True, None
+    expected = dict(selected[0])
+    expected["applicability_digest"] = applicability_digest(expected["applicability"])
+    return True, expected
+
+
+class _BehavioralVariantBinding:
+    """Bind the selected rows for one independently recaptured replay."""
+
+    def __init__(self) -> None:
+        self._rows = {}
+
+    def select(self, route: Mapping[str, Any]) -> tuple[bool, dict[str, Any] | None]:
+        if type(route) is not dict:
+            return _read_behavioral_variant(route)
+        identity = id(route)
+        held = self._rows.get(identity)
+        if held is None:
+            selected = _read_behavioral_variant(route)
+            self._rows[identity] = (route, deepcopy(route), canonical_bytes(route), selected)
+            return selected
+        if route != held[1] or canonical_bytes(route) != held[2]:
+            raise ValueError("PACKAGE_BEHAVIORAL_VARIANT_CHANGED_DURING_REPLAY")
+        return held[3]
+
+    def recapture(self) -> None:
+        for route, opening, opening_wire, selected in self._rows.values():
+            if route != opening or canonical_bytes(route) != opening_wire:
+                raise ValueError("PACKAGE_BEHAVIORAL_VARIANT_CHANGED_DURING_REPLAY")
+            fresh = _read_behavioral_variant(route)
+            if fresh != selected or canonical_bytes(fresh) != canonical_bytes(selected):
+                raise ValueError("PACKAGE_BEHAVIORAL_VARIANT_CHANGED_DURING_REPLAY")
+
+
 class SourceContractAssessment:
     """One immutable source/discovery snapshot shared by all adapted routes."""
 
     def __init__(self, root: Path, objects: tuple[NamespaceObject, ...],
-                 kinds: KindRequirements) -> None:
+                 kinds: KindRequirements,
+                 _behavioral_variants: _BehavioralVariantBinding | None = None) -> None:
+        self._behavioral_variants = _behavioral_variants
         self.root = root.resolve(strict=True)
         self.objects = {item.object_id: item for item in objects}
         self.collection_digest = composition_digest(objects)
@@ -673,6 +1214,8 @@ class SourceContractAssessment:
         self.documented_obligation_retention_keys = (
             _documented_obligation_retention_keys(self.root, self.declarations)
         )
+        self._authored_required_routes: dict[tuple[str, str], str] | None = None
+        self._authored_route_reason_authority: dict[str, str] = {}
         self.reviews = _review_catalog()
         self.files = {row["path"]: row["sha256"] for row in kinds.census["files"]}
         observed = kinds.observed
@@ -788,12 +1331,47 @@ class SourceContractAssessment:
             errors.append("reviewed source is absent from the current census")
         return declaration, review, paths, errors
 
+    def _authored_required_route_basis(
+            self, item: NamespaceObject, kind: str, coordinate: str,
+    ) -> dict[str, Any] | None:
+        """Identify one exact authored check without adopting its whole role."""
+        if self._authored_required_routes is None:
+            self._authored_required_routes = {}
+            if (self.root / "reasons.vstd").is_file():
+                from verifier.runtime.tier_zero_reasoning import integration
+
+                selected = integration.select_root_reasons(self.root)
+                self._authored_required_routes = {
+                    (row["object_id"], row["coordinate"]): row["reason_id"]
+                    for row in selected.obligation_decisions
+                    if row["decision"] == "REQUIRED"
+                }
+                self._authored_route_reason_authority = {
+                    "ledger_digest": selected.authority["sha256"],
+                    "reason_ir_digest": selected.ir_digest,
+                }
+        reason_id = self._authored_required_routes.get((item.object_id, coordinate))
+        if reason_id is None:
+            return None
+        return {
+            "kind": kind,
+            "declared": False,
+            "necessity": "CONDITIONAL_UNRESOLVED",
+            "reasons": ["The sole root reasons ledger requires this exact conditional route."],
+            "source_census_digest": self.kinds.report["source_census_digest"],
+            "authored_route": {
+                "coordinate": coordinate, "reason_id": reason_id,
+                **self._authored_route_reason_authority,
+            },
+        }
+
     def _reviewed_conditional_kind_refutation(
         self,
         item: NamespaceObject,
         kind: str,
+        coordinate: str | None = None,
     ) -> dict[str, Any] | None:
-        """Bind one hinted kind's non-trigger without erasing its denominator.
+        """Bind one selected route's non-trigger without erasing its denominator.
 
         Namespace discovery deliberately retains source hints after a clean
         ``DOES_NOT_APPLY`` because static discovery cannot establish universal
@@ -805,12 +1383,18 @@ class SourceContractAssessment:
         """
 
         declaration, review, paths, errors = self._base(item)
-        if errors or kind not in self.kinds.kinds(item.object_id):
+        if errors:
             return None
-        try:
-            basis = self.kinds.basis(item.object_id, kind)
-        except (KeyError, TypeError, ValueError, AttributeError):
-            return None
+        reason_only = kind not in self.kinds.kinds(item.object_id)
+        if reason_only:
+            if coordinate is None:
+                return None
+            basis = self._authored_required_route_basis(item, kind, coordinate)
+        else:
+            try:
+                basis = self.kinds.basis(item.object_id, kind)
+            except (KeyError, TypeError, ValueError, AttributeError):
+                return None
         classified = getattr(self.kinds, "objects", {}).get(item.object_id, {})
         assessment_rows = classified.get("classification", [])
         assessed = next(
@@ -885,11 +1469,9 @@ class SourceContractAssessment:
                 and assessed.get("semantic_classification_status")
                     == "NOT_ESTABLISHED"
             )
-        if (
-            not documented_refutation
-            and not retention_only
-            and not nonstructural_retention
-        ):
+        if reason_only and not documented_refutation:
+            return None
+        if not (documented_refutation or retention_only or nonstructural_retention):
             return None
         allowed_statuses = (
             {"APPLIES"}
@@ -1232,32 +1814,23 @@ class SourceContractAssessment:
             return None
 
         from verifier.runtime import (
-            added_kind_behavioral_routes,
             package_execution,
+            token_asset_execution,
         )
+        if token_asset_execution.disallows_source_nontrigger(item, route):
+            return None
         execution = None
         try:
             execution = package_execution.route_mechanism(dict(route))
         except ValueError:
             return None
-        if execution is None and added_kind_behavioral_routes.is_route(route):
-            # The aggregate catalog contains three exact installed adapter
-            # families: its legacy default, agency-surface, and POLICY.  The
-            # family-specific adapter identifiers are intentional and are not
-            # weaker authority.  Recognize the canonical row through the
-            # catalog's own exact matcher before deciding whether this source
-            # representation refutes the retained runtime variant.
-            canonical_added = [
-                candidate for candidate in added_kind_behavioral_routes.catalog()
-                if candidate.get("obligation_id") == route.get("obligation_id")
-            ]
-            if len(canonical_added) != 1:
-                return None
-            expected = dict(canonical_added[0])
-            expected["applicability_digest"] = applicability_digest(
-                expected["applicability"]
-            )
-            if dict(route) != expected:
+        added, expected = False, None
+        if execution is None:
+            select_variant = (_read_behavioral_variant if self._behavioral_variants is None
+                              else self._behavioral_variants.select)
+            added, expected = select_variant(route)
+        if added:
+            if expected is None or dict(route) != expected:
                 return None
         elif execution is None:
             core_routes, core_declarations = self._installed_core_runtime_routes()
@@ -1301,7 +1874,7 @@ class SourceContractAssessment:
                     item, declaration, source_route, self.kinds):
                 classification_refutation = (
                     self._reviewed_conditional_kind_refutation(
-                        item, selected_kind,
+                        item, selected_kind, route["coordinate"],
                     )
                 )
                 source_route = _CATALOG.get(

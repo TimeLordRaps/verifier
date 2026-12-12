@@ -621,14 +621,20 @@ def test_authority_custody_and_backing_boundaries_are_not_upgraded_by_route_corr
     assert asset.CLAIM_BOUNDARY["backing"] == "NOT_ESTABLISHED"
 
 
-def test_field_statuses_match_central_profile() -> None:
+def test_auxiliary_asset_field_statuses_do_not_substitute_for_token_route() -> None:
     divergent = {}
     for obligation, fields in asset.FIELD_DECLARATIONS.items():
         for field, declared in fields.items():
             central = profiles._DECLARATION_FIELD_BINDINGS[obligation][field]["status"]
             if declared.status != central:
                 divergent[(obligation, field)] = (declared.status, central)
-    assert divergent == {}
+    assert divergent == {
+        ("ASSET-0.1-identity-and-quantity", "units"): (asset.MECHANIZED, "PARTIAL"),
+        ("ASSET-0.1-identity-and-quantity", "precision"): (asset.MECHANIZED, "PARTIAL"),
+        ("ASSET-0.3-custody-and-encumbrance", "encumbrances"): (asset.MECHANIZED, "PARTIAL"),
+        ("ASSET-0.3-custody-and-encumbrance", "reconciliation"): (asset.MECHANIZED, "PARTIAL"),
+    }
+    assert all(not row["carried_by_route"] for row in asset.catalog())
 
 
 @pytest.mark.parametrize("coordinate,target,build", [
@@ -689,6 +695,7 @@ def test_asset_record_is_never_an_asset_subject_or_external_backing_or_custody_p
         for decision in spec.root_role_decisions
     )
     boundary = spec.consequence_boundary
+    assert "reads its own local source bytes" in boundary
     for phrase in ("not an ASSET", "issuer authority", "real custody", "backing"):
         assert phrase in boundary, phrase
     assert asset.CLAIM_BOUNDARY["real_custody"] == "NOT_ESTABLISHED"
@@ -699,3 +706,17 @@ def test_asset_record_is_never_an_asset_subject_or_external_backing_or_custody_p
 def test_asset_test_is_owned_by_exactly_the_runtime_execution_fixture_group() -> None:
     owners = [item.object_id for item in TEST_FIXTURE_OWNERSHIP_SPECS if ASSET_TEST_PATH in item.owned_paths]
     assert owners == [ASSET_FIXTURE_GROUP]
+
+
+def test_asset_report_reads_its_own_source_for_digest(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[Path] = []
+
+    def fake_read_bytes(path: Path) -> bytes:
+        seen.append(path)
+        return b"local source marker only"
+
+    monkeypatch.setattr(Path, "read_bytes", fake_read_bytes)
+    report = asset.evaluate()
+    assert seen == [Path(asset.__file__)]
+    assert report["source_digest"] == "sha256:" + hashlib.sha256(b"local source marker only").hexdigest()
+    assert report["conformance"] == "NOT_ESTABLISHED"

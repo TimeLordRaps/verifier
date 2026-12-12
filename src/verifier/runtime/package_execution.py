@@ -1,3 +1,4 @@
+# Terminology: Secure Hash Algorithm 256-bit (SHA-256).
 """Closed source-bound execution registry for Verifier Standard (VSTD).
 
 Only named installed experiments run. Selections contain source references, never
@@ -6,7 +7,9 @@ commands, import names or operator-resource paths. JavaScript Object Notation
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 from contextlib import contextmanager
+from dataclasses import dataclass
 import hashlib
 import inspect
 import os
@@ -119,10 +122,10 @@ def _run_package_checker(
 def mechanisms() -> dict[str, ModuleType]:
     from verifier.runtime import (local_ledger_execution, manifest_write_execution,
         worker_protocol_execution, provenance_policy_execution, resource_measurement_execution,
-        token_asset_execution, emulator_control_execution)
+        token_asset_execution, emulator_control_execution, transaction_authority_execution, retained_request_execution, fixture_corpus_execution)
     modules = (local_ledger_execution, manifest_write_execution, worker_protocol_execution,
         provenance_policy_execution, resource_measurement_execution,
-        token_asset_execution, emulator_control_execution)
+        token_asset_execution, emulator_control_execution, transaction_authority_execution, retained_request_execution, fixture_corpus_execution)
     registered: dict[str, ModuleType] = {}
     for module in modules:
         identifier = getattr(module, "ADAPTER", None)
@@ -186,6 +189,9 @@ def _declared_route(route: dict[str, Any], module: ModuleType) -> dict[str, Any]
     applicability = applicability_declaration(
         mode="CONDITIONAL",
         condition=(
+            "The admitted object owns the exact retained typed-facet request collection, "
+            "including the registered anchor " + module.IMPLEMENTATION + "."
+            if module.ADAPTER == "verifier-retained-typed-request-exchange-1" else
             "The admitted object's exact owned source denominator contains the "
             f"installed {module.IMPLEMENTATION} implementation selected by this "
             "finite package-execution route."
@@ -242,6 +248,13 @@ def owns_route_implementation(declaration: dict[str, Any], route: dict[str, Any]
     surfaces = declaration.get("surfaces")
     if type(surfaces) is not list or any(type(value) is not str for value in surfaces):
         raise ValueError("PACKAGE_EXECUTION_OBJECT_SURFACES_INVALID")
+    if module.ADAPTER == "verifier-retained-typed-request-exchange-1":
+        return (declaration.get("object_id") == module.OWNER
+                and {s[5:] for s in surfaces if s.startswith("file:")} ==
+                    {p for p, _, _, _ in module._enrolled_pairs()})
+    if module.ADAPTER == "verifier-fixture-corpus-recovery-1":
+        return declaration.get("object_id") == module.OWNER and {
+            value[5:] for value in surfaces if value.startswith("file:")} == set(module.owned_records())
     return "file:" + module.IMPLEMENTATION in surfaces
 
 
@@ -475,8 +488,103 @@ def _obligation_result(exc: BaseException, status: str) -> tuple[str, str]:
     return status, text if _CLOSED_REASON.fullmatch(text) else "PACKAGE_EXECUTION_OBSERVATION_INVALID"
 
 
+@dataclass(frozen=True)
+class WorkerExchangeAuthority:
+    """Host-selected parent inscription and current lifecycle evidence provider.
+
+    The provider returns lifecycle bytes, their independently selected digest, and
+    evaluation time. Worker replies and manifest selections cannot choose these.
+    """
+
+    parent_bytes: bytes
+    expected_parent_digest: str
+    read_current_lifecycle: Callable[[], tuple[bytes, str, int]]
+    fixture_only: bool = False
+
+
+def worker_reply_target(item: NamespaceObject, collection_digest: str, dispatcher_digest: str) -> str:
+    """Name the recipient artifact and the selected object within this collection."""
+    return value_digest({"schema_version": "verifier-worker-reply-target-1",
+                         "dispatcher_digest": dispatcher_digest, "collection_digest": collection_digest,
+                         "object_id": item.object_id, "object_digest": item.digest})
+
+
+def _worker_grant(authority: WorkerExchangeAuthority, module: ModuleType,
+                  item: NamespaceObject, collection_digest: str, pins: dict[str, str]) -> dict[str, Any]:
+    from verifier.core.artifact_delegation import verify_artifact_delegation
+    if not isinstance(authority, WorkerExchangeAuthority):
+        raise ValueError("PACKAGE_EXECUTION_WORKER_AUTHORITY_REQUIRED")
+    try:
+        lifecycle, expected_lifecycle, evaluation_time = authority.read_current_lifecycle()
+    except (OSError, ValueError, TypeError, StopIteration) as exc:
+        raise _obligation(OSError("PACKAGE_EXECUTION_WORKER_LIFECYCLE_UNAVAILABLE"), "UNKNOWN",
+                          "PACKAGE_EXECUTION_WORKER_LIFECYCLE_UNAVAILABLE") from exc
+    verdict = verify_artifact_delegation(
+        authority.parent_bytes, lifecycle, expected_parent_digest=authority.expected_parent_digest,
+        expected_lifecycle_digest=expected_lifecycle, subject_digest=pins["runtime/" + module.WORKER],
+        operation="worker.reply." + module.ADAPTER,
+        target_digest=worker_reply_target(item, collection_digest, pins["runtime/package_execution.py"]),
+        evaluation_time=evaluation_time,
+    )
+    _require_obligation(verdict["status"] == "PASS", "PACKAGE_EXECUTION_WORKER_AUTHORITY_" + verdict["status"],
+                        verdict["status"])
+    return verdict
+
+
+def _acceptance_grant(dispatch_grant: dict[str, Any], authority: WorkerExchangeAuthority,
+                      module: ModuleType, item: NamespaceObject, collection_digest: str,
+                      pins: dict[str, str]) -> dict[str, Any]:
+    acceptance = _worker_grant(authority, module, item, collection_digest, pins)
+    _require_obligation(acceptance["evaluation_time"] >= dispatch_grant["evaluation_time"],
+                        "PACKAGE_EXECUTION_WORKER_AUTHORITY_TIME_REVERSED", "UNKNOWN")
+    return acceptance
+
+
+def execute_delegated_bound(snapshot: Any, item: NamespaceObject, selection: dict[str, Any],
+                            authority: WorkerExchangeAuthority) -> dict[str, Any]:
+    """Accept a reply only under a current grant for these worker, recipient and object bytes."""
+    if not isinstance(authority, WorkerExchangeAuthority):
+        raise ValueError("PACKAGE_EXECUTION_WORKER_AUTHORITY_REQUIRED")
+    return _execute_exchange(snapshot, item, selection, authority)
+
+
+def verify_delegated_exchange(receipt: dict[str, Any], parent_observation: dict[str, Any], *,
+                              item: NamespaceObject, selection: dict[str, Any], collection_digest: str,
+                              dispatch_authority: WorkerExchangeAuthority,
+                              acceptance_authority: WorkerExchangeAuthority) -> None:
+    """Replay against an independently retained exchange and its selected authority snapshots."""
+    module = mechanisms()[selection["mechanism"]]
+    report = receipt["report"]
+    if dispatch_authority.expected_parent_digest != acceptance_authority.expected_parent_digest:
+        raise ValueError("PACKAGE_EXECUTION_WORKER_AUTHORITY_PARENT_CHANGED")
+    pins = report["source_pins"]
+    dispatch = _worker_grant(dispatch_authority, module, item, collection_digest, pins)
+    expected = {"schema_version": "verifier-delegated-worker-exchange-1", "report": report,
+                "observation_digest": parent_observation["observation_digest"],
+                "request_digest": value_digest(report["request"]), "reply_digest": value_digest(report),
+                "dispatch_authority": dispatch,
+                "acceptance_authority": _acceptance_grant(dispatch, acceptance_authority, module, item,
+                                                          collection_digest, pins)}
+    observation.verify_accepted(parent_observation, report, selection=selection, item=item,
+                                collection_digest=collection_digest, module=module,
+                                delegated_authority={"dispatch": expected["dispatch_authority"],
+                                                     "acceptance": expected["acceptance_authority"]})
+    if canonical_bytes(expected) != canonical_bytes(receipt):
+        raise ValueError("PACKAGE_EXECUTION_WORKER_AUTHORITY_BINDING_DIFFERS")
+
+
 def execute_bound(snapshot: Any, item: NamespaceObject, selection: dict[str, Any]) -> dict[str, Any]:
     """Run one fixed worker after matching every executable source dependency."""
+    authority = _worker_exchange_for(snapshot, selection["mechanism"])
+    if authority is None:
+        return _execute_exchange(snapshot, item, selection, None)
+    receipt = execute_delegated_bound(snapshot, item, selection, authority)
+    snapshot.worker_exchange_receipts[item.object_id, selection["mechanism"]] = _detached_json(receipt)
+    return receipt["report"]
+
+
+def _execute_exchange(snapshot: Any, item: NamespaceObject, selection: dict[str, Any],
+                      authority: WorkerExchangeAuthority | None) -> dict[str, Any]:
     from verifier.runtime.local_ledger_worker import source_pins
     module = mechanisms()[selection["mechanism"]]
     owned = set(snapshot.rows[item.object_id]["surfaces"])
@@ -519,10 +627,27 @@ def execute_bound(snapshot: Any, item: NamespaceObject, selection: dict[str, Any
     # Capture on the parent boundary, never inside a worker-authored envelope.
     # A failed attempt is retained too; no exception authorizes an automatic retry.
     try:
+        if authority is not None:
+            record["outcome"] = "AUTHORITY_NOT_ESTABLISHED"
+            dispatch_grant = _worker_grant(authority, module, item, snapshot.collection_digest, pins)
+            record["outcome"] = "LAUNCH_ATTEMPTED"
         with _private_temp_directory(_execution_source_root(snapshot)) as private_temp:
+            if module.ADAPTER == "verifier-retained-typed-request-exchange-1":
+                module.stage_inputs(snapshot, item, private_temp)
             child_parameters = {**parameters, "env": {**environment,
                 "TEMP": str(private_temp), "TMP": str(private_temp), "TMPDIR": str(private_temp)}}
+            history_state = None
+            if module.ADAPTER == "verifier-local-invocation-ledger-1" and item.object_id == "vstd-invocation-ledger":
+                from verifier.runtime import local_ledger_history
+                history_state = local_ledger_history.prepare(snapshot, item, private_temp)
+            fixture_state = None
+            if module.ADAPTER == "verifier-fixture-corpus-recovery-1":
+                from verifier.runtime import fixture_recovery_host
+                fixture_state = fixture_recovery_host.prepare(
+                    snapshot, item, pins, request, private_temp, command, child_parameters)
             try:
+                if history_state is not None:
+                    history_state = local_ledger_history.start(snapshot, item, request, history_state)
                 result = _run_package_worker(command, child_parameters, private_temp)
             except owned_process.OwnedProcessAbort as aborted:
                 failed = aborted.result
@@ -572,15 +697,36 @@ def execute_bound(snapshot: Any, item: NamespaceObject, selection: dict[str, Any
                 raise OSError("PACKAGE_EXECUTION_WORKER_UNAVAILABLE")
             try:
                 report = strict_json_loads(result.stdout.decode("utf-8"))
-            except UnicodeDecodeError as exc:
-                raise _obligation(exc, "UNKNOWN", "PACKAGE_EXECUTION_REPLY_ENCODING_INVALID") from None
             except ValueError as exc:
-                raise _obligation(exc, "UNKNOWN", "PACKAGE_EXECUTION_REPLY_MALFORMED") from None
+                reason = ("PACKAGE_EXECUTION_REPLY_ENCODING_INVALID" if isinstance(exc, UnicodeDecodeError)
+                          else "PACKAGE_EXECUTION_REPLY_MALFORMED")
+                # An undecodable reply supplies no verdict about the domain. A
+                # complete, nonempty stream from this exact launch can nevertheless
+                # refute the separate wire-format proposition.
+                if (record["streams_complete"] and result.stdout
+                        and not record["stdout"]["truncated"] and source_pins() == pins):
+                    for ref in selection["evidence"]:
+                        snapshot.read(ref)
+                    record["reply_format_conformance"] = {
+                        "status": "FAIL", "reason": reason, "selection_digest": value_digest(selection)}
+                raise _obligation(exc, "UNKNOWN", reason) from None
+            if history_state is not None:
+                local_ledger_history.accept(snapshot, item, selection, request, report, history_state)
+            if fixture_state is not None:
+                fixture_recovery_host.accept(snapshot, item, pins, request, fixture_state, report)
         # Recapture after the private filesystem has been cleaned. Cleanup is a
         # resource boundary, not part of the child's semantic PASS. A moved tree is
         # never a verdict, so it is decided before any contradiction in the reply.
         _require_obligation(source_pins() == pins, "PACKAGE_EXECUTION_SOURCE_CHANGED", "UNKNOWN")
         _check_reply(report, module, request, pins)
+        if authority is not None:
+            acceptance_grant = _acceptance_grant(dispatch_grant, authority, module, item, snapshot.collection_digest, pins)
+            record["outcome"] = "ACCEPTED"
+            record["delegated_authority"] = {"dispatch": dispatch_grant, "acceptance": acceptance_grant}
+            return {"schema_version": "verifier-delegated-worker-exchange-1", "report": report,
+                    "observation_digest": observation.seal(record)["observation_digest"],
+                    "request_digest": value_digest(request), "reply_digest": value_digest(report),
+                    "dispatch_authority": dispatch_grant, "acceptance_authority": acceptance_grant}
         record["outcome"] = "ACCEPTED"
         return report
     except subprocess.TimeoutExpired as exc:
@@ -930,7 +1076,7 @@ def check_executed(module: ModuleType, coordinate: str, executed: dict[str, Any]
     raise _checker_unknown(receipt["reason"])
 
 
-def evaluate_selected(snapshot: Any, item: NamespaceObject, route: dict[str, Any]) -> dict[str, Any] | None:
+def evaluate_selected(snapshot: Any, item: NamespaceObject, route: dict[str, Any], *, cached_only: bool = False) -> dict[str, Any] | None:
     """Share one object's one mechanism, never evidence from a different role."""
     module = route_mechanism(route)
     if module is None:
@@ -954,39 +1100,67 @@ def evaluate_selected(snapshot: Any, item: NamespaceObject, route: dict[str, Any
         result["parent_observation_digest"] = transport[key]["observation_digest"]
     if key in snapshot.execution_failures:
         return {**result, **snapshot.execution_failures[key]}
+    authority = _worker_exchange_for(snapshot, module.ADAPTER)
+
+    def verify_exchange(executed: dict) -> None:
+        if module.ADAPTER == "verifier-fixture-corpus-recovery-1":
+            from verifier.runtime import fixture_recovery_host
+            phase_receipt = fixture_recovery_host.verify(snapshot, item, executed["source_pins"], executed)
+            result["fixture_recovery_observation"] = _detached_json(phase_receipt)
+        grants = None
+        if authority is not None:
+            receipt = snapshot.worker_exchange_receipts.get(key)
+            _require_obligation(type(receipt) is dict, "PACKAGE_EXECUTION_WORKER_AUTHORITY_RECEIPT_MISSING", "UNKNOWN")
+            grants = {"dispatch": receipt["dispatch_authority"], "acceptance": receipt["acceptance_authority"]}
+            _require_obligation(receipt["observation_digest"] == transport.get(key, {}).get("observation_digest")
+                                and receipt["request_digest"] == value_digest(executed["request"])
+                                and receipt["reply_digest"] == value_digest(executed)
+                                and receipt["report"] == executed,
+                                "PACKAGE_EXECUTION_WORKER_AUTHORITY_BINDING_DIFFERS", "FAIL")
+        observation.verify_accepted(transport.get(key), executed, selection=selection, item=item,
+                                    collection_digest=snapshot.collection_digest, module=module,
+                                    delegated_authority=grants)
+        if authority is not None:
+            prior = receipt["acceptance_authority"]
+            current = _acceptance_grant(prior, authority, module, item, snapshot.collection_digest,
+                                        executed["source_pins"])
+            _require_obligation(current["parent_digest"] == prior["parent_digest"]
+                                and current["grant_digest"] == prior["grant_digest"],
+                                "PACKAGE_EXECUTION_WORKER_AUTHORITY_PARENT_CHANGED", "FAIL")
+
     try:
         cached = key in snapshot.executions
         if not cached:
+            if cached_only:
+                return None
             snapshot.executions[key] = module._execute(snapshot, item, selection)
         executed = snapshot.executions[key]
         # Cache membership is not evidence.  Rebind every retained exchange to
         # the current object, collection and selection before any domain oracle
         # can observe it; this rejects same-kind cross-object transplantation.
-        observation.verify_accepted(
-            transport.get(key), executed, selection=selection, item=item,
-            collection_digest=snapshot.collection_digest, module=module,
-        )
+        verify_exchange(executed)
         if cached and not _pins_equal(executed.get("source_pins"), _current_source_pins()):
             # A cached receipt bound to earlier source bytes is not current execution.
             # Discard it and launch once more through the same bounded path, so the
             # old bytes are never blessed. A fresh launch is checked against the
             # current pins by execute_bound itself.
+            if cached_only:
+                return None
             del snapshot.executions[key]
             snapshot.executions[key] = module._execute(snapshot, item, selection)
             executed = snapshot.executions[key]
-            observation.verify_accepted(
-                transport.get(key), executed, selection=selection, item=item,
-                collection_digest=snapshot.collection_digest, module=module,
-            )
+            verify_exchange(executed)
         passed = check_executed(module, route["coordinate"], executed)
         # The checker runs on copies, but a checker with access to the snapshot could
         # still replace the retained exchange. Re-verify it so no verdict outlives a change.
-        observation.verify_accepted(
-            transport.get(key), executed, selection=selection, item=item,
-            collection_digest=snapshot.collection_digest, module=module,
-        )
+        verify_exchange(executed)
         # A source change after the verdict, however the verdict was reached, retains no PASS.
         _post_verdict_stable(snapshot, key, executed)
+        if passed and module.ADAPTER == "verifier-local-invocation-ledger-1" and item.object_id == "vstd-invocation-ledger":
+            from verifier.runtime import local_ledger_history
+            history = local_ledger_history.current_evidence(snapshot, item, selection, executed)
+            if history is not None:
+                result["commissioned_local_history"] = history
         result.update(status="PASS" if passed else "FAIL", replay=_detached_json(executed),
             reason=module.BOUNDARY if passed else "PACKAGE_EXECUTION_OBSERVATION_REFUTED",
             applicability_established=True,
@@ -1000,3 +1174,11 @@ def evaluate_selected(snapshot: Any, item: NamespaceObject, route: dict[str, Any
     if key not in snapshot.executions:
         snapshot.execution_failures[key] = {field: result[field] for field in ("status", "reason")}
     return result
+
+def _worker_exchange_for(snapshot: Any, adapter: str):
+    """Keep an explicit fixture-only commission out of ordinary observation routes."""
+    authority = getattr(snapshot, "worker_exchange_authority", None)
+    if isinstance(authority, WorkerExchangeAuthority) and authority.fixture_only:
+        if adapter != "verifier-fixture-corpus-recovery-1":
+            return None
+    return authority

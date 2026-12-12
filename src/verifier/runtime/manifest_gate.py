@@ -69,6 +69,10 @@ _GAPS = {
     "PACKAGE_INSTANCE_CHECK_UNAVAILABLE": (
         "native-check", "UNKNOWN", "The selected package-instance checker did not establish its result.",
         "Restore the required evidence or bounded checking resources and rerun this selection."),
+    "PACKAGE_REQUIRED_SOURCE_ROLE_UNRESOLVED": (
+        "source-role-coverage", "UNKNOWN",
+        "An authored REQUIRED reason selects this source-representation route, but the object's source-role classification does not establish APPLIES.",
+        "Remove the superseded REQUIRED reason in reasons.vstd, or establish source-bound APPLIES evidence in objects.vstd before rerunning."),
 }
 
 
@@ -347,6 +351,11 @@ def original_kind_closure_finding(
     """
     contradiction = code.startswith(_CATALOG_CONTRADICTION_PREFIX)
     status = "FAIL" if contradiction else "UNKNOWN"
+    if binding_blocker == code and code in (
+        f"PACKAGE_ORIGINAL_KIND_CATALOG_OBJECT_DENOMINATOR_MISSING:{object_id}",
+        f"PACKAGE_ORIGINAL_KIND_CATALOG_OBJECT_DENOMINATOR_EXTRA:{object_id}",
+    ):
+        binding_blocker = None
     clauses, actions = _binding_clauses(
         code, binding_blocker, denominator_blocker
     )
@@ -621,6 +630,15 @@ def repository_finding(code: str, status: str, *, object_id: str | None = None,
     focusable = bool(object_id and (explicit or coordinate))
     explanations = {
         "PACKAGE_MANIFEST_MISSING": "The selected root has no objects.vstd. No object or obligation assessment can start.",
+        "MANIFEST_REFRESH_SEMANTIC_PROFILE_INCOMPLETE": (
+            "The selected source-semantic profile does not cover every evidenced "
+            "answer in the existing registry. Changed dependencies may not reopen "
+            "all affected answers."
+        ),
+        "MANIFEST_REFRESH_SOURCE_PROFILE_PENDING": (
+            "The selected objects.vstd carries pending source-to-answer associations. "
+            "Polish assessment is blocked until their source reviews are recorded."
+        ),
         "PACKAGE_GATE_OBJECT_NOT_DECLARED": "The selected object ID does not occur in this root's objects.vstd.",
         "PACKAGE_GATE_OBJECT_KIND_DIFFERS": "The registered obligation belongs to a different kind than the selected object.",
         "PACKAGE_GATE_OBLIGATION_NOT_REGISTERED": "The exact readable obligation ID is not registered. No similarly named route or variant was substituted.",
@@ -632,6 +650,25 @@ def repository_finding(code: str, status: str, *, object_id: str | None = None,
         "Resolve this reported prerequisite without substituting objects, "
         "evidence or a passing specimen, then run the retained rerun_argv."
     )
+    if code == "MANIFEST_REFRESH_SEMANTIC_PROFILE_INCOMPLETE" and not unresolved:
+        next_action = (
+            "Preserve the exact existing objects.vstd bytes and reconstruct the "
+            "missing source-to-answer binding coordinates. A reconstructed binding "
+            "does not establish the cited bytes' historical semantic identity: "
+            "verify that relationship or keep it UNKNOWN. Review or reopen affected "
+            "answers without losing their prior content, validate the preserved "
+            "transition and recovery, then run the retained rerun_argv. To inspect "
+            "the unresolved association count without refreshing the registry, run "
+            "vstd source-profile-pending --root <selected-root>. Add "
+            "--coordinates to list one bounded page of unresolved associations."
+        )
+    if code == "MANIFEST_REFRESH_SOURCE_PROFILE_PENDING" and not unresolved:
+        next_action = (
+            "Run vstd source-profile-pending --root <selected-root> --coordinates "
+            "to list a bounded page of unresolved associations. Review each listed "
+            "source against its named object and answer, and record the result "
+            "through a guarded registry update. Then rerun polish."
+        )
     if unresolved:
         explanation += (
             ' Explicit obligation ID "' + str(obligation_id) + '" is not resolved by the '
@@ -952,7 +989,7 @@ def print_finding_groups(
     )
 
 
-def assess_object_gate(object_id: str, obligation_id: str, source_root: str | Path = ".") -> dict[str, Any]:
+def assess_object_gate(object_id: str, obligation_id: str, source_root: str | Path = ".", *, worker_authority=None) -> dict[str, Any]:
     """Rerun one registered instance on the manifest's actual declared object.
 
     Package manifests carry structural, selected execution, and installed source-review
@@ -1037,6 +1074,9 @@ def assess_object_gate(object_id: str, obligation_id: str, source_root: str | Pa
         report["runtime_source_binding"] = package.self_polish_statics._package_source_binding(root)
         report["mechanism_digest"] = package.mechanism_digest()
         verifier = package._verifier_selection(manifest, objects)
+        commissioned = package.bind_worker_authority(worker_authority, verifier, package.namespace.composition_digest(objects))
+        if commissioned is not None and document.get("schema_version") not in package.package_manifest.SCHEMAS:
+            raise ValueError("PACKAGE_WORKER_AUTHORITY_NAMESPACE_UNAVAILABLE")
         reason_selection = package.reason_integration.select_root_reasons(root)
         if selected["tier"] == 0:
             stage = selected["gate_id"]
@@ -1069,7 +1109,7 @@ def assess_object_gate(object_id: str, obligation_id: str, source_root: str | Pa
             if document.get("schema_version") in package.package_manifest.SCHEMAS:
                 root_graph_id = next(row["object_id"] for row in manifest["objects"] if row["object_kind"] == "GRAPH")
                 instance_evidence = package.InstanceEvidence(root, objects, package._semantic_namespace(document), package_graph_id=root_graph_id,
-                    representation_updates=document.get("representation_updates"))
+                    worker_exchange_authority=commissioned, host_worker_authority=worker_authority, representation_updates=document.get("representation_updates"))
             rows = package._instance_obligations(selected["tier"], (item,), root, verifier, facets,
                 evidence=instance_evidence, kinds=kind_requirements,
                 source_contracts=source_assessment,
@@ -1137,7 +1177,20 @@ def handle_manifest_gate(args: argparse.Namespace) -> int:
             print("  Next: " + report["next_action"])
             print("  Rerun: " + shlex.join(report["rerun_argv"]))
         return 2
-    report = assess_object_gate(args.object, args.obligation, args.source_root or ".")
+    options = {}
+    path = getattr(args, "worker_authority", None)
+    pin = getattr(args, "worker_authority_digest", None)
+    if path is not None or pin is not None:
+        from verifier.runtime.package_instance_evidence import load_host_worker_authority
+        try:
+            options["worker_authority"] = load_host_worker_authority(path, pin)
+        except (OSError, ValueError) as exc:
+            status = "UNKNOWN" if isinstance(exc, OSError) else "FAIL"
+            report = _invocation_report(str(exc), status, "The selected worker authority could not be admitted.",
+                                        object_id=args.object, obligation_id=args.obligation)
+            print(json.dumps(report, sort_keys=True) if args.json else f"[{status}] {exc}")
+            return 2 if status == "UNKNOWN" else 1
+    report = assess_object_gate(args.object, args.obligation, args.source_root or ".", **options)
     if args.json:
         print(json.dumps(report, sort_keys=True, ensure_ascii=False, allow_nan=False))
     else:

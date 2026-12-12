@@ -520,6 +520,52 @@ def test_backend_substituting_a_different_command_is_rejected() -> None:
         ap.observe(_Substituting(), _command(), policy=POLICY, verifier=_Verifier())
 
 
+@pytest.mark.parametrize("policy", [{}, {**POLICY, "min_value": 9000}])
+def test_invalid_policy_is_rejected_before_injected_backend(policy: dict[str, Any]) -> None:
+    calls: list[str] = []
+
+    class _RecordingBackend:
+        def run(self, command: dict[str, Any]) -> dict[str, Any]:
+            calls.append(command["command_id"])
+            return {"command": dict(command)}
+
+    with pytest.raises(ap.ActuatorPhysicalError):
+        ap.observe(_RecordingBackend(), _command(), policy=policy, verifier=_Verifier())
+    assert calls == []
+
+
+def test_observe_evaluates_against_policy_snapshot_taken_before_backend() -> None:
+    initial_policy = dict(POLICY)
+    baseline = ap.observe(_TestDoubleActuator(), _command(), policy=initial_policy, verifier=_Verifier())
+    mutable_policy = dict(POLICY)
+    calls: list[str] = []
+
+    class _MutatingBackend:
+        def run(self, command: dict[str, Any]) -> dict[str, Any]:
+            calls.append(command["command_id"])
+            mutable_policy["min_value"] = 3000
+            return _run(command=command, root="TEST")
+
+    actual = ap.observe(_MutatingBackend(), _command(), policy=mutable_policy, verifier=_Verifier())
+    assert calls == ["cmd-1"]
+    assert mutable_policy["min_value"] == 3000
+    assert actual == baseline
+    assert actual["status"] == "TEST_ONLY"
+
+
+def test_valid_policy_shape_does_not_prevent_out_of_range_backend_call() -> None:
+    calls: list[str] = []
+
+    class _RecordingBackend:
+        def run(self, command: dict[str, Any]) -> dict[str, Any]:
+            calls.append(command["command_id"])
+            return _run(command=command, root="TEST")
+
+    result = ap.observe(_RecordingBackend(), _command(setpoint=6000), policy=POLICY, verifier=_Verifier())
+    assert calls == ["cmd-1"]
+    assert _status(result, "OPERATING_LIMITS_AND_INTERLOCKS") == "FAIL"
+
+
 def test_evaluation_is_deterministic_and_bound_to_the_records() -> None:
     first = _evaluate(_run())
     assert first == _evaluate(_run())

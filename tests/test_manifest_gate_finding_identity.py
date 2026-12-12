@@ -1,5 +1,7 @@
 """Verifier Standard (VSTD) finding identity for explicit package obligations.
 
+Terminology: identifier (ID).
+
 An explicit obligation ID owns its coordinate, name, and gate. A blocker code
 selects those fields only when no obligation is supplied. Unregistered IDs stay
 visibly unresolved and are never rewritten or replaced by a nearby route.
@@ -198,3 +200,19 @@ def test_unresolved_native_record_keeps_producer_identity_under_unresolved_name(
     assert finding["gate_id"] == "statics-invariant"
     assert finding["object_kind"] == "SIM"
     assert finding["obligation_name"] == "Unresolved obligation identity"
+
+
+def test_incomplete_semantic_profile_finding_names_preserved_reconciliation() -> None:
+    finding = _finding("MANIFEST_REFRESH_SEMANTIC_PROFILE_INCOMPLETE")
+
+    assert finding["status"] == "UNKNOWN"
+    assert finding["coordinate"] == "VSTD-T0.1"
+    assert "source" in finding["explanation"].lower()
+    assert "preserve" in finding["next_action"].lower()
+    assert "binding" in finding["next_action"].lower()
+    assert "reopen" in finding["next_action"].lower()
+    assert "does not establish" in finding["next_action"].lower()
+    assert "historical semantic identity" in finding["next_action"].lower()
+    assert "unknown" in finding["next_action"].lower()
+    assert "without losing their prior content" in finding["next_action"].lower()
+    assert finding["rerun_argv"] == ["vstd", "polish", "0", "--json"]

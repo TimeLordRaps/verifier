@@ -1,5 +1,7 @@
 """Consequential graph checks without physical or financial execution.
 
+Terminology: JavaScript Object Notation (JSON).
+
 Verifier Standard (VSTD) tests use inert source files and declared edges. A
 passing relation check never proves that a deployed system follows the graph.
 """
@@ -31,6 +33,24 @@ from verifier.runtime.namespace_admission import assess, assess_gate, build_temp
 from verifier.runtime.namespace_manifest import check_composition, validate_manifest
 from verifier.runtime.namespace_contracts import namespace_registry
 from verifier.runtime.tier_zero_profile import canonical_bytes
+
+
+def test_graph_obligation_retentions_have_authored_reasons():
+    from verifier.runtime.tier_zero_reasoning.integration import select_root_reasons
+
+    root = Path(__file__).resolve().parents[1]
+    selected = select_root_reasons(root)
+    authored = {
+        (decision["object_id"], decision["object_kind"])
+        for decision in selected.classification_decisions
+        if decision["decision"] == "APPLIES"
+    }
+    retained = {
+        (object_id, kind)
+        for object_id, kind, _reason in namespace_consequences._obligation_retention_reasons()
+    }
+    assert retained
+    assert not retained - authored, sorted(retained - authored)
 
 
 def fixture(root: Path) -> dict:
@@ -977,28 +997,57 @@ def _compiled_role_retirement_refresh_pair() -> tuple[dict, dict, dict, dict]:
     )
 
 
-def test_nonweakening_allows_only_graph_proved_compiler_role_retirement() -> None:
-    before, after, observed, source_digests = (
-        _compiled_role_retirement_refresh_pair()
-    )
-    regenerated: list[dict] = []
+@pytest.mark.parametrize("mode", ["genuine", "forged", "reuse", "foreign-owner", "obligation", "terminal", "double-demand", "wrong-purpose"])
+def test_authenticated_marker_retirement(mode):
+    from verifier.runtime import package_kind_requirements as kinds, package_source_contracts
+    from verifier.runtime import namespace_consequences as consequences
+    from pathlib import Path
 
-    package_manifest_refresh._require_non_weakening(
-        before,
-        after,
-        reopened={},
-        regenerated=regenerated,
-        source_digests=source_digests,
-        observed=observed,
-    )
-
-    assert regenerated == [{
-        "stage": "regeneration",
-        "gap": "COMPILED_CONSEQUENCE_ROLE_RETIRED",
-        "object_id": "vstd-model",
-        "classification": "FINBOT",
-        "was": "APPLIES",
-    }]
+    owner, role = "vstd-domains-package-marker", "FINBOT"
+    source, pin, primary, _ = kinds._DOCUMENTARY_MARKERS[owner]
+    root = Path(kinds.__file__).resolve().parents[3]
+    before, after, observed, digests = _compiled_role_retirement_refresh_pair()
+    prev, row = [next(v for v in d["namespace"]["objects"] if v["object_id"] == "vstd-model") for d in (before, after)]
+    for v in (prev, row):
+        v.update(object_id=owner, kind=primary, obligations={}, surfaces=["file:"+source,"python:"+source+":<module>"])
+    prev["classification"][role] = {"status":"APPLIES","reason":consequences.compiled_role_reason(owner,role),"evidence":[{"path":source,"sha256":pin}]}
+    authored = package_source_contracts._INSTALLED_REVIEWS[owner]["classification"][role]
+    row["classification"][role] = {"status":authored["status"],"reason":consequences.compiled_classification_reason(authored["status"],authored["reason"]),"evidence":[{"path":source,"sha256":pin}]}
+    observed["surfaces"] = [s for s in observed["surfaces"] if s["path"]!="src/vstd-model.py"]
+    observed["surfaces"].extend({"surface_id":s,"path":source,"source_kinds":[]} for s in row["surfaces"])
+    observed["census"]["files"] = [{"path":source,"sha256":pin}]
+    digests[source] = pin
+    if mode == "forged":
+        row["classification"][role]["reason"] = "Same digest, fabricated refutation."
+    if mode == "foreign-owner":
+        after["namespace"]["objects"][0]["surfaces"].append("file:"+source)
+    if mode == "obligation":
+        prev["obligations"]["FINBOT-0.1-agent-and-financial-authority"]={"reason":"","declaration":{},"evidence":[]}
+    if mode == "double-demand":
+        observed["surfaces"][-1]["source_kinds"]=["FINBOT"]
+    if mode == "terminal":
+        after["namespace"]["consequence_graph"]["edges"].append({"source":owner,"target":"genuine","relation":"controls","reason":"Controlled financial terminal.","evidence":[{"path":source,"sha256":pin}]})
+    receipt=package_manifest_refresh._marker_retirement_receipt(root,before,after,digests,observed)
+    if mode in ("forged","foreign-owner","obligation"):
+        assert receipt is None
+    if mode=="wrong-purpose":
+        assert receipt is not None
+        with pytest.raises(package_manifest_refresh.ManifestRefreshError,match="RECORDED_AUTHORITY_INVALID"):
+            package_manifest_refresh._verified_recorded_cells(before,after,receipt)
+        return
+    if mode=="reuse":
+        assert receipt is not None
+        row["classification"][role]["reason"] += " Substitution."
+    records=[]
+    def verify():
+        package_manifest_refresh._require_non_weakening(before,after,reopened={},regenerated=records,source_digests=digests,observed=observed,_retirement_receipt=receipt)
+    if mode=="genuine":
+        assert receipt is not None
+        verify()
+        assert records==[{"stage":"regeneration","gap":"COMPILED_CONSEQUENCE_ROLE_RETIRED","object_id":owner,"classification":role,"was":"APPLIES"}]
+    else:
+        with pytest.raises(package_manifest_refresh.ManifestRefreshError):
+            verify()
 
 
 @pytest.mark.parametrize("mutation", ["unbound", "independently_demanded"])

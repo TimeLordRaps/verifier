@@ -239,4 +239,4 @@ def test_partition_pins_audit_digests() -> None:
         content = (ROOT / path).read_bytes()
         digest = hashlib.sha256(content).hexdigest()
         inventory.append(f"{path}\t{len(content)}\t{digest}")
-    assert _sha256(inventory) == "e74f665b6fbc6aa968c02ab136c09ffeff50d6228c001dd8ad1ccb23c772a6ea"
+    assert _sha256(inventory) == "6c221d9c5113efa58ff9908a181ec37e987b1a5acd22199bfff5b882b3ec33c0"

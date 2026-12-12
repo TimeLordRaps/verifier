@@ -299,7 +299,7 @@ def test_partition_pins_audit_digests() -> None:
             f"{path}\t{len(content)}\t{hashlib.sha256(content).hexdigest()}"
         )
     assert _sha256(inventory) == (
-        "9a29dafb28a73053d693bdee5e6f3afd169696f7ba8327dacbf2a95bc1941b9c"
+        "f082b5927c3dcb5c0d146c01b92a073d11a7be8e6801023584edc6bef393dce7"
     )
 
 

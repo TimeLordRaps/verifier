@@ -42,7 +42,7 @@ def main() -> int:
     trace_payload = trace.to_dict()
     trace_payload["record_digest"] = trace.canonical_digest()
     destination = HERE / "trace.json"
-    destination.write_text(json.dumps(trace_payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    destination.write_bytes((json.dumps(trace_payload, indent=2, sort_keys=True) + "\n").encode("utf-8"))
     print(f"{trace.outcome.value}: {destination}")
     print(f"record_digest={trace.canonical_digest()}")
     return 0 if trace.post_validation and trace.post_validation.passed else 1

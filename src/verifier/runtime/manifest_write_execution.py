@@ -130,3 +130,61 @@ def _execute(snapshot: Any, item: NamespaceObject, selection: dict[str, Any]) ->
 def evaluate(snapshot: Any, item: NamespaceObject, route: dict[str, Any]) -> dict[str, Any] | None:
     from verifier.runtime.package_execution import evaluate_selected
     return evaluate_selected(snapshot, item, route)
+
+
+# An independent source review must select the exact worker that produces these observations.
+# The existing worker produces no native permission-denial observations.
+_PERMISSION_WORKER_PIN = "sha256:21dad3d7b40c9dc8e976e63aa502652224fd8125666f5d13d5ce4d1d3da11b61"
+
+def selected_local_permission_check(snapshot, item, clause):
+    from verifier.runtime import package_execution, package_polish
+
+    if (_PERMISSION_WORKER_PIN is None or item is None or snapshot is None
+            or item.object_id != "vstd-manifest-write" or item not in snapshot.objects):
+        return False
+    route = next(r for r in catalog() if r["coordinate"] == "TRANSACTION-1.4")
+    if (clause.get("closure_status") != "PASS" or clause.get("checker_status") != "PASS"
+            or clause.get("applicability", {}).get("classification") != "NECESSARY"
+            or clause.get("proposition_digest") != route["proposition_digest"]):
+        return False
+    check = package_execution.evaluate_selected(snapshot, item, route, cached_only=True)
+    if (not check or check.get("status") != "PASS" or check.get("object_digest") != item.digest
+            or check.get("collection_digest") != snapshot.collection_digest
+            or clause.get("selected_check_digest") not in
+            (value_digest(check), value_digest(package_polish._selected_check_reference(check)))):
+        return False
+    report = check["replay"]
+    if report["source_pins"].get("runtime/" + WORKER) != _PERMISSION_WORKER_PIN:
+        return False
+    return permission_observations(report)
+
+def permission_observations(report):
+    import hashlib
+    probe = report["observations"].get("local_permissions")
+    if type(probe) is not dict or probe.get("version") != "verifier-local-manifest-permissions-1":
+        return False
+    if probe.get("request_digest") != value_digest(report["request"]):
+        return False
+    template = probe.get("template", {})
+    formatter = probe.get("format", {})
+    if type(template) is not dict or type(template.get("read_only_preview_manifest")) is not dict:
+        return False
+    expected = canonical_bytes(template["read_only_preview_manifest"]) + b"\n"
+    expected_digest = "sha256:" + hashlib.sha256(expected).hexdigest()
+    for row in (template, formatter):
+        if (type(row) is not dict or type(row.get("preview_bytes")) is not str
+                or not row["preview_bytes"] or row.get("permitted_exit") != 0
+                or row.get("permitted_after") != row["preview_bytes"]
+                or row.get("denied_exit") != 1):
+            return False
+    if (template.get("denial") != {"windows_error": None, "errno": 13}
+            or formatter.get("denial") != {"windows_error": 5, "errno": 13}
+            or template.get("preview_bytes") != expected_digest
+            or formatter.get("preview_bytes") != '{"evidence":"unverified"}\n'
+            or formatter.get("original_bytes") != '{ "evidence": "unverified" }'):
+        return False
+    return (template.get("denied_before") == template.get("denied_after") == "ABSENT"
+            and template.get("preview_after") == "ABSENT"
+            and formatter.get("original_bytes") not in (None, "", formatter["preview_bytes"])
+            and formatter.get("original_bytes") == formatter.get("preview_after")
+            == formatter.get("denied_before") == formatter.get("denied_after"))

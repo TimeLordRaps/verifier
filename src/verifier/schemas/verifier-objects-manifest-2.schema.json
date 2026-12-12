@@ -22,7 +22,7 @@
       "required": ["object_id", "mechanism", "reason", "evidence"],
       "properties": {
         "object_id": {"type": "string", "minLength": 1, "maxLength": 256},
-        "mechanism": {"enum": ["verifier-local-invocation-ledger-1", "verifier-manifest-publication-1", "verifier-worker-protocol-1", "verifier-provenance-policy-1", "verifier-resource-measurement-1", "verifier-token-asset-1", "verifier-emulated-control-1"]},
+        "mechanism": {"enum": ["verifier-local-invocation-ledger-1", "verifier-manifest-publication-1", "verifier-worker-protocol-1", "verifier-provenance-policy-1", "verifier-resource-measurement-1", "verifier-token-asset-1", "verifier-emulated-control-1", "verifier-fixture-corpus-recovery-1", "verifier-retained-typed-request-exchange-1", "verifier-transaction-coordinator-authority-1"]},
         "reason": {"type": "string", "maxLength": 8192},
         "evidence": {"type": "array", "maxItems": 256, "items": {"$ref": "#/$defs/reference"}}
       }

@@ -8,6 +8,7 @@ These tests challenge the aggregation boundary, not a substitute subject model.
 from __future__ import annotations
 
 from copy import deepcopy
+from functools import cache
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -56,7 +57,7 @@ def test_package_assesses_contract_coverage_after_actual_instance_selection(decl
     prepare(root, retained)
     report = package.assess_package_polish(3, root)
     coverage = report["kind_requirements"].get("contract_coverage")
-    assert coverage is not None, "Package conformance needs an assessed contract denominator, not a blanket UNKNOWN"
+    assert coverage is not None, report["blockers"]
     assert coverage["schema_version"] == "verifier-package-contract-coverage-2"
     assert coverage["denominator_status"] == "PASS"
     assert coverage["expected_instance_count"] == len(report["obligation_instances"])
@@ -132,7 +133,7 @@ def test_package_refutes_omitted_or_substituted_instance_rows(declared_package, 
     monkeypatch.setattr(package, "_instance_obligations", altered)
     report = package.assess_package_polish(3, root)
     coverage = report["kind_requirements"].get("contract_coverage")
-    assert coverage is not None
+    assert coverage is not None, report["blockers"]
     assert coverage["status"] == coverage["denominator_status"] == "FAIL"
     assert report["status"] == "FAIL"
     assert "PACKAGE_CONTRACT_DENOMINATOR_REFUTED" in report["blockers"]
@@ -147,7 +148,7 @@ def test_package_refutes_omitted_or_substituted_instance_rows(declared_package, 
     validate_coverage(legacy)  # Earlier diagnostic receipts keep their shape.
 
 
-def test_all_kinds_and_local_extensions_keep_their_semantic_remainders(declared_package):
+def test_all_kinds_and_local_extensions_keep_their_semantic_remainders(declared_package, monkeypatch):
     root, retained, _ = declared_package
     document = prepare(root, retained)
     document["namespace"].pop("consequence_graph")
@@ -167,7 +168,12 @@ def test_all_kinds_and_local_extensions_keep_their_semantic_remainders(declared_
     external = next(row for row in document["namespace"]["objects"] if row["object_id"] == "external")
     external["specializations"] = ["LOCALPOLICY"]
     save(root, document)
+    # Both calls use the same installed contract catalog. Let the ordinary
+    # package assessment build it before replaying adversarial result rows.
+    installed_matrix = cache(package_contract_profiles.contract_coverage_matrix)
+    monkeypatch.setattr(package_contract_profiles, "contract_coverage_matrix", installed_matrix)
     report = package.assess_package_polish(3, root)
+    assert installed_matrix.cache_info().misses == 1
     coverage = report["kind_requirements"]["contract_coverage"]
     contracts = {row["kind"]: row for row in coverage["contracts"] if row["object_id"] == "external"}
     assert set(contracts) == set(registry) and len(contracts) == 39
@@ -192,6 +198,10 @@ def test_all_kinds_and_local_extensions_keep_their_semantic_remainders(declared_
         row.update(status="PASS", checker_status="PASS", blockers=[], selected_package_check={"status": "PASS"},
             applicability={"status": "PASS", "classification": "NECESSARY", "assessment_required": True,
                            "reason": "Supposed result from a selected checker."})
+    matrix = installed_matrix()
+    assert matrix["matrix_digest"] == value_digest({key: value for key, value in matrix.items()
+                                                        if key != "matrix_digest"})
+    monkeypatch.setattr(package_contract_profiles, "contract_coverage_matrix", lambda: deepcopy(matrix))
     assessed = coverage_checker.assess(3, objects, selected, rows,
                                       verifier_id=report["verifier_execution"]["object_id"])
     assert assessed["status"] == "FAIL" and assessed["normative_coverage"] == "NOT_ESTABLISHED"
@@ -200,23 +210,48 @@ def test_all_kinds_and_local_extensions_keep_their_semantic_remainders(declared_
                 and row["kind"] == "LOCALPOLICY")["finite_check_status"] == "UNKNOWN"
 
 
-def test_applicability_and_checker_contradictions_cannot_be_counted_as_pass(declared_package):
+def test_applicability_and_checker_contradictions_cannot_be_counted_as_pass(declared_package, monkeypatch):
     root, retained, _ = declared_package
     document = prepare(root, retained)
+    mutations = (
+        ("checker_status", "UNKNOWN"),
+        ("blockers", ["PACKAGE_INSTANCE_EVIDENCE_MISSING"]),
+        ("selected_package_check", None),
+        ("applicability", {"status": "PASS", "classification": "OPTIONAL"}),
+    )
+    selected = set()
+    original = package._instance_obligations
+
+    def contradictory_rows(*args, **kwargs):
+        rows = deepcopy(original(*args, **kwargs))
+        assert len(rows) >= len(mutations)
+        for row, (field, value) in zip(rows, mutations):
+            row.update(
+                status="PASS",
+                checker_status="PASS",
+                blockers=[],
+                selected_package_check={"status": "PASS"},
+                applicability={
+                    "status": "PASS",
+                    "classification": "NECESSARY",
+                    "assessment_required": True,
+                    "reason": "A required finite check.",
+                },
+            )
+            row[field] = value
+            selected.add((row["object_id"], row["coordinate"]))
+        return rows
+
+    monkeypatch.setattr(package, "_instance_obligations", contradictory_rows)
     report = package.assess_package_polish(1, root)
-    objects = package.package_manifest.validate_bridge(document)
-    selected = KindRequirements(root, document["namespace"])
-    for field, value in (("checker_status", "UNKNOWN"), ("blockers", ["MISSING"]),
-                         ("selected_package_check", None), ("applicability", {"status": "PASS", "classification": "OPTIONAL"})):
-        rows = deepcopy(report["obligation_instances"])
-        rows[0].update(status="PASS", checker_status="PASS", blockers=[], selected_package_check={"status": "PASS"},
-            applicability={"status": "PASS", "classification": "NECESSARY", "assessment_required": True,
-                           "reason": "A required finite check."})
-        rows[0][field] = value
-        assessed = coverage_checker.assess(1, objects, selected, rows,
-                                          verifier_id=report["verifier_execution"]["object_id"])
-        assert assessed["status"] == "FAIL"
-        assert any(row["code"] == "PACKAGE_CONTRACT_VERDICT_CONTRADICTION" for row in assessed["findings"])
+    coverage = report["kind_requirements"].get("contract_coverage")
+    assert coverage is not None, report["blockers"]
+    assert coverage["status"] == "FAIL"
+    assert len(selected) == len(mutations)
+    assert selected <= {
+        (row["object_id"], row["coordinate"]) for row in coverage["findings"]
+        if row["code"] == "PACKAGE_CONTRACT_VERDICT_CONTRADICTION"
+    }
 
 
 def test_executable_source_route_not_nonowned_implementation_discharges_family(
@@ -602,7 +637,7 @@ def test_route_presence_and_callable_mechanism_are_not_conformance() -> None:
     """Catalog presence and a callable checker name are not closure or execution."""
     matrix = package_contract_profiles.contract_coverage_matrix()
     routes = [route for row in matrix["kinds"].values() for route in row["routes"]]
-    assert len(routes) == 293
+    assert len(routes) == 298
     assert {route["catalog_presence"] for route in routes} == {"PRESENT_NOT_CONFORMANCE"}
     assert {route["mechanism_status"] for route in routes} == {"CALLABLE"}
     assert {route["package_instance_execution_status"] for route in routes} == {"NOT_ASSESSED"}
@@ -697,9 +732,16 @@ def test_all_protocol_routes_pass_cannot_hide_unmapped_declaration_fields() -> N
         if row["source_id"] == "PROTOCOL-0.2-ordering-and-replay"
     )
     assert target["source"] == "admission-contract-semantic-remainder"
-    assert "message_authority=BOUNDARY_EXCLUDED" in target["question"]
-    assert "ordering=MISSING" in target["question"]
-    assert "compatibility=MISSING" in target["question"]
+    assert target["question"].partition(": ")[2] == "message_authority=PARTIAL"
+    field_evidence = matrix_obligations["PROTOCOL-0.2-ordering-and-replay"]["declaration_field_evidence"]
+    assert {row["field"]: row["status"] for row in field_evidence["field_bindings"]} == {
+        "message_authority": "PARTIAL",
+        "ordering": "MECHANIZED",
+        "replay": "MECHANIZED",
+        "compatibility": "MECHANIZED",
+    }
+    assert {row["field"] for row in field_evidence["unmapped_declaration_fields"]} == {"message_authority"}
+    assert target["status"] == "UNKNOWN"
     assert "Route PASS cannot close" in target["boundary"]
     assert not any(
         row["source_id"] in coordinates
@@ -712,7 +754,26 @@ def test_all_protocol_routes_pass_cannot_hide_unmapped_declaration_fields() -> N
         ]["unmapped_declaration_fields"]
         if row["field"] == "message_authority"
     )
-    assert boundary["status"] == "BOUNDARY_EXCLUDED"
+    assert boundary["status"] == "PARTIAL"
+    assert boundary["route_coordinates"] == ["PROTOCOL-2.1", "PROTOCOL-2.2", "PROTOCOL-2.3"]
+    assert "exact local worker exchange" in boundary["reason"]
+    assert "External sender identity and distributed authority remain NOT_ESTABLISHED" in boundary["reason"]
+    command = next(row for row in matrix["kinds"]["CONTROLLER"]["profile_obligations"]
+                   if row["obligation_id"] == "CONTROLLER-0.1-feedback-and-authority")
+    command_authority = next(row for row in command["declaration_field_evidence"]["field_bindings"]
+                             if row["field"] == "authority")
+    assert command_authority["status"] == "MISSING"
+    worker = package_execution.mechanisms()["verifier-worker-protocol-1"]
+    route_evidence = [row for row in boundary["evidence"] if row.get("coordinate") in boundary["route_coordinates"]]
+    assert {r["coordinate"] for r in route_evidence} == set(boundary["route_coordinates"])
+    retained = package_execution.mechanisms()["verifier-retained-typed-request-exchange-1"]
+    evaluators = {"PROTOCOL-2.1": worker.evaluate, "PROTOCOL-2.2": worker.evaluate,
+                  "PROTOCOL-2.3": retained.evaluate}
+    for evidence in route_evidence:
+        evaluator = evaluators[evidence["coordinate"]]
+        assert evidence["symbol"] == evaluator.__module__ + "." + evaluator.__name__
+        assert evidence["sha256"] == evidence["required_sha256"]
+
 
 
 def test_source_bound_carriers_are_distinct_from_semantic_mapping_gaps() -> None:
@@ -748,7 +809,7 @@ def test_source_bound_carriers_are_distinct_from_semantic_mapping_gaps() -> None
     for kind, obligation_ids in expected.items():
         assessment = matrix["package_instance_applicability_assessments"][kind]
         assert assessment["status"] == "NECESSARY"
-        assert assessment["object_denominator"] == assessment["reviewed_object_count"] == 468
+        assert assessment["object_denominator"] == assessment["reviewed_object_count"] == 472
         assert assessment["carrier_count"] > 0
         assert assessment["invalid_count"] == 0
         assert assessment["source_binding_digest"].startswith("sha256:")
@@ -1094,3 +1155,312 @@ def test_missing_accumulated_base_role_fails_with_object_kind_focus(
     assert finding["object_id"] == subject.object_id
     assert finding["obligation_id"] == "ASSET-ROLE-ACCUMULATION"
     assert "OBJECT" in finding["explanation"]
+
+
+
+def test_exact_root_required_clause_is_retained_without_adopting_a_kind(tmp_path, monkeypatch):
+    from verifier.runtime.tier_zero_reasoning import integration
+
+    subject = NamespaceObject.create("architecture", "OBJECT", {})
+    verifier = NamespaceObject.create("verifier", "VERIFIER", {})
+    objects = (subject, verifier)
+    source_digest = "sha256:" + "3" * 64
+    kinds = SimpleNamespace(
+        registry=namespace_registry(),
+        objects={item.object_id: item for item in objects},
+        declarations={item.object_id: {"kind": item.kind.value, "surfaces": [], "classification": {}}
+                      for item in objects},
+        execution_mechanisms={item.object_id: frozenset() for item in objects},
+        report={"source_census_digest": source_digest},
+        kinds=lambda identifier: {"OBJECT"} if identifier == subject.object_id else {"VERIFIER"},
+        basis=lambda _identifier, kind: {
+            "kind": kind, "declared": True, "necessity": "NECESSARY",
+            "reasons": ["Exact fixture source role."], "source_census_digest": source_digest,
+        },
+    )
+    route = next(row for row in manifest_gate.obligation_catalog() if row["coordinate"] == "ACTOR-1.1")
+    monkeypatch.setattr(manifest_gate, "obligation_catalog", lambda: [route])
+    matrix = _consequence_matrix({"MARKET": "UNKNOWN", "ROBOT": "UNKNOWN", "FINBOT": "UNKNOWN"})
+    monkeypatch.setattr(package_contract_profiles, "contract_coverage_matrix", lambda: deepcopy(matrix))
+    # Use the same installed parser and sole-ledger selector as the package entry point.
+    (tmp_path / "objects.vstd").write_text("{}", encoding="utf-8")
+    (tmp_path / "reasons.vstd").write_text(
+        "reason bounded-architecture-obligation\n"
+        "  claim obligation architecture ACTOR-1.1 REQUIRED\n"
+        "  basis declared objects.vstd\n"
+        "  note Require this coordinate without establishing a source role or checker success.\n",
+        encoding="utf-8",
+    )
+    selection = integration.select_root_reasons(tmp_path)
+
+    def instance(item):
+        identity = {
+            "object_id": item.object_id, "object_digest": item.digest,
+            "coordinate": route["coordinate"], "tier": route["tier"],
+            "proposition_digest": route["proposition_digest"],
+        }
+        return {
+            **identity, "instance_digest": value_digest(identity),
+            "object_kind": route["object_kind"], "verifier_id": verifier.object_id,
+            "checking_mechanism": route["checking_mechanism"], "scope": route["scope"],
+            "native_specimen_is_instance_evidence": False, "status": "UNKNOWN",
+            "checker_status": "NOT_RUN", "blockers": ["PACKAGE_INSTANCE_TYPED_REPRESENTATION_UNRESOLVED"],
+            "applicability": {"status": "UNKNOWN", "classification": "CONDITIONAL_UNRESOLVED",
+                              "assessment_required": True, "reason": "Typed carrier unavailable."},
+            "selected_package_check": None,
+        }
+
+    accepted = coverage_checker.assess(
+        1, objects, kinds, [instance(subject)], verifier_id=verifier.object_id,
+        reason_selection=selection,
+    )
+    assert accepted["denominator_status"] == "PASS", accepted["findings"]
+    assert accepted["expected_instance_count"] == accepted["observed_instance_count"] == 1
+    assert accepted["normative_coverage"] == "NOT_ESTABLISHED"
+    contract = next(row for row in accepted["contracts"] if row["kind"] == "ACTOR")
+    assert contract["object_id"] == subject.object_id
+    assert contract["kind_requirement"]["declared"] is False
+    assert contract["kind_requirement"]["necessity"] == "CONDITIONAL_UNRESOLVED"
+    assert contract["profile_status"] == "NOT_PROFILED"
+    assert [row["coordinate"] for row in contract["clauses"]] == ["ACTOR-1.1"]
+    assert contract["status"] == contract["clauses"][0]["closure_status"] == "UNKNOWN"
+    validate_coverage(accepted)
+
+    unselected = coverage_checker.assess(1, objects, kinds, [instance(subject)], verifier_id=verifier.object_id)
+    assert any(row["code"] == "PACKAGE_CONTRACT_INSTANCE_UNEXPECTED" for row in unselected["findings"])
+    wrong_subject = coverage_checker.assess(
+        1, objects, kinds, [instance(verifier)], verifier_id=verifier.object_id,
+        reason_selection=selection,
+    )
+    assert {(row["object_id"], row["code"]) for row in wrong_subject["findings"]} >= {
+        (subject.object_id, "PACKAGE_CONTRACT_INSTANCE_MISSING"),
+        (verifier.object_id, "PACKAGE_CONTRACT_INSTANCE_UNEXPECTED"),
+    }
+    substituted = {**instance(subject), "checker_status": "PASS", "status": "PASS"}
+    refused = coverage_checker.assess(
+        1, objects, kinds, [substituted], verifier_id=verifier.object_id,
+        reason_selection=selection,
+    )
+    assert any(row["code"] == "PACKAGE_CONTRACT_VERDICT_CONTRADICTION" for row in refused["findings"])
+
+
+def test_provenance_exception_field_requires_current_bound_checks():
+    from verifier.runtime import package_manifest, provenance_policy_execution as policy
+    from verifier.runtime.package_instance_evidence import InstanceEvidence
+
+    root = Path(package.__file__).resolve().parents[3]
+    document = json.loads((root / "objects.vstd").read_bytes())
+    objects = package_manifest.validate_bridge(document)
+    member = next(item for item in objects if item.object_id == "vstd-dataset-provenance-policy")
+    snapshot = InstanceEvidence(root, objects, document["namespace"])
+    routes = [route for route in policy.catalog()
+              if route["coordinate"] in {policy.DECLARED_RULE_ROUTE, "POLICY-3.1", "POLICY-3.2"}]
+    clauses = {}
+    for route in routes:
+        check = policy.evaluate(snapshot, member, route)
+        assert check["status"] == "PASS", check["reason"]
+        clauses[route["coordinate"]] = {
+            **route, "evidence_origin": check["evidence_origin"],
+            "checker_status": "PASS", "closure_status": "PASS",
+            "applicability": {"classification": "NECESSARY"},
+            "selected_check_digest": value_digest(package._selected_check_reference(check)),
+        }
+    assert coverage_checker._provenance_exceptions_field(snapshot, member, clauses)
+    # The source-profile coordinate selects the documentary matrix. Its own
+    # executable result remains UNKNOWN in this deliberately bounded test.
+    source_route = next(r for r in manifest_gate.obligation_catalog() if r["coordinate"] == "POLICY-1.90")
+    clauses[source_route["coordinate"]] = dict(source_route, closure_status="UNKNOWN")
+    ns = document["namespace"]
+    kinds = SimpleNamespace(
+        root=root, registry=namespace_registry(ns["extensions"]),
+        declarations={row["object_id"]: row for row in ns["objects"]},
+    )
+    matrix = {row["obligation_id"]: row for row in
+              package_contract_profiles.contract_coverage_matrix()["kinds"]["POLICY"]["profile_obligations"]}
+
+    def residuals(evidence, selected):
+        rows = coverage_checker._residuals(
+            "POLICY", 3, kinds, {}, list(selected.values()), matrix,
+            object_id=member.object_id, instance_evidence=evidence, subject=member,
+        )
+        return {r["source_id"]: r for r in rows}
+
+    opening = residuals(None, clauses)
+    current = residuals(snapshot, clauses)
+    family = "POLICY-0.2-authority-and-exceptions"
+    assert current.keys() == opening.keys()
+    assert "POLICY-0.3-enforcement-and-decisions" in current
+    assert all(row == opening[key] for key, row in current.items() if key != family)
+    before, after = opening[family], current[family]
+    assert before["status"] == after["status"] == "UNKNOWN"
+    for field in ("authority=BOUNDARY_EXCLUDED", "activation=BOUNDARY_EXCLUDED", "revisions=PARTIAL"):
+        assert field in before["boundary"] and field in after["boundary"]
+    assert "exceptions=PARTIAL" in before["boundary"] and "exceptions=PARTIAL" not in after["boundary"]
+    assert after["mechanism"].startswith("verifier-provenance-exceptions-field-1 sha256:")
+    assert {key: after[key] for key in ("source", "source_id", "reason", "tier", "next_action")} == {
+        key: before[key] for key in ("source", "source_id", "reason", "tier", "next_action")}
+    altered = deepcopy(clauses)
+    altered["POLICY-3.2"]["selected_check_digest"] = "sha256:" + "0" * 64
+    assert residuals(snapshot, altered) == opening
+    snapshot.executions.clear()
+    assert residuals(snapshot, clauses) == opening
+    assert snapshot.executions == {}
+
+
+def test_protocol_source_absence_discharges_only_omitted_source_routes(tmp_path, monkeypatch):
+    subject = NamespaceObject.create("wire-assets", "DATA", {})
+    verifier = NamespaceObject.create("self", "VERIFIER", {})
+    objects = (subject, verifier)
+    owner = subject.object_id
+    registry = namespace_registry()
+    roles = set(package_contract_profiles.accumulated_roles(registry, "PROTOCOL"))
+    digest = "sha256:" + "1" * 64
+    calls = []
+    receipts = {}
+
+    def replay(identifier, kind):
+        calls.append((identifier, kind))
+        return receipts.get((identifier, kind))
+
+    kinds = SimpleNamespace(
+        registry=registry, objects={obj.object_id: obj for obj in objects},
+        declarations={obj.object_id: {"kind": obj.kind.value, "surfaces": [], "classification": {}} for obj in objects},
+        execution_mechanisms={obj.object_id: frozenset() for obj in objects},
+        kinds=lambda identifier: roles if identifier == owner else {"VERIFIER", "OBJECT"},
+        basis=lambda identifier, kind: {"kind": kind, "declared": False, "necessity": "NECESSARY",
+                                      "reasons": ["Selected fixture role."], "source_census_digest": digest},
+        report={"source_census_digest": digest}, documented_source_kind_absence=replay,
+    )
+    native = [r for r in manifest_gate.obligation_catalog() if r["object_kind"] == "PROTOCOL"
+              and r["tier"] == 1 and not package_source_contracts.is_route(r)]
+    assert native
+    monkeypatch.setattr(manifest_gate, "obligation_catalog", lambda: native)
+    matrix = _consequence_matrix({})
+    monkeypatch.setattr(package_contract_profiles, "contract_coverage_matrix", lambda: matrix)
+    source_route = next(r for r in package_source_contracts.catalog() if r["coordinate"] == "DATA-1.90")
+    instances = []
+    for route in native:
+        coordinate = route["coordinate"]
+        identity = dict(object_id=owner, object_digest=subject.digest, coordinate=coordinate,
+                        tier=1, proposition_digest=route["proposition_digest"])
+        selected = dict(status="PASS", evidence_origin="INSTALLED_SOURCE_VARIANT_APPLICABILITY_REVIEW",
+                        applicability_established=True, applicability_classification="CONDITION_NOT_MET",
+                        fulfillment_required=False, object_id=owner, object_digest=subject.digest,
+                        collection_digest=composition_digest(objects), native_coordinate=coordinate,
+                        conditional_coordinate=coordinate, adaptation_obligation_id=source_route["obligation_id"],
+                        adaptation_result_digest=digest, condition=route["applicability"]["condition"],
+                        applicability_digest=route["applicability_digest"], condition_status="NOT_TRIGGERED")
+        selected["result_digest"] = value_digest(selected)
+        instances.append(dict(**identity, instance_digest=value_digest(identity), object_kind="PROTOCOL",
+            verifier_id=verifier.object_id, checking_mechanism=route["checking_mechanism"], scope=route["scope"],
+            native_specimen_is_instance_evidence=False, status="PASS", checker_status="NOT_REQUIRED", blockers=[],
+            applicability=dict(status="PASS", classification="CONDITION_NOT_MET", assessment_required=True,
+                               reason="The selected native variant condition is refuted."), selected_package_check=selected))
+    from verifier.runtime.tier_zero_reasoning.integration import select_root_reasons
+
+    families = {
+        "PROTOCOL-0.1-participants-and-states",
+        "PROTOCOL-0.2-ordering-and-replay",
+        "PROTOCOL-0.3-failures-and-progress",
+    }
+    coordinates = families | {route["coordinate"] for route in native}
+    (tmp_path / "objects.vstd").write_text("{}", encoding="utf-8")
+    (tmp_path / "reasons.vstd").write_text("".join(
+        f"reason required-protocol-{index}\n"
+        f"  claim obligation {owner} {coordinate} REQUIRED\n"
+        "  basis declared objects.vstd\n"
+        "  note Preserve the independently required protocol obligation in this fixture.\n"
+        for index, coordinate in enumerate(sorted(coordinates))
+    ), encoding="utf-8")
+    required = select_root_reasons(tmp_path)
+    assert {row["coordinate"] for row in required.obligation_decisions
+            if row["object_id"] == owner and row["decision"] == "REQUIRED"} == coordinates
+
+    def assess(selected=required):
+        result = coverage_checker.assess(1, objects, kinds, instances, verifier_id=verifier.object_id,
+                                         reason_selection=selected)
+        return next(row for row in result["contracts"] if row["object_id"] == owner and row["kind"] == "PROTOCOL")
+
+    baseline = assess()
+    assert baseline["finite_check_status"] == "PASS" and baseline["status"] == "UNKNOWN"
+    assert calls == [(owner, "PROTOCOL")]
+    omitted = ("installed-package-variant-profile", "PROTOCOL-1.90")
+    def residuals(row):
+        return {(r["source"], r["source_id"]) for r in row["residual_requirements"]}
+    previous = residuals(baseline)
+    assert omitted in previous and ("installed-kind-contract", "PROTOCOL") in previous
+    assert {("admission-contract-semantic-remainder", family) for family in families} <= previous
+    receipts[owner, "PROTOCOL"] = {"refutation_receipt_digest": digest}
+    reviewed = assess()
+    assert residuals(reviewed) == previous - {omitted}
+    assert reviewed["status"] == "UNKNOWN"
+
+    # With no effective PROTOCOL role, an exact native non-trigger can close
+    # its route but cannot discharge an independently retained family.
+    roles.remove("PROTOCOL")
+    ledger = tmp_path / "reasons.vstd"
+    family = "PROTOCOL-0.1-participants-and-states"
+    route_reasons = "".join(
+        f"reason required-native-{index}\n"
+        f"  claim obligation {owner} {route['coordinate']} REQUIRED\n"
+        "  basis declared objects.vstd\n"
+        "  note Retain the exact installed native coordinate.\n"
+        for index, route in enumerate(native)
+    )
+    ledger.write_text(route_reasons, encoding="utf-8")
+    route_only = assess(select_root_reasons(tmp_path))
+    assert route_only["status"] == route_only["finite_check_status"] == "PASS"
+    assert route_only["residual_requirements"] == []
+
+    ledger.write_text(route_reasons + (
+        "reason required-protocol-family\n"
+        f"  claim obligation {owner} {family} REQUIRED\n"
+        "  basis declared objects.vstd\n"
+        "  note Retain this independently required protocol family.\n"
+    ), encoding="utf-8")
+    selected = select_root_reasons(tmp_path)
+    assert any(reason["object_id"] == owner and reason["coordinate"] == family
+               and reason["decision"] == "REQUIRED" for reason in selected.obligation_decisions)
+    with_family = assess(selected)
+    assert with_family["clauses"] == route_only["clauses"]
+    assert with_family["finite_check_status"] == "PASS"
+    assert with_family["status"] == "UNKNOWN"
+    assert residuals(with_family) == {("admission-contract-semantic-remainder", family)}
+
+
+    # Without any selected native route, retain the owner and family under the
+    # existing verifier row without manufacturing a native denominator member.
+    ledger.write_text("", encoding="utf-8")
+    without_requirements = coverage_checker.assess(
+        1, objects, kinds, [], verifier_id=verifier.object_id,
+        reason_selection=select_root_reasons(tmp_path),
+    )
+    ledger.write_text(
+        "reason required-protocol-family\n"
+        f"  claim obligation {owner} {family} REQUIRED\n"
+        "  basis declared objects.vstd\n"
+        "  note Retain this independently required protocol family.\n",
+        encoding="utf-8",
+    )
+    family_only = coverage_checker.assess(
+        1, objects, kinds, [], verifier_id=verifier.object_id,
+        reason_selection=select_root_reasons(tmp_path),
+    )
+    validate_coverage(family_only)
+    for key in ("expected_instance_count", "observed_instance_count"):
+        assert family_only[key] == without_requirements[key] == 0
+    assert family_only["denominator_status"] == without_requirements["denominator_status"] == "PASS"
+    assert family_only["findings"] == without_requirements["findings"] == []
+    assert [(row["object_id"], row["kind"]) for row in family_only["contracts"]] == [
+        (row["object_id"], row["kind"]) for row in without_requirements["contracts"]
+    ]
+    assert all(row["kind"] != "PROTOCOL" for row in family_only["contracts"])
+    bound_id = json.dumps([owner, family], separators=(",", ":"))
+    [bound] = [(row, residual) for row in family_only["contracts"]
+               for residual in row["residual_requirements"] if residual["source_id"] == bound_id]
+    bound_contract, bound_residual = bound
+    assert (bound_contract["object_id"], bound_contract["kind"]) == (verifier.object_id, "VERIFIER")
+    assert bound_contract["status"] == bound_residual["status"] == "UNKNOWN"
+    assert bound_residual["source"] == "admission-contract-semantic-remainder"
+    assert not any(residual["source_id"] == bound_id for row in without_requirements["contracts"]
+                   for residual in row["residual_requirements"])

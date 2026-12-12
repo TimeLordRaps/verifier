@@ -104,12 +104,12 @@ def test_catalog_registers_exact_short_coordinates_beside_provenance_rows() -> N
 
 def test_exact_denominators_after_agency_and_this_policy_slice() -> None:
     catalog = obligation_catalog()
-    assert len([row for row in catalog if row["tier"] <= 3]) == 293
+    assert len([row for row in catalog if row["tier"] <= 3]) == 298
     assert len(behavioral.catalog()) == 21
     assert sum(1 for row in behavioral.catalog() if row["adapter"] == ADAPTER) == 3
     matrix = profiles.contract_coverage_matrix()
-    assert matrix["route_denominator"] == 293
-    assert matrix["defined_obligation_denominator"] == 364
+    assert matrix["route_denominator"] == 298
+    assert matrix["defined_obligation_denominator"] == 369
     assert matrix["findings"] == []
 
 
@@ -426,9 +426,9 @@ def test_policy_engine_source_bytes_are_pinned_as_reviewed() -> None:
     pins = oracle.source_pins()
     assert pins["runtime/policy_enforcement_execution.py"] == bytes_digest(ENGINE.read_bytes())
     assert pins == {
-        "data/policy.py": "sha256:49b7249262b44f1f8375e4ca15e40b138a9b1bf85eb8d676edf6816645e4e8a3",
-        "runtime/policy_enforcement_execution.py": "sha256:f868d74e9c353b8a2c4b469cc0b79b72d2ab9d2439e97646890954be93a80e92",
-        "runtime/policy_enforcement_routes.py": "sha256:06504a355e697833626b332aaac345d78a384f2f51ea9cdb832163070d4d9a49",
+        "data/policy.py": "sha256:154e8e616eb3fe220e725ee3df132104474425748c60bb8a08aaf9f1bbc962b7",
+        "runtime/policy_enforcement_execution.py": "sha256:ce906add8402a131b8b60d76d6eca88566de11d5e569380fa023ab6a95c3b7dc",
+        "runtime/policy_enforcement_routes.py": "sha256:5069898d7814d811c41c5938513a3bf88843ce488358bb68cd5fb5f2c911d8af",
         "runtime/policy_enforcement_worker.py": "sha256:7bd79141d43403cb49c7cfd5e94c2de4bdc3874296ae7ed678cb76707bd919cd",
         "runtime/tier_zero_profile.py": "sha256:87c67b4c9b6129e15dbd7eef0f250f7316f70909878047c1202a4ebd5cde1193",
     }

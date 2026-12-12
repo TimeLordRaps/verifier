@@ -8,9 +8,11 @@ Conceptual boundaries:
 
 JavaScript Object Notation (JSON); command-line interface (CLI).
 """
+# Terminology: identifier (ID).
 from __future__ import annotations
 
 from collections import Counter
+from hashlib import sha256
 import os
 from pathlib import Path
 import json
@@ -75,6 +77,13 @@ def mechanism_binding() -> dict[str, str]:
              "runtime/tier_zero_reasoning/reasons_dsl.py",
              # The closed-effect audit that must be CLOSED before a witness may establish.
              "runtime/package_original_kind_review.py",
+             "runtime/package_kind_requirements.py",
+             "runtime/package_original_kind_catalog_domains.py",
+             "runtime/package_original_kind_catalog_experiments_hardware.py",
+             "runtime/package_original_kind_catalog_python_apps_public_cli.py",
+             "runtime/package_original_kind_catalog_runtime.py",
+             "runtime/package_original_kind_catalog_scripts_examples.py",
+             "runtime/package_semantic_review_admission.py",
              "runtime/namespace_reconcile.mjs",
              "runtime/namespace_consequences.py", "runtime/namespace_consequences.mjs",
              "runtime/namespace_dominance.py",
@@ -98,6 +107,19 @@ def mechanism_binding() -> dict[str, str]:
     return {path: bytes_digest((root / path).read_bytes()) for path in paths}
 
 
+def _template_object_id(path: str) -> str:
+    """Keep readable legacy IDs when the root reason language can name them.
+
+    A repository-relative path remains in the discovered surfaces and source
+    evidence. It is not always a valid reason-language identifier (nested paths,
+    Unicode and leading punctuation are examples). Encode only those draft IDs;
+    this neither migrates existing manifests nor certifies a classification.
+    """
+    if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._\-]{0,199}", path):
+        return path
+    return "source-" + sha256(path.encode("utf-8")).hexdigest()
+
+
 def build_template(source_root: str | Path = ".", *,
                    extensions: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     """Generate an honest draft. Do not invent reasons or attest non-applicability."""
@@ -107,6 +129,11 @@ def build_template(source_root: str | Path = ".", *,
     registry = contracts.namespace_registry(selected_extensions)
     objects = []
     paths = sorted({row["path"] for row in observed["surfaces"]})
+    identifiers = {path: _template_object_id(path) for path in paths}
+    # A literal filename can coincide with an encoded identifier. Refuse that
+    # ambiguity instead of silently merging two distinct source identities.
+    if len(set(identifiers.values())) != len(identifiers):
+        raise ValueError("NAMESPACE_TEMPLATE_OBJECT_ID_COLLISION")
     for path in paths:
         surfaces = [row for row in observed["surfaces"] if row["path"] == path]
         source_kinds = {kind for row in surfaces for kind in row["source_kinds"] if kind in registry}
@@ -115,7 +142,7 @@ def build_template(source_root: str | Path = ".", *,
         kind = base_kinds[0] if len(base_kinds) == 1 else "OBJECT"
         specialized = [label for label in extension_kinds if contracts.compatible_specialization(registry, kind, label)]
         candidates = source_kinds | {hint for row in surfaces for hint in row["hints"]}
-        objects.append({"object_id": path, "kind": kind, "specializations": specialized,
+        objects.append({"object_id": identifiers[path], "kind": kind, "specializations": specialized,
             "payload": {}, "operands": {}, "surfaces": [row["surface_id"] for row in surfaces], "reason": "",
             # Applicability is explicit across the complete installed semantic
             # namespace.  Otherwise a source-owned AGENT, BOT, SIM, or another
@@ -142,7 +169,8 @@ def _reconcile(raw: bytes, registry: dict[str, contracts.KindContract], observed
                package_transport: bool = False,
                established_non_applicability: list[dict[str, Any]] | None = None,
                documented_applicability_answers: Sequence[dict[str, str]] = (),
-               reason_ir_digest: str | None = None) -> dict[str, Any]:
+               reason_ir_digest: str | None = None,
+               exact_required_bindings: Sequence[dict[str, str]] = ()) -> dict[str, Any]:
     node = shutil.which("node")
     if node is None:
         return {"status": "UNKNOWN", "reason": "Node is unavailable for independent declaration reconciliation."}
@@ -175,6 +203,21 @@ def _reconcile(raw: bytes, registry: dict[str, contracts.KindContract], observed
             "answers": [dict(answer) for answer in documented_applicability_answers],
         }
         payload["documented_applicability"] = documented_binding
+    required_binding = None
+    if exact_required_bindings:
+        if (
+            type(reason_ir_digest) is not str
+            or re.fullmatch(r"sha256:[0-9a-f]{64}", reason_ir_digest) is None
+        ):
+            raise ValueError("NAMESPACE_REASON_IR_DIGEST_INVALID")
+        classification._exact_required_binding_index(document["objects"], registry, exact_required_bindings)
+        required_binding = {
+            "manifest_digest": bytes_digest(raw),
+            "reason_ir_digest": reason_ir_digest,
+            "bindings": sorted((dict(row) for row in exact_required_bindings),
+                               key=lambda row: (row["object_id"], row["coordinate"])),
+        }
+        payload["exact_required_bindings"] = required_binding
     if representations is not None:
         payload["representations"] = representations
     wire = canonical_bytes(payload)
@@ -233,6 +276,8 @@ def _reconcile(raw: bytes, registry: dict[str, contracts.KindContract], observed
         expected["documented_applicability_digest"] = value_digest(
             documented_binding
         )
+    if required_binding is not None:
+        expected["exact_required_binding_digest"] = value_digest(required_binding)
     passed = result["returncode"] == 0 and receipt == expected
     return {"status": "PASS" if passed else "FAIL", "reason": (
         "Python and Node reproduce the same manifest, registry, complete base graph digest and per-object inherited requirement sets. The source census and exact catalog-compiled nonstructural-role binding are shared, not independently rediscovered."
@@ -406,8 +451,12 @@ def _finish(report: dict[str, Any]) -> dict[str, Any]:
         blockers=sorted({code for row in outcomes for code in row["blockers"]}),
         tier_1_plus_status="NOT_ESTABLISHED", polished=False, release_authorized=False, deployment_authorized=False,
         claim_boundary=BOUNDARY)
-    report["finalization"] = {"status": status, "complete": status == "PASS", "finalized": status == "PASS",
-        "scope": "TIER_ZERO_REPOSITORY_ADMISSION_ONLY", "reason": "Version-2 bounded declaration admission: " + status,
+    report["finalization"] = {"status": status, "complete": status == "PASS", "finalized": False,
+        "scope": "NAMESPACE_DECLARATION_COMPONENT_ONLY",
+        "retained_tier_zero_status": "NOT_ASSESSED",
+        "reason": "Version-2 namespace declaration component: " + status
+            + ". The retained 234-slot/408-route denominator was not assessed; "
+            "whole-package Tier-0 admission is not finalized.",
         "profile_digest": selected["profile_digest"], "mechanism_digest": report.get("mechanism_digest"),
         "source_coordinate": report.get("source_coordinate"), "source_census_digest": report.get("source_census_digest"),
         "closed_coordinates": [row["coordinate"] for row in outcomes if row["status"] == "PASS"],
@@ -417,6 +466,294 @@ def _finish(report: dict[str, Any]) -> dict[str, Any]:
         row["status"] != "FAIL", row["coordinate"], row["object_id"] or "", row["obligation_id"]))), None)
     report["report_digest"] = value_digest(report)
     return report
+
+
+# This enrollment belongs to the exact nine separately source-reviewed owner roles.
+# A changed reason epoch needs its own source and numbered-binding review.
+_DOCUMENTARY_REQUIRED_REASON_EPOCH = 'sha256:142d13f6550c9b601be38eddc139c9402d2e5fa7f8aa7e04b6f05d07cc2b8c98'
+_DOCUMENTARY_REQUIRED_NUMBERED_SCOPE = 'sha256:a09785a8061b362d5f046c08d414ceb756bc6bbc11e8c151fb152b8dc1730381'
+_DOCUMENTARY_REQUIRED_DENIAL_SCOPE = 'sha256:0c4a416951d3b97893bc2f5b0cfdc7d4db36c32997d4ebb588701a857d45367a'
+_DOCUMENTARY_REQUIRED_ROLES = {('vstd-repository-citation-metadata', 'FINBOT'): 'sha256:d7943d14744dbf37b6cab039860f2ca748555cbd03ff856d96a9483a0c718d01',
+ ('vstd-repository-citation-metadata', 'MARKET'): 'sha256:4e112f2a2d0d17f91a2b6ce1e9ef09c6ea1077cc7513409a156c1b577084784b',
+ ('vstd-repository-citation-metadata', 'ROBOT'): 'sha256:4b22a31cb09e45731d764917e7be0a7d6dc32493a31fd450f8b046dc3ee130d9',
+ ('vstd-repository-legal-notices', 'FINBOT'): 'sha256:71a12bacb2035db406cc9868759327e01cfec5dda82f32fde3b5ba326d44dbcd',
+ ('vstd-repository-legal-notices', 'MARKET'): 'sha256:d439595276e20949f04c16068faa392fe4f7ce5fbc1698a1ed6f9079f6f0bd9e',
+ ('vstd-repository-legal-notices', 'ROBOT'): 'sha256:e5e951e84c3dfbc31aaab29936624ec9932975a39f1cedae4e56165800cc498d',
+ ('vstd-vgsat-vendored-license-policy', 'FINBOT'): 'sha256:4320e5d1df367b6126f7ce0c809914d2decbd391a7dc778433a22d33de601933',
+ ('vstd-vgsat-vendored-license-policy', 'MARKET'): 'sha256:f13eeec56d62f00c23fa060d26ef8111cdb7a93c9ee580e458d568ded1c62452',
+ ('vstd-vgsat-vendored-license-policy', 'ROBOT'): 'sha256:20f82dd8087b377efaca6e79f9ede826ef27e70731805141ed565e4beabb76e8'}
+_DOCUMENTARY_REQUIRED_PAYLOADS = {('vstd-repository-citation-metadata', 'FINBOT-0.1-agent-and-financial-authority'): 'sha256:dafa3ac5581b15a7ee675a68465adbab7742e98908de645d9614382d43a40316',
+ ('vstd-repository-citation-metadata', 'FINBOT-0.2-financial-exposure-and-dependencies'): 'sha256:fd35de3aa54aa6162b1dd79b69e58fd2a89a8a74f2016d10f1652464e44c6699',
+ ('vstd-repository-citation-metadata', 'FINBOT-0.3-decisions-effects-and-recovery'): 'sha256:41744b55dbfef9d2e11205ba27926e1f1ca7942c60221f78e6ebd80f3a565d22',
+ ('vstd-repository-citation-metadata', 'MARKET-0.1-orders-and-access'): 'sha256:8ae8fe16c0ac2f2a6879b123804dd962d57c8473b8d95c3f5eeb7a5fe3e5a20d',
+ ('vstd-repository-citation-metadata', 'MARKET-0.2-matching-and-allocation'): 'sha256:454a707b106c633550f100577a929a10e0fb6f9ec451cb736c6ae01618fd6d14',
+ ('vstd-repository-citation-metadata', 'MARKET-0.3-settlement-and-disruption'): 'sha256:901b2759696bc89193b915352e79a8959fbe074b4ab0c73fb97e86f32d177608',
+ ('vstd-repository-citation-metadata', 'ROBOT-0.1-agent-to-actuator-binding'): 'sha256:231927e99b7c87ecb8a8417a4e60839ba81e3b4451d1deb1c243f3c917771419',
+ ('vstd-repository-citation-metadata', 'ROBOT-0.2-physical-reach-and-observation'): 'sha256:850c67418c60f7890c7dca623a357bbc2263ed12dab8256ff04c186a923b9232',
+ ('vstd-repository-citation-metadata', 'ROBOT-0.3-consequences-and-intervention'): 'sha256:c54d4d6d47737b0ff48e9a67ee9a0239edd09c5e05fe3889ca9e6a8d3e48f3f7',
+ ('vstd-repository-legal-notices', 'FINBOT-0.1-agent-and-financial-authority'): 'sha256:2d60c4053d48bc28937161228e9cb8cf25d13b3f23ebc8ccd57ba984467bf58d',
+ ('vstd-repository-legal-notices', 'FINBOT-0.2-financial-exposure-and-dependencies'): 'sha256:236ff443f3834d9c2424c210433be52b2c150465382508a0ee3a990f9a4171e1',
+ ('vstd-repository-legal-notices', 'FINBOT-0.3-decisions-effects-and-recovery'): 'sha256:f180bdb3e32dfe290852adabaa9aeb8ab8c2949c7a053a5ccf4c0e0c23cf1f46',
+ ('vstd-repository-legal-notices', 'MARKET-0.1-orders-and-access'): 'sha256:9b80f80c8d663f4a32de70797fc442ed2beec46c947cf7d645d3907457ba97e4',
+ ('vstd-repository-legal-notices', 'MARKET-0.2-matching-and-allocation'): 'sha256:b3da6c7f55fcdcbcb355398a05779bba8ebf6a81071da0e624472b2bf3182b7a',
+ ('vstd-repository-legal-notices', 'MARKET-0.3-settlement-and-disruption'): 'sha256:87f64a8ed8a6589bd51ba53d1bba9504c652c2e7889fb343d377e95d8809ecaa',
+ ('vstd-repository-legal-notices', 'ROBOT-0.1-agent-to-actuator-binding'): 'sha256:d1e0ba437bc8f8c0273e82639aef9d34ccdcb8ed977a901ed68f81b8b90796e6',
+ ('vstd-repository-legal-notices', 'ROBOT-0.2-physical-reach-and-observation'): 'sha256:02391cc3f89c1e08742c4bc503ee504b3eaf60f00380553282ea84f6e95820a4',
+ ('vstd-repository-legal-notices', 'ROBOT-0.3-consequences-and-intervention'): 'sha256:6d6f5223ee01fc2070de4a941f91469be265c57249df516c24fbc7804ffe66f9',
+ ('vstd-vgsat-vendored-license-policy', 'FINBOT-0.1-agent-and-financial-authority'): 'sha256:91f989e59092b4df81cf33fec5dc70d8d157c142b383adccd4a1cd72648a43c8',
+ ('vstd-vgsat-vendored-license-policy', 'FINBOT-0.2-financial-exposure-and-dependencies'): 'sha256:4765ab702a289ef25f9c2366e0378355c839579f05d2d35ff85afeefcc19b6b8',
+ ('vstd-vgsat-vendored-license-policy', 'FINBOT-0.3-decisions-effects-and-recovery'): 'sha256:1b2474fc1a86cf546d2b3905b94aaefa7b2273cbd5276ac58dd15a267464d338',
+ ('vstd-vgsat-vendored-license-policy', 'MARKET-0.1-orders-and-access'): 'sha256:ef1391f75d1f07ae21dc22be4fe903b88e1f4c5be36569a3669b3990db4d5920',
+ ('vstd-vgsat-vendored-license-policy', 'MARKET-0.2-matching-and-allocation'): 'sha256:5422a6b180d79628230d359271cf7dc6857cbdb385eb56ce50994df3d4e41810',
+ ('vstd-vgsat-vendored-license-policy', 'MARKET-0.3-settlement-and-disruption'): 'sha256:df066d220b3cc0aa33dcb29f09bf10a6e4c0933a325e2da3f797f22113358793',
+ ('vstd-vgsat-vendored-license-policy', 'ROBOT-0.1-agent-to-actuator-binding'): 'sha256:d0dc9c843b00d813b983cad70463d55e0d97c01170c75fb1aac1b197678e8e39',
+ ('vstd-vgsat-vendored-license-policy', 'ROBOT-0.2-physical-reach-and-observation'): 'sha256:820c908e67a25506c9736379627691ed2811c38fe26fbbed67ad1872fa33b0b2',
+ ('vstd-vgsat-vendored-license-policy', 'ROBOT-0.3-consequences-and-intervention'): 'sha256:0dceb58c04a2c148f4d4e5dbb6fa390acdcb0dab6225da8b1cab268e46bd2829'}
+_DOCUMENTARY_REQUIRED_SOURCES = {'.zenodo.json': 'sha256:cf81a2cc411d26c4d03c636eaaefa73bef2c5bd5ca9883eece2295e464556877',
+ 'CITATION.cff': 'sha256:059918f64b9269481a9f9d39f18be36569b42a930f435f0a7cac615244837ba6',
+ 'LICENSE': 'sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4',
+ 'NOTICE': 'sha256:4843948d0633de82e770f75bed6866e90adf20b0abb1e69fd82a38c98437147d',
+ 'examples/scitt_native_interop/freeze_reconstruction.py': 'sha256:548aa2365572b9d81effc447499a71195de302b4af276df1dfa1707be5d15d24',
+ 'examples/scitt_native_interop/package_comparison.py': 'sha256:a83c95b58722647f4520177c98e63e82e421ebaa77423677cd045b05009d87dd',
+ 'examples/stored_components/build_reference_package.py': 'sha256:3409fd8b2b386501975084b1c340329aec9b2f7c5a51fdf48542082c65f652b5',
+ 'experiments/verifier_guided_sat/vendor/algotune/LICENSE': 'sha256:466da4df62706a2da07f63aa037da8245e625bbb0349e676cb008c77084bf3e4',
+ 'pyproject.toml': 'sha256:d7e47e16c01dbc7e64f0d71b7f5a9c942efadfbee4484b007aeaf2da8720ec2a'}
+
+
+# The reviewed successor narrows only numbered non-Tier-0 requirements.
+# The existing owner, source, payload and denial checks still apply.
+_REVIEWED_NUMBERED_REASON_EPOCH = 'sha256:bb60ff5ef237ce1a8a824039b5235f117acf2301a9fd86d4b6539c02ea3974ec'
+_POLICY_REVIEWED_REASON_EPOCH = 'sha256:4e0234f376eaa8c0f21b25c11858ec0bc9b1d978accb8601c84384492201ceba'
+_LINEAGE_SOURCE_REVIEWED_REASON_EPOCH = 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'
+_POLICY_REVIEWED_MARKER_REQUIRED_SCOPE = 'sha256:7c41a40099e8b3399995bb7d9d8169a1284039c3c8f7c8488dc8b16da79cdd3b'
+_REVIEWED_DOCUMENTARY_REQUIRED_NUMBERED_SCOPE = 'sha256:09a5890d423cbd916d6158a82516accdec78816d4fc86bb3a4ca1ba1a5527dde'
+_REVIEWED_MARKER_REQUIRED_NUMBERED_SCOPE = 'sha256:5318cbf97b4a4d7feec9cc2025d6a058e41fd87bf6063f7552f38997952f1305'
+
+
+# Additional source-reviewed package markers use a separately checked reason epoch.
+_MARKER_REQUIRED_REASON_EPOCH = 'sha256:36b157ce30a8fba575a755e1107bae1062b2fdbf1b415e84f258da0e14ee28ce'
+_MARKER_REQUIRED_DENIAL_SCOPE = 'sha256:8c9ddfe9d1ddfa6776bd6f3e6a81539495b3fa2c3f39c06afc194bba1950b12d'
+_MARKER_REQUIRED_NUMBERED_SCOPE = 'sha256:2dade9952af69f156d078e66b48ebc037dd3d077b07f37ee71c26a1a95af37d4'
+_MARKER_REQUIRED_COMPILED_ROLE_SCOPE = 'sha256:7647330ecea7888cf957e1ee9b1a641e4d16111573542ecc06c2372a1c776d51'
+_MARKER_REQUIRED_COMPILED_PAYLOAD_SCOPE = 'sha256:09ccd4d91ff9ee5ec6c72905d79785d963dc369cf4dd6a398089dad6bd1d777c'
+_MARKER_REQUIRED_OWNER_SCOPE = 'sha256:52b9d6094159d9a4e50e47532a734f96e21dee2f8d3083c3362ca7eaac834dfb'
+_MARKER_REQUIRED_PATHS = {'vstd-domain-contracts-package-marker': 'src/verifier/domains/contracts/__init__.py',
+ 'vstd-domains-package-marker': 'src/verifier/domains/__init__.py',
+ 'vstd-runtime-package-marker': 'src/verifier/runtime/__init__.py',
+ 'vstd-schema-package-marker': 'src/verifier/schemas/__init__.py',
+ 'vstd-scitt-native-package-marker': 'examples/scitt_native_interop/__init__.py',
+ 'vstd-vgsat-package-marker': 'experiments/verifier_guided_sat/verifier_guided_sat/__init__.py'}
+_MARKER_REQUIRED_SOURCE_PINS = {'examples/scitt_native_interop/__init__.py': 'sha256:a4097ffde98cd408c39e43284bea692ae7deef819e9fe5c09dac60f954a4d2a4',
+ 'experiments/verifier_guided_sat/verifier_guided_sat/__init__.py': 'sha256:4f73a45c0c5a5cc060d6d74c8d084083a4f388cefba0c62f2f83d7d12b90020e',
+ 'src/verifier/__init__.py': 'sha256:791e8b10f24de0aed7b43e55cbad926dcd80e0047d76fe3ce1426dedd60df576',
+ 'src/verifier/domains/__init__.py': 'sha256:0f16ca4601c54a788487ca80d26413c7fffc50fe7ff4250ba186f2ebc353d92f',
+ 'src/verifier/domains/contracts/__init__.py': 'sha256:5201c75f68b5075f6ed07013ba3a5c80882963a81749186d52ec93225cfb3c1b',
+ 'src/verifier/runtime/__init__.py': 'sha256:1fd57da519f3468c79be2f8e703c27d30b97270d08784c9aca72b926c262001c',
+ 'src/verifier/schemas/__init__.py': 'sha256:246ad4978d8c0e335372a544b91022879c9801f247bb2df1c5cf3be2f835607e'}
+_MARKER_REQUIRED_KINDS = ('ACTUATOR',
+ 'ASSET',
+ 'CONTROLLER',
+ 'FINBOT',
+ 'LEDGER',
+ 'MARKET',
+ 'MEASUREMENT',
+ 'POLICY',
+ 'PROTOCOL',
+ 'ROBOT',
+ 'SENSOR',
+ 'TRANSACTION')
+
+
+
+_MARKER_PROSPECTIVE_LINEAGE_CHECKS = {'vstd-domain-contracts-package-marker': 'sha256:7fa7bd60c47198d8c0810c33b6f4127ae20dde140e0297013c24e24b91ed4cc3', 'vstd-domains-package-marker': 'sha256:4756be4614c1c2f06789fe22a57dbbdaa240c73b1fa3ef608b53bbd07bc8ddca', 'vstd-runtime-package-marker': 'sha256:5a52217cdc844f0c329420425ccded92e6273680c3de0f14f0df749bd1c02155', 'vstd-schema-package-marker': 'sha256:d2016a38821b7aa95d1b8af62a3bd2349a881ad2bbf6b8f0b7a21c6646fa348c', 'vstd-scitt-native-package-marker': 'sha256:06fc27c57d70112107f6489d90576e4bea1cdb02499c383f10e90944ede2904a', 'vstd-vgsat-package-marker': 'sha256:bacb50125ff73c87fd2a64a8f8b1242b459c6d95f882e7d8bac3b3fd028361b0'}
+
+
+def _checked_marker_required_projection(manifest, represented, selection, observed, context, consequence):
+    """Replay the exact marker owners, selected authored denials, and numbered bindings."""
+    from verifier.runtime import package_kind_requirements as source
+
+    owners = set(_MARKER_REQUIRED_PATHS)
+    rows = {row["object_id"]: row for row in manifest["objects"]}
+    roles = {(owner, kind) for owner in owners for kind in _MARKER_REQUIRED_KINDS}
+    if owners & represented or not owners <= rows.keys():
+        raise ValueError("NAMESPACE_MARKER_REQUIRED_OWNER_SCOPE_DIFFERS")
+    scope_fields = ("kind", "operands", "payload", "reason", "specializations", "surfaces")
+    scoped = {}
+    lineage_owners = set()
+    for owner in sorted(owners):
+        row = {name: rows[owner][name] for name in scope_fields}
+        payload = row["payload"]
+        if "lineage" in payload:
+            exact_first = {"lineage_id": owner + "-retained-lineage", "version": 1,
+                           "predecessor": None, "operand_digests": {}}
+            if (type(payload["lineage"]) is not dict
+                    or value_digest(payload["lineage"]) != value_digest(exact_first)):
+                raise ValueError("NAMESPACE_MARKER_REQUIRED_LINEAGE_DIFFERS")
+            row["payload"] = {key: val for key, val in payload.items() if key != "lineage"}
+            lineage_owners.add(owner)
+        scoped[owner] = row
+    owner_scope = [[owner, value_digest(scoped[owner])] for owner in sorted(owners)]
+    if value_digest(owner_scope) != _MARKER_REQUIRED_OWNER_SCOPE:
+        raise ValueError("NAMESPACE_MARKER_REQUIRED_OWNER_SCOPE_DIFFERS")
+    graph = manifest["consequence_graph"]
+    for owner in owners:
+        incoming = [(row["object_id"], key) for row in rows.values()
+                    for key, values in row["operands"].items() if owner in values]
+        if (incoming != [("vstd-package-graph", "members")]
+                or consequence["required_kinds"].get(owner) or consequence["reachable_effects"].get(owner)):
+            raise ValueError("NAMESPACE_MARKER_REQUIRED_GRAPH_SCOPE_DIFFERS")
+    if (consequence["graph_digest"] != value_digest(graph)
+            or any(owners & {edge["source"], edge["target"]} for edge in graph["edges"])
+            or any(effect["object_id"] in owners for effect in graph["effects"])):
+        raise ValueError("NAMESPACE_MARKER_REQUIRED_GRAPH_SCOPE_DIFFERS")
+    paths = set(_MARKER_REQUIRED_PATHS.values())
+    selected_lineage = set()
+    for key in ("instance_checks", "execution_checks"):
+        for check in manifest.get(key, ()):
+            owner = check["object_id"]
+            if (key == "instance_checks" and owner in lineage_owners
+                    and owner not in selected_lineage
+                    and check.get("coordinate") == "OBJECT-2.1"
+                    and value_digest({
+                        **check, "request": check["request"]["path"],
+                        "certificate": check["certificate"]["path"],
+                    }) == _MARKER_PROSPECTIVE_LINEAGE_CHECKS.get(owner)):
+                selected_lineage.add(owner)
+                continue
+            references = [*check.get("evidence", ()), *(check.get(name) for name in ("request", "policy", "certificate"))]
+            if (check["object_id"] in owners
+                    or any(isinstance(reference, dict) and reference.get("path") in paths for reference in references)):
+                raise ValueError("NAMESPACE_MARKER_REQUIRED_EXECUTION_SCOPE_DIFFERS")
+    if selected_lineage != lineage_owners:
+        raise ValueError("NAMESPACE_MARKER_REQUIRED_LINEAGE_SELECTION_DIFFERS")
+    pins = {row["path"]: row["sha256"] for row in observed["census"]["files"]}
+    if any(pins.get(path) != digest for path, digest in _MARKER_REQUIRED_SOURCE_PINS.items()):
+        raise ValueError("NAMESPACE_MARKER_REQUIRED_SOURCE_DIFFERS")
+
+    chosen = {(row["object_id"], row["object_kind"]): row for row in selection.classification_decisions
+              if (row["object_id"], row["object_kind"]) in roles and row["decision"] == "DOES_NOT_APPLY"}
+    required = {(row["object_id"], row["coordinate"]): row for row in selection.obligation_decisions
+                if (row["object_id"], row["coordinate"].split("-", 1)[0]) in roles and row["decision"] == "REQUIRED"}
+    successor = selection.authority.get("sha256") == _REVIEWED_NUMBERED_REASON_EPOCH
+    expected_count, expected_scope = (
+        (534, _REVIEWED_MARKER_REQUIRED_NUMBERED_SCOPE) if successor
+        else (624, _MARKER_REQUIRED_NUMBERED_SCOPE)
+    )
+    if selection.authority.get("sha256") in {_POLICY_REVIEWED_REASON_EPOCH, _LINEAGE_SOURCE_REVIEWED_REASON_EPOCH}:
+        expected_count, expected_scope = (516, _POLICY_REVIEWED_MARKER_REQUIRED_SCOPE)
+    if (chosen.keys() != roles or len(required) != expected_count
+            or value_digest([chosen[key] for key in sorted(chosen)]) != _MARKER_REQUIRED_DENIAL_SCOPE
+            or value_digest([required[key] for key in sorted(required)]) != expected_scope):
+        raise ValueError("NAMESPACE_MARKER_REQUIRED_REASON_SCOPE_DIFFERS")
+    numbered = {key: row for key, row in required.items() if "-0." in key[1]}
+    payloads = [[owner, coord, value_digest(rows[owner]["obligations"].get(coord))] for owner, coord in sorted(numbered)]
+    if len(numbered) != 216 or value_digest(payloads) != _MARKER_REQUIRED_COMPILED_PAYLOAD_SCOPE:
+        raise ValueError("NAMESPACE_MARKER_REQUIRED_PAYLOAD_DIFFERS")
+    decisions = [[owner, kind, value_digest(rows[owner]["classification"].get(kind))] for owner, kind in sorted(roles)]
+    if value_digest(decisions) != _MARKER_REQUIRED_COMPILED_ROLE_SCOPE:
+        raise ValueError("NAMESPACE_MARKER_REQUIRED_ROLE_DIFFERS")
+
+    denials = {}
+    for owner, kind in sorted(roles):
+        row = rows[owner]
+        owned = {_MARKER_REQUIRED_PATHS[owner]}
+        decision = row["classification"][kind]
+        if (decision["status"] != "DOES_NOT_APPLY"
+                or classification.binding_status(decision, context["files"], owned)[0] != "PASS"):
+            raise ValueError("NAMESPACE_MARKER_REQUIRED_ROLE_DIFFERS")
+        verdict = classification._non_applicability_verdict(owner, kind, decision, owned, context)
+        receipt = source._documentary_package_marker_source_absence(row, kind, owned, context, verdict)
+        if receipt is None:
+            raise ValueError("NAMESPACE_MARKER_REQUIRED_SOURCE_RECEIPT_REFUSED")
+        denials[owner, kind] = (receipt, "EMPTY_CENSUS")
+    bindings = tuple({field: numbered[key][field] for field in ("object_id", "coordinate", "reason_id", "decision")}
+                     for key in sorted(numbered))
+    return bindings, denials
+
+
+def _checked_documentary_required_projection(
+    manifest: dict[str, Any], represented_subjects: frozenset[str] | None,
+    selection: reason_integration.RootReasonSelection | None, observed: dict[str, Any],
+    context: dict[str, Any], consequence: dict[str, Any],
+) -> tuple[tuple[dict[str, str], ...], dict[tuple[str, str], tuple[str, str]]]:
+    """Select only the registered documentary denial and numbered-binding cohort."""
+    epoch = None if selection is None else selection.authority.get("sha256")
+    if epoch is None or epoch not in {
+        _DOCUMENTARY_REQUIRED_REASON_EPOCH, _MARKER_REQUIRED_REASON_EPOCH, _REVIEWED_NUMBERED_REASON_EPOCH,
+        _POLICY_REVIEWED_REASON_EPOCH, _LINEAGE_SOURCE_REVIEWED_REASON_EPOCH,
+    }:
+        return (), {}
+    if (selection.authority.get("path") != "reasons.vstd"
+            or selection.authority.get("only_authored_reason_input") is not True
+            or type(represented_subjects) is not frozenset or context.get("root") is None):
+        raise ValueError("NAMESPACE_DOCUMENTARY_REQUIRED_AUTHORITY_INVALID")
+
+    from verifier.runtime import package_kind_requirements as source
+
+    handlers = {
+        source._REPOSITORY_NOTICE_OWNER: source._registered_repository_notice_absence,
+        source._LICENSE_DOCUMENT_OWNER: source._registered_license_text_absence,
+        source._CITATION_METADATA_OWNER: source._registered_citation_metadata_absence,
+    }
+    represented = represented_subjects
+    rows = {row["object_id"]: row for row in manifest["objects"]}
+    kinds = {kind for _, kind in _DOCUMENTARY_REQUIRED_ROLES}
+    if set(handlers) & represented or not set(handlers) <= rows.keys():
+        raise ValueError("NAMESPACE_DOCUMENTARY_REQUIRED_OWNER_SCOPE_DIFFERS")
+    current_files = {row["path"]: row["sha256"] for row in observed["census"]["files"]}
+    if any(current_files.get(path) != digest for path, digest in _DOCUMENTARY_REQUIRED_SOURCES.items()):
+        raise ValueError("NAMESPACE_DOCUMENTARY_REQUIRED_SOURCE_DIFFERS")
+    selected_denials = {
+        (row["object_id"], row["object_kind"]): row for row in selection.classification_decisions
+        if (row["object_id"], row["object_kind"]) in _DOCUMENTARY_REQUIRED_ROLES
+        and row["decision"] == "DOES_NOT_APPLY"
+    }
+    exact_numbered = {
+        (row["object_id"], row["coordinate"]): row for row in selection.obligation_decisions
+        if row["object_id"] in handlers and row["decision"] == "REQUIRED"
+        and row["coordinate"].split("-", 1)[0] in kinds
+    }
+    expected_count, expected_scope = (
+        (27, _REVIEWED_DOCUMENTARY_REQUIRED_NUMBERED_SCOPE) if epoch in {_REVIEWED_NUMBERED_REASON_EPOCH, _POLICY_REVIEWED_REASON_EPOCH, _LINEAGE_SOURCE_REVIEWED_REASON_EPOCH}
+        else (72, _DOCUMENTARY_REQUIRED_NUMBERED_SCOPE)
+    )
+    if (len(exact_numbered) != expected_count or _DOCUMENTARY_REQUIRED_ROLES.keys() != selected_denials.keys()
+            or value_digest([exact_numbered[key] for key in sorted(exact_numbered)]) != expected_scope
+            or value_digest([selected_denials[key] for key in sorted(selected_denials)]) != _DOCUMENTARY_REQUIRED_DENIAL_SCOPE
+            or {key for key in exact_numbered if "-0." in key[1]} != _DOCUMENTARY_REQUIRED_PAYLOADS.keys()):
+        raise ValueError("NAMESPACE_DOCUMENTARY_REQUIRED_REASON_SCOPE_DIFFERS")
+
+    bindings = []
+    for (owner, coordinate), expected in sorted(_DOCUMENTARY_REQUIRED_PAYLOADS.items()):
+        if value_digest(rows[owner]["obligations"].get(coordinate)) != expected:
+            raise ValueError("NAMESPACE_DOCUMENTARY_REQUIRED_PAYLOAD_DIFFERS")
+        authored = exact_numbered[owner, coordinate]
+        bindings.append({name: authored[name] for name in ("object_id", "coordinate", "reason_id", "decision")})
+
+    denials = {}
+    source_census_digest = observed["census"]["census_digest"]
+    for (owner, kind), expected in sorted(_DOCUMENTARY_REQUIRED_ROLES.items()):
+        row = rows[owner]
+        decision = row["classification"].get(kind)
+        if (type(decision) is not dict or decision["status"] != "DOES_NOT_APPLY"
+                or value_digest(decision) != expected):
+            raise ValueError("NAMESPACE_DOCUMENTARY_REQUIRED_ROLE_DIFFERS")
+        owned_paths = {item[5:] for item in row["surfaces"] if item.startswith("file:")}
+        verdict = classification._non_applicability_verdict(owner, kind, decision, owned_paths, context)
+        kwargs = {} if owner == source._LICENSE_DOCUMENT_OWNER else {"source_census_digest": source_census_digest}
+        receipt = handlers[owner](row, kind, owned_paths, context, verdict, observed,
+                                  manifest, represented, consequence, **kwargs)
+        if receipt is None:
+            raise ValueError("NAMESPACE_DOCUMENTARY_REQUIRED_SOURCE_RECEIPT_REFUSED")
+        denials[owner, kind] = (receipt, "UNSUPPORTED_LANGUAGE")
+    if epoch in {_MARKER_REQUIRED_REASON_EPOCH, _REVIEWED_NUMBERED_REASON_EPOCH, _POLICY_REVIEWED_REASON_EPOCH, _LINEAGE_SOURCE_REVIEWED_REASON_EPOCH}:
+        marker_bindings, marker_denials = _checked_marker_required_projection(
+            manifest, represented, selection, observed, context, consequence,
+        )
+        if denials.keys() & marker_denials.keys():
+            raise ValueError("NAMESPACE_DOCUMENTARY_REQUIRED_COHORT_OVERLAP")
+        return (*bindings, *marker_bindings), {**denials, **marker_denials}
+    return tuple(bindings), denials
 
 
 def assess(source_root: str | Path = ".", *, manifest_path: str | Path | None = None) -> dict[str, Any]:
@@ -461,7 +798,26 @@ def assess(source_root: str | Path = ".", *, manifest_path: str | Path | None = 
                 "Version 1 has no per-object extensible classification or exact definition ownership. Its historical admission does not establish version 2.",
                 "For a recognized Verifier root, run default vstd polish 0 for guarded refresh; otherwise run vstd template --json to inspect a draft and preserve and explicitly migrate the existing manifest."))
             return _finish(report)
+        from verifier.runtime import package_source_profile_carry
+        selected_graph = next((row for row in manifest["objects"] if row.get("object_id") == "vstd-package-graph"), {})
+        pending_profile = selected_graph.get("payload", {}).get("source_semantic_profile")
+        if "source_semantic_profile" in selected_graph.get("payload", {}) and (
+            type(pending_profile) is not dict
+            or pending_profile.get("schema_version") not in (
+                package_source_profile_carry.SCHEMA,
+                package_source_profile_carry.BASELINE_SCHEMA,
+            )
+        ):
+            package_source_profile_carry.inspect_profile(pending_profile, manifest["objects"])
+        if type(pending_profile) is dict and pending_profile.get("schema_version") == package_source_profile_carry.SCHEMA:
+            manifests.validate_manifest(manifest)
+            pending_state = package_source_profile_carry.inspect_profile(pending_profile, manifest["objects"])
+            report["findings"].append(classification.finding("NAMESPACE_SOURCE_PROFILE_PENDING", "UNKNOWN", "VSTD-T0.6",
+                str(pending_state["pending_association_count"]) + " stored answer dependencies are explicitly pending; classification authority is not established.",
+                "Review the exact pending source/answer associations in the sole reasons.vstd ledger before admission."))
+            return _finish(report)
         documented_answers: tuple[dict[str, str], ...] = ()
+        reason_selection = None
         reason_ir_digest: str | None = None
         if (
             selected.resolve(strict=True) == (root / "objects.vstd").resolve(strict=True)
@@ -580,14 +936,27 @@ def assess(source_root: str | Path = ".", *, manifest_path: str | Path | None = 
         report["consequence_graph"] = consequential
         report["findings"].extend(consequential["findings"])
         coordinate = "VSTD-T0.2"
+        refutation_context = classification.refutation_context(observed, value_digest(opening_mechanism), root=root)
+        exact_bindings, source_denials = _checked_documentary_required_projection(
+            manifest, (None if representations is None else frozenset(row["object_id"] for row in representations["updates"])),
+            reason_selection, observed, refutation_context, consequential,
+        )
+        if source_denials:
+            report["documentary_required_binding_projection"] = {
+                "bindings_digest": value_digest(exact_bindings),
+                "bindings": list(exact_bindings),
+                "reason_ir_digest": reason_ir_digest,
+                "documented_source_receipt_count": len(source_denials),
+            }
         classified = classification.assess_classification(
             manifest["objects"],
             registry,
             observed,
             consequence_kinds=consequential["required_kinds"],
-            refutation_context=classification.refutation_context(
-                observed, value_digest(opening_mechanism), root=root),
+            refutation_context=refutation_context,
             documented_applicability_answers=documented_answers,
+            exact_required_bindings=exact_bindings,
+            documentary_source_denials=source_denials,
             derived_item_limit=classification.MAX_DERIVED_ITEMS,
         )
         report["findings"].extend(classified["findings"])
@@ -602,7 +971,7 @@ def assess(source_root: str | Path = ".", *, manifest_path: str | Path | None = 
             representations=representations, package_transport=package_transport,
             established_non_applicability=classified["non_applicability_verdicts"],
             documented_applicability_answers=documented_answers,
-            reason_ir_digest=reason_ir_digest)
+            reason_ir_digest=reason_ir_digest, exact_required_bindings=exact_bindings)
         independent = report["independent_reconciliation"]
         if independent["status"] != "PASS":
             report["findings"].append(classification.finding("NAMESPACE_RECONCILIATION_UNRESOLVED", independent["status"], coordinate,

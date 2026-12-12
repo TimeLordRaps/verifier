@@ -202,3 +202,22 @@ def test_missing_field_evidence_never_passes(observations: dict[str, Any], coord
     except (KeyError, ValueError, TypeError):
         passed = False
     assert not passed
+
+
+def test_delegated_append_control_replays_kernel_and_refuses_substitutions(observations):
+    from copy import deepcopy
+
+    actual = observations["controls"]["authorization"]["delegated"]
+    assert execution._delegated_append_ok(actual)
+    assert execution.check_observations("LEDGER-1.1", observations)
+    mutated_observations = deepcopy(observations)
+    mutated_observations["controls"]["authorization"]["delegated"]["replay"]["artifact_delegation"]["status"] = "FAIL"
+    assert not execution.check_observations("LEDGER-1.1", mutated_observations)
+    for case, field in (("replay", "parent_digest"), ("substitution", "binding_digest"),
+                        ("revoked", "certificate_digest")):
+        mutated = deepcopy(actual)
+        mutated[case]["artifact_delegation"][field] = "sha256:" + "0" * 64
+        assert not execution._delegated_append_ok(mutated)
+    modified_rows = deepcopy(actual)
+    modified_rows["final"]["entries"][0][1] = "b"
+    assert not execution._delegated_append_ok(modified_rows)

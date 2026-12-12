@@ -49,8 +49,12 @@ def check(repo, body):
 
 
 def test_repository_manifest_uses_locator_document_shape():
-    document = json.loads((ROOT / "docs/PR_SOURCE_FEATURES.json").read_text(encoding="utf-8"))
+    document, sources = gate.read_source_feature_manifest(ROOT)
     assert set(document) == {"base", "files"}
+    assert tuple(sources) == ("docs/PR_SOURCE_FEATURES.json", "docs/PR_SOURCE_FEATURES.part-02.json")
+    assert gate.pack_source_feature_manifest(document) == {
+        path: text.encode("utf-8") for path, text in sources.items()
+    }
 
 
 def test_changed_function_cannot_hide_behind_domain_names(repo):
@@ -63,7 +67,7 @@ def test_exact_bound_coverage_passes(repo):
     assert check(repo, body_for(inventory)) == []
 
 
-def manifest_body(repo, inventory):
+def manifest_body(repo, inventory, *, sharded=False):
     root, _ = repo
     rows = [{**row, "summary": "Bind the changed feature behavior to retained inputs.",
              "limits": "This file alone does not establish external authorization."}
@@ -71,8 +75,14 @@ def manifest_body(repo, inventory):
     document = {"base": inventory["base"], "files": rows}
     path = root / "docs/PR_SOURCE_FEATURES.json"
     path.parent.mkdir(parents=True, exist_ok=True)
-    raw = json.dumps(document, sort_keys=True, separators=(",", ":")).encode()
-    path.write_bytes(raw)
+    if sharded:
+        packed = gate.pack_source_feature_manifest(document)
+        for name, data in packed.items():
+            (root / name).write_bytes(data)
+        raw = packed[gate.SOURCE_FEATURE_MANIFEST]
+    else:
+        raw = json.dumps(document, sort_keys=True, separators=(",", ":")).encode()
+        path.write_bytes(raw)
     block = {"base": inventory["base"], "target": inventory["target"],
              "manifest": {"path": "docs/PR_SOURCE_FEATURES.json",
                           "sha256": hashlib.sha256(raw).hexdigest()}}
@@ -89,6 +99,71 @@ def test_committed_manifest_mode_keeps_complete_source_coverage(repo):
     assert check(repo, body)
 
 
+def test_sharded_manifest_binds_complete_working_and_committed_source(repo):
+    root, base = repo
+    (root / "src/verifier/other.py").write_text("VALUE = 3\n", encoding="utf-8")
+    inventory = gate.source_feature_inventory(root, base)
+    working_body = manifest_body(repo, inventory, sharded=True)
+    assert check(repo, working_body) == []
+    git(root, "add", ".")
+    git(root, "commit", "-m", "bound source coverage")
+    head = git(root, "rev-parse", "HEAD")
+    assert head != base
+    commit_body = working_body.replace(inventory["target"], head)
+    findings = []
+    gate.check_source_grounding(commit_body, findings, root=root, base=base, target=head)
+    assert findings == []
+    path = root / gate._SOURCE_FEATURE_CONTINUATION
+    path.unlink()
+    assert check(repo, working_body)
+    gate.check_source_grounding(commit_body, findings, root=root, base=base, target=head)
+    assert findings == []
+
+
+@pytest.mark.parametrize("field,value", [
+    ("file_count", 1),
+    ("document_sha256", "0" * 64),
+    ("continuation.file_count", 2),
+    ("continuation.path", "docs/alternate.json"),
+])
+def test_sharded_manifest_rejects_updated_root_with_invalid_binding(repo, field, value):
+    root, base = repo
+    (root / "src/verifier/other.py").write_text("VALUE = 3\n", encoding="utf-8")
+    inventory = gate.source_feature_inventory(root, base)
+    manifest_body(repo, inventory, sharded=True)
+    path = root / gate.SOURCE_FEATURE_MANIFEST
+    document = json.loads(path.read_bytes())
+    if field.startswith("continuation."):
+        document["continuation"][field.split(".", 1)[1]] = value
+    else:
+        document[field] = value
+    raw = gate._source_feature_document_bytes(document)
+    path.write_bytes(raw)
+    with pytest.raises(ValueError, match="source coverage manifest"):
+        gate.read_source_feature_manifest(root, expected_sha256=hashlib.sha256(raw).hexdigest())
+
+
+def test_sharded_manifest_rejects_reordering_with_fresh_digests(repo):
+    root, base = repo
+    (root / "src/verifier/other.py").write_text("VALUE = 3\n", encoding="utf-8")
+    inventory = gate.source_feature_inventory(root, base)
+    manifest_body(repo, inventory, sharded=True)
+    main_path = root / gate.SOURCE_FEATURE_MANIFEST
+    part_path = root / gate._SOURCE_FEATURE_CONTINUATION
+    main = json.loads(main_path.read_bytes())
+    part = json.loads(part_path.read_bytes())
+    main["files"], part["files"] = part["files"], main["files"]
+    new_part = gate._source_feature_document_bytes(part)
+    main["continuation"]["sha256"] = hashlib.sha256(new_part).hexdigest()
+    complete = {"base": main["base"], "files": main["files"] + part["files"]}
+    main["document_sha256"] = hashlib.sha256(gate._source_feature_document_bytes(complete)).hexdigest()
+    new_main = gate._source_feature_document_bytes(main)
+    main_path.write_bytes(new_main)
+    part_path.write_bytes(new_part)
+    with pytest.raises(ValueError, match="unordered"):
+        gate.read_source_feature_manifest(root, expected_sha256=hashlib.sha256(new_main).hexdigest())
+
+
 def test_manifest_rows_still_reject_source_omission(repo):
     inventory = gate.source_feature_inventory(repo[0], repo[1])
     body = manifest_body(repo, inventory)
@@ -101,6 +176,27 @@ def test_manifest_rows_still_reject_source_omission(repo):
     block["manifest"]["sha256"] = hashlib.sha256(raw).hexdigest()
     assert any("missing, stale or extraneous" in finding for finding in check(
         repo, "```vstd-source-features\n" + json.dumps(block) + "\n```"))
+
+
+def test_manifest_and_inline_rows_cover_the_same_inventory_without_duplicates(repo):
+    inventory = gate.source_feature_inventory(repo[0], repo[1])
+    body = manifest_body(repo, inventory)
+    manifest = repo[0] / "docs/PR_SOURCE_FEATURES.json"
+    document = json.loads(manifest.read_text(encoding="utf-8"))
+    selected = document["files"].pop()
+    raw = json.dumps(document, sort_keys=True, separators=(",", ":")).encode()
+    manifest.write_bytes(raw)
+    block = json.loads(body.split("\n", 1)[1].rsplit("\n", 1)[0])
+    block["manifest"]["sha256"] = hashlib.sha256(raw).hexdigest()
+    block["supplemental_files"] = [selected]
+    render = lambda: "```vstd-source-features\n" + json.dumps(block) + "\n```"
+    assert check(repo, render()) == []
+    block["supplemental_files"].append(selected)
+    assert check(repo, render())
+    block["supplemental_files"] = []
+    assert check(repo, render())
+    block["supplemental_files"] = [{**selected, "sha256": "0" * 64}]
+    assert check(repo, render())
 
 
 def test_manifest_commit_mode_ignores_later_uncommitted_edits(repo):

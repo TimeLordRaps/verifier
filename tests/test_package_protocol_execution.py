@@ -109,6 +109,9 @@ def test_actual_protocol_execution_satisfies_finite_claim(observations: dict[str
 
 @pytest.mark.parametrize("coordinate,path,replacement", [
     ("PROTOCOL-1.1", ("real", 0, "worker"), "caller-worker.py"),
+    ("PROTOCOL-1.1", ("real", 0, "delegated_receipt", "acceptance_authority", "grant_digest"), "other grant"),
+    ("PROTOCOL-1.1", ("grant_controls", "revoked", "launches"), False),
+    ("PROTOCOL-2.1", ("grant_controls", "substituted_target", "reason"), "unrelated refusal"),
     ("PROTOCOL-1.1", ("real", 0, "flags"), ["-B"]),
     ("PROTOCOL-1.1", ("real", 0, "environment_keys"), ["PYTHONPATH"]),
     ("PROTOCOL-1.1", ("real", 0, "environment_keys"), ["SYSTEMROOT", "WINDIR", "TEMP", "TMP", "PATH"]),
@@ -120,6 +123,10 @@ def test_actual_protocol_execution_satisfies_finite_claim(observations: dict[str
     ("PROTOCOL-2.2", ("faults", "timeout", "calls"), 2),
     ("PROTOCOL-2.2", ("faults", "exit", "calls"), True),
     ("PROTOCOL-3.1", ("faults", "selected_source", "calls"), 1),
+    ("PROTOCOL-3.1", ("faults", "selected_source", "recovery"), "RECOVERED"),
+    ("PROTOCOL-3.1", ("faults", "peer_source", "recovery"), "RECOVERED"),
+    ("PROTOCOL-3.1", ("faults", "recapture", "recovery"), "RECOVERED"),
+    ("PROTOCOL-3.2", ("faults", "over_capacity", "recovery"), "RECOVERED"),
     ("PROTOCOL-3.1", ("faults", "recapture", "returned"), True),
     ("PROTOCOL-3.2", ("faults", "at_capacity", "response_bytes"), 1048575),
     ("PROTOCOL-3.2", ("faults", "at_capacity", "response_bytes"), 1048577),
@@ -151,7 +158,12 @@ def test_disabled_production_guard_is_detected(monkeypatch: pytest.MonkeyPatch, 
     if guard == "PACKAGE_EXECUTION_OUTPUT_CAPACITY":
         # The capacity classification is a direct raise at the transport seam, not a _require call.
         # Disable only its overflow flag, so an oversize reply is handed on as if it were complete.
-        def overflow_unclassified(command: list[str], child_parameters: dict[str, Any], _private: Any) -> Any:
+        run_worker = package_execution._run_package_worker
+
+        def overflow_unclassified(command: list[str], child_parameters: dict[str, Any], private: Any) -> Any:
+            # Keep the independent owned-runner observations on the stock runner.
+            if child_parameters.get("capture_output") is not True:
+                return run_worker(command, child_parameters, private)
             completed = subprocess.run(command, **child_parameters)
             return owned_process.OwnedProcessResult(status=owned_process.STATUS_EXITED,
                 cleanup=owned_process.CLEANUP_CONFIRMED, returncode=completed.returncode,
@@ -167,6 +179,8 @@ def test_disabled_production_guard_is_detected(monkeypatch: pytest.MonkeyPatch, 
 
         monkeypatch.setattr(package_instance_evidence, "_require", weakened)
     mutated = worker_protocol_worker.observe()
+    if guard == "PACKAGE_EXECUTION_OUTPUT_CAPACITY":
+        assert execution.check_owned_runner(mutated["owned_runner"])
     assert all(not execution.check_observations(coordinate, mutated) for coordinate in coordinates)
 
 
@@ -206,6 +220,8 @@ def test_participant_state_route_rejects_replayed_exchange_as_second_participant
     assert not execution.check_observations("PROTOCOL-1.1", observed)
 
 
+# The package and focused assessments have independent native worker deadlines.
+@pytest.mark.timeout(180)
 def test_actual_protocol_check_reaches_package_and_focused_gate(declared_package: tuple) -> None:
     root, retained, _ = declared_package
     document = ledger_selection(root, retained)
@@ -219,10 +235,13 @@ def test_actual_protocol_check_reaches_package_and_focused_gate(declared_package
     save(root, document)
     report = package.assess_package_polish(3, root)
     rows = [row for row in report["obligation_instances"] if row["object_id"] == "external" and row["object_kind"] == "PROTOCOL"]
-    assert len(rows) == 6 and all(row["status"] == "PASS" for row in rows), report["blockers"]
+    expected = {route["coordinate"]: "PASS" for route in execution.catalog()}
+    expected.update({"PROTOCOL-2.3": "UNKNOWN", "PROTOCOL-3.3": "UNKNOWN"})
+    assert len(rows) == len(expected)
+    assert {row["coordinate"]: row["status"] for row in rows} == expected, report["blockers"]
     contract = next(row for row in report["kind_requirements"]["contract_coverage"]["contracts"]
                     if row["object_id"] == "external" and row["kind"] == "PROTOCOL")
-    assert contract["finite_check_status"] == "PASS" and len(contract["clauses"]) == 6
+    assert contract["finite_check_status"] == "UNKNOWN" and len(contract["clauses"]) == len(expected)
     assert all(row["result_digest"] == package.binding.value_digest(instance)
                for row, instance in zip(contract["clauses"], rows))
     assert contract["status"] == "UNKNOWN" and contract["residual_requirements"]
@@ -265,6 +284,41 @@ def test_declared_compatibility_and_not_established_fields_are_executable() -> N
     for row in execution.catalog():
         assert row["not_established"]["message_authority"].strip() and row["not_established"]["liveness"].strip()
 
+
+def test_protocol_source_and_capacity_field_bindings_fail_closed() -> None:
+    from verifier.runtime import package_contract_profiles as profiles
+
+    obligation = "PROTOCOL-0.3-failures-and-progress"
+    catalog = [row for row in obligation_catalog() if row["coordinate"] in {
+        "PROTOCOL-3.1", "PROTOCOL-3.2", "PROTOCOL-3.3",
+    }]
+    current = profiles.declaration_field_evidence(obligation, catalog=catalog)
+    assert {row["field"]: row["status"] for row in current["field_bindings"]} == {
+        "failure_assumptions": "MECHANIZED",
+        "safety": "MECHANIZED",
+        "liveness": "BOUNDARY_EXCLUDED",
+        "recovery": "PARTIAL",
+    }
+    recovery = next(row for row in current["field_bindings"] if row["field"] == "recovery")
+    assert set(recovery["route_coordinates"]) == {"PROTOCOL-3.1", "PROTOCOL-3.2", "PROTOCOL-3.3"}
+    inventory = profiles._declaration_field_source_inventory(catalog)
+    checked_paths = {row["path"] for row in recovery["evidence"] + current["supporting_source_bindings"]}
+    for path in checked_paths:
+        with_drift = profiles.declaration_field_evidence(
+            obligation, catalog=catalog, source_inventory={**inventory, path: None}
+        )
+        fields = {row["field"]: row["status"] for row in with_drift["field_bindings"]}
+        assert fields["recovery"] == "UNKNOWN_SOURCE_OR_ROUTE_DRIFT", path
+        assert fields["liveness"] == "BOUNDARY_EXCLUDED"
+    changed = deepcopy(catalog)
+    changed[0]["exact_claim"] += " Changed route."
+    drifted = profiles.declaration_field_evidence(obligation, catalog=changed)
+    assert {row["field"]: row["status"] for row in drifted["field_bindings"]} == {
+        "failure_assumptions": "UNKNOWN_SOURCE_OR_ROUTE_DRIFT",
+        "safety": "UNKNOWN_SOURCE_OR_ROUTE_DRIFT",
+        "liveness": "BOUNDARY_EXCLUDED",
+        "recovery": "UNKNOWN_SOURCE_OR_ROUTE_DRIFT",
+    }
 
 def test_route_prose_names_mechanized_states_and_recovery() -> None:
     claims = {row["coordinate"]: row["exact_claim"] for row in execution.catalog()}
@@ -318,6 +372,26 @@ def test_transcript_and_parent_record_mutations_are_refused(observations: dict[s
     assert not execution.check_observations("PROTOCOL-1.1", changed)
 
 
+@pytest.mark.parametrize("name", sorted(TRANSCRIPT_MUTATIONS))
+def test_fresh_exchange_requires_same_envelope_transcript_and_parent_record(
+    observations: dict[str, Any], name: str,
+) -> None:
+    assert execution.check_observations("PROTOCOL-2.1", observations)
+    changed = deepcopy(observations)
+    TRANSCRIPT_MUTATIONS[name](changed["real"])
+    assert not execution.check_observations("PROTOCOL-2.1", changed)
+
+
+@pytest.mark.parametrize("name", ["downgrade", "truncated", "schema", "encoding"])
+def test_fresh_exchange_requires_same_envelope_malformed_reply_refusal(
+    observations: dict[str, Any], name: str,
+) -> None:
+    assert execution.check_observations("PROTOCOL-2.1", observations)
+    changed = deepcopy(observations)
+    changed["faults"][name]["returned"] = True
+    assert not execution.check_observations("PROTOCOL-2.1", changed)
+
+
 @pytest.mark.parametrize("coordinate,name", [
     ("PROTOCOL-2.2", "timeout"),
     ("PROTOCOL-2.2", "exit"),
@@ -338,3 +412,82 @@ def test_forged_retry_after_failure_is_refused(observations: dict[str, Any], coo
     changed = deepcopy(observations)
     changed["faults"][name]["transcript"] = changed["faults"][name]["transcript"] * 2
     assert not execution.check_observations(coordinate, changed)
+
+
+def test_timeout_and_nonzero_exit_cannot_exchange_parent_outcomes(observations):
+    changed = deepcopy(observations)
+    timeout = changed["faults"]["timeout"]["parent_record"]
+    exited = changed["faults"]["exit"]["parent_record"]
+    assert (timeout["outcome"], exited["outcome"]) == ("TIMEOUT", "NONZERO_EXIT")
+    assert execution.check_observations("PROTOCOL-2.2", changed)
+    timeout["outcome"], exited["outcome"] = exited["outcome"], timeout["outcome"]
+    assert not execution.check_observations("PROTOCOL-2.2", changed)
+
+
+def test_worker_message_authority_binds_current_parent_and_sources():
+    from verifier.runtime import package_contract_coverage as coverage
+    from verifier.runtime import package_execution
+    from verifier.runtime.package_instance_evidence import InstanceEvidence
+
+    root = Path(__file__).resolve().parents[1]
+    document = json.loads((root / "objects.vstd").read_bytes())
+    coordinate = package.self_polish_estate._git_coordinate(root)
+    manifest, _, objects = package.package_manifest.select(
+        document, repository=coordinate["repository"], revision=coordinate["revision"])
+    namespace = package._semantic_namespace(document)
+    owner = "vstd-package-worker-exchange"
+    # This test elects a current physical dispatcher explicitly; the repository
+    # fixture may still represent the preceding otherwise valid source revision.
+    namespace = deepcopy(namespace)
+    selection = next(r for r in namespace["execution_checks"] if r["object_id"] == owner
+                     and r["mechanism"] == execution.ADAPTER)
+    assert [ref["path"] for ref in selection["evidence"]] == [execution.IMPLEMENTATION]
+    selection["evidence"][0]["sha256"] = package.binding.bytes_digest((root / execution.IMPLEMENTATION).read_bytes())
+    subject = next(item for item in objects if item.object_id == owner)
+    graph = next(r["object_id"] for r in manifest["objects"] if r["object_kind"] == "GRAPH")
+    snapshot = InstanceEvidence(root, objects, namespace, package_graph_id=graph,
+        representation_updates=document.get("representation_updates"))
+    route = next(r for r in obligation_catalog() if r["coordinate"] == "PROTOCOL-2.1")
+    check = package_execution.evaluate_selected(snapshot, subject, route)
+    assert check and check["status"] == "PASS", (check or {}).get("reason")
+    def accepts(candidate):
+        return coverage._verified_worker_protocol_observations(snapshot, subject, route, candidate) is not None
+
+    assert accepts(check)
+    assert accepts(package._selected_check_reference(check))
+    assert coverage._verified_worker_protocol_observations(None, subject, route, check) is None
+    assert not accepts({**check, "parent_observation_digest": "sha256:" + "a" * 64})
+    changed = deepcopy(check)
+    target = "runtime/package_execution.py"
+    changed["replay"]["source_pins"][target] = "sha256:" + "f" * 64
+    changed["selection"]["evidence"][0]["sha256"] = changed["replay"]["source_pins"][target]
+    changed["selection_digest"] = coverage.value_digest(changed["selection"])
+    assert not accepts(changed)
+    changed = deepcopy(check)
+    changed["replay"]["observations"]["real"][0]["delegated_receipt"]["acceptance_authority"]["grant_digest"] = "sha256:" + "0" * 64
+    assert not accepts(changed)
+    changed = deepcopy(check)
+    changed["replay"]["observations"]["grant_controls"]["revoked"]["launches"] = 1
+    assert not accepts(changed)
+    reference = package._selected_check_reference(check)
+    assert not accepts({**reference, "full_check_digest": "sha256:" + "e" * 64})
+    snapshot.recapture()
+
+
+def test_local_recovery_verdicts_bind_distinct_fault_channels(observations):
+    assert execution.checked_recovery_verdicts(observations)
+    for fault, key, wrong in (
+            ("timeout", "status", "FAIL"), ("exit", "calls", 2),
+            ("empty", "status", "FAIL"), ("nonce", "status", "UNKNOWN"),
+            ("encoding", "parent_observation_digest", "sha256:" + "0" * 64)):
+        altered = deepcopy(observations)
+        altered["recovery_verdicts"][fault][key] = wrong
+        assert not execution.checked_recovery_verdicts(altered)
+    from verifier.runtime import package_execution_observation
+    altered = deepcopy(observations)
+    row = altered["recovery_verdicts"]["duplicate"]
+    body = {key: val for key, val in row["parent"].items() if key != "observation_digest"}
+    body.pop("reply_format_conformance")
+    row["parent"] = package_execution_observation.seal(body)
+    row["parent_observation_digest"] = row["parent"]["observation_digest"]
+    assert not execution.checked_recovery_verdicts(altered)

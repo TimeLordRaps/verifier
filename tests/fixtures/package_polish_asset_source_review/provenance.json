@@ -1,0 +1,32 @@
+{
+  "current_sources": {
+    "src/verifier/schemas/verifier-gate-publication-1.schema.json": "4740f86856960321464a091f8653fbf40f9fba53b194b095119fcba4f40b85d9",
+    "src/verifier/schemas/verifier-manifest-package-polish-1.schema.json": "8efc4a6c5492102b8c7708af82f69be478d844046cff5e96d83c605d53dfc0e1",
+    "src/verifier/schemas/verifier-manifest-package-polish-2.schema.json": "2649336cfc826f636636d52bf798b32e43c21586738c7662df023e83874c5e93",
+    "src/verifier/schemas/verifier-manifest-package-polish-capacity-2.schema.json": "648231e80bdf4a07de885635fb6c133d3f3a8caeac170ffac42197698d8a95b5",
+    "src/verifier/schemas/verifier-manifest-package-polish-publication-rejected-1.schema.json": "d6024c06b462f136bae42103d4ed77386669f2430f3a04275fa099e25a836742",
+    "src/verifier/schemas/verifier-polish-manifest-refresh-blocked-1.schema.json": "0fd15dffb7a4b5d6bdf10f7983f66d4f30b7895746f3cc8172975962888c2c4a",
+    "src/verifier/schemas/verifier-polish-preparation-bundle-1.schema.json": "3d073e4217dff36b46381c5ee02d9216f2418a52f5521a47881020a620e8de6a",
+    "src/verifier/schemas/verifier-polish-workflow-policy-1.schema.json": "f01393396d6e2f0b6211e851fc95b3f8515f5a5ce227d2b5769e2004e964522c",
+    "src/verifier/schemas/verifier-quality-profile-1.schema.json": "3bd66721474d03c741060bd31e9af181243c079abf87489370b1ddf1ce1ce386",
+    "src/verifier/standard/PACKAGE_POLISH.md": "423dca064d8506341f9c617efcb0e87ceea5ff70e88758ff740f8058e1c1a425",
+    "src/verifier/standard/POLISHED_ARTIFACTS.md": "d29aef2e55e7cb33ea19e57dba2337717c05e8511e575cc746b900fc0c8eea11",
+    "src/verifier/standard/POLISH_INVENTORY.md": "3b936cc5c11bc3e0fefaa7d248fa9bac87416dbb047f37ec285f50fe6e006a5a",
+    "src/verifier/standard/POLISH_INVENTORY_AUTHORITY.md": "e70bc580460ca332fce0984ce2358ba888733588ec0bae1c7727648adc050cb1",
+    "src/verifier/standard/POLISH_INVOCATION_LEDGER.md": "09b6b9f84fc403a5563f5408d5cbf0de416d8760b7d3ed4ec30c01dc78f21317",
+    "src/verifier/standard/POLISH_PUBLIC_AUTHORITY.md": "4d86ab063ff29f2049d4af3773f02dbd354287a9f457f24216ccc02b292d5f20",
+    "src/verifier/standard/POLISH_REQUIREMENTS.md": "da60150d4effb2a2cc885667460a09811d35f0cbe1cc0b74f16c5cb66c9904ff"
+  },
+  "fixture_bytes": 100276,
+  "fixture_sha256": "9dc10b9f3a873b27b1e1159945e3db4516daadea90f9c6de8d03c769d09b20d7",
+  "generated_scaffold": "Installed retained package declarations plus the selected owner and one explicitly synthetic unrelated DATA sentinel. Native package selection and bridge checks are mandatory during test setup.",
+  "projection": "Select one exact compact owner row; verify each evidence-set digest, inline its evidence without semantic edits, and select the sixteen baseline profile identities. Exact inverse to the original compact row checked.",
+  "schema_version": "verifier-asset-source-review-fixture-provenance-1",
+  "scope": "Bounded regression fixture only; full2047-path estate preservation requires separate private qualification.",
+  "semantics": "Twelve classifications, six recorded POLICY/PROTOCOL declarations and three pending ACTUATOR declarations remain unchanged. This fixture does not author a reason ledger or assert fulfillment.",
+  "sole_repository_reasons_sha256": "331b91c04ed942df8333eb264bf1eb6884065ad53c218f10a5d7c88438dffa57",
+  "source_of_truth": "Checkout source files and the sole checkout reasons.vstd. Missing or changed bytes fail setup; no private environment fallback or skip.",
+  "source_registry_bytes": 26808344,
+  "source_registry_coordinate": "objects.vstd: namespace.objects[object_id=vstd-package-polish-assets]",
+  "source_registry_sha256": "fe535de4c777545b425f03b472b713807917a70378dcb7f27854515972b2f364"
+}

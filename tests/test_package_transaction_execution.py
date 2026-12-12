@@ -452,6 +452,20 @@ def test_journal_entry_tamper_breaks_chain_and_blocks_commit() -> None:
     assert a.write_count == 0 and b.write_count == 0
 
 
+def test_coherently_resealed_note_is_not_authenticated_history() -> None:
+    coord, _, _ = make()
+    prepared = coord.prepare(signed(body()))
+    assert coord.commit("op-1", prepared)["status"] == "PASS"
+    coord.journal[0]["note"] = "rewritten"
+    coord.journal[:] = tx.chain_entries(coord.journal)
+
+    report = coord.reconcile("op-1")
+
+    # An unkeyed chain and local reconciliation do not authenticate the history.
+    assert report["status"] == "PASS" and report["state"] == "COMMITTED"
+    assert report["external_settlement"] == "NOT_ESTABLISHED"
+
+
 def test_reordered_effect_records_are_caught_even_when_the_chain_is_resealed() -> None:
     coord, _, _ = make()
     prepared = coord.prepare(signed(body()))
@@ -716,7 +730,7 @@ OWNER_ADAPTER = "verifier-local-invocation-ledger-1"
 OWNER_PINS = {
     "TRANSACTION-1.1": "sha256:0db34cb1e6b3423e9cf8b84782d38e9ab8928b82cbae459c0199f4e8665c27b3",
     "TRANSACTION-2.1": "sha256:f34af6a88de443c0ff741ed6510c20ba2f9d5c08123ef810277215fe2f8a7613",
-    "TRANSACTION-3.1": "sha256:7d1bb429c0ac6cf9c2f62535f85fbadb3fec47040783f58bde01b280e106590f",
+    "TRANSACTION-3.1": "sha256:e0ffd5087091167c88282960c4cfb50606343fa22d2448b5bd4bd9730913622a",
 }
 
 
@@ -803,3 +817,69 @@ def test_all_three_rows_remain_not_established_even_when_in_model_reproduction_h
         coordinate: {"route_proposition_digest": OWNER_PINS[coordinate],
                      "in_model_claim_digest": row["in_model_claim_digest"]}
         for coordinate, row in zip(ROUTES, rows)}
+
+
+
+def test_selected_keyed_authority_observation_rejects_substitution():
+    from copy import deepcopy
+    from verifier.runtime import transaction_authority_execution as adapter
+
+    route, = adapter.catalog()
+    assert route["coordinate"] == "TRANSACTION-1.5"
+    installed = [entry for entry in package_execution.catalog() if entry["coordinate"] == route["coordinate"]]
+    assert len(installed) == 1 and installed[0]["adapter"] == adapter.ADAPTER
+    observed = tx.observe()
+    assert adapter.check_observations(route["coordinate"], observed)
+    for name in ("wrong_key", "tag_for_other_effects", "tag_for_other_operation", "unknown_authorizer"):
+        replaced = deepcopy(observed)
+        replaced["input_refusals"][name] = deepcopy(replaced["input_refusals"]["genuine_after_refusals"])
+        assert not adapter.check_observations(route["coordinate"], replaced)
+    assert not adapter.check_observations("TRANSACTION-1.1", observed)
+
+
+def test_owner_local_authorization_requires_exact_declared_scope_and_necessary_fresh_clause():
+    from types import SimpleNamespace
+    from verifier.runtime import package_contract_coverage as coverage, transaction_authority_execution as adapter
+
+    owner = "vstd-transaction-execution-coordinator"
+    family = "TRANSACTION-0.1-effects-and-authority"
+    field = [{"field": "authorization", "status": "PARTIAL"}]
+    source = {"object_id": owner, "kind": "TRANSACTION", "surfaces": ["file:" + adapter.IMPLEMENTATION],
+              "obligations": {family: {"declaration": {"authorization": adapter.DECLARED_AUTHORIZATION}}}}
+    selected = {"closure_status": "PASS", "checker_status": "PASS", "applicability": {"classification": "NECESSARY"},
+                "evidence_origin": "SOURCE_BOUND_FRESH_EXECUTION", "selected_check_digest": "sha256:" + "a" * 64}
+    requirements = SimpleNamespace(declarations={owner: source})
+    def accepts(row):
+        return coverage._coordinator_request_authority(owner, requirements, family, field, {adapter.COORDINATE: row})
+    assert accepts(selected)
+    for change in ({"checker_status": "NOT_REQUIRED"}, {"applicability": {"classification": "CONDITION_NOT_MET"}},
+                   {"evidence_origin": "SPECIMEN"}, {"selected_check_digest": None}):
+        assert not accepts({**selected, **change})
+    source["obligations"][family]["declaration"]["authorization"] = "unrestricted external effect authority"
+    assert not accepts(selected)
+
+
+def test_stock_coordinator_authority_selection_runs_isolated_worker_and_checker():
+    import json
+    from verifier.runtime import package_manifest as package
+    from verifier.runtime import package_manifest_migration as migration
+    from verifier.runtime import transaction_authority_execution as adapter
+    from verifier.runtime.package_instance_evidence import InstanceEvidence
+
+    root = Path(__file__).resolve().parents[1]
+    current = migration.expand_compact_document(json.loads((root / "objects.vstd").read_bytes()))
+    namespace = current["namespace"]
+    rows = {row["object_id"]: row for row in namespace["objects"]}
+    owner = "vstd-transaction-execution-coordinator"
+    files = {adapter.IMPLEMENTATION: migration.bytes_digest((root / adapter.IMPLEMENTATION).read_bytes())}
+    migration._select_reviewed_coordinator_authority(root, namespace, rows, files)
+    objects = package.validate_bridge(current)
+    subject = next(obj for obj in objects if obj.object_id == owner)
+    snapshot = InstanceEvidence(root, objects, namespace)
+    route = next(r for r in package_execution.catalog() if r["coordinate"] == adapter.COORDINATE)
+    result = package_execution.evaluate_selected(snapshot, subject, route)
+    assert result["status"] == "PASS", result["reason"]
+    assert result["evidence_origin"] == "SOURCE_BOUND_FRESH_EXECUTION"
+    assert result["object_digest"] == subject.digest
+    assert result["parent_observation_digest"].startswith("sha256:")
+    assert adapter.BOUNDARY == result["reason"]

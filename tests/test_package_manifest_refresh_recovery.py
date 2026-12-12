@@ -7,6 +7,8 @@ JavaScript Object Notation (JSON) journal bytes remain outside the repository.
 
 from __future__ import annotations
 
+from contextlib import contextmanager
+import errno
 import hashlib
 import json
 import os
@@ -511,3 +513,65 @@ def test_recovery_refuses_tampered_or_ambiguous_state(
     assert (_journal_base(root, journal) / "active.lock").is_file()
     assert _phase_receipts(journal, "COMMITTED") == []
 
+
+@contextmanager
+def _interrupt_backup_write(file):
+    with file as stream:
+        class Interrupted:
+            name = stream.name
+
+            def write(self, data):
+                stream.write(data[:8])
+                stream.flush()
+                raise OSError(errno.ENOSPC, "injected journal volume exhaustion")
+
+        yield Interrupted()
+
+
+def test_exhausted_backup_allows_retry_without_discarding_evidence(tmp_path, monkeypatch):
+    root = tmp_path / "repository"
+    root.mkdir()
+    before = refresh._canonical(_document())
+    target = root / "objects.vstd"
+    target.write_bytes(before)
+    journal = tmp_path / "journal"
+    _patch_publication_observers(monkeypatch)
+    plan = _plan(root)
+    journal_key = _journal_base(root, journal)
+    backup = journal_key / "backups" / (plan["before_digest"].removeprefix("sha256:") + ".vstd")
+    path_open = Path.open
+    temporary_file = refresh.tempfile.NamedTemporaryFile
+    failed = []
+
+    def intercept_old_publication(path, mode="r", *args, **kwargs):
+        handle = path_open(path, mode, *args, **kwargs)
+        if path == backup and mode == "xb":
+            failed.append("direct")
+            return _interrupt_backup_write(handle)
+        return handle
+
+    def intercept_atomic_publication(*args, **kwargs):
+        handle = temporary_file(*args, **kwargs)
+        if kwargs.get("prefix") == ".vstd-journal-" and kwargs.get("dir") == backup.parent:
+            failed.append("staged")
+            return _interrupt_backup_write(handle)
+        return handle
+
+    with monkeypatch.context() as fault:
+        fault.setattr(Path, "open", intercept_old_publication)
+        fault.setattr(refresh.tempfile, "NamedTemporaryFile", intercept_atomic_publication)
+        with pytest.raises(refresh.ManifestRefreshError) as caught:
+            refresh.publish_manifest_refresh(plan, journal_root=journal)
+    assert caught.value.code == "MANIFEST_REFRESH_JOURNAL_UNAVAILABLE"
+    assert len(failed) == 1
+    assert target.read_bytes() == before
+    assert not (journal_key / "active.lock").exists()
+    assert _phase_receipts(journal, "PREPARED") == []
+    assert not backup.exists(), "partial data occupies the official backup path"
+
+    receipt = refresh.publish_manifest_refresh(plan, journal_root=journal)
+    assert receipt["status"] == "REMIGRATED"
+    assert backup.read_bytes() == before
+    assert target.read_bytes() == plan["after"]
+    assert len(_phase_receipts(journal, "COMMITTED")) == 1
+    assert not (journal_key / "active.lock").exists()

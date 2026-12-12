@@ -45,7 +45,6 @@ import os
 from pathlib import Path
 import posixpath
 import re
-import tomllib
 from typing import Any, Mapping
 
 from verifier.runtime import package_semantic_review_operations as _shared
@@ -929,6 +928,26 @@ def _static_open_edges(owner: str, text: str) -> list[str]:
 _PYPROJECT_MALFORMED = "PACKAGE_OBJECT_REVIEW_PYPROJECT_MALFORMED"
 
 
+def _toml_backend() -> Any:
+    """Load a TOML (Tom's Obvious Minimal Language) parser only when needed.
+
+    Python 3.10 may install the optional discovery-toml extra. Its absence
+    establishes no result about the selected configuration.
+    """
+    try:
+        import tomllib
+    except ModuleNotFoundError as exc:
+        if exc.name != "tomllib":
+            raise
+        try:
+            import tomli as tomllib
+        except ModuleNotFoundError as exc:
+            if exc.name != "tomli":
+                raise
+            return None
+    return tomllib
+
+
 def _pyproject_open_edges(text: str) -> list[str]:
     """Return every outward pyproject edge; malformed shapes fail closed with a code.
 
@@ -937,8 +956,11 @@ def _pyproject_open_edges(text: str) -> list[str]:
     is missing.  Every pytest table opens, and so does every package-data glob,
     since a glob can select files outside the nine.
     """
+    parser = _toml_backend()
+    if parser is None:
+        return ["PACKAGE_OBJECT_REVIEW_PYPROJECT_PARSER_UNAVAILABLE"]
     try:
-        data = tomllib.loads(text)
+        data = parser.loads(text)
     except (ValueError, RecursionError):
         return [_PYPROJECT_MALFORMED + ": unparseable TOML"]
     opened: list[str] = []

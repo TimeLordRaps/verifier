@@ -1,4 +1,7 @@
-"""Fail-closed preview of retained-root semantic-ownership consolidation."""
+"""Fail-closed preview of retained-root semantic-ownership consolidation.
+
+Terminology: JavaScript Object Notation (JSON).
+"""
 
 from __future__ import annotations
 

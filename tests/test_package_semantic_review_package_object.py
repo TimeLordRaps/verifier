@@ -7,9 +7,11 @@ import os
 from pathlib import Path
 import re
 import shutil
+from typing import Any
 
 import pytest
 
+from test_self_polish_estate import _probe_toml_backend
 from verifier.runtime.namespace_contracts import namespace_registry, requirements_for
 from verifier.runtime import (
     package_original_kind_catalog,
@@ -19,6 +21,26 @@ from verifier.runtime import (
 
 
 ROOT = Path(__file__).parents[1]
+
+
+def test_missing_toml_parser_keeps_the_closure_edge_open(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(review, "_toml_backend", lambda: None)
+    for text in ("", "not valid = [", '[project]\nname = "fixture"\n'):
+        assert review._pyproject_open_edges(text) == ["PACKAGE_OBJECT_REVIEW_PYPROJECT_PARSER_UNAVAILABLE"]
+
+
+@pytest.mark.parametrize("missing", ["tomllib", "tomli"])
+def test_toml_backend_preserves_transitive_import_failure(tmp_path: Path, missing: str) -> None:
+    failures = {missing: "broken_parser_dependency"}
+    if missing == "tomli":
+        failures["tomllib"] = "tomllib"
+    assert _probe_toml_backend(tmp_path, "package-object-review", failures) == {
+        "name": "broken_parser_dependency",
+        "source": str(tmp_path / f"{missing}.py"),
+    }
+
 # PROTOCOL is UNRESOLVED: the browser asset has no serialized exchange or
 # process/remote boundary, so its declarations and specialization are withheld.
 # The five refutations are closure-gated: the real bytes carry declared external
@@ -43,7 +65,7 @@ EXPECTED_OPEN_PATHS = [
     "pyproject.toml",
 ]
 EXPECTED_INVENTORY_DIGEST = (
-    "36a192092fb36dd80e424abf8873abe9e3eaafc048a9715a5872904d4a36ad44"
+    "026c43269950d0ff3b95e2ccceba6d1cb78c20e3c97d42de8fc6b6e321faa75f"
 )
 KEEP_LOCAL_TARGETS = ("assets/site.css", "assets/vstd-overview.png", "assets/vstd-overview.svg")
 CLOSED_PYPROJECT = '[project]\nname = "fixture"\nversion = "0"\n'
@@ -212,7 +234,7 @@ def test_exact_final_path_and_source_inventory_is_pinned() -> None:
         inventory.append(
             f"{path}\t{len(raw)}\t{hashlib.sha256(raw).hexdigest()}"
         )
-    assert total == 446_994
+    assert total == 452_503
     assert total < review.MAX_PACKAGE_OBJECT_SOURCE_BYTES
     assert _sha256(inventory) == EXPECTED_INVENTORY_DIGEST
 

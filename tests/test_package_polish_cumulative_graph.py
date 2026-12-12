@@ -89,7 +89,11 @@ def _run_synthetic_instance_prefix(
         for route in routes
     ]
 
-    def preflight(tier, _objects, _kinds, coordinates):
+    def preflight(
+        tier, _objects, _kinds, coordinates, obligation_reasons, required_reasons_by_object,
+    ):
+        assert obligation_reasons is None
+        assert required_reasons_by_object == {}
         selected_routes = [
             route
             for route in routes

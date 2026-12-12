@@ -1519,3 +1519,625 @@ def test_surface_index_refuses_a_malformed_denominator_like_the_full_scan(broken
     assert contracts._surface_index(broken) is None
     assert contracts._expected_declared_surfaces(broken, {"a.py"}) is None
     assert contracts._surface_index([]) is None
+
+def test_partition_declarations_replay_without_claiming_documentary_actuation(tmp_path):
+    from verifier.runtime import package_manifest_migration as migration
+    from verifier.runtime import package_semantic_review_partitions as partitions
+
+    owner, kind = "vstd-documentation-derived-metadata", "ACTUATOR"
+    review = partitions._REVIEWS[owner]
+    spec = partitions._SPECS[owner]
+    for path in review.owned_paths:
+        target = tmp_path / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(b"{}")
+    evidence = partitions._source_evidence(tmp_path, review.owned_paths)
+    files = {ref["path"]: ref["sha256"] for ref in evidence}
+    reason = namespace_consequences.compiled_classification_reason("APPLIES", partitions.obligation_retention_reason(owner, kind))
+    row = {"object_id": owner, "kind": review.primary_kind,
+           "surfaces": ["file:" + path for path in review.owned_paths],
+           "classification": {kind: {"status": "APPLIES", "reason": reason, "evidence": evidence}},
+           "obligations": {}}
+    anchor = min(evidence, key=lambda ref: (len(ref["path"].encode()), ref["path"]))
+    for key, fields in partitions._declarations(spec, review).items():
+        if key.startswith("ACTUATOR-"):
+            row["obligations"][key] = {"declaration": dict.fromkeys(fields, "NOT_ESTABLISHED"),
+                                       "reason": "objects.vstd APPLIES; fulfillment NOT_ESTABLISHED.",
+                                       "evidence": [dict(anchor)]}
+    previous = {owner: deepcopy(row)}
+    current = {owner: deepcopy(row)}
+    migration._readopt_partition_facet_declarations(tmp_path, previous, current, files)
+    candidate = current[owner]
+    assert candidate["classification"] == row["classification"]
+    assert len(candidate["obligations"]) == 3
+    assert all("fulfillment remain unestablished" in b["reason"] for b in candidate["obligations"].values())
+    assessment = contracts.SourceContractAssessment.__new__(contracts.SourceContractAssessment)
+    assessment.files = files
+    errors = []
+    assessment._kind_facets(candidate, partitions._document(owner, review), set(review.owned_paths), kind, errors)
+    assert not errors
+    again = deepcopy(current)
+    migration._readopt_partition_facet_declarations(tmp_path, current, again, files)
+    assert again == current
+    first = next(iter(row["obligations"]))
+    forged = deepcopy(previous)
+    forged[owner]["obligations"][first]["evidence"][0]["sha256"] = "sha256:" + "0" * 64
+    untouched = deepcopy(previous)
+    with pytest.raises(ValueError, match="PACKAGE_PARTITION_FACET_PREIMAGE_DIFFERS"):
+        migration._readopt_partition_facet_declarations(tmp_path, forged, untouched, files)
+    assert untouched == previous
+
+
+def test_retained_owner_accepts_compiler_order_and_refuses_other_sequences():
+    from verifier.runtime import package_manifest_migration as migration
+    from verifier.runtime import package_semantic_ownership as ownership
+
+    spec = next(s for s in ownership.REVIEWED_RETAINED_OWNER_SPECS if s.object_id == "vstd-actor")
+    current = {
+        "object_id": spec.object_id,
+        "kind": spec.primary_kind,
+        "payload": {"representation_role": spec.representation_role},
+        "operands": {role: list(targets) for role, targets in spec.operands},
+        "surfaces": list(dict(ownership.REVIEWED_RETAINED_OWNER_SURFACES)[spec.object_id]),
+        "reason": spec.necessity_reason + " Boundary: " + spec.consequence_boundary,
+        "specializations": list(ownership._reviewed_stored_specializations(spec)),
+    }
+    authored = current["specializations"]
+    canonical = sorted(authored)
+    assert authored != canonical
+    for accepted in (authored, canonical):
+        assert migration._reviewed_retained_owner_scope_installed(
+            [{**current, "specializations": accepted}], spec
+        )
+    for changed in (canonical[::-1], canonical[:-1], canonical + canonical[:1]):
+        assert not migration._reviewed_retained_owner_scope_installed(
+            [{**current, "specializations": changed}], spec
+        )
+
+
+def test_primary_verifier_inventory_template_preserves_executable_controls():
+    from verifier.runtime import package_manifest_migration as migration
+    path = "tests/test_package_semantic_review_partitions.py"
+    first = b"owner\ttests/subject.py\t123\t" + b"a" * 64 + b"\nassert actual == expected\n"
+    rebound = first.replace(b"123", b"4567").replace(b"a" * 64, b"b" * 64)
+    signature = migration._test_role_source_identity
+    assert signature(path, first) == signature(path, rebound)
+    assert signature(path, first) != signature(path, rebound.replace(b"==", b"!="))
+    assert signature(path, first) != signature(path, rebound.replace(b"subject.py", b"other.py"))
+    assert signature("tests/test_package_ledger_execution.py", first) != signature(
+        "tests/test_package_ledger_execution.py", rebound
+    )
+
+
+@pytest.mark.parametrize("change", ["none", "old_fields", "new_demand", "owner"])
+def test_materializer_declarations_bind_current_review_and_preserve_other_answers(change):
+    from pathlib import Path
+    from verifier.runtime import package_manifest_migration as migration
+    from verifier.runtime import package_semantic_review_scripts as scripts
+
+    root = Path(scripts.__file__).resolve().parents[3]
+    owner = "vstd-self-polish-case-materializer"
+    review = scripts._REVIEWS[owner]
+    current = {p: migration.bytes_digest((root / p).read_bytes()) for p in review.owned_paths}
+    source = "scripts/build_self_polish_native_cases.py"
+    previous = {**current, source: "sha256:6649dc0c21009c64a8bd399f3881fa0466a73675723e6d307f26f5cf6c5c8315"}
+    roles = migration._CASE_MATERIALIZER_REOPENINGS
+    declarations = scripts._declarations(review)
+    old, new = [], []
+    for files, rows in ((previous, old), (current, new)):
+        refs = {p: {"path": p, "sha256": d} for p, d in files.items()}
+        decisions = {k: scripts._explicit_decision(review, k, refs) for k in roles}
+        row = {"object_id": owner, "kind": review.primary_kind, "surfaces": ["file:" + p for p in refs],
+               "classification": decisions, "obligations": {"UNRELATED": {"reason": "keep"}}}
+        for name, fields in declarations.items():
+            k = name.split("-", 1)[0]
+            if k in roles:
+                row["obligations"][name] = (
+                    {"reason": scripts._obligation_reason(review.profile, k), "declaration": dict(fields),
+                     "evidence": deepcopy(decisions[k]["evidence"])} if rows is old else
+                    {"reason": "objects.vstd APPLIES; fulfillment NOT_ESTABLISHED.",
+                     "declaration": dict.fromkeys(fields, "NOT_ESTABLISHED"), "evidence": [deepcopy(refs[source])]})
+        rows.append(row)
+    before, after = {owner: old[0]}, {owner: new[0]}
+    name = "POLICY-0.1-rules-and-precedence"
+    if change == "old_fields":
+        old[0]["obligations"][name]["declaration"]["scope"] = "different policy"
+    if change == "new_demand":
+        new[0]["obligations"][name]["declaration"]["scope"] = "unrelated authored answer"
+    if change == "owner":
+        after["second-owner"] = {"surfaces": ["file:" + source]}
+    original = deepcopy(after)
+    if change != "none":
+        with pytest.raises(ValueError, match="PACKAGE_MATERIALIZER_DECLARATION"):
+            migration._readopt_materializer_facet_declarations(root, before, after, current)
+        assert after == original
+        return
+    migration._readopt_materializer_facet_declarations(root, before, after, current)
+    restored = {n for n, binding in new[0]["obligations"].items() if binding != original[owner]["obligations"][n]}
+    assert len(restored) == 12
+    for n in restored:
+        k = n.split("-", 1)[0]
+        assert new[0]["obligations"][n]["declaration"] == declarations[n]
+        assert new[0]["obligations"][n]["evidence"] == new[0]["classification"][k]["evidence"]
+    assert new[0]["obligations"]["UNRELATED"] == {"reason": "keep"}
+
+
+@pytest.mark.parametrize(("owner", "prior_sources", "prior_verifier_reason"), [
+    ("vstd-test-runtime-execution-regressions", {
+        "tests/test_package_ledger_execution.py": "sha256:505c52d0fb601cfcf6ea8a7419651d585c6b98d9745642c883eee221b6181dba",
+        "tests/test_package_transaction_execution.py": "sha256:3898740cfffed2574ffa11da9f272050056f6cd183119e3a3f658db95a637904",
+    }, 'Audited original-kind profile verifier-tests-normative-original-kind-review revision 1 (sha256:357c5d5a722981cae6863f608864f0428f95e56e14a39d63537add5cbbfdd838) binds this object and exact owned source set. Exact owned-path and source-coordinate review for vstd-test-runtime-execution-regressions: primary VERIFIER, 61 owned paths, coordinate digest sha256:845a092e4e50d49a43397d7ddf78095ad9f803e6ef64b00ca50d8fdf8f5738ab. The primary_kind of owned declaration vstd-test-runtime-execution-regressions establishes VERIFIER as an accumulated role. Applicability only; not mechanism truth or higher-tier conformance.'),
+    ("vstd-test-namespace-admission-regressions", {
+        "tests/test_applicability_declaration_contract.py": "sha256:9dbb99abed75bb5d55cfea44e56344e1f8bd1952c6e953fb8db56d23c95c8229",
+        "tests/test_manifest_gate.py": "sha256:4bb8c75d882fad150ee2cda4dc76a46ba9bcc3ba05cfb68cc7b103b347a557c9",
+        "tests/test_package_contract_coverage.py": "sha256:7189c2f2eb0d84f2f7d1fb3b555e6bb245dbd3ed5d3a820261837ccc4adef159",
+        "tests/test_package_contract_profiles.py": "sha256:3af8221308a57832c17c29f2823d3ee47a02d0b95419629091610bbdf651e292",
+        "tests/test_package_harness_applicability.py": "sha256:64be968616cadc9fc407251c1618723eb4ab828fc44ddb53987df8223f83ea08",
+        "tests/test_package_original_kind_catalog.py": "sha256:86582791726cbb80939bd979159b1b05c86052cf23054d17f473ae9d521c5ba6",
+        "tests/test_package_original_kind_catalog_repository_assets.py": "sha256:3a382f7d268e7bf5d039661d0b812724823742873ffadb40f49f08a2580efc8b",
+        "tests/test_package_original_kind_catalog_retained.py": "sha256:e3c80cbd06bca999b494c84a3b55be9435ee7cc69a69bcc57f17f9b8837b0831",
+        "tests/test_package_original_kind_catalog_scripts_examples.py": "sha256:cb1bc32ee984c9cf565722344bcd6d932a609f34dc9518b28969ef38e03709a9",
+        "tests/test_package_polish_asset_source_review.py": "sha256:9373e919731378a5d5ff2e1796cf9cf7ac3287c6c1ffaee021c04b579a04bb76",
+        "tests/test_package_semantic_ownership.py": "sha256:4105c48a8184867c856d5d8c7ec35bfbbe70b792358102ca921145a11779b6d9",
+        "tests/test_package_semantic_ownership_scripts_examples.py": "sha256:2a1f01a07c0b9e10e7e603d487d3991253d64483e1d0dee47d56646dabd962fa",
+        "tests/test_package_semantic_ownership_tests_fixtures.py": "sha256:36e5b71d2435622e34be42dd996b478d19e50881d9ef3b9154d9e560e09c203a",
+        "tests/test_package_semantic_review_core.py": "sha256:7e2d2478c170abb17715da99da6dbf9497ab3d6cf39d333959523c1f0569cbe1",
+        "tests/test_package_semantic_review_partitions.py": "sha256:37e5f2029213dc00020ad59d0712617aaa0127688a08ad72ab25e128846228b9",
+        "tests/test_package_source_contracts.py": "sha256:2db1787fe60ca41f6ed570deff34a35aec72edd8aaaaaa7683ea041dd4585250",
+        "tests/test_packaging_current_owner_source_review.py": "sha256:7d4bf5ab410a70a17c6dd5757fa3bf01261b18f2f03b95335784ae0170eef1ba",
+    }, 'Audited original-kind profile verifier-tests-normative-original-kind-review revision 1 (sha256:357c5d5a722981cae6863f608864f0428f95e56e14a39d63537add5cbbfdd838) binds this object and exact owned source set. Exact owned-path and source-coordinate review for vstd-test-namespace-admission-regressions: primary VERIFIER, 97 owned paths, coordinate digest sha256:7342446feead0c9750a1bcd30fe169bb09889e6b5b004252e743b40d53856590. The primary_kind of owned declaration vstd-test-namespace-admission-regressions establishes VERIFIER as an accumulated role. Applicability only; not mechanism truth or higher-tier conformance.'),
+ ('vstd-test-polish-regressions',
+  {'tests/test_package_polish.py': 'sha256:266c90942eafa29c35b9530f8b5666d36269f69a04c4bd066b888161e78a256d'}, None)])
+def test_runtime_regression_role_restoration_requires_exact_previous_declarations(owner, prior_sources, prior_verifier_reason):
+    from pathlib import Path
+
+    from verifier.runtime import package_manifest_migration as migration
+    from verifier.runtime import package_semantic_review_partitions as partitions
+
+    root = Path(__file__).resolve().parents[1]
+    review = partitions._REVIEWS[owner]
+    spec = partitions._SPECS[owner]
+    kinds = migration._PARTITION_FACET_ROLES[owner]
+    live = partitions._source_evidence(root, review.owned_paths)
+    files = {ref["path"]: ref["sha256"] for ref in live}
+    previous_files = {**files, **prior_sources}
+
+    def selected(source, authored):
+        evidence = [{"path": path, "sha256": source[path]} for path in review.owned_paths]
+        row = {"object_id": owner, "kind": review.primary_kind,
+               "surfaces": ["file:" + path for path in review.owned_paths], "classification": {}}
+        for kind in kinds:
+            status, reason, _ = partitions._cell(spec, review, kind)
+            row["classification"][kind] = {"status": status, "reason": reason, "evidence": evidence}
+        demand, bindings = migration._partition_facet_projection(row, source)
+        row["obligations"] = bindings if authored else demand
+        return {owner: row}
+
+    previous, current = selected(previous_files, True), selected(files, False)
+    if prior_verifier_reason:
+        evidence = previous[owner]["classification"]["ACTUATOR"]["evidence"]
+        assert migration.value_digest(evidence) == migration._DISPATCH_TEST_FACET_BASES[owner]
+        verifier = {"status": "APPLIES", "reason": prior_verifier_reason, "evidence": evidence}
+        assert migration.value_digest(verifier) == migration._TRANSACTION_TEST_VERIFIER_SOURCES[owner][0]
+        previous[owner]["classification"]["VERIFIER"] = verifier
+    forged = deepcopy(previous)
+    forged[owner]["obligations"]["TRANSACTION-0.1-effects-and-authority"]["reason"] = "other reason"
+    with pytest.raises(ValueError, match="PACKAGE_PARTITION_FACET_PREIMAGE_DIFFERS"):
+        migration._readopt_partition_facet_declarations(root, forged, current, files)
+    assert current == selected(files, False)
+    migration._readopt_partition_facet_declarations(root, previous, current, files)
+    assert current == selected(files, True)
+    assert len(current[owner]["obligations"]) == 21
+
+
+def test_local_coordinator_receipt_and_verifier_review_requires_exact_owner_and_source(tmp_path):
+    from pathlib import Path
+    from verifier.runtime import package_manifest_migration as migration
+
+    owner = "vstd-transaction-execution-coordinator"
+    root = Path(__file__).resolve().parents[1]
+    module = migration.package_semantic_review_operations
+    review = module._REVIEWS[owner]
+    path, = review.owned_paths
+    files = {path: migration.bytes_digest((root / path).read_bytes())}
+    evidence = {path: {"path": path, "sha256": files[path]}}
+    marker = {"status": "UNRESOLVED", "reason": f"Reopened: the semantics of {path} changed "
+              "after this answer was reviewed, so it is not inherited and must be reviewed again.", "evidence": []}
+    row = {"object_id": owner, "kind": "TRANSACTION", "surfaces": ["file:" + path], "classification": {
+        "TRANSACTION": module._explicit_decision(review, "TRANSACTION", evidence),
+        "RECEIPT": deepcopy(marker), "VERIFIER": deepcopy(marker)}, "obligations": {}}
+    apply = migration._review_coordinator_receipt_and_verifier
+    with pytest.raises(ValueError, match="OWNER_DIFFERS"):
+        apply(root, {owner: row, "other": deepcopy(row)}, files, {})
+    with pytest.raises(ValueError, match="OWNER_DIFFERS"):
+        apply(root, {owner: {**row, "object_id": "vstd-unrelated-owner"}}, files, {})
+    other_root_file = tmp_path / path
+    other_root_file.parent.mkdir(parents=True)
+    other_root_file.write_bytes((root / path).read_bytes() + b"\n")
+    with pytest.raises(ValueError, match="SOURCE_DIFFERS"):
+        apply(tmp_path, {owner: row}, {path: migration.bytes_digest(other_root_file.read_bytes())}, {})
+    altered = deepcopy(row)
+    altered["classification"]["VERIFIER"]["reason"] = "unreviewed"
+    apply(root, {owner: altered}, files, {})
+    assert altered["classification"]["VERIFIER"]["status"] == "UNRESOLVED"
+    receipts = {}
+    apply(root, {owner: row}, files, receipts)
+    assert set(receipts) == {(owner, "RECEIPT"), (owner, "VERIFIER")}
+    for kind in ("RECEIPT", "VERIFIER"):
+        assert row["classification"][kind]["status"] == "APPLIES"
+        assert row["classification"][kind]["evidence"] == list(evidence.values())
+    assert row["obligations"] == {}
+
+
+@pytest.mark.parametrize(("owner", "old_sources"), [
+    ("vstd-package-manifest-migration-controller", {
+        "src/verifier/runtime/package_manifest_migration.py": "cee279e31d89cb1901f420e61ebc5ca16182ae165b46f2ca7ec6b830fbc28bbf",
+        "src/verifier/runtime/package_manifest_refresh.py": "10cfbf59a3add500f0d8b163e84aeac1cb81e10fd19cd0feeb381c983bd3bdfd",
+    }),
+    ("vstd-documentation-derived-metadata", {
+        "docs/PR_SOURCE_FEATURES.json": "74073a44d5e69f93b1536484d4893b5383c0752f8298576db475503e1f74af9d",
+        "docs/PR_SOURCE_FEATURES.part-02.json": "6417e338c15556d25386674a1590845a9a496abfc2cfc117600909a3e34d640d",
+    }),
+    ("vstd-package-manifest-migration-controller", {
+        "src/verifier/runtime/package_manifest_migration.py": "c07a6fdef5aa301b3488ef14944011c221768c557d38d49d034d4c788504524d",
+        "src/verifier/runtime/package_manifest_refresh.py": "49e6cecd232f5e686a8683b4532f4259ea2b10536030801eea62c768e12e4bf1",
+    }),
+    ("vstd-documentation-derived-metadata", {
+        "docs/PR_SOURCE_FEATURES.json": "b0d7679b89ef4bb962cd89c3ec1566fcbf70fc5e9bc1810d2e255d5695a4833f",
+        "docs/PR_SOURCE_FEATURES.part-02.json": "6643efe61ec7bdddcc062da075454c630e4ec4c3899668250ff5fd67799e7bc1",
+    }),
+])
+def test_partition_reviewed_source_successor_requires_exact_old_and_independent_current_sources(owner, old_sources):
+    from pathlib import Path
+    from verifier.runtime import package_manifest_migration as migration
+
+    root = Path(__file__).resolve().parents[1]
+    partitions = migration.package_semantic_review_partitions
+    paths = partitions._REVIEWS[owner].owned_paths
+    current = partitions._source_evidence(root, paths)
+    files = {ref["path"]: ref["sha256"] for ref in current}
+    old = [{"path": ref["path"], "sha256": "sha256:" + old_sources[ref["path"]]}
+           if ref["path"] in old_sources else deepcopy(ref) for ref in current]
+    def row(evidence):
+        return {"object_id": owner, "classification": {"ACTUATOR": {"evidence": evidence}}}
+    qualifies = migration._partition_reviewed_source_successor
+    assert qualifies(root, row(old), row(current), files)
+    for which in (old, current):
+        forged = deepcopy(which)
+        forged[0]["sha256"] = "sha256:" + "0" * 64
+        assert not qualifies(root, row(forged if which is old else old),
+                             row(forged if which is current else current), files)
+    assert not qualifies(root, row(old), row(current), {**files, paths[0]: "sha256:" + "0" * 64})
+    spec, review = partitions._SPECS[owner], partitions._REVIEWS[owner]
+    def selected(evidence):
+        cells = {}
+        for kind in migration._PARTITION_FACET_ROLES[owner]:
+            status, reason, _ = partitions._cell(spec, review, kind)
+            cells[kind] = {"status": status, "reason": reason, "evidence": deepcopy(evidence)}
+        return {"object_id": owner, "kind": review.primary_kind,
+                "surfaces": ["file:" + path for path in paths], "classification": cells}
+    prior, actual = selected(old), selected(current)
+    old_files = {ref["path"]: ref["sha256"] for ref in old}
+    _, prior["obligations"] = migration._partition_facet_projection(prior, old_files)
+    actual["obligations"], expected = migration._partition_facet_projection(actual, files)
+    assert len(expected) == (24 if owner == "vstd-package-manifest-migration-controller" else 3)
+    key = next(iter(expected))
+    substituted = deepcopy(actual)
+    substituted["obligations"][key]["reason"] = "unreviewed assertion"
+    with pytest.raises(ValueError, match="PARTITION_FACET_PREIMAGE_DIFFERS"):
+        migration._readopt_partition_facet_declarations(root, {owner: prior}, {owner: substituted}, files)
+    migration._readopt_partition_facet_declarations(root, {owner: prior}, {owner: actual}, files)
+    assert actual["obligations"] == expected
+
+
+def test_registered_recorded_proof_role_absence_binds_live_scripts_profile(monkeypatch: pytest.MonkeyPatch) -> None:
+    import json
+    from dataclasses import replace
+    from pathlib import Path
+    from verifier.runtime import namespace_classification as classification
+    from verifier.runtime import namespace_consequences
+    from verifier.runtime import package_kind_requirements as pkr
+    from verifier.runtime import package_original_kind_catalog_scripts_examples as scripts_examples
+
+    root = Path(__file__).resolve().parents[1]
+    doc = json.loads((root / "objects.vstd").read_bytes())
+    namespace = package_polish._semantic_namespace(doc)
+    reps = frozenset(row["object_id"] for row in doc["representation_updates"])
+    kr = pkr.KindRequirements(root, namespace, _validated_representation_subjects=reps)
+
+    owner = pkr._RECORDED_PROOF_OWNER
+    row = kr.declarations[owner]
+    paths = {kr._discovered_surface_paths[s] for s in row["surfaces"] if s in kr._discovered_surface_paths}
+    context = kr._current_refutation_context
+    consequence = kr.report["consequence_graph"]
+    census_digest = kr.report["source_census_digest"]
+
+    for kind in sorted(pkr._RECORDED_PROOF_NONTARGETS):
+        entry = kr.documented_source_kind_absence(owner, kind)
+        assert isinstance(entry, dict)
+        assert entry["kind"] == kind
+        assert entry["status"] == classification.DOCUMENTED
+        assert entry["refutation_receipt_digest"].startswith("sha256:")
+
+    sample_kind = "ACTUATOR"
+    sample_verdict = classification._non_applicability_verdict(
+        owner, sample_kind, row["classification"][sample_kind], paths, context,
+    )
+    args = (row, sample_kind, paths, context, sample_verdict, kr.observed, namespace, reps, consequence, census_digest)
+    assert pkr._registered_recorded_proof_role_absence(*args) is not None
+
+    # Negative controls: metadata tamper, missing path, and representation membership must refuse.
+    assert pkr._registered_recorded_proof_role_absence(
+        {**row, "description": "forged"}, *args[1:],
+    ) is None
+    assert pkr._registered_recorded_proof_role_absence(
+        row, sample_kind, paths - {next(iter(paths))}, *args[3:],
+    ) is None
+    assert pkr._registered_recorded_proof_role_absence(
+        row, sample_kind, paths, context, sample_verdict, kr.observed, namespace,
+        reps | {owner}, consequence, census_digest,
+    ) is None
+
+    # Simulate a future scripts_examples profile digest bump on the live row,
+    # including recomputing the compacted [full rationale sha256:...] suffix.
+    next_digest = "sha256:" + "a" * 64
+    next_profile = replace(scripts_examples.SCRIPT_EXAMPLE_PARTIAL_PROFILE, canonical_digest=next_digest)
+    monkeypatch.setattr(scripts_examples, "SCRIPT_EXAMPLE_PARTIAL_PROFILE", next_profile)
+    assignment = next(a for a in next_profile.assignments if a.object_id == owner)
+
+    migrated_row = deepcopy(row)
+    for decision in assignment.decisions:
+        full_reason = (
+            f"Audited original-kind profile {next_profile.profile_id} revision {next_profile.revision} "
+            f"({next_digest}) binds this object and exact owned source set. "
+            f"{assignment.scope_reason} {decision.reason}"
+        )
+        migrated_row["classification"][decision.kind]["reason"] = (
+            namespace_consequences.compiled_classification_reason(decision.status, full_reason)
+        )
+    assert pkr._recorded_proof_row_matches(migrated_row) is True
+
+    # Stale [full rationale sha256:...] suffix with updated prefix digest must fail.
+    stale_suffix = deepcopy(migrated_row)
+    data_reason = stale_suffix["classification"]["DATA"]["reason"]
+    stale_suffix["classification"]["DATA"]["reason"] = (
+        data_reason.rsplit("[full rationale sha256:", 1)[0]
+        + "[full rationale sha256:342dae2e08f8c7eb0b90346383c89373226ae655614323aa4fbfe33a6de1041c]"
+    )
+    assert pkr._recorded_proof_row_matches(stale_suffix) is False
+
+    # Tampering DATA/RECEIPT reason text, substituting an unregistered digest, or duplicating the digest elsewhere fails.
+    tampered_text = deepcopy(migrated_row)
+    tampered_text["classification"]["DATA"]["reason"] += " extra"
+    assert pkr._recorded_proof_row_matches(tampered_text) is False
+
+    wrong_digest = deepcopy(migrated_row)
+    bad = "sha256:" + "b" * 64
+    wrong_digest["classification"]["DATA"]["reason"] = wrong_digest["classification"]["DATA"]["reason"].replace(next_digest, bad, 1)
+    assert pkr._recorded_proof_row_matches(wrong_digest) is False
+
+    leaked_elsewhere = deepcopy(migrated_row)
+    leaked_elsewhere["classification"]["ACTUATOR"]["reason"] += f" ({next_digest})"
+    assert pkr._recorded_proof_row_matches(leaked_elsewhere) is False
+
+
+def test_symbol_closure_admits_guarded_frozen_init_vars_and_registered_mechanism(tmp_path) -> None:
+    """Verify frozen __init__ object.__setattr__, type-guarded vars(x), and guarded register(x) fail closed."""
+    import hashlib
+    import json
+    from pathlib import Path
+    from verifier.runtime import namespace_classification as classification
+    from verifier.runtime import package_kind_requirements as pkr
+    from verifier.runtime import package_semantic_review_records as records_review
+
+    root = Path(__file__).resolve().parents[1]
+    doc = json.loads((root / "objects.vstd").read_bytes())
+    namespace = package_polish._semantic_namespace(doc)
+    reps = frozenset(row["object_id"] for row in doc["representation_updates"])
+    kr = pkr.KindRequirements(root, namespace, _validated_representation_subjects=reps)
+    files_map = kr._current_refutation_context["files"]
+
+    pkg_dirs = frozenset({
+        "/".join(rel.split("/")[:idx])
+        for rel in files_map
+        for prefix, _top_pkg in pkr._SYMBOL_CLOSURE_PKG_ROOTS
+        if rel.startswith(prefix)
+        for base_depth in (len(prefix.rstrip("/").split("/")) + 1,)
+        for idx in range(base_depth, len(rel.split("/")[:-1]) + 1)
+    })
+
+    expected_owners = {
+        "vstd-selected-digest-verifier": (
+            ("src/verifier/interoperability/selected_execution.py",),
+            ("ACTUATOR", "ASSET", "CONTROLLER", "FINBOT", "LEDGER", "MARKET", "MEASUREMENT", "PROTOCOL", "ROBOT", "SENSOR", "TRANSACTION"),
+        ),
+        "vstd-digest-validation-policy": (
+            ("examples/selected_validation/demo.py", "src/verifier/interoperability/validation_loop.py"),
+            ("ACTUATOR", "ASSET", "FINBOT", "LEDGER", "MARKET", "MEASUREMENT", "ROBOT", "SENSOR", "TRANSACTION"),
+        ),
+    }
+    for owner, (paths, roles) in expected_owners.items():
+        closure = pkr._sc_build_symbol_closure(root, paths, files_map, pkg_dirs, records_review, fail_fast=False)
+        assert closure["status"] == "CLOSED", (owner, closure["open_sites"])
+        assert closure["open_sites"] == ()
+        assert closure["write_sites"] == ()
+        assert closure["vocab"] == frozenset()
+        for role in roles:
+            entry = kr.documented_source_kind_absence(owner, role)
+            assert isinstance(entry, dict), (owner, role)
+            assert entry["kind"] == role
+            assert entry["status"] == classification.DOCUMENTED
+            assert entry["refutation_receipt_digest"].startswith("sha256:")
+
+    # Synthetic positive and fail-closed negative controls in tmp_path.
+    syn_files: dict[str, str] = {}
+
+    def write_py(rel: str, body: str) -> str:
+        target = tmp_path.joinpath(*rel.split("/"))
+        target.parent.mkdir(parents=True, exist_ok=True)
+        raw = body.encode("utf-8")
+        target.write_bytes(raw)
+        digest = "sha256:" + hashlib.sha256(raw).hexdigest()
+        syn_files[rel] = digest
+        return rel
+
+    write_py("src/verifier/__init__.py", "")
+    write_py("src/verifier/core/__init__.py", "")
+    write_py(
+        "src/verifier/core/evidence.py",
+        "from __future__ import annotations\n"
+        "class BytesDigestMechanism:\n"
+        "    mechanism_id = 'm'\n"
+        "    mechanism_digest = 'sha256:' + '0' * 64\n"
+        "class VerificationSession:\n"
+        "    def __init__(self, store):\n"
+        "        self.store = store\n"
+        "        self._mechs = {}\n"
+        "    def register(self, mech):\n"
+        "        self._mechs[mech.mechanism_id] = mech\n"
+        "    def evaluate(self, b):\n"
+        "        return b\n"
+        "    def evaluate_compound(self, b):\n"
+        "        return getattr(b, 'missing', None)\n"
+        "    def _snapshot_binding(self, b):\n"
+        "        return b\n"
+        "    def _unknown(self, b):\n"
+        "        return b\n",
+    )
+
+    good_cases = (
+        write_py(
+            "src/verifier/good_init_and_vars.py",
+            "from __future__ import annotations\n"
+            "from dataclasses import dataclass\n"
+            "from verifier.core.evidence import BytesDigestMechanism, VerificationSession\n"
+            "@dataclass(frozen=True, init=False)\n"
+            "class HostPolicy:\n"
+            "    tag: str\n"
+            "    mech: BytesDigestMechanism | None\n"
+            "    def __init__(self, tag: str, *, mech: BytesDigestMechanism | None = None) -> None:\n"
+            "        if mech is not None and (type(mech) is not BytesDigestMechanism or vars(mech)):\n"
+            "            raise ValueError('bad mech')\n"
+            "        object.__setattr__(self, 'tag', tag)\n"
+            "        object.__setattr__(self, 'mech', mech)\n"
+            "def run_policy(policy: HostPolicy) -> None:\n"
+            "    if type(policy) is not HostPolicy or not policy.tag:\n"
+            "        raise ValueError('bad policy')\n"
+            "    session = VerificationSession(None)\n"
+            "    if policy.mech is not None:\n"
+            "        if type(policy.mech) is not BytesDigestMechanism or vars(policy.mech):\n"
+            "            raise ValueError('bad registered mech')\n"
+            "        session.register(policy.mech)\n"
+            "def run_direct(mech: BytesDigestMechanism) -> None:\n"
+            "    session = VerificationSession(None)\n"
+            "    if type(mech) is not BytesDigestMechanism or vars(mech):\n"
+            "        raise ValueError('bad direct mech')\n"
+            "    session.register(mech)\n",
+        ),
+    )
+
+    bad_cases = (
+        write_py(
+            "src/verifier/bad_setattr_undeclared.py",
+            "from __future__ import annotations\nfrom dataclasses import dataclass\n"
+            "@dataclass(frozen=True, init=False)\nclass C:\n    x: int\n"
+            "    def __init__(self, x: int) -> None:\n        object.__setattr__(self, 'undeclared', x)\n",
+        ),
+        write_py(
+            "src/verifier/bad_setattr_nonfrozen.py",
+            "from __future__ import annotations\nfrom dataclasses import dataclass\n"
+            "@dataclass(init=False)\nclass C:\n    x: int\n"
+            "    def __init__(self, x: int) -> None:\n        object.__setattr__(self, 'x', x)\n",
+        ),
+        write_py(
+            "src/verifier/bad_setattr_othermethod.py",
+            "from __future__ import annotations\nfrom dataclasses import dataclass\n"
+            "@dataclass(frozen=True)\nclass C:\n    x: int\n"
+            "    def mutate(self) -> None:\n        object.__setattr__(self, 'x', 2)\n",
+        ),
+        write_py(
+            "src/verifier/bad_setattr_shadowed_object.py",
+            "from __future__ import annotations\nfrom dataclasses import dataclass\n"
+            "class Fake:\n    @staticmethod\n    def __setattr__(a, b, c): pass\n"
+            "object = Fake\n"
+            "@dataclass(frozen=True, init=False)\nclass C:\n    x: int\n"
+            "    def __init__(self, x: int) -> None:\n        object.__setattr__(self, 'x', x)\n",
+        ),
+        write_py(
+            "src/verifier/bad_vars_unguarded.py",
+            "from __future__ import annotations\nfrom verifier.core.evidence import BytesDigestMechanism\n"
+            "def f(m: BytesDigestMechanism):\n    if vars(m):\n        raise ValueError('bad')\n",
+        ),
+        write_py(
+            "src/verifier/bad_vars_isinstance.py",
+            "from __future__ import annotations\nfrom verifier.core.evidence import BytesDigestMechanism\n"
+            "def f(m: BytesDigestMechanism):\n    if not isinstance(m, BytesDigestMechanism) or vars(m):\n        raise ValueError('bad')\n",
+        ),
+        write_py(
+            "src/verifier/bad_vars_custom_dict.py",
+            "from __future__ import annotations\n"
+            "class Sneaky:\n    __dict__ = {'x': 1}\n"
+            "def f(m):\n    if type(m) is not Sneaky or vars(m):\n        raise ValueError('bad')\n",
+        ),
+        write_py(
+            "src/verifier/bad_vars_shadowed_vars.py",
+            "from __future__ import annotations\nfrom verifier.core.evidence import BytesDigestMechanism\n"
+            "def f(m, vars=lambda x: {}):\n    if type(m) is not BytesDigestMechanism or vars(m):\n        raise ValueError('bad')\n",
+        ),
+        write_py(
+            "src/verifier/bad_vars_unguarded_dotted.py",
+            "from __future__ import annotations\nfrom dataclasses import dataclass\n"
+            "from verifier.core.evidence import BytesDigestMechanism\n"
+            "@dataclass(frozen=True)\nclass Holder:\n    mech: BytesDigestMechanism\n"
+            "def f(h):\n    if type(h.mech) is not BytesDigestMechanism or vars(h.mech):\n        raise ValueError('bad')\n",
+        ),
+        write_py(
+            "src/verifier/bad_session_no_vars.py",
+            "from __future__ import annotations\n"
+            "from verifier.core.evidence import BytesDigestMechanism, VerificationSession\n"
+            "def f(m):\n    s = VerificationSession(None)\n"
+            "    if type(m) is not BytesDigestMechanism:\n        raise ValueError('bad')\n"
+            "    s.register(m)\n",
+        ),
+        write_py(
+            "src/verifier/bad_session_policy_not_frozen.py",
+            "from __future__ import annotations\nfrom dataclasses import dataclass\n"
+            "from verifier.core.evidence import BytesDigestMechanism, VerificationSession\n"
+            "@dataclass\nclass MutablePolicy:\n    mech: BytesDigestMechanism\n"
+            "def f(p):\n    if type(p) is not MutablePolicy:\n        raise ValueError('bad')\n"
+            "    s = VerificationSession(None)\n"
+            "    if type(p.mech) is not BytesDigestMechanism or vars(p.mech):\n        raise ValueError('bad')\n"
+            "    s.register(p.mech)\n",
+        ),
+        write_py(
+            "src/verifier/bad_session_nonadjacent.py",
+            "from __future__ import annotations\n"
+            "from verifier.core.evidence import BytesDigestMechanism, VerificationSession\n"
+            "def f(m, other):\n    s = VerificationSession(None)\n"
+            "    if type(m) is not BytesDigestMechanism or vars(m):\n        raise ValueError('bad')\n"
+            "    m = other\n    s.register(m)\n",
+        ),
+        write_py(
+            "src/verifier/bad_session_else_branch.py",
+            "from __future__ import annotations\n"
+            "from verifier.core.evidence import BytesDigestMechanism, VerificationSession\n"
+            "def f(m):\n    s = VerificationSession(None)\n"
+            "    if type(m) is not BytesDigestMechanism or vars(m):\n        raise ValueError('bad')\n"
+            "    else:\n        pass\n"
+            "    s.register(m)\n",
+        ),
+    )
+
+    syn_pkg_dirs = frozenset({"src/verifier", "src/verifier/core"})
+    for rel in good_cases:
+        res_full = pkr._sc_build_symbol_closure(tmp_path, (rel,), syn_files, syn_pkg_dirs, records_review, fail_fast=False)
+        res_fast = pkr._sc_build_symbol_closure(tmp_path, (rel,), syn_files, syn_pkg_dirs, records_review, fail_fast=True)
+        assert res_full["status"] == "CLOSED", (rel, res_full)
+        assert res_fast == res_full, (rel, res_fast, res_full)
+    for rel in bad_cases:
+        res_full = pkr._sc_build_symbol_closure(tmp_path, (rel,), syn_files, syn_pkg_dirs, records_review, fail_fast=False)
+        res_fast = pkr._sc_build_symbol_closure(tmp_path, (rel,), syn_files, syn_pkg_dirs, records_review, fail_fast=True)
+        assert res_full["status"] == "OPEN", (rel, res_full)
+        assert res_fast["status"] == "OPEN", (rel, res_fast)
+
+

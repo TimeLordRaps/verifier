@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
@@ -446,26 +447,32 @@ def resolve_explain_target(path: Path) -> Path | None:
     return None
 
 
-def explain_report(path: Path) -> dict[str, Any]:
+def explain_report(path: Path, *, portable: bool = False) -> dict[str, Any]:
     """Return a structured explanation of one stored artifact."""
-    document = json.loads(path.read_text(encoding="utf-8"))
+    raw = path.read_bytes()
+    selected = Path(path.name) if portable else path
+    document = json.loads(raw.decode("utf-8"))
     if not isinstance(document, dict):
-        raise ValueError(f"{path} does not contain a JSON object")
+        raise ValueError(f"{selected} does not contain a JSON object")
     version = document.get("schema_version")
     if version == "verifier-domain-certification-1":
         report = _explain_domain(document)
     elif version == "verifier-grounded-certification-1":
         report = _explain_grounded(document)
     elif version == "VSTD-1" and document.get("receipt_kind"):
-        report = _explain_receipt(document, path)
+        report = _explain_receipt(document, selected)
     else:
-        report = _explain_other(document, path)
+        report = _explain_other(document, selected)
     report["schema_version"] = "verifier-explanation-1"
     # A document with no `schema_version` is not a VSTD artifact at all. That is
     # the same class of mistake as pointing at a missing file, so the caller
     # reports it the same way rather than as a successful read of nothing.
     report["recognized"] = bool(version)
-    report["source"] = str(path)
+    report["source"] = str(selected)
+    if portable:
+        report["source_sha256"] = sha256(raw).hexdigest()
+        if version and version not in ("verifier-domain-certification-1", "verifier-grounded-certification-1"):
+            report["next"] = "From the selected artifact directory: " + report["next"]
     report["boundary"] = (
         "Restated from the stored result. No evidence was re-evaluated and no "
         "outcome was changed."
@@ -528,17 +535,29 @@ def handle_accessibility_command(args: argparse.Namespace) -> int:
             _print_start(report)
         return 0
 
-    path = resolve_explain_target(Path(args.path))
+    requested = Path(args.path)
+    try:
+        path = resolve_explain_target(requested)
+    except (OSError, RuntimeError):
+        if not args.json:
+            raise
+        print("[FAIL] Could not resolve the selected artifact.")
+        return 1
     if path is None:
-        given = Path(args.path).resolve()
+        given = Path(args.path).name if args.json else Path(args.path).resolve()
         print(f"[FAIL] Nothing to explain at: {given}")
         print("       `vstd explain` reads a receipt or certificate JSON file, or a")
         print("       directory containing one. Try `vstd start` if you have none yet.")
         return 1
     try:
-        report = explain_report(path)
+        report = explain_report(path, portable=args.json)
+    except OSError:
+        if not args.json:
+            raise
+        print("[FAIL] Could not read the selected artifact.")
+        return 1
     except (ValueError, json.JSONDecodeError) as error:
-        print(f"[FAIL] Could not read {path}: {error}")
+        print(f"[FAIL] Could not read {path.name if args.json else path}: {error}")
         print("       `vstd explain` expects a JSON object, such as a receipt.json")
         print("       or a certificate.json. Try `vstd start`.")
         return 1

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Keep Verifier Standard (VSTD) namespace admission and legacy spellings closed.
 
+Terminology: abstract syntax tree (AST).
+
 The current VSTD-NAMESPACE has 38 object kinds and nine general meta-tiers.
 `VSTD` names the standard, not a current object kind. The older numbered-profile
 catalogue has 19 domain kinds, plus separate VSTD and Graph axes whose historical
@@ -30,6 +32,12 @@ import tokenize
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path, PurePosixPath
+
+if __package__:
+    from .check_pr_description import read_source_feature_manifest
+else:
+    from check_pr_description import read_source_feature_manifest
+
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -382,11 +390,9 @@ def _historical_context_identifiers(
     """
 
     root = Path(root_text)
-    manifest_path = root / "docs" / "PR_SOURCE_FEATURES.json"
     try:
-        manifest_text = manifest_path.read_text(encoding="utf-8")
-        document = json.loads(manifest_text)
-    except (OSError, UnicodeError, json.JSONDecodeError):
+        document, manifest_sources = read_source_feature_manifest(root)
+    except (OSError, UnicodeError, ValueError):
         return {}
     if type(document) is not dict or type(document.get("base")) is not str \
             or not re.fullmatch(r"[0-9a-f]{40}", document["base"]):
@@ -429,27 +435,23 @@ def _historical_context_identifiers(
                 for token in _tokens_in_text(path)
             ),
         })
-    manifest_tokens = _tokens_in_text(manifest_text)
-    retained_manifest = {
-        token for token in manifest_tokens & base_feature_tokens
-        if not _TIER_ZERO_SHAPE.match(token[len("VSTD-"):])
-    }
-    # A migration summary may name an old schema family before listing its exact
-    # members (for example, the former artifact schema spellings).  Admit that
-    # family reference only in this ledger and only when the selected base really
-    # contains a member of the family.
-    for token in manifest_tokens - base_feature_tokens:
-        if (_TIER_ZERO_SHAPE.match(token[len("VSTD-"):])
-                or f"{token} spellings" not in manifest_text):
-            continue
-        if any(base_token.startswith(token + "-") for base_token in base_feature_tokens):
-            retained_manifest.add(token)
-
-    base_changelog = _git_tokens_at_revision(root, base, ["CHANGELOG.md"])
-    return {
-        "CHANGELOG.md": base_changelog,
-        "docs/PR_SOURCE_FEATURES.json": frozenset(retained_manifest),
-    }
+    retained = {"CHANGELOG.md": _git_tokens_at_revision(root, base, ["CHANGELOG.md"])}
+    for manifest_path, manifest_text in manifest_sources.items():
+        manifest_tokens = _tokens_in_text(manifest_text)
+        retained_manifest = {
+            token for token in manifest_tokens & base_feature_tokens
+            if not _TIER_ZERO_SHAPE.match(token[len("VSTD-"):])
+        }
+        # A migration summary may name an old family if the selected base
+        # contains a member and this exact ledger file names the family.
+        for token in manifest_tokens - base_feature_tokens:
+            if (_TIER_ZERO_SHAPE.match(token[len("VSTD-"):])
+                    or f"{token} spellings" not in manifest_text):
+                continue
+            if any(base_token.startswith(token + "-") for base_token in base_feature_tokens):
+                retained_manifest.add(token)
+        retained[manifest_path] = frozenset(retained_manifest)
+    return retained
 
 
 def _call_name(func: ast.expr) -> str | None:

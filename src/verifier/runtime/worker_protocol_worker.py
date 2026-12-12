@@ -54,6 +54,7 @@ def observe() -> dict[str, Any]:
     from verifier.runtime import package_execution as subject, local_ledger_execution as peer
     from verifier.runtime import local_ledger_worker as pins_module
     from verifier.runtime.tier_zero_profile import canonical_bytes
+    from verifier.runtime.worker_protocol_execution import specimen_authority
 
     installed = Path(subject.__file__).parents[2]
     item = NamespaceObject.create("protocol-peer", "OBJECT", {}, {})
@@ -99,14 +100,37 @@ def observe() -> dict[str, Any]:
 
     try:
         subprocess.run = capture
-        for _ in range(2):
-            reply = subject.execute_bound(snapshot, item, selection)
+        authority = specimen_authority(item, snapshot.collection_digest)
+        for index in range(2):
+            if index == 0:
+                receipt = subject.execute_delegated_bound(snapshot, item, selection, authority)
+                reply = receipt["report"]
+            else:
+                reply = subject.execute_bound(snapshot, item, selection)
             row = real[-1]
+            if index == 0:
+                row["delegated_receipt"] = {k: v for k, v in receipt.items() if k != "report"}
             record(row["transcript"], "DECODED_BOUND_REPLY", "parent_dispatcher")
             row.update(reply=reply, reply_request=reply["request"],
                        parent_record=snapshot.execution_transports.get((item.object_id, peer.ADAPTER)))
     finally:
         subprocess.run = original_run
+
+    # A revoked or substituted grant must stop before any worker transport starts.
+    grant_controls = {}
+    for variant in ("revoked", "substituted_target"):
+        launches = []
+        def unexpected_launch(command, **kwargs):
+            launches.append(1)
+            raise RuntimeError("unapproved protocol specimen launch")
+        try:
+            subprocess.run = unexpected_launch
+            subject.execute_delegated_bound(snapshot, item, selection,
+                                            specimen_authority(item, snapshot.collection_digest, variant=variant))
+        except (ValueError, RuntimeError) as exc:
+            grant_controls[variant] = {"launches": len(launches), "reason": str(exc)}
+        finally:
+            subprocess.run = original_run
 
     faults = {}
     names = ("schema", "downgrade", "missing", "extra", "nonobject", "duplicate", "truncated", "encoding", "nonce",
@@ -160,6 +184,8 @@ def observe() -> dict[str, Any]:
                 raw = raw[: len(raw) // 2]
             elif name == "encoding":
                 raw = b"\xff"
+            if name == "empty":
+                raw = b""
             response_bytes.append(len(raw))
             return SimpleNamespace(returncode=1 if name == "exit" else 0, stdout=raw, stderr=b"")
 
@@ -192,11 +218,32 @@ def observe() -> dict[str, Any]:
         faults[name] = {**outcome, "calls": len(calls), "response_bytes": response_bytes[-1] if response_bytes else None,
                         "transcript": events, "recovery": recovery_by_state[terminal],
                         "parent_record": _channel_summary(snapshot.execution_transports.get((item.object_id, peer.ADAPTER)))}
+    recovery_verdicts = {}
+    for name in ("timeout", "exit", "duplicate", "encoding", "nonce", "empty"):
+        calls, recaptures, response_bytes, events = [], [], [], []
+        snapshot.execution_checks = {(item.object_id, peer.ADAPTER): selection}
+        snapshot.executions, snapshot.execution_failures, snapshot.execution_transports = {}, {}, {}
+        try:
+            subprocess.run = transport
+            verdict = subject.evaluate_selected(snapshot, item, peer.catalog()[0])
+        finally:
+            subprocess.run = original_run
+        key = (item.object_id, peer.ADAPTER)
+        recovery_verdicts[name] = {
+            "calls": len(calls), "status": verdict["status"], "reason": verdict["reason"],
+            "parent_observation_digest": verdict["parent_observation_digest"],
+            "parent": snapshot.execution_transports[key]}
     pins = original_pins()
+    from verifier.runtime.worker_protocol_execution import observe_owned_runner
+    try:
+        owned_runner = observe_owned_runner()
+    except (OSError, ValueError):
+        owned_runner = None
     parent_name = Path(subject.__file__).name
     identities = {"parent_dispatcher": {"implementation": "runtime/" + parent_name, "sha256": pins["runtime/" + parent_name]},
                   "fixed_worker": {"implementation": "runtime/" + peer.WORKER, "sha256": pins["runtime/" + peer.WORKER]}}
-    return {"real": real, "faults": faults, "identities": identities, "selection": selection,
+    return {"recovery_verdicts": recovery_verdicts, "owned_runner": owned_runner,
+            "real": real, "grant_controls": grant_controls, "faults": faults, "identities": identities, "selection": selection,
             "item": {"object_id": item.object_id, "object_digest": item.digest},
             "collection_digest": snapshot.collection_digest}
 

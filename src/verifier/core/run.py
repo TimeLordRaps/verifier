@@ -1,4 +1,4 @@
-"""Terminology: JavaScript Object Notation (JSON); Boolean satisfiability problem (SAT);
+"""Terminology: application programming interface (API); JavaScript Object Notation (JSON); Boolean satisfiability problem (SAT);
 Secure Hash Algorithm 256-bit (SHA-256); Verifier Standard (VSTD);
 signal kill (SIGKILL);
 YAML Ain't Markup Language (YAML).

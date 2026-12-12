@@ -169,12 +169,10 @@ def test_repository_checks_cover_merge_queue_and_publish_skip_reasons() -> None:
     assert "record_ci_coordinate.py" in coordinate_commands
     assert "check_release_boundary.py ci-coordinate.json" in coordinate_commands
     assert "scripts.pytest_public_evidence" in base_commands
-    assert "--junitxml=base-contracts.xml" in base_commands
     assert "summarize_test_skips.py" in base_commands
     assert "summarize_test_skips.py" in platform_commands
     assert "--append-output \"$GITHUB_STEP_SUMMARY\"" in base_commands
     assert ">> \"$GITHUB_STEP_SUMMARY\"" not in text
-    assert "check_release_boundary.py base-contracts.xml" in base_commands
     expected_pytest_jobs = {
         "artifact-seal": ("artifact-seal.xml", "artifact-seal"),
         "base": ("base-contracts.xml", "base-contracts"),
@@ -196,15 +194,26 @@ def test_repository_checks_cover_merge_queue_and_publish_skip_reasons() -> None:
         if "pytest" in "\n".join(str(step.get("run", "")) for step in job["steps"])
     }
     assert observed_pytest_jobs == set(expected_pytest_jobs)
+    relocated = {"base", "coverage", "platform-python-contracts"}
     for job_name, (report_name, artifact_prefix) in expected_pytest_jobs.items():
         commands = "\n".join(
             str(step.get("run", "")) for step in workflow["jobs"][job_name]["steps"]
         )
         assert "-p scripts.pytest_public_evidence" in commands
-        assert f"--junitxml={report_name}" in commands
+        report_arg = report_name
+        summary_arg = report_name
+        artifact_path = report_name
+        if job_name in relocated:
+            artifact_path = "${{ runner.temp }}/" + report_name
+            summary_arg = f'"$RUNNER_TEMP/{report_name}"'
+            report_arg = f'"{artifact_path}"' if job_name == "platform-python-contracts" else summary_arg
+        assert f"--junitxml={report_arg}" in commands
         assert "check_release_boundary.py" in commands
-        assert report_name in commands.split("check_release_boundary.py", 1)[1]
-        assert f"summarize_test_skips.py {report_name}" in commands
+        assert report_arg in commands.split("check_release_boundary.py", 1)[1]
+        assert f"summarize_test_skips.py {summary_arg}" in commands
+        uploads = [step["with"] for step in workflow["jobs"][job_name]["steps"]
+                   if step.get("with", {}).get("name", "").startswith(artifact_prefix + "-")]
+        assert len(uploads) == 1 and artifact_path in uploads[0]["path"].splitlines()
         assert f"name: {artifact_prefix}-${{{{ github.run_id }}}}-${{{{ github.run_attempt }}}}-" in text
 
 

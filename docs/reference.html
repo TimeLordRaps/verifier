@@ -114,6 +114,17 @@
 <tr><td><code>--version</code></td><td>optional</td><td>Show the installed verifier-standard version and exit. [default: ==SUPPRESS==]</td></tr>
 </tbody></table>
 </article>
+<article class="ref-item" id="cli-vstd-source-profile-pending">
+<h3><code>vstd source-profile-pending</code></h3>
+<p class="ref-help">Inspect incomplete source-profile associations without refresh.</p>
+<table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>--root</code></td><td>required option</td><td>Selected repository root.</td></tr>
+<tr><td><code>--carry</code></td><td>optional</td><td>Replace the local registry to carry missing source associations as UNKNOWN; no review or conformance promotion.</td></tr>
+<tr><td><code>--coordinates</code></td><td>optional</td><td>Return one bounded UNKNOWN coordinate page.</td></tr>
+<tr><td><code>--page-size</code></td><td>optional</td><td>Maximum coordinates in a page (1 through 2048; default 256).</td></tr>
+<tr><td><code>--cursor</code></td><td>optional</td><td>Exact next_cursor JSON from a previous page.</td></tr>
+</tbody></table>
+</article>
 <article class="ref-item" id="cli-vstd-start">
 <h3><code>vstd start</code></h3>
 <p class="ref-help">Show the shortest guided path from nothing to a checked result.</p>
@@ -241,6 +252,8 @@
 <p class="ref-help">Plan and run bounded automation, scan selected inputs, and check retained receipts.</p>
 <table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
 <tr><td><code>--object</code></td><td>optional</td><td>Exact object identifier in the selected root objects.vstd.</td></tr>
+<tr><td><code>--worker-authority</code></td><td>optional</td><td>Host-selected worker grant and lifecycle selector file.</td></tr>
+<tr><td><code>--worker-authority-digest</code></td><td>optional</td><td>Independently selected sha256: digest of that file.</td></tr>
 <tr><td><code>--obligation</code></td><td>optional</td><td>Exact readable obligation identifier printed by package polish.</td></tr>
 <tr><td><code>--source-root</code></td><td>optional</td><td>Repository root for a manifest-object gate (default: current directory).</td></tr>
 <tr><td><code>--json</code></td><td>optional</td><td>Emit a structured manifest-object gate result.</td></tr>
@@ -508,6 +521,7 @@
 <tr><td><code>--json</code></td><td>optional</td><td></td></tr>
 <tr><td><code>--manifest-refresh</code></td><td>optional</td><td>Refresh Verifier's root objects.vstd from current exact source before assessment, or use check to refuse drift without writing. (one of: auto, check) [default: auto]</td></tr>
 <tr><td><code>--manifest-refresh-journal</code></td><td>optional</td><td>External recovery-journal directory for an automatic refresh; locations inside the selected repository are refused.</td></tr>
+<tr><td><code>--manifest-review-policy</code></td><td>optional</td><td>How refresh handles source-review gaps: record may prepare a reopened candidate (the default), but the publication guard refuses populated answer replacements; refuse stops for review. (one of: record, refuse) [default: record]</td></tr>
 </tbody></table>
 </article>
 <article class="ref-item" id="cli-vstd-polish-1">
@@ -532,6 +546,9 @@
 <tr><td><code>--json</code></td><td>optional</td><td></td></tr>
 <tr><td><code>--manifest-refresh</code></td><td>optional</td><td>Refresh Verifier's root objects.vstd from current exact source before assessment, or use check to refuse drift without writing. (one of: auto, check) [default: auto]</td></tr>
 <tr><td><code>--manifest-refresh-journal</code></td><td>optional</td><td>External recovery-journal directory for an automatic refresh; locations inside the selected repository are refused.</td></tr>
+<tr><td><code>--manifest-review-policy</code></td><td>optional</td><td>How refresh handles source-review gaps: record may prepare a reopened candidate (the default), but the publication guard refuses populated answer replacements; refuse stops for review. (one of: record, refuse) [default: record]</td></tr>
+<tr><td><code>--worker-authority</code></td><td>optional</td><td>Host-selected worker grant and lifecycle selector file.</td></tr>
+<tr><td><code>--worker-authority-digest</code></td><td>optional</td><td>Independently selected sha256: digest of that file.</td></tr>
 <tr><td><code>--package-graph</code></td><td>optional</td><td>Wrap the exact numeric Tier-1 result in the fail-closed 38-kind whole-package VSTD package GRAPH project gate rooted in objects.vstd.</td></tr>
 <tr><td><code>--package-obligation-cards</code></td><td>optional</td><td>Directory containing a candidate JSON card for every admitted package object kind.</td></tr>
 <tr><td><code>--package-obligation-manifest</code></td><td>optional</td><td>Hash manifest binding every selected candidate card's bytes.</td></tr>
@@ -588,6 +605,9 @@
 <tr><td><code>--json</code></td><td>optional</td><td></td></tr>
 <tr><td><code>--manifest-refresh</code></td><td>optional</td><td>Refresh Verifier's root objects.vstd from current exact source before assessment, or use check to refuse drift without writing. (one of: auto, check) [default: auto]</td></tr>
 <tr><td><code>--manifest-refresh-journal</code></td><td>optional</td><td>External recovery-journal directory for an automatic refresh; locations inside the selected repository are refused.</td></tr>
+<tr><td><code>--manifest-review-policy</code></td><td>optional</td><td>How refresh handles source-review gaps: record may prepare a reopened candidate (the default), but the publication guard refuses populated answer replacements; refuse stops for review. (one of: record, refuse) [default: record]</td></tr>
+<tr><td><code>--worker-authority</code></td><td>optional</td><td>Host-selected worker grant and lifecycle selector file.</td></tr>
+<tr><td><code>--worker-authority-digest</code></td><td>optional</td><td>Independently selected sha256: digest of that file.</td></tr>
 <tr><td><code>--tier1-report</code></td><td>optional</td><td>Retained full Tier 1 JSON report; at most 16 MiB including any final newline.</td></tr>
 <tr><td><code>--tier1-report-digest</code></td><td>optional</td><td></td></tr>
 <tr><td><code>--progression-selection</code></td><td>optional</td><td></td></tr>
@@ -608,6 +628,9 @@
 <tr><td><code>--native-specimens</code></td><td>optional</td><td>Run source-native diagnostic controls only, not package GRAPH polish.</td></tr>
 <tr><td><code>--manifest-refresh</code></td><td>optional</td><td>Refresh Verifier's root objects.vstd from current exact source before assessment, or use check to refuse drift without writing. (one of: auto, check) [default: auto]</td></tr>
 <tr><td><code>--manifest-refresh-journal</code></td><td>optional</td><td>External recovery-journal directory for an automatic refresh; locations inside the selected repository are refused.</td></tr>
+<tr><td><code>--manifest-review-policy</code></td><td>optional</td><td>How refresh handles source-review gaps: record may prepare a reopened candidate (the default), but the publication guard refuses populated answer replacements; refuse stops for review. (one of: record, refuse) [default: record]</td></tr>
+<tr><td><code>--worker-authority</code></td><td>optional</td><td>Host-selected worker grant and lifecycle selector file.</td></tr>
+<tr><td><code>--worker-authority-digest</code></td><td>optional</td><td>Independently selected sha256: digest of that file.</td></tr>
 </tbody></table>
 </article>
 <article class="ref-item" id="cli-vstd-polish-recheck-package">
@@ -830,6 +853,27 @@
 <tr><td><code>--dependency-policy</code></td><td>optional</td><td>Independently selected approved profile and exact claim bindings.</td></tr>
 <tr><td><code>--check</code></td><td>optional</td><td>Independently replay an existing clearance under the selected policy.</td></tr>
 <tr><td><code>--output</code></td><td>optional</td><td>Create a new clearance outside the selected artifact.</td></tr>
+<tr><td><code>--json</code></td><td>optional</td><td></td></tr>
+</tbody></table>
+</article>
+<article class="ref-item" id="cli-vstd-reasons">
+<h3><code>vstd reasons</code></h3>
+<p class="ref-help">Assess reasons, falsifiers, redundancy, bindings, and effect reach at one coordinate.</p>
+<p class="ref-none">No arguments; this command only groups subcommands.</p>
+</article>
+<article class="ref-item" id="cli-vstd-reasons-assess">
+<h3><code>vstd reasons assess</code></h3>
+<p class="ref-help">Compile ROOT/objects.vstd, then assess the single ROOT/reasons.vstd ledger.</p>
+<table><thead><tr><th>Argument</th><th>Kind</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>--root</code></td><td>optional</td><td>Selected Git worktree root. [default: .]</td></tr>
+<tr><td><code>--out</code></td><td>optional</td><td>Ignored output directory (default: ROOT/.vstd-work/reasons-assessment).</td></tr>
+<tr><td><code>--witness-specs</code></td><td>optional</td><td>Optional runtime witness specification JSON.</td></tr>
+<tr><td><code>--subject</code></td><td>optional</td><td>(one of: whole, shipped, nontest) [default: nontest]</td></tr>
+<tr><td><code>--annotations</code></td><td>optional</td><td>(one of: on, concrete, off) [default: concrete]</td></tr>
+<tr><td><code>--implicit</code></td><td>optional</td><td>(one of: off, ops, all) [default: all]</td></tr>
+<tr><td><code>--name-rule</code></td><td>optional</td><td>(one of: on, off) [default: off]</td></tr>
+<tr><td><code>--timeout</code></td><td>optional</td><td>Per-component timeout in seconds. [default: 1800]</td></tr>
+<tr><td><code>--alias-gate</code></td><td>optional</td><td>Also execute the focused alias-hole pytest gate (requires the test extra).</td></tr>
 <tr><td><code>--json</code></td><td>optional</td><td></td></tr>
 </tbody></table>
 </article>
@@ -1368,6 +1412,9 @@
 <tr><td><code>--facet-policy</code></td><td>optional</td><td>Independent exact facet inventory/specification/native-rule admission policy.</td></tr>
 <tr><td><code>--dependency-policy</code></td><td>optional</td><td>Independent host-selected certificate dependency profile policy for clearance preparation.</td></tr>
 <tr><td><code>--clearance</code></td><td>optional</td><td>Independently replay automatic-gates clearance before local publication preparation.</td></tr>
+<tr><td><code>--preparation-contract</code></td><td>optional</td><td>Independently selected workflow preparation contract bytes for clearance replay.</td></tr>
+<tr><td><code>--preparation-contract-digest</code></td><td>optional</td><td>Exact independently selected preparation contract digest (sha256:...).</td></tr>
+<tr><td><code>--git-root</code></td><td>optional</td><td>Git object source for explicitly selected committed preparation analysis.</td></tr>
 </tbody></table>
 </article>
 <article class="ref-item" id="cli-vstd-account">

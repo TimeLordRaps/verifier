@@ -4,11 +4,11 @@ Terminology: Hypertext Markup Language (HTML); JavaScript Object Notation
 (JSON); uniform resource identifier (URI).
 
 The aggregate ownership module imports two partitions that the runtime catalog
-deliberately excludes: ``package_semantic_ownership_tests_fixtures.py`` (16
-test-fixture and regression objects owning 658 paths) and
+deliberately excludes: ``package_semantic_ownership_tests_fixtures.py`` (17
+test-fixture and regression objects owning 673 paths) and
 ``package_semantic_ownership_normative_assets.py`` (67 normative contract
 objects owning 291 paths).  Every object answers all 25 original non-``OBJECT``
-kinds, so the 949-path matrix is 83 by 25 with 2,075 literal questions.
+kinds, so the 966-path matrix is 84 by 25 with 2,100 literal questions.
 
 Only two source facts decide a question:
 
@@ -80,11 +80,11 @@ PROFILE_ID = "verifier-tests-normative-original-kind-review"
 # recorded in REVIEW_ROWS and pinned by its coordinate digest.
 _IDENTITY_DENIAL = re.compile(r"\b(?:is|are) not\b|\bnot an? \b|\bdoes not turn\b")
 CLAIM_BOUNDARY = (
-    "Exact current-source original-kind review for the 16 test-fixture and "
+    "Exact current-source original-kind review for the 17 test-fixture and "
     "67 normative-asset semantic ownership objects imported from "
     "package_semantic_ownership_tests_fixtures.py and "
-    "package_semantic_ownership_normative_assets.py (83 objects, 949 owned "
-    "paths, 2,075 questions). Only source-declared accumulated roles yield "
+    "package_semantic_ownership_normative_assets.py (84 objects, 966 owned "
+    "paths, 2,100 questions). Only source-declared accumulated roles yield "
     "APPLIES; only verbatim owned-declaration identity denials that also pass a "
     "closed counterexample screen over all owned paths yield DOES_NOT_APPLY; all "
     "other questions remain UNRESOLVED. This partial profile proves no full "
@@ -258,316 +258,90 @@ def _row(
 # Digests bind each object's owned-path set and its full declaration text; any
 # substitution changes a digest and fails validate_source_partition.
 REVIEW_ROWS: tuple[PartitionRow, ...] = (
-    # Static cross-role table: POLICY primary and PROTOCOL specialization.  The
-    # sole authored reasons.vstd conservatively selects APPLIES for every other
-    # installed kind, so this row retains all 25 original-kind obligations as
-    # source-bound root decisions without claiming subject instantiation.
-    _row("vstd-agency-surface-crosswalk-assets", "POLICY", 1, "sha256:d87b525e263160627cffa1a231c19334361832241f17f484351a88b79905ea51", "sha256:2d804324516dec37d38e0dc87660c70a63ce0154c69350c3a335010bab746414", applies=tuple(kind for kind in AGENCY_CROSSWALK_APPLIES if kind in ORIGINAL_NON_OBJECT_KINDS)),
-    _row("vstd-artifact-control-assets", "PROTOCOL", 1, "sha256:b80dbcafa49b076edcf6472c48fb1744680f5f7d057be1fc370f65fa8c58a7f3", "sha256:5e440b61224b34db35bf1587f8b64b23d88aafc2b6dd32d6a2a875a867f9ecbb"),
-    _row("vstd-artifact-network-wire-assets", "PROTOCOL", 1, "sha256:5a67ec5bccf9417671cda770bee8e2a4289e5d0d97f49dcdb51bc41cb5de73a6", "sha256:9aa39e3c736abef63eeba5ed273622746d82cfaffe5fa64743b679a398f610ea"),
-    _row(
-        "vstd-bounded-completeness-assets",
-        "VERIFIER",
-        3,
-        "sha256:382b5e3cc5ab0bf7b48fbb66608f86c4bbd4406aedb39cf1b87869830d6a8bc6",
-        "sha256:7efb93d75a777e5e3e5313f03683d8042245073a06d0710bcd7e9bb4fd3a289c",
-        applies=("VERIFIER",),
-    ),
-    _row("vstd-certificate-dependency-assets", "POLICY", 1, "sha256:0646486b1ba094f793cfa9f51c902977c4a324c9ce6a7899a7633d5281263883", "sha256:a895ef1bff2f92080376b0070de35bd8f38cbf7c7369ebcdc4fe98994d9ff0e2"),
-    _row("vstd-competition-evaluation-profile-assets", "POLICY", 1, "sha256:ed5a091765b2100568b02375fccda45cb91f5a19b2f6dc8a29d11c4df29762f6", "sha256:c5f6fa8127bff1367df15d63061147c47917d420dde232f5fe4ad0fd22dd590d"),
-    _row(
-        "vstd-component-index-data-assets",
-        "DATA",
-        1,
-        "sha256:4f1b7fc312f3f1ff8ecd2dd7ac6287d0cb4e9217bc8232be914fafbd472c164b",
-        "sha256:b2740e6be302d7588d249c09eb5bb983e4f3106d164d68666d5e6af6c615f700",
-        applies=("DATA",),
-    ),
-    _row("vstd-consent-protocol-assets", "PROTOCOL", 3, "sha256:bc69a5e7551d96833d9a18e7c70d42f16ac513883815732f455db846aa35aa25", "sha256:a9d6895884c9a3cc79ec85e426bb37cf3d3e6b86c724bbf9f237d129623b2617"),
-    _row("vstd-core-application-release-assets", "POLICY", 8, "sha256:0ae6c150d8880811fbcf81411ab917d37fabc0be414ad5c840ea0fb7ab70ba49", "sha256:27b3cfa5a351d71492dcf18291d732d469d5c39a1267e032260e64f1447a966b"),
-    _row("vstd-corrigibility-control-assets", "POLICY", 2, "sha256:2e04c9b815ba56d5324fbe1370a2432f1fac96ed8702b344efa35a8387cbb1c7", "sha256:f5427f884e29e9865f1715c33ad53f07bd42e5969d1a86a9906a2b3afc3a8b54"),
-    _row("vstd-current-actor-policy-assets", "POLICY", 3, "sha256:304fad6abaaea29c6f3e339e22e90b3e8985e470049a841c9efe7f098a8f36f2", "sha256:bc644f396d072b1de1964e967ab2462773bb347c8d2ab50f3bc659e920fbc70c"),
-    _row("vstd-current-agent-policy-assets", "POLICY", 2, "sha256:9cd3691f3fb1ed67bf7963cab791921b35d7798072ca1d113a091c42bb684d77", "sha256:698ec6c0e6429f30acd7be276ed064c76d13ea8703068906c9fb14822582bbab"),
-    _row("vstd-current-arch-policy-assets", "POLICY", 3, "sha256:4167d0d987e75194d78e50bbeeeecad5dd16b2b75785e2043eb26eabd388d4dc", "sha256:85bfb756e1dba54baabba496943e4622016ddd7523b440d2e8589cbeec994127"),
-    _row("vstd-current-bench-policy-assets", "POLICY", 3, "sha256:7a95704f3d9f1784a4d3bb470122ef4e252595e6a7b0dbcdbe0c011ab98ffc8f", "sha256:5d662ed9baca9a07817a6b957bb722380111b1a7720ef3d8bb6d1f18fd304c81"),
-    # "The policy instantiates no BOT or SIM" is an instantiation denial, not an
-    # identity predicate, so BOT and SIM stay UNRESOLVED (same class as the
-    # current-arch policy's "instantiate or execute no computational architecture").
-    _row(
-        "vstd-current-bot-policy-assets",
-        "POLICY",
-        2,
-        "sha256:76955c64bb4fcb59e06baa9a3061bbc33394fdc97da8d628c369c41b2b3b56ed",
-        "sha256:a1e600cfbce06fe6fcc82d95bb4393cd50790b0288a83f2a9ae9f73388b42316",
-    ),
-    _row("vstd-current-collective-protocol-assets", "PROTOCOL", 4, "sha256:0e785bdb9374018ea4605c274a6c0cfeeeffd5ed4935da1849d40884aa820926", "sha256:50df4a8e47c88b1635beb6c0042e45af70c91b2a37b44482c49822f3ca844740"),
-    _row("vstd-current-data-policy-assets", "POLICY", 3, "sha256:45768b89fd763b14ed4199e9e5ede8880798cf3c5d30db08898ff216c58c88dd", "sha256:e9470c2fd54144f2e0b857b9c296250e61f7683391118508a5b2a3ccac6391fd"),
-    _row("vstd-current-env-policy-assets", "POLICY", 5, "sha256:2e10e8def568eb4c503fff8b092d35f077c70ff3edb183546487bcc8e780ac90", "sha256:61f66b702d9b2c396fa960593e14ba42e72e304f8e5078df1a79580da2ba53f8"),
-    _row("vstd-current-event-policy-assets", "POLICY", 3, "sha256:9b93b53dfa4b53b833141622829743bddcef5b3cc7318f7996c500258f9354c6", "sha256:c018f24eb5c931189199dc2cb93ca6a22399b0d82c38d26fdfab77ea21f165be"),
-    _row("vstd-current-graph-policy-assets", "POLICY", 4, "sha256:aeba2997baab4cb1ba5918c989a8a27d564098f934dc0f8cc49e135811e47be7", "sha256:f82ac34e5688aa92363054a94bd12e39afa9d1fb8f20b982b61baf781c8469d4"),
-    _row("vstd-current-hardware-policy-assets", "POLICY", 6, "sha256:6f93fd72173ee9b9f249a993a4163def5e8ee38d7730c4b0bbde8594d4343bf4", "sha256:12c3cbfb913451a7b00812ec3e6bec8856af52a9194055c93e690e24d48c818c"),
-    _row("vstd-current-harness-policy-assets", "POLICY", 2, "sha256:613a9f73d1265e961580e8424ed269b83dc80b5e25f4f96f9b82b9a18c9ddc4a", "sha256:19a595284b5b094cff94a8b53df36688de7f5386368b31629c02e889c91fde34"),
-    _row("vstd-current-human-policy-assets", "POLICY", 3, "sha256:c0fc97a74adbcf8fbfca187e6e8d325629e65f7c3dd9eddf8a4fa37df483e6b2", "sha256:77646140c43c92fe91b0925afa9dfc44be61de568efd2dc3e6573a2bb925288e"),
-    _row("vstd-current-hyper-policy-assets", "POLICY", 3, "sha256:d28e48b588b409b590aad4eeed332df7d6369d923e07dbaea7f934c2084267ed", "sha256:c86b0b6132fd58a6d7d4ce31d64a08b035ffc1790071b40ad3af7c0e3e8089bb"),
-    _row("vstd-current-identity-protocol-assets", "PROTOCOL", 5, "sha256:35cb51a82fdda61a0eb83eb80ee14ba7cd0faffe48ec6991f2ce556abea11c7d", "sha256:eb8efe6a215b181ee331b16bb1216e6e945c95e6f1c613e87adc327def7eb33e"),
-    _row("vstd-current-independence-privacy-assets", "POLICY", 3, "sha256:7476473b38fb002f78b67518b25f5d452185ae2d4cd091757b1f0387eb03cf85", "sha256:286bf8202ea27ed404ef0f15bde3b340e82cb2d2bf337e98ed01e2fae24aa3f7"),
-    _row("vstd-current-model-policy-assets", "POLICY", 7, "sha256:ddb5e6f21978e2be2ca95e3d6afc13067d95322ee02c2f9bdd33bb034348f05d", "sha256:d2310747b28a5671ad3396b37923d30c077ab9215393394add38d0404e8a8f1f"),
-    _row("vstd-current-object-policy-assets", "POLICY", 6, "sha256:43fc60ae8c2689be6a4b29f3ca69cb97dc525a3f5dd772e12421858ee1ed4317", "sha256:a302ec346f61f1e85063578db9a60e80a2d1f5f9624f62f1b8a028f1134d5f63"),
-    _row("vstd-current-owner-policy-assets", "POLICY", 3, "sha256:e63904360b32858211f398d015542c210f3d706fbc9d9e871cb2fe1124ac2b29", "sha256:21ed6574d0758fae1368819d098193adfad718d0bee000b299a3d075033c1709"),
-    _row("vstd-current-permission-slot-assets", "PROTOCOL", 1, "sha256:5c500d7205505365eec9b3be44268b3f7b895b35553eb6547070e100d2a209cb", "sha256:3c173ffc5a19f6f9993a843ef279762a0879d01dcee6a6187f7767aed3144b0e"),
-    _row("vstd-current-receipt-policy-assets", "POLICY", 5, "sha256:d1588e01f90e8b597951928e2b0b31afe82fec0f45b7eba52dcbabc77c526adc", "sha256:74210f968ce495e763f14bcdea6d6793a7f294995ae45dee76de4234090e9c78"),
-    _row("vstd-current-role-protocol-assets", "PROTOCOL", 4, "sha256:d4b6f6facd874261da2643b4b88396327fa5e35f3160b15daa1fdc4aba0da493", "sha256:0f7c278522c519f2c059d9efe35e4f116808e17f226b5dd400e53f1c2e46f708"),
-    _row("vstd-current-sim-policy-assets", "POLICY", 12, "sha256:ceb488dfbc6c2d548be72879ed1b052db592269d6c3eef9e3f903f651527bf3d", "sha256:9d6fbe1842590103e48e62e909d10a61fb20a45c90b4ed37760401e5c3677d36"),
-    _row("vstd-current-space-policy-assets", "POLICY", 3, "sha256:07f8dce666525057d8186cc050d24b9b32b7aa408e3f37f08900469ec286c56a", "sha256:f7a695aa672cd116c880a064161b3573fa22c0f081eb84c8a250d573f8674970"),
-    _row("vstd-current-subject-security-assets", "PROTOCOL", 1, "sha256:0d4738a58d2667bf606d6b79b87782263c8be041d267a2422e128dd728e4e1c3", "sha256:17716d7c7fb925ec5a4aac8c44232cc5cc6a16969cb5c3d5ddf361246a71f395"),
-    _row("vstd-current-time-policy-assets", "POLICY", 3, "sha256:e9d6f66bd24965dd2eefe3ea836a966812c8e60a0ed62891b6a67bbd4e6f94f5", "sha256:0f2edd9867293748e071ab7c4a5a8d959f7d72c0186be37d150751310d9ccac8"),
-    _row("vstd-current-token-policy-assets", "POLICY", 3, "sha256:5e3897117ab4c4779ed3f18d87317df60405374ee405a61099a65b756415b4cc", "sha256:8506ee5a8b9accf4c7570ed48858ea521c2f3fd68a89ddcd24141a27bbcc46a1"),
-    _row("vstd-current-train-policy-assets", "POLICY", 3, "sha256:f32b27959dd4a568f2066231472096d492e1363e92307fb79fa22c416abb9d3d", "sha256:f6a16c48b695bf6dce35a748b75b3b4f0deb9c3ae3536af45ad1b8d3a13f13c9"),
-    _row("vstd-current-typed-facet-assets", "POLICY", 2, "sha256:4600c214571f6cdfde73a4bd3ed0401e71225e25ba07b09d8a03099611e85db8", "sha256:92faad925d058ea22b9c8b09511b0de3ab3ab10eb7c8cee4dad1c203c4a3f0ea"),
-    _row("vstd-current-verifier-policy-assets", "POLICY", 4, "sha256:68c6fb2f4a16e2692fa185420b8ffc76be2a96db0467c91ff974078fab2e938c", "sha256:85674792000dd3ab858eb0362b5e78a0d3631fca567a36b0de76431efb067994"),
-    _row(
-        "vstd-dangerous-pathway-assets",
-        "VERIFIER",
-        5,
-        "sha256:6d877951a6a2ed116d5becc209069ae16525cbb13bdd950b89f8e258c39facec",
-        "sha256:3c15e6df8dae6b5301b03670e7e1f018ed6c76ab3468c7f213a650c2908bdaa3",
-        applies=("VERIFIER",),
-    ),
-    _row(
-        "vstd-deriver-self-status-assets",
-        "VERIFIER",
-        3,
-        "sha256:fd2214e1ac5e14aeb8e8142245728a406306d5ca3606fdf934ef0352f50b4fb9",
-        "sha256:1f8c5242ce94baf3a4d319a78e4602ca916d7ecf4c9172ead4a2e87a0c1d4c86",
-        applies=("VERIFIER",),
-    ),
-    _row("vstd-domain-certification-assets", "PROTOCOL", 6, "sha256:14fb453bf0dce8d226577ad33adf9a09c917baa8ccf19952ca84ed1aa3ddd154", "sha256:479dcadd9448ffe0fc44f3d42c5534015b4b1785325926e201a42662ca7cc5cc"),
-    _row("vstd-experimental-workflow-profile-assets", "PROTOCOL", 2, "sha256:f4e4cc6582a8880a67c4b2230c8a8e2058ca7588f5e28127add4ec05eebb65e0", "sha256:8ec6e79cf6d6ad33a321755374840bc08cd5ba23f38f054b2166ff5f4d5c392d"),
-    _row(
-        "vstd-explanation-definition-data-assets",
-        "DATA",
-        1,
-        "sha256:f77f56adceb16772f19185dc4afc302e9cc18b687067cb89accc12be05a80ae0",
-        "sha256:acf22b0fccd8b99ac60bf884b7be952152effe746119d7d1b6efa5365666e171",
-        applies=("DATA",),
-    ),
-    _row("vstd-finite-authority-assets", "POLICY", 2, "sha256:32c4db3cd527af183344b58ff116a94f3de92ad471c6b30a843eef37626a0c8e", "sha256:f59b12b08f23168081b0cf4c6b24399bab1bcb2fe14112ffcf3d8a3f2b5b1f8a"),
-    _row("vstd-finite-record-issuance-assets", "PROTOCOL", 2, "sha256:d2dfc7239409317abfc09bb97482b4ff11412b9a5b0843f882618e4e468c3fb1", "sha256:d39d6c8749e824309241b48801266908b879c297708c6c75581f595fd0e9befd"),
-    _row(
-        "vstd-global-cycle-assets",
-        "VERIFIER",
-        3,
-        "sha256:7a5c3daa099766bb5a2cc06a0fcf53078fa17bc03ced81117198f45bdc7224e4",
-        "sha256:683789cc32ac9bdf21f649061918da3dcfb7a36d466772de1fb16c3875cd9e3e",
-        applies=("VERIFIER",),
-    ),
-    _row("vstd-language-runner-isolation-assets", "PROTOCOL", 2, "sha256:ab5a2990a55e0e5998d8e4a02ad70ecd8c670b676903b38ba14728ff69076400", "sha256:93f1dd24435b3869854720d04d9e5ff88bb1852aef3284095cb11f4d6fc8f0e5"),
-    _row(
-        "vstd-native-replay-metadata-assets",
-        "DATA",
-        2,
-        "sha256:b4149e45f68e6ca6559bd9adfdaac459f4ef9f715c5e6e685b54f956b887759c",
-        "sha256:c1fdf368e65a8d9eee447e4867c2403fc3f6c6966656223ad3ded32ab1a9fc57",
-        applies=("DATA",),
-    ),
-    _row("vstd-package-polish-assets", "POLICY", 16, "sha256:a92f5b35d05d57741684c7a5ab6b790647c1bd334f6be131d67c36a2f4b9ee61", "sha256:1f3ad04f42805de4f9bcaf77bda512cbba777415a924dfbf21f5d35ccd28a7da"),
-    _row(
-        "vstd-package-self-polish-assets",
-        "VERIFIER",
-        12,
-        "sha256:0e5abb880f341fd8913c22a331fdbeb0b0c26305b6ad2c2df3bb701d0b00fe28",
-        "sha256:2373c280fa7da6763cb39f68e2462ccc6cd60bbe80d07d592eb45d1b6e113724",
-        applies=("VERIFIER",),
-    ),
-    _row("vstd-prdel-language-assets", "PROTOCOL", 21, "sha256:8172649156954b8bbe5f772de7965eaea975668b2525fe186cf5e98a4eba992c", "sha256:35fe734b97d7ef43425c3f6c23dae5c990ccc6ebc9d697554ee9f7069f50f641"),
-    _row(
-        "vstd-profile-architecture-assets",
-        "POLICY",
-        19,
-        "sha256:d1949810306ad765555e7a8d9e8acaa761fb728d6d9ba0b23020690e403ec0de",
-        "sha256:9ec5c218afe3c7d766e2ec29595c2a527c5743e610cb6615551a94881c8fb80a",
-        refutes=(("ARCH", "not a computational-model ARCH"),),
-    ),
-    _row(
-        "vstd-proposition-transfer-assets",
-        "VERIFIER",
-        3,
-        "sha256:05cfaa0847ceb9d69af7df1515a102a1ab48af7fde36fedf484fd2a63e48d86f",
-        "sha256:6b8d536365a20725f54ca46d689af28048f9298c861ac740f441eaa47513d395",
-        applies=("VERIFIER",),
-    ),
-    _row("vstd-public-checkability-assets", "PROTOCOL", 1, "sha256:221b0cb430f223aff5a4c52f1aeda46ec6cbbefac32c39cbc902a3dd5ed0dbb7", "sha256:07abc2e9f5f939fc40d8216ae919329d3703cd2a4b4f931922b5b78a009ba4ec"),
-    _row(
-        "vstd-relation-boundary-assets",
-        "VERIFIER",
-        3,
-        "sha256:ed5fc4eac791671de328ceff30d67b6d987bb243960561e84d58ec449eac95f8",
-        "sha256:e69c5a99a76fbae17a4116d1f2209ce4443d5bc0d7f216b81472c50fa8b0bd9f",
-        applies=("VERIFIER",),
-    ),
-    _row("vstd-repository-admission-assets", "POLICY", 25, "sha256:4ad8f93122efdc0e49646581417a39631f7145ceec3b61a1a1a90e1032ba076b", "sha256:9d7de829c3737f376332fa5fcedfe49cee4141b573f25dc7e207a5efa340778a"),
-    _row(
-        "vstd-runtime-authority-correspondence-assets",
-        "VERIFIER",
-        2,
-        "sha256:e6b0ec89e4829c4e5e0ede4b524dce0fc718637d5d912e10ed3d805fbd20e0f6",
-        "sha256:59efdadcd6304bad2509f14338e299be528419fa5c32aa0192bc209003c1c4bd",
-        applies=("VERIFIER",),
-    ),
-    _row("vstd-selected-secret-gate-assets", "POLICY", 1, "sha256:aa1fb6a09b313936d509c71366592665793a7ab2368d2acc0c579b6039d0bd2d", "sha256:3113965d28938033e62c16bbea7525967479e50f7d9321ec789c8f9954165c92"),
-    _row("vstd-silo-protocol-assets", "PROTOCOL", 7, "sha256:84a2a9297bf242f6b77be211dec742753f5f68a2e801ff573f0a1a1159ed4ee1", "sha256:4b2087535c45c83ccd944f79c74facf5e50b2233bb746b5420fae159710db62a"),
-    _row(
-        "vstd-simulation-risk-receipt-assets",
-        "PROTOCOL",
-        2,
-        "sha256:29e46a7d21e15685fd076a07e9822a2247b0491bcdaaceb4885a8aae6fa5f42b",
-        "sha256:00626da147c91284e95b9b6a9cc9f500542962eab891c71ab1607ec0f7b56069",
-        refutes=(
-            ("RECEIPT", "schema documents are not receipt instances with bound subject and hardware operands"),
-        ),
-    ),
-    _row(
-        "vstd-source-grounding-assets",
-        "VERIFIER",
-        3,
-        "sha256:4e37bf3f4928df344eaf7db5fec84d72c0a8d71d8fa74364161c6f3d2f9c07f8",
-        "sha256:3867eb62518d49d95fcc8249e761e4e8cfe0b222501a78f8a68e611aa020deda",
-        applies=("VERIFIER",),
-    ),
-    _row("vstd-spacetime-context-assets", "POLICY", 1, "sha256:0d34e9312f7e41f2f0c9f76209aed780eb335f04b0325667570c24d09d1ee036", "sha256:b8cc706eb1b4b8c4eba7c95366c07de2ccb9e41004387b9b212473e11b993328"),
-    _row(
-        "vstd-test-artifact-evidence-regressions",
-        "VERIFIER",
-        65,
-        "sha256:f47d70e147afed66623aeb5989447fc72a24b7128e5c5cf22447942fb23f3673",
-        "sha256:b5cc8d819c00c013f299263fc6929469a2e04f5461fc0bd8e0c7a4337f7b8384",
-        applies=("VERIFIER",),
-    ),
-    _row(
-        "vstd-test-current-object-regressions",
-        "VERIFIER",
-        124,
-        "sha256:3e54445d1612aef4c4b1405b927c79b8d77c6824969692eee52848be6f7bd180",
-        "sha256:1c8f0b2a3b4238b8572d7d43bfc46274647118fe257734d4ee8ac94573037066",
-        applies=("VERIFIER",),
-        refutes=tuple(
-            (kind, CURRENT_OBJECT_TRANSFER_DENIAL)
-            for kind in ("HUMAN", "MODEL", "SIM", "BOT", "HARDWARE")
-        ),
-    ),
-    _row(
-        "vstd-test-fixture-harness",
-        "HARNESS",
-        4,
-        "sha256:af5f680a272bed92ed8e37ca895e99358d0742f69400dd6937612da0b5ff43bc",
-        "sha256:794f8bd9409a15a1353ef7a8d35cf1f79990841c1c86b0c53d59ea8ed94adf55",
-        applies=("HARNESS",),
-    ),
-    _row(
-        "vstd-test-formation-fixture-corpus",
-        "DATA",
-        2,
-        "sha256:0a814f95ff9a96322bd45a60d6a3491e7fd1c82cf6acee5eaac505dd0575abff",
-        "sha256:55d381da54282a1f69778da8155801d40bd785eddbd701a830207833d666bc22",
-        applies=("DATA",),
-    ),
-    _row(
-        "vstd-test-governance-authority-regressions",
-        "VERIFIER",
-        40,
-        "sha256:dff994f893e3c13a8f38750df52bb1cde3acbaece137edef9502e3ef4fcdb0ff",
-        "sha256:d5830e68d9fdfc891caa4be0000abacf2cd609703d20f13fa095c161e36285d4",
-        applies=("VERIFIER",),
-    ),
-    _row(
-        "vstd-test-graph-composition-regressions",
-        "VERIFIER",
-        56,
-        "sha256:edaeca7c118aea415f2ee370b559a84aa3eb191d0625ff79ffb7103bf6e98a5d",
-        "sha256:89da6c61f94c97c973b77027291fde0b9caf823a78056bca42c06f7a42b07704",
-        applies=("VERIFIER",),
-    ),
-    _row(
-        "vstd-test-hardware-environment-regressions",
-        "VERIFIER",
-        23,
-        "sha256:a6301110035b5e2bdf7ffd2cd7e8723c09a4254e5a89d4628a6b92a0ba87a06b",
-        "sha256:57bbd8e166469446c4d45ed1bb893498b5dd0838aa8c840e9feca1b6b95a3e98",
-        applies=("VERIFIER",),
-    ),
-    _row(
-        "vstd-test-namespace-admission-regressions",
-        "VERIFIER",
-        91,
-        "sha256:46b97b7fc0520165540d1a538b625a5b09b9d8c212ee05d283e2d21cabc7c716",
-        "sha256:5d3f9ad9f8343587cbc20bc2ab6f4eb7349a5c19e31936ca4ef97597b045f632",
-        applies=("VERIFIER",),
-    ),
-    _row(
-        "vstd-test-packaging-compatibility-regressions",
-        "VERIFIER",
-        22,
-        "sha256:5808601b203755ecb82a6f06639660a43d29d082d74ebf54d79135f78208f176",
-        "sha256:c34f4f1807caf854d81446d20f0cccd5298017c0d3ac1b382423899167fbcb5e",
-        applies=("VERIFIER",),
-    ),
-    _row(
-        "vstd-test-polish-regressions",
-        "VERIFIER",
-        70,
-        "sha256:77623c23dc0d4bfe6bf9cf4159cbfe7eb191249e29439aca650443a157e02cf6",
-        "sha256:91b61a47551a96a82cee6f6ba8e4963bd6135056624d60634cb645e651a762ac",
-        applies=("VERIFIER",),
-    ),
-    _row(
-        "vstd-test-prdel-regressions",
-        "VERIFIER",
-        21,
-        "sha256:2d7774d383b8a6bd5687ddd529339d8a641ff863befb5d510419b4c24984aa14",
-        "sha256:09a08dcd8541d1aa99843c6ed8eb14500f4da396bd2b4440a0e9b4bdb310c500",
-        applies=("VERIFIER",),
-    ),
-    _row(
-        "vstd-test-release-publication-regressions",
-        "VERIFIER",
-        38,
-        "sha256:e52bec5e6bd8f6c018e64654edf8500c904cefbd05c3a1d095dfa62ae8eaca72",
-        "sha256:cd9354c7fe028c42426662c5e3dd604db64e410348538d6f718566a8cd2f95ef",
-        applies=("VERIFIER",),
-    ),
-    _row(
-        "vstd-test-runtime-execution-regressions",
-        "VERIFIER",
-        60,
-        "sha256:0eb1fe993d6350c014ba1b282a0e57d20a58905f0f8cddf548c7753831b02565",
-        "sha256:958878e3ef86ecc09e75eacc0ce10ce4e8b2f3b953b8c398b35fac9c79069111",
-        applies=("VERIFIER",),
-    ),
-    _row(
-        "vstd-test-security-privacy-regressions",
-        "VERIFIER",
-        8,
-        "sha256:b7c611d05bd7c13e22641f24a447c1266b3f1b44c286b612a22e9717732f62fd",
-        "sha256:e3e554e9558852fe6398368736417189c16eb52829bf80632e2cf7568b1c7f6f",
-        applies=("VERIFIER",),
-    ),
-    _row(
-        "vstd-test-simulation-model-regressions",
-        "VERIFIER",
-        33,
-        "sha256:c37479b25f89cda492f9a004a7051601c0c14719f28016665f8f45d02d81df8f",
-        "sha256:25d85aaf5a9183e879403cbaf26e5790eac8077de63bca3b5423db9a4de82df2",
-        applies=("VERIFIER",),
-        refutes=(
-            ("SIM", "These test definitions are not SIMs, BOTs, ROBOTs, FINBOTs, trained MODEL artifacts"),
-            ("BOT", "These test definitions are not SIMs, BOTs, ROBOTs, FINBOTs, trained MODEL artifacts"),
-            ("MODEL", "These test definitions are not SIMs, BOTs, ROBOTs, FINBOTs, trained MODEL artifacts"),
-        ),
-    ),
-    _row("vstd-test-spacetime-extension-schema", "PROTOCOL", 1, "sha256:1d02b2080179c88659a99466060860305849b413fbaded322fd6254e12489a14", "sha256:25a37c38eb7206ad05339181d0f8cb3555bba2c7f5e652b57abcb4b232769ee9"),
-    _row("vstd-three-hardware-integration-profile-assets", "POLICY", 5, "sha256:14377acb657121f9852af68e5b23cb2cc716ce27b6973c6bdb213c1921adb4f6", "sha256:81cfc6d179e58b1924ad9788d3ca25cbbaaf8f93276cde6483c21099d57249e2"),
-    _row("vstd-typed-formation-assets", "PROTOCOL", 4, "sha256:3ee1eeb578a78dd9abd271d0f09199e510fbaed691d90e64c3dc45ca04e06286", "sha256:59c10581ff8087e3656ecdcde74b70401e684f13dea158a12999b9e0504ca4c3"),
-    _row("vstd-zero-identity-token-assets", "PROTOCOL", 5, "sha256:74e7e1742915664adde36af075c9a09394afc580c020ca481ac79059209a48b4", "sha256:8fea2310c83c2c74a539419fcbf49a8623b061dc6e15a140d2628f0d3bce8747"),
+    _row('vstd-agency-surface-crosswalk-assets', 'POLICY', 1, 'sha256:d87b525e263160627cffa1a231c19334361832241f17f484351a88b79905ea51', 'sha256:2d804324516dec37d38e0dc87660c70a63ce0154c69350c3a335010bab746414', applies=tuple((kind for kind in AGENCY_CROSSWALK_APPLIES if kind in ORIGINAL_NON_OBJECT_KINDS))),
+    _row('vstd-artifact-control-assets', 'PROTOCOL', 1, 'sha256:b80dbcafa49b076edcf6472c48fb1744680f5f7d057be1fc370f65fa8c58a7f3', 'sha256:5e440b61224b34db35bf1587f8b64b23d88aafc2b6dd32d6a2a875a867f9ecbb'),
+    _row('vstd-artifact-network-wire-assets', 'PROTOCOL', 1, 'sha256:5a67ec5bccf9417671cda770bee8e2a4289e5d0d97f49dcdb51bc41cb5de73a6', 'sha256:9aa39e3c736abef63eeba5ed273622746d82cfaffe5fa64743b679a398f610ea'),
+    _row('vstd-bounded-completeness-assets', 'VERIFIER', 3, 'sha256:382b5e3cc5ab0bf7b48fbb66608f86c4bbd4406aedb39cf1b87869830d6a8bc6', 'sha256:7efb93d75a777e5e3e5313f03683d8042245073a06d0710bcd7e9bb4fd3a289c', applies=('VERIFIER',)),
+    _row('vstd-certificate-dependency-assets', 'POLICY', 1, 'sha256:0646486b1ba094f793cfa9f51c902977c4a324c9ce6a7899a7633d5281263883', 'sha256:a895ef1bff2f92080376b0070de35bd8f38cbf7c7369ebcdc4fe98994d9ff0e2'),
+    _row('vstd-competition-evaluation-profile-assets', 'POLICY', 1, 'sha256:ed5a091765b2100568b02375fccda45cb91f5a19b2f6dc8a29d11c4df29762f6', 'sha256:c5f6fa8127bff1367df15d63061147c47917d420dde232f5fe4ad0fd22dd590d'),
+    _row('vstd-component-index-data-assets', 'DATA', 1, 'sha256:4f1b7fc312f3f1ff8ecd2dd7ac6287d0cb4e9217bc8232be914fafbd472c164b', 'sha256:b2740e6be302d7588d249c09eb5bb983e4f3106d164d68666d5e6af6c615f700', applies=('DATA',)),
+    _row('vstd-consent-protocol-assets', 'PROTOCOL', 3, 'sha256:bc69a5e7551d96833d9a18e7c70d42f16ac513883815732f455db846aa35aa25', 'sha256:a9d6895884c9a3cc79ec85e426bb37cf3d3e6b86c724bbf9f237d129623b2617'),
+    _row('vstd-core-application-release-assets', 'POLICY', 8, 'sha256:0ae6c150d8880811fbcf81411ab917d37fabc0be414ad5c840ea0fb7ab70ba49', 'sha256:27b3cfa5a351d71492dcf18291d732d469d5c39a1267e032260e64f1447a966b'),
+    _row('vstd-corrigibility-control-assets', 'POLICY', 2, 'sha256:2e04c9b815ba56d5324fbe1370a2432f1fac96ed8702b344efa35a8387cbb1c7', 'sha256:f5427f884e29e9865f1715c33ad53f07bd42e5969d1a86a9906a2b3afc3a8b54'),
+    _row('vstd-current-actor-policy-assets', 'POLICY', 3, 'sha256:304fad6abaaea29c6f3e339e22e90b3e8985e470049a841c9efe7f098a8f36f2', 'sha256:bc644f396d072b1de1964e967ab2462773bb347c8d2ab50f3bc659e920fbc70c'),
+    _row('vstd-current-agent-policy-assets', 'POLICY', 2, 'sha256:9cd3691f3fb1ed67bf7963cab791921b35d7798072ca1d113a091c42bb684d77', 'sha256:698ec6c0e6429f30acd7be276ed064c76d13ea8703068906c9fb14822582bbab'),
+    _row('vstd-current-arch-policy-assets', 'POLICY', 3, 'sha256:4167d0d987e75194d78e50bbeeeecad5dd16b2b75785e2043eb26eabd388d4dc', 'sha256:85bfb756e1dba54baabba496943e4622016ddd7523b440d2e8589cbeec994127'),
+    _row('vstd-current-bench-policy-assets', 'POLICY', 3, 'sha256:7a95704f3d9f1784a4d3bb470122ef4e252595e6a7b0dbcdbe0c011ab98ffc8f', 'sha256:5d662ed9baca9a07817a6b957bb722380111b1a7720ef3d8bb6d1f18fd304c81'),
+    _row('vstd-current-bot-policy-assets', 'POLICY', 2, 'sha256:76955c64bb4fcb59e06baa9a3061bbc33394fdc97da8d628c369c41b2b3b56ed', 'sha256:a1e600cfbce06fe6fcc82d95bb4393cd50790b0288a83f2a9ae9f73388b42316'),
+    _row('vstd-current-collective-protocol-assets', 'PROTOCOL', 4, 'sha256:0e785bdb9374018ea4605c274a6c0cfeeeffd5ed4935da1849d40884aa820926', 'sha256:50df4a8e47c88b1635beb6c0042e45af70c91b2a37b44482c49822f3ca844740'),
+    _row('vstd-current-data-policy-assets', 'POLICY', 3, 'sha256:45768b89fd763b14ed4199e9e5ede8880798cf3c5d30db08898ff216c58c88dd', 'sha256:e9470c2fd54144f2e0b857b9c296250e61f7683391118508a5b2a3ccac6391fd'),
+    _row('vstd-current-env-policy-assets', 'POLICY', 5, 'sha256:2e10e8def568eb4c503fff8b092d35f077c70ff3edb183546487bcc8e780ac90', 'sha256:61f66b702d9b2c396fa960593e14ba42e72e304f8e5078df1a79580da2ba53f8'),
+    _row('vstd-current-event-policy-assets', 'POLICY', 3, 'sha256:9b93b53dfa4b53b833141622829743bddcef5b3cc7318f7996c500258f9354c6', 'sha256:c018f24eb5c931189199dc2cb93ca6a22399b0d82c38d26fdfab77ea21f165be'),
+    _row('vstd-current-graph-policy-assets', 'POLICY', 4, 'sha256:aeba2997baab4cb1ba5918c989a8a27d564098f934dc0f8cc49e135811e47be7', 'sha256:f82ac34e5688aa92363054a94bd12e39afa9d1fb8f20b982b61baf781c8469d4'),
+    _row('vstd-current-hardware-policy-assets', 'POLICY', 6, 'sha256:6f93fd72173ee9b9f249a993a4163def5e8ee38d7730c4b0bbde8594d4343bf4', 'sha256:12c3cbfb913451a7b00812ec3e6bec8856af52a9194055c93e690e24d48c818c'),
+    _row('vstd-current-harness-policy-assets', 'POLICY', 2, 'sha256:613a9f73d1265e961580e8424ed269b83dc80b5e25f4f96f9b82b9a18c9ddc4a', 'sha256:19a595284b5b094cff94a8b53df36688de7f5386368b31629c02e889c91fde34'),
+    _row('vstd-current-human-policy-assets', 'POLICY', 3, 'sha256:c0fc97a74adbcf8fbfca187e6e8d325629e65f7c3dd9eddf8a4fa37df483e6b2', 'sha256:77646140c43c92fe91b0925afa9dfc44be61de568efd2dc3e6573a2bb925288e'),
+    _row('vstd-current-hyper-policy-assets', 'POLICY', 3, 'sha256:d28e48b588b409b590aad4eeed332df7d6369d923e07dbaea7f934c2084267ed', 'sha256:c86b0b6132fd58a6d7d4ce31d64a08b035ffc1790071b40ad3af7c0e3e8089bb'),
+    _row('vstd-current-identity-protocol-assets', 'PROTOCOL', 5, 'sha256:35cb51a82fdda61a0eb83eb80ee14ba7cd0faffe48ec6991f2ce556abea11c7d', 'sha256:eb8efe6a215b181ee331b16bb1216e6e945c95e6f1c613e87adc327def7eb33e'),
+    _row('vstd-current-independence-privacy-assets', 'POLICY', 3, 'sha256:7476473b38fb002f78b67518b25f5d452185ae2d4cd091757b1f0387eb03cf85', 'sha256:286bf8202ea27ed404ef0f15bde3b340e82cb2d2bf337e98ed01e2fae24aa3f7'),
+    _row('vstd-current-model-policy-assets', 'POLICY', 7, 'sha256:ddb5e6f21978e2be2ca95e3d6afc13067d95322ee02c2f9bdd33bb034348f05d', 'sha256:d2310747b28a5671ad3396b37923d30c077ab9215393394add38d0404e8a8f1f'),
+    _row('vstd-current-object-policy-assets', 'POLICY', 6, 'sha256:43fc60ae8c2689be6a4b29f3ca69cb97dc525a3f5dd772e12421858ee1ed4317', 'sha256:a302ec346f61f1e85063578db9a60e80a2d1f5f9624f62f1b8a028f1134d5f63'),
+    _row('vstd-current-owner-policy-assets', 'POLICY', 3, 'sha256:e63904360b32858211f398d015542c210f3d706fbc9d9e871cb2fe1124ac2b29', 'sha256:21ed6574d0758fae1368819d098193adfad718d0bee000b299a3d075033c1709'),
+    _row('vstd-current-permission-slot-assets', 'PROTOCOL', 1, 'sha256:5c500d7205505365eec9b3be44268b3f7b895b35553eb6547070e100d2a209cb', 'sha256:3c173ffc5a19f6f9993a843ef279762a0879d01dcee6a6187f7767aed3144b0e'),
+    _row('vstd-current-receipt-policy-assets', 'POLICY', 5, 'sha256:d1588e01f90e8b597951928e2b0b31afe82fec0f45b7eba52dcbabc77c526adc', 'sha256:74210f968ce495e763f14bcdea6d6793a7f294995ae45dee76de4234090e9c78'),
+    _row('vstd-current-role-protocol-assets', 'PROTOCOL', 4, 'sha256:d4b6f6facd874261da2643b4b88396327fa5e35f3160b15daa1fdc4aba0da493', 'sha256:0f7c278522c519f2c059d9efe35e4f116808e17f226b5dd400e53f1c2e46f708'),
+    _row('vstd-current-sim-policy-assets', 'POLICY', 12, 'sha256:ceb488dfbc6c2d548be72879ed1b052db592269d6c3eef9e3f903f651527bf3d', 'sha256:9d6fbe1842590103e48e62e909d10a61fb20a45c90b4ed37760401e5c3677d36'),
+    _row('vstd-current-space-policy-assets', 'POLICY', 3, 'sha256:07f8dce666525057d8186cc050d24b9b32b7aa408e3f37f08900469ec286c56a', 'sha256:f7a695aa672cd116c880a064161b3573fa22c0f081eb84c8a250d573f8674970'),
+    _row('vstd-current-subject-security-assets', 'PROTOCOL', 1, 'sha256:0d4738a58d2667bf606d6b79b87782263c8be041d267a2422e128dd728e4e1c3', 'sha256:17716d7c7fb925ec5a4aac8c44232cc5cc6a16969cb5c3d5ddf361246a71f395'),
+    _row('vstd-current-time-policy-assets', 'POLICY', 3, 'sha256:e9d6f66bd24965dd2eefe3ea836a966812c8e60a0ed62891b6a67bbd4e6f94f5', 'sha256:0f2edd9867293748e071ab7c4a5a8d959f7d72c0186be37d150751310d9ccac8'),
+    _row('vstd-current-token-policy-assets', 'POLICY', 3, 'sha256:5e3897117ab4c4779ed3f18d87317df60405374ee405a61099a65b756415b4cc', 'sha256:8506ee5a8b9accf4c7570ed48858ea521c2f3fd68a89ddcd24141a27bbcc46a1'),
+    _row('vstd-current-train-policy-assets', 'POLICY', 3, 'sha256:f32b27959dd4a568f2066231472096d492e1363e92307fb79fa22c416abb9d3d', 'sha256:f6a16c48b695bf6dce35a748b75b3b4f0deb9c3ae3536af45ad1b8d3a13f13c9'),
+    _row('vstd-current-typed-facet-assets', 'POLICY', 2, 'sha256:4600c214571f6cdfde73a4bd3ed0401e71225e25ba07b09d8a03099611e85db8', 'sha256:92faad925d058ea22b9c8b09511b0de3ab3ab10eb7c8cee4dad1c203c4a3f0ea'),
+    _row('vstd-current-verifier-policy-assets', 'POLICY', 4, 'sha256:68c6fb2f4a16e2692fa185420b8ffc76be2a96db0467c91ff974078fab2e938c', 'sha256:85674792000dd3ab858eb0362b5e78a0d3631fca567a36b0de76431efb067994'),
+    _row('vstd-dangerous-pathway-assets', 'VERIFIER', 5, 'sha256:6d877951a6a2ed116d5becc209069ae16525cbb13bdd950b89f8e258c39facec', 'sha256:3c15e6df8dae6b5301b03670e7e1f018ed6c76ab3468c7f213a650c2908bdaa3', applies=('VERIFIER',)),
+    _row('vstd-deriver-self-status-assets', 'VERIFIER', 3, 'sha256:fd2214e1ac5e14aeb8e8142245728a406306d5ca3606fdf934ef0352f50b4fb9', 'sha256:1f8c5242ce94baf3a4d319a78e4602ca916d7ecf4c9172ead4a2e87a0c1d4c86', applies=('VERIFIER',)),
+    _row('vstd-domain-certification-assets', 'PROTOCOL', 6, 'sha256:14fb453bf0dce8d226577ad33adf9a09c917baa8ccf19952ca84ed1aa3ddd154', 'sha256:479dcadd9448ffe0fc44f3d42c5534015b4b1785325926e201a42662ca7cc5cc'),
+    _row('vstd-experimental-workflow-profile-assets', 'PROTOCOL', 2, 'sha256:f4e4cc6582a8880a67c4b2230c8a8e2058ca7588f5e28127add4ec05eebb65e0', 'sha256:8ec6e79cf6d6ad33a321755374840bc08cd5ba23f38f054b2166ff5f4d5c392d'),
+    _row('vstd-explanation-definition-data-assets', 'DATA', 1, 'sha256:f77f56adceb16772f19185dc4afc302e9cc18b687067cb89accc12be05a80ae0', 'sha256:acf22b0fccd8b99ac60bf884b7be952152effe746119d7d1b6efa5365666e171', applies=('DATA',)),
+    _row('vstd-finite-authority-assets', 'POLICY', 2, 'sha256:32c4db3cd527af183344b58ff116a94f3de92ad471c6b30a843eef37626a0c8e', 'sha256:f59b12b08f23168081b0cf4c6b24399bab1bcb2fe14112ffcf3d8a3f2b5b1f8a'),
+    _row('vstd-finite-record-issuance-assets', 'PROTOCOL', 2, 'sha256:d2dfc7239409317abfc09bb97482b4ff11412b9a5b0843f882618e4e468c3fb1', 'sha256:d39d6c8749e824309241b48801266908b879c297708c6c75581f595fd0e9befd'),
+    _row('vstd-global-cycle-assets', 'VERIFIER', 3, 'sha256:7a5c3daa099766bb5a2cc06a0fcf53078fa17bc03ced81117198f45bdc7224e4', 'sha256:683789cc32ac9bdf21f649061918da3dcfb7a36d466772de1fb16c3875cd9e3e', applies=('VERIFIER',)),
+    _row('vstd-language-runner-isolation-assets', 'PROTOCOL', 2, 'sha256:ab5a2990a55e0e5998d8e4a02ad70ecd8c670b676903b38ba14728ff69076400', 'sha256:93f1dd24435b3869854720d04d9e5ff88bb1852aef3284095cb11f4d6fc8f0e5'),
+    _row('vstd-native-replay-metadata-assets', 'DATA', 2, 'sha256:b4149e45f68e6ca6559bd9adfdaac459f4ef9f715c5e6e685b54f956b887759c', 'sha256:c1fdf368e65a8d9eee447e4867c2403fc3f6c6966656223ad3ded32ab1a9fc57', applies=('DATA',)),
+    _row('vstd-package-polish-assets', 'POLICY', 16, 'sha256:a92f5b35d05d57741684c7a5ab6b790647c1bd334f6be131d67c36a2f4b9ee61', 'sha256:1f3ad04f42805de4f9bcaf77bda512cbba777415a924dfbf21f5d35ccd28a7da'),
+    _row('vstd-package-self-polish-assets', 'VERIFIER', 12, 'sha256:0e5abb880f341fd8913c22a331fdbeb0b0c26305b6ad2c2df3bb701d0b00fe28', 'sha256:2373c280fa7da6763cb39f68e2462ccc6cd60bbe80d07d592eb45d1b6e113724', applies=('VERIFIER',)),
+    _row('vstd-prdel-language-assets', 'PROTOCOL', 21, 'sha256:8172649156954b8bbe5f772de7965eaea975668b2525fe186cf5e98a4eba992c', 'sha256:35fe734b97d7ef43425c3f6c23dae5c990ccc6ebc9d697554ee9f7069f50f641'),
+    _row('vstd-profile-architecture-assets', 'POLICY', 19, 'sha256:d1949810306ad765555e7a8d9e8acaa761fb728d6d9ba0b23020690e403ec0de', 'sha256:9ec5c218afe3c7d766e2ec29595c2a527c5743e610cb6615551a94881c8fb80a', refutes=(('ARCH', 'not a computational-model ARCH'),)),
+    _row('vstd-proposition-transfer-assets', 'VERIFIER', 3, 'sha256:05cfaa0847ceb9d69af7df1515a102a1ab48af7fde36fedf484fd2a63e48d86f', 'sha256:6b8d536365a20725f54ca46d689af28048f9298c861ac740f441eaa47513d395', applies=('VERIFIER',)),
+    _row('vstd-public-checkability-assets', 'PROTOCOL', 1, 'sha256:221b0cb430f223aff5a4c52f1aeda46ec6cbbefac32c39cbc902a3dd5ed0dbb7', 'sha256:07abc2e9f5f939fc40d8216ae919329d3703cd2a4b4f931922b5b78a009ba4ec'),
+    _row('vstd-relation-boundary-assets', 'VERIFIER', 3, 'sha256:ed5fc4eac791671de328ceff30d67b6d987bb243960561e84d58ec449eac95f8', 'sha256:e69c5a99a76fbae17a4116d1f2209ce4443d5bc0d7f216b81472c50fa8b0bd9f', applies=('VERIFIER',)),
+    _row('vstd-repository-admission-assets', 'POLICY', 25, 'sha256:4ad8f93122efdc0e49646581417a39631f7145ceec3b61a1a1a90e1032ba076b', 'sha256:9d7de829c3737f376332fa5fcedfe49cee4141b573f25dc7e207a5efa340778a'),
+    _row('vstd-runtime-authority-correspondence-assets', 'VERIFIER', 2, 'sha256:e6b0ec89e4829c4e5e0ede4b524dce0fc718637d5d912e10ed3d805fbd20e0f6', 'sha256:59efdadcd6304bad2509f14338e299be528419fa5c32aa0192bc209003c1c4bd', applies=('VERIFIER',)),
+    _row('vstd-selected-secret-gate-assets', 'POLICY', 1, 'sha256:aa1fb6a09b313936d509c71366592665793a7ab2368d2acc0c579b6039d0bd2d', 'sha256:3113965d28938033e62c16bbea7525967479e50f7d9321ec789c8f9954165c92'),
+    _row('vstd-silo-protocol-assets', 'PROTOCOL', 7, 'sha256:84a2a9297bf242f6b77be211dec742753f5f68a2e801ff573f0a1a1159ed4ee1', 'sha256:4b2087535c45c83ccd944f79c74facf5e50b2233bb746b5420fae159710db62a'),
+    _row('vstd-simulation-risk-receipt-assets', 'PROTOCOL', 2, 'sha256:29e46a7d21e15685fd076a07e9822a2247b0491bcdaaceb4885a8aae6fa5f42b', 'sha256:00626da147c91284e95b9b6a9cc9f500542962eab891c71ab1607ec0f7b56069', refutes=(('RECEIPT', 'schema documents are not receipt instances with bound subject and hardware operands'),)),
+    _row('vstd-source-grounding-assets', 'VERIFIER', 3, 'sha256:4e37bf3f4928df344eaf7db5fec84d72c0a8d71d8fa74364161c6f3d2f9c07f8', 'sha256:3867eb62518d49d95fcc8249e761e4e8cfe0b222501a78f8a68e611aa020deda', applies=('VERIFIER',)),
+    _row('vstd-spacetime-context-assets', 'POLICY', 1, 'sha256:0d34e9312f7e41f2f0c9f76209aed780eb335f04b0325667570c24d09d1ee036', 'sha256:b8cc706eb1b4b8c4eba7c95366c07de2ccb9e41004387b9b212473e11b993328'),
+    _row('vstd-test-artifact-evidence-regressions', 'VERIFIER', 65, 'sha256:f47d70e147afed66623aeb5989447fc72a24b7128e5c5cf22447942fb23f3673', 'sha256:b5cc8d819c00c013f299263fc6929469a2e04f5461fc0bd8e0c7a4337f7b8384', applies=('VERIFIER',)),
+    _row('vstd-test-current-object-regressions', 'VERIFIER', 124, 'sha256:3e54445d1612aef4c4b1405b927c79b8d77c6824969692eee52848be6f7bd180', 'sha256:1c8f0b2a3b4238b8572d7d43bfc46274647118fe257734d4ee8ac94573037066', applies=('VERIFIER',), refutes=tuple(((kind, CURRENT_OBJECT_TRANSFER_DENIAL) for kind in ('HUMAN', 'MODEL', 'SIM', 'BOT', 'HARDWARE')))),
+    _row('vstd-test-fixture-harness', 'HARNESS', 4, 'sha256:af5f680a272bed92ed8e37ca895e99358d0742f69400dd6937612da0b5ff43bc', 'sha256:794f8bd9409a15a1353ef7a8d35cf1f79990841c1c86b0c53d59ea8ed94adf55', applies=('HARNESS',)),
+    _row('vstd-test-formation-fixture-corpus', 'DATA', 2, 'sha256:0a814f95ff9a96322bd45a60d6a3491e7fd1c82cf6acee5eaac505dd0575abff', 'sha256:55d381da54282a1f69778da8155801d40bd785eddbd701a830207833d666bc22', applies=('DATA',)),
+    _row('vstd-test-governance-authority-regressions', 'VERIFIER', 41, 'sha256:40f5e35306597537154650ef41d496f23f8d677f09217a44897e1c96e4ea827d', 'sha256:97b767d1a559138a4472c46e4c1c7b32a7d361bae029124d4b0edb441fb58250', applies=('VERIFIER',)),
+    _row('vstd-test-graph-composition-regressions', 'VERIFIER', 56, 'sha256:edaeca7c118aea415f2ee370b559a84aa3eb191d0625ff79ffb7103bf6e98a5d', 'sha256:89da6c61f94c97c973b77027291fde0b9caf823a78056bca42c06f7a42b07704', applies=('VERIFIER',)),
+    _row('vstd-test-hardware-environment-regressions', 'VERIFIER', 23, 'sha256:a6301110035b5e2bdf7ffd2cd7e8723c09a4254e5a89d4628a6b92a0ba87a06b', 'sha256:57bbd8e166469446c4d45ed1bb893498b5dd0838aa8c840e9feca1b6b95a3e98', applies=('VERIFIER',)),
+    _row('vstd-test-namespace-admission-regressions', 'VERIFIER', 97, 'sha256:b091052e97f14f5738d5cea24ed03b629aa6aac0ebd5733ed10b76c17753826f', 'sha256:7342446feead0c9750a1bcd30fe169bb09889e6b5b004252e743b40d53856590', applies=('VERIFIER',)),
+    _row('vstd-test-owner-source-review-corpus', 'DATA', 4, 'sha256:38dc35643110f5b328c3c0b239ac22c854e7b470e8991f00889cfd466dce2126', 'sha256:8eda3b83aa8f9e1817ccc4438c1685751d215602f8dd168c3ed1a3ef08c27c4d', applies=('DATA',)),
+    _row('vstd-test-packaging-compatibility-regressions', 'VERIFIER', 24, 'sha256:3c1b55c61d2bd2278c85f154bbfa8d71de703d34c3ecd90f3ab79cc8020ad7f5', 'sha256:7ec20489eea6c5778f25b6da6ff693b3163201dc732253fede8ed48f20c61a0d', applies=('VERIFIER',)),
+    _row('vstd-test-polish-regressions', 'VERIFIER', 71, 'sha256:3682e3be75a551c74a0e68ece6f98f4d772f1862d0ce809beb9d07abbaf5d17b', 'sha256:88d1c997d1308bfb61a8af0c46eb0340e46743be53526f4d9c9628eae716c66d', applies=('VERIFIER',)),
+    _row('vstd-test-prdel-regressions', 'VERIFIER', 21, 'sha256:2d7774d383b8a6bd5687ddd529339d8a641ff863befb5d510419b4c24984aa14', 'sha256:09a08dcd8541d1aa99843c6ed8eb14500f4da396bd2b4440a0e9b4bdb310c500', applies=('VERIFIER',)),
+    _row('vstd-test-release-publication-regressions', 'VERIFIER', 40, 'sha256:2cb390e74c4c53348cf64813c9425db4a1ea2ef20faeb7735e6858a6cecb9be4', 'sha256:90c1449e84c70beb316ebdf2dfc6bb0cf17f7c1760ef18a376d630b7cbb0987f', applies=('VERIFIER',)),
+    _row('vstd-test-runtime-execution-regressions', 'VERIFIER', 61, 'sha256:12fed57a0df7919821a23226aace3881fc55da49658e5e3554d95fc1268f8f0a', 'sha256:845a092e4e50d49a43397d7ddf78095ad9f803e6ef64b00ca50d8fdf8f5738ab', applies=('VERIFIER',)),
+    _row('vstd-test-security-privacy-regressions', 'VERIFIER', 8, 'sha256:b7c611d05bd7c13e22641f24a447c1266b3f1b44c286b612a22e9717732f62fd', 'sha256:e3e554e9558852fe6398368736417189c16eb52829bf80632e2cf7568b1c7f6f', applies=('VERIFIER',)),
+    _row('vstd-test-simulation-model-regressions', 'VERIFIER', 33, 'sha256:c37479b25f89cda492f9a004a7051601c0c14719f28016665f8f45d02d81df8f', 'sha256:25d85aaf5a9183e879403cbaf26e5790eac8077de63bca3b5423db9a4de82df2', applies=('VERIFIER',), refutes=(('SIM', 'These test definitions are not SIMs, BOTs, ROBOTs, FINBOTs, trained MODEL artifacts'), ('BOT', 'These test definitions are not SIMs, BOTs, ROBOTs, FINBOTs, trained MODEL artifacts'), ('MODEL', 'These test definitions are not SIMs, BOTs, ROBOTs, FINBOTs, trained MODEL artifacts'))),
+    _row('vstd-test-spacetime-extension-schema', 'PROTOCOL', 1, 'sha256:1d02b2080179c88659a99466060860305849b413fbaded322fd6254e12489a14', 'sha256:25a37c38eb7206ad05339181d0f8cb3555bba2c7f5e652b57abcb4b232769ee9'),
+    _row('vstd-three-hardware-integration-profile-assets', 'POLICY', 5, 'sha256:14377acb657121f9852af68e5b23cb2cc716ce27b6973c6bdb213c1921adb4f6', 'sha256:81cfc6d179e58b1924ad9788d3ca25cbbaaf8f93276cde6483c21099d57249e2'),
+    _row('vstd-typed-formation-assets', 'PROTOCOL', 4, 'sha256:3ee1eeb578a78dd9abd271d0f09199e510fbaed691d90e64c3dc45ca04e06286', 'sha256:59c10581ff8087e3656ecdcde74b70401e684f13dea158a12999b9e0504ca4c3'),
+    _row('vstd-zero-identity-token-assets', 'PROTOCOL', 5, 'sha256:74e7e1742915664adde36af075c9a09394afc580c020ca481ac79059209a48b4', 'sha256:8fea2310c83c2c74a539419fcbf49a8623b061dc6e15a140d2628f0d3bce8747'),
 )
 # Pinned counterexample screens for every object with a quoted identity denial.
 # A denial is decided only when its object's record is CLOSED.  Recompute with
@@ -600,9 +374,9 @@ SCREEN_RECORDS: tuple[ScreenRecord, ...] = (
         status="UNKNOWN",
         path_count=124,
         bytes_digest="sha256:009acb5f6dae3d12dda4061567e3fe0948b22ab9ba8a769ec11fa3bd1a15fa08",
-        effect_digest="sha256:07b0e0c297f2967f85303c34ee96f20e1f2e173077392c4050b1641fd2b3e21f",
+        effect_digest="sha256:d56bae41fe575f09c779beb09d7ed585cb9ecb5bd67e4eca03fa34c1524c27f8",
         blocker_counts=(
-            ("EFFECT_BLOCKER_CALL_TARGET_UNRESOLVED", 8885),
+            ("EFFECT_BLOCKER_CALL_TARGET_UNRESOLVED", 8750),
             ("EFFECT_BLOCKER_DYNAMIC_EXECUTION_UNRESOLVED", 16),
             ("EFFECT_BLOCKER_EXTERNAL_IMPORT_UNACCOUNTED", 193),
             ("EFFECT_BLOCKER_IMPORT_ESCAPES_OWNERSHIP", 930),
@@ -616,13 +390,13 @@ SCREEN_RECORDS: tuple[ScreenRecord, ...] = (
         object_id="vstd-test-simulation-model-regressions",
         status="UNKNOWN",
         path_count=33,
-        bytes_digest="sha256:962ca9c212ebc9b3552ecaba31892af96e6a67ec06374b3615864ee07d507071",
-        effect_digest="sha256:166167682c0747c0d6d2ef2ad79b121572f3aa1d1b7bd920084ffb872b7aacf6",
+        bytes_digest="sha256:a5b563bebb0f9ed127cdb115b694a72b84be88503460cdbd894d9c1aa66c53f5",
+        effect_digest="sha256:20ffad8260c2f736e2fc10a8705781a242bec0539eab1f9f8b515b643f80e910",
         blocker_counts=(
-            ("EFFECT_BLOCKER_CALL_TARGET_UNRESOLVED", 1769),
+            ("EFFECT_BLOCKER_CALL_TARGET_UNRESOLVED", 1758),
             ("EFFECT_BLOCKER_DYNAMIC_EXECUTION_UNRESOLVED", 1),
             ("EFFECT_BLOCKER_EXTERNAL_IMPORT_UNACCOUNTED", 45),
-            ("EFFECT_BLOCKER_IMPORT_ESCAPES_OWNERSHIP", 113),
+            ("EFFECT_BLOCKER_IMPORT_ESCAPES_OWNERSHIP", 114),
             ("EFFECT_BLOCKER_INJECTED_CALLABLE_UNRESOLVED", 73),
             ("EFFECT_callback_injected_callable", 1),
             ("EFFECT_dynamic_import_eval_exec_reflection", 1),
@@ -1265,21 +1039,21 @@ def cell_evidence_digest() -> str:
 
 # Pinned digest over every cell's object, kind, status, basis, screen status, and
 # coordinate.  A changed decision or screen result requires an explicit repin.
-CELL_EVIDENCE_DIGEST = "sha256:4602fae13c18ea6ddf2f1548212766843f9d4adb18344b6330028c01255818d2"
+CELL_EVIDENCE_DIGEST = 'sha256:14ed692d9a0d2665fb8c47875c4b2956ff001a8373f94ccb5605859a89a8cc33'
 
 
 def _catalog_check() -> None:
-    if len(AUDITS) != 83 or len(REVIEW_ROWS) != 83:
+    if len(AUDITS) != 84 or len(REVIEW_ROWS) != 84:
         raise AssertionError("partition original-kind object denominator differs")
-    if sum(row.path_count for row in REVIEW_ROWS) != 949:
+    if sum(row.path_count for row in REVIEW_ROWS) != 966:
         raise AssertionError("partition original-kind owned-path denominator differs")
     if any(len(audit.questions) != len(ORIGINAL_NON_OBJECT_KINDS) for audit in AUDITS):
         raise AssertionError("partition original-kind question denominator differs")
     statuses = [question.status for audit in AUDITS for question in audit.questions]
     if (
-        statuses.count(APPLIES) != 52
+        statuses.count(APPLIES) != 53
         or statuses.count(DOES_NOT_APPLY) != 0
-        or statuses.count(UNRESOLVED) != 2023
+        or statuses.count(UNRESOLVED) != 2047
     ):
         raise AssertionError("partition original-kind status counts differ")
     decided = {
@@ -1288,7 +1062,7 @@ def _catalog_check() -> None:
         if any(question.status != UNRESOLVED for question in audit.questions)
     }
     profiled = {assignment.object_id for assignment in PARTIAL_PROFILE.assignments}
-    if len(decided) != 28 or decided != profiled:
+    if len(decided) != 29 or decided != profiled:
         raise AssertionError("partition partial-profile membership differs")
     actual_cell_evidence_digest = cell_evidence_digest()
     if actual_cell_evidence_digest != CELL_EVIDENCE_DIGEST:
@@ -1304,7 +1078,7 @@ _catalog_check()
 
 
 def review_document() -> dict[str, Any]:
-    """Return the complete 83-by-25 audit without upgrading unresolved questions."""
+    """Return the complete 84-by-25 audit without upgrading unresolved questions."""
 
     profiled = {assignment.object_id for assignment in PARTIAL_PROFILE.assignments}
     return {

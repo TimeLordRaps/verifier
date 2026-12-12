@@ -8,7 +8,7 @@ Software Bill of Materials (SBOM); Supply Chain Integrity, Transparency, and
 Trust (SCITT); system management interface (SMI); YAML Ain't Markup Language
 (YAML).
 
-The aggregate ownership module defines 122 local runtime, admission, command,
+The aggregate ownership module defines 125 local runtime, admission, command,
 polish, self-polish, hardware, and additional explicit rows.  Imported
 partition modules are intentionally outside this catalog.  Every covered row
 lists all 25 original non-OBJECT questions literally.  No complement,
@@ -51,7 +51,7 @@ from verifier.runtime.package_semantic_ownership_model import SemanticOwnershipS
 
 UNRESOLVED = "UNRESOLVED"
 CLAIM_BOUNDARY = (
-    "Exact current-source original-kind review for the 122 ownership rows "
+    "Exact current-source original-kind review for the 125 ownership rows "
     "defined locally by package_semantic_ownership.py. Imported partition "
     "modules are excluded. Unestablished cross-root questions remain "
     "UNRESOLVED; this partial profile proves no full package closure."
@@ -193,6 +193,56 @@ def _source_coordinate_digest(
 # that remain UNRESOLVED.  "performs no ... human acceptance" and "perform no replay"
 # deny defining operations and remain accepted.
 _EXCLUSION_REVIEWS = {
+    ("vstd-package-worker-dependency-relation", "ROLE"): (
+        "Counterexample review: the only source definition accepts exact equality "
+        "with the frozen dependents and protocol-exchange tuples. An operand label "
+        "describes its position in this graph. It conveys no bearer, occupancy, "
+        "permission, or lifecycle."
+    ),
+    ("vstd-package-worker-dependency-relation", "BENCH"): (
+        "Counterexample review: the literal endpoint comparator exercises no "
+        "scenario, evaluates no measurements or budget, and emits no score."
+    ),
+    ("vstd-package-worker-dependency-relation", "TRAIN"): (
+        "Counterexample review: the literal endpoint comparator consumes no "
+        "training inputs and performs no parameter updates or checkpoint writes."
+    ),
+    ("vstd-package-worker-dependency-relation", 'ACTOR'): (
+        'The dependency relation module defines static composition constants and an operand-tuple equality check; no accountable decision-maker, instrument, or delegation attribution executes here.'
+    ),
+    ("vstd-package-worker-dependency-relation", 'ARCH'): (
+        'The dependency relation module contains only package identifier tuples and an operand equality check; no computational architecture, layer graph, or tensor shape specification is represented.'
+    ),
+    ("vstd-package-worker-dependency-relation", 'COLLECTIVE'): (
+        'The dependency relation module binds fixed dependent and exchange identifiers; no collective membership graph, quorum rule, or shared decision procedure is defined.'
+    ),
+    ("vstd-package-worker-dependency-relation", 'DATA'): (
+        'The dependency relation module holds composition metadata and tuple validation for three package object identifiers; no dataset partitions, schema shards, or data pipeline exists.'
+    ),
+    ("vstd-package-worker-dependency-relation", 'ENV'): (
+        'The dependency relation module performs pure in-memory tuple equality; no software execution environment, dependency resolution, or runtime resource configuration is managed.'
+    ),
+    ("vstd-package-worker-dependency-relation", 'EVENT'): (
+        'The dependency relation module defines invariant source data only; no spatiotemporal occurrence or action-payload event stream is emitted or recorded.'
+    ),
+    ("vstd-package-worker-dependency-relation", 'HARNESS'): (
+        'The dependency relation module launches no child process, opens no instrumented channel, and captures no execution transcript.'
+    ),
+    ("vstd-package-worker-dependency-relation", 'HUMAN'): (
+        'The dependency relation module defines structural package composition edges only; no living-person root, human participant, or consent record exists here.'
+    ),
+    ("vstd-package-worker-dependency-relation", 'IDENTITY'): (
+        'The dependency relation module checks static object-identifier tuples; no principal identity bearer binding, scope occupancy, or credential lifecycle is maintained.'
+    ),
+    ("vstd-package-worker-dependency-relation", 'RECEIPT'): (
+        'The dependency relation module returns only the validated operand tuple; no verification receipt or evidence certificate is constructed or issued.'
+    ),
+    ("vstd-package-worker-dependency-relation", 'SPACE'): (
+        'The dependency relation module stores composition identifiers only; no spatial, network, or storage coordinate domain or migration layout is represented.'
+    ),
+    ("vstd-package-worker-dependency-relation", 'TIME'): (
+        'The dependency relation module is stateless source data and a pure equality guard; no clock, temporal ordering, epoch schedule, or duration interval is tracked.'
+    ),
     ("vstd-finite-record-issuance", "HUMAN"): (
         "Counterexample review: the signed postcommit finalization is produced by "
         "a configured key rather than a living person, and the row disclaims human "
@@ -250,7 +300,7 @@ _ACCESSIBILITY_DELEGATION_ANCHOR = (
     "def handle_accessibility_command(args: argparse.Namespace) -> int:"
 )
 _ACCESSIBILITY_DELEGATION_SHA256 = (
-    "sha256:5c70625aa02d87f9e019b612c750e81ee111f0a3e7c53c08b34ef7f6eda90cfa"
+    "sha256:132ecfb255d1e70d80d39432b3ea313b589b5a7570b7c0036f50fa5da41c836d"
 )
 _ADDED_BEHAVIORAL_DELEGATED_ORIGINAL_KINDS = tuple(
     kind for kind in ORIGINAL_NON_OBJECT_KINDS if kind != "VERIFIER"
@@ -258,6 +308,22 @@ _ADDED_BEHAVIORAL_DELEGATED_ORIGINAL_KINDS = tuple(
 _ADDED_BEHAVIORAL_DELEGATION_ANCHOR = "completed = subprocess.run("
 _ADDED_BEHAVIORAL_DELEGATION_SHA256 = (
     "sha256:19f121645632ef499d6dc60ff5fc8b7ab7c0ed8a3fc34cdf9d023cbf44687775"
+)
+_AMD_VENDOR_OBLIGATION_KINDS = (
+    "ACTOR", "AGENT", "ARCH", "BENCH", "BOT", "COLLECTIVE", "DATA", "ENV",
+    "EVENT", "GRAPH", "HARNESS", "HUMAN", "HYPER", "IDENTITY", "MODEL",
+    "OWNER", "RECEIPT", "ROLE", "SIM", "SPACE", "TIME", "TOKEN", "TRAIN", "VERIFIER",
+)
+_AMD_VENDOR_SOURCE_SHA256 = (
+    "sha256:66893bdf5e0c5f52c4f4ebc347e7aa82693e27c1fd885d00257d530fa3b07132"
+)
+_ANCHOR_PATH_OBLIGATION_KINDS = (
+    "ACTOR", "AGENT", "ARCH", "BENCH", "BOT", "COLLECTIVE", "DATA", "ENV",
+    "EVENT", "GRAPH", "HARDWARE", "HARNESS", "HUMAN", "HYPER", "IDENTITY", "MODEL",
+    "OWNER", "RECEIPT", "ROLE", "SIM", "SPACE", "TIME", "TOKEN", "TRAIN", "VERIFIER",
+)
+_ANCHOR_PATH_SOURCE_SHA256 = (
+    "sha256:8731822dfe9404836203baa953faee2480c612ad0b63030ebb90892e62076280"
 )
 
 # These positive cells retain original-kind obligations at an unsealed delegated
@@ -283,12 +349,263 @@ OBLIGATION_RETENTION_BEHAVIORAL_CELLS = frozenset(
             "vstd-added-kind-behavioral-verifier",
             _ADDED_BEHAVIORAL_DELEGATED_ORIGINAL_KINDS,
         ),
+        ("vstd-amd-live-sensor", _AMD_VENDOR_OBLIGATION_KINDS),
+        ("vstd-anchor-history-ledger", _ANCHOR_PATH_OBLIGATION_KINDS),
+        ("vstd-application-authority-protocol", ("ACTOR", "IDENTITY", "RECEIPT", "ROLE", "TIME")),
     )
     for kind in kinds
 )
 
 
 _BEHAVIORAL_EVIDENCE = (
+    BehavioralEvidence(
+        'vstd-package-owner-decision',
+        'OWNER',
+        'src/verifier/runtime/package_owner_decision.py',
+        'and payload["owner_id"] == owner_id',
+        'sha256:a9f7596b18c13d1869da3d4622fee0f1f1f2d1cbff0dac5294f1637a76e1054d',
+        'The policy names the owner authorized to decide the selected candidate. Admission binds that owner to the signed decision, candidate and source coordinates.',
+    ),
+    BehavioralEvidence(
+        'vstd-package-self-polish-controller',
+        'GRAPH',
+        'src/verifier/runtime/package_self_polish.py',
+        'def build_package_graph(',
+        'sha256:d3170b1d27b9535f4c69c0ad793005344301c39d94fa802dcf361f0ada91accb',
+        'The controller builds a typed directed graph of package objects, commits its composition, and assesses independently reconstructed canonical records.',
+    ),
+    BehavioralEvidence(
+        'vstd-permission-slot-controller',
+        'TOKEN',
+        'src/verifier/runtime/permission_slot.py',
+        'if grant.nonce in self._grant_nonces or self._active:',
+        'sha256:4701356b43fafb60ac2ecb126ed115890e608590a6b587955513fe99299bfbdf',
+        'The slot represents a local permission grant bound to an authority, selection, nonce and revocation view. It rejects reuse and associates admitted tickets with the active epoch.',
+    ),
+    BehavioralEvidence(
+        'vstd-verifier-native-execution-controller',
+        'ENV',
+        'src/verifier/domains/verifier_execution.py',
+        'environment = {key: value for key, value in os.environ.items()',
+        'sha256:baa604a4a494e92684fd6e4d5599821acf533896f555f7a68debb031073f6eef',
+        'The Windows launcher constructs the selected child environment and working directory with bounded resources and captured input and output streams.',
+    ),
+    BehavioralEvidence(
+        'vstd-verifier-native-execution-controller',
+        'HARNESS',
+        'src/verifier/domains/verifier_execution.py',
+        'def _run_windows(',
+        'sha256:baa604a4a494e92684fd6e4d5599821acf533896f555f7a68debb031073f6eef',
+        'The launcher supplies child input, captures output and errors, applies a job limit, and observes the native execution under a time bound.',
+    ),
+    BehavioralEvidence(
+        'vstd-verifier-run-constraint-controller',
+        'HARNESS',
+        'src/verifier/domains/contracts/verifier_run_constraints.py',
+        'def _traced_replay(',
+        'sha256:09343c6daecabb55e728076c7b42cdc38b87479117d8fa824c605debfa175592',
+        'The replay scaffold installs a bounded trace around the selected child checker, observes exhaustion or refusal, checks tracer integrity and restores the prior tracer.',
+    ),
+    BehavioralEvidence(
+        'vstd-deriver-process-exchange',
+        'VERIFIER',
+        'src/verifier/interoperability/deriver_self_status.py',
+        'def recheck_deriver_self_status(',
+        'sha256:dea126b0b249a9fe2b08a4ce369c4eeb5dc45fa8155b7492a8fa87a578c4f4fd',
+        'The checker reproduces the declared session, compares the observed exit and output commitments, and returns a bounded decision about that session.',
+    ),
+    BehavioralEvidence(
+        'vstd-finite-record-issuance',
+        'VERIFIER',
+        'src/verifier/runtime/finite_record_issuance.py',
+        'def recheck_finite_record_issuance(',
+        'sha256:b3aa9acae23b6743aac8c118082e3832229b38b1d5d3ebf60f47cffaeb789c8d',
+        'The checker reruns finalization on externally selected issuance inputs and checks exact attestation bytes. Missing replay inputs yield an unavailable result.',
+    ),
+    BehavioralEvidence(
+        'vstd-invocation-ledger',
+        'TIME',
+        'src/verifier/runtime/local_ledger_controls.py',
+        'rollback consumes no sequence',
+        'sha256:524553a446e556f9ce97bd4911fa480304d72799013082a76fd6f68172907f98',
+        'The ledger represents issuance order as a local sequence. Its control check observes the recorded sequence across rollback and acknowledgement loss.',
+    ),
+    BehavioralEvidence(
+        'vstd-permission-slot-controller',
+        'EVENT',
+        'src/verifier/runtime/permission_slot.py',
+        'class Event:',
+        'sha256:4701356b43fafb60ac2ecb126ed115890e608590a6b587955513fe99299bfbdf',
+        'Each local event binds a sequence and epoch to the selected invocation, action and optional ticket. The trace commits the ordered event records.',
+    ),
+    BehavioralEvidence(
+        'vstd-permission-slot-controller',
+        'TIME',
+        'src/verifier/runtime/permission_slot.py',
+        'self._epoch != ticket.epoch',
+        'sha256:4701356b43fafb60ac2ecb126ed115890e608590a6b587955513fe99299bfbdf',
+        'The slot maintains a local epoch that orders permission lifecycles and checks a ticket against the current epoch at entry.',
+    ),
+    BehavioralEvidence(
+        'vstd-consent-policy',
+        'ROLE',
+        'src/verifier/consent/engine.py',
+        'if key_id not in policy.root_key_ids or grant["issuer_id"] != policy.grantor_id',
+        'sha256:b2028bfb4238c64b3e4202d3f51f8b15947e5efb8fb9da09f20347320d929573',
+        'The selected consent policy assigns different functions to root and revocation keys. The evaluator independently checks membership for the requested action.',
+    ),
+    BehavioralEvidence(
+        'vstd-native-gate-suite',
+        'RECEIPT',
+        'src/verifier/runtime/gate.py',
+        'def verify_ci_attestation_receipt(',
+        'sha256:352397a74e20f8c31f5c90fb9a70feb42cdd6f37d86999e6433c28b7adb9039b',
+        'The owner issues a workflow attestation receipt and verifies its retained fields and authenticator against the selected workflow coordinates.',
+    ),
+    BehavioralEvidence(
+        'vstd-package-instance-evidence',
+        'RECEIPT',
+        'src/verifier/runtime/package_instance_evidence.py',
+        'def _recheck_consequence_binding(',
+        'sha256:dbe8083f21a6cd0b81870dc5448ef6d45279bf7300310ed8d6509727c061afe5',
+        'The adapter constructs a consequence-binding certificate and rechecks it against the selected request, object and complete collection.',
+    ),
+    BehavioralEvidence(
+        'vstd-package-polish-controller',
+        'RECEIPT',
+        'src/verifier/runtime/package_polish_schema_validation.py',
+        'def validate_publication_rejection_receipt(',
+        'sha256:a6685a83cd5c034c57e96427079bb55d05954b03835cce2171aa743a2b81e4a7',
+        'The package polish controller emits structured assessment reports. Its validator checks the retained publication rejection receipt and its digest.',
+    ),
+    BehavioralEvidence(
+        'vstd-core-self-polish-assessor',
+        'RECEIPT',
+        'src/verifier/runtime/polish_requirements.py',
+        'def recheck_core_self_polish_receipt(',
+        'sha256:9db0cdd5c87ac777fc8e5ef97f52820c345eee57f36c64995f381732421001cb',
+        'The owner checks the retained assessment and receipt digests against the selected values and a fresh assessment.',
+    ),
+    BehavioralEvidence(
+        'vstd-dataset-provenance-policy',
+        'RECEIPT',
+        'src/verifier/data/policy.py',
+        'def check_policy_decision(evidence: PolicyDecisionEvidence) -> bool:',
+        'sha256:154e8e616eb3fe220e725ee3df132104474425748c60bb8a08aaf9f1bbc962b7',
+        'PolicyDecisionEvidence carries the clauses, grounding and decision certificate needed to recheck a retained policy decision.',
+    ),
+    BehavioralEvidence(
+        'vstd-deriver-process-exchange',
+        'RECEIPT',
+        'src/verifier/interoperability/deriver_self_status.py',
+        'class DeriverSessionReceipt:',
+        'sha256:dea126b0b249a9fe2b08a4ce369c4eeb5dc45fa8155b7492a8fa87a578c4f4fd',
+        'A DeriverSessionReceipt retains and checks the selected declaration, runtime coordinate, process output digests and checker profile. It records this invocation only.',
+    ),
+    BehavioralEvidence(
+        'vstd-package-self-polish-controller',
+        'RECEIPT',
+        'src/verifier/runtime/package_self_polish.py',
+        'report["report_digest"] = core_obligation_union.value_digest(report)',
+        'sha256:d3170b1d27b9535f4c69c0ad793005344301c39d94fa802dcf361f0ada91accb',
+        'The package assessor seals the selected graph assessment in a digest-bound report. A report about the graph confers no release authority.',
+    ),
+    BehavioralEvidence(
+        'vstd-package-worker-exchange',
+        'RECEIPT',
+        'src/verifier/runtime/package_checker_worker.py',
+        'sys.stdout.buffer.write(_canonical(receipt)',
+        'sha256:94ed8c2cce120a3c936a0f918a1c815dcb59b7482f5c1a332e9c77e192972fac',
+        'The checker worker emits a canonical receipt including before-and-after checker and worker source coordinates and the execution outcome.',
+    ),
+    BehavioralEvidence(
+        'vstd-self-polish-estate-evidence',
+        'RECEIPT',
+        'src/verifier/runtime/self_polish_estate_evidence.py',
+        'report["result_digest"] = value_digest(report)',
+        'sha256:5924da70e96bf5ceaca379b94a6fc6ba97bfe029d83c4123e07a0a9f20e9227d',
+        'The estate evidence replay emits a typed result record sealed over its selected ledger and observations.',
+    ),
+    BehavioralEvidence(
+        'vstd-self-polish-native-replay-controller',
+        'RECEIPT',
+        'src/verifier/runtime/self_polish_native_replay.py',
+        'receipt["receipt_digest"] = _digest(receipt)',
+        'sha256:2df3baf97cce9fb2020097e6ab39a7da599e31eed4bf546913d962121bea6dd2',
+        'The native replay controller seals its retained outcome and checks that digest when comparing an independently produced replay.',
+    ),
+    BehavioralEvidence(
+        'vstd-verifier-run-constraint-controller',
+        'RECEIPT',
+        'src/verifier/domains/contracts/verifier_run_constraints.py',
+        'def recheck_verifier_run_constraints_certificate(',
+        'sha256:09343c6daecabb55e728076c7b42cdc38b87479117d8fa824c605debfa175592',
+        'The owner builds and independently rechecks a retained run-constraint certificate over the selected request and child evidence.',
+    ),
+    BehavioralEvidence(
+        'vstd-consent-policy',
+        'RECEIPT',
+        'src/verifier/consent/public.py',
+        'receipt["receipt_digest"] = native._digest(receipt)',
+        'sha256:b945387807db37e66b90cefc9786e3c91c26d2749d5b34bb640075a22f16e46f',
+        'The public consent evaluator seals the verdict, context and mechanism coordinates into a receipt. Replay checks its digest and the selected context.',
+    ),
+    BehavioralEvidence(
+        'vstd-core-mechanism-executor',
+        'RECEIPT',
+        'src/verifier/core/depth.py',
+        'def recheck_evidence_bound_vstd4_receipt(',
+        'sha256:f6b0967126940259365c86a58b7cc4d5f2890b783dcaf35c2c3f138780c577fd',
+        'The owner constructs a VSTD-4 evidence-bound receipt and replays its retained evidence and bindings. Its authority is limited to the selected checks.',
+    ),
+    BehavioralEvidence(
+        'vstd-polish-assessment-engine',
+        'RECEIPT',
+        'src/verifier/runtime/polish.py',
+        'report["assessment_digest"] = _digest(canonical_bytes(report))',
+        'sha256:ca4bcc587b367d65a89460d927ee8b63d7b8f1f5b1262ac4a057782e091286ac',
+        'The assessor seals its report and recheck_polish compares the retained assessment against the selected bundle and policy.',
+    ),
+    BehavioralEvidence(
+        'vstd-invocation-ledger',
+        'RECEIPT',
+        'src/verifier/runtime/polish_invocation_ledger.py',
+        'def recheck_issuance_commit(',
+        'sha256:f5a93c6ac52b62a2290d369149057328310494257063449930a79f39a57f9a6b',
+        'The ledger issues a local commit receipt and replays it against the selected proposal and ledger row. This binds local consumption only.',
+    ),
+    BehavioralEvidence(
+        'vstd-privacy-emission-policy',
+        'RECEIPT',
+        'src/verifier/controlled_emission.py',
+        'receipt["receipt_digest"] = canonical_digest(receipt)',
+        'sha256:b5d4908ed48de6a63b11428c24e8461badb48d747be19ea64d6a4e2906fbd3d4',
+        'The owner creates a sealed controlled-emission receipt and rechecks the result under the supplied selection.',
+    ),
+    BehavioralEvidence(
+        'vstd-self-polish-statics-controller',
+        'RECEIPT',
+        'src/verifier/runtime/self_polish_statics.py',
+        'return _seal(report, "receipt_digest")',
+        'sha256:33993418baf6a1c351c117a4122ab7a9cf99fd448777bd9abc976a1f766065c9',
+        'The statics replay produces a sealed receipt for the selected source coordinate. The assessment retains its digest.',
+    ),
+    BehavioralEvidence(
+        'vstd-digest-validation-policy',
+        'RECEIPT',
+        'src/verifier/interoperability/validation_loop.py',
+        'def replay_digest_validation_loop(',
+        'sha256:c4581213eb04ec9ace1dcc2b9f1c58b1c044aa70062e45227bd628067ccea082',
+        'The owner emits a typed digest-loop execution record and replays the retained request and steps against the selected policy.',
+    ),
+    BehavioralEvidence(
+        "vstd-application-release-controller",
+        "RECEIPT",
+        "src/verifier/runtime/application_release.py",
+        'report["assessment_digest"] = digest(canonical_bytes(report))',
+        "sha256:b03a1ef7e1ff3c4411ee6b8868630060bcfa61192e4ecb666bc35224fc0da8a9",
+        "The owner emits a digest-bound application assessment and rechecks the retained bytes against a fresh assessment of the selected inputs. This receipt does not authorize release.",
+    ),
     BehavioralEvidence(
         "vstd-accelerator-discovery-command",
         "HARDWARE",
@@ -379,6 +696,56 @@ _BEHAVIORAL_EVIDENCE = (
         "sha256:66893bdf5e0c5f52c4f4ebc347e7aa82693e27c1fd885d00257d530fa3b07132",
         "the adapter performs live vendor host discovery of accelerator devices and normalizes its JSON output as vendor-reported observed state, not calibrated or physical measurement",
     ),
+    *(
+        BehavioralEvidence(
+            "vstd-amd-live-sensor", kind, "src/verifier/hardware/adapters/amd.py",
+            "completed = subprocess.run(", _AMD_VENDOR_SOURCE_SHA256,
+            "The selected vendor executable runs outside this owned-source closure; "
+            + kind + " effects are not proved unreachable. The authored obligation "
+            "is retained without asserting execution, authority, or an external effect.",
+        )
+        for kind in _AMD_VENDOR_OBLIGATION_KINDS
+    ),
+    *(
+        BehavioralEvidence(
+            "vstd-anchor-history-ledger", kind, "src/verifier/hardware/anchors.py",
+            "if path.exists():", _ANCHOR_PATH_SOURCE_SHA256,
+            "The caller-supplied path is not runtime-sealed before method dispatch; "
+            + kind + " effects are not proved unreachable. The authored obligation "
+            "is retained without asserting execution, authority, or an external effect.",
+        )
+        for kind in _ANCHOR_PATH_OBLIGATION_KINDS
+    ),
+    BehavioralEvidence(
+        "vstd-application-authority-protocol", "ACTOR",
+        "src/verifier/runtime/core_application_authority.py", 'actor_id == keys[key_id]["actor_id"]',
+        "sha256:7292e2237340060a0be113ce4c362c86d5ab63374ab236b10255565bb87379b4",
+        "The bounded replay checks that an approval's actor identifier matches "
+        "the configured key and differs from the requester. The authored ACTOR "
+        "obligation is retained without asserting an actual actor action or authority.",
+    ),
+    *(
+        BehavioralEvidence(
+            "vstd-application-authority-protocol", kind,
+            "src/verifier/runtime/core_application_authority.py", anchor,
+            "sha256:7292e2237340060a0be113ce4c362c86d5ab63374ab236b10255565bb87379b4",
+            description + " The authored obligation is retained without asserting " + boundary,
+        )
+        for kind, anchor, description, boundary in (
+            ("IDENTITY", 'key_id not in keys and actor_id not in actors and public not in public_keys',
+             "The replay checks uniqueness of configured key and actor identifiers.",
+             "real-world identity or key ownership."),
+            ("RECEIPT", 'def replay_qualified_authority_receipt(',
+             "The protocol parses and rechecks a selected authority receipt.",
+             "that an external receipt was issued or is true."),
+            ("ROLE", 'actor_id != receipt["requester_id"]',
+             "The replay checks a separation between the configured approver and requester.",
+             "a real-world role assignment or authority."),
+            ("TIME", 'approval_start <= evaluation_time < approval_end',
+             "The replay compares approval intervals to the selected evaluation time.",
+             "a trusted clock or actual event timing."),
+        )
+    ),
     BehavioralEvidence(
         "vstd-nvidia-live-sensor",
         "HARDWARE",
@@ -408,7 +775,7 @@ _BEHAVIORAL_EVIDENCE = (
         "RECEIPT",
         "src/verifier/runtime/finite_record_issuance.py",
         "def assess_finite_record_issuance",
-        "sha256:c39d78c7795848a622c00f2715e9a5cb37d8bfa4edcb1e4dc64d7cc711add9a5",
+        "sha256:b3aa9acae23b6743aac8c118082e3832229b38b1d5d3ebf60f47cffaeb789c8d",
         "the assessor issues and independently replays a finite record that binds its precommitment, subject and execution prerequisites",
     ),
     BehavioralEvidence(
@@ -432,7 +799,7 @@ _BEHAVIORAL_EVIDENCE = (
         "VERIFIER",
         "src/verifier/data/policy.py",
         "class ProvenancePolicyVerifier",
-        "sha256:49b7249262b44f1f8375e4ca15e40b138a9b1bf85eb8d676edf6816645e4e8a3",
+        "sha256:154e8e616eb3fe220e725ee3df132104474425748c60bb8a08aaf9f1bbc962b7",
         "the class is a SAT-backed decision procedure that certifies or refuses a provenance policy on recorded graph facts",
     ),
     BehavioralEvidence(
@@ -440,7 +807,7 @@ _BEHAVIORAL_EVIDENCE = (
         "ENV",
         "src/verifier/core/provenance.py",
         "class RuntimeEnvironment",
-        "sha256:df8f90e53e08968f4a9ffe8a13448526242926ad666ad8f1cb5fb85bcee267a6",
+        "sha256:66167ff078cc272298d6fec32ee40165b318a1018e1184d6e73a8cfb282d4f4b",
         "the module discovers and records the runtime environment (software, configuration and resources) as a provenance record",
     ),
     BehavioralEvidence(
@@ -448,7 +815,7 @@ _BEHAVIORAL_EVIDENCE = (
         "HARNESS",
         "src/verifier/runtime/package_execution_observation.py",
         "observes the subprocess interface, not child internals",
-        "sha256:4c55ec9009b6dc2ad0596895db357382010db644828e6440563260f0110bf192",
+        "sha256:bfcfbe358b503aac11edc41e58577754cfb8e23dc0282e10288158cf20ba4e9c",
         "the recorder instruments the parent-side subprocess channels and retains a transcript with declared observation gaps",
     ),
     BehavioralEvidence(
@@ -456,7 +823,7 @@ _BEHAVIORAL_EVIDENCE = (
         "VERIFIER",
         "src/verifier/runtime/local_ledger_execution.py",
         "def evaluate(snapshot: Any, item: NamespaceObject, route: dict[str, Any])",
-        "sha256:e539210fb59ac7d15532b32d3e43d013b639aafd790dfdd4ad5cd33d3cb67f1f",
+        "sha256:73eba23799dc6ceb8d865c5c65ee578223a78a4d0a4eb50d3b0861fd4d3b9ff3",
         "the adapter executes and independently checks finite source-bound ledger and transaction propositions, returning one bounded decision for the selected obligation route",
     ),
     BehavioralEvidence(
@@ -464,7 +831,7 @@ _BEHAVIORAL_EVIDENCE = (
         "VERIFIER",
         "src/verifier/runtime/worker_protocol_execution.py",
         "def evaluate(snapshot: Any, item: NamespaceObject, route: dict[str, Any])",
-        "sha256:5802e7edfc2a1951e8331eb31b230345ea3858907fdd23abaa6da8b79c343c92",
+        "sha256:7d83b0403603ccaee190379aa58250f3fd3f88691303f07f0ec91ce99ee1cf98",
         "the adapter executes and independently checks the finite source-bound parent and worker protocol, returning one bounded decision for the selected obligation route",
     ),
     BehavioralEvidence(
@@ -472,7 +839,7 @@ _BEHAVIORAL_EVIDENCE = (
         "VERIFIER",
         "src/verifier/runtime/resource_measurement_execution.py",
         "def evaluate(snapshot: Any, item: NamespaceObject, route: dict[str, Any])",
-        "sha256:ffafaf207fbcb5b7f3b3b3ae7f193588b868528230296455be897036a28881ab",
+        "sha256:3be29eff01b17975075fede6b96a18121f1863332aa8be4b0f792ab601e1f29c",
         "the adapter executes and independently checks finite source-bound measurement and sensor propositions, returning one bounded decision for the selected obligation route",
     ),
     BehavioralEvidence(
@@ -962,31 +1329,31 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
         ),
         (),
         (
-            _question("ACTOR", UNRESOLVED),
-            _question("AGENT", UNRESOLVED),
-            _question("ARCH", UNRESOLVED),
-            _question("BENCH", UNRESOLVED),
-            _question("BOT", UNRESOLVED),
-            _question("COLLECTIVE", UNRESOLVED),
-            _question("DATA", UNRESOLVED),
-            _question("ENV", UNRESOLVED),
-            _question("EVENT", UNRESOLVED),
-            _question("GRAPH", UNRESOLVED),
+            _question("ACTOR", APPLIES),
+            _question("AGENT", APPLIES),
+            _question("ARCH", APPLIES),
+            _question("BENCH", APPLIES),
+            _question("BOT", APPLIES),
+            _question("COLLECTIVE", APPLIES),
+            _question("DATA", APPLIES),
+            _question("ENV", APPLIES),
+            _question("EVENT", APPLIES),
+            _question("GRAPH", APPLIES),
             _question("HARDWARE", APPLIES),
-            _question("HARNESS", UNRESOLVED),
-            _question("HUMAN", UNRESOLVED),
-            _question("HYPER", UNRESOLVED),
-            _question("IDENTITY", UNRESOLVED),
-            _question("MODEL", UNRESOLVED),
-            _question("OWNER", UNRESOLVED),
-            _question("RECEIPT", UNRESOLVED),
-            _question("ROLE", UNRESOLVED),
-            _question("SIM", UNRESOLVED),
-            _question("SPACE", UNRESOLVED),
-            _question("TIME", UNRESOLVED),
-            _question("TOKEN", UNRESOLVED),
-            _question("TRAIN", UNRESOLVED),
-            _question("VERIFIER", UNRESOLVED),
+            _question("HARNESS", APPLIES),
+            _question("HUMAN", APPLIES),
+            _question("HYPER", APPLIES),
+            _question("IDENTITY", APPLIES),
+            _question("MODEL", APPLIES),
+            _question("OWNER", APPLIES),
+            _question("RECEIPT", APPLIES),
+            _question("ROLE", APPLIES),
+            _question("SIM", APPLIES),
+            _question("SPACE", APPLIES),
+            _question("TIME", APPLIES),
+            _question("TOKEN", APPLIES),
+            _question("TRAIN", APPLIES),
+            _question("VERIFIER", APPLIES),
         ),
     ),
     _record(
@@ -1004,31 +1371,31 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
         ),
         (),
         (
-            _question("ACTOR", UNRESOLVED),
-            _question("AGENT", UNRESOLVED),
-            _question("ARCH", UNRESOLVED),
-            _question("BENCH", UNRESOLVED),
-            _question("BOT", UNRESOLVED),
-            _question("COLLECTIVE", UNRESOLVED),
-            _question("DATA", UNRESOLVED),
-            _question("ENV", UNRESOLVED),
-            _question("EVENT", UNRESOLVED),
-            _question("GRAPH", UNRESOLVED),
-            _question("HARDWARE", UNRESOLVED),
-            _question("HARNESS", UNRESOLVED),
-            _question("HUMAN", UNRESOLVED),
-            _question("HYPER", UNRESOLVED),
-            _question("IDENTITY", UNRESOLVED),
-            _question("MODEL", UNRESOLVED),
-            _question("OWNER", UNRESOLVED),
-            _question("RECEIPT", UNRESOLVED),
-            _question("ROLE", UNRESOLVED),
-            _question("SIM", UNRESOLVED),
-            _question("SPACE", UNRESOLVED),
-            _question("TIME", UNRESOLVED),
-            _question("TOKEN", UNRESOLVED),
-            _question("TRAIN", UNRESOLVED),
-            _question("VERIFIER", UNRESOLVED),
+            _question("ACTOR", APPLIES),
+            _question("AGENT", APPLIES),
+            _question("ARCH", APPLIES),
+            _question("BENCH", APPLIES),
+            _question("BOT", APPLIES),
+            _question("COLLECTIVE", APPLIES),
+            _question("DATA", APPLIES),
+            _question("ENV", APPLIES),
+            _question("EVENT", APPLIES),
+            _question("GRAPH", APPLIES),
+            _question("HARDWARE", APPLIES),
+            _question("HARNESS", APPLIES),
+            _question("HUMAN", APPLIES),
+            _question("HYPER", APPLIES),
+            _question("IDENTITY", APPLIES),
+            _question("MODEL", APPLIES),
+            _question("OWNER", APPLIES),
+            _question("RECEIPT", APPLIES),
+            _question("ROLE", APPLIES),
+            _question("SIM", APPLIES),
+            _question("SPACE", APPLIES),
+            _question("TIME", APPLIES),
+            _question("TOKEN", APPLIES),
+            _question("TRAIN", APPLIES),
+            _question("VERIFIER", APPLIES),
         ),
     ),
     _record(
@@ -1046,7 +1413,7 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
         ),
         (),
         (
-            _question("ACTOR", UNRESOLVED),
+            _question("ACTOR", APPLIES),
             _question("AGENT", UNRESOLVED),
             _question("ARCH", UNRESOLVED),
             _question("BENCH", UNRESOLVED),
@@ -1060,14 +1427,14 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
             _question("HARNESS", UNRESOLVED),
             _question("HUMAN", UNRESOLVED),
             _question("HYPER", UNRESOLVED),
-            _question("IDENTITY", UNRESOLVED),
+            _question("IDENTITY", APPLIES),
             _question("MODEL", UNRESOLVED),
             _question("OWNER", UNRESOLVED),
-            _question("RECEIPT", UNRESOLVED),
-            _question("ROLE", UNRESOLVED),
+            _question("RECEIPT", APPLIES),
+            _question("ROLE", APPLIES),
             _question("SIM", UNRESOLVED),
             _question("SPACE", UNRESOLVED),
-            _question("TIME", UNRESOLVED),
+            _question("TIME", APPLIES),
             _question("TOKEN", UNRESOLVED),
             _question("TRAIN", UNRESOLVED),
             _question("VERIFIER", APPLIES),
@@ -1111,7 +1478,7 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
             _question("IDENTITY", UNRESOLVED),
             _question("MODEL", UNRESOLVED),
             _question("OWNER", UNRESOLVED),
-            _question("RECEIPT", UNRESOLVED),
+            _question("RECEIPT", APPLIES),
             _question("ROLE", UNRESOLVED),
             _question("SIM", UNRESOLVED),
             _question("SPACE", UNRESOLVED),
@@ -1264,7 +1631,7 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
         ),
         "Pure in-memory ASSET Tier-0 declaration specimen with typed quantities, an authority-gated idempotent supply journal, custody and encumbrance records, and exact reconciliation diagnostics.",
         "Its finite field statuses, route-correspondence rule and observation-acceptance decision are source-specific checks over caller-supplied retained records; generic package ownership cannot state that catalog presence or in-model reproduction is not a route PASS.",
-        "Operates only on its in-memory specimen and caller-supplied retained observations. It is not an ASSET subject or instance and is not the ASSET-1.1, ASSET-2.1 or ASSET-3.1 route owner; it issues or redeems no real instrument, moves no backing or custody, spawns no worker, and establishes no issuer authority, signature validity, real custody, holding completeness, redemption terms, supply conservation, backing, carried_by_route or route PASS.",
+        "Evaluates an in-memory specimen and caller-supplied retained observations, and reads its own local source bytes to bind its report. It is not an ASSET subject or instance and is not the ASSET-1.1, ASSET-2.1 or ASSET-3.1 route owner; it issues or redeems no real instrument, moves no backing or custody, spawns no worker, and establishes no issuer authority, signature validity, real custody, holding completeness, redemption terms, supply conservation, backing, carried_by_route or route PASS.",
         (
             "POLICY",
         ),
@@ -1590,8 +1957,8 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
             _question("IDENTITY", UNRESOLVED),
             _question("MODEL", UNRESOLVED),
             _question("OWNER", UNRESOLVED),
-            _question("RECEIPT", UNRESOLVED),
-            _question("ROLE", UNRESOLVED),
+            _question("RECEIPT", APPLIES),
+            _question("ROLE", APPLIES),
             _question("SIM", UNRESOLVED),
             _question("SPACE", UNRESOLVED),
             _question("TIME", UNRESOLVED),
@@ -1648,6 +2015,7 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
         "vstd-core-mechanism-executor",
         "VERIFIER",
         (
+            "src/verifier/core/artifact_delegation.py",
             "src/verifier/core/certification_mechanisms.py",
             "src/verifier/core/depth.py",
             "src/verifier/core/evidence.py",
@@ -1682,7 +2050,7 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
             _question("IDENTITY", UNRESOLVED),
             _question("MODEL", UNRESOLVED),
             _question("OWNER", UNRESOLVED),
-            _question("RECEIPT", UNRESOLVED),
+            _question("RECEIPT", APPLIES),
             _question("ROLE", UNRESOLVED),
             _question("SIM", UNRESOLVED),
             _question("SPACE", UNRESOLVED),
@@ -1797,7 +2165,7 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
         ),
         "Pure core VERIFIER records, canonicalization, geometry, comparison, grounding and refutation helpers.",
         "These exact modules must be separated from core process launch, callback execution, provenance acquisition and receipt publication before the added consequence roles can be honestly refuted.",
-        "The sources construct and check supplied local values only. They acquire no phenomenon, invoke no caller mechanism, publish no files, implement no participant exchange, and expose no physical or real-money endpoint.",
+        "These modules include local value construction and checking. The platform comparator reads supplied receipt paths and may invoke caller-defined iteration and path-conversion methods. The ownership declaration does not establish hook effects.",
         (),
         (),
         (
@@ -1836,7 +2204,7 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
             "src/verifier/core/receipt.py",
         ),
         "Local multi-file receipt and payload publication to a caller-selected directory.",
-        "Directory creation and sequential exclusive writes have authorization, commit, partial-failure, duplicate and recovery semantics that generic VERIFIER ownership would hide.",
+        "Directory creation and sequential truncating writes present overwrite, partial-failure, authorization, and recovery questions that generic VERIFIER ownership would hide.",
         "The publication is not atomic across files, crash-durable, externally witnessed or proof that the represented verification occurred; it has no physical or real-money endpoint.",
         (),
         (),
@@ -1905,7 +2273,7 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
             _question("IDENTITY", UNRESOLVED),
             _question("MODEL", UNRESOLVED),
             _question("OWNER", UNRESOLVED),
-            _question("RECEIPT", UNRESOLVED),
+            _question("RECEIPT", APPLIES),
             _question("ROLE", UNRESOLVED),
             _question("SIM", UNRESOLVED),
             _question("SPACE", UNRESOLVED),
@@ -1992,7 +2360,7 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
             _question("IDENTITY", UNRESOLVED),
             _question("MODEL", UNRESOLVED),
             _question("OWNER", UNRESOLVED),
-            _question("RECEIPT", UNRESOLVED),
+            _question("RECEIPT", APPLIES),
             _question("ROLE", UNRESOLVED),
             _question("SIM", UNRESOLVED),
             _question("SPACE", UNRESOLVED),
@@ -2084,14 +2452,14 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
             _question("IDENTITY", UNRESOLVED),
             _question("MODEL", UNRESOLVED),
             _question("OWNER", UNRESOLVED),
-            _question("RECEIPT", UNRESOLVED),
+            _question("RECEIPT", APPLIES),
             _question("ROLE", UNRESOLVED),
             _question("SIM", UNRESOLVED),
             _question("SPACE", UNRESOLVED),
             _question("TIME", UNRESOLVED),
             _question("TOKEN", UNRESOLVED),
             _question("TRAIN", UNRESOLVED),
-            _question("VERIFIER", UNRESOLVED),
+            _question("VERIFIER", APPLIES),
         ),
     ),
     _record(
@@ -2128,7 +2496,7 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
             _question("IDENTITY", UNRESOLVED),
             _question("MODEL", UNRESOLVED),
             _question("OWNER", UNRESOLVED),
-            _question("RECEIPT", UNRESOLVED),
+            _question("RECEIPT", APPLIES),
             _question("ROLE", UNRESOLVED),
             _question("SIM", UNRESOLVED),
             _question("SPACE", UNRESOLVED),
@@ -2223,7 +2591,7 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
             _question("TIME", UNRESOLVED),
             _question("TOKEN", UNRESOLVED),
             _question("TRAIN", UNRESOLVED),
-            _question("VERIFIER", UNRESOLVED),
+            _question("VERIFIER", APPLIES),
         ),
     ),
     _record(
@@ -2640,6 +3008,7 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
             "src/verifier/runtime/local_ledger_control_checks.py",
             "src/verifier/runtime/local_ledger_controls.py",
             "src/verifier/runtime/local_ledger_execution.py",
+            "src/verifier/runtime/local_ledger_history.py",
             "src/verifier/runtime/local_ledger_worker.py",
             "src/verifier/runtime/polish_invocation_ledger.py",
         ),
@@ -2670,11 +3039,11 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
             _question("IDENTITY", UNRESOLVED),
             _question("MODEL", UNRESOLVED),
             _question("OWNER", UNRESOLVED),
-            _question("RECEIPT", UNRESOLVED),
+            _question("RECEIPT", APPLIES),
             _question("ROLE", UNRESOLVED),
             _question("SIM", UNRESOLVED),
             _question("SPACE", UNRESOLVED),
-            _question("TIME", UNRESOLVED),
+            _question("TIME", APPLIES),
             _question("TOKEN", UNRESOLVED),
             _question("TRAIN", UNRESOLVED),
             _question("VERIFIER", APPLIES),
@@ -2952,7 +3321,7 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
             _question("IDENTITY", UNRESOLVED),
             _question("MODEL", UNRESOLVED),
             _question("OWNER", UNRESOLVED),
-            _question("RECEIPT", UNRESOLVED),
+            _question("RECEIPT", APPLIES),
             _question("ROLE", UNRESOLVED),
             _question("SIM", UNRESOLVED),
             _question("SPACE", UNRESOLVED),
@@ -3272,7 +3641,7 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
             _question("IDENTITY", UNRESOLVED),
             _question("MODEL", UNRESOLVED),
             _question("OWNER", UNRESOLVED),
-            _question("RECEIPT", UNRESOLVED),
+            _question("RECEIPT", APPLIES),
             _question("ROLE", UNRESOLVED),
             _question("SIM", UNRESOLVED),
             _question("SPACE", UNRESOLVED),
@@ -3405,7 +3774,7 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
             _question("HYPER", UNRESOLVED),
             _question("IDENTITY", UNRESOLVED),
             _question("MODEL", UNRESOLVED),
-            _question("OWNER", UNRESOLVED),
+            _question("OWNER", APPLIES),
             _question("RECEIPT", UNRESOLVED),
             _question("ROLE", UNRESOLVED),
             _question("SIM", UNRESOLVED),
@@ -3456,7 +3825,7 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
             _question("IDENTITY", UNRESOLVED),
             _question("MODEL", UNRESOLVED),
             _question("OWNER", UNRESOLVED),
-            _question("RECEIPT", UNRESOLVED),
+            _question("RECEIPT", APPLIES),
             _question("ROLE", UNRESOLVED),
             _question("SIM", UNRESOLVED),
             _question("SPACE", UNRESOLVED),
@@ -3495,7 +3864,7 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
             _question("DATA", UNRESOLVED),
             _question("ENV", UNRESOLVED),
             _question("EVENT", UNRESOLVED),
-            _question("GRAPH", UNRESOLVED),
+            _question("GRAPH", APPLIES),
             _question("HARDWARE", UNRESOLVED),
             _question("HARNESS", UNRESOLVED),
             _question("HUMAN", UNRESOLVED),
@@ -3503,7 +3872,7 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
             _question("IDENTITY", UNRESOLVED),
             _question("MODEL", UNRESOLVED),
             _question("OWNER", UNRESOLVED),
-            _question("RECEIPT", UNRESOLVED),
+            _question("RECEIPT", APPLIES),
             _question("ROLE", UNRESOLVED),
             _question("SIM", UNRESOLVED),
             _question("SPACE", UNRESOLVED),
@@ -3689,14 +4058,12 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
     ),
     _record(
         "runtime-admission",
-        "vstd-package-worker-dependency-relation",
-        "HYPER",
-        (
-            "src/verifier/runtime/package_protocol_dependency_relation.py",
-        ),
-        "Literal package HYPER relation from the invocation-ledger and manifest-write dependents to their shared package-worker protocol exchange.",
-        "The two base-OBJECT participants cannot carry typed dependency operands, while review-only dependency annotations are not package-graph edges; one source-owned HYPER relation is therefore necessary to preserve the literal three-edge dependency in the admitted graph.",
-        "The relation declares only direct package composition. It transfers no source ownership, proves no runtime call or protocol behavior, discharges no HYPER or PROTOCOL obligation, and gives no participant an operand of its own.",
+        "vstd-package-source-profile-diagnostic",
+        "VERIFIER",
+        ("src/verifier/runtime/package_source_profile_diagnostic.py",),
+        "Selected-root incomplete-profile diagnostics and explicit delegation of pending-only registry carry.",
+        "The route observes the selected root and delegates an explicit --carry request to guarded registry publication while reporting unresolved review state.",
+        "Default diagnostics are read-only. Explicit carry may replace local generated registry bytes; endpoint equality is not atomic, and neither mode establishes source freshness, historical review, fulfillment, admission, downstream publication, release or deployment.",
         (),
         (),
         (
@@ -3713,7 +4080,7 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
             _question("HARDWARE", UNRESOLVED),
             _question("HARNESS", UNRESOLVED),
             _question("HUMAN", UNRESOLVED),
-            _question("HYPER", APPLIES),
+            _question("HYPER", UNRESOLVED),
             _question("IDENTITY", UNRESOLVED),
             _question("MODEL", UNRESOLVED),
             _question("OWNER", UNRESOLVED),
@@ -3724,25 +4091,143 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
             _question("TIME", UNRESOLVED),
             _question("TOKEN", UNRESOLVED),
             _question("TRAIN", UNRESOLVED),
+            _question("VERIFIER", APPLIES),
+        ),
+    ),
+    _record(
+        "runtime-admission",
+        "vstd-package-source-profile-pending-codec",
+        "VERIFIER",
+        ("src/verifier/runtime/package_source_profile_carry.py", "src/verifier/runtime/package_source_profile_pending.py"),
+        'Predecessor-bound association verification, conservative carry, current demand and retained-owner review, and separate statics source-delta and current-primary reviews.',
+        "These sources preserve UNKNOWN carry, reconstruct supported ledger demands and verify one explicitly selected registered owner-metadata cohort. The seven separately registered selections are EVENT/SPACE/TIME with nine reviewed source files, HYPER/OWNER/TRAIN with eleven, IDENTITY with six, the fixed agency-role-receipt cohort with nine owners, thirty-four files and 1,222 exact ordered surfaces, the separate execution-environment singleton with six files and 183 exact ordered surfaces, and the protected package-GRAPH singleton with four files and 162 exact ordered source surfaces, and the separate protected HARNESS singleton with eighteen files and 387 exact ordered source surfaces. Policy and review identities select exactly one cohort at publication and recovery; fresh selected source, complete ordered surfaces, retained per-path identities, logical and physical ownership and sole-ledger re-capture remain mandatory. IDENTITY retains POLICY/PROTOCOL and actor/role operands and requires the CONTROLLER question to remain UNRESOLVED. The cohorts are never combined into one metadata batch, and the registered HYPER declaration preserves its exact retained operand target order. The new selection preserves the seven existing source VERIFIER root-role decisions, their canonical source specifications and their distinct exact stored specialization order, plus the separately reviewed ROLE/RECEIPT data and all seventy-four stored classification cells. Source-established roles and conservative obligation-retention roles remain separate; stored RECEIPT LEDGER UNRESOLVED and MEASUREMENT DOES_NOT_APPLY are not reconciled with the context audit's MEASUREMENT UNKNOWN. Aggregate conservation removes only complete source-specification duplicates and preserves original readiness, batch-status and unresolved sidecars. The execution-environment selection requires its complete source-bound six-file ENV declaration, empty operands, existing VERIFIER root decision, all thirty-seven stored classification cells and exact stored MEASUREMENT/SENSOR/POLICY order. Its source context establishes POLICY and bounded digital-acquisition SENSOR applicability, while MEASUREMENT remains UNKNOWN there and its conservative stored demand is retained. Digital applicability checks the exact reviewed collector and evaluator source structure under the current parser; it establishes no actual acquisition, calibration, measurement, host identity or fulfilled obligation. The exact context source declaration is checked before registering the sole compound. The context batch remains non-owning and blocked with its original readiness and unresolved sidecars; the retained conservative compound and the context decisions remain distinct. All 675 historical source questions and all fulfillment states remain unchanged. Each operation permits only its explicitly named field changes and preserves every other answer; no eligible-association count is promised. The separate statics operation checks forty-four existing source bindings, eight positive classifications, twenty-one source descriptions and fifteen compiler-reproduced NOT_ESTABLISHED demands. It permits only the reviewed source references and semantic identity, one current primary rationale, the fifteen-association union and their derived profile/graph commitments; all other answers, statuses and dependencies are preserved. The distinct current-primary operation requires all forty-four associations already recorded, no selected pending association, and the exact current source, selected audit and ownership, sole-ledger demands, compiler reconstruction and provider bytes. A changed reason additionally requires a complete prior eighty-assignment profile body that reproduces the stored compiler reason; only pending-codec scope and VERIFIER reason prose may differ from the current body, while the other seventy-nine assignment values stay identical. It changes only one current VERIFIER reason and promotes no association; every reference, semantic identity, source-profile value, graph commitment and other answer stays exact. An already-current reason can receive only a fresh current review with prior-transaction continuity NOT_ESTABLISHED. Active recovery requires the exact retained proof. The legacy source-delta path keeps its partial-profile refusal. The GRAPH selection derives its typed members from the complete selected namespace, retaining declared order rather than substituting a catalog or legacy denominator. It validates the six-key protected adapter, directed commitments, source profile, current census and fixed providers, complete four-file scope and exclusive physical ownership. Its sole metadata effect is the exact reviewed ownership reason: payload, operands, every answer, source coordinate/profile and the one existing representation update remain unchanged. Existing compiler consumers require full selected context, copy the whole current GRAPH row and refuse unsupported member, surface, profile, answer or update changes. Registration alone grants no GRAPH handoff, ordinary compiler success, eligibility, fulfilled obligation, current-source proof or publication authority. A distinct HARNESS current-source association operation accepts a bounded portable prior-source witness and reconstructs the current whole-path review through the official selected full-profile applicator and namespace review builders from empty classification and obligation maps. It requires the complete eighteen-file, 387-surface compound, current logical and physical ownership, sole-ledger and fixed-provider proofs, and every same-path association. It permits only the selected reference digests, one semantic identity and the derived graph commitment, preserving recorded and pending placement, all other answer content and the exact forty-five-row protected launch payload. Unsupported, inactive, missing or conflicting citations refuse the whole path. The full witness and current-review proof are sealed, retained and freshly rederived at publication and recovery. It promotes no association and grants no HARNESS owner registration, launch-currentness, external-source freshness, fulfilled obligation or historical authority. When no non-GRAPH registered owner cohort matches the sealed identity, the optional protected GRAPH fallback still performs complete current capture. If that capture raises ValueError, the resolver refuses with OWNER_SCOPE_INPUT_BINDING_DIFFERS and preserves the exact original exception as its cause. Successful matching, all policy/specification/scope/provider/physical/sole-ledger/answer guards and fresh recovery rederivation remain unchanged. This translates refusal identity only; it neither accepts an invalid selected layout nor infers eligibility, source freshness, fulfilled obligations, historical authority or publication permission. The HARNESS selection preserves eighteen files, 387 surfaces, forty-five launches, thirty-seven classifications and 675 historical questions. Canonical prior bytes are DATA. Fresh root, compiler, ledger, provider and physical owner proof plus completed zero-promotion transport precede one reason change. Full proof is sealed, PREPARED and exactly rederived at recovery. Demand eligibility needs fresh proof; no fixed count. Component views and AGENT UNKNOWN remain. Both protected owners bind raw or normalized rows only to the SAME selected document via the unchanged decoder. No effect, permission, fulfillment, polish or historical authority follows.",
+        'Each review is limited to its declared operation and exact source scope. Current statics reconstruction is not historical authorship, whole-catalog validation, full source-role completeness, fulfilled obligations, general source freshness, admission, polish, release or external authority. Caller captures remain untrusted until the guarded controller rederives the exact transform at publication or recovery. The complete prior profile is bounded data, not a second ledger or historical review authority; CURRENT alone grants no recovery or prior-transaction claim.',
+        (),
+        (),
+        (
+            _question("ACTOR", UNRESOLVED),
+            _question("AGENT", UNRESOLVED),
+            _question("ARCH", UNRESOLVED),
+            _question("BENCH", UNRESOLVED),
+            _question("BOT", UNRESOLVED),
+            _question("COLLECTIVE", UNRESOLVED),
+            _question("DATA", UNRESOLVED),
+            _question("ENV", UNRESOLVED),
+            _question("EVENT", UNRESOLVED),
+            _question("GRAPH", UNRESOLVED),
+            _question("HARDWARE", UNRESOLVED),
+            _question("HARNESS", UNRESOLVED),
+            _question("HUMAN", UNRESOLVED),
+            _question("HYPER", UNRESOLVED),
+            _question("IDENTITY", UNRESOLVED),
+            _question("MODEL", UNRESOLVED),
+            _question("OWNER", UNRESOLVED),
+            _question("RECEIPT", UNRESOLVED),
+            _question("ROLE", UNRESOLVED),
+            _question("SIM", UNRESOLVED),
+            _question("SPACE", UNRESOLVED),
+            _question("TIME", UNRESOLVED),
+            _question("TOKEN", UNRESOLVED),
+            _question("TRAIN", UNRESOLVED),
+            _question("VERIFIER", APPLIES),
+        ),
+    ),
+    _record(
+        "runtime-admission",
+        "vstd-package-source-profile-pending-view",
+        "VERIFIER",
+        ("src/verifier/runtime/package_source_profile_pending_view.py",),
+        "Bounded pending-coordinate page and cursor consistency checking.",
+        "The source rederives pending coordinates, validates cursor commitments and produces bounded serialized page bytes from caller-supplied predecessor and census values.",
+        "The source census value and unkeyed cursor do not authenticate a selected root, prior page consumption, historical review, semantic truth, refresh permission or publication authority.",
+        (),
+        (),
+        (
+            _question("ACTOR", UNRESOLVED),
+            _question("AGENT", UNRESOLVED),
+            _question("ARCH", UNRESOLVED),
+            _question("BENCH", UNRESOLVED),
+            _question("BOT", UNRESOLVED),
+            _question("COLLECTIVE", UNRESOLVED),
+            _question("DATA", UNRESOLVED),
+            _question("ENV", UNRESOLVED),
+            _question("EVENT", UNRESOLVED),
+            _question("GRAPH", UNRESOLVED),
+            _question("HARDWARE", UNRESOLVED),
+            _question("HARNESS", UNRESOLVED),
+            _question("HUMAN", UNRESOLVED),
+            _question("HYPER", UNRESOLVED),
+            _question("IDENTITY", UNRESOLVED),
+            _question("MODEL", UNRESOLVED),
+            _question("OWNER", UNRESOLVED),
+            _question("RECEIPT", UNRESOLVED),
+            _question("ROLE", UNRESOLVED),
+            _question("SIM", UNRESOLVED),
+            _question("SPACE", UNRESOLVED),
+            _question("TIME", UNRESOLVED),
+            _question("TOKEN", UNRESOLVED),
+            _question("TRAIN", UNRESOLVED),
+            _question("VERIFIER", APPLIES),
+        ),
+    ),
+    _record(
+        'runtime-admission',
+        'vstd-package-worker-dependency-relation',
+        'HYPER',
+        ('src/verifier/runtime/package_protocol_dependency_relation.py',),
+        'Literal package HYPER relation from the invocation-ledger and manifest-write dependents to their shared package-worker protocol exchange.',
+        'The two base-OBJECT participants cannot carry typed dependency operands, while review-only dependency annotations are not package-graph edges; one source-owned HYPER relation is therefore necessary to preserve the literal three-edge dependency in the admitted graph.',
+        'The relation declares only direct package composition. It transfers no source ownership, proves no runtime call or protocol behavior, discharges no HYPER or PROTOCOL obligation, and gives no participant an operand of its own. The relation represents no authority-bearing role class with bearer eligibility, occupancy, permissions, or lifecycle. No accountable decision-maker control, instrument, or delegation attribution executes here. No neural computational architecture, operator layer graph, or tensor shape computation exists here. No collective membership graph, quorum rule, or group decision mechanism is implemented here. No dataset partitions, immutable record shards, or data transformation pipeline is stored or served here. No execution environment manifest, software dependency tree, or runtime resource configuration is managed here. No timestamped spatial occurrence or action-payload event record is emitted or recorded here. No subprocess launch harness, instrumented input/output channel, or execution transcript is operated here. No human participant, consent record, or living-person accountability root is instantiated here. No principal identity bearer-to-role binding, scope occupancy, or credential presentation is maintained here. No verification receipt dialect, bound execution replay, or evidence certificate is issued here. No spatial, network, or storage layout coordinate domain or migration state is defined here. No temporal clock, sequence ordering, epoch schedule, or duration interval is tracked here.',
+        (),
+        (),
+        (
+            _question("ACTOR", DOES_NOT_APPLY, 'No accountable decision-maker control, instrument, or delegation attribution executes here.'),
+            _question("AGENT", UNRESOLVED),
+            _question("ARCH", DOES_NOT_APPLY, 'No neural computational architecture, operator layer graph, or tensor shape computation exists here.'),
+            _question("BENCH", DOES_NOT_APPLY, 'The relation declares only direct package composition.'),
+            _question("BOT", UNRESOLVED),
+            _question("COLLECTIVE", DOES_NOT_APPLY, 'No collective membership graph, quorum rule, or group decision mechanism is implemented here.'),
+            _question("DATA", DOES_NOT_APPLY, 'No dataset partitions, immutable record shards, or data transformation pipeline is stored or served here.'),
+            _question("ENV", DOES_NOT_APPLY, 'No execution environment manifest, software dependency tree, or runtime resource configuration is managed here.'),
+            _question("EVENT", DOES_NOT_APPLY, 'No timestamped spatial occurrence or action-payload event record is emitted or recorded here.'),
+            _question("GRAPH", UNRESOLVED),
+            _question("HARDWARE", UNRESOLVED),
+            _question("HARNESS", DOES_NOT_APPLY, 'No subprocess launch harness, instrumented input/output channel, or execution transcript is operated here.'),
+            _question("HUMAN", DOES_NOT_APPLY, 'No human participant, consent record, or living-person accountability root is instantiated here.'),
+            _question("HYPER", APPLIES),
+            _question("IDENTITY", DOES_NOT_APPLY, 'No principal identity bearer-to-role binding, scope occupancy, or credential presentation is maintained here.'),
+            _question("MODEL", UNRESOLVED),
+            _question("OWNER", UNRESOLVED),
+            _question("RECEIPT", DOES_NOT_APPLY, 'No verification receipt dialect, bound execution replay, or evidence certificate is issued here.'),
+            _question("ROLE", DOES_NOT_APPLY, 'The relation represents no authority-bearing role class with bearer eligibility, occupancy, permissions, or lifecycle.'),
+            _question("SIM", UNRESOLVED),
+            _question("SPACE", DOES_NOT_APPLY, 'No spatial, network, or storage layout coordinate domain or migration state is defined here.'),
+            _question("TIME", DOES_NOT_APPLY, 'No temporal clock, sequence ordering, epoch schedule, or duration interval is tracked here.'),
+            _question("TOKEN", UNRESOLVED),
+            _question("TRAIN", DOES_NOT_APPLY, 'The relation declares only direct package composition.'),
             _question("VERIFIER", UNRESOLVED),
         ),
-        expected_operands=(
-            ("dependents", ("vstd-invocation-ledger", "vstd-manifest-write")),
-            ("protocol_exchange", ("vstd-package-worker-exchange",)),
-        ),
+        (('dependents', ('vstd-invocation-ledger', 'vstd-manifest-write')), ('protocol_exchange', ('vstd-package-worker-exchange',))),
     ),
     _record(
         "additional-explicit",
         "vstd-package-worker-exchange",
         "PROTOCOL",
         (
+            "src/verifier/profiles/packaging-current-owner-fixture-inputs-1.json",
             "src/verifier/runtime/emulator_control_execution.py",
             "src/verifier/runtime/emulator_control_worker.py",
+            "src/verifier/runtime/fixture_corpus_execution.py",
+            "src/verifier/runtime/fixture_recovery_host.py",
+            "src/verifier/runtime/fixture_recovery_inputs.py",
+            "src/verifier/runtime/fixture_recovery_journal.py",
             "src/verifier/runtime/package_checker_worker.py",
             "src/verifier/runtime/package_execution.py",
             "src/verifier/runtime/package_execution_observation.py",
+            "src/verifier/runtime/retained_request_execution.py",
             "src/verifier/runtime/token_asset_execution.py",
             "src/verifier/runtime/token_asset_worker.py",
+            "src/verifier/runtime/transaction_authority_execution.py",
             "src/verifier/runtime/worker_protocol_execution.py",
             "src/verifier/runtime/worker_protocol_worker.py",
         ),
@@ -3774,7 +4259,7 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
             _question("IDENTITY", UNRESOLVED),
             _question("MODEL", UNRESOLVED),
             _question("OWNER", UNRESOLVED),
-            _question("RECEIPT", UNRESOLVED),
+            _question("RECEIPT", APPLIES),
             _question("ROLE", UNRESOLVED),
             _question("SIM", UNRESOLVED),
             _question("SPACE", UNRESOLVED),
@@ -3810,7 +4295,7 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
             _question("COLLECTIVE", UNRESOLVED),
             _question("DATA", UNRESOLVED),
             _question("ENV", UNRESOLVED),
-            _question("EVENT", UNRESOLVED),
+            _question("EVENT", APPLIES),
             _question("GRAPH", UNRESOLVED),
             _question("HARDWARE", UNRESOLVED),
             _question("HARNESS", UNRESOLVED),
@@ -3823,8 +4308,8 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
             _question("ROLE", APPLIES),
             _question("SIM", UNRESOLVED),
             _question("SPACE", UNRESOLVED),
-            _question("TIME", UNRESOLVED),
-            _question("TOKEN", UNRESOLVED),
+            _question("TIME", APPLIES),
+            _question("TOKEN", APPLIES),
             _question("TRAIN", UNRESOLVED),
             _question("VERIFIER", UNRESOLVED),
         ),
@@ -3907,7 +4392,7 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
             _question("IDENTITY", UNRESOLVED),
             _question("MODEL", UNRESOLVED),
             _question("OWNER", UNRESOLVED),
-            _question("RECEIPT", UNRESOLVED),
+            _question("RECEIPT", APPLIES),
             _question("ROLE", UNRESOLVED),
             _question("SIM", UNRESOLVED),
             _question("SPACE", UNRESOLVED),
@@ -4520,7 +5005,7 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
             _question("IDENTITY", UNRESOLVED),
             _question("MODEL", UNRESOLVED),
             _question("OWNER", UNRESOLVED),
-            _question("RECEIPT", UNRESOLVED),
+            _question("RECEIPT", APPLIES),
             _question("ROLE", UNRESOLVED),
             _question("SIM", UNRESOLVED),
             _question("SPACE", UNRESOLVED),
@@ -4936,10 +5421,11 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
             "scripts/render_self_polish_native_case_module.py",
         ),
         "Trusted maintainer import, digest/capacity policy check and generated native-case module publication.",
-        "Dynamically invoking the selected builder and writing generated Python changes local state and therefore needs explicit authority, effect, policy and failure treatment.",
+        "The selected builder invokes local checkers and writes generated modules. Host qualification records the interpreter, platform and machine identity together with both output digests.",
         "This route is not a sandbox; target writes are direct and non-atomic with no exclusive lock, durability, rollback, installation, semantic-correctness or tier-PASS guarantee.",
         (
             "ACTUATOR",
+            "MEASUREMENT",
             "POLICY",
         ),
         (),
@@ -5096,7 +5582,7 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
             _question("IDENTITY", UNRESOLVED),
             _question("MODEL", UNRESOLVED),
             _question("OWNER", UNRESOLVED),
-            _question("RECEIPT", UNRESOLVED),
+            _question("RECEIPT", APPLIES),
             _question("ROLE", UNRESOLVED),
             _question("SIM", UNRESOLVED),
             _question("SPACE", UNRESOLVED),
@@ -5298,11 +5784,12 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
             "scripts/fixtures/self_polish_native_tier4_seed.json",
         ),
         "Route-bound request, policy, evidence and negative/unknown specimen generation for self-polish Tiers 3 through 9.",
-        "The corpus fixes admission policy, while the Tier-3 builder also acquires the current Python-reported machine identity for MODEL-3.2 and therefore has bounded observation responsibilities.",
+        "The corpus fixes reference-case policy. The Tier-3 builder can write its generated Python block and uses a declared machine literal in the selected model case.",
         "These are synthetic specimens plus one uncalibrated machine string, not hardware attestation, physical telemetry, execution provenance, whole-tier conformance, installation or release evidence.",
         (
             "MEASUREMENT",
             "SENSOR",
+            "TRANSACTION",
         ),
         (),
         (
@@ -5466,7 +5953,7 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
             _question("IDENTITY", UNRESOLVED),
             _question("MODEL", UNRESOLVED),
             _question("OWNER", UNRESOLVED),
-            _question("RECEIPT", UNRESOLVED),
+            _question("RECEIPT", APPLIES),
             _question("ROLE", UNRESOLVED),
             _question("SIM", UNRESOLVED),
             _question("SPACE", UNRESOLVED),
@@ -5514,7 +6001,7 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
             _question("IDENTITY", UNRESOLVED),
             _question("MODEL", UNRESOLVED),
             _question("OWNER", UNRESOLVED),
-            _question("RECEIPT", UNRESOLVED),
+            _question("RECEIPT", APPLIES),
             _question("ROLE", UNRESOLVED),
             _question("SIM", UNRESOLVED),
             _question("SPACE", UNRESOLVED),
@@ -6065,9 +6552,10 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
             "src/verifier/runtime/transaction_execution.py",
         ),
         "Deterministic in-memory two-resource transaction coordinator with a hash-chained journal.",
-        "Prepare, commit, abort, compensate and reconcile are state transitions over an append-only journal with retry and compensation rules, which is TRANSACTION. The closed phase and replay state machine is PROTOCOL, and the keyed authorization over canonical request bodies with precondition gating is POLICY.",
+        "Prepare, commit, abort, compensate and reconcile are state transitions over a local hash-linked journal with retry and compensation rules, which is TRANSACTION. The same mutable in-memory journal and reconciliation provide a bounded LEDGER history; the append method does not make the public list immutable. The closed phase and replay state machine is PROTOCOL, and keyed authorization over canonical request bodies with precondition gating is POLICY.",
         "Mutates only in-memory LocalResource dictionaries. Precondition snapshot binding, keyed authorization, replay and bounded retry are established inside this model only. Durability, concurrent writers, external settlement, external atomicity, real authorizer identity and any finality beyond the local final record are NOT_ESTABLISHED, and the coordinator performs no external actuation.",
         (
+            "LEDGER",
             "POLICY",
             "PROTOCOL",
         ),
@@ -6128,11 +6616,11 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
             _question("BOT", UNRESOLVED),
             _question("COLLECTIVE", UNRESOLVED),
             _question("DATA", UNRESOLVED),
-            _question("ENV", UNRESOLVED),
+            _question("ENV", APPLIES),
             _question("EVENT", UNRESOLVED),
             _question("GRAPH", UNRESOLVED),
             _question("HARDWARE", UNRESOLVED),
-            _question("HARNESS", UNRESOLVED),
+            _question("HARNESS", APPLIES),
             _question("HUMAN", UNRESOLVED),
             _question("HYPER", UNRESOLVED),
             _question("IDENTITY", UNRESOLVED),
@@ -6178,13 +6666,13 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
             _question("EVENT", UNRESOLVED),
             _question("GRAPH", UNRESOLVED),
             _question("HARDWARE", UNRESOLVED),
-            _question("HARNESS", UNRESOLVED),
+            _question("HARNESS", APPLIES),
             _question("HUMAN", UNRESOLVED),
             _question("HYPER", UNRESOLVED),
             _question("IDENTITY", UNRESOLVED),
             _question("MODEL", UNRESOLVED),
             _question("OWNER", UNRESOLVED),
-            _question("RECEIPT", UNRESOLVED),
+            _question("RECEIPT", APPLIES),
             _question("ROLE", UNRESOLVED),
             _question("SIM", UNRESOLVED),
             _question("SPACE", UNRESOLVED),
@@ -6509,9 +6997,29 @@ def validate_behavioral_evidence(root: Path) -> tuple[BehavioralEvidence, ...]:
 # literal above, and this digest binds the module that declares them.
 _DECLARED_SOURCE_BINDINGS = (
     DeclaredSourceBinding(
+        "vstd-package-source-profile-pending-codec",
+        "src/verifier/runtime/package_source_profile_pending.py",
+        "sha256:2502f21e4578cbf797db3228061f0354937414211d663392fb14ebbc1197dc85",
+    ),
+    DeclaredSourceBinding(
+        "vstd-package-source-profile-pending-codec",
+        "src/verifier/runtime/package_source_profile_carry.py",
+        'sha256:6b75dc67e66c7bc6fd577b81001ca2d2e58314b9d5fb679cffe1f685be73740d',
+    ),
+    DeclaredSourceBinding(
+        "vstd-package-source-profile-pending-view",
+        "src/verifier/runtime/package_source_profile_pending_view.py",
+        "sha256:3421ef2615f4b5125fe4741c131985bd390df6564e9c02591bcf20618495d88c",
+    ),
+    DeclaredSourceBinding(
+        "vstd-package-source-profile-diagnostic",
+        "src/verifier/runtime/package_source_profile_diagnostic.py",
+        "sha256:a93cf77e85cce55cf2a5552fcd6952e7df2ff982b2e1cbc3bd7eaf799415d930",
+    ),
+    DeclaredSourceBinding(
         "vstd-package-worker-dependency-relation",
         "src/verifier/runtime/package_protocol_dependency_relation.py",
-        "sha256:2892284881647e60f31d5156d2caa8cf8dc193248e478787b52b0b79ef3391f9",
+        "sha256:2a3647ad7b15a0d853c4bc46ba0182506e814138c54dd77f23c3219343289770",
     ),
 )
 
@@ -6563,7 +7071,10 @@ def current_source_partition() -> tuple[SemanticOwnershipSpec, ...]:
         *ownership.TEST_FIXTURE_OWNERSHIP_SPECS,
         *ownership.NORMATIVE_ASSET_OWNERSHIP_SPECS,
     )
-    excluded = {id(spec) for spec in (*named, *imported)}
+    # Reviewed retained owners keep their complete separate audit questions.
+    excluded = {id(spec) for spec in (
+        *named, *imported, *ownership.REVIEWED_RETAINED_OWNER_SPECS
+    )}
     additional = tuple(
         spec
         for spec in ownership.SEMANTIC_OWNERSHIP_SPECS
@@ -6573,9 +7084,9 @@ def current_source_partition() -> tuple[SemanticOwnershipSpec, ...]:
 
 
 def _catalog_check() -> None:
-    if len(RUNTIME_ORIGINAL_KIND_AUDITS) != 122:
+    if len(RUNTIME_ORIGINAL_KIND_AUDITS) != 125:
         raise AssertionError("runtime original-kind object denominator differs")
-    if len({row.object_id for row in RUNTIME_ORIGINAL_KIND_AUDITS}) != 122:
+    if len({row.object_id for row in RUNTIME_ORIGINAL_KIND_AUDITS}) != 125:
         raise AssertionError("runtime original-kind object ids overlap")
     profile_ids = {
         assignment.object_id for assignment in RUNTIME_PARTIAL_PROFILE.assignments
@@ -6606,13 +7117,13 @@ def _catalog_check() -> None:
         unresolved += sum(
             question.status == UNRESOLVED for question in row.questions
         )
-    if established != 176:
+    if established != 264:
         raise AssertionError("runtime original-kind APPLIES denominator differs")
     if len(_BEHAVIORAL_BY_CELL) != len(_BEHAVIORAL_EVIDENCE):
         raise AssertionError("runtime behavioral evidence cell is duplicated")
     if excluded != len(_EXCLUSION_REVIEWS):
         raise AssertionError("runtime original-kind DOES_NOT_APPLY denominator differs")
-    if unresolved != 2872:
+    if unresolved != 2844:
         raise AssertionError("runtime original-kind unresolved denominator differs")
 
 
@@ -6638,7 +7149,7 @@ def validate_runtime_review(root: Path) -> dict[str, dict[str, Any]]:
 
 
 def review_document() -> dict[str, Any]:
-    """Return the complete 120-by-25 audit without upgrading UNKNOWN items.
+    """Return the complete 125-by-25 audit without upgrading UNKNOWN items.
 
     Source coordinates are validated first, so a drifted ownership source fails
     closed on this default path.  Byte-level evidence needs ``validate_runtime_review``.

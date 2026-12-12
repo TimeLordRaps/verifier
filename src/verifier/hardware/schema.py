@@ -9,8 +9,9 @@ from __future__ import annotations
 from dataclasses import fields, is_dataclass
 from enum import Enum
 import types
-from typing import Any, Union, get_args, get_origin, get_type_hints
+from typing import Any, Union, get_args, get_origin
 
+from .canonical import StrictDecodingError, resolve_dataclass_field_types
 from .models import AcceleratorProfile, VSTD3Receipt
 
 
@@ -53,7 +54,10 @@ class _SchemaBuilder:
         if not is_dataclass(model_type):
             raise TypeError(f"cannot generate schema for {model_type!r}")
         self.definitions[name] = {}
-        hints = get_type_hints(model_type)
+        try:
+            hints = resolve_dataclass_field_types(model_type)
+        except StrictDecodingError as exc:
+            raise TypeError(str(exc)) from exc
         properties = {
             field.name: self._field_schema(model_type, field.name, hints[field.name])
             for field in fields(model_type)

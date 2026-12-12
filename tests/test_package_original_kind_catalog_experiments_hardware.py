@@ -818,16 +818,16 @@ def test_overlay_totals_and_source_decisions_are_unchanged() -> None:
     assert set(BEHAVIOR_OVERLAY) == {
         row.object_id for row in EXPERIMENTS_HARDWARE_ORIGINAL_KIND_AUDITS
     }
-    assert sum(len(entry["applies"]) for entry in BEHAVIOR_OVERLAY.values()) == OVERLAY_TOTALS["applies"] == 56
+    assert sum(len(entry["applies"]) for entry in BEHAVIOR_OVERLAY.values()) == OVERLAY_TOTALS["applies"] == 57
     retained = sum(len(entry["dne"]) for entry in BEHAVIOR_OVERLAY.values())
     downgraded = sum(len(entry["blocked"]) for entry in BEHAVIOR_OVERLAY.values())
     assert retained == OVERLAY_TOTALS["dne"]
     assert downgraded == OVERLAY_DOWNGRADE_TOTALS["dne"]
     assert retained + downgraded == PRIOR_OVERLAY_DNE_CLAIMS == 710
     assert EFFECTIVE_TOTALS == {
-        "applies": 161,
+        "applies": 162,
         "dne": 27 + retained,
-        "unresolved": 1418 - 56 - retained,
+        "unresolved": 1418 - 57 - retained,
     }
     _overlay_check()
 
@@ -1190,3 +1190,53 @@ def test_pinned_one_hop_scan_does_not_hide_transitive_process_launch() -> None:
         "AGENT": "PROCESS_LAUNCH:1",
     }
 
+
+@pytest.mark.parametrize("alteration", ["none", "source", "reason"])
+def test_retained_behavior_requires_exact_source_closure_and_enrolled_reason(tmp_path, alteration):
+    from verifier.runtime import package_original_kind_catalog_experiments_hardware as catalog
+    owner, kind = "vstd-bounded-completeness-verifier", "DATA"
+    audit = _overlay_row(owner)
+    (tmp_path / "objects.vstd").write_bytes(b"{}")
+    _, paths = catalog._RETAINED_BEHAVIOR_CLOSURES[owner]
+    files = {}
+    for path in paths:
+        source = tmp_path / path
+        source.parent.mkdir(parents=True, exist_ok=True)
+        raw = (REPO_ROOT / path).read_bytes()
+        source.write_bytes(raw)
+        files[path] = "sha256:" + sha256(raw).hexdigest()
+    reason = next(text for role, text, _ in BEHAVIOR_OVERLAY[owner]["applies"] if role == kind)
+    cell = {"status": APPLIES, "reason": "Behavior overlay APPLIES: " + reason,
+            "evidence": [{"path": path, "sha256": files[path]} for path in sorted(audit.expected_owned_paths)]}
+    rows = {owner: {"classification": {kind: cell}}}
+    if alteration == "source":
+        source.write_bytes(raw + b" changed")
+        files[path] = "sha256:" + sha256(source.read_bytes()).hexdigest()
+    elif alteration == "reason":
+        cell["reason"] += " changed"
+    if alteration == "none":
+        assert catalog.retained_behavior_answers(tmp_path, rows, files) == {(owner, kind): cell}
+    else:
+        with pytest.raises(ValueError, match="RETAINED_(SOURCE|ANSWER)_DIFFERS"):
+            catalog.retained_behavior_answers(tmp_path, rows, files)
+
+
+def test_retained_sibling_role_evidence_is_independent():
+    from verifier.runtime import package_original_kind_catalog_experiments_hardware as catalog
+    from verifier.runtime.package_semantic_review_scripts import _assert_unaliased
+
+    owner = "vstd-vgsat-public-result-records"
+    kinds, paths = catalog._RETAINED_BEHAVIOR_CLOSURES[owner]
+    files = {path: "sha256:" + sha256((REPO_ROOT / path).read_bytes()).hexdigest() for path in paths}
+    cells = {
+        kind: {"status": APPLIES, "reason": "Behavior overlay APPLIES: " + reason,
+               "evidence": [{"path": path, "sha256": files[path]}
+                            for path in sorted(_overlay_row(owner).expected_owned_paths)]}
+        for kind, reason, _ in BEHAVIOR_OVERLAY[owner]["applies"] if kind in kinds
+    }
+    assert set(cells) == {"ENV", "HARDWARE"}
+    retained = catalog.retained_behavior_answers(REPO_ROOT, {owner: {"classification": cells}}, files)
+    assert retained == {(owner, kind): cell for kind, cell in cells.items()}
+    _assert_unaliased(retained, code="SIBLING_ROLE_EVIDENCE_ALIASED")
+    retained[owner, "ENV"]["evidence"][0]["sha256"] = "changed"
+    assert retained[owner, "HARDWARE"] == cells["HARDWARE"]

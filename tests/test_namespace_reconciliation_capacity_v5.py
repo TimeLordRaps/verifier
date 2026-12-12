@@ -410,22 +410,50 @@ def test_current_package_classification_fits_without_losing_object_specific_rows
         documented_applicability_answers=documented_answers,
     )
 
-    # Every object keeps one cell per installed non-OBJECT kind (37 for the 38-kind
-    # namespace).  Without a refutation context no non-applicability is established, so
-    # each sole-root APPLIES answer conservatively retains its kind's obligations;
-    # these counts pin the current compiled-registry plus authored-reasons shape.
-    assert len(classified["objects"]) == len(namespace["objects"]) == 468
-    assert sum(len(row["classification"]) for row in classified["objects"]) == 468 * 37
-    assert len(documented_answers) == 13_321
-    # Retention-only roles stay in the demanded denominator but do not
-    # manufacture structural financial agency.  The three sole-ledger APPLIES
-    # decisions for the model, owner, and token FINBOT cells conservatively
-    # restore nine kind obligations: three non-applicability findings are
-    # replaced by nine open obligation-evidence findings.
-    assert (
-        len(classified["required_obligations"]),
-        len(classified["findings"]),
-    ) == (13_071, 8_763)
+    # The real package is the capacity workload. Check every input coordinate,
+    # including retained roles whose classification is still unresolved.
+    manifest_ids = {row["object_id"] for row in namespace["objects"]}
+    rows = classified["objects"]
+    assert len(rows) == len(manifest_ids) >= 472
+    assert {row["object_id"] for row in rows} == manifest_ids
+    expected_kinds = set(registry) - {"OBJECT"}
+    assert len(expected_kinds) >= 37
+    for row in rows:
+        assert sorted(cell["kind"] for cell in row["classification"]) == sorted(expected_kinds)
+
+    expected_answers = {
+        (answer["object_id"], answer["object_kind"], answer["reason_id"])
+        for answer in documented_answers
+    }
+    # The sole ledger retains these financial-role obligations even when a
+    # source-level denial is present.
+    assert {"vstd-model", "vstd-owner", "vstd-token"} <= {
+        object_id for object_id, kind, _ in expected_answers if kind == "FINBOT"
+    }
+    necessary_by_id = {row["object_id"]: set(row["necessary_kinds"]) for row in rows}
+    assert all(kind in necessary_by_id[object_id] for object_id, kind, _ in expected_answers)
+    assert {
+        (row["object_id"], cell["kind"], cell["reason_id"])
+        for row in rows
+        for cell in row["classification"]
+        if cell.get("reason_decision") == "APPLIES"
+    } == expected_answers
+    expected_required = {
+        (row["object_id"], obligation["id"])
+        for row in rows
+        for obligation in namespace_contracts.requirements_for(registry, row["effective_kinds"])
+    }
+    required = classified["required_obligations"]
+    assert len(required) == len(expected_required)
+    assert {(row["object_id"], row["id"]) for row in required} == expected_required
+    assert {
+        (row["object_id"], row["obligation_id"], row["status"])
+        for row in classified["findings"]
+        if row["code"] == "NAMESPACE_OBLIGATION_EVIDENCE_UNRESOLVED"
+    } == {
+        (row["object_id"], row["id"], row["status"])
+        for row in required if row["status"] != "PASS"
+    }
     contracts = {row["id"]: row for row in classified["obligation_contracts"]}
     assert contracts
     assert all(
@@ -659,3 +687,31 @@ def test_package_profile_node_ceiling_remains_finite() -> None:
         namespace_manifest.structure_node_count(payload)
     returncode, receipt = _run_node(payload)
     assert (returncode, receipt) == (1, CAPACITY)
+
+
+def test_reconciler_linear_stdin_and_codepoint_key_ordering() -> None:
+    """Linear chunk accumulation preserves exact byte limits and Unicode code-point sorting."""
+    _node_executable()
+    # Surrogate-pair code point U+1F600 must sort after BMP U+E000, matching Python canonical JSON.
+    obj = _object(0)
+    obj["payload"] = {"\uE000": 1, "\U0001F600": 2, "ascii": 3}
+    raw, registry = _manifest(objects=[obj])
+    payload = _payload(raw, registry, transport_profile="STANDARD")
+    returncode, receipt = _run_node(payload)
+    assert returncode == 0, receipt
+    from verifier.runtime.self_polish_estate import bytes_digest
+    assert receipt["manifest_digest"] == bytes_digest(raw)
+
+    # Exact STANDARD 16 MiB transport ceiling must still fail closed on 1 byte over.
+    base = _payload(raw, registry, transport_profile="STANDARD")
+    base["padding"] = ""
+    overhead = len(canonical_bytes(base))
+    exact_fit = 16 * MIB - overhead
+    base["padding"] = "a" * exact_fit
+    assert len(canonical_bytes(base)) == 16 * MIB
+    rc_fit, _ = _run_node(base)
+    assert rc_fit == 0
+    base["padding"] = "a" * (exact_fit + 1)
+    assert len(canonical_bytes(base)) == 16 * MIB + 1
+    rc_over, rec_over = _run_node(base)
+    assert (rc_over, rec_over) == (1, CAPACITY)

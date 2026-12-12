@@ -1,5 +1,7 @@
 """Finite simulated CONTROLLER and ACTUATOR checks for Verifier Standard (VSTD).
 
+Terminology: hash-based message authentication code (HMAC).
+
 The selected implementation is the reference firmware emulator. Its commands,
 feedback, capacity, reset, feedback-withdrawal, competing-command and recovery
 transitions are executable software observations; they do not establish

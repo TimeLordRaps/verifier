@@ -792,7 +792,7 @@ def test_cross_platform_comparability_uses_three_native_operating_systems() -> N
         for item in observation["strategy"]["matrix"]["include"]
     }
     assert runner_platforms == {
-        ("ubuntu-latest", "Linux"),
+        ("ubuntu-24.04", "Linux"),
         ("windows-latest", "Windows"),
         ("macos-15-intel", "Darwin"),
     }
@@ -802,12 +802,21 @@ def test_cross_platform_comparability_uses_three_native_operating_systems() -> N
         if str(step.get("uses", "")).startswith("actions/setup-python@")
     )
     assert observation_setup["with"]["python-version"] == "3.12.10"
+    assert observation["needs"] == ["release-integrity"]
+    download = next(
+        step for step in observation["steps"]
+        if str(step.get("uses", "")).startswith("actions/download-artifact@")
+    )
+    assert download["with"]["name"] == "release-integrity-ubuntu-latest"
     observation_commands = "\n".join(
         str(step.get("run", "")) for step in observation["steps"]
     )
     assert "platform.system()" in observation_commands
     assert "vstd validate" in observation_commands
     assert "vstd reproduce" in observation_commands
+    assert "dist/platform-install" in observation_commands
+    assert "python -m pip install ." not in observation_commands
+    assert "git status --porcelain" in observation_commands
 
     aggregate = jobs["platform-comparability"]
     aggregate_commands = "\n".join(
@@ -858,7 +867,7 @@ def test_portable_python_contracts_cover_x64_and_arm64_platforms() -> None:
     assert "python -u -m pytest -vv -s --durations=10 --timeout=60" in commands
     assert "tests/test_" not in commands
     assert "platform-environment.json" in commands
-    assert "--junitxml=platform-contracts.xml" in commands
+    assert '--junitxml="${{ runner.temp }}/platform-contracts.xml"' in commands
     assert commands.index("write(json.dumps(observed") < commands.index("assert actual")
     assert contracts["steps"].index(
         next(
@@ -892,8 +901,8 @@ def test_portable_python_contracts_cover_x64_and_arm64_platforms() -> None:
         if "upload-artifact@" in str(step.get("uses", ""))
     )
     assert set(upload["with"]["path"].splitlines()) == {
-        "platform-environment.json",
-        "platform-contracts.xml",
+        "${{ runner.temp }}/platform-environment.json",
+        "${{ runner.temp }}/platform-contracts.xml",
     }
     assert upload["with"]["if-no-files-found"] == "error"
     assert upload["if"] == (
@@ -966,6 +975,7 @@ def test_generated_reference_projects_numeric_polish_tier_arguments_exactly() ->
             "--json",
             "--manifest-refresh",
             "--manifest-refresh-journal",
+            "--manifest-review-policy",
         ),
         "1": (
             "--union-authority",
@@ -986,6 +996,9 @@ def test_generated_reference_projects_numeric_polish_tier_arguments_exactly() ->
             "--json",
                 "--manifest-refresh",
                 "--manifest-refresh-journal",
+                "--manifest-review-policy",
+                "--worker-authority",
+                "--worker-authority-digest",
             "--package-graph",
             "--package-obligation-cards",
             "--package-obligation-manifest",
@@ -1038,6 +1051,9 @@ def test_generated_reference_projects_numeric_polish_tier_arguments_exactly() ->
             "--json",
                 "--manifest-refresh",
                 "--manifest-refresh-journal",
+                "--manifest-review-policy",
+                "--worker-authority",
+                "--worker-authority-digest",
             "--tier1-report",
             "--tier1-report-digest",
             "--progression-selection",
@@ -1054,6 +1070,9 @@ def test_generated_reference_projects_numeric_polish_tier_arguments_exactly() ->
             "--native-specimens",
             "--manifest-refresh",
             "--manifest-refresh-journal",
+            "--manifest-review-policy",
+            "--worker-authority",
+            "--worker-authority-digest",
         ),
     }
 
@@ -1074,7 +1093,7 @@ def test_generated_reference_projects_numeric_polish_tier_arguments_exactly() ->
     assert projected == expected
     commands = module._cli_commands()
     progs = [str(command["prog"]) for command in commands]
-    assert len(progs) == len(set(progs)) == 122
+    assert len(progs) == len(set(progs)) == 125
 
     for tier, names in expected.items():
         article = page.split(f'id="cli-vstd-polish-{tier}"', 1)[1].split(

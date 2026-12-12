@@ -37,8 +37,14 @@ EXPECTED_OBJECT_IDS = (
     "vstd-core-self-polish-assessor",
     "vstd-added-kind-behavioral-verifier",
     "vstd-asset-tier0-execution-verifier",
+    'vstd-package-source-profile-pending-codec',
+    'vstd-package-source-profile-pending-view',
+    'vstd-package-source-profile-diagnostic',
 )
 EXPECTED_PATHS = {
+    'vstd-package-source-profile-pending-codec': ('src/verifier/runtime/package_source_profile_carry.py', 'src/verifier/runtime/package_source_profile_pending.py'),
+    'vstd-package-source-profile-pending-view': ('src/verifier/runtime/package_source_profile_pending_view.py',),
+    'vstd-package-source-profile-diagnostic': ('src/verifier/runtime/package_source_profile_diagnostic.py',),
     "vstd-added-kind-behavioral-verifier": (
         "src/verifier/domains/contracts/finbot_checks.py",
         "src/verifier/domains/contracts/market_checks.py",
@@ -90,6 +96,9 @@ ADDED_KIND_APPLICABILITY = {
 
 
 EXPECTED_APPLICABILITY = {
+    'vstd-package-source-profile-pending-codec': set(),
+    'vstd-package-source-profile-pending-view': set(),
+    'vstd-package-source-profile-diagnostic': set(),
     "vstd-added-kind-behavioral-verifier": ADDED_KIND_APPLICABILITY,
     "vstd-asset-tier0-execution-verifier": {"POLICY"},
     "vstd-verifier-native-execution-controller": {
@@ -354,14 +363,14 @@ def _workspace(tmp_path: Path) -> tuple[Path, dict[str, dict], dict[str, str]]:
     return tmp_path, rows, files
 
 
-def test_review_document_has_exact_complete_eight_object_denominator():
+def test_review_document_has_exact_complete_selected_object_denominator():
     catalog = review.review_document()
     registry = namespace_registry()
 
     assert tuple(catalog) == review.VERIFIER_OBJECT_IDS == EXPECTED_OBJECT_IDS
     assert set(catalog) == set(EXPECTED_PATHS) == set(EXPECTED_APPLICABILITY)
-    assert len(catalog) == 8
-    assert sum(len(row["classification"]) for row in catalog.values()) == 96
+    assert len(catalog) == 11
+    assert sum(len(row["classification"]) for row in catalog.values()) == 132
     assert sum(len(row["declarations"]) for row in catalog.values()) == 129
 
     for object_id, item in catalog.items():
@@ -2020,3 +2029,38 @@ def test_observer_transaction_and_actuator_are_unresolved_never_refuted_or_evide
 )
 def test_refutation_inversion_text_is_detected(reason):
     assert _asserts_refutation(reason)
+
+
+def test_diagnostic_review_rows_preserve_unknown_and_refuse_unreviewed_roles(monkeypatch):
+    ids = review._DIAGNOSTIC_REVIEW_IDS
+    document = review.review_document()
+    for object_id in ids:
+        item = document[object_id]
+        assert item["primary_kind"] == "VERIFIER"
+        assert tuple(item["owned_paths"]) == EXPECTED_PATHS[object_id]
+        assert item["declarations"] == {}
+        assert all(cell["status"] == "UNRESOLVED" and cell["evidence_paths"] == []
+                   for cell in item["classification"].values())
+        assert item["claim_boundary"] == review._DIAGNOSTIC_REVIEW_BOUNDARY
+        changed = dataclasses.replace(review._REVIEWS[object_id], applicable=("POLICY",))
+        with monkeypatch.context() as patch:
+            patch.setitem(review._REVIEWS, object_id, changed)
+            with pytest.raises(AssertionError, match="diagnostic added-kind state differs"):
+                review._catalog_check()
+    for object_id in EXPECTED_OBJECT_IDS[:-3]:
+        assert document[object_id]["claim_boundary"] == review.CLAIM_BOUNDARY
+
+
+@pytest.mark.parametrize("object_id", ("vstd-package-source-profile-pending-codec", "vstd-package-source-profile-pending-view", "vstd-package-source-profile-diagnostic"))
+@pytest.mark.parametrize("failure", ("dropped", "changed"))
+def test_diagnostic_review_rejects_owned_path_drift_atomically(tmp_path, object_id, failure):
+    root, rows, files = _workspace(tmp_path)
+    path = EXPECTED_PATHS[object_id][0]
+    if failure == "dropped":
+        rows[object_id]["surfaces"] = []
+    else:
+        (root / path).write_bytes(b"changed source")
+    before = deepcopy(rows)
+    with pytest.raises(ValueError, match="PACKAGE_SEMANTIC_REVIEW_"):
+        review.apply_package_semantic_review_verifier(root, rows, files)
+    assert rows == before

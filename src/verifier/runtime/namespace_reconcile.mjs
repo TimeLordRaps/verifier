@@ -18,12 +18,26 @@ const PACKAGE_OUTPUT_BYTES = 64 * 1024 * 1024;
 const DERIVED_ITEMS = 65536;
 const DERIVED_OUTPUT_BYTES = 12 * 1024 * 1024;
 const compare = (left, right) => {
-  const a = Array.from(left, ch => ch.codePointAt(0));
-  const b = Array.from(right, ch => ch.codePointAt(0));
-  for (let i = 0; i < Math.min(a.length, b.length); i++) {
-    if (a[i] !== b[i]) return a[i] - b[i];
+  let i = 0;
+  let j = 0;
+  const n = left.length;
+  const m = right.length;
+  while (i < n && j < m) {
+    let a = left.charCodeAt(i);
+    let b = right.charCodeAt(j);
+    if (a >= 0xD800 || b >= 0xD800) {
+      a = left.codePointAt(i);
+      b = right.codePointAt(j);
+      if (a !== b) return a - b;
+      i += a > 0xFFFF ? 2 : 1;
+      j += b > 0xFFFF ? 2 : 1;
+    } else {
+      if (a !== b) return a - b;
+      i += 1;
+      j += 1;
+    }
   }
-  return a.length - b.length;
+  return (n - i) - (m - j);
 };
 const canonical = value => {
   if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
@@ -50,12 +64,15 @@ const countNodes = (value, limit) => {
 };
 
 async function main() {
-  let raw = "";
-  process.stdin.setEncoding("utf8");
+  const chunks = [];
+  let rawBytes = 0;
   for await (const chunk of process.stdin) {
-    raw += chunk;
-    requireCapacity(Buffer.byteLength(raw) <= 64 * 1024 * 1024, "input capacity");
+    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, "utf8");
+    rawBytes += buf.length;
+    requireCapacity(rawBytes <= 64 * 1024 * 1024, "input capacity");
+    chunks.push(buf);
   }
+  const raw = Buffer.concat(chunks, rawBytes).toString("utf8");
   const input = JSON.parse(raw);
   requireThat(["STANDARD", "PACKAGE_GRAPH"].includes(input.transport_profile),
     "transport profile");
@@ -63,7 +80,7 @@ async function main() {
   const inputLimit = (packageGraph ? 64 : 16) * 1024 * 1024;
   const nodeLimit = packageGraph ? PACKAGE_NODES : STANDARD_NODES;
   const outputLimit = packageGraph ? PACKAGE_OUTPUT_BYTES : STANDARD_OUTPUT_BYTES;
-  requireCapacity(Buffer.byteLength(raw) <= inputLimit, "input capacity");
+  requireCapacity(rawBytes <= inputLimit && Buffer.byteLength(raw) <= inputLimit, "input capacity");
   countNodes(input, nodeLimit);
   const manifest = JSON.parse(input.manifest);
   countNodes(manifest, nodeLimit);
@@ -112,6 +129,46 @@ async function main() {
       documentedApplicability.set(key, answer.reason_id);
     }
     documentedBinding.documented_applicability_digest = sha256(canonical(binding));
+  }
+  const independentRequired = new Map();
+  const requiredBinding = {};
+  if (input.exact_required_bindings !== undefined) {
+    const binding = input.exact_required_bindings;
+    requireThat(binding !== null && typeof binding === "object" && !Array.isArray(binding)
+      && JSON.stringify(Object.keys(binding).sort()) === JSON.stringify(["bindings", "manifest_digest", "reason_ir_digest"]),
+      "independent required binding shape");
+    requireThat(binding.manifest_digest === sha256(input.manifest), "independent required manifest identity");
+    requireThat(typeof binding.reason_ir_digest === "string" && /^sha256:[0-9a-f]{64}$/.test(binding.reason_ir_digest)
+      && (input.documented_applicability === undefined
+        || input.documented_applicability.reason_ir_digest === binding.reason_ir_digest), "independent required reason identity");
+    requireThat(Array.isArray(binding.bindings) && binding.bindings.length > 0, "independent required bindings empty");
+    const registered = new Set();
+    for (const [kind, contract] of registry) {
+      for (const obligation of contract.obligations) {
+        if (!obligation.id.startsWith(kind + "-0.")) continue;
+        requireThat(!registered.has(obligation.id), "ambiguous independent required coordinate");
+        registered.add(obligation.id);
+      }
+    }
+    const seenReasonIds = new Set();
+    let previous = null;
+    for (const row of binding.bindings) {
+      requireThat(row !== null && typeof row === "object" && !Array.isArray(row)
+        && JSON.stringify(Object.keys(row).sort()) === JSON.stringify(["coordinate", "decision", "object_id", "reason_id"]),
+        "independent required row shape");
+      requireThat(row.decision === "REQUIRED" && typeof row.reason_id === "string" && row.reason_id.length > 0
+        && typeof row.object_id === "string" && rowsById.has(row.object_id)
+        && typeof row.coordinate === "string" && registered.has(row.coordinate), "independent required row identity");
+      requireThat(previous === null || compare(previous.object_id, row.object_id) < 0
+        || (previous.object_id === row.object_id && compare(previous.coordinate, row.coordinate) < 0),
+        "independent required coordinate order or duplicate");
+      requireThat(!seenReasonIds.has(row.reason_id), "duplicate independent required reason");
+      if (!independentRequired.has(row.object_id)) independentRequired.set(row.object_id, []);
+      independentRequired.get(row.object_id).push(row.coordinate);
+      seenReasonIds.add(row.reason_id);
+      previous = row;
+    }
+    requiredBinding.exact_required_binding_digest = sha256(canonical(binding));
   }
   const established = new Map();
   for (const verdict of typedVerdicts) {
@@ -191,8 +248,9 @@ async function main() {
         for (const ancestor of parents(kind)) effective.add(ancestor);
       }
     }
-    const objectRequirements = [...new Set([...effective].flatMap(kind =>
-      registry.get(kind).obligations.map(row => row.id)))].sort(compare);
+    const roleRequirements = [...effective].flatMap(kind => registry.get(kind).obligations.map(row => row.id));
+    const explicitRequirements = independentRequired.get(object.object_id) ?? [];
+    const objectRequirements = [...new Set([...roleRequirements, ...explicitRequirements])].sort(compare);
     const objectKinds = [...effective].sort(compare);
     derivationItems += objectRequirements.length + objectKinds.length;
     requireCapacity(derivationItems <= DERIVED_ITEMS, "derivation capacity");
@@ -257,6 +315,7 @@ async function main() {
       surface_id: row.surface_id, target_surface_id: row.target_surface_id, target_source_digest: row.target_source_digest
     })))),
     ...documentedBinding,
+    ...requiredBinding,
     ...representationBinding,
     base_composition_digest: sha256(canonical({schema_version: "verifier-object-composition-1", objects: records}))};
   countNodes(receipt, nodeLimit);

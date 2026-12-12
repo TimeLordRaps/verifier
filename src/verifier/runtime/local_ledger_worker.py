@@ -166,6 +166,11 @@ def main() -> int:
         sys.pycache_prefix = str(directory / "empty-bytecode")
         sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
         observations = observe(directory)
+        if request["object_id"] == "vstd-invocation-ledger":
+            from verifier.runtime import local_ledger_history
+            committed = local_ledger_history.append_in_worker(Path.cwd(), request)
+            if committed is not None:
+                observations["host_commissioned_append"] = committed
     after = source_pins()
     if before != after:
         raise ValueError("worker source changed")

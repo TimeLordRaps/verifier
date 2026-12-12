@@ -76,10 +76,10 @@ def test_exact_polish_zero_through_three_denominators_declare_applicability() ->
                          "applicability_digest": obligation.applicability_digest})
 
     routes = [row for row in manifest_gate.obligation_catalog() if row["tier"] in (1, 2, 3)]
-    assert Counter(row["tier"] for row in routes) == {1: 105, 2: 97, 3: 91}
-    assert len(routes) == 293
+    assert Counter(row["tier"] for row in routes) == {1: 106, 2: 99, 3: 93}
+    assert len(routes) == 298
     source = [row for row in routes if package_source_contracts.is_route(row)]
-    assert len(routes) - len(source) == 179
+    assert len(routes) - len(source) == 184
     for route in routes:
         _assert_binding(route)
 
@@ -97,8 +97,8 @@ def test_route_declaration_modes_match_their_installed_trigger_classes() -> None
 
     classes = [source, executions, core, retained_added]
     keys = [{(row["coordinate"], row["obligation_id"]) for row in group} for group in classes]
-    assert sum(len(group) for group in classes) == len(set().union(*keys)) == 293
-    assert (len(source), len(executions), len(core), len(retained_added)) == (114, 45, 113, 21)
+    assert sum(len(group) for group in classes) == len(set().union(*keys)) == 298
+    assert (len(source), len(executions), len(core), len(retained_added)) == (114, 50, 113, 21)
     assert Counter(row["adapter"] for row in retained_added) == {
         "verifier-retained-added-kind-behavioral-1": 9,
         "verifier-retained-agency-surface-1": 9,
@@ -118,8 +118,12 @@ def test_route_declaration_modes_match_their_installed_trigger_classes() -> None
                for row in runtime_variants)
     assert all(row["applicability"]["mode"] == "CONDITIONAL"
                for row in executions + retained_added)
+    typed = [row for row in executions if row["coordinate"] in {"PROTOCOL-2.3", "PROTOCOL-3.3"}]
+    assert len(typed) == 2
+    assert all("exact retained typed-facet request collection" in row["applicability"]["condition"]
+               for row in typed)
     assert all("exact owned" in row["applicability"]["condition"].lower()
-               for row in executions)
+               for row in executions if row not in typed)
 
 
 @pytest.mark.parametrize("change", [

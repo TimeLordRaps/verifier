@@ -8,7 +8,7 @@ from copy import deepcopy
 import json
 from pathlib import Path
 import subprocess
-from typing import Any
+from typing import Any, Sequence
 
 import pytest
 
@@ -67,8 +67,8 @@ def _v5_manifest() -> dict[str, Any]:
     }
 
 
-def _v6_manifest() -> dict[str, Any]:
-    document = deepcopy(_v5_manifest())
+def _v6_manifest(expanded: dict[str, Any] | None = None) -> dict[str, Any]:
+    document = deepcopy(_v5_manifest() if expanded is None else expanded)
     document["schema_version"] = (
         package_manifest.COMPACT_PACKAGE_REPRESENTATION_SCHEMA
     )
@@ -160,8 +160,12 @@ def test_v6_namespace_admission_reconciles_normalized_inline_evidence(
         representations: dict[str, Any] | None = None,
         package_transport: bool = False,
         established_non_applicability: list[dict[str, Any]] | None = None,
+        documented_applicability_answers: Sequence[dict[str, str]] = (),
+        reason_ir_digest: str | None = None,
     ) -> dict[str, Any]:
         del registry, observed, classified, representations, established_non_applicability
+        assert documented_applicability_answers == ()
+        assert reason_ir_digest is None
         reconciled.append((json.loads(selected), package_transport))
         return {"status": "PASS", "reason": "The bounded interpreters agree."}
 
@@ -176,8 +180,37 @@ def test_v6_namespace_admission_reconciles_normalized_inline_evidence(
     assert "evidence_set_digest" not in json.dumps(reconciled[0][0])
 
 
+@pytest.mark.parametrize(
+    ("case", "expected_status", "expected_cell_status", "expected_blockers"),
+    [
+        ("equal", "PASS", "PASS", []),
+        (
+            "missing-same",
+            "UNKNOWN",
+            "UNKNOWN",
+            ["PACKAGE_ADMISSION_SOURCE_CAPTURE_UNAVAILABLE"],
+        ),
+        (
+            "different-observed",
+            "FAIL",
+            "FAIL",
+            ["PACKAGE_ADMISSION_SOURCE_CHANGED"],
+        ),
+        (
+            "missing-plus-known-mismatch",
+            "FAIL",
+            "FAIL",
+            ["PACKAGE_ADMISSION_SOURCE_CHANGED"],
+        ),
+    ],
+)
 def test_v6_full_package_admission_selects_the_compact_outer_manifest(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    case: str,
+    expected_status: str,
+    expected_cell_status: str,
+    expected_blockers: list[str],
 ) -> None:
     from verifier.runtime import (
         namespace_admission,
@@ -190,6 +223,17 @@ def test_v6_full_package_admission_selects_the_compact_outer_manifest(
     raw = canonical_bytes(document) + b"\n"
     (tmp_path / "objects.vstd").write_bytes(raw)
     census_digest = "sha256:" + "c" * 64
+    other_digest = "sha256:" + "d" * 64
+    final_census_digest = (
+        other_digest
+        if case in {"different-observed", "missing-plus-known-mismatch"}
+        else census_digest
+    )
+    extension_census_digest = (
+        None
+        if case in {"missing-same", "missing-plus-known-mismatch"}
+        else census_digest
+    )
     coordinate = {"repository": REMOTE, "revision": REVISION}
     obligations = [
         {
@@ -231,7 +275,7 @@ def test_v6_full_package_admission_selects_the_compact_outer_manifest(
     extension = {
         **common,
         "schema_version": namespace_admission.REPORT_SCHEMA,
-        "source_census_digest": census_digest,
+        "source_census_digest": extension_census_digest,
         "findings": [],
         "object_assessments": [{
             "object_id": graph_id,
@@ -248,7 +292,7 @@ def test_v6_full_package_admission_selects_the_compact_outer_manifest(
     monkeypatch.setattr(
         self_polish_estate,
         "capture_candidate_source_census",
-        lambda root: {"census_digest": census_digest},
+        lambda root: {"census_digest": final_census_digest},
     )
     monkeypatch.setattr(
         tier_zero, "assess_legacy_tier_zero", lambda *args, **kwargs: core,
@@ -265,8 +309,14 @@ def test_v6_full_package_admission_selects_the_compact_outer_manifest(
     )
 
     report = package_admission.assess(tmp_path)
+    fresh_cell = next(
+        row for row in report["obligations"] if row["coordinate"] == "VSTD-T0.7"
+    )
 
-    assert report["status"] == "PASS"
+    assert report["status"] == expected_status
+    assert report["blockers"] == expected_blockers
+    assert fresh_cell["status"] == expected_cell_status
+    assert fresh_cell["blockers"] == expected_blockers
     assert report["manifest_digest"] == self_polish_estate.bytes_digest(raw)
     assert report["package_graph"]["declaration_count"] == len(
         document["namespace"]["objects"]
@@ -280,9 +330,12 @@ def test_v6_package_polish_passes_only_expanded_evidence_to_consumers(
 ) -> None:
     from verifier.runtime import package_polish
 
-    document = _v6_manifest()
+    expanded = _v5_manifest()
+    expanded_before = canonical_bytes(expanded)
+    document = _v6_manifest(expanded)
     raw = canonical_bytes(document) + b"\n"
     (tmp_path / "objects.vstd").write_bytes(raw)
+    (tmp_path / "reasons.vstd").write_text("# Empty fixture ledger.\n", encoding="utf-8")
     coordinate = {"repository": REMOTE, "revision": REVISION}
     source = {"source_census_digest": "sha256:" + "d" * 64}
     received: list[dict[str, Any]] = []
@@ -357,12 +410,13 @@ def test_v6_package_polish_passes_only_expanded_evidence_to_consumers(
     assert "TEST_STOP_AFTER_V6_SELECTION" in report["blockers"]
     assert "PACKAGE_NATIVE_DIAGNOSTICS_NOT_RUN" in report["blockers"]
     assert len(received) == 2
-    assert received[0] == received[1] == _v5_manifest()["namespace"]
+    assert received[0] == received[1] == expanded["namespace"]
     assert "evidence_set_digest" not in json.dumps(received)
     assert report["package_graph"]["declaration_digest"] == value_digest(
-        _v5_manifest()["namespace"]["objects"]
+        expanded["namespace"]["objects"]
     )
     assert "declarations" not in report["package_graph"]
+    assert canonical_bytes(expanded) == expanded_before
 
 
 def test_v6_capacity_replay_uses_the_same_expanded_namespace(
@@ -370,9 +424,12 @@ def test_v6_capacity_replay_uses_the_same_expanded_namespace(
 ) -> None:
     from verifier.runtime import package_polish
 
-    document = _v6_manifest()
+    expanded = _v5_manifest()
+    expanded_before = canonical_bytes(expanded)
+    document = _v6_manifest(expanded)
     raw = canonical_bytes(document) + b"\n"
     (tmp_path / "objects.vstd").write_bytes(raw)
+    (tmp_path / "reasons.vstd").write_text("# Empty fixture ledger.\n", encoding="utf-8")
     coordinate = {"repository": REMOTE, "revision": REVISION}
     source = {"source_census_digest": "sha256:" + "e" * 64}
     received: list[dict[str, Any]] = []
@@ -404,12 +461,12 @@ def test_v6_capacity_replay_uses_the_same_expanded_namespace(
 
     selected = package_polish._source_capacity_binding(tmp_path, 1)
 
-    assert received == [_v5_manifest()["namespace"]]
+    assert received == [expanded["namespace"]]
     assert "evidence_set_digest" not in json.dumps(received)
     assert selected["package_graph"]["declaration_digest"] == value_digest(
-        _v5_manifest()["namespace"]["objects"]
+        expanded["namespace"]["objects"]
     )
     assert selected["package_graph"]["object_payloads_transport"] == (
         "MANIFEST_DIGEST_BOUND_REFERENCES"
     )
-
+    assert canonical_bytes(expanded) == expanded_before

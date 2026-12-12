@@ -436,6 +436,27 @@ def test_a_missing_run_field_fails() -> None:
     assert findings and "no `Repository-check run:`" in findings[0]
 
 
+def test_pre_push_accepts_pending_run_without_claiming_hosted_clearance() -> None:
+    body = "- Repository-check run: PENDING — exact-head run has not completed.\n"
+    findings: list[str] = []
+    GATE.check_machine_read_fields_are_parseable(body, findings, allow_pending=True)
+    assert findings == []
+    strict_findings: list[str] = []
+    GATE.check_machine_read_fields_are_parseable(body, strict_findings)
+    assert strict_findings and "not parseable" in strict_findings[0]
+
+
+def test_pre_push_rejects_ambiguous_pending_run_field() -> None:
+    for body in (
+        "- Repository-check run: PENDING\n- Repository-check run: 1\n",
+        "- Repository-check run: PENDINGLY\n",
+        "- Repository-check run: 123 — stale\n",
+    ):
+        findings: list[str] = []
+        GATE.check_machine_read_fields_are_parseable(body, findings, allow_pending=True)
+        assert findings
+
+
 def _git(root: Path, *args: str) -> str:
     import subprocess
 

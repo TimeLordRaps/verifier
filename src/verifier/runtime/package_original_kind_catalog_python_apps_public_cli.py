@@ -57,9 +57,9 @@ PARTIAL_PROFILE_ID = "verifier-python-apps-public-cli-original-kind-review"
 OBJECT_DENOMINATOR = 41
 OWNED_PATH_DENOMINATOR = 43
 DECIDED_ROW_DENOMINATOR = 36
-APPLIES_DENOMINATOR = 49
+APPLIES_DENOMINATOR = 55
 DOES_NOT_APPLY_DENOMINATOR = 18
-UNRESOLVED_DENOMINATOR = 958
+UNRESOLVED_DENOMINATOR = 952
 REPO_ROOT = Path(__file__).resolve().parents[3]
 _PREFIX = "PYTHON_APPS_PUBLIC_CLI_ORIGINAL_KIND_"
 CLAIM_BOUNDARY = (
@@ -605,8 +605,10 @@ PYTHON_APPS_PUBLIC_CLI_AUDITS = (
             _question("HYPER", UNRESOLVED),
             _question("IDENTITY", UNRESOLVED),
             _question("MODEL", UNRESOLVED),
-            _question("OWNER", UNRESOLVED),
-            _question("RECEIPT", UNRESOLVED),
+            _question("OWNER", APPLIES,
+                      "src/verifier/consent/stages.py", 'Authority means the externally configured holder/key/artifact relation only.'),
+            _question("RECEIPT", APPLIES,
+                      "src/verifier/consent/stages.py", 'def recheck_consent_stages(receipt:'),
             _question("ROLE", UNRESOLVED),
             _question("SIM", UNRESOLVED),
             _question("SPACE", UNRESOLVED),
@@ -894,7 +896,7 @@ PYTHON_APPS_PUBLIC_CLI_AUDITS = (
         "RECEIPT",
         ("src/verifier/data/receipt.py",),
         (
-            ("src/verifier/data/receipt.py", "sha256:544340749cbc3d3fb10929ce8b2e6a51d5585e7a49e9eaabd1132378f00af321"),
+            ("src/verifier/data/receipt.py", "sha256:32d05a12ce800d3f7977edaf78b0073d7ad2c0ed40e9c76761a3ca59deef216b"),
         ),
         "GRAPH receipt construction, local artifact publication, validation, and reproduction lifecycle.",
         "The receipt binds a data subject and hardware context while observing and mutating a selected local output directory under explicit policy.",
@@ -1025,7 +1027,7 @@ PYTHON_APPS_PUBLIC_CLI_AUDITS = (
         "ENV",
         ("src/verifier/environments/contracts.py",),
         (
-            ("src/verifier/environments/contracts.py", "sha256:d91dc699506f10499eb7c5c6d513dc3d4648daeef5b697c8b094f3bfc0be1fc0"),
+            ("src/verifier/environments/contracts.py", "sha256:40677a334f357fbc721d8641bfdadf22f08da117910d02ea437c2805f04ac003"),
         ),
         "Bounded environment definition, instance, mechanism, component, connection, and run records.",
         "Environment records declare capability and boundary policy that must remain distinct from runtime enforcement.",
@@ -1144,7 +1146,8 @@ PYTHON_APPS_PUBLIC_CLI_AUDITS = (
             _question("OWNER", UNRESOLVED),
             _question("RECEIPT", UNRESOLVED),
             _question("ROLE", UNRESOLVED),
-            _question("SIM", UNRESOLVED),
+            _question("SIM", APPLIES,
+                      "src/verifier/environments/specimens.py", 'def step(self, action: int)'),
             _question("SPACE", UNRESOLVED),
             _question("TIME", UNRESOLVED),
             _question("TOKEN", UNRESOLVED),
@@ -1366,7 +1369,8 @@ PYTHON_APPS_PUBLIC_CLI_AUDITS = (
             _question("IDENTITY", UNRESOLVED),
             _question("MODEL", UNRESOLVED),
             _question("OWNER", UNRESOLVED),
-            _question("RECEIPT", UNRESOLVED),
+            _question("RECEIPT", APPLIES,
+                      "src/verifier/data/graph_level.py", 'def recheck_evidence_bound_graph_level_record('),
             _question("ROLE", UNRESOLVED),
             _question("SIM", UNRESOLVED),
             _question("SPACE", UNRESOLVED),
@@ -1779,7 +1783,7 @@ PYTHON_APPS_PUBLIC_CLI_AUDITS = (
         "PROTOCOL",
         ("src/verifier/runtime/public_cli.py",),
         (
-            ("src/verifier/runtime/public_cli.py", "sha256:95b24ba1ac5b7d58d90bd3910e5f15d85c61722df8007e8a575f5a1a17ee31a9"),
+            ("src/verifier/runtime/public_cli.py", "sha256:2ba378d9e4ce9b2f9c977d5fda9be196508728c660bb83105162b399f3f19507"),
         ),
         "Installed public command parser, request router, output protocol and delegated operation controller.",
         "One process-facing entrypoint selects read, verification, filesystem, artifact-lifecycle, subprocess and optional hardware handlers, so its protocol, control, observation, policy, transaction and effect boundaries must remain explicit.",
@@ -2020,7 +2024,8 @@ PYTHON_APPS_PUBLIC_CLI_AUDITS = (
             _question("IDENTITY", UNRESOLVED),
             _question("MODEL", UNRESOLVED),
             _question("OWNER", UNRESOLVED),
-            _question("RECEIPT", UNRESOLVED),
+            _question("RECEIPT", APPLIES,
+                      "src/verifier/corrigibility/simulation.py", 'class VstdSimReceipt:'),
             _question("ROLE", UNRESOLVED),
             _question(
                 "SIM",
@@ -2029,7 +2034,8 @@ PYTHON_APPS_PUBLIC_CLI_AUDITS = (
                 "Abstract, substrate-neutral generative simulation specification (SIM-1..5)",
             ),
             _question("SPACE", UNRESOLVED),
-            _question("TIME", UNRESOLVED),
+            _question("TIME", APPLIES,
+                      "src/verifier/corrigibility/simulation.py", 'if snapshot.step_index != index:'),
             _question("TOKEN", UNRESOLVED),
             _question("TRAIN", UNRESOLVED),
             _question("VERIFIER", APPLIES),
@@ -2231,7 +2237,7 @@ PYTHON_APPS_PUBLIC_CLI_AUDITS = (
 
 PARTIAL_PROFILE = seal_profile(
     PARTIAL_PROFILE_ID,
-    1,
+    2,
     CLAIM_BOUNDARY,
     tuple(
         OriginalKindAssignment(

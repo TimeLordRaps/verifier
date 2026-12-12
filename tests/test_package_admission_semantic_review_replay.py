@@ -66,6 +66,8 @@ def _assess(
     *,
     during_admission: Callable[[], None] | None = None,
     namespace: dict[str, Any] | None = None,
+    through_tier_zero: bool = False,
+    namespace_evidence: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     from verifier.runtime import (
         namespace_admission,
@@ -81,6 +83,9 @@ def _assess(
     raw = b'{"fixture": "package-admission-semantic-review-replay"}\n'
     (root / "objects.vstd").write_bytes(raw)
     document = {"namespace": {"objects": objects} if namespace is None else namespace}
+    if through_tier_zero:
+        document["schema_version"] = package_manifest.SCHEMA
+        monkeypatch.setattr(namespace_manifest, "normalize_manifest", deepcopy)
     coordinate = {"repository": REMOTE, "revision": REVISION}
     census_files = [{"path": path, "sha256": digest}
                     for path, digest in sorted(fixture["files"].items())]
@@ -128,6 +133,9 @@ def _assess(
         "next_obligation": None,
     }
 
+    if namespace_evidence is not None:
+        extension.update(namespace_evidence)
+
     def namespace_extension(*args: Any, **kwargs: Any) -> dict[str, Any]:
         # The census was captured before this point, so a mutation here is the
         # window between admission captures that the replay must still observe.
@@ -147,6 +155,8 @@ def _assess(
     monkeypatch.setattr(tier_zero, "assess_legacy_tier_zero",
                         lambda *args, **kwargs: deepcopy(core))
     monkeypatch.setattr(namespace_admission, "assess", namespace_extension)
+    if through_tier_zero:
+        return tier_zero.assess_tier_zero(root)
     return package_admission.assess(root)
 
 
@@ -517,6 +527,80 @@ def test_exact_resolved_replay_passes_and_leaves_unreviewed_objects_to_generic_a
     after_root = {path: _sha(fixture_root["root"].joinpath(*path.split("/")).read_bytes())
                   for path in fixture_root["files"]}
     assert after_root == before_root, "replay must not write to the source root"
+
+
+@pytest.mark.parametrize("case", ["checked-demand", "checked-denial", "unproved-denial", "wrong-node-digest"])
+def test_native_catalog_selects_reasons_only_after_package_semantic_replay(
+    fixture_root, monkeypatch, case,
+):
+    from verifier.runtime import package_original_kind_catalog as catalog
+    from verifier.runtime import package_original_kind_catalog_experiments_hardware as experiments
+    from verifier.runtime.tier_zero_profile import value_digest
+    from verifier.runtime.tier_zero_reasoning import integration
+
+    checked_demand = case == "checked-demand"
+    objects = deepcopy(fixture_root["objects"])
+    owner, obligation = _install_documented_demand_binding(fixture_root, monkeypatch, objects)
+    kind = obligation.split("-", 1)[0]
+    reason = {"object_id": owner["object_id"], "object_kind": kind,
+              "reason_id": "tier0-fixture-documented-demand",
+              "decision": "APPLIES" if checked_demand else "DOES_NOT_APPLY"}
+    if not checked_demand:
+        monkeypatch.setattr(integration, "documented_applicability_answers", lambda *args: ())
+    ledger = fixture_root["root"] / "reasons.vstd"
+    ledger.touch()
+    numbered = {"object_id": owner["object_id"], "coordinate": obligation,
+                "reason_id": "exact-numbered-demand", "decision": "REQUIRED"}
+    authority = {"path": "reasons.vstd", "sha256": _sha(ledger.read_bytes())}
+    fixture_root["files"]["reasons.vstd"] = authority["sha256"]
+    selection = integration.RootReasonSelection(authority, {"reasons": []}, CENSUS_DIGEST, (reason,), (numbered,))
+    proof = None
+    if case in {"checked-denial", "wrong-node-digest"}:
+        bindings = [numbered]
+        node_input = {"manifest_digest": CENSUS_DIGEST, "reason_ir_digest": selection.ir_digest, "bindings": bindings}
+        node_digest = value_digest(node_input) if case == "checked-denial" else "sha256:" + "0" * 64
+        proof = {
+            "namespace_manifest_digest": node_input["manifest_digest"],
+            "documentary_required_binding_projection": {"bindings": bindings, "bindings_digest": value_digest(bindings),
+                                                        "reason_ir_digest": selection.ir_digest},
+            "classification_reason_reconciliation": {"status": "PASS", "authority": authority},
+            "independent_reconciliation": {"status": "PASS", "receipt": {"exact_required_binding_digest": node_digest}},
+            "required_obligations": [{"object_id": owner["object_id"], "id": obligation, "status": "PASS",
+                "binding_reference": {"source": "objects.vstd", "object_id": owner["object_id"], "obligation_id": obligation},
+                "binding_digest": value_digest(owner["obligations"][obligation]),
+                "necessity": "NECESSARY", "declaration_status": "PASS", "semantic_fulfillment": "NOT_ESTABLISHED"}],
+        }
+    monkeypatch.setattr(integration, "select_root_reasons", lambda root: selection)
+    monkeypatch.setattr(partitions, "unresolved_inventory", lambda: {})
+    monkeypatch.setattr(experiments, "experiment_catalog_documentary_selected", lambda rows: True)
+    monkeypatch.setattr(catalog, "literal_schema_actor_admission_context", lambda *args, **kwargs: {})
+    seen = []
+
+    def observe_catalog(rows, *, root, source_inventory, documented_retention_keys,
+                        consequence_graph, experiment_catalog_reason_selection):
+        seen.append(experiment_catalog_reason_selection)
+        assert root == fixture_root["root"]
+        assert source_inventory == fixture_root["files"]
+        assert consequence_graph == {}
+        if experiment_catalog_reason_selection is None:
+            raise ValueError("EXPERIMENT_CATALOG_REASON_SELECTION_REQUIRED")
+        return {"status": "PASS"}
+
+    monkeypatch.setattr(catalog, "admission_closure_report", observe_catalog)
+    report = _assess(
+        fixture_root, monkeypatch, objects,
+        namespace={"objects": objects, "consequence_graph": {}}, through_tier_zero=True, namespace_evidence=proof,
+    )
+    if case in {"checked-demand", "checked-denial"}:
+        assert seen == [selection]
+        assert report["status"] == "PASS"
+        assert report["original_kind_closure"]["status"] == "PASS"
+    else:
+        assert seen == [None]
+        _assert_fail_closed(report, "PACKAGE_SEMANTIC_REVIEW_OBLIGATION_CONFLICT:" + owner["object_id"])
+        assert report["original_kind_closure"]["diagnostic"] == (
+            "PACKAGE_ORIGINAL_KIND_CATALOG_REFUSED:EXPERIMENT_CATALOG_REASON_SELECTION_REQUIRED"
+        )
 
 
 def _reopen_cell(row: dict[str, Any], kind: str) -> None:

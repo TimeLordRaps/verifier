@@ -291,3 +291,39 @@ def test_post_verdict_source_drift_is_unknown_and_retains_no_pass(
     again = _evaluate(module, snapshot, item)
     assert (again["status"], again["reason"]) == (UNKNOWN, SOURCE_CHANGED)
     assert len(launches) == 1, "Post-verdict drift never authorizes a relaunch."
+
+
+@pytest.mark.parametrize("raw,moved,expected", [
+    (b"{bad", False, True), (b"\xff", False, True),
+    (b"", False, False), (b"{bad", True, False),
+])
+def test_reply_conformance_is_distinct_from_domain_verdict(tree, monkeypatch, raw, moved, expected):
+    module = MODULES[0]
+    def after(state, launches):
+        if moved:
+            state["pins"]["runtime/alpha.py"] = "sha256:" + "8" * 64
+    attempts = _install_worker(monkeypatch, module, tree, _raw(raw), after)
+    snapshot, item = _snapshot(module, _quiet_read)
+    result = _evaluate(module, snapshot, item)
+    record = snapshot.execution_transports[item.object_id, module.ADAPTER]
+    assert result["status"] == "UNKNOWN" and len(attempts) == 1
+    assert result["parent_observation_digest"] == record["observation_digest"]
+    if expected:
+        assert record["reply_format_conformance"] == {
+            "status": "FAIL", "reason": result["reason"], "selection_digest": record["selection_digest"]}
+    else:
+        assert "reply_format_conformance" not in record
+
+
+def test_incomplete_invalid_stream_is_not_attributable(tree, monkeypatch):
+    from dataclasses import replace
+    module = MODULES[0]
+    attempts = _install_worker(monkeypatch, module, tree, _raw(b"{bad"))
+    run = package_execution._run_package_worker
+    monkeypatch.setattr(package_execution, "_run_package_worker",
+                        lambda *args: replace(run(*args), stderr_overflowed=True))
+    snapshot, item = _snapshot(module, _quiet_read)
+    result = _evaluate(module, snapshot, item)
+    record = snapshot.execution_transports[item.object_id, module.ADAPTER]
+    assert result["status"] == "UNKNOWN" and len(attempts) == 1
+    assert not record["streams_complete"] and "reply_format_conformance" not in record

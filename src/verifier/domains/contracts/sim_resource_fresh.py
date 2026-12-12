@@ -9,11 +9,13 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import os
 import platform
 import re
 import secrets
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -137,14 +139,22 @@ def build_sim_resource_fresh_certificate(request: dict, evidence: bytes | None, 
         "evidence_base64": None if evidence is None else base64.b64encode(evidence).decode("ascii")})
 
 
-def _run(bootstrap: bytes, payload: bytes, timeout: int) -> dict:
+def _run(bootstrap: bytes, payload: bytes, timeout: int, *, receiver=None) -> dict:
+    started_ns = time.perf_counter_ns() if receiver is not None else None
     completed = subprocess.run([sys.executable, "-I", "-S", "-B", "-c", bootstrap.decode("utf-8")],
         input=payload, capture_output=True, timeout=timeout, check=False)
+    completed_ns = time.perf_counter_ns() if receiver is not None else None
     if completed.returncode not in (0, 2):
         raise OSError("FRESH_WORKER_UNAVAILABLE")
     _require(completed.returncode == 0 and len(completed.stdout) <= 1024 * 1024,
              "FRESH_WORKER_REFUSED")
-    return strict_json_loads(completed.stdout.decode("utf-8"))
+    response = strict_json_loads(completed.stdout.decode("utf-8"))
+    if receiver is not None:
+        _require(completed.stdout == canonical_bytes(response), "FRESH_PARENT_STDOUT_NOT_CANONICAL")
+        receiver.append({"clock": "parent_perf_counter_ns", "process_id": os.getpid(),
+                         "begin_ns": started_ns, "complete_ns": completed_ns,
+                         "stdout_length": len(completed.stdout), "stdout_digest": _hash(completed.stdout)})
+    return response
 
 
 def _interval(value: Any) -> bool:
@@ -168,7 +178,7 @@ def _intervals_ordered(rows: list) -> bool:
     return True
 
 
-def _execute(work: dict, selected_policy: dict) -> dict:
+def _execute(work: dict, selected_policy: dict, *, parent_receipts: list | None = None) -> dict:
     if platform.python_implementation() != "CPython":
         raise OSError("FRESH_CPYTHON_METER_UNAVAILABLE")
     sources = _sources()
@@ -183,7 +193,11 @@ def _execute(work: dict, selected_policy: dict) -> dict:
     payload = canonical_bytes({"sources": {k: base64.b64encode(v).decode("ascii") for k, v in sources.items()},
                               "source_manifest": manifest, "challenge": challenge, "workload": work})
     _require(len(payload) <= _LIMIT, "FRESH_INPUT_BOUND_EXCEEDED")
-    value = _run(bootstrap, payload, selected_policy["timeout_seconds"])
+    local_receipts = []
+    if parent_receipts is None:
+        value = _run(bootstrap, payload, selected_policy["timeout_seconds"])
+    else:
+        value = _run(bootstrap, payload, selected_policy["timeout_seconds"], receiver=local_receipts)
     _require(type(value) is dict and set(value) == {
         "challenge", "workload_digest", "source_manifest", "loaded_source_manifest", "capture"},
         "FRESH_WORKER_SHAPE_DIFFERS")
@@ -220,6 +234,9 @@ def _execute(work: dict, selected_policy: dict) -> dict:
             and row["binding_digest"] == sim_fresh_worker.step_binding(expected_frame, index, row),
             "FRESH_STEP_BINDING_DIFFERS")
     _require(_intervals_ordered(rows), "FRESH_STEP_INTERVAL_DIFFERS")
+    if parent_receipts is not None:
+        _require(len(local_receipts) == 1, "FRESH_PARENT_RECEIPT_UNAVAILABLE")
+        parent_receipts.append(local_receipts[0])
     value.update({"bootstrap_digest": _hash(bootstrap), "source_recheck": "PASS"})
     return value
 

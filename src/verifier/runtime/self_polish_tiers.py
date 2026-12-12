@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import base64
 import binascii
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -4140,6 +4141,290 @@ def _json_report_wire_bytes(report: Any) -> bytes:
     ).encode("utf-8")
 
 
+_NATIVE_CAPACITY_DETAIL_LIMIT = 32
+_NATIVE_CAPACITY_DETAIL_SCHEMA = "verifier-native-statics-capacity-diagnostic-1"
+
+
+def _native_capacity_diagnostic(report: Any, wire_size: int) -> dict[str, Any] | None:
+    """Project only sealed, cumulative native evidence; never confer conformance.
+
+    This reference is a navigation aid, not the omitted source report. It accepts
+    only a sealed execution prefix with an exact shared blocking prerequisite;
+    inconsistent producer output falls back to the minimal refusal. The full
+    report digest binds the original, while length-framed digests cover all
+    projected non-PASS cases and producer blockers, including omitted entries.
+    """
+    from verifier.runtime import self_polish_statics
+
+    def digest(value: Any) -> bool:
+        return type(value) is str and re.fullmatch(r"sha256:[0-9a-f]{64}", value) is not None
+
+    def sealed(value: Any, field: str) -> bool:
+        return (type(value) is dict and digest(value.get(field))
+                and value[field] == core_obligation_union.value_digest(
+                    {key: item for key, item in value.items() if key != field}))
+
+    try:
+        if (type(wire_size) is not int or wire_size < 0
+                or type(report) is not dict
+                or report.get("schema_version") != self_polish_statics.REPORT_SCHEMA
+                or type(report.get("tier")) is not int or report["tier"] != 3
+                or report.get("status") not in {"PASS", "FAIL", "UNKNOWN"}
+                or not digest(report.get("source_coordinate_digest"))
+                or type(report.get("source_coordinate")) is not dict
+                or core_obligation_union.value_digest(report["source_coordinate"])
+                    != report["source_coordinate_digest"]
+                or not sealed(report, "report_digest")):
+            return None
+        execution = report.get("tier_execution")
+        prerequisites = report.get("prerequisites")
+        replay = report.get("complete_tier_evidence_replay")
+        if (type(execution) is not dict or set(execution) != {"0", "1", "2", "3"}
+                or type(prerequisites) is not dict
+                or not set(prerequisites).issubset({"0", "1", "2"})):
+            return None
+        tiers = []
+        expected_prerequisites = set()
+        blocking = None
+        for tier, name in enumerate(("ADMISSION", "FACETS", "DYNAMICS", "STATICS")):
+            record = execution[str(tier)]
+            if (not sealed(record, "execution_record_digest")
+                    or record.get("schema_version") != "verifier-self-polish-tier-execution-1"
+                    or type(record.get("tier")) is not int or record["tier"] != tier
+                    or record.get("tier_name") != name
+                    or record.get("status") not in {"PASS", "FAIL", "UNKNOWN"}
+                    or record.get("execution_status") not in {"EXECUTED", "NOT_RUN"}):
+                return None
+            if record["execution_status"] == "NOT_RUN":
+                anchor = record.get("blocking_prerequisite")
+                if (record["status"] != "UNKNOWN" or record.get("evidence_digest") is not None
+                        or type(anchor) is not dict or anchor.get("required_status") != "PASS"
+                        or anchor.get("observed_status") not in {"FAIL", "UNKNOWN"}
+                        or type(anchor.get("tier")) is not int or not 0 <= anchor["tier"] <= tier
+                        or anchor.get("tier_name") != ("ADMISSION", "FACETS", "DYNAMICS", "STATICS")[anchor["tier"]]
+                        or type(anchor.get("blockers")) is not list
+                        or any(type(item) is not str or not item for item in anchor["blockers"])):
+                    return None
+                if blocking is None:
+                    # The first NOT_RUN record without an evaluated failing
+                    # prerequisite describes a caught exceptional exit.
+                    if (anchor["tier"] != tier or anchor["observed_status"] != "UNKNOWN"
+                            or anchor.get("report_digest") is not None
+                            or type(anchor.get("failure_stage")) is not str
+                            or not anchor["failure_stage"]
+                            or type(anchor.get("exception_type")) is not str
+                            or not anchor["exception_type"]):
+                        return None
+                    blocking = anchor
+                elif anchor != blocking:
+                    return None
+                tiers.append({"tier": tier, "status": record["status"],
+                              "execution_status": "NOT_RUN", "evidence_digest": None})
+                continue
+            if blocking is not None:
+                return None
+            source = prerequisites.get(str(tier)) if tier < 3 else replay
+            source_digest = "report_digest" if tier < 3 else "receipt_digest"
+            if (not sealed(source, source_digest)
+                    or record.get("blocking_prerequisite") is not None
+                    or record.get("status") != source.get("status")
+                    or record.get("evidence_digest") != source[source_digest]):
+                return None
+            if tier < 3:
+                expected_prerequisites.add(str(tier))
+            if tier == 0:
+                obligations = source.get("obligations")
+                if (source.get("obligation_count") != 9 or type(obligations) is not list
+                        or len(obligations) != 9
+                        or any(type(row) is not dict
+                               or row.get("coordinate") != f"VSTD-T0.{index}"
+                               or row.get("status") not in {"PASS", "FAIL", "UNKNOWN"}
+                               for index, row in enumerate(obligations, 1))):
+                    return None
+                statuses = {row["status"] for row in obligations}
+                derived = "FAIL" if "FAIL" in statuses else "UNKNOWN" if "UNKNOWN" in statuses else "PASS"
+                if source["status"] != derived:
+                    return None
+            if tier in {1, 2} and (
+                source.get("source_coordinate_digest") != report["source_coordinate_digest"]
+                or (source["status"] == "PASS" and source.get("post_replay_full_source_recapture") != "PASS")
+            ):
+                return None
+            if tier == 3 and type(source.get("memberships")) is not list:
+                return None
+            if tier < 3 and source["status"] != "PASS":
+                prior_blockers = source.get("blockers")
+                if (type(prior_blockers) is not list
+                        or any(type(item) is not str or not item for item in prior_blockers)):
+                    return None
+                blocking = {"tier": tier, "tier_name": name, "required_status": "PASS",
+                            "observed_status": source["status"], "report_digest": source[source_digest],
+                            "blockers": prior_blockers}
+            tiers.append({"tier": tier, "status": record["status"],
+                          "execution_status": "EXECUTED", "evidence_digest": record["evidence_digest"]})
+        if (set(prerequisites) != expected_prerequisites
+                or (blocking is not None and replay is not None)
+                or (blocking is None and replay is None)):
+            return None
+        if ((report["status"] == "PASS" and (replay is None or replay.get("status") != "PASS"
+                or report.get("post_replay_full_source_recapture") != "PASS"))
+                or (replay is not None and replay.get("status") == "FAIL" and report["status"] != "FAIL")
+                or (blocking is not None and blocking["observed_status"] == "FAIL" and report["status"] != "FAIL")):
+            return None
+
+        producer_blockers = report.get("blockers")
+        if (type(producer_blockers) is not list
+                or any(type(item) is not str or not item for item in producer_blockers)):
+            return None
+        if report["status"] == "PASS" and producer_blockers:
+            return None
+        recapture_status = report.get("post_replay_full_source_recapture")
+        if recapture_status not in {None, "PASS", "FAIL", "UNKNOWN", "NOT_ESTABLISHED"}:
+            return None
+        # The producer joins source recapture with the earlier result using
+        # fail dominance. A failed recapture cannot yield an UNKNOWN report.
+        if recapture_status == "FAIL" and report["status"] != "FAIL":
+            return None
+        if replay is not None:
+            replay_blockers = replay.get("blockers")
+            if (type(replay_blockers) is not list
+                    or any(type(item) is not str or not item for item in replay_blockers)
+                    or (replay["status"] == "PASS" and replay_blockers)
+                    or not set(replay_blockers).issubset(set(producer_blockers))):
+                return None
+        if (report["status"] != "PASS" and not producer_blockers and blocking is None
+                and (replay is None or replay["status"] == "PASS")
+                and recapture_status == "PASS"):
+            return None
+        blockers = []
+        blockers_digest = hashlib.sha256()
+        for value in producer_blockers:
+            redacted = (len(value) > 512 or re.search(r"[\\/]", value) is not None)
+            item = {"value": None if redacted else value, "redacted": redacted}
+            encoded = core_obligation_union.canonical_bytes(item)
+            blockers_digest.update(len(encoded).to_bytes(8, "big"))
+            blockers_digest.update(encoded)
+            if len(blockers) < _NATIVE_CAPACITY_DETAIL_LIMIT:
+                blockers.append(item)
+        failures = []
+        unknowns = []
+        cases_digest = hashlib.sha256()
+        count = 0
+        for index, member in enumerate(replay["memberships"] if replay is not None else []):
+            if (type(member) is not dict or type(member.get("cases")) is not list
+                    or member.get("status") not in {"PASS", "FAIL", "UNKNOWN"}
+                    or (replay["status"] == "PASS" and member["status"] != "PASS")
+                    or (member["status"] == "FAIL" and replay["status"] != "FAIL")):
+                return None
+            coordinate = member.get("coordinate")
+            if type(coordinate) is not str or re.fullmatch(r"[A-Z0-9.-]{1,128}", coordinate) is None:
+                return None
+            for case_index, case in enumerate(member["cases"]):
+                if type(case) is not dict or case.get("status") not in {"PASS", "FAIL", "UNKNOWN"}:
+                    return None
+                # Applicability may make the membership worse than its cases,
+                # but no case can be worse than the enclosing membership.
+                if ((member["status"] == "PASS" and case["status"] != "PASS")
+                        or (case["status"] == "FAIL" and member["status"] != "FAIL")):
+                    return None
+                if case["status"] == "PASS":
+                    continue  # A native FAIL may be the expected negative control.
+                if replay["status"] == "PASS" or (case["status"] == "FAIL" and replay["status"] != "FAIL"):
+                    return None
+                kind = case.get("case_kind")
+                if kind not in {"POSITIVE", "NEGATIVE", "UNKNOWN"}:
+                    return None
+                code = case.get("contract_code")
+                exception = case.get("exception_type")
+                detail = case.get("contract_detail")
+                if code is not None and (type(code) is not str or re.fullmatch(r"[A-Z0-9_]{1,160}", code) is None):
+                    return None
+                if exception is not None and (type(exception) is not str or re.fullmatch(r"[A-Za-z0-9_]{1,160}", exception) is None):
+                    return None
+                # Exception text can contain workstation paths. Retain exact
+                # bounded text only when it contains no absolute-path marker.
+                redacted = (detail is not None and (type(detail) is not str
+                    or len(detail) > 512
+                    or re.search(r"[\\/]", detail) is not None))
+                item = {"path": f"$.complete_tier_evidence_replay.memberships[{index}].cases[{case_index}]",
+                        "coordinate": coordinate, "case_kind": kind, "status": case["status"],
+                        "contract_code": code, "exception_type": exception,
+                        "contract_detail": None if redacted else detail,
+                        "detail_redacted": redacted}
+                encoded = core_obligation_union.canonical_bytes(item)
+                cases_digest.update(len(encoded).to_bytes(8, "big"))
+                cases_digest.update(encoded)
+                count += 1
+                selected = failures if case["status"] == "FAIL" else unknowns
+                if len(selected) < _NATIVE_CAPACITY_DETAIL_LIMIT:
+                    selected.append(item)
+        cases = (failures + unknowns)[:_NATIVE_CAPACITY_DETAIL_LIMIT]
+        return {
+            "schema_version": _NATIVE_CAPACITY_DETAIL_SCHEMA,
+            "source_report_digest": report["report_digest"],
+            "source_report_wire_bytes": wire_size,
+            "source_coordinate_digest": report["source_coordinate_digest"],
+            "producer_status_observed": report["status"],
+            "post_replay_full_source_recapture": recapture_status,
+            "tier_execution": tiers,
+            "producer_blocker_count": len(producer_blockers),
+            "producer_blockers": blockers,
+            "omitted_producer_blocker_count": len(producer_blockers) - len(blockers),
+            "producer_blockers_digest": "sha256:" + blockers_digest.hexdigest(),
+            "producer_blockers_digest_encoding": "sha256-length-prefixed-canonical-json-utf8-unescaped-unicode-8-byte-big-endian",
+            "nonpass_case_count": count,
+            "nonpass_cases": cases,
+            "omitted_nonpass_case_count": count - len(cases),
+            "nonpass_cases_digest": "sha256:" + cases_digest.hexdigest(),
+            "nonpass_cases_digest_encoding": "sha256-length-prefixed-canonical-json-utf8-unescaped-unicode-8-byte-big-endian",
+            "claim_boundary": "Diagnostic reference only; the full report is omitted and conformance is NOT_ESTABLISHED.",
+        }
+    except (TypeError, ValueError, KeyError, MemoryError, OverflowError, RecursionError):
+        return None
+
+
+def _native_capacity_refusal(report: Any, raw: bytes, limit: int) -> tuple[dict[str, Any], bytes]:
+    """Fit a sealed diagnostic within the envelope or retain the minimal refusal."""
+    from verifier.runtime import self_polish_statics
+
+    bounded_status = "FAIL" if type(report) is dict and report.get("status") == "FAIL" else "UNKNOWN"
+    result = {
+        "schema_version": self_polish_statics.REPORT_SCHEMA,
+        "tier": 3, "tier_name": "STATICS", "status": bounded_status,
+        "selected_tier_status": bounded_status, "selected_depth": 0,
+        "blockers": ["STATICS_REPORT_CAPACITY_EXHAUSTED"],
+        "whole_tier_conformance": "NOT_ESTABLISHED",
+        "full_application_status": "UNKNOWN", "polished": False,
+        "release_authorized": False, "deployment_authorized": False,
+    }
+    diagnostic = _native_capacity_diagnostic(report, len(raw))
+    if diagnostic is not None:
+        result["capacity_diagnostic"] = diagnostic
+        while True:
+            result["report_digest"] = core_obligation_union.value_digest(
+                {key: value for key, value in result.items() if key != "report_digest"})
+            selected = _json_report_wire_bytes(result)
+            if len(selected) <= limit:
+                return result, selected
+            if (diagnostic["nonpass_cases"]
+                    and (diagnostic["nonpass_cases"][-1]["status"] != "FAIL"
+                         or len(diagnostic["nonpass_cases"]) > 1)):
+                diagnostic["nonpass_cases"].pop()
+                diagnostic["omitted_nonpass_case_count"] += 1
+            elif diagnostic["producer_blockers"]:
+                diagnostic["producer_blockers"].pop()
+                diagnostic["omitted_producer_blocker_count"] += 1
+            elif diagnostic["nonpass_cases"]:
+                diagnostic["nonpass_cases"].pop()
+                diagnostic["omitted_nonpass_case_count"] += 1
+            else:
+                del result["capacity_diagnostic"]
+                break
+    result["report_digest"] = core_obligation_union.value_digest(
+        {key: value for key, value in result.items() if key != "report_digest"})
+    return result, _json_report_wire_bytes(result)
+
+
 def _package_polish_schema_rejection_report(
     report: Any,
     requested_tier: int,
@@ -4667,7 +4952,7 @@ def _print_tier_zero_summary(result: dict[str, Any]) -> None:
               + (": " + _human_blockers(blockers) if blockers else ""))
     if not obligations and result["blockers"]:
         print("blockers=" + _human_blockers(result["blockers"]))
-    if result["findings"]:
+    if result.get("findings"):
         print_finding_groups(result["findings"])
 
 
@@ -4686,7 +4971,9 @@ def _refresh_cause_name(value: Any) -> str | None:
     codes = [index for index, segment in enumerate(segments)
              if _REFRESH_CAUSE_CODE.fullmatch(segment)]
     if codes:
-        return ":".join(segments[codes[-1]:])
+        # A trailing kind such as RECEIPT is an argument to the named refusal.
+        qualified = [index for index in codes if "_" in segments[index]]
+        return ":".join(segments[(qualified or codes)[-1]:])
     return value if len(segments) == 1 else None
 
 
@@ -5979,6 +6266,10 @@ def build_self_polish_tier_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="vstd polish")
     commands = parser.add_subparsers(dest="self_polish_tier", required=True)
 
+    def add_worker_authority_options(action: argparse.ArgumentParser) -> None:
+        action.add_argument("--worker-authority", help="Host-selected worker grant and lifecycle selector file.")
+        action.add_argument("--worker-authority-digest", help="Independently selected sha256: digest of that file.")
+
     def add_manifest_refresh_options(action: argparse.ArgumentParser) -> None:
         action.add_argument(
             "--manifest-refresh",
@@ -6001,9 +6292,9 @@ def build_self_polish_tier_parser() -> argparse.ArgumentParser:
             choices=("record", "refuse"),
             default="record",
             help=(
-                "How a refresh treats reviewed answers whose source changed: "
-                "record reopens them and keeps every unanswered question in the "
-                "regenerated manifest (the default), refuse stops for a person."
+                "How refresh handles source-review gaps: record may prepare a "
+                "reopened candidate (the default), but the publication guard "
+                "refuses populated answer replacements; refuse stops for review."
             ),
         )
 
@@ -6024,6 +6315,7 @@ def build_self_polish_tier_parser() -> argparse.ArgumentParser:
     statics.add_argument("--native-specimens", action="store_true",
                          help="Run source-native diagnostic controls only, not package GRAPH polish.")
     add_manifest_refresh_options(statics)
+    add_worker_authority_options(statics)
     for tier in (1, 2):
         action = commands.add_parser(str(tier), help=(
             "Attempt source-bound Facets." if tier == 1
@@ -6048,6 +6340,7 @@ def build_self_polish_tier_parser() -> argparse.ArgumentParser:
         action.add_argument("--evidence-replay-mechanism-digest")
         action.add_argument("--json", action="store_true")
         add_manifest_refresh_options(action)
+        add_worker_authority_options(action)
         if tier == 1:
             action.add_argument(
                 "--package-graph",
@@ -6516,6 +6809,17 @@ def _handle_self_polish_tier_argv(argv: list[str]) -> int:
         and not args.native_specimens
         and not getattr(args, "package_graph", False)
     )
+    worker_options = {}
+    path = getattr(args, "worker_authority", None)
+    pin = getattr(args, "worker_authority_digest", None)
+    if path is not None or pin is not None:
+        if not default_package:
+            parser.error("worker authority requires the selected package verifier")
+        from verifier.runtime.package_instance_evidence import load_host_worker_authority
+        try:
+            worker_options["worker_authority"] = load_host_worker_authority(path, pin)
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
     if default_package:
         extras = _selected_legacy_package_options(args, tier)
         if extras:
@@ -6646,11 +6950,11 @@ def _handle_self_polish_tier_argv(argv: list[str]) -> int:
 
         publication_rejection_diagnostics = None
         result = package_polish.assess_package_polish(
-            tier, args.source_root, cancelled=args.cancelled
+            tier, args.source_root, cancelled=args.cancelled, **worker_options
         )
         if refresh is not None:
             result = package_polish.bind_manifest_refresh_report(
-                result, args.source_root, refresh
+                result, args.source_root, refresh, **worker_options
             )
         validation = (
             package_polish_schema_validation.validate_package_polish_report(
@@ -6708,7 +7012,7 @@ def _handle_self_polish_tier_argv(argv: list[str]) -> int:
             # evaluated report and retains its denominator and every non-PASS
             # action. Compact UTF-8 avoids ASCII-escape expansion.
             result = package_polish._capacity_receipt(
-                result, source_root=args.source_root,
+                result, source_root=args.source_root, **worker_options,
             )
             try:
                 raw = (
@@ -6788,20 +7092,19 @@ def _handle_self_polish_tier_argv(argv: list[str]) -> int:
         result = assess_self_polish_tier(3, source_root=args.source_root, cancelled=args.cancelled)
         raw = _json_report_wire_bytes(result)
         if len(raw) > self_polish_statics.MAX_REPORT_BYTES:
-            bounded_status = "FAIL" if result["status"] == "FAIL" else "UNKNOWN"
-            result = {
-                "schema_version": self_polish_statics.REPORT_SCHEMA,
-                "tier": 3, "tier_name": "STATICS", "status": bounded_status,
-                "selected_tier_status": bounded_status, "selected_depth": 0,
-                "blockers": ["STATICS_REPORT_CAPACITY_EXHAUSTED"],
-                "whole_tier_conformance": "NOT_ESTABLISHED",
-                "full_application_status": "UNKNOWN", "polished": False,
-                "release_authorized": False, "deployment_authorized": False,
-            }
-            result["report_digest"] = core_obligation_union.value_digest(result)
-            raw = _json_report_wire_bytes(result)
+            result, raw = _native_capacity_refusal(
+                result, raw, self_polish_statics.MAX_REPORT_BYTES,
+            )
         if args.json:
-            print(raw.decode("utf-8"), end="")
+            # Use the measured bytes directly, avoiding Windows text newline
+            # translation after the capacity check. String-only test streams
+            # retain the same logical UTF-8 text.
+            stream = getattr(sys.stdout, "buffer", None)
+            if stream is None:
+                sys.stdout.write(raw.decode("utf-8"))
+            else:
+                sys.stdout.flush()
+                stream.write(raw)
         else:
             print(f"[{result['status']}] self-polish tier 3: STATICS; polished=false")
             for blocker in result["blockers"]:

@@ -1,5 +1,7 @@
 """Verifier Standard (VSTD) command-line interface (CLI) report capacity.
 
+Terminology: JavaScript Object Notation (JSON).
+
 Terminology: gigabyte (GB).
 """
 from __future__ import annotations
@@ -516,6 +518,38 @@ def test_tier_zero_capacity_receipt_preserves_failure_and_source_schema(
     assert output["source_report_schema"] == package_admission.REPORT_SCHEMA
     assert output["status"] == ("FAIL" if status == "FAIL" else "UNKNOWN")
     assert output["blockers"] == ["TIER_ZERO_REPORT_CAPACITY_EXHAUSTED"]
+
+
+@pytest.mark.parametrize(("status", "exit_code"), [("UNKNOWN", 2), ("FAIL", 1)])
+def test_tier_zero_capacity_human_output_preserves_nonpass(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str],
+    status: str, exit_code: int,
+) -> None:
+    from verifier.runtime import package_admission, tier_zero
+
+    result = {"schema_version": package_admission.REPORT_SCHEMA, "status": status,
+              "obligation_count": 9, "obligations": [], "blockers": [],
+              "findings": [], "padding": "x" * 4096,
+              "tier_1_plus_status": "NOT_ESTABLISHED", "polished": False,
+              "release_authorized": False, "deployment_authorized": False}
+    monkeypatch.setattr(tier_zero, "assess_tier_zero", lambda *args, **kwargs: deepcopy(result))
+    monkeypatch.setattr(tier_zero, "MAX_REPORT_BYTES", 1024)
+
+    assert cli.handle_self_polish_tier_argv(["0"]) == exit_code
+    output = capsys.readouterr().out
+    assert f"[{status}]" in output
+    assert "TIER_ZERO_REPORT_CAPACITY_EXHAUSTED" in output
+
+
+def test_tier_zero_human_summary_still_renders_normal_findings(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    findings = [{"code": "TEST_FINDING"}]
+    seen: list[Any] = []
+    monkeypatch.setattr(manifest_gate, "print_finding_groups", seen.append)
+    cli._print_tier_zero_summary({"status": "UNKNOWN", "obligations": [],
+                                  "blockers": [], "findings": findings})
+    assert seen == [findings]
 
 
 def test_tier_zero_digest_resource_failure_reaches_capacity_receipt(

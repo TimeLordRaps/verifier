@@ -1,5 +1,7 @@
 """Private resource observation experiments for Verifier Standard (VSTD).
 
+Terminology: central processing unit (CPU).
+
 JavaScript Object Notation (JSON); Secure Hash Algorithm 256-bit (SHA-256).
 Two actual source-loaded acquisitions and separate injected instrument controls
 exercise the installed implementation. No native specimen receipt supplies a
@@ -38,6 +40,10 @@ def _claim_scope() -> dict[str, Any]:
         },
         "observation_vs_estimate": "OBSERVATION_OF_SOFTWARE_COUNTERS",
         "uncertainty": "NOT_ESTABLISHED_BEYOND_RAW_COUNTER_VALUES",
+        "uncertainty_limits": {
+            "instrument_resolution": "NOT_ESTABLISHED", "tracer_overhead": "NOT_ESTABLISHED",
+            "host_honesty": "NOT_ESTABLISHED", "statistical_error": "NOT_ESTABLISHED",
+        },
         "missingness": "FAILED_OR_INCOMPLETE_CAPTURE_IS_NOT_A_MEASUREMENT",
         "calibration_applicability": "PHYSICAL_CALIBRATION_INAPPLICABLE_TO_NONPHYSICAL_CLAIM",
         "physical_calibration": "NOT_ESTABLISHED",
@@ -205,7 +211,8 @@ def recovery(work: dict[str, Any], frame: dict[str, Any], binding: dict[str, Any
 def observe() -> dict[str, Any]:
     from verifier.domains.contracts import sim_resource_fresh as subject
     work, policy = workload(), subject.sim_resource_fresh_policy()
-    runs = [subject._execute(work, policy), subject._execute(work, policy)]
+    parent_receipts = []
+    runs = [subject._execute(work, policy, parent_receipts=parent_receipts) for _ in range(2)]
     binding = {"challenge": secrets.token_hex(32), "source_manifest": policy["source_manifest"]}
     frame = _frame(work, binding)
     original_run, original_manifest = subject._run, subject.source_manifest
@@ -274,7 +281,7 @@ def observe() -> dict[str, Any]:
             faults[name] = row
     finally:
         subject._run, subject.source_manifest = original_run, original_manifest
-    return {"claim_scope": _claim_scope(), "runs": runs, "faults": faults,
+    return {"parent_receipts": parent_receipts, "claim_scope": _claim_scope(), "runs": runs, "faults": faults,
             "sampling": {name: sampling(work, name, frame, binding)
                          for name in ("normal", "perf-start", "perf-end", "perf-arrival", "tracer-start",
                                       "tracer-stop", "clock-start", "clock-end", "transition", "memory", "invalid")},

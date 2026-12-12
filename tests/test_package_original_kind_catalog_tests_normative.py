@@ -102,12 +102,12 @@ def _decided() -> dict[tuple[str, str], str]:
     }
 
 
-def test_denominator_is_exact_83_objects_949_paths_2075_questions() -> None:
-    assert len(TEST_FIXTURE_OWNERSHIP_SPECS) == 16
+def test_denominator_is_exact_84_objects_966_paths_2100_questions() -> None:
+    assert len(TEST_FIXTURE_OWNERSHIP_SPECS) == 17
     assert len(NORMATIVE_ASSET_OWNERSHIP_SPECS) == 67
-    assert len(audit.AUDITS) == 83
-    assert sum(item.path_count for item in audit.AUDITS) == 949
-    assert sum(len(item.questions) for item in audit.AUDITS) == 83 * 25 == 2075
+    assert len(audit.AUDITS) == 84
+    assert sum(item.path_count for item in audit.AUDITS) == 966
+    assert sum(len(item.questions) for item in audit.AUDITS) == 84 * 25 == 2100
     assert tuple(item.object_id for item in audit.AUDITS) == tuple(
         sorted(spec.object_id for spec in _specs())
     )
@@ -135,7 +135,7 @@ def test_exact_decided_matrix_matches_source_declared_roles_and_text_denials() -
     }
     expected.update((AGENCY, kind) for kind in ORIGINAL_NON_OBJECT_KINDS)
     assert applies == expected
-    assert len(applies) == 52
+    assert len(applies) == 53
     # No denial survives.  The ARCH denial's object has an open reference
     # closure (external $ref and unowned Markdown targets), and the RECEIPT
     # denial is narrowed by its trailing "with bound subject ..." clause.  Every
@@ -144,11 +144,11 @@ def test_exact_decided_matrix_matches_source_declared_roles_and_text_denials() -
     assert denied == set()
 
 
-def test_status_totals_are_52_applies_0_does_not_apply_2023_unresolved() -> None:
+def test_status_totals_are_53_applies_0_does_not_apply_2047_unresolved() -> None:
     statuses = [question.status for item in audit.AUDITS for question in item.questions]
-    assert statuses.count(APPLIES) == 52
+    assert statuses.count(APPLIES) == 53
     assert statuses.count(DOES_NOT_APPLY) == 0
-    assert statuses.count(UNRESOLVED) == 2023
+    assert statuses.count(UNRESOLVED) == 2047
 
 
 def test_primary_original_kind_is_applies_and_never_refuted() -> None:
@@ -215,7 +215,7 @@ def test_partial_profile_lists_only_decided_rows_and_is_self_consistent() -> Non
     decided_ids = {object_id for object_id, _kind in _decided()}
     profiled = {assignment.object_id for assignment in audit.PARTIAL_PROFILE.assignments}
     assert profiled == decided_ids
-    assert len(profiled) == 28
+    assert len(profiled) == 29
     assert audit.PARTIAL_PROFILE.profile_id == audit.PROFILE_ID
     assert validate_profile(audit.PARTIAL_PROFILE) is audit.PARTIAL_PROFILE
     assert profile_digest(audit.PARTIAL_PROFILE) == audit.PARTIAL_PROFILE.canonical_digest
@@ -227,7 +227,7 @@ def test_partial_profile_lists_only_decided_rows_and_is_self_consistent() -> Non
 def test_partial_profile_cannot_claim_full_package_closure() -> None:
     expected = tuple(sorted(spec.object_id for spec in _specs()))
     with pytest.raises(ValueError, match="OBJECT_DENOMINATOR_INCOMPLETE"):
-        validate_full_closure(audit.PARTIAL_PROFILE, expected, expected_object_count=83)
+        validate_full_closure(audit.PARTIAL_PROFILE, expected, expected_object_count=84)
 
 
 def test_profile_rejects_unresolved_status_and_tampered_digest() -> None:
@@ -421,12 +421,12 @@ def test_non_aggregate_partition_member_is_rejected(monkeypatch: pytest.MonkeyPa
 
 
 def test_current_source_validates_and_review_document_is_complete() -> None:
-    assert len(audit.validate_source_partition(_specs())) == 83
+    assert len(audit.validate_source_partition(_specs())) == 84
     document = audit.review_document()
-    assert len(document) == 83
+    assert len(document) == 84
     assert all(len(item["questions"]) == 25 for item in document.values())
     profiled = {object_id for object_id, item in document.items() if item["partial_profile_digest"]}
-    assert len(profiled) == 28
+    assert len(profiled) == 29
     assert all(item["claim_boundary"] == audit.CLAIM_BOUNDARY for item in document.values())
 
 
@@ -627,7 +627,7 @@ def test_drifted_row_aborts_the_whole_partition_without_partial_state() -> None:
         audit.build_partial_profile(specs)
     assert audit.PARTIAL_PROFILE is before_profile
     assert audit.AUDITS is before_audits
-    assert len(audit.PARTIAL_PROFILE.assignments) == 28
+    assert len(audit.PARTIAL_PROFILE.assignments) == 29
 
 
 def test_every_owned_path_exists_in_the_checkout() -> None:
@@ -638,7 +638,7 @@ def test_every_owned_path_exists_in_the_checkout() -> None:
         if not (ROOT / path).is_file()
     ]
     assert missing == []
-    assert sum(len(spec.owned_paths) for spec in _specs()) == 949
+    assert sum(len(spec.owned_paths) for spec in _specs()) == 966
 
 
 def test_denial_rows_have_no_instance_or_artifact_counterexample() -> None:
@@ -980,7 +980,7 @@ def test_effect_screen_is_bound_to_the_repository_root_that_resolved_it(tmp_path
 def test_cell_evidence_is_pinned_and_every_quoted_cell_is_downgraded() -> None:
     assert audit.cell_evidence_digest() == audit.CELL_EVIDENCE_DIGEST
     records = audit.cell_evidence_records()
-    assert len(records) == 83 * 25
+    assert len(records) == 84 * 25
     denied = [record for record in records if record.status == DOES_NOT_APPLY]
     assert denied == []
     qualified = [record for record in records if record.basis == "IDENTITY_DENIAL_QUALIFIED"]
@@ -1279,7 +1279,7 @@ def test_every_applies_cell_is_a_primary_or_explicit_root_decision() -> None:
                 or question.kind in root_applies
             ), item.object_id
             assert item.object_id in question.reason, item.object_id
-    assert applies == 52
+    assert applies == 53
 
 
 def test_owned_paths_are_disjoint_so_no_citation_is_foreign() -> None:
@@ -1288,30 +1288,21 @@ def test_owned_paths_are_disjoint_so_no_citation_is_foreign() -> None:
         for path in spec.owned_paths:
             assert path not in seen, (path, seen.get(path), spec.object_id)
             seen[path] = spec.object_id
-    assert len(seen) == 949
+    assert len(seen) == 966
 
 
 FIXTURE_OBJECT_IDS = tuple(sorted(spec.object_id for spec in TEST_FIXTURE_OWNERSHIP_SPECS))
-# Structural reconciliation: exact live path counts for the eight test-fixture rows
-# that gained 24 paths.  Every other fixture row keeps its prior count.
-RECONCILED_FIXTURE_COUNTS = {
-    "vstd-test-current-object-regressions": 124,
-    "vstd-test-governance-authority-regressions": 40,
-    "vstd-test-graph-composition-regressions": 56,
-    "vstd-test-hardware-environment-regressions": 23,
-    "vstd-test-namespace-admission-regressions": 91,
-    "vstd-test-packaging-compatibility-regressions": 22,
-    "vstd-test-polish-regressions": 70,
-    "vstd-test-runtime-execution-regressions": 60,
-}
+# Structural reconciliation: exact live path counts for previously reconciled
+# fixture rows and the new source-review corpus and executable test additions.
+RECONCILED_FIXTURE_COUNTS = {'vstd-test-current-object-regressions': 124, 'vstd-test-governance-authority-regressions': 41, 'vstd-test-graph-composition-regressions': 56, 'vstd-test-hardware-environment-regressions': 23, 'vstd-test-namespace-admission-regressions': 97, 'vstd-test-packaging-compatibility-regressions': 24, 'vstd-test-polish-regressions': 71, 'vstd-test-runtime-execution-regressions': 61, 'vstd-test-release-publication-regressions': 40, 'vstd-test-owner-source-review-corpus': 4}
 
 
 def test_reconciled_fixture_rows_have_their_exact_live_counts() -> None:
     for object_id, count in RECONCILED_FIXTURE_COUNTS.items():
         assert _row(object_id).path_count == count == len(_spec(object_id).owned_paths), object_id
-    assert len(FIXTURE_OBJECT_IDS) == 16
-    assert sum(len(spec.owned_paths) for spec in TEST_FIXTURE_OWNERSHIP_SPECS) == 658
-    assert sum(_row(object_id).path_count for object_id in FIXTURE_OBJECT_IDS) == 658
+    assert len(FIXTURE_OBJECT_IDS) == 17
+    assert sum(len(spec.owned_paths) for spec in TEST_FIXTURE_OWNERSHIP_SPECS) == 675
+    assert sum(_row(object_id).path_count for object_id in FIXTURE_OBJECT_IDS) == 675
 
 
 def test_every_fixture_row_pins_its_exact_sorted_unique_live_path_set() -> None:
@@ -1465,3 +1456,20 @@ def test_duplicated_row_is_rejected_before_any_question_is_answered() -> None:
     rows = (*audit.REVIEW_ROWS, _row(AGENCY))
     with pytest.raises(ValueError, match="ROWS_INVALID"):
         audit.validate_source_partition(_specs(), rows)
+
+
+@pytest.mark.parametrize("object_id", ["vstd-test-current-object-regressions", "vstd-test-simulation-model-regressions"], ids=["current-object", "simulation-model"])
+def test_refreshed_open_screen_preserves_unknown_and_refuses_stale_bytes(object_id, monkeypatch):
+    screen = next(item for item in audit.SCREEN_RECORDS if item.object_id == object_id)
+    row = next(item for item in audit.REVIEW_ROWS if item.object_id == object_id)
+    assert screen.status == "UNKNOWN" and row.refutes
+    answers = {question.kind: question.status for question in audit.audit_row(row).questions}
+    assert all(answers[kind] == "UNRESOLVED" for kind, _ in row.refutes)
+    altered = dataclasses.replace(screen, bytes_digest="sha256:" + "0" * 64)
+    monkeypatch.setattr(audit, "counterexample_screen", lambda *args: altered)
+    with pytest.raises(ValueError, match="PARTITION_ORIGINAL_KIND_SCREEN_STALE:" + object_id):
+        audit.recheck_closure_screens(object_ids=(object_id,))
+    altered = dataclasses.replace(screen, effect_digest="sha256:" + "0" * 64)
+    monkeypatch.setattr(audit, "counterexample_screen", lambda *args: altered)
+    with pytest.raises(ValueError, match="PARTITION_ORIGINAL_KIND_SCREEN_DRIFT:" + object_id):
+        audit.recheck_closure_screens(object_ids=(object_id,))

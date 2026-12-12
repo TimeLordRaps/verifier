@@ -252,7 +252,26 @@ def test_timeout_kills_nested_package_grandchild_and_cleans_private_temp(
     package_worker: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     package_worker.mode.write_text("timeout", encoding="utf-8")
-    monkeypatch.setattr(execution, "_WORKER_TIMEOUT_SECONDS", 1)
+    native_wait = owned_process._await_child_end
+    ready_pids = []
+
+    def wait_after_grandchild_starts(tree, out_path, err_path, deadline,
+                                     stdout_limit, stderr_limit, poll_callback):
+        while time.monotonic() < deadline:
+            if tree.direct_child_exited():
+                pytest.fail("fixture worker exited before its grandchild was ready")
+            if package_worker.heartbeat.exists() and package_worker.heartbeat.stat().st_size:
+                pid_text = package_worker.child_pid.read_text() if package_worker.child_pid.exists() else ""
+                if pid_text.isdecimal() and _pid_alive(int(pid_text)):
+                    ready_pids.append(int(pid_text))
+                    break
+            poll_callback()
+        else:
+            pytest.fail("fixture grandchild did not start within the worker deadline")
+        return native_wait(tree, out_path, err_path, min(deadline, time.monotonic() + 0.1),
+                           stdout_limit, stderr_limit, poll_callback)
+
+    monkeypatch.setattr(owned_process, "_await_child_end", wait_after_grandchild_starts)
 
     with pytest.raises(OSError, match="PACKAGE_EXECUTION_WORKER_TIMEOUT"):
         execution.execute_bound(
@@ -260,6 +279,7 @@ def test_timeout_kills_nested_package_grandchild_and_cleans_private_temp(
         )
 
     pid = int(package_worker.child_pid.read_text(encoding="utf-8"))
+    assert ready_pids == [pid]
     assert _wait_until_dead(pid), "owned package grandchild survived timeout"
     before = package_worker.heartbeat.stat().st_size
     time.sleep(0.3)

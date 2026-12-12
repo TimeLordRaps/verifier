@@ -1,8 +1,12 @@
-"""Source-owned retained-token ASSET checks and fail-closed parent oracle."""
+"""Source-owned retained-token ASSET checks and fail-closed parent oracle.
+
+Terminology: JavaScript Object Notation (JSON).
+"""
 from __future__ import annotations
 
 import base64
 from copy import deepcopy
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -11,12 +15,15 @@ from types import SimpleNamespace
 from typing import Any, Callable
 
 import pytest
+from jsonschema import Draft202012Validator
 
 from verifier.core.namespace import NamespaceObject
 from verifier.core.receipt import strict_json_loads
 from verifier.runtime import package_execution
+from verifier.runtime import package_polish
 from verifier.runtime import token_asset_execution as execution
 from verifier.runtime import local_ledger_worker
+from verifier.runtime.package_instance_evidence import InstanceEvidence
 from verifier.runtime.local_ledger_worker import source_pins
 from verifier.runtime.tier_zero_profile import canonical_bytes, value_digest
 
@@ -181,6 +188,58 @@ def _evaluate_all_routes(snapshot: Any, item: NamespaceObject) -> list[dict[str,
     return [execution.evaluate(snapshot, item, route) for route in execution.catalog()]
 
 
+def _assert_fixture_pass_does_not_establish_selected_subject(results: list[dict[str, Any] | None]) -> None:
+    assert all(result is not None and result["status"] == "UNKNOWN" for result in results)
+    assert all("fixed TOKEN fixture passed" in result["reason"] for result in results)
+    assert all("NOT_ESTABLISHED" in result["reason"] for result in results)
+    assert all(result["replay"] is not None for result in results)
+
+
+def test_selected_carrier_does_not_turn_token_fixture_into_subject_evidence() -> None:
+    """Real parent transport binds a carrier while the worker selects a fixed fixture."""
+    root = Path(__file__).resolve().parents[1]
+    implementation = execution.IMPLEMENTATION
+    implementation_digest = "sha256:" + hashlib.sha256((root / implementation).read_bytes()).hexdigest()
+    runs = []
+    for variant in ("first", "second"):
+        item = NamespaceObject.create("vstd-token", "TOKEN", {
+            "representation_role": "bounded-token", "variant": variant,
+        })
+        selection = {"object_id": item.object_id, "mechanism": execution.ADAPTER,
+                     "reason": "Select the owned token checker for this carrier.",
+                     "evidence": [{"path": implementation, "sha256": implementation_digest}]}
+        declaration = {"objects": [{"object_id": item.object_id,
+                                    "surfaces": ["file:" + implementation]}],
+                       "execution_checks": [selection]}
+        snapshot = InstanceEvidence(root, (item,), declaration)
+        results = _evaluate_all_routes(snapshot, item)
+        transport = snapshot.execution_transports[(item.object_id, execution.ADAPTER)]
+        assert transport["outcome"] == "ACCEPTED"
+        assert transport["request"]["object_digest"] == item.digest
+        assert all(result is not None and result["replay"] is not None for result in results)
+        runs.append((item, snapshot, selection, results))
+
+    first, second = runs
+    assert first[0].digest != second[0].digest
+    first_replay = first[3][0]["replay"]
+    second_replay = second[3][0]["replay"]
+    assert first_replay["observations"] == second_replay["observations"]
+    fixture_request = first_replay["observations"]["checks"]["windows"]["request"]
+    assert fixture_request["subject_id"] == "package-token-asset-fixture"
+    assert fixture_request["object_digest"] not in {first[0].digest, second[0].digest}
+    assert all(execution.check_observations(row["coordinate"], first_replay["observations"])
+               for row in execution.catalog())
+    with pytest.raises(ValueError, match="PACKAGE_EXECUTION_PARENT_BINDING_DIFFERS"):
+        package_execution.observation.verify_accepted(
+            first[1].execution_transports[(first[0].object_id, execution.ADAPTER)],
+            first_replay, selection=second[2], item=second[0],
+            collection_digest=second[1].collection_digest, module=execution,
+        )
+    for _, _, _, results in runs:
+        _assert_fixture_pass_does_not_establish_selected_subject(results)
+        assert all("fixture" in result["reason"].lower() for result in results)
+
+
 def test_one_source_bound_launch_is_cached_across_all_asset_routes(
     observations: dict[str, Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -188,7 +247,7 @@ def test_one_source_bound_launch_is_cached_across_all_asset_routes(
     stub = _stub_launch(monkeypatch, observations)
     results = _evaluate_all_routes(_cache_snapshot(item), item)
     assert stub.calls == [1]
-    assert all(result is not None and result["status"] == "PASS" for result in results)
+    _assert_fixture_pass_does_not_establish_selected_subject(results)
 
 
 def test_reordered_equivalent_pins_are_the_same_binding(
@@ -202,7 +261,7 @@ def test_reordered_equivalent_pins_are_the_same_binding(
     item = NamespaceObject.create("asset", "OBJECT", {}, {})
     results = _evaluate_all_routes(_cache_snapshot(item), item)
     assert stub.calls == [1]
-    assert all(result is not None and result["status"] == "PASS" for result in results)
+    _assert_fixture_pass_does_not_establish_selected_subject(results)
 
 
 def test_cached_launch_without_source_pins_is_not_reused(
@@ -215,7 +274,7 @@ def test_cached_launch_without_source_pins_is_not_reused(
     stub = _stub_launch(monkeypatch, observations)
     results = _evaluate_all_routes(snapshot, item)
     assert stub.calls == [1]
-    assert all(result is not None and result["status"] == "PASS" for result in results)
+    _assert_fixture_pass_does_not_establish_selected_subject(results)
     assert snapshot.executions[key]["source_pins"] == stub.pins
 
 
@@ -236,8 +295,48 @@ def test_cached_launch_with_one_stale_pin_relaunches_once(
     snapshot.executions[key] = _launch_record(stale, observations)
     results = _evaluate_all_routes(snapshot, item)
     assert stub.calls == [1]
-    assert all(result is not None and result["status"] == "PASS" for result in results)
+    _assert_fixture_pass_does_not_establish_selected_subject(results)
     assert snapshot.executions[key]["source_pins"] == stub.pins
+
+
+def test_refuted_token_fixture_still_fails_selected_execution(
+    observations: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _stub_launch(monkeypatch, observations)
+    # The shared isolated checker returns False only for a decided refutation;
+    # its unavailable/error path is independently classified UNKNOWN.
+    monkeypatch.setattr(package_execution, "check_executed", lambda *_args: False)
+    item = NamespaceObject.create("asset", "OBJECT", {}, {})
+    result = execution.evaluate(_cache_snapshot(item), item, execution.catalog()[0])
+    assert result is not None and result["status"] == "FAIL"
+    assert "fixture_check_status" not in result
+    assert result["reason"] == "PACKAGE_EXECUTION_OBSERVATION_REFUTED"
+
+
+def test_unknown_fixture_check_survives_report_schema_and_compaction(
+    observations: dict[str, Any], monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _stub_launch(monkeypatch, observations)
+    item = NamespaceObject.create("asset", "OBJECT", {}, {})
+    result = execution.evaluate(_cache_snapshot(item), item, execution.catalog()[0])
+    assert result is not None and result["status"] == "UNKNOWN"
+    source = deepcopy(result)
+    root = Path(__file__).resolve().parents[1]
+    for version in (1, 2):
+        schema = json.loads((root / "src" / "verifier" / "schemas" /
+                             f"verifier-manifest-package-polish-{version}.schema.json").read_text(encoding="utf-8"))
+        selected = schema["properties"]["obligation_instances"]["items"]["properties"]["selected_package_check"]
+        Draft202012Validator(selected).validate(result)
+
+    rows = [{"status": "UNKNOWN", "blockers": ["PACKAGE_INSTANCE_CHECK_UNAVAILABLE"],
+             "selected_package_check": result} for _ in range(2)]
+    monkeypatch.setattr(package_polish, "MAX_INLINE_INSTANCE_PAYLOAD_BYTES", 1)
+    package_polish._compact_successful_instance_checks(rows)
+    assert rows[0]["selected_package_check"] == source
+    reference = rows[1]["selected_package_check"]
+    assert reference["status"] == "UNKNOWN"
+    assert reference["reason"] == source["reason"]
+    assert reference["full_check_digest"] == package_polish.binding.bytes_digest(canonical_bytes(source))
 
 
 def test_fresh_launch_without_source_pins_fails_closed_and_is_not_cached(
@@ -316,3 +415,66 @@ def test_claim_boundary_retains_every_unestablished_consequence(
         "backing": "NOT_ESTABLISHED",
     }
 
+
+
+@pytest.mark.parametrize("mode", ["selected", "missing", "foreign", "changed", "unsupported-unit"])
+def test_exact_selected_retained_token_evidence(tmp_path, mode):
+    from shutil import copyfile
+    from verifier.domains.common import digest
+    from verifier.runtime import token_asset_worker
+    from verifier.runtime.tier_zero_profile import canonical_bytes
+
+    checkout = Path(__file__).resolve().parents[1]
+    for name, source_pin in source_pins().items():
+        relative = "src/verifier/" + name
+        signed_source = checkout / relative
+        assert source_pin == "sha256:" + hashlib.sha256(signed_source.read_bytes()).hexdigest()
+        dest = tmp_path / relative
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        copyfile(signed_source, dest)
+
+    artifact, inputs = token_asset_worker._holding()
+    # These selected records differ from the worker's finite control fixture.
+    inputs["tokens"][2]["not_before"] = 240
+    inputs["tokens"][2]["max_invocations"] = 3
+    artifact["tokens_digest"] = digest(inputs["tokens"])
+    item = NamespaceObject.create("vstd-token", "TOKEN", {
+        "scope": "retained-capability-token-records",
+        "clock_unit": "millisecond" if mode == "unsupported-unit" else "microsecond", "artifact": artifact,
+    })
+    witness = "vstd-token.token-asset-inputs.json"
+    from verifier.domains.contracts import token_checks
+
+    raw = canonical_bytes({"schema_version": token_checks.EVIDENCE_VERSION,
+                           "objects": [item.to_dict()], "inputs": inputs})
+    (tmp_path / witness).write_bytes(raw)
+    evidence = [{"path": execution.IMPLEMENTATION,
+                 "sha256": "sha256:" + hashlib.sha256((tmp_path / execution.IMPLEMENTATION).read_bytes()).hexdigest()}]
+    if mode != "missing":
+        evidence.append({"path": witness, "sha256": "sha256:" + hashlib.sha256(raw).hexdigest()})
+    if mode == "changed":
+        (tmp_path / witness).write_bytes(raw + b" ")
+    surfaces = ["file:" + execution.IMPLEMENTATION]
+    if mode != "foreign":
+        surfaces.append("file:" + witness)
+    selection = {"object_id": item.object_id, "mechanism": execution.ADAPTER,
+                 "reason": "Replay this exact retained capability inventory.", "evidence": evidence}
+    declaration = {"objects": [{"object_id": item.object_id, "surfaces": surfaces}], "execution_checks": [selection]}
+    snapshot = InstanceEvidence(tmp_path, (item,), declaration)
+    results = _evaluate_all_routes(snapshot, item)
+    assert all(row is not None for row in results)
+    if mode == "selected":
+        for row in results:
+            assert row["status"] == "PASS"
+            proof = row["selected_subject_replay"]
+            assert proof["request"]["subject_id"] == item.object_id
+            assert proof["request"]["object_digest"] == item.digest
+            assert proof["request"]["evidence_ref"] != row["replay"]["observations"]["checks"]["windows"]["request"]["evidence_ref"]
+            assert proof["source"] == evidence[1]
+            assert proof["result"]["authority"] == "NOT_ESTABLISHED"
+    elif mode == "missing":
+        _assert_fixture_pass_does_not_establish_selected_subject(results)
+    elif mode == "unsupported-unit":
+        assert all(row["status"] == "UNKNOWN" and "no admitted mapping" in row["reason"] for row in results)
+    else:
+        assert all(row["status"] == "FAIL" and "selected_subject_replay" not in row for row in results)

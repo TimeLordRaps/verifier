@@ -34,7 +34,16 @@ the committed `docs/PR_SOURCE_FEATURES.json` file and place `base`, `target`, an
 `manifest: {"path":"docs/PR_SOURCE_FEATURES.json","sha256":"..."}` in the block.
 The manifest contains `base` and `files`; its digest binds its exact bytes. The
 checker reads those bytes from the reviewed commit in commit mode, so later
-working-tree edits cannot change the verdict. Both forms require each file row to contain:
+working-tree edits cannot change the verdict. The two-file format keeps this same
+locator. Its root binds the count and digest of the complete ordered document and
+the exact bytes of docs/PR_SOURCE_FEATURES.part-02.json. Each part is at most
+1,048,576 bytes. The checker reads both parts from the same reviewed tree and
+reconstructs the complete ordered files array before comparing it with the source
+inventory. The single-file format remains readable for existing commits.
+Use pack_source_feature_manifest in scripts/check_pr_description.py to produce
+both files from the already-reviewed base and files document.
+
+Both forms require each file row to contain:
 
 - `path`: exact repository-relative source path.
 - `sha256`: Secure Hash Algorithm 256-bit (SHA-256) digest of the current bytes,

@@ -33,9 +33,9 @@ MODULES = {
 
 def _retained_evidence(
         kind: str, subject_id: str, source_digest: str,
-        consequence_bundle: dict | None = None) -> bytes:
+        consequence_bundle: dict | None = None, *, market_parts: tuple | None = None) -> bytes:
     if kind == "MARKET":
-        order_access, allocation, settlement = _market_parts()
+        order_access, allocation, settlement = _market_parts() if market_parts is None else market_parts
         return market_checks.market_checks_evidence(
             subject_id=subject_id, source_digest=source_digest,
             order_access=order_access, matching_allocation=allocation,
@@ -58,9 +58,10 @@ def _retained_evidence(
     )
 
 
-def _fixture(root, kind: str, tier: int):
+def _fixture(root, kind: str, tier: int, *, subject_id: str | None = None,
+             source: bytes | None = None, market_parts: tuple | None = None):
     module = MODULES[kind]
-    subject_id = "market" if kind == "MARKET" else "bot"
+    subject_id = subject_id or ("market" if kind == "MARKET" else "bot")
     primary = "OBJECT" if kind == "MARKET" else "BOT"
     package_bundle = None
     if kind in {"ROBOT", "FINBOT"}:
@@ -99,11 +100,12 @@ def _fixture(root, kind: str, tier: int):
             "surfaces": ["file:subject.py"], "reason": "Retained fixture.",
             "classification": {}, "obligations": {},
         }]
-    source = (f"def retained_{kind.lower()}_surface():\n    return None\n").encode()
+    if source is None:
+        source = (f"def retained_{kind.lower()}_surface():\n    return None\n").encode()
     (root / "subject.py").write_bytes(source)
     source_digest = bytes_digest(source)
     retained = _retained_evidence(
-        kind, subject_id, source_digest, package_bundle,
+        kind, subject_id, source_digest, package_bundle, market_parts=market_parts,
     )
     native = behavioral.routes(kind)[tier - 1]
     policy_builder = getattr(module, kind.lower() + "_checks_policy")
@@ -196,7 +198,7 @@ def test_exact_added_kind_selection_replays_through_installed_checker(
     assert selected["semantic_version"] == route["semantic_version"]
     assert selected["proposition_digest"] == route["proposition_digest"]
     assert selected["checking_mechanism"] == route["checking_mechanism"]
-    assert selected["applicability_established"] is True
+    assert selected["applicability_established"] is (kind != "MARKET")
     if kind in {"ROBOT", "FINBOT"}:
         selection = selected["selection"]
         assert selection["schema_version"] == "verifier-package-consequence-selection-1"
@@ -209,6 +211,132 @@ def test_exact_added_kind_selection_replays_through_installed_checker(
     assert selected["result_digest"] == value_digest({
         key: value for key, value in selected.items() if key != "result_digest"
     })
+
+
+def test_market_retained_trace_pass_does_not_prove_two_subject_roles(tmp_path) -> None:
+    observations = []
+    for subject_id, source in (
+        ("market-a", b"def unrelated():\n    return None\n"),
+        ("market-b", b"def another_unrelated():\n    return 42\n"),
+    ):
+        root = tmp_path / subject_id
+        root.mkdir()
+        item, items, _, declaration, _, route = _fixture(
+            root, "MARKET", 1, subject_id=subject_id, source=source)
+        result = package_evidence.InstanceEvidence(root, items, declaration).evaluate(item, route)
+        assert result["status"] == "PASS"
+        assert result["replay"]["status"] == "PASS"
+        assert result["applicability_established"] is False
+        assert result["result_digest"] == value_digest({
+            key: value for key, value in result.items() if key != "result_digest"})
+        observations.append(result)
+    assert observations[0]["object_id"] != observations[1]["object_id"]
+    assert observations[0]["object_digest"] != observations[1]["object_digest"]
+
+
+@pytest.mark.parametrize("outcome", ["FAIL", "UNKNOWN"])
+def test_market_trace_nonpass_is_preserved_without_role_claim(
+    tmp_path, monkeypatch: pytest.MonkeyPatch, outcome: str
+) -> None:
+    order_access, allocation, settlement = deepcopy(_market_parts())
+    if outcome == "FAIL":
+        order_access["participants"][0]["access"] = "DENIED"
+    else:
+        order_access["trace_complete"] = False
+    item, items, _, declaration, _, route = _fixture(
+        tmp_path, "MARKET", 1, market_parts=(order_access, allocation, settlement)
+    )
+    result = package_evidence.InstanceEvidence(tmp_path, items, declaration).evaluate(item, route)
+    assert result["status"] == outcome
+    assert result["replay"]["status"] == outcome
+    assert result["applicability_established"] is False
+    assert result["result_digest"] == value_digest({
+        key: value for key, value in result.items() if key != "result_digest"})
+
+
+@pytest.mark.parametrize("trace_status", ["PASS", "FAIL", "UNKNOWN"])
+def test_market_trace_verdict_and_unproven_role_in_full_and_compact_reports(
+    tmp_path, monkeypatch: pytest.MonkeyPatch, trace_status: str
+) -> None:
+    # The report builders supply synthetic surrounding package evidence; the
+    # MARKET row itself is produced by the real selector and aggregator.
+    from test_package_polish_cumulative_schema import (
+        _pass_report, _rebind_denominator_commitment,
+        _recompute_cumulative_tier_results, _reseal,
+    )
+    from verifier.runtime import package_polish_schema_validation
+
+    order_access, allocation, settlement = deepcopy(_market_parts())
+    if trace_status == "FAIL":
+        order_access["participants"][0]["access"] = "DENIED"
+    elif trace_status == "UNKNOWN":
+        order_access["trace_complete"] = False
+    item, items, declaration_row, declaration, _, _ = _fixture(
+        tmp_path, "MARKET", 1,
+        source=b"def unrelated():\n    return None\n",
+        market_parts=(order_access, allocation, settlement),
+    )
+
+    class Kinds:
+        declarations = {item.object_id: declaration_row}
+        execution_mechanisms = {}
+
+        def kinds(self, identifier):
+            return {"MARKET"}
+
+        def basis(self, identifier, kind):
+            return {
+                "kind": kind, "declared": True, "necessity": "NECESSARY",
+                "reasons": ["Selected role is required."],
+                "source_census_digest": "sha256:" + "a" * 64,
+            }
+
+    rows = package_polish._instance_obligations_for_selection(
+        1, items, tmp_path, NamespaceObject.create("synthetic-verifier", "VERIFIER", {}),
+        {"results": []}, kinds=Kinds(),
+        evidence=package_evidence.InstanceEvidence(tmp_path, items, declaration),
+        coordinates={"MARKET-1.1"},
+    )
+    assert len(rows) == 1
+    market = rows[0]
+    assert market["checker_status"] == trace_status
+    assert market["status"] == ("FAIL" if trace_status == "FAIL" else "UNKNOWN")
+    assert market["applicability"]["status"] == "UNKNOWN"
+    assert "PACKAGE_INSTANCE_APPLICABILITY_NOT_ESTABLISHED" in market["blockers"]
+    selected = market["selected_package_check"]
+    assert selected["status"] == trace_status
+    assert selected["replay"]["status"] == trace_status
+    assert selected["applicability_established"] is False
+
+    report = _pass_report(2)
+    report.update(
+        reason_authority=None, reason_reconciliation=None,
+        status=market["status"], blockers=market["blockers"],
+        whole_package_conformance="NOT_ESTABLISHED", polished=False,
+    )
+    report["obligation_instances"][1] = market
+    _recompute_cumulative_tier_results(report)
+    for row in report["obligation_instances"]:
+        row["instance_digest"] = value_digest({
+            key: row[key] for key in (
+                "object_id", "object_digest", "coordinate", "tier",
+                "proposition_digest",
+            )
+        })
+    _rebind_denominator_commitment(report)
+    _reseal(report)
+    validation = package_polish_schema_validation.validate_package_polish_report(report)
+    assert validation.valid, validation.errors
+    assert package_polish._attach_successful_instance_projection(report, force=True)
+    assert package_polish._upgrade_successful_instance_projection_v3(report)
+    _reseal(report)
+    validation = package_polish_schema_validation.validate_package_polish_report(report)
+    assert validation.valid, validation.errors
+    retained = next(row for row in report["obligation_instances"]
+                    if row["object_id"] == item.object_id)
+    assert retained == market
+    assert retained["checker_status"] == trace_status
+    assert retained["status"] == ("FAIL" if trace_status == "FAIL" else "UNKNOWN")
 
 
 def test_added_kind_admission_requires_exact_route_and_explicit_role(tmp_path) -> None:

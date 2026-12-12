@@ -115,3 +115,13 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
         "generated test ids match public-boundary patterns; give the parameter an explicit id: "
         + "; ".join(parts[:20])
     )
+
+
+@pytest.fixture(scope="session")
+def historical_source_review_ledger():
+    """Recover the historical fixture from the sole root reason ledger."""
+    from pathlib import Path
+
+    from verifier.runtime.fixture_recovery_inputs import historical_source_review_ledger as project_ledger
+
+    return project_ledger(Path(__file__).resolve().parents[1])

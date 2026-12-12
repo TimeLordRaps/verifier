@@ -74,6 +74,8 @@ class _Census(html.parser.HTMLParser):
     def __init__(self, path: str, source: str, files: dict[str, str]) -> None:
         super().__init__(convert_charrefs=False)
         self.path, self.source, self.files = path, source, files
+        self.line_offsets = [0]
+        self.line_offsets.extend(index + 1 for index, char in enumerate(source) if char == "\n")
         self.surfaces: list[dict[str, Any]] = []
         self.gaps: list[dict[str, str]] = []
         self.fragments: list[dict[str, Any]] = []
@@ -158,8 +160,9 @@ class _Census(html.parser.HTMLParser):
             kind = (values.get("type") or "").strip().lower()
             if "language" in values or kind not in SCRIPT_TYPES | DATA_TYPES:
                 self.gap("NAMESPACE_HTML_SCRIPT_TYPE_UNSUPPORTED", "The script language or resource-mapping type lacks an applicable parser contract.")
-            if "src" in values:
-                self.pending_references.append((identity, values["src"] or ""))
+            script_sources = [value for name, value in attrs if name == "src"]
+            if len(script_sources) == 1:
+                self.pending_references.append((identity, script_sources[0] or ""))
             self.script = {"identity": identity, "line": line + (self.get_starttag_text() or "").count("\n"),
                 "kind": kind, "parts": [], "kinds": declared, "unresolved": unresolved}
         if tag not in VOID:
@@ -192,6 +195,15 @@ class _Census(html.parser.HTMLParser):
             self.gap("NAMESPACE_HTML_PARSE_UNRESOLVED", "Unparsed markup delimiters cannot establish complete source tokenization.")
 
     def handle_comment(self, data: str) -> None:
+        # Recent standard-library versions may recover malformed declarations
+        # as comments. Check the exact source opener at the parser's position,
+        # rather than allowing recovery to erase the discovery gap.
+        line, column = self.getpos()
+        offset = self.line_offsets[line - 1] + column
+        if self.source.startswith("<!-->", offset):
+            self.gap("NAMESPACE_HTML_PARSE_UNRESOLVED", "A prematurely closed comment requires explicit parser-recovery evidence.")
+        elif self.source.startswith("<![", offset):
+            self.gap("NAMESPACE_HTML_PARSE_UNAVAILABLE", "An unsupported markup declaration cannot establish complete source tokenization.")
         if data.strip().startswith(_TEMPLATE_PREFIX):
             if self.template_binding is not None:
                 self.gap("NAMESPACE_HTML_TEMPLATE_UNRESOLVED", "A template must select exactly one renderer and token grammar.")
@@ -232,7 +244,12 @@ class _Census(html.parser.HTMLParser):
         self.gap("NAMESPACE_HTML_TEMPLATE_UNRESOLVED", "Processing instructions may generate additional source interfaces.")
 
     def unknown_decl(self, data: str) -> None:
-        self.gap("NAMESPACE_HTML_PARSE_UNRESOLVED", "An unknown markup declaration is not evidence of absent interfaces.")
+        line, column = self.getpos()
+        offset = self.line_offsets[line - 1] + column
+        if self.source.startswith("<![", offset):
+            self.gap("NAMESPACE_HTML_PARSE_UNAVAILABLE", "An unsupported markup declaration cannot establish complete source tokenization.")
+        else:
+            self.gap("NAMESPACE_HTML_PARSE_UNRESOLVED", "An unknown markup declaration is not evidence of absent interfaces.")
 
     def finish(self) -> None:
         self.feed(self.source)

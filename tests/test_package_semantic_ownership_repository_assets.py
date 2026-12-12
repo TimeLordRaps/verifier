@@ -4,6 +4,7 @@ from collections import Counter
 from dataclasses import asdict, replace
 import hashlib
 import json
+import re
 from pathlib import Path
 import shutil
 
@@ -25,12 +26,12 @@ ROOT = Path(__file__).parents[1]
 TRANSIENT_ROOT_SCRATCH_PREFIX = ".pytest-tmp-"
 # Reconciled with the catalog audit's per-row content digests over the same bytes.
 OWNED_INVENTORY_SHA256 = (
-    "046a649b83e0aa6198998aa77eb8f291e44d310bc4f566e1608ddb753e653d1b"
+    '20c8c9512c9065bbbdf5ec7454236211482a16db3c141f90812134f15ebd5d18'
 )
 
 # These are the six byte-changing paths behind the aggregate rebind.  Pinning
 # them independently prevents an incompatible change from hiding behind a new
-# aggregate digest while preserving the larger exact 234-path census below.
+# aggregate digest while preserving the larger exact 235-path census below.
 CHANGED_SOURCE_BYTES = {
     "docs/ACCOUNTABILITY_RELEASE_SCOPE.md": (
         5920,
@@ -41,30 +42,30 @@ CHANGED_SOURCE_BYTES = {
         "598b7c8a5cb5f31ea9cc9813b9b9961a9138bd31ccfaf437212151f7b6a02207",
     ),
     ".github/workflows/ci.yml": (
-        40422,
-        "57dc0dc41e1d6cb45ba17fb16193017f597031e7ded574a0fdbc74f89436ff56",
+        43591,
+        "5d2387a7b424801ea6425354fa761e45cd6ad08e814969a7d0aed448f7ccffe0",
     ),
     "src/verifier_standard.egg-info/PKG-INFO": (
-        80721,
-        "93081843eea0bfd25da856f90977bc4256b84369dffcb19e50c7dceafa9105d6",
+        79771,
+        "6a6ee23da1a8a4299ef5e39c37e43fde9212a738b87f160b402c22d3db3eab20",
     ),
     "src/verifier_standard.egg-info/SOURCES.txt": (
-        64706,
-        "8e5041342a118fa5d7ee0aee06cdb78f0e7e48316580972103e93637aa58fca7",
+        69049,
+        "71a171de2bed7d76531fb11549714a2771aef6156b5939f9662e62fae59e3562",
     ),
     "src/verifier_standard.egg-info/requires.txt": (
-        665,
-        "3201b970487a679e72f77bd19290c88a3d65e45c4da3cbe031e9b5741258a2f0",
+        783,
+        "c5c082f9f202a731e6fe99625b7db672e5f2c5b49a0a1c79c72b5a267df90162",
     ),
 }
 
 # The manifest catchall contained 249 paths in the six broad locations.  Eight
 # generated/build surfaces and eight normative documentation profiles belong
 # to separate audits. The separately owned root uv lock makes the exact current
-# static-asset denominator 234 paths without widening the package object.
+# static-asset denominator 235 paths without widening the package object.
 EXPECTED_BUCKET_COUNTS = {
     "vstd": 131,
-    "docs": 51,
+    "docs": 52,
     "github": 13,
     "receipts": 9,
     "egg_info": 6,
@@ -115,7 +116,7 @@ EXPECTED_SEMANTICS = {
         ("POLICY",),
         3,
     ),
-    "vstd-documentation-derived-metadata": ("DATA", (), 3),
+    "vstd-documentation-derived-metadata": ("DATA", (), 4),
     "vstd-repository-file-and-package-policy": ("POLICY", (), 3),
     "vstd-repository-citation-metadata": ("DATA", (), 2),
     "vstd-repository-legal-notices": ("POLICY", (), 2),
@@ -188,7 +189,7 @@ def _audited_inventory(root: Path = ROOT) -> tuple[set[str], Counter[str]]:
             path.name
             for path in root.iterdir()
             if path.is_file()
-            and path.name not in {"objects.vstd", "pyproject.toml"}
+            and path.name not in {".git", "objects.vstd", "pyproject.toml", "reasons.vstd"}
             and not path.name.startswith(TRANSIENT_ROOT_SCRATCH_PREFIX)
         },
     }
@@ -231,6 +232,10 @@ def _synthetic_root(tmp_path: Path) -> Path:
 
 
 def test_partition_is_the_exact_source_bound_asset_denominator() -> None:
+    from verifier.runtime.package_original_kind_catalog_retained import RETAINED_ORIGINAL_KIND_AUDITS
+
+    package = next(row for row in RETAINED_ORIGINAL_KIND_AUDITS if row.object_id == "vstd-package-object")
+    assert "reasons.vstd" in package.expected_owned_paths
     expected_paths, counts = _audited_inventory()
     actual_paths = [
         path
@@ -239,7 +244,7 @@ def test_partition_is_the_exact_source_bound_asset_denominator() -> None:
     ]
 
     assert counts == Counter(EXPECTED_BUCKET_COUNTS)
-    assert len(actual_paths) == 234
+    assert len(actual_paths) == 235
     assert len(actual_paths) == len(set(actual_paths))
     assert set(actual_paths) == expected_paths
     assert all((ROOT / path).is_file() for path in actual_paths)
@@ -362,6 +367,63 @@ def test_static_assets_cannot_inherit_operational_or_real_world_roles() -> None:
         assert term in lock_boundary
 
 
+def _assert_optional_cryptography_extra_contract(package_info: str, requirements: str) -> None:
+    """Check the lean test extra and exact optional-backend requirements."""
+    from email.parser import Parser
+    from packaging.requirements import Requirement
+    from packaging.utils import canonicalize_name
+
+    headers = Parser().parsestr(package_info, headersonly=True).get_all("Requires-Dist", [])
+    extras = set()
+    for header in headers:
+        requirement = Requirement(header)
+        if canonicalize_name(requirement.name) != "cryptography":
+            continue
+        assert str(requirement.specifier) == "==50.0.0"
+        marker = str(requirement.marker)
+        assert marker in ('extra == "seal"', 'extra == "scitt"')
+        extras.add(marker)
+    assert extras == {'extra == "seal"', 'extra == "scitt"'}
+    sections: dict[str, list[str]] = {}
+    selected: list[str] | None = None
+    for line in requirements.splitlines():
+        if line.startswith("[") and line.endswith("]"):
+            name = line[1:-1]
+            assert name not in sections
+            selected = sections[name] = []
+        elif selected is not None and line.strip():
+            selected.append(line.strip())
+    assert "test" in sections
+    assert all(canonicalize_name(Requirement(line).name) != "cryptography"
+               for line in sections["test"])
+    for extra in ("seal", "scitt"):
+        assert "cryptography==50.0.0" in sections.get(extra, [])
+
+
+def test_optional_cryptography_extra_contract_rejects_wrong_metadata() -> None:
+    metadata = ('Requires-Dist: cryptography==50.0.0; extra == "seal"\n'
+                'Requires-Dist: cryptography==50.0.0; extra == "scitt"\n')
+    requirements = "[test]\npytest>=8\n[seal]\ncryptography==50.0.0\n[scitt]\ncryptography==50.0.0\n"
+    _assert_optional_cryptography_extra_contract(metadata, requirements)
+    _assert_optional_cryptography_extra_contract(
+        metadata.replace('cryptography==50.0.0; extra == "seal"',
+                         'CrYpToGrApHy==50.0.0;extra=="seal"'), requirements)
+    for line in ('Requires-Dist: cryptography==50.0.0; extra == "test"\n',
+                 'Requires-Dist: CrYpToGrApHy==50.0.0;extra=="test"\n',
+                 'Requires-Dist: CRYPTOGRAPHY>=50; extra != "seal"\n'):
+        with pytest.raises(AssertionError):
+            _assert_optional_cryptography_extra_contract(metadata + line, requirements)
+    with pytest.raises(AssertionError):
+        _assert_optional_cryptography_extra_contract(
+            metadata, requirements.replace("[test]\n", "[test]\nCrYpToGrApHy==50.0.0\n"))
+    with pytest.raises(AssertionError):
+        _assert_optional_cryptography_extra_contract(
+            metadata.replace('Requires-Dist: cryptography==50.0.0; extra == "seal"\n', ""), requirements)
+    with pytest.raises(AssertionError):
+        _assert_optional_cryptography_extra_contract(
+            metadata, requirements.replace("[scitt]\ncryptography==50.0.0", "[scitt]\n"))
+
+
 def test_changed_assets_retain_exact_roles_audits_and_no_effect_boundaries() -> None:
     """Bind each changed file to its reviewed owner and static-effect boundary."""
     specs = {item.object_id: item for item in REPOSITORY_ASSET_OWNERSHIP_SPECS}
@@ -441,8 +503,13 @@ def test_changed_assets_retain_exact_roles_audits_and_no_effect_boundaries() -> 
     assert "not all 38 kinds in the extensible namespace" in api_stability
     assert "  optional-discovery:" in workflow
     assert "tests/test_namespace_javascript.py" in workflow
+    assert "Require a clean checkout before capturing provenance" in workflow
     assert package_info.startswith("Metadata-Version: 2.4\nName: verifier-standard\n")
+    assert 'Requires-Dist: tomli>=2.0.1; python_version < "3.11"' in package_info
+    _assert_optional_cryptography_extra_contract(package_info, requirements)
     assert "src/verifier/runtime/package_semantic_ownership_repository_assets.py" in source_list
+    assert all(not Path(line).is_absolute() and not re.match(r"^[A-Za-z]:", line)
+               and (ROOT / line).is_file() for line in source_list.splitlines())
     for extra in (
         "[discovery-javascript]",
         "[discovery-rust]",
@@ -472,13 +539,13 @@ def test_partition_pins_mapping_declarations_and_source_bytes() -> None:
         "65fae2445aee6d65f7664d9efba8c8cbd692687c8016654b4498653827965a95"
     )
     assert _sha256(paths) == (
-        "4a4c317daadb0748192d66c2c6f3c8b11fbe860f9f9536bcf18170ccacc2dec1"
+        "a7b0e3f437c192ae9392293dcc3d6a64c0b440c8ff26855f6fdaaae057663319"
     )
     assert _sha256(mapping) == (
-        "8f526cc00c45e96b56f8bb4c55a4edd8197834038ae45de46f507316ba28921e"
+        "231bedd27ae62755b50c93c075b2457079b766b28fe2c69c573bdf12bdc74504"
     )
     assert _sha256(declarations) == (
-        "ff4888b7b53fba29cc0ee1477a067e4272e4833c82c6900e0167a85c3eb7f52a"
+        "16c8aabda0759aa6028a2c655919e1bd3af6f893b96a4f35779ae510ac8a91fb"
     )
     opening_inventory = _inventory_rows(paths)
     closing_inventory = _inventory_rows(paths)
@@ -486,12 +553,14 @@ def test_partition_pins_mapping_declarations_and_source_bytes() -> None:
     assert _sha256(opening_inventory) == OWNED_INVENTORY_SHA256
 
 
-def test_root_bucket_excludes_only_transient_scratch(tmp_path: Path) -> None:
+def test_root_bucket_excludes_retained_ledger_git_metadata_and_transient_scratch(tmp_path: Path) -> None:
     root = _synthetic_root(tmp_path)
     _, counts = _audited_inventory(root)
     assert counts == Counter(EXPECTED_BUCKET_COUNTS)
 
     (root / f"{TRANSIENT_ROOT_SCRATCH_PREFIX}run.log").write_text("scratch\n", encoding="utf-8")
+    (root / ".git").write_text("gitdir: worktree metadata\n", encoding="utf-8")
+    (root / "reasons.vstd").write_text("retained reason ledger\n", encoding="utf-8")
     _, counts = _audited_inventory(root)
     assert counts == Counter(EXPECTED_BUCKET_COUNTS)
 

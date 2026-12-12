@@ -772,13 +772,22 @@ def test_preserved_case_failure_is_not_treated_as_unknown_outage() -> None:
 
 
 def test_negative_case_digest_outage_preserves_fail_status() -> None:
+    replay = recheck.self_polish_native_replay
+    identifier, refusal = next(iter(recheck.self_polish_native_cases.NEGATIVE_REFUSAL_CODES.items()))
+    digest = "sha256:" + "1" * 64
     case = {
-        "case_kind": "NEGATIVE",
-        "native_status": "UNKNOWN",
-        "native_result_digest": None,
+        "case_kind": "NEGATIVE", "coordinate": identifier.partition(":")[2],
+        "expected_native_status": "FAIL", "intended_refusal_codes": [refusal],
+        "policy_digest": digest, "request_digest": digest, "evidence_digest": digest,
+        "native_status": None, "refusal_detail": None, "native_result_digest": None,
+        "mechanism_source_path": "src/verifier/fixture.py", "mechanism_source_digest": digest,
+        "status": "FAIL", "reason": replay.NEGATIVE_CHECKER_EXCEPTION,
     }
-
-    assert recheck._installed_case_statuses(case) == {"FAIL", "UNKNOWN"}
+    assert recheck._valid_installed_case(case, identifier)
+    assert recheck._valid_installed_case(
+        {**case, "status": "UNKNOWN", "reason": replay.MECHANISM_UNAVAILABLE}, identifier
+    )
+    assert not recheck._valid_installed_case({**case, "reason": replay.MECHANISM_UNAVAILABLE}, identifier)
 
 
 def test_missing_native_branch_does_not_hide_completed_branch_mismatch() -> None:
@@ -1073,7 +1082,12 @@ def test_two_installed_outages_leave_preserved_failure_uncertain() -> None:
             "obligation_id": "OBJECT:X",
             "membership": {"tier": 1},
             "cases": [{
-                **stable_case, "native_status": "PASS", "status": "FAIL",
+                **stable_case, "native_status": None, "status": "FAIL",
+                "reason": recheck.self_polish_native_replay.NEGATIVE_CHECKER_EXCEPTION,
+            }, {
+                "case_kind": "POSITIVE", "expected_native_status": "PASS",
+                "native_status": None, "status": "UNKNOWN", "native_result_digest": None,
+                "reason": recheck.self_polish_native_replay.MECHANISM_UNAVAILABLE,
             }],
             "status": "FAIL",
         }],
@@ -1081,7 +1095,8 @@ def test_two_installed_outages_leave_preserved_failure_uncertain() -> None:
     reproduced = deepcopy(retained)
     reproduced["tier_results"][0]["status"] = "UNKNOWN"
     reproduced["memberships"][0]["cases"][0].update(
-        native_status="UNKNOWN", status="UNKNOWN"
+        native_status=None, status="UNKNOWN",
+        reason=recheck.self_polish_native_replay.MECHANISM_UNAVAILABLE,
     )
     reproduced["memberships"][0]["status"] = "UNKNOWN"
 
@@ -1161,6 +1176,10 @@ def test_case_outage_masking_does_not_depend_on_unrelated_marker() -> None:
             "status": "UNKNOWN",
         }],
     }
+    assert not recheck._installed_replay_mismatch_is_resource_explained(retained, reproduced)
+    reproduced["memberships"][0]["cases"][0]["reason"] = (
+        recheck.self_polish_native_replay.MECHANISM_UNAVAILABLE
+    )
     marked = deepcopy(retained)
     marked["tier_results"][0]["invalidators"].append(
         "NATIVE_REPLAY_MECHANISM_UNAVAILABLE"
@@ -1415,103 +1434,100 @@ def test_full_candidate_cannot_promote_lifecycle_or_mask_case_failure(
     assert invalidator in invalidators
 
 
-def test_unknown_case_digest_outage_is_recheck_unknown_not_fail(
-        installed_report: dict, monkeypatch: pytest.MonkeyPatch) -> None:
-    selected = deepcopy(installed_report)
-    installed = selected["installed_native_case_replay"]
-    reproduced = {
+def _sim_tier_two(receipt_section: dict) -> tuple[dict, dict]:
+    tier = next(row for row in receipt_section["tier_results"] if row["tier"] == 2)
+    member = next(
+        row for row in receipt_section["memberships"]
+        if row["obligation_id"] == "SIM:SIM-2.4"
+    )
+    return tier, member
+
+
+def _installed_reproduction(report: dict) -> dict:
+    installed = report["installed_native_case_replay"]
+    return {
         "tier_results": deepcopy(installed["tier_results"]),
         "memberships": deepcopy(installed["memberships"]),
         "tier_outages": {},
         "tier_failures": {},
     }
-    membership = next(
-        row for row in installed["memberships"]
-        if row["obligation_id"] == "SIM:SIM-2.4"
-    )
-    unknown_case = next(
-        case for case in membership["cases"]
-        if case["case_kind"] == "UNKNOWN"
-    )
-    unknown_case["native_result_digest"] = None
-    unknown_case["status"] = "UNKNOWN"
-    installed["resource_status"] = "UNAVAILABLE"
-    tier_row = next(
-        row for row in installed["tier_results"] if row["tier"] == 2
-    )
-    tier_row["invalidators"] = sorted(
-        tier_row["invalidators"] + [
-            "NATIVE_REPLAY_MECHANISM_UNAVAILABLE"
-        ]
-    )
-    _refresh_digest(membership, "native_replay_digest")
-    _refresh_installed_tier_receipt(selected, 2)
-    _refresh_digest(installed, "replay_digest")
-    projected = next(
-        row for row in selected["core_route_memberships"]
-        if row["object_kind"] == membership["membership"]["object_kind"]
-        and row["coordinate"] == membership["membership"]["coordinate"]
-    )
-    projected["installed_specimen_replay_digest"] = membership[
-        "native_replay_digest"
-    ]
-    monkeypatch.setattr(
-        recheck,
-        "_reproduce_installed_replay",
-        lambda *_args: reproduced,
-    )
 
-    result = _recheck(selected)
 
+def _refresh_installed_member(report: dict, member: dict) -> None:
+    # Keep all enclosing raw installed receipt commitments canonical. The
+    # outer report digest is selected by _recheck. Leave the candidate out of
+    # these raw installed structural assertions unless the producer emits it.
+    tier = member["membership"]["tier"]
+    _refresh_digest(member, "native_replay_digest")
+    _refresh_installed_tier_receipt(report, tier)
+    _refresh_digest(report["installed_native_case_replay"], "replay_digest")
+    route = next(
+        row for row in report["core_route_memberships"]
+        if row["object_kind"] == member["membership"]["object_kind"]
+        and row["coordinate"] == member["membership"]["coordinate"]
+    )
+    route["installed_specimen_replay_digest"] = member["native_replay_digest"]
+
+
+def _retain_sim_unavailable_case() -> dict:
+    native = recheck.self_polish_native_replay
+    original_digest = native._digest
+
+    def unavailable_case_digest(value):
+        if (
+            type(value) is dict
+            and value.get("coordinate") == "SIM-2.4"
+            and value.get("signed_record_status") == "UNKNOWN"
+            and value.get("status") == "UNKNOWN"
+            and value.get("collector_honesty") == "NOT_ESTABLISHED"
+        ):
+            raise MemoryError("synthetic SIM unavailable specimen result digest")
+        return original_digest(value)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(native, "_digest", unavailable_case_digest)
+        selected = package_self_polish.assess_package_self_polish(
+            COORDINATE, source_root=ROOT,
+        )
+    installed = selected["installed_native_case_replay"]
+    tier, member = _sim_tier_two(installed)
+    unknown_case = next(case for case in member["cases"] if case["case_kind"] == "UNKNOWN")
+    assert (
+        unknown_case["native_status"], unknown_case["status"],
+        unknown_case["reason"], unknown_case["native_result_digest"],
+    ) == ("UNKNOWN", "UNKNOWN", native.MECHANISM_UNAVAILABLE, None)
+    assert native.MECHANISM_UNAVAILABLE in tier["invalidators"]
+    assert native.SOURCE_REVIEW_NOT_ACCEPTED in tier["invalidators"]
+    assert installed["resource_status"] == "UNAVAILABLE"
+    return selected
+
+
+def test_unknown_case_digest_outage_is_recheck_unknown_not_fail() -> None:
+    retained = _retain_sim_unavailable_case()
+    # Rerun independently without the synthetic digest exhaustion.
+    result = _recheck(retained)
     assert result["invalidators"] == [], result["invalidators"]
     assert result["status"] == "UNKNOWN", result
-    assert "PACKAGE_RECHECK_INSTALLED_REPLAY_REPRODUCTION_DIFFERS" in (
-        result["unknowns"]
-    )
+    assert result["rechecked_project_status"] is None
+    assert "PACKAGE_RECHECK_INSTALLED_REPLAY_REPRODUCTION_DIFFERS" in result["unknowns"]
 
 
 def test_null_case_digest_without_resource_marker_fails(
         installed_report: dict, monkeypatch: pytest.MonkeyPatch) -> None:
     selected = deepcopy(installed_report)
+    native = recheck.self_polish_native_replay
     installed = selected["installed_native_case_replay"]
-    membership = next(
-        row for row in installed["memberships"]
-        if row["obligation_id"] == "SIM:SIM-2.4"
-    )
-    unknown_case = next(
-        case for case in membership["cases"]
-        if case["case_kind"] == "UNKNOWN"
-    )
-    unknown_case["native_result_digest"] = None
-    unknown_case["status"] = "UNKNOWN"
-    _refresh_digest(membership, "native_replay_digest")
-    _refresh_installed_tier_receipt(selected, 2)
-    _refresh_digest(installed, "replay_digest")
-    projected = next(
-        row for row in selected["core_route_memberships"]
-        if row["object_kind"] == membership["membership"]["object_kind"]
-        and row["coordinate"] == membership["membership"]["coordinate"]
-    )
-    projected["installed_specimen_replay_digest"] = membership[
-        "native_replay_digest"
-    ]
-    monkeypatch.setattr(
-        recheck,
-        "_reproduce_installed_replay",
-        lambda *_args: {
-            "tier_results": deepcopy(installed["tier_results"]),
-            "memberships": deepcopy(installed["memberships"]),
-            "tier_outages": {},
-            "tier_failures": {},
-        },
-    )
-
+    tier, member = _sim_tier_two(installed)
+    unknown_case = next(case for case in member["cases"] if case["case_kind"] == "UNKNOWN")
+    unknown_case.update(native_result_digest=None, status="UNKNOWN",
+                        reason=native.MECHANISM_UNAVAILABLE)
+    assert native.MECHANISM_UNAVAILABLE not in tier["invalidators"]
+    _refresh_installed_member(selected, member)
+    monkeypatch.setattr(recheck, "_reproduce_installed_replay",
+                        lambda *_args: _installed_reproduction(selected))
     result = _recheck(selected)
-
     assert result["status"] == "FAIL"
-    assert "PACKAGE_RECHECK_INSTALLED_REPLAY_STATUS_DIFFERS" in (
-        result["invalidators"]
-    )
+    assert "PACKAGE_RECHECK_INSTALLED_REPLAY_STATUS_DIFFERS" in result["invalidators"]
 
 
 def test_reproduction_outage_before_retained_contract_failure_is_unknown(
@@ -1559,30 +1575,25 @@ def test_reproduction_outage_before_retained_contract_failure_is_unknown(
 def test_tier_one_reproduction_outage_ignores_later_clean_tier(
         installed_report: dict, monkeypatch: pytest.MonkeyPatch) -> None:
     installed = installed_report["installed_native_case_replay"]
-    reproduction = {
-        "tier_results": [deepcopy(next(
-            row for row in installed["tier_results"] if row["tier"] == 2
-        ))],
-        "memberships": [
-            deepcopy(row) for row in installed["memberships"]
-            if row["membership"]["tier"] == 2
-        ],
-        "tier_outages": {1: False},
-        "tier_failures": {},
-    }
-    monkeypatch.setattr(
-        recheck,
-        "_reproduce_installed_replay",
-        lambda *_args: reproduction,
-    )
+    tier_two, sim = _sim_tier_two(installed)
+    native = recheck.self_polish_native_replay
+    assert tier_two["status"] == "UNKNOWN"
+    assert native.SOURCE_REVIEW_NOT_ACCEPTED in tier_two["invalidators"]
+    assert sim["source_review"]["accepted"] is False
+    canonical_input = deepcopy(installed_report)
+    _refresh_installed_tier_receipt(canonical_input, 2)
+    assert canonical_input["installed_native_case_replay"]["tier_results"] == installed["tier_results"]
 
+    reproduction = _installed_reproduction(installed_report)
+    reproduction["tier_results"] = [row for row in reproduction["tier_results"] if row["tier"] == 2]
+    reproduction["memberships"] = [row for row in reproduction["memberships"] if row["membership"]["tier"] == 2]
+    # The later ready tier is out of scope following a Tier 1 reproduction outage.
+    reproduction["tier_outages"] = {1: False}
+    monkeypatch.setattr(recheck, "_reproduce_installed_replay", lambda *_args: reproduction)
     result = _recheck(installed_report)
-
     assert result["status"] == "UNKNOWN"
     assert result["invalidators"] == []
-    assert result["unknowns"] == [
-        "PACKAGE_RECHECK_INSTALLED_REPLAY_UNAVAILABLE"
-    ]
+    assert result["unknowns"] == ["PACKAGE_RECHECK_INSTALLED_REPLAY_UNAVAILABLE"]
 
 
 def test_matching_whole_tier_failure_outage_rechecks_unknown() -> None:
@@ -1663,46 +1674,58 @@ def test_memberless_tier_two_outage_preserves_sim_invalidators() -> None:
         if row["tier"] == 2
     )
     assert tier_two["status"] == "UNKNOWN"
-    assert tier_two["membership_count"] == 0
+    assert tier_two["membership_count"] == tier_two["case_count"] == 0
+    assert native.SOURCE_REVIEW_NOT_ACCEPTED not in tier_two["invalidators"]
+    assert not any(
+        row["membership"]["tier"] == 2
+        for row in retained["installed_native_case_replay"]["memberships"]
+    )
     assert tier_two["invalidators"] == sorted([
         "NATIVE_REPLAY_MECHANISM_UNAVAILABLE",
         "SIM_RESOURCE_ACTUAL_CONSUMPTION_CORRESPONDENCE_NOT_ESTABLISHED",
         "SIM_RESOURCE_COLLECTOR_HONESTY_NOT_ESTABLISHED",
     ])
-    assert result["status"] == "PASS"
+    canonical = native.build_installed_replay_manifest(
+        2, ROOT, source_coordinate_digest=retained["source_coordinate_digest"],
+    )
+    expected = _memberless_receipt(
+        canonical, 2, retained["source_coordinate_digest"], "UNKNOWN", tier_two["invalidators"],
+    )
+    assert expected["receipt_digest"] == tier_two["receipt_digest"]
+    assert result["status"] == "PASS", result
+    assert result["rechecked_project_status"] == retained["status"]
     assert result["invalidators"] == []
 
 
-def test_memberless_tier_two_refusal_preserves_sim_invalidators() -> None:
-    native = recheck.self_polish_native_replay
-    original_resolve = native._resolve_mechanism
-    sim_mechanism = (
+def _sim_checker_raising_on(selected_call, resolver):
+    checking_mechanism = (
         "verifier.domains.contracts.sim_resource."
         "recheck_sim_resource_certificate"
     )
 
-    def refuse_sim_negative(root, checking_mechanism, **kwargs):
-        function, source_path, source_digest = original_resolve(
-            root, checking_mechanism, **kwargs
-        )
-        if checking_mechanism != sim_mechanism:
+    def resolve(root, dotted, **kwargs):
+        function, source_path, source_digest = resolver(root, dotted, **kwargs)
+        if dotted != checking_mechanism:
             return function, source_path, source_digest
         calls = 0
 
-        def wrapped(*args, **kwargs):
+        def wrapped(*args, **options):
             nonlocal calls
             calls += 1
-            if calls == 2:
-                raise ValueError("synthetic SIM negative refusal")
-            return function(*args, **kwargs)
+            if calls == selected_call:
+                raise ValueError("synthetic SIM checker refusal")
+            return function(*args, **options)
 
         return wrapped, source_path, source_digest
 
+    return resolve
+
+
+def test_memberless_tier_two_refusal_preserves_sim_invalidators() -> None:
+    native = recheck.self_polish_native_replay
     with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(native, "_resolve_mechanism", refuse_sim_negative)
-        retained = package_self_polish.assess_package_self_polish(
-            COORDINATE, source_root=ROOT
-        )
+        patch.setattr(native, "_resolve_mechanism", _sim_checker_raising_on(3, native._resolve_mechanism))
+        retained = package_self_polish.assess_package_self_polish(COORDINATE, source_root=ROOT)
         result = _recheck(retained)
 
     tier_two = next(
@@ -1710,15 +1733,99 @@ def test_memberless_tier_two_refusal_preserves_sim_invalidators() -> None:
         if row["tier"] == 2
     )
     assert tier_two["status"] == "FAIL"
-    assert tier_two["membership_count"] == 0
+    assert tier_two["membership_count"] == tier_two["case_count"] == 0
+    assert native.SOURCE_REVIEW_NOT_ACCEPTED not in tier_two["invalidators"]
     assert tier_two["invalidators"] == sorted([
         "NATIVE_REPLAY_CERTIFICATE_REFUSED",
         "SIM_RESOURCE_ACTUAL_CONSUMPTION_CORRESPONDENCE_NOT_ESTABLISHED",
         "SIM_RESOURCE_COLLECTOR_HONESTY_NOT_ESTABLISHED",
     ])
+    manifest = native.build_installed_replay_manifest(
+        2, ROOT, source_coordinate_digest=retained["source_coordinate_digest"],
+    )
+    expected = _memberless_receipt(
+        manifest, 2, retained["source_coordinate_digest"], "FAIL", tier_two["invalidators"],
+    )
+    assert expected["receipt_digest"] == tier_two["receipt_digest"]
     assert result["status"] == "PASS", result
     assert result["rechecked_project_status"] == "FAIL"
     assert result["invalidators"] == []
+
+
+def test_installed_negative_checker_exception_retains_tier_and_is_not_an_outage() -> None:
+    native = recheck.self_polish_native_replay
+    source = core_obligation_union.value_digest(COORDINATE)
+    manifest = native.build_installed_replay_manifest(2, ROOT, source_coordinate_digest=source)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(native, "_resolve_mechanism", _sim_checker_raising_on(2, native._resolve_mechanism))
+        receipt = native.replay_native_obligations(
+            manifest, ROOT, tier=2,
+            expected_manifest_digest=core_obligation_union.bytes_digest(manifest),
+            expected_source_coordinate_digest=source,
+        )
+    assert receipt["status"] == "FAIL"
+    assert receipt["membership_count"] == len(receipt["memberships"]) == 37
+    assert receipt["case_count"] == 111
+    [member] = [row for row in receipt["memberships"] if row["obligation_id"] == "SIM:SIM-2.4"]
+    negative = next(case for case in member["cases"] if case["case_kind"] == "NEGATIVE")
+    assert (
+        negative["native_status"], negative["status"], negative["reason"],
+        negative["native_result_digest"], negative["refusal_detail"],
+    ) == (None, "FAIL", native.NEGATIVE_CHECKER_EXCEPTION, None, None)
+    assert native.MECHANISM_UNAVAILABLE not in receipt["invalidators"]
+    assert native.SOURCE_REVIEW_NOT_ACCEPTED in receipt["invalidators"]
+    assert recheck._body_digest(member, "native_replay_digest") == member["native_replay_digest"]
+    assert recheck._body_digest(receipt, "receipt_digest") == receipt["receipt_digest"]
+
+
+def test_resealed_forged_source_acceptance_is_refused(
+        installed_report: dict, monkeypatch: pytest.MonkeyPatch) -> None:
+    selected = deepcopy(installed_report)
+    tier, member = _sim_tier_two(selected["installed_native_case_replay"])
+    assert member["source_review"]["accepted"] is False
+    member["source_review"]["accepted"] = True
+    tier["invalidators"].remove(recheck.self_polish_native_replay.SOURCE_REVIEW_NOT_ACCEPTED)
+    _refresh_installed_member(selected, member)
+    # Return the forged transport from the reproduction seam so the exact
+    # installed source-review check itself must reject the row.
+    monkeypatch.setattr(recheck, "_reproduce_installed_replay",
+                        lambda *_args: _installed_reproduction(selected))
+    result = _recheck(selected)
+    assert result["status"] == "FAIL"
+    assert "PACKAGE_RECHECK_INSTALLED_REPLAY_STATUS_DIFFERS" in result["invalidators"]
+
+
+def test_resealed_negative_pass_with_wrong_refusal_detail_is_refused(
+        installed_report: dict, monkeypatch: pytest.MonkeyPatch) -> None:
+    selected = deepcopy(installed_report)
+    _, member = _sim_tier_two(selected["installed_native_case_replay"])
+    negative = next(case for case in member["cases"] if case["case_kind"] == "NEGATIVE")
+    assert negative["status"] == "PASS"
+    assert negative["native_status"] == "FAIL"
+    assert [negative["refusal_detail"]] == negative["intended_refusal_codes"]
+    negative["refusal_detail"] = "synthetic wrong refusal detail"
+    _refresh_installed_member(selected, member)
+    monkeypatch.setattr(recheck, "_reproduce_installed_replay",
+                        lambda *_args: _installed_reproduction(selected))
+    result = _recheck(selected)
+    assert result["status"] == "FAIL"
+    assert "PACKAGE_RECHECK_INSTALLED_REPLAY_STATUS_DIFFERS" in result["invalidators"]
+
+
+@pytest.mark.parametrize("field", ("request_digest", "evidence_digest"))
+def test_case_outage_cannot_mask_unrelated_case_selection_change(field) -> None:
+    selected = _retain_sim_unavailable_case()
+    _, member = _sim_tier_two(selected["installed_native_case_replay"])
+    negative = next(case for case in member["cases"] if case["case_kind"] == "NEGATIVE")
+    assert negative["native_result_digest"] is not None
+    negative[field] = "sha256:" + "0" * 64
+    _refresh_installed_member(selected, member)
+    result = _recheck(selected)
+    assert result["status"] == "FAIL"
+    assert {
+        "PACKAGE_RECHECK_INSTALLED_REPLAY_STATUS_DIFFERS",
+        "PACKAGE_RECHECK_INSTALLED_REPLAY_REPRODUCTION_DIFFERS",
+    } & set(result["invalidators"])
 
 
 def test_outer_failure_tier_not_refuted_by_reproduced_tier_outage(

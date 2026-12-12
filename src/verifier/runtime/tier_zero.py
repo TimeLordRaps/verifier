@@ -275,11 +275,24 @@ def _reason_closure(root: Path, estate: dict[str, Any],
         for kind, cell in row.get("classification", {}).items()
         if cell.get("status") == "DOES_NOT_APPLY"
     }
+    applies_keys = {
+        (row["object_id"], kind)
+        for row in namespace["objects"]
+        for kind, cell in row.get("classification", {}).items()
+        if cell.get("status") == "APPLIES"
+    }
     decisions = {
         (row["object_id"], row["object_kind"]): row
         for row in selection.classification_decisions
     }
-    answerable_keys = open_keys | denial_keys
+    # An authored reason remains meaningful once the compiler adopts its
+    # APPLIES decision. A denial that conflicts with compiled applicability is
+    # still orphaned and cannot remove an obligation.
+    matching_applies = {
+        key for key, decision in decisions.items()
+        if key in applies_keys and decision["decision"] == "APPLIES"
+    }
+    answerable_keys = open_keys | denial_keys | matching_applies
     missing = sorted(open_keys - decisions.keys())
     orphaned = sorted(decisions.keys() - answerable_keys)
     conservative_overrides = sorted(decisions.keys() & denial_keys)
@@ -321,8 +334,9 @@ def _reason_closure(root: Path, estate: dict[str, Any],
         ),
         "decision_authority": (
             "The sole root reasons.vstd answers every current compiled open "
-            "object-kind cell and may conservatively supersede a compiled denial "
-            "only by retaining obligations. A DOCUMENTED reason does not edit "
+            "object-kind cell, may retain a matching compiled applicability reason, "
+            "and may conservatively supersede a compiled denial only by retaining "
+            "obligations. A DOCUMENTED reason does not edit "
             "objects.vstd, establish source truth, supply a route checker result, "
             "or authorize release or deployment."
         ),
@@ -605,21 +619,34 @@ def _package_original_kind_closure(
     root: str | Path,
     source_inventory: Mapping[str, str] | None,
     documented_retention_keys: frozenset[tuple[str, str]] = frozenset(),
+    reason_selection: Any = None,
 ) -> tuple[dict[str, Any], dict[str, dict[str, Any]], dict[str, str] | None]:
     """Assess the package matrix through the source-validated aggregate."""
     from verifier.runtime import (
         namespace_manifest,
         package_original_kind_catalog,
+        package_original_kind_catalog_experiments_hardware as experiment_catalog,
     )
 
     namespace = namespace_manifest.normalize_manifest(document["namespace"])
     rows = {row["object_id"]: row for row in namespace["objects"]}
+    enrollment = ({
+        "consequence_graph": namespace.get("consequence_graph"),
+        "experiment_catalog_reason_selection": reason_selection,
+    } if experiment_catalog.experiment_catalog_documentary_selected(rows) else {})
+    if package_original_kind_catalog.fixture_ledger_actor_selected(rows):
+        enrollment["consequence_graph"] = namespace.get("consequence_graph")
+        enrollment["fixture_ledger_reason_selection"] = reason_selection
+    enrollment.update(package_original_kind_catalog.literal_schema_actor_admission_context(
+        rows, namespace.get("consequence_graph"), reason_selection, selection_namespace=namespace,
+    ))
     try:
         closure = package_original_kind_catalog.admission_closure_report(
             rows,
             root=root,
             source_inventory=source_inventory,
             documented_retention_keys=documented_retention_keys,
+            **enrollment,
         )
     except (OSError, ValueError) as exc:
         first_object = min(rows) if rows else "verifier-package"
@@ -670,14 +697,14 @@ def _package_original_kind_closure(
     return closure, rows, conflict if type(conflict) is dict else None
 
 
-def _documented_original_kind_retention_keys(
+def _documented_original_kind_authority(
     report: Mapping[str, Any], document: dict[str, Any], root: str | Path
-) -> frozenset[tuple[str, str]]:
+) -> tuple[frozenset[tuple[str, str]], Any]:
     """Select checked reasons that retain obligations without claiming source roles."""
 
     selected_root = Path(root)
     if report.get("status") != "PASS" or not (selected_root / "reasons.vstd").is_file():
-        return frozenset()
+        return frozenset(), None
     from verifier.runtime import namespace_manifest, package_original_kind_catalog
 
     namespace = namespace_manifest.normalize_manifest(document["namespace"])
@@ -690,7 +717,13 @@ def _documented_original_kind_retention_keys(
         for answer in answers
         if answer["object_kind"]
         in package_original_kind_catalog.ORIGINAL_NON_OBJECT_KINDS
-    )
+    ), selection
+
+
+def _documented_original_kind_retention_keys(
+    report: Mapping[str, Any], document: dict[str, Any], root: str | Path
+) -> frozenset[tuple[str, str]]:
+    return _documented_original_kind_authority(report, document, root)[0]
 
 
 def _bind_package_original_kind_closure(
@@ -707,14 +740,15 @@ def _bind_package_original_kind_closure(
 
     selected = deepcopy(report)
     opening = _source_inventory(Path(root))
-    documented_retention_keys = _documented_original_kind_retention_keys(
-        report, document, root
+    documented_retention_keys, reason_selection = _documented_original_kind_authority(
+        report, document, root,
     )
     closure, rows, conflict = _package_original_kind_closure(
         document,
         root,
         opening["inventory"],
         documented_retention_keys,
+        reason_selection,
     )
     if opening["unavailable"] is not None:
         source_status = "UNAVAILABLE"

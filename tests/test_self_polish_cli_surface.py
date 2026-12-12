@@ -1,5 +1,7 @@
 """Public command discoverability for numeric self-polish tiers.
 
+Terminology: identifier (ID).
+
 Terminology: JavaScript Object Notation (JSON).
 """
 
@@ -54,6 +56,36 @@ def test_polish_help_advertises_numeric_self_polish_tiers(
         "root objects.vstd package GRAPH through Tier 2 Dynamics"
         in normalized_help
     )
+
+
+@pytest.mark.parametrize("tier", ("0", "1", "2", "3"))
+def test_review_policy_help_distinguishes_candidate_from_guard(
+        tier: str, capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as stopped:
+        main(["polish", tier, "--help"])
+    assert stopped.value.code == 0
+    text = " ".join(capsys.readouterr().out.split())
+    assert "record may prepare a reopened candidate (the default)" in text
+    assert "publication guard refuses populated answer replacements" in text
+    assert "refuse stops for review" in text
+
+
+@pytest.mark.parametrize("tier", ("0", "1", "2", "3"))
+def test_review_policy_option_preserves_default_and_choices(tier: str) -> None:
+    parser = self_polish_tiers.build_self_polish_tier_parser()
+    assert parser.parse_args([tier]).manifest_review_policy == "record"
+    assert parser.parse_args([tier, "--manifest-review-policy", "record"]).manifest_review_policy == "record"
+    assert parser.parse_args([tier, "--manifest-review-policy", "refuse"]).manifest_review_policy == "refuse"
+    with pytest.raises(SystemExit):
+        parser.parse_args([tier, "--manifest-review-policy", "invalid"])
+
+
+def test_polish_document_names_preservation_guard_boundary() -> None:
+    text = " ".join((ROOT / "src/verifier/standard/PACKAGE_POLISH.md").read_text(encoding="utf-8").split())
+    assert "Candidate reopening does not authorize publication" in text
+    assert "a source-reopened classification with an existing reason or evidence is refused" in text
+    assert "The guard compares evidence paths, not equality of every evidence digest" in text
+    assert "preserved-preimage transition authority" in text
 
 
 def test_numeric_tier0_help_names_manifest_and_source_root(
@@ -2167,6 +2199,14 @@ def test_classified_source_refusal_detail_is_not_masked_as_outcome_invalid(
             "MANIFEST_REFRESH_PREVIEW_FAILED:REPOSITORY_ASSET_ORIGINAL_KIND_OWNED_CONTENT_DRIFT:"
             "vstd-generated-distribution-metadata",
             id="refusal-chain-is-named-by-its-innermost-code",
+        ),
+        pytest.param(
+            {"cause_type": "ValueError", "cause": (
+                "PACKAGE_ORIGINAL_KIND_REVIEW_PRIOR_APPLIES_UNDECIDED:"
+                "vstd-application-release-controller:RECEIPT")},
+            "MANIFEST_REFRESH_PREVIEW_FAILED:PACKAGE_ORIGINAL_KIND_REVIEW_PRIOR_APPLIES_UNDECIDED:"
+            "vstd-application-release-controller:RECEIPT",
+            id="uppercase-kind-is-a-refusal-argument",
         ),
     ),
 )

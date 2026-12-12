@@ -4,7 +4,7 @@ Verifier Standard (VSTD). These checks run where the optional signing backend (t
 extra) is absent. They were moved here, with their bodies unchanged, from ``test_current_consent_checks.py`` (38 test items),
 ``test_public_consent.py`` (4) and ``test_consent_stages.py`` (3). Every other test of those three modules signs or verifies
 an Ed25519 signature and needs the backend, so each of the three is skipped as one module where the backend is absent;
-without this module the base coordinate would execute none of the three. Counts are dimensionless.
+without this module a no-backend test coordinate would execute none of the three. Counts are dimensionless.
 """
 from __future__ import annotations
 

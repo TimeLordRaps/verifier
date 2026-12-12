@@ -15,6 +15,7 @@ source as UNAVAILABLE instead of digesting a summary.
 from __future__ import annotations
 
 from collections import Counter
+from copy import deepcopy
 import json
 import math
 from pathlib import Path
@@ -34,8 +35,11 @@ from verifier.runtime import (
     package_manifest,
 )
 from verifier.runtime.tier_zero_reasoning import integration as reason_integration
-from verifier.runtime.package_instance_evidence import InstanceEvidence, STRUCTURAL
-from verifier.runtime.package_kind_requirements import KindRequirements, accepts_subject
+from verifier.runtime.package_instance_evidence import InstanceEvidence, STRUCTURAL, bind_worker_authority
+from verifier.runtime.package_kind_requirements import (
+    KindRequirements, _CITATION_METADATA_OWNER, _EXPERIMENT_ENVIRONMENT_OWNER,
+    _LICENSE_DOCUMENT_OWNER, _RECORDED_PROOF_OWNER, accepts_subject,
+)
 from verifier.runtime.tier_zero_profile import validate_applicability_binding
 from verifier.runtime import (
     added_kind_behavioral_routes,
@@ -346,6 +350,7 @@ def bind_manifest_refresh_report(
     report: dict[str, Any],
     source_root: str | Path,
     refresh: Any,
+    worker_authority=None,
 ) -> dict[str, Any]:
     """Bind a command refresh receipt to the exact completed assessment.
 
@@ -437,7 +442,7 @@ def bind_manifest_refresh_report(
             blockers = []
             report["blockers"] = blockers
         blockers.append(failure_code)
-    return _seal(report, source_root=root)
+    return _seal(report, source_root=root, worker_authority=worker_authority)
 
 
 _SELECTED_MANIFEST_FIELDS = frozenset({"path", "status", "digest"})
@@ -528,6 +533,7 @@ def _graph_composition_outcome(
 def _source_capacity_binding(
     source_root: str | Path | None,
     requested_tier: int,
+    worker_authority=None,
 ) -> dict[str, Any]:
     """Replay the capacity denominator from the caller-selected source root.
 
@@ -557,7 +563,7 @@ def _source_capacity_binding(
     raw = _read_manifest(root)
     document = tier_zero_manifest._strict_json_document(raw)
     coordinate = self_polish_estate._git_coordinate(root)
-    manifest, validation, objects = package_manifest.select(
+    manifest, validation, objects, represented_subjects = _select_package_kind_context(
         document,
         repository=coordinate["repository"],
         revision=coordinate["revision"],
@@ -570,6 +576,7 @@ def _source_capacity_binding(
     )
     graph = next(item for item in objects if item.object_id == root_id)
     collection_digest = namespace.composition_digest(objects)
+    commissioned = bind_worker_authority(worker_authority, _verifier_selection(manifest, objects), collection_digest) if worker_authority is not None else None
     composition = namespace.assess_composition(
         objects,
         expected_digest=collection_digest,
@@ -629,9 +636,13 @@ def _source_capacity_binding(
     # roles.  The compact receipt must compare against the same preflight that
     # ran before instance evaluation, rather than guessing those roles from
     # projected report rows.
-    kind_requirements = KindRequirements(root, semantic_namespace)
+    kind_requirements = KindRequirements(root, semantic_namespace, _validated_representation_subjects=represented_subjects)
+    root_reasons = reason_integration.select_root_reasons(root)
+    obligation_reasons = {(row["object_id"], row["coordinate"]): row
+                          for row in root_reasons.obligation_decisions}
+    _require_whole_namespace_reason_scope(objects, _required_reasons_by_object(obligation_reasons))
     _, selected_instance_index = _obligation_selection_preflight(
-        requested_tier, objects, kind_requirements, None,
+        requested_tier, objects, kind_requirements, None, obligation_reasons,
     )
     # Capacity publication is an authority-bearing local issuance step, not
     # merely a portable digest check. Re-run the installed source assessment
@@ -647,14 +658,15 @@ def _source_capacity_binding(
     object_by_id = {item.object_id: item for item in objects}
     conditional_source_authority = {}
     if selected_instance_index:
+        behavioral_variants = package_source_contracts._BehavioralVariantBinding()
         source_assessment = package_source_contracts.SourceContractAssessment(
-            root, objects, kind_requirements
+            root, objects, kind_requirements, behavioral_variants,
         )
         instance_evidence = InstanceEvidence(
             root,
             objects,
             semantic_namespace,
-            package_graph_id=root_id,
+            package_graph_id=root_id, worker_exchange_authority=commissioned, host_worker_authority=worker_authority,
             representation_updates=document.get("representation_updates"),
         )
         for selected in selected_instance_index:
@@ -667,6 +679,10 @@ def _source_capacity_binding(
                 type(route) is dict and item is not None,
                 "PACKAGE_CAPACITY_SOURCE_ROUTE_MISSING",
             )
+            if _root_required_dispatch_blocker(
+                item, route, selected["object_kind"], kind_requirements, obligation_reasons
+            ):
+                continue
             # This replay retains only conditional refutations.  Source routes,
             # necessary routes, and the generic representation route can never
             # contribute one; evaluating their positive evidence here repeated
@@ -685,6 +701,7 @@ def _source_capacity_binding(
                 conditional_source_authority[
                     (selected["object_id"], selected["coordinate"])
                 ] = refutation
+        behavioral_variants.recapture()
     kind_requirements.recapture()
     declaration_profile = _graph_declaration_profile(
         document, manifest, semantic_namespace=semantic_namespace,
@@ -702,6 +719,13 @@ def _source_capacity_binding(
         _read_manifest(root) == raw,
         "PACKAGE_CAPACITY_SOURCE_MANIFEST_CHANGED_DURING_REPLAY",
     )
+    reason_path = (root / "reasons.vstd").resolve(strict=True)
+    _require(
+        reason_path.parent == root and reason_path.name == "reasons.vstd"
+        and reason_path.is_file()
+        and binding.bytes_digest(reason_path.read_bytes()) == root_reasons.authority["sha256"],
+        "PACKAGE_CAPACITY_SOURCE_REASONS_CHANGED_DURING_REPLAY",
+    )
     _require(
         self_polish_statics._capture_coordinate(root) == captured_source,
         "PACKAGE_CAPACITY_SOURCE_CHANGED_DURING_REPLAY",
@@ -715,6 +739,7 @@ def _source_capacity_binding(
             "validation": validation,
         },
         "selected_instance_index": selected_instance_index,
+        "reason_authority": root_reasons.authority,
         "conditional_source_authority": conditional_source_authority,
         "declaration_profiles": declaration_profiles,
         "package_graph": {
@@ -1080,8 +1105,31 @@ def _minimal_capacity_receipt(
     return {**body, "report_digest": binding.value_digest(body)}
 
 
+def _capacity_definition_index(
+    report: dict[str, Any],
+) -> dict[str, list[dict[str, Any]]] | None:
+    """Index a well-typed definition table without hiding duplicates.
+
+    Malformed digest fields use the original scan, which preserves its exact
+    equality and refusal behavior for unusual values.
+    """
+    definitions = report.get("pass_instance_definitions")
+    if type(definitions) is not list:
+        return None
+    index: dict[str, list[dict[str, Any]]] = {}
+    for definition in definitions:
+        if type(definition) is not dict:
+            continue
+        digest = definition.get("definition_digest")
+        if type(digest) is not str:
+            return None
+        index.setdefault(digest, []).append(definition)
+    return index
+
+
 def _capacity_source_applicability(
-    report: dict[str, Any], row: dict[str, Any]
+    report: dict[str, Any], row: dict[str, Any], *,
+    definition_index: dict[str, list[dict[str, Any]]] | None = None,
 ) -> dict[str, Any] | None:
     """Recover the committed applicability body for trusted source replay."""
 
@@ -1097,11 +1145,14 @@ def _capacity_source_applicability(
     definitions = report.get("pass_instance_definitions")
     if not (_is_digest(definition_digest) and type(definitions) is list):
         return None
-    matching = [
-        definition for definition in definitions
-        if type(definition) is dict
-        and definition.get("definition_digest") == definition_digest
-    ]
+    matching = (
+        definition_index.get(definition_digest, [])
+        if definition_index is not None else [
+            definition for definition in definitions
+            if type(definition) is dict
+            and definition.get("definition_digest") == definition_digest
+        ]
+    )
     reference_reason = (
         "See pass_instance_definitions semantic definition "
         + definition_digest + "."
@@ -1137,6 +1188,7 @@ def _capacity_denominator_complete(
     rows: list[dict[str, Any]] | None = None,
     refusals: list[PackageGraphCompositionRefusal] | None = None,
     source_report_digest: str | None = None,
+    worker_authority=None,
 ) -> bool:
     """Return whether a capacity receipt accounts for the requested polish.
 
@@ -1184,7 +1236,7 @@ def _capacity_denominator_complete(
     ):
         return False
     try:
-        source_binding = _source_capacity_binding(source_root, requested)
+        source_binding = _source_capacity_binding(source_root, requested, **({"worker_authority": worker_authority} if worker_authority is not None else {}))
     except PackageGraphCompositionRefusal as refusal:
         # The replayed source no longer composes as PASS. The denominator is
         # not retained, and the caller keeps this verdict and reason visible.
@@ -1197,6 +1249,9 @@ def _capacity_denominator_complete(
     ):
         return False
     if source_binding.get("source_coordinate") != source_coordinate:
+        return False
+    if (type(source_binding.get("reason_authority")) is not dict
+            or source_binding["reason_authority"] != report.get("reason_authority")):
         return False
     source_graph = source_binding.get("package_graph")
     conditional_source_authority = source_binding.get(
@@ -1397,6 +1452,7 @@ def _capacity_denominator_complete(
     source_keys: set[tuple[str, str]] = set()
     compact_index = []
     conditional_refutations = []
+    definition_index = _capacity_definition_index(report)
     for entry in entries:
         if not (
             type(entry.get("object_id")) is str
@@ -1481,7 +1537,9 @@ def _capacity_denominator_complete(
             return False
         expected_refutation = conditional_source_authority.get(instance_key)
         if expected_refutation is not None:
-            applicability = _capacity_source_applicability(report, row)
+            applicability = _capacity_source_applicability(
+                report, row, definition_index=definition_index
+            )
             if not (
                 entry["status"] == "PASS"
                 and entry["checker_status"] == "NOT_REQUIRED"
@@ -2681,6 +2739,7 @@ def _capacity_receipt(
     *,
     source_root: str | Path | None = None,
     source_identity: tuple[str, str | None, int | None] | None = None,
+    worker_authority=None,
 ) -> dict[str, Any]:
     """Retain the complete denominator and actionable failures under capacity.
 
@@ -2900,7 +2959,7 @@ def _capacity_receipt(
             and _capacity_denominator_complete(
                 report, entries, graph_reference, source_root,
                 reconstructed_rows, refusals=refusals,
-                source_report_digest=source_identity[1],
+                source_report_digest=source_identity[1], worker_authority=worker_authority,
             )
         )
         actions_withheld = False
@@ -3054,6 +3113,7 @@ def _seal(
     report: dict[str, Any],
     *,
     source_root: str | Path | None = None,
+    worker_authority=None,
 ) -> dict[str, Any]:
     report["blockers"] = sorted(set(report["blockers"]))
     # Refuse an obviously over-envelope source before its first whole-report
@@ -3078,7 +3138,7 @@ def _seal(
         except (KeyError, TypeError, ValueError, UnicodeError, *_RESOURCE_ERRORS):
             pass
     if refusal is not None:
-        return _capacity_receipt(report, source_root=source_root)
+        return _capacity_receipt(report, source_root=source_root, worker_authority=worker_authority)
     source_identity: tuple[str, str | None, int | None] | None = None
     try:
         encoded = binding.canonical_bytes(report)
@@ -3088,12 +3148,12 @@ def _seal(
         )
         if len(encoded) > MAX_REPORT_BYTES:
             return _capacity_receipt(
-                report, source_root=source_root,
+                report, source_root=source_root, worker_authority=worker_authority,
                 source_identity=source_identity,
             )
     except (KeyError, TypeError, ValueError, UnicodeError,
             MemoryError, RecursionError, OverflowError):
-        return _capacity_receipt(report, source_root=source_root)
+        return _capacity_receipt(report, source_root=source_root, worker_authority=worker_authority)
     try:
         report["findings"] = _package_findings_with_exact_native_focus(report)
     except _RESOURCE_ERRORS:
@@ -3132,7 +3192,7 @@ def _seal(
         encoded = _project_report_toward_target(report, encoded)
         if len(encoded) > MAX_REPORT_BYTES:
             return _capacity_receipt(
-                report, source_root=source_root,
+                report, source_root=source_root, worker_authority=worker_authority,
                 source_identity=source_identity,
             )
         if "obligation_instance_projection" not in report:
@@ -3146,25 +3206,25 @@ def _seal(
                 encoded = binding.canonical_bytes(report)
         if len(encoded) > MAX_REPORT_BYTES:
             return _capacity_receipt(
-                report, source_root=source_root,
+                report, source_root=source_root, worker_authority=worker_authority,
                 source_identity=source_identity,
             )
     except (KeyError, TypeError, ValueError, UnicodeError,
             MemoryError, RecursionError, OverflowError):
         return _capacity_receipt(
-            report, source_root=source_root,
+            report, source_root=source_root, worker_authority=worker_authority,
             source_identity=source_identity,
         )
     report["report_digest"] = binding.bytes_digest(encoded)
     try:
         if len(binding.canonical_bytes(report)) > MAX_REPORT_BYTES:
             return _capacity_receipt(
-                report, source_root=source_root,
+                report, source_root=source_root, worker_authority=worker_authority,
                 source_identity=source_identity,
             )
     except (MemoryError, RecursionError, OverflowError):
         return _capacity_receipt(
-            report, source_root=source_root,
+            report, source_root=source_root, worker_authority=worker_authority,
             source_identity=source_identity,
         )
     return report
@@ -3295,6 +3355,24 @@ def _semantic_namespace(document: dict[str, Any]) -> dict[str, Any]:
         _require(type(declared) is dict, "PACKAGE_NAMESPACE_REQUIRED")
         return package_manifest.namespace_manifest.normalize_manifest(declared)
     return declared if type(declared) is dict else {}
+
+
+def _select_package_kind_context(
+    document: dict[str, Any], *, repository: str, revision: str,
+) -> tuple[dict[str, Any], dict[str, Any], tuple[namespace.NamespaceObject, ...], frozenset[str] | None]:
+    """Carry the representation denominator only after the package bridge validates it."""
+    manifest, validation, objects = package_manifest.select(
+        document, repository=repository, revision=revision,
+    )
+    represented_subjects = None
+    if (document.get("schema_version") == package_manifest.COMPACT_PACKAGE_REPRESENTATION_SCHEMA
+            and any(item.object_id in {
+                _LICENSE_DOCUMENT_OWNER, _CITATION_METADATA_OWNER, _EXPERIMENT_ENVIRONMENT_OWNER,
+                _RECORDED_PROOF_OWNER, "vstd-repository-overview",
+            }
+                    for item in objects)):
+        represented_subjects = frozenset(row["object_id"] for row in document["representation_updates"])
+    return manifest, validation, objects, represented_subjects
 
 
 def _graph_declaration_profile(
@@ -4049,6 +4127,254 @@ def _live_source_drift_finding(code: str, tier: int) -> dict[str, Any]:
     return finding
 
 
+def _source_role_residual_finding(report: Mapping[str, Any]) -> dict[str, Any] | None:
+    """Expose one bound, unadopted source-role demand without selecting a route.
+
+    A root reason can retain a role's obligations without establishing that
+    role. The coverage ledger already records missing source adaptations as
+    UNKNOWN. This is a diagnostic projection only: it never adds a selected
+    obligation or claims that the missing source route can be focused directly.
+    """
+    try:
+        requested = report.get("requested_tier")
+        requirements = report.get("kind_requirements")
+        graph = report.get("package_graph")
+        if (type(requested) is not int or requested not in (1, 2, 3)
+                or type(requirements) is not dict or type(graph) is not dict):
+            return None
+        coverage = requirements.get("contract_coverage")
+        if (type(coverage) is not dict or coverage.get("status") not in {"UNKNOWN", "FAIL"}
+                or coverage.get("through_tier") != requested
+                or not _is_digest(coverage.get("source_census_digest"))
+                or not _is_digest(coverage.get("collection_digest"))
+                or coverage.get("source_census_digest") != requirements.get("source_census_digest")
+                or coverage.get("collection_digest") != graph.get("collection_digest")
+                or not _is_digest(coverage.get("assessment_digest"))):
+            return None
+        objects = requirements.get("objects")
+        graph_objects = graph.get("objects")
+        if type(objects) is not list or type(graph_objects) is not list:
+            return None
+        classified = {row.get("object_id"): row for row in objects if type(row) is dict}
+        selected = {row.get("object_id"): row for row in graph_objects if type(row) is dict}
+        if len(classified) != len(objects) or len(selected) != len(graph_objects):
+            return None
+
+        schema = coverage.get("schema_version")
+        if schema == "verifier-package-contract-coverage-2":
+            if coverage["assessment_digest"] != binding.value_digest({
+                    key: value for key, value in coverage.items() if key != "assessment_digest"}):
+                return None
+            rows = coverage.get("contracts")
+            if type(rows) is not list:
+                return None
+            candidates = [(row.get("object_id"), row.get("object_digest"), row.get("kind"),
+                           binding.value_digest(row.get("kind_requirement")), row)
+                          for row in rows if type(row) is dict]
+        elif schema == "verifier-package-contract-coverage-reference-1":
+            rows = coverage.get("contracts")
+            retained = report.get("findings")
+            if type(rows) is not list or type(retained) is not list:
+                return None
+            originals = [row["coverage_contract"] for row in retained
+                         if type(row) is dict
+                         and row.get("code") == "PACKAGE_SOURCE_ROLE_RESIDUAL_UNRESOLVED"
+                         and row.get("coverage_assessment_digest") == coverage["assessment_digest"]
+                         and type(row.get("coverage_contract")) is dict]
+            if len(originals) != 1:
+                return None
+            original = originals[0]
+            candidates = []
+            for row in rows:
+                if type(row) is not dict:
+                    return None
+                if (row.get("object_id"), row.get("object_digest"), row.get("kind")) != (
+                        original.get("object_id"), original.get("object_digest"), original.get("kind")):
+                    continue
+                clauses = original.get("clauses")
+                nonpass_clauses = ([c for c in clauses if c.get("closure_status") != "PASS"]
+                                   if type(clauses) is list else None)
+                if (type(clauses) is not list or row.get("contract_digest") != binding.value_digest(original)
+                        or row.get("clauses_digest") != binding.value_digest(clauses)
+                        or row.get("kind_requirement_digest") != binding.value_digest(original.get("kind_requirement"))
+                        or row.get("status") != original.get("status")
+                        or row.get("profile_status") != original.get("profile_status")
+                        or row.get("finite_check_status") != original.get("finite_check_status")
+                        or row.get("clause_count") != len(clauses)
+                        or row.get("nonpass_clause_count") != len(nonpass_clauses)
+                        or row.get("nonpass_clauses") != nonpass_clauses
+                        or row.get("residual_requirements") != original.get("residual_requirements")):
+                    return None
+                candidates.append((row["object_id"], row["object_digest"], row["kind"],
+                                   row["kind_requirement_digest"], original))
+        elif schema == "verifier-package-contract-coverage-reference-2":
+            rows = coverage.get("contracts")
+            definitions = coverage.get("nonpass_definitions")
+            if (type(rows) is not list or type(definitions) is not list
+                    or coverage.get("contracts_digest") != binding.value_digest(rows)
+                    or coverage.get("nonpass_definitions_digest") != binding.value_digest(definitions)
+                    or coverage.get("contract_reference_field_order") != [
+                        "object_id", "object_digest", "kind", "kind_requirement_digest",
+                        "contract_digest", "clauses_digest", "nonpass_definition_index"]):
+                return None
+            retained = report.get("findings")
+            if type(retained) is not list:
+                return None
+            contracts = [row.get("coverage_contract") for row in retained
+                         if type(row) is dict
+                         and row.get("code") == "PACKAGE_SOURCE_ROLE_RESIDUAL_UNRESOLVED"
+                         and row.get("coverage_assessment_digest") == coverage["assessment_digest"]
+                         and type(row.get("coverage_contract")) is dict]
+            if len(contracts) != 1:
+                return None
+            original = contracts[0]
+            candidates = []
+            validated_definitions: set[int] = set()
+            for row in rows:
+                if (type(row) is not list or len(row) != 7
+                        or type(row[6]) is not int or not 0 <= row[6] < len(definitions)):
+                    return None
+                definition = definitions[row[6]]
+                if row[6] not in validated_definitions:
+                    if (type(definition) is not dict or definition.get("definition_digest")
+                            != binding.value_digest({key: value for key, value in definition.items()
+                                                     if key != "definition_digest"})):
+                        return None
+                    validated_definitions.add(row[6])
+                if (row[0], row[1], row[2]) != (original.get("object_id"),
+                        original.get("object_digest"), original.get("kind")):
+                    continue
+                clauses = original.get("clauses")
+                if (type(clauses) is not list or row[4] != binding.value_digest(original)
+                        or row[5] != binding.value_digest(clauses)
+                        or row[3] != binding.value_digest(original.get("kind_requirement"))):
+                    return None
+                restored = deepcopy(definition)
+                paths = restored.get("object_id_paths")
+                if (restored.get("object_id_path_encoding") != "JSON_PATH_SEGMENTS_V1"
+                        or type(paths) is not list):
+                    return None
+                for path in paths:
+                    if type(path) is not list or not path:
+                        return None
+                    target: Any = restored
+                    for part in path[:-1]:
+                        target = target[part]
+                    if target[path[-1]] is not None:
+                        return None
+                    target[path[-1]] = row[0]
+                nonpass_clauses = [clause for clause in clauses
+                                   if clause.get("closure_status") != "PASS"]
+                if (restored.get("status") != original.get("status")
+                        or restored.get("profile_status") != original.get("profile_status")
+                        or restored.get("finite_check_status") != original.get("finite_check_status")
+                        or restored.get("clause_count") != len(clauses)
+                        or restored.get("nonpass_clause_count") != len(nonpass_clauses)
+                        or restored.get("nonpass_clauses") != nonpass_clauses
+                        or restored.get("residual_requirements") != original.get("residual_requirements")):
+                    return None
+                candidates.append((row[0], row[1], row[2], row[3], original))
+        else:
+            return None
+
+        routes = {row["coordinate"]: row for row in package_source_contracts.catalog()}
+        matches: list[tuple[str, str, str, str, dict[str, Any]]] = []
+        for object_id, object_digest, kind, basis_digest, contract in candidates:
+            if (type(object_id) is not str or type(kind) is not str
+                    or contract.get("status") != "UNKNOWN"
+                    or contract.get("profile_status") != "NOT_PROFILED"
+                    or type(contract.get("clauses")) is not list
+                    or any(type(clause) is not dict for clause in contract["clauses"])
+                    or type(contract.get("kind_requirement")) is not dict):
+                continue
+            identity = selected.get(object_id)
+            entry = classified.get(object_id)
+            if type(identity) is not dict or type(entry) is not dict:
+                continue
+            graph_digest = identity.get("object_digest")
+            if graph_digest is None and set(identity) == {"object_id", "kind", "payload", "operands"}:
+                graph_digest = binding.value_digest(identity)
+            if graph_digest != object_digest or not _is_digest(object_digest):
+                continue
+            if (kind not in entry.get("effective_kinds", [])
+                    or kind not in entry.get("necessary_kinds", [])):
+                continue
+            kind_reasons = entry.get("kind_reasons")
+            classification = entry.get("classification")
+            if (type(kind_reasons) is not dict or type(classification) is not list
+                    or any(type(row) is not dict for row in classification)):
+                continue
+            reasons = kind_reasons.get(kind)
+            if (type(reasons) is not list or not any(
+                    type(reason) is str and reason.startswith("reasons.vstd: APPLIES;")
+                    for reason in reasons)):
+                continue
+            decisions = [row for row in classification if row.get("kind") == kind]
+            if (len(decisions) != 1 or decisions[0].get("detail_profile") != "DOCUMENTED_APPLIES_RETENTION"
+                    or decisions[0].get("decision") not in {"UNRESOLVED", "DOES_NOT_APPLY"}
+                    or decisions[0].get("support_status") == "FAIL"
+                    or decisions[0].get("reason_decision") != "APPLIES"
+                    or decisions[0].get("reason_status") != "DOCUMENTED"
+                    or decisions[0].get("semantic_classification_status") != "NOT_ESTABLISHED"
+                    or type(decisions[0].get("reason_id")) is not str
+                    or not decisions[0]["reason_id"].strip()):
+                continue
+            basis = {"kind": kind, "declared": kind in entry.get("declared_kinds", []),
+                     "necessity": "NECESSARY", "reasons": reasons,
+                     "source_census_digest": requirements["source_census_digest"]}
+            if binding.value_digest(basis) != basis_digest:
+                continue
+            residuals = contract.get("residual_requirements")
+            if type(residuals) is not list:
+                continue
+            for residual in residuals:
+                if type(residual) is not dict:
+                    continue
+                coordinate = residual.get("source_id")
+                route = routes.get(coordinate)
+                if (residual.get("source") != "installed-package-variant-profile"
+                        or residual.get("status") != "UNKNOWN"
+                        or type(route) is not dict or route.get("object_kind") != kind
+                        or route.get("tier") not in range(1, requested + 1)
+                        or coordinate != f"{kind}-{route['tier']}.90"
+                        or residual.get("tier") != route["tier"]):
+                    continue
+                action = residual.get("next_action")
+                if action != ["vstd", "gate", "--object", object_id,
+                              "--obligation", route["obligation_id"]]:
+                    continue
+                matches.append((object_id, kind, coordinate, route["obligation_id"], contract))
+        if not matches:
+            return None
+        object_id, kind, coordinate, obligation_id, contract = min(
+            matches, key=lambda row: row[:4])
+        reason = (f"The coverage records root-reason retention of {kind} demand for {object_id}, "
+                  f"but its {coordinate} source representation is not established. "
+                  "The retained demand does not establish the source role.")
+        verification = ("FULL_LEDGER_DIGEST_CHECKED" if schema == "verifier-package-contract-coverage-2"
+                        else "UNVERIFIED_COMPACT_REFERENCE")
+        boundary = ("The complete ledger's digest was checked during projection; "
+                    "unsigned digest consistency does not authenticate source. "
+                    "Independent source replay is required for authority."
+                    if verification == "FULL_LEDGER_DIGEST_CHECKED" else
+                    "The complete ledger is omitted, so its digest is an unverified "
+                    "reference. The retained contract and compact tables do not prove "
+                    "full-ledger provenance; independent source replay is required.")
+        return {"scope": "object", "object_id": object_id, "object_kind": kind,
+                "obligation_id": obligation_id, "coordinate": coordinate,
+                "gate_id": "source-role-coverage", "status": "UNKNOWN",
+                "code": "PACKAGE_SOURCE_ROLE_RESIDUAL_UNRESOLVED", "reason": reason,
+                "explanation": reason,
+                "coverage_assessment_digest": coverage["assessment_digest"],
+                "coverage_assessment_verification": verification,
+                "coverage_assessment_boundary": boundary,
+                "coverage_contract": deepcopy(contract),
+                "next_action": "Audit this exact object's owned source and retained role, then rerun the full package assessment.",
+                "rerun_argv": ["vstd", "polish", str(requested)]}
+    except (AttributeError, IndexError, KeyError, TypeError, ValueError, OverflowError, RecursionError):
+        return None
+
+
 def _package_findings_with_exact_native_focus(
     report: dict[str, Any],
 ) -> list[dict[str, Any]]:
@@ -4065,6 +4391,9 @@ def _package_findings_with_exact_native_focus(
     from verifier.runtime.manifest_gate import package_findings
 
     findings = package_findings(report)
+    role_finding = _source_role_residual_finding(report)
+    if role_finding is not None:
+        findings.append(role_finding)
     retained = report.get("findings")
     if type(retained) is list:
         # A typed graph verdict carries its own reason; the generic blocker row
@@ -5533,6 +5862,8 @@ def _route_applies_to_record(
     route: dict[str, Any],
     kinds: KindRequirements | None,
     represented_kind: str,
+    *,
+    behavioral_snapshot: package_contract_coverage._BehavioralRouteSnapshot | None = None,
 ) -> bool:
     """Select routes required by the effective role without casting the record.
 
@@ -5556,9 +5887,34 @@ def _route_applies_to_record(
             kinds.declarations[item.object_id], route,
             selected_mechanisms=selected,
         )
-    if added_kind_behavioral_routes.is_route(route):
+    recognizes = (added_kind_behavioral_routes.is_route if behavioral_snapshot is None
+                  else behavioral_snapshot.matches)
+    if recognizes(route):
         return represented_kind == route["object_kind"]
     return accepts_subject(route, represented_kind)
+
+
+def _required_reasons_by_object(
+    reasons: Mapping[tuple[str, str], dict[str, Any]] | None,
+) -> dict[str, dict[str, dict[str, Any]]]:
+    indexed: dict[str, dict[str, dict[str, Any]]] = {}
+    for (object_id, coordinate), reason in (reasons or {}).items():
+        if reason.get("decision") == "REQUIRED":
+            indexed.setdefault(object_id, {})[coordinate] = reason
+    return indexed
+
+
+def _require_whole_namespace_reason_scope(
+    objects: tuple[namespace.NamespaceObject, ...],
+    required_reasons_by_object: Mapping[str, Mapping[str, dict[str, Any]]],
+) -> None:
+    missing = sorted(set(required_reasons_by_object) - {item.object_id for item in objects})
+    if missing:
+        raise ValueError(
+            "PACKAGE_ROOT_REQUIRED_OBJECT_OUTSIDE_NAMESPACE:count=" + str(len(missing))
+            + ";sample=" + ",".join(missing[:32])
+            + ";digest=" + binding.value_digest(missing)
+        )
 
 
 def _obligation_selection_preflight(
@@ -5566,6 +5922,8 @@ def _obligation_selection_preflight(
     objects: tuple[namespace.NamespaceObject, ...],
     kinds: KindRequirements | None,
     coordinates: set[str] | None,
+    obligation_reasons: Mapping[tuple[str, str], dict[str, Any]] | None = None,
+    required_reasons_by_object: Mapping[str, Mapping[str, dict[str, Any]]] | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Commit the exact selected denominator before any subject check runs."""
 
@@ -5596,26 +5954,63 @@ def _obligation_selection_preflight(
             "tier": route["tier"],
             "registered_route_memberships": [route],
         } for route in package_source_contracts.catalog())
-    selected_index = []
+    # Root reasons select exact obligations, not a whole role. Validate their
+    # route identities before adding them to the committed denominator.
+    route_kinds: dict[str, list[tuple[str, int]]] = {}
+    for cell in cells:
+        for route in cell["registered_route_memberships"]:
+            route_kinds.setdefault(route["coordinate"], []).append(
+                (cell["object_kind"], cell["tier"])
+            )
+    if required_reasons_by_object is None:
+        required_reasons_by_object = _required_reasons_by_object(obligation_reasons)
+    exact_required: dict[tuple[str, str], str] = {}
     for item in objects:
+        for coordinate in required_reasons_by_object.get(item.object_id, {}):
+            if coordinates is not None and coordinate not in coordinates:
+                continue
+            tier_match = re.search(r"-([0-9]+)\.", coordinate)
+            if tier_match is None:
+                raise ValueError("PACKAGE_REQUIRED_ROUTE_UNREGISTERED_OR_AMBIGUOUS")
+            requested_depth = int(tier_match.group(1))
+            if requested_depth == 0 or requested_depth > tier:
+                continue
+            registrations = route_kinds.get(coordinate, [])
+            if len(registrations) != 1 or registrations[0][1] != requested_depth:
+                raise ValueError("PACKAGE_REQUIRED_ROUTE_UNREGISTERED_OR_AMBIGUOUS")
+            exact_required[(item.object_id, coordinate)] = registrations[0][0]
+            if len(exact_required) > MAX_OBLIGATION_INSTANCES:
+                raise PackagePolishCapacity
+    exact_kinds: dict[str, set[str]] = {}
+    for (object_id, _), kind in exact_required.items():
+        exact_kinds.setdefault(object_id, set()).add(kind)
+    selected_index = []
+    behavioral_snapshot = package_contract_coverage._BehavioralRouteSnapshot()
+    for item in objects:
+        object_digest = item.digest
         required_kinds = (
             kinds.kinds(item.object_id)
             if kinds is not None else {item.kind.value}
         )
         for cell in cells:
-            if cell["object_kind"] not in required_kinds or cell["tier"] > tier:
+            if (cell["object_kind"] not in required_kinds
+                    and cell["object_kind"] not in exact_kinds.get(item.object_id, set())) or cell["tier"] > tier:
                 continue
             for route in cell["registered_route_memberships"]:
                 if (
                     coordinates is not None
                     and route["coordinate"] not in coordinates
-                ) or not _route_applies_to_record(
-                    item, route, kinds, cell["object_kind"]
+                ) or not (
+                    exact_required.get((item.object_id, route["coordinate"])) == cell["object_kind"]
+                    or (cell["object_kind"] in required_kinds and _route_applies_to_record(
+                        item, route, kinds, cell["object_kind"],
+                        behavioral_snapshot=behavioral_snapshot,
+                    ))
                 ):
                     continue
                 identity = {
                     "object_id": item.object_id,
-                    "object_digest": item.digest,
+                    "object_digest": object_digest,
                     "coordinate": route["coordinate"],
                     "tier": cell["tier"],
                     "proposition_digest": route["proposition_digest"],
@@ -5638,7 +6033,39 @@ def _obligation_selection_preflight(
         for item in selected_index
     }) != len(selected_index):
         raise ValueError("PACKAGE_OBLIGATION_SELECTION_DUPLICATE")
+    behavioral_snapshot.recapture()
     return cells, selected_index
+
+
+def _root_required_kind_basis(kinds: KindRequirements, object_id: str, kind: str) -> dict[str, Any]:
+    """Describe exact root selection without adopting a missing whole kind."""
+    if kind in kinds.kinds(object_id):
+        return kinds.basis(object_id, kind)
+    return {
+        "kind": kind,
+        "declared": False,
+        "necessity": "CONDITIONAL_UNRESOLVED",
+        "reasons": ["An exact root REQUIRED obligation selects this route; role applicability remains unresolved."],
+        "source_census_digest": kinds.report.get("source_census_digest"),
+    }
+
+
+def _root_required_dispatch_blocker(
+    item: namespace.NamespaceObject, route: dict[str, Any], kind: str,
+    kinds: KindRequirements | None,
+    obligation_reasons: Mapping[tuple[str, str], dict[str, Any]] | None,
+) -> str | None:
+    """Stop unsupported source-role checks before dispatch."""
+    reason = (obligation_reasons or {}).get((item.object_id, route["coordinate"]))
+    if reason is None or reason.get("decision") != "REQUIRED":
+        return None
+    if kinds is None:
+        return "PACKAGE_REQUIRED_SOURCE_ROLE_UNRESOLVED" if package_source_contracts.is_route(route) else None
+    if package_source_contracts.is_route(route) and not _route_applies_to_record(
+        item, route, kinds, kind
+    ):
+        return "PACKAGE_REQUIRED_SOURCE_ROLE_UNRESOLVED"
+    return None
 
 
 def _conditional_refutation_index(
@@ -5782,9 +6209,11 @@ def _instance_obligations_for_selection(
                           coordinates: set[str] | None = None,
                           selection_commitment: dict[str, Any] | None = None,
                           obligation_reasons: dict[tuple[str, str], dict[str, Any]] | None = None,
+                          required_reasons_by_object: Mapping[str, Mapping[str, dict[str, Any]]] | None = None,
+                          promote_root_reason_applicability: bool = True,
                           ) -> list[dict[str, Any]]:
     cells, preflight_index = _obligation_selection_preflight(
-        tier, objects, kinds, coordinates,
+        tier, objects, kinds, coordinates, obligation_reasons, required_reasons_by_object,
     )
     if selection_commitment is not None:
         selection_commitment.clear()
@@ -5806,22 +6235,25 @@ def _instance_obligations_for_selection(
         })
     selected = {row["object_id"]: row for row in facets["results"]}
     selected_collection_digest = namespace.composition_digest(objects)
+    selected_keys = {(row["object_id"], row["object_kind"], row["coordinate"])
+                     for row in preflight_index}
+    selected_kinds: dict[str, set[str]] = {}
+    for row in preflight_index:
+        selected_kinds.setdefault(row["object_id"], set()).add(row["object_kind"])
     rows = []
+    behavioral_snapshot = package_contract_coverage._BehavioralRouteSnapshot()
     for item in objects:
-        required_kinds = kinds.kinds(item.object_id) if kinds is not None else {item.kind.value}
+        object_digest = item.digest
         for cell in cells:
-            if cell["object_kind"] not in required_kinds or cell["tier"] > tier:
+            if cell["object_kind"] not in selected_kinds.get(item.object_id, set()) or cell["tier"] > tier:
                 continue
             for route in cell["registered_route_memberships"]:
                 coordinate = route["coordinate"]
-                if ((coordinates is not None and coordinate not in coordinates)
-                        or not _route_applies_to_record(
-                            item, route, kinds, cell["object_kind"]
-                        )):
+                if (item.object_id, cell["object_kind"], coordinate) not in selected_keys:
                     continue
                 execution_mechanism = package_execution.route_mechanism(route)
                 source_route = package_source_contracts.is_route(route)
-                added_behavioral_route = added_kind_behavioral_routes.is_route(route)
+                added_behavioral_route = behavioral_snapshot.matches(route)
                 specialized = (
                     execution_mechanism is not None
                     or source_route
@@ -5848,13 +6280,13 @@ def _instance_obligations_for_selection(
                     match = {
                         **match,
                         "object_id": item.object_id,
-                        "object_digest": item.digest,
+                        "object_digest": object_digest,
                         "collection_digest": selected_collection_digest,
                     }
                     for field in ("semantic_version", "proposition_digest", "checking_mechanism",
                                   "certificate_schema_version"):
                         _require(match[field] == route[field], "PACKAGE_CHECKER_ROUTE_BINDING_DIFFERS")
-                identity = {"object_id": item.object_id, "object_digest": item.digest,
+                identity = {"object_id": item.object_id, "object_digest": object_digest,
                             "coordinate": coordinate, "tier": cell["tier"],
                             "proposition_digest": route["proposition_digest"]}
                 instance = {
@@ -5879,7 +6311,7 @@ def _instance_obligations_for_selection(
                     "native_specimen_is_instance_evidence": False,
                 }
                 root_obligation_reason = reason["_root_obligation_reason"]
-                if root_obligation_reason is not None:
+                if root_obligation_reason is not None and promote_root_reason_applicability:
                     instance["applicability"] = {
                         "status": "PASS",
                         "classification": "NECESSARY",
@@ -5893,8 +6325,21 @@ def _instance_obligations_for_selection(
                 if kinds is not None:
                     declaration = kinds.declarations[item.object_id]
                     instance.update(declared_kind=declaration["kind"], specializations=declaration["specializations"],
-                                    kind_requirement=kinds.basis(item.object_id, cell["object_kind"]),
+                                    kind_requirement=_root_required_kind_basis(kinds, item.object_id, cell["object_kind"]),
                                     package_graph_replay_is_instance_evidence=False)
+                dispatch_blocker = _root_required_dispatch_blocker(
+                    item, route, cell["object_kind"], kinds, obligation_reasons
+                )
+                if dispatch_blocker:
+                    instance.update(
+                        status="UNKNOWN", checker_status="NOT_RUN", selected_package_check=None,
+                        applicability={"status": "UNKNOWN", "classification": "UNDETERMINED",
+                                       "assessment_required": True,
+                                       "reason": "The exact required source route lacks its established source-role selection."},
+                        blockers=[dispatch_blocker],
+                    )
+                    rows.append(instance)
+                    continue
                 # A newly required kind is not an implicit conversion of the
                 # selected record. Native checkers must see a genuinely typed
                 # representation; never reuse another role's passing facets.
@@ -6023,6 +6468,7 @@ def _instance_obligations_for_selection(
     ))
     _require(evaluated_index == preflight_index,
              "PACKAGE_OBLIGATION_SELECTION_CHANGED_DURING_EVALUATION")
+    behavioral_snapshot.recapture()
     if selection_commitment is not None:
         conditional_refutations = _conditional_refutation_index(rows)
         body = {
@@ -6149,7 +6595,7 @@ def _not_run_package_instance(
         row.update(
             declared_kind=declaration["kind"],
             specializations=declaration["specializations"],
-            kind_requirement=kinds.basis(
+            kind_requirement=_root_required_kind_basis(kinds,
                 item.object_id, selected["object_kind"]
             ),
             package_graph_replay_is_instance_evidence=False,
@@ -6170,6 +6616,8 @@ def _instance_obligations(
     coordinates: set[str] | None = None,
     selection_commitment: dict[str, Any] | None = None,
     reason_selection: reason_integration.RootReasonSelection | None = None,
+    promote_root_reason_applicability: bool = True,
+    require_whole_namespace_reason_scope: bool = False,
 ) -> list[dict[str, Any]]:
     """Execute the selected package GRAPH in strict cumulative gate order.
 
@@ -6181,8 +6629,16 @@ def _instance_obligations(
     early stop cannot erase obligations or masquerade as direct-tier success.
     """
 
+    obligation_reasons = (
+        {(row["object_id"], row["coordinate"]): row
+         for row in reason_selection.obligation_decisions}
+        if reason_selection is not None else None
+    )
+    required_reasons_by_object = _required_reasons_by_object(obligation_reasons)
+    if require_whole_namespace_reason_scope:
+        _require_whole_namespace_reason_scope(objects, required_reasons_by_object)
     cells, preflight_index = _obligation_selection_preflight(
-        tier, objects, kinds, coordinates,
+        tier, objects, kinds, coordinates, obligation_reasons, required_reasons_by_object,
     )
     if selection_commitment is not None:
         selection_commitment.clear()
@@ -6203,13 +6659,6 @@ def _instance_obligations(
             ),
         })
 
-    obligation_reasons = (
-        {
-            (row["object_id"], row["coordinate"]): row
-            for row in reason_selection.obligation_decisions
-        }
-        if reason_selection is not None else None
-    )
     route_index = {
         (cell["object_kind"], cell["tier"], route["coordinate"]): route
         for cell in cells
@@ -6236,6 +6685,8 @@ def _instance_obligations(
                 source_contracts=source_contracts,
                 coordinates=selected_coordinates,
                 obligation_reasons=obligation_reasons,
+                required_reasons_by_object=required_reasons_by_object,
+                promote_root_reason_applicability=promote_root_reason_applicability,
             )
             rows.extend(current)
             current_status = _package_gate_status(current)
@@ -6359,7 +6810,7 @@ def _root_obligation_reason_reconciliation(
 
 
 def assess_package_polish(tier: int, source_root: str | Path = ".", *,
-                          cancelled: bool = False) -> dict[str, Any]:
+                          cancelled: bool = False, worker_authority=None) -> dict[str, Any]:
     """Evaluate the selected root manifest as a package through the requested tier.
 
 The current manifest describes layouts, not all per-instance evidence. This
@@ -6396,10 +6847,10 @@ successful native controls cannot turn that package result into PASS.
             return _seal(report)
         root = Path(source_root).resolve(strict=True)
         raw = _read_manifest(root)
+        document = tier_zero_manifest._strict_json_document(raw)
         reason_selection = reason_integration.select_root_reasons(root)
         report["reason_authority"] = reason_selection.authority
         report["manifest"].update(status="SELECTED", digest=binding.bytes_digest(raw))
-        document = tier_zero_manifest._strict_json_document(raw)
         if document.get("schema_version") in package_manifest.SCHEMAS:
             report["schema_version"] = EXTENSIBLE_REPORT_SCHEMA
             report["kind_denominators"] = namespace_contracts.kind_denominators()
@@ -6407,9 +6858,25 @@ successful native controls cannot turn that package result into PASS.
                 report["manifest"]["digest"]
             )
         coordinate = self_polish_estate._git_coordinate(root)
-        manifest, validation, objects = package_manifest.select(document,
-            repository=coordinate["repository"], revision=coordinate["revision"])
+        manifest, validation, objects, represented_subjects = _select_package_kind_context(
+            document, repository=coordinate["repository"], revision=coordinate["revision"],
+        )
         semantic_namespace = _semantic_namespace(document)
+        from verifier.runtime import package_source_profile_carry
+        selected_graph = next((row for row in semantic_namespace.get("objects", []) if row.get("object_id") == "vstd-package-graph"), {})
+        pending_profile = selected_graph.get("payload", {}).get("source_semantic_profile")
+        if "source_semantic_profile" in selected_graph.get("payload", {}) and (
+            type(pending_profile) is not dict
+            or pending_profile.get("schema_version") not in (
+                package_source_profile_carry.SCHEMA,
+                package_source_profile_carry.BASELINE_SCHEMA,
+            )
+        ):
+            package_source_profile_carry.inspect_profile(pending_profile, semantic_namespace["objects"])
+        if type(pending_profile) is dict and pending_profile.get("schema_version") == package_source_profile_carry.SCHEMA:
+            package_source_profile_carry.inspect_profile(pending_profile, semantic_namespace["objects"])
+            report["blockers"].append("PACKAGE_SOURCE_PROFILE_PENDING")
+            return _seal(report)
         report["manifest"]["validation"] = validation
         source = self_polish_statics._capture_coordinate(root)
         report.update(source_coordinate=source, source_coordinate_digest=binding.value_digest(source),
@@ -6442,6 +6909,9 @@ successful native controls cannot turn that package result into PASS.
         }
         active_stage = "PACKAGE_VERIFIER_SELECTION"
         verifier = _verifier_selection(manifest, objects)
+        commissioned = bind_worker_authority(worker_authority, verifier, graph_digest)
+        if commissioned is not None and document.get("schema_version") not in package_manifest.SCHEMAS:
+            raise ValueError("PACKAGE_WORKER_AUTHORITY_NAMESPACE_UNAVAILABLE")
         report["verifier_execution"] = {
             "object_id": verifier.object_id, "object_digest": verifier.digest,
             "subject_id": verifier.object_id,
@@ -6464,10 +6934,17 @@ successful native controls cannot turn that package result into PASS.
         if document.get("schema_version") in package_manifest.SCHEMAS:
             active_stage = "PACKAGE_KIND_AND_EVIDENCE_SELECTION"
             instance_evidence = InstanceEvidence(root, objects, semantic_namespace, package_graph_id=root_id,
-                representation_updates=document.get("representation_updates"))
-            kind_requirements = KindRequirements(root, semantic_namespace)
+                worker_exchange_authority=commissioned, host_worker_authority=worker_authority, representation_updates=document.get("representation_updates"))
+            if represented_subjects is None:
+                kind_requirements = KindRequirements(root, semantic_namespace)
+            else:
+                kind_requirements = KindRequirements(
+                    root, semantic_namespace,
+                    _validated_representation_subjects=represented_subjects,
+                )
+            behavioral_variants = package_source_contracts._BehavioralVariantBinding()
             source_contracts = package_source_contracts.SourceContractAssessment(
-                root, objects, kind_requirements
+                root, objects, kind_requirements, behavioral_variants,
             )
             report["kind_requirements"] = kind_requirements.report
             harness_applicability = kind_requirements.report["harness_applicability"]
@@ -6486,7 +6963,12 @@ successful native controls cannot turn that package result into PASS.
                                     evidence=instance_evidence, kinds=kind_requirements,
                                     source_contracts=source_contracts,
                                     selection_commitment=denominator_commitment,
-                                    reason_selection=reason_selection)
+                                    reason_selection=reason_selection,
+                                    require_whole_namespace_reason_scope=True,
+                                    promote_root_reason_applicability=(
+                                        report["schema_version"] == EXTENSIBLE_REPORT_SCHEMA))
+        if source_contracts is not None:
+            behavioral_variants.recapture()
         reason_reconciliation = _root_obligation_reason_reconciliation(
             rows, reason_selection,
         )
@@ -6502,14 +6984,14 @@ successful native controls cannot turn that package result into PASS.
             "obligation_denominator_commitment"
         ] = denominator_commitment
         report["obligation_instances"] = rows
-        self_polish = package_verifier_graph.compile_self_polish_graph(
-            document=document,
-            objects=objects,
-            obligation_rows=rows,
-            aggregate_verifier=verifier,
-            package_graph_id=graph.object_id,
-            package_graph_digest=graph_digest,
-            requested_tier=tier,
+        self_polish = _compile_package_self_polish(
+            root, document,
+            objects,
+            rows,
+            verifier, graph,
+            graph_digest,
+            tier,
+            kind_requirements.census if kind_requirements is not None else None,
         )
         report["verifier_execution"]["self_polish"] = self_polish
         if self_polish["status"] != "PASS":
@@ -6526,16 +7008,29 @@ successful native controls cannot turn that package result into PASS.
         _compact_successful_instance_checks(rows)
         if kind_requirements is not None:
             active_stage = "PACKAGE_CONTRACT_COVERAGE"
-            coverage = package_contract_coverage.assess(tier, objects, kind_requirements, rows,
-                                                       verifier_id=verifier.object_id)
+            coverage = package_contract_coverage.assess(
+                tier, objects, kind_requirements, rows, verifier_id=verifier.object_id,
+                reason_selection=reason_selection, instance_evidence=instance_evidence,
+            )
             report["kind_requirements"]["contract_coverage"] = coverage
+            # Retain one complete, digest-bound contract before the coverage
+            # ledger is factored; the capacity receipt can then revalidate it.
+            source_role_finding = _source_role_residual_finding(report)
+            if source_role_finding is not None:
+                report.setdefault("findings", []).append(source_role_finding)
             if coverage["denominator_status"] == "FAIL":
                 report["status"] = "FAIL"
                 report["blockers"].append("PACKAGE_CONTRACT_DENOMINATOR_REFUTED")
-            # Base-kind checks are inherited, never evidence that the refinement's
-            # higher-tier contract exists. Keep each extra kind visibly unclosed.
-            unresolved = ([] if coverage["status"] == "PASS"
-                          else kind_requirements.refinements(tier))
+            # Refinement coverage is decided by its own object-kind contract.
+            # An inherited base contract does not discharge that refinement.
+            contract_passes = {
+                (contract["object_id"], contract["kind"]) for contract in coverage["contracts"]
+                if contract["status"] == "PASS"
+            } if coverage["denominator_status"] == "PASS" else set()
+            unresolved = [
+                requirement for requirement in kind_requirements.refinements(tier)
+                if (requirement["object_id"], requirement["kind"]) not in contract_passes
+            ]
             report["refinement_coverage"] = unresolved
             if unresolved:
                 report["blockers"].append("PACKAGE_REFINEMENT_HIGHER_TIER_CONTRACT_NOT_ESTABLISHED")
@@ -6717,4 +7212,57 @@ successful native controls cannot turn that package result into PASS.
             and report["post_replay_source_recapture"] == "PASS"
             and report["post_replay_manifest_recapture"] == "PASS"):
         report.update(status="PASS", whole_package_conformance="PASS", polished=True)
-    return _seal(report, source_root=root)
+    return _seal(report, source_root=root, worker_authority=worker_authority)
+
+
+def _compile_package_self_polish(
+    root: Path,
+    document: dict[str, Any],
+    objects: tuple[namespace.NamespaceObject, ...],
+    rows: Sequence[Mapping[str, Any]],
+    verifier: namespace.NamespaceObject,
+    graph: namespace.NamespaceObject,
+    graph_digest: str,
+    tier: int,
+    source_census: Mapping[str, Any] | None,
+) -> dict[str, Any]:
+    """Compile the canonical package's reviewed subjects after source selection."""
+    repository = document.get("repository")
+    scope = None
+    if (document.get("schema_version") == package_manifest.COMPACT_PACKAGE_REPRESENTATION_SCHEMA
+            and graph.object_id == "vstd-package-graph"
+            and verifier.object_id == "verifier-core-self"
+            and isinstance(repository, dict)
+            and repository.get("remote") == "https://github.com/TimeLordRaps/verifier.git"):
+        source_inventory = {
+            item["path"]: item["sha256"] for item in (source_census or {}).get("files", ())
+        }
+        from verifier.runtime import manifest_gate, package_harness_applicability
+
+        scope = package_verifier_graph._reviewed_polish_subject_scope(
+            document, root, source_inventory, {
+                "verifier.core.namespace.assess_composition": namespace.assess_composition,
+                "verifier.core.namespace.composition_digest": namespace.composition_digest,
+                "verifier.runtime.added_kind_behavioral_routes.catalog": added_kind_behavioral_routes.catalog,
+                "verifier.runtime.added_kind_behavioral_routes.recheck_package_certificate": added_kind_behavioral_routes.recheck_package_certificate,
+                "verifier.runtime.manifest_gate.obligation_catalog": manifest_gate.obligation_catalog,
+                "verifier.runtime.package_contract_coverage.assess": package_contract_coverage.assess,
+                "verifier.runtime.package_execution.catalog": package_execution.catalog,
+                "verifier.runtime.package_execution.evaluate": package_execution.evaluate,
+                "verifier.runtime.package_execution_observation.retained": package_execution.observation.retained,
+                "verifier.runtime.package_harness_applicability.assess_selected_repository": package_harness_applicability.assess_selected_repository,
+                "verifier.runtime.package_instance_evidence.InstanceEvidence.evaluate": InstanceEvidence.evaluate,
+                "verifier.runtime.package_kind_requirements.KindRequirements": KindRequirements,
+                "verifier.runtime.package_manifest.select": package_manifest.select,
+            }, package_execution.mechanisms(),
+        )
+    return package_verifier_graph.compile_self_polish_graph(
+        document=document,
+        objects=objects,
+        obligation_rows=rows,
+        aggregate_verifier=verifier,
+        package_graph_id=graph.object_id,
+        package_graph_digest=graph_digest,
+        requested_tier=tier,
+        subject_scope=scope,
+    )

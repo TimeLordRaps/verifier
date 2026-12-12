@@ -29,6 +29,9 @@ class FacetCoverageIncomplete(ValueError):
 def prepare_clearance_publication(artifact_path: str | Path, clearance_bytes: bytes, *,
                                   expected_policy_bytes: bytes | None = None,
                                   expected_dependency_policy_bytes: bytes | None = None,
+                                  expected_preparation_contract_bytes: bytes | None = None,
+                                  expected_preparation_contract_digest: str | None = None,
+                                  git_root: str | Path | None = None,
                                   expected_facet_inventory_bytes: bytes | None = None,
                                   expected_facet_specification_bytes: bytes | None = None,
                                   expected_facet_policy_bytes: bytes | None = None) -> dict[str, Any]:
@@ -37,7 +40,10 @@ def prepare_clearance_publication(artifact_path: str | Path, clearance_bytes: by
         raise ValueError("publication preparation requires independently selected certificate dependency profile policy")
     policy = canonical_bytes(DEFAULT_POLICY) if expected_policy_bytes is None else expected_policy_bytes
     clearance = validate_clearance(clearance_bytes, artifact_path, expected_policy_bytes=policy,
-        expected_dependency_policy_bytes=expected_dependency_policy_bytes)
+        expected_dependency_policy_bytes=expected_dependency_policy_bytes,
+        expected_preparation_contract_bytes=expected_preparation_contract_bytes,
+        expected_preparation_contract_digest=expected_preparation_contract_digest,
+        git_root=git_root)
     snapshot = capture(artifact_path)
     if snapshot.inventory() != clearance["artifact"]:
         raise ValueError("artifact changed after clearance replay")
@@ -79,8 +85,12 @@ def handle_clearance_publish(args: argparse.Namespace) -> int:
         output_outside(args.output, args.artifact)
         clearance_raw = read_bytes(args.clearance)
         policy = read_bytes(args.policy) if args.policy else None
+        preparation_contract = getattr(args, "preparation_contract", None)
         payload = prepare_clearance_publication(args.artifact, clearance_raw, expected_policy_bytes=policy,
             expected_dependency_policy_bytes=read_bytes(args.dependency_policy) if args.dependency_policy else None,
+            expected_preparation_contract_bytes=read_bytes(preparation_contract) if preparation_contract else None,
+            expected_preparation_contract_digest=getattr(args, "preparation_contract_digest", None),
+            git_root=getattr(args, "git_root", None),
             expected_facet_inventory_bytes=read_bytes(args.facet_inventory) if args.facet_inventory else None,
             expected_facet_specification_bytes=read_bytes(args.facet_specification) if args.facet_specification else None,
             expected_facet_policy_bytes=read_bytes(args.facet_policy) if args.facet_policy else None)

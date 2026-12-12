@@ -1,5 +1,7 @@
 """Whole-program Python effect reach for Verifier Standard (VSTD) Tier zero.
 
+Terminology: American Standard Code for Information Interchange (ASCII).
+
 Inputs and outputs use JavaScript Object Notation (JSON). Python's abstract syntax tree (AST)
 and application programming interface (API) calls are analyzed as source, never trusted as claims.
 

@@ -529,25 +529,20 @@ _NATIVE_CASE_CORPUS = _profile(
         "the Tier-4 builder validates the exact seed before derived cases are rendered."
     ),
     commands=(
-        "Build and canonically render the selected case corpus from pinned values; no "
-        "owned case builder queries the live host."
+        "Tier 3 can write the generated block into the runtime module. The other builders produce bounded case records or render their canonical representation."
     ),
     targets=(
-        "In-memory native case records and their named generated fixture outputs; the "
-        "Tier-3 host-identity literal 'AMD64' is asserted, not observed."
+        "The fixed Tier-3 runtime module between its generated markers and the in-memory or emitted case payloads."
     ),
     effect_domains="REFERENCE_CASE_CORPUS_AND_ASSERTED_HOST_IDENTITY",
     effects=(
-        "Builders produce reference case bytes and may write generated corpus files; "
-        "they do not execute the full represented mechanisms or establish tier closure."
+        "The Tier-3 write path replaces the generated source block using direct file output. Building a case alone leaves the runtime module unchanged."
     ),
     commit=(
-        "A builder result is only a complete canonical case payload with its digest; it "
-        "does not commit a verifier decision, application status, or current repository polish."
+        "The Tier-3 command returns after its direct write. Its check operation compares the current generated block without publishing it."
     ),
     retry=(
-        "Pinned inputs should reproduce case bytes except for explicitly captured host "
-        "fields. Rebuilding is not independent replay and does not authenticate expectations."
+        "A retry re-reads the runtime file and regenerates the selected block. Interrupted writes have no durability or rollback guarantee."
     ),
     timing=(
         "Static case timestamps and asserted host-identity literals are fixtures; no owned "
@@ -584,13 +579,13 @@ _NATIVE_CASE_CORPUS = _profile(
 _CASE_MATERIALIZER = _profile(
     name="The self-polish case materializer",
     scope=(
-        "Refresh a bounded SIM case patch or render a validated native case registry into "
-        "one importable Python module at an explicitly selected output path."
+        "Render bounded native and simulation case modules or qualify a host candidate by replaying "
+        "the selected controls."
     ),
     mechanism=(
-        "Strict source module loading, bounded decoding/decompression, exact schema/count/"
-        "digest validation, selected checker rebuilds, canonical serialization, and direct "
-        "UTF-8 or byte output writes."
+        "Decode the bounded source seed, check its fixed reference digests, run the positive, negative "
+        "and absent-input controls, then render the generated modules. Qualification records the host "
+        "and both module digests."
     ),
     participants=(
         "The local caller, selected source registry/module, referenced native checker "
@@ -601,37 +596,37 @@ _CASE_MATERIALIZER = _profile(
         "byte limits, checker symbols, expected outcomes, patch targets, and output path."
     ),
     authority=(
-        "Only explicit command-line selection authorizes local materialization; source "
-        "case metadata is policy input, not authority to claim checker correctness or polish."
+        "The caller selects the local output. Changed candidate cases retain UNKNOWN host review even "
+        "after their controls replay. The generated qualification does not authorize release."
     ),
     states=(
         "Unloaded, validated, refreshed, rendered, output-opened, written, and failed or "
         "partially written states are distinct."
     ),
     ordering=(
-        "Load and validate before rebuilding, validate refreshed entries before rendering, "
-        "and render the complete payload before opening the selected output for replacement."
+        "Validate the selected inputs, rebuild and check each case, then render the outputs. A "
+        "qualification writes both modules before writing their receipt in a new directory."
     ),
     commands=(
-        "Invoke exact native builders/recheckers for selected cases and write one generated "
-        "patch or module to the caller-selected filesystem target."
+        "Run the selected local checkers and render case modules. The qualification command writes the "
+        "native registry, its simulation patch and a host qualification receipt."
     ),
     targets=(
-        "The selected generated Python module or patch file and bounded in-memory case "
-        "payload; no package installation, import activation, or publication target."
+        "Caller-selected local files containing generated Python modules and, for qualification, the "
+        "native-host-qualification.json receipt."
     ),
     effect_domains="LOCAL_GENERATED_CASE_FILE_ONLY",
     effects=(
-        "A successful invocation creates or replaces one local generated case file; "
-        "checker calls may run trusted in-process code while preparing its bytes."
+        "The legacy output path can replace generated module files. Host qualification creates a new "
+        "directory and writes two modules followed by their receipt."
     ),
     commit=(
-        "Commit is only return from the direct write of complete rendered bytes. The write "
-        "is not temp-file/rename atomic and does not install or validate the generated module."
+        "Each direct file write can fail independently. A successful qualification returns only after "
+        "all three writes. The caller can check the receipt against both module digests."
     ),
     retry=(
-        "A retry rebuilds and may replace the same output again; matching content digests "
-        "support comparison but do not make a failed or interrupted write idempotent."
+        "A retry can replace legacy outputs. A qualification retry must choose a new directory because "
+        "an existing destination is refused."
     ),
     timing=(
         "There is no subprocess isolation, timeout, concurrent-writer lock, or real-time "
@@ -642,8 +637,8 @@ _CASE_MATERIALIZER = _profile(
         "checker names and expected outcomes bound accepted materialization."
     ),
     observations=(
-        "The materializer observes selected source bytes, schema/count/digest checks, "
-        "checker rebuild correspondence, rendered byte length, and output write success."
+        "Qualification commits the selected source and seed digests, current host, byte digests for "
+        "both outputs, replayed controls, and the identifiers of cases whose review remains open."
     ),
     units="Discrete cases and entries, exact UTF-8 bytes, byte caps, and SHA-256 digests.",
     failure=(
@@ -849,19 +844,22 @@ _REVIEWS = {
     "vstd-self-polish-native-case-corpus": _review(
         "POLICY",
         _NATIVE_CASE_PATHS,
-        ("POLICY", "MEASUREMENT", "SENSOR"),
+        ("POLICY", "MEASUREMENT", "SENSOR", "TRANSACTION"),
         _NATIVE_CASE_CORPUS,
         {
             "POLICY": _NATIVE_CASE_PATHS,
             "MEASUREMENT": _TIER3_CASE_PATH,
             "SENSOR": _TIER3_CASE_PATH,
+            "TRANSACTION": _TIER3_CASE_PATH,
         },
     ),
     "vstd-self-polish-case-materializer": _review(
         "TRANSACTION",
         _CASE_MATERIALIZER_PATHS,
-        ("TRANSACTION", "ACTUATOR", "POLICY"),
+        ("TRANSACTION", "ACTUATOR", "POLICY", "MEASUREMENT"),
         _CASE_MATERIALIZER,
+        {"TRANSACTION": _CASE_MATERIALIZER_PATHS, "ACTUATOR": _CASE_MATERIALIZER_PATHS,
+         "POLICY": _CASE_MATERIALIZER_PATHS, "MEASUREMENT": (_CASE_MATERIALIZER_PATHS[0],)},
     ),
     "vstd-self-polish-full-candidate-capture": _review(
         "CONTROLLER",

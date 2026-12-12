@@ -20,6 +20,7 @@ parser-unavailable UNKNOWN gap. They never PASS by omission.
 """
 from __future__ import annotations
 
+from hashlib import sha256
 from pathlib import Path
 import subprocess
 from typing import Any
@@ -41,6 +42,8 @@ build_template = namespace_admission.build_template
 
 _UNRESOLVED = "NAMESPACE_CLASSIFICATION_UNRESOLVED"
 _NON_APPLICABILITY = "NAMESPACE_NON_APPLICABILITY_NOT_ESTABLISHED"
+# Nested workflow paths are encoded as draft owner IDs and remain literal file surfaces.
+_BUILD_WORKFLOW_OWNER = "source-" + sha256(b".github/workflows/build.yml").hexdigest()
 _UNCOVERED = "NAMESPACE_SURFACE_UNCOVERED"
 _LANGUAGE_UNSUPPORTED = "NAMESPACE_LANGUAGE_DISCOVERY_UNSUPPORTED"
 _JS_MARKER = "Optional JavaScript parser unavailable (NAMESPACE_JAVASCRIPT_PARSER_UNAVAILABLE)"
@@ -52,7 +55,7 @@ def _init_repo(root: Path) -> Path:
 
 
 def _write(path: Path, text: str) -> None:
-    path.write_text(text, encoding="utf-8")
+    path.write_text(text, encoding="utf-8", newline="\n")
 
 
 def _save_manifest(root: Path, manifest: dict[str, Any]) -> None:
@@ -312,9 +315,9 @@ def test_rust_reexport_gap_or_parser_unavailability_is_explicit(tmp_path: Path) 
 
     assert after["source_coordinate"]["source_census_digest"] != base_coordinate
     _assert_isolated_coverage_change(base, after, [
-        ("FAIL", _UNCOVERED, "rust:lib.rs:<use_declaration@20>", None),
-        ("FAIL", _UNCOVERED, "rust:lib.rs:<use_declaration@20>.<export:Alpha@46>", None),
-        ("FAIL", _UNCOVERED, "rust:lib.rs:<use_declaration@20>.<export:Sub@53>", None),
+        ("FAIL", _UNCOVERED, "rust:lib.rs:<use_declaration@19>", None),
+        ("FAIL", _UNCOVERED, "rust:lib.rs:<use_declaration@19>.<export:Alpha@45>", None),
+        ("FAIL", _UNCOVERED, "rust:lib.rs:<use_declaration@19>.<export:Sub@52>", None),
         ("UNKNOWN", "NAMESPACE_RUST_EXPORTS_UNRESOLVED", "file:lib.rs", "lib.rs"),
     ])
 
@@ -357,7 +360,7 @@ def test_workflow_omission_is_refuted_or_parser_unavailability_is_explicit(tmp_p
     _write(build, "jobs:\n  compile:\n    runs-on: ubuntu-latest\n    steps:\n      - run: make core\n")
     base = _baseline(root, gap=("NAMESPACE_WORKFLOW_PARSER_UNAVAILABLE",
                                 "Optional YAML parser unavailable (",
-                                "file:.github/workflows/build.yml", ".github/workflows/build.yml"))
+                                "file:.github/workflows/build.yml", _BUILD_WORKFLOW_OWNER))
     if base is None:
         return
     base_coordinate = base["source_coordinate"]["source_census_digest"]
@@ -401,7 +404,7 @@ def test_shell_function_and_command_omissions_are_independently_refuted_or_unava
     _assert_isolated_coverage_change(base, after, [
         ("FAIL", _UNCOVERED, "bash:entry.sh:unrepresented_fn", None),
         ("FAIL", _UNCOVERED, "bash:entry.sh:unrepresented_fn.echo", None),
-        ("FAIL", _UNCOVERED, "bash:entry.sh:unrepresented_fn@85", None),
+        ("FAIL", _UNCOVERED, "bash:entry.sh:unrepresented_fn@82", None),
     ])
 
 
@@ -422,7 +425,7 @@ def test_shell_function_and_command_omissions_are_independently_refuted_or_unava
     (namespace_workflows, "NAMESPACE_WORKFLOW_PARSER_UNAVAILABLE", ".github/workflows/build.yml",
      "jobs:\n  compile:\n    runs-on: ubuntu-latest\n    steps:\n      - run: make core\n",
      ("NAMESPACE_WORKFLOW_PARSER_UNAVAILABLE", "Optional YAML parser unavailable (",
-      "file:.github/workflows/build.yml", ".github/workflows/build.yml")),
+      "file:.github/workflows/build.yml", _BUILD_WORKFLOW_OWNER)),
 ])
 def test_absent_optional_parser_is_explicit_unknown_never_pass(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, module_name: Any, fault: str,
@@ -436,6 +439,13 @@ def test_absent_optional_parser_is_explicit_unknown_never_pass(
     _absent_parser(monkeypatch, module_name, fault)
 
     assert _baseline(root, gap=gap) is None
+
+    if module_name is namespace_workflows:
+        other = ".github/workflows/release.yml"
+        target.rename(root / other)
+        other_owner = "source-" + sha256(other.encode("utf-8")).hexdigest()
+        assert other_owner != gap[3]
+        assert _baseline(root, gap=(gap[0], gap[1], "file:" + other, other_owner)) is None
 
 
 # ---------------------------------------------------------------------------

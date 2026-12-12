@@ -1,4 +1,4 @@
-# Terminology: central processing unit (CPU).
+# Terminology: application programming interface (API); central processing unit (CPU); identifier (ID).
 from __future__ import annotations
 
 from collections import Counter
@@ -105,6 +105,9 @@ EXPECTED_ORIGINAL_OBJECTS = {
     "vstd-namespace-rule-engine",
     "vstd-namespace-source-census",
     "vstd-manifest-admission",
+    "vstd-package-source-profile-pending-codec",
+    "vstd-package-source-profile-pending-view",
+    "vstd-package-source-profile-diagnostic",
     "vstd-package-semantic-review-policy",
     "vstd-package-semantic-ownership-policy",
     "vstd-package-graph-contract",
@@ -161,11 +164,12 @@ EXPECTED_ORIGINAL_OBJECTS = {
     "vstd-tier-zero-profile-policy",
     "vstd-tier-zero-reason-ledger",
 }
-EXPECTED_OBJECTS = EXPECTED_ORIGINAL_OBJECTS | set(PARTITION_OBJECT_IDS)
+REVIEWED_OWNER_HANDOFF_IDS = {"vstd-event", "vstd-space", "vstd-time", "vstd-hypergraph", "vstd-owner", "vstd-training", "vstd-identity", 'vstd-actor', 'vstd-agent', 'vstd-architecture', 'vstd-benchmark', 'vstd-bot', 'vstd-collective', 'vstd-human', 'vstd-receipt', 'vstd-role', 'vstd-environment', 'vstd-package-graph', "vstd-harness"}
+EXPECTED_OBJECTS = EXPECTED_ORIGINAL_OBJECTS | set(PARTITION_OBJECT_IDS) | REVIEWED_OWNER_HANDOFF_IDS
 # Observed exact denominators for the current central catalog.  The path count
 # moves only when an owned source path is added, removed, or reassigned.
-EXPECTED_OBJECT_COUNT = 441
-EXPECTED_PATH_COUNT = 1845
+EXPECTED_OBJECT_COUNT = 464
+EXPECTED_PATH_COUNT = 1958
 AGENCY_OBJECT_ID = "vstd-agency-surface-crosswalk-assets"
 AGENCY_PATH = "src/verifier/standard/AGENCY_SURFACE.md"
 
@@ -294,15 +298,21 @@ def test_new_runtime_mechanisms_have_exact_source_owners() -> None:
     ):
         expected["src/verifier/runtime/" + module + ".py"] = "vstd-package-semantic-ownership-policy"
     assert {path: owners.get(path) for path in expected} == expected
+    authority_path = "src/verifier/runtime/transaction_authority_execution.py"
+    assert [
+        spec.object_id for spec in SEMANTIC_OWNERSHIP_SPECS if authority_path in spec.owned_paths
+    ] == ["vstd-package-worker-exchange"]
     by_id = {spec.object_id: spec for spec in SEMANTIC_OWNERSHIP_SPECS}
     assert by_id["vstd-policy-enforcement-engine"].primary_kind == "POLICY"
     assert by_id["vstd-policy-enforcement-engine"].specializations == ("PROTOCOL",)
     assert by_id["vstd-transaction-execution-coordinator"].primary_kind == "TRANSACTION"
-    assert by_id["vstd-transaction-execution-coordinator"].specializations == ("POLICY", "PROTOCOL")
+    assert by_id["vstd-transaction-execution-coordinator"].specializations == ("LEDGER", "POLICY", "PROTOCOL")
 
 
 def test_current_catalog_is_exact_path_disjoint_and_deterministic() -> None:
-    validated = validate_catalog(ROOT)
+    from verifier.runtime import package_contract_profiles
+    _raw, namespace_document = package_contract_profiles._source_package_namespace_context(ROOT)
+    validated = validate_catalog(ROOT, namespace_document=namespace_document)
     assert _aggregate_failures(validated) == []
     assert len(validated) == EXPECTED_OBJECT_COUNT
     assert {item.object_id for item in validated} == EXPECTED_OBJECTS
@@ -313,8 +323,8 @@ def test_current_catalog_is_exact_path_disjoint_and_deterministic() -> None:
     assert all(item.consequence_boundary.strip() for item in validated)
     assert "not a complete package partition" in CLAIM_BOUNDARY
 
-    first = catalog_document(ROOT)
-    second = catalog_document(ROOT, reversed(SEMANTIC_OWNERSHIP_SPECS))
+    first = catalog_document(ROOT, namespace_document=namespace_document)
+    second = catalog_document(ROOT, reversed(SEMANTIC_OWNERSHIP_SPECS), namespace_document=namespace_document)
     assert first == second
     assert first["digest"].startswith("sha256:")
     assert [row["object_id"] for row in first["objects"]] == sorted(EXPECTED_OBJECTS)
@@ -386,7 +396,10 @@ def test_current_catalog_composes_with_the_complete_retained_package_graph() -> 
             failures.append(f"{spec.object_id}: reason differs from necessity and boundary")
 
     graph = next(row for row in rows if row["kind"] == "GRAPH")
-    graph_missing = sorted(EXPECTED_OBJECTS - set(graph["operands"]["members"]))
+    members = set(graph["operands"]["members"])
+    if members != identifiers - {graph["object_id"]}:
+        failures.append("GRAPH members differ from the registered objects excluding the graph itself")
+    graph_missing = sorted(EXPECTED_OBJECTS - {graph["object_id"]} - members)
     if graph_missing:
         failures.append("GRAPH members lack ownership objects: " + ", ".join(graph_missing))
     assert not failures, "objects.vstd disagrees with central ownership catalog:\n" + "\n".join(
@@ -542,6 +555,16 @@ def test_catalog_preserves_simulated_physical_and_financial_boundaries() -> None
         "vstd-added-kind-behavioral-verifier",
         "vstd-hardware-cli-protocol",
     }
+    # The closed-effect boundary is open for these seven domain artifacts.
+    # Their compiled reasons retain physical and financial obligations.
+    # HARNESS separately inherits only FINBOT from the consequence graph.
+    conservative = {
+        "vstd-actor", "vstd-agent", "vstd-architecture", "vstd-benchmark",
+        "vstd-bot", "vstd-collective", "vstd-human", "vstd-harness",
+    }
+    from verifier.runtime.package_manifest_migration import expand_compact_document
+    document = expand_compact_document(json.loads((ROOT / "objects.vstd").read_bytes()))
+    selected = {row["object_id"]: row for row in document["namespace"]["objects"]}
     for object_id, item in specs.items():
         roles = (item.primary_kind, *item.specializations)
         if object_id in delegated:
@@ -555,6 +578,16 @@ def test_catalog_preserves_simulated_physical_and_financial_boundaries() -> None
                 or "not artifact validity" in item.consequence_boundary
                 or "remain unestablished" in item.consequence_boundary
             )
+        elif object_id in conservative:
+            wanted = {"FINBOT"} if object_id == "vstd-harness" else {"FINBOT", "ROBOT"}
+            assert set(roles) & {"FINBOT", "ROBOT"} == wanted
+            for kind in wanted:
+                decision = selected[object_id]["classification"][kind]
+                assert decision["status"] == "APPLIES" and decision["evidence"]
+                assert {ref["path"] for ref in decision["evidence"]} <= set(item.owned_paths)
+                assert "conservative" in decision["reason"].lower()
+            if object_id == "vstd-harness":
+                assert selected[object_id]["classification"]["ROBOT"]["status"] == "UNRESOLVED"
         else:
             assert "ROBOT" not in roles
             assert "FINBOT" not in roles
@@ -733,7 +766,8 @@ def test_core_semantic_splits_preserve_effect_and_observation_boundaries() -> No
     executor = specs["vstd-core-mechanism-executor"]
     assert executor.primary_kind == "VERIFIER"
     assert executor.specializations == ("POLICY", "TRANSACTION")
-    assert len(executor.owned_paths) == 7
+    assert len(executor.owned_paths) == 8
+    assert "src/verifier/core/artifact_delegation.py" in executor.owned_paths
     assert "not a sandbox" in executor.consequence_boundary
     assert "ROBOT or FINBOT" in executor.consequence_boundary
 
@@ -741,7 +775,7 @@ def test_core_semantic_splits_preserve_effect_and_observation_boundaries() -> No
     assert pure.primary_kind == "VERIFIER"
     assert pure.specializations == ()
     assert len(pure.owned_paths) == 12
-    assert "invoke no caller mechanism" in pure.consequence_boundary
+    assert "may invoke caller-defined iteration and path-conversion methods" in pure.consequence_boundary
 
     provenance = specs["vstd-core-provenance-sensor"]
     assert provenance.primary_kind == "SENSOR"
@@ -923,7 +957,7 @@ def test_new_audited_children_preserve_exact_accumulated_roles() -> None:
         ),
         "vstd-self-polish-case-materializer": (
             "TRANSACTION",
-            ("ACTUATOR", "POLICY"),
+            ("ACTUATOR", "MEASUREMENT", "POLICY"),
                 3,
         ),
         "vstd-self-polish-full-candidate-capture": (
@@ -933,7 +967,7 @@ def test_new_audited_children_preserve_exact_accumulated_roles() -> None:
         ),
         "vstd-self-polish-native-case-corpus": (
             "POLICY",
-            ("MEASUREMENT", "SENSOR"),
+            ("MEASUREMENT", "SENSOR", "TRANSACTION"),
             8,
         ),
         "vstd-software-diode-effect": (
@@ -1433,16 +1467,34 @@ def test_live_census_source_matches_polish_zero_discovery() -> None:
 
 def test_live_census_is_fully_semantically_owned_with_only_the_manifest_excluded() -> None:
     from verifier.runtime import self_polish_estate
+    from verifier.runtime.package_original_kind_catalog_retained import RETAINED_ORIGINAL_KIND_AUDITS
 
     census = self_polish_estate.capture_candidate_source_census(ROOT)
-    paths = [entry["path"] for entry in census["files"]]
-    failures = ownership.completeness_failures(
-        paths, SEMANTIC_OWNERSHIP_SPECS, manifest_path=MANIFEST
+    paths = {entry["path"] for entry in census["files"]}
+    owners = {}
+    # Some retained audits describe the same owner and paths as the central
+    # catalog. Combine those identities while keeping distinct owners visible.
+    records = [
+        (spec.object_id, spec.primary_kind, spec.owned_paths) for spec in SEMANTIC_OWNERSHIP_SPECS
+    ] + [
+        (audit.object_id, audit.expected_primary, audit.expected_owned_paths)
+        for audit in RETAINED_ORIGINAL_KIND_AUDITS
+    ]
+    for object_id, kind, owned_paths in records:
+        assert len(owned_paths) == len(set(owned_paths)), object_id
+        for path in owned_paths:
+            owners.setdefault(path, set()).add((object_id, kind))
+    assert MANIFEST in paths and MANIFEST not in owners
+    assert set(owners) == paths - {MANIFEST}
+    conflicts = {path: selected for path, selected in owners.items() if len(selected) != 1}
+    assert not conflicts, conflicts
+    package_owner, = (
+        audit for audit in RETAINED_ORIGINAL_KIND_AUDITS if audit.object_id == "vstd-package-object"
     )
-    assert not failures, (
-        f"{len(failures)} census paths lack a specific semantic owner:\n"
-        + "\n".join(item.render() for item in failures)
-    )
+    generic_owners = {
+        (path, owner) for path, selected in owners.items() for owner, kind in selected if kind == "OBJECT"
+    }
+    assert generic_owners == {(path, package_owner.object_id) for path in package_owner.expected_owned_paths}
 
 
 # The observer's fsmonitor claim is source-bound: only the mutable worktree-state
@@ -1527,3 +1579,137 @@ def test_rebroadened_fsmonitor_claims_are_rejected(rebroadened_claim: str) -> No
 def test_actuator_stays_retired_from_the_observer_declaration() -> None:
     assert _observer_spec().specializations == ("MEASUREMENT", "PROTOCOL", "TRANSACTION")
     assert "ACTUATOR" not in _observer_spec().specializations
+# The retained HYPER target order is an object-identity constraint. These
+# catalog controls grant no ownership, applicability or obligation approval.
+def test_reviewed_hyper_preserves_exact_retained_operand_order() -> None:
+    spec = next(item for item in SEMANTIC_OWNERSHIP_SPECS if item.object_id == "vstd-hypergraph")
+    assert spec.operands == (("subjects", ("vstd-package-object", "verifier-core-self")),)
+    assert validate_catalog(ROOT, (spec,)) == (spec,)
+
+
+@pytest.mark.parametrize("change", [
+    "reordered", "omitted", "extra", "duplicate", "role", "payload_role",
+    "reason", "boundary", "path", "kind", "specializations", "root_role",
+])
+def test_reviewed_hyper_refuses_every_foreign_order_or_scope(change: str) -> None:
+    spec = next(item for item in SEMANTIC_OWNERSHIP_SPECS if item.object_id == "vstd-hypergraph")
+    targets = spec.operands[0][1]
+    if change == "reordered":
+        changed = replace(spec, operands=(("subjects", tuple(reversed(targets))),))
+    elif change == "omitted":
+        changed = replace(spec, operands=(("subjects", targets[:1]),))
+    elif change == "extra":
+        changed = replace(spec, operands=(("subjects", (*targets, "vstd-time")),))
+    elif change == "duplicate":
+        changed = replace(spec, operands=(("subjects", (targets[0], targets[0])),))
+    elif change == "role":
+        changed = replace(spec, operands=(("members", targets),))
+    elif change == "payload_role":
+        changed = replace(spec, representation_role=spec.representation_role + " Foreign.")
+    elif change == "reason":
+        changed = replace(spec, necessity_reason=spec.necessity_reason + " Foreign.")
+    elif change == "boundary":
+        changed = replace(spec, consequence_boundary=spec.consequence_boundary + " Foreign.")
+    elif change == "path":
+        changed = replace(spec, owned_paths=spec.owned_paths[:-1])
+    elif change == "kind":
+        changed = replace(spec, primary_kind="GRAPH")
+    elif change == "specializations":
+        changed = replace(spec, specializations=())
+    else:
+        changed = replace(spec, root_role_decisions=(root_role_decision("ROLE", "APPLIES", "Foreign role."),))
+    with pytest.raises(ValueError, match="PACKAGE_SEMANTIC_OWNERSHIP_REVIEWED_HYPER_DIFFERS"):
+        validate_catalog(ROOT, (changed,))
+
+
+def test_other_hyper_keeps_default_operand_order_validation() -> None:
+    spec = next(item for item in SEMANTIC_OWNERSHIP_SPECS if item.object_id == "vstd-hypergraph")
+    other = replace(spec, object_id="audit-other-hyper")
+    with pytest.raises(ValueError, match="PACKAGE_SEMANTIC_OWNERSHIP_OPERANDS_INVALID"):
+        validate_catalog(ROOT, (other,))
+
+
+def test_other_objects_keep_the_existing_constructor_sorting() -> None:
+    from verifier.runtime.package_semantic_ownership_model import ownership_spec
+    spec = next(item for item in SEMANTIC_OWNERSHIP_SPECS if item.object_id == "vstd-hypergraph")
+    other = ownership_spec("audit-other-hyper", "HYPER", spec.owned_paths,
+        spec.representation_role, spec.necessity_reason, spec.consequence_boundary,
+        "POLICY", operands=spec.operands)
+    assert other.operands == (("subjects", ("verifier-core-self", "vstd-package-object")),)
+    assert validate_catalog(ROOT, (other,)) == (other,)
+
+
+def test_harness_component_views_are_preserved_without_duplicate_physical_owners():
+    from verifier.runtime import package_semantic_ownership as ownership
+    compound = ownership._reviewed_harness_spec()
+    views = ownership._reviewed_harness_component_views()
+    assert len(views) == 18 and len(compound.owned_paths) == 18
+    assert {path for row in views for path in row.owned_paths} == set(compound.owned_paths)
+    physical = ownership.AGGREGATED_SEMANTIC_OWNERSHIP_SPECS
+    assert all({row.object_id for row in physical if path in row.owned_paths} == {compound.object_id}
+               for path in compound.owned_paths)
+    systems = next(row for row in ownership.AGGREGATE_BATCH_STATUSES if row.name == "systems")
+    assert systems.counts == (47, 43, 4)
+    assert systems.accepted_object_ids == tuple(sorted(row.object_id for row in ownership._SYSTEMS_ACCEPTED_SPECS))
+    assert systems.blocked_object_ids == tuple(sorted(ownership._SYSTEMS_BLOCKED_IDS))
+    assert dict(ownership.AGGREGATE_UNRESOLVED_SIDECARS)["systems"] is ownership._domain_systems.UNRESOLVED_RECORDS
+    assert dict(ownership.AGGREGATE_BLOCKER_SIDECARS)["systems"] is ownership._domain_systems.INTEGRATION_BLOCKERS
+    assert ownership.HARNESS_COMPOUND_CONTEXT_UNKNOWNS[0][:2] == ("AGENT", "UNKNOWN")
+    assert [(decision.kind, decision.status) for decision in compound.root_role_decisions] == [("VERIFIER", "APPLIES")]
+
+
+def test_harness_component_views_preserve_initialized_open_obligation_boundaries():
+    from dataclasses import asdict
+    import hashlib
+    import json
+    from verifier.runtime import package_semantic_ownership as ownership
+    changed_ids = {
+        "vstd-harness-applicability-denominator", "vstd-harness-gap-boundary",
+        "vstd-harness-native-checks", "vstd-harness-observation-surface",
+        "vstd-language-runner-adapters", "vstd-language-runner-selection",
+        "vstd-run-harness-capture", "vstd-run-planning-protocol",
+        "vstd-run-process-observation", "vstd-run-reproduction-protocol",
+        "vstd-run-validation-protocol",
+    }
+    selected = set(ownership._HARNESS_COMPONENT_VIEW_IDS)
+    raw_rows = (*ownership._domain_systems._DOMAIN_SYSTEMS_SPECS, *ownership._current_untracked._ROWS)
+    exported_rows = (*ownership._domain_systems.DOMAIN_SYSTEMS_OWNERSHIP_SPECS,
+                     *ownership._current_untracked.CURRENT_UNTRACKED_OWNERSHIP_SPECS)
+    declared = {row.object_id: row for row in raw_rows if row.object_id in selected}
+    published = {row.object_id: row for row in exported_rows if row.object_id in selected}
+    views = ownership._reviewed_harness_component_views()
+    assert len(views) == len(declared) == len(published) == 18
+    assert views == tuple(published[name] for name in ownership._HARNESS_COMPONENT_VIEW_IDS)
+    suffix = " " + ownership._domain_systems._ADMISSION_OPEN_CLAUSE
+    assert suffix == " Necessary admission obligations for this carried role remain OPEN; the role label is not conformance."
+    actual_changed = set()
+    for view in views:
+        original, current = asdict(declared[view.object_id]), asdict(view)
+        differing = {key for key in original if original[key] != current[key]}
+        if view.object_id in changed_ids:
+            assert differing == {"consequence_boundary"}
+            assert current["consequence_boundary"] == original["consequence_boundary"] + suffix
+            actual_changed.add(view.object_id)
+        else:
+            assert differing == set()
+    assert actual_changed == changed_ids
+    encoded = json.dumps([asdict(row) for row in views], sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+    assert "sha256:" + hashlib.sha256(encoded).hexdigest() == ownership._HARNESS_COMPONENT_VIEW_DIGEST
+    assert ownership.HARNESS_COMPOUND_CONTEXT_UNKNOWNS[0][:2] == ("AGENT", "UNKNOWN")
+
+
+@pytest.mark.parametrize("mutation", ("erase_existing_open_clause", "unreviewed_boundary_suffix"))
+def test_harness_component_views_refuse_unreviewed_initialized_boundaries(monkeypatch, mutation):
+    from dataclasses import replace
+    from verifier.runtime import package_semantic_ownership as ownership
+    target = "vstd-harness-applicability-denominator"
+    source = ownership._domain_systems
+    declared = next(row for row in source._DOMAIN_SYSTEMS_SPECS if row.object_id == target)
+    published = next(row for row in source.DOMAIN_SYSTEMS_OWNERSHIP_SPECS if row.object_id == target)
+    assert published.consequence_boundary == declared.consequence_boundary + " " + source._ADMISSION_OPEN_CLAUSE
+    boundary = declared.consequence_boundary if mutation == "erase_existing_open_clause" else published.consequence_boundary + " Unreviewed boundary."
+    altered = replace(published, consequence_boundary=boundary)
+    monkeypatch.setattr(source, "DOMAIN_SYSTEMS_OWNERSHIP_SPECS",
+        tuple(altered if row.object_id == target else row for row in source.DOMAIN_SYSTEMS_OWNERSHIP_SPECS))
+    with pytest.raises(ValueError, match="^HARNESS_COMPOUND_COMPONENT_FULL_SPEC_DIFFERS$"):
+        ownership._reviewed_harness_component_views()

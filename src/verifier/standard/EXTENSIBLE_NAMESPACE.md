@@ -1,6 +1,6 @@
 # Extensible repository admission
 
-Terminology: reduced instruction set computer (RISC).
+Terminology: command-line interface (CLI); reduced instruction set computer (RISC).
 
 Verifier Standard (VSTD) version-2 admission uses `objects.vstd` to describe actual
 repository objects, not one artificial instance of every installed kind. It is a
@@ -34,6 +34,11 @@ assessment: it never truncates interfaces or removes obligations. Canonical
 encoding and portable-value checks still apply. Independent reconciliation uses
 a 16 MiB aggregate-input bound normally and a finite 64 MiB bound only for a
 selected version-5 package envelope.
+
+Draft object identifiers preserve source filenames that the root reason language
+can name. Other paths use `source-` followed by a hexadecimal digest of the full
+repository-relative path; surfaces and source evidence retain the original path.
+Generation refuses colliding identifiers and does not migrate existing manifests.
 
 The template does not import repository code, manufacture reasons, claim that an
 unmatched kind is inapplicable, overwrite an existing manifest, or issue a receipt
@@ -213,7 +218,7 @@ workflow behavior or an independently rediscovered syntax tree.
 OBJECT's general representation and has three named Tier-0 admission obligations.
 Separately, all 38 kinds have installed Tiers 1--3 source-package variant profiles:
 the core 26 bind 116 behavioral plus 78 source-adaptation coordinates and the added
-12 bind 63 behavioral plus 36 source-adaptation coordinates. Those 293 coordinates
+12 bind 68 behavioral plus 36 source-adaptation coordinates. Those 298 coordinates
 establish only the bounded installed variant when their conditions and evidence
 PASS; they are not universal kind conformance. Local extensions and other
 unprofiled variants remain `UNKNOWN`.
@@ -324,6 +329,14 @@ These are necessary admission declarations, not
 executed financial-invariant tests. A `PASS` says the declarations and exact-byte
 references are complete for this profile; it does not prove their prose, financial
 correctness, regulatory compliance, independent authority, safety, or deployability.
+
+A standalone namespace report keeps `finalization.complete` true only when all
+nine namespace declaration component checks pass. Its scope is
+`NAMESPACE_DECLARATION_COMPONENT_ONLY`; `finalization.finalized` remains false
+and `retained_tier_zero_status` is `NOT_ASSESSED`. It has not assessed the
+retained 234-slot/408-route denominator. Whole-package Tier-0 admission still
+requires the retained and namespace checks together on the same package.
+
 Financial amounts in metadata use decimal strings; manifest numbers are bounded
 portable integers. Referenced evidence retains its native representation.
 
@@ -503,7 +516,7 @@ that exact current source variant. Local refinements and other unprofiled varian
 remain `UNKNOWN`, and neither base checks nor admission prose fills their gap. All
 12 added kinds also retain their three Tier-0 declaration contracts. The legacy
 26-kind wire and its historical 408-route-membership denominator remain distinct
-from both current 38-kind admission and the 293-coordinate installed profile
+from both current 38-kind admission and the 298-coordinate installed profile
 denominator.
 
 The maintainer migration script previews by default and requires an exclusive

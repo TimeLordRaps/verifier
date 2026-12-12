@@ -747,10 +747,15 @@ def test_admission_requires_both_contracts(
         "assess_legacy_tier_zero",
         lambda *args, **kwargs: result(core_status),
     )
+    namespace_result = result(namespace_status)
+    namespace_result["finalization"].update(
+        status=namespace_status, complete=namespace_status == "PASS", finalized=False,
+        scope="NAMESPACE_DECLARATION_COMPONENT_ONLY", retained_tier_zero_status="NOT_ASSESSED",
+    )
     monkeypatch.setattr(
         gate.namespace_admission,
         "assess",
-        lambda *args, **kwargs: result(namespace_status),
+        lambda *args, **kwargs: deepcopy(namespace_result),
     )
     # This test isolates the retained/namespace conjunction.  The installed semantic-review
     # replay needs the full reviewed package graph; test_package_admission_semantic_review_replay
@@ -762,6 +767,8 @@ def test_admission_requires_both_contracts(
     report = gate.assess(tmp_path)
     assert report["status"] == expected
     assert report["finalization"]["complete"] is (expected == "PASS")
+    assert report["finalization"]["finalized"] is (expected == "PASS")
+    assert "retained_tier_zero_status" not in report["finalization"]
     assert len(report["obligations"]) == 9
     assert report["verifier_execution"]["object_id"] == "verifier-core-self"
     assert report["verifier_execution"]["subject_id"] == "vstd-package-graph"
@@ -848,6 +855,25 @@ def test_focused_namespace_gate_cannot_bypass_retained_failure(tmp_path, monkeyp
         row["code"] == "TIER_ZERO_DENOMINATOR_DIFFERS"
         for row in report["prerequisite_findings"]
     )
+
+
+@pytest.mark.parametrize("finalized", [False, True])
+def test_namespace_component_pass_cannot_finalize_package_admission(tmp_path, monkeypatch, finalized):
+    from verifier.runtime import namespace_admission, package_self_polish, tier_zero
+
+    component = {
+        "schema_version": namespace_admission.REPORT_SCHEMA,
+        "status": "PASS", "blockers": [],
+        "finalization": {
+            "status": "PASS", "complete": True, "finalized": finalized,
+            "scope": "NAMESPACE_DECLARATION_COMPONENT_ONLY",
+            "retained_tier_zero_status": "NOT_ASSESSED",
+        },
+    }
+    monkeypatch.setattr(tier_zero, "assess_tier_zero", lambda *args, **kwargs: deepcopy(component))
+    result = package_self_polish._tier_zero_repository_admission(tmp_path, {}, None)
+    assert result["status"] == "UNKNOWN"
+    assert result["error"] == "PACKAGE_ADDITIVE_ADMISSION_REQUIRED"
 
 
 @pytest.mark.parametrize("schema", ["retained", "additive"])
@@ -1284,7 +1310,7 @@ def _pending_semantic_install_predecessor(
     monkeypatch.setattr(
         module.package_semantic_ownership,
         "validate_catalog",
-        lambda root: (installed,),
+        lambda root, *, namespace_document=None: (installed,),
     )
     previous = module.migrate(
         tmp_path, document, install_semantic_ownership=True
@@ -1298,7 +1324,7 @@ def _pending_semantic_install_predecessor(
     complete = (installed, *pending)
     validation_calls = []
 
-    def validate_catalog(root):
+    def validate_catalog(root, *, namespace_document=None):
         validation_calls.append(root)
         return complete
 
@@ -1778,6 +1804,7 @@ def test_selected_refresh_semantic_install_requires_a_genuine_catalog_row(
     ] is True
 
 
+@migration_module.package_semantic_review_admission.analysis_scope()
 def test_selected_refresh_package_review_requires_genuine_reviewed_shape(
     tmp_path, monkeypatch
 ):
@@ -1788,6 +1815,7 @@ def test_selected_refresh_package_review_requires_genuine_reviewed_shape(
     ] is False
 
     live = json.loads((Path(__file__).parents[1] / "objects.vstd").read_bytes())
+    live = module.expand_compact_document(live)
     reviewed = deepcopy(_namespace_row(live, "vstd-manifest-write"))
     graph = deepcopy(_namespace_row(live, "vstd-package-graph"))
     selected = {"namespace": {"objects": [reviewed, graph]}}
@@ -1801,9 +1829,17 @@ def test_selected_refresh_package_review_requires_genuine_reviewed_shape(
         "migrate",
         lambda root, document, **options: dispatched.update(options) or document,
     )
-    with pytest.raises(
-        ValueError, match="PACKAGE_MIGRATION_SOURCE_SEMANTIC_PROFILE_DIFFERS"
-    ):
+    profile_schema = graph["payload"]["source_semantic_profile"]["schema_version"]
+    assert profile_schema in {
+        module.SOURCE_SEMANTIC_PROFILE_SCHEMA, module.pending_carry.SCHEMA,
+        module.pending_carry.COMPLETE_SCHEMA,
+    }
+    expected_profile_error = (
+        "SOURCE_PROFILE_COVERAGE_DIFFERS"
+        if profile_schema in {module.pending_carry.SCHEMA, module.pending_carry.COMPLETE_SCHEMA}
+        else "PACKAGE_MIGRATION_SOURCE_SEMANTIC_PROFILE_DIFFERS"
+    )
+    with pytest.raises(ValueError, match="^" + expected_profile_error + "$"):
         module.refresh_selected_manifest(tmp_path, selected)
     assert dispatched == {}
 
@@ -2346,7 +2382,7 @@ def test_mature_registry_upgrade_rejects_reviewed_policy_rollback(
     monkeypatch.setattr(
         module.package_semantic_ownership,
         "validate_catalog",
-        lambda root: (spec,),
+        lambda root, *, namespace_document=None: (spec,),
     )
     previous = _enriched_package_graph_adapter_basis(
         module, tmp_path, monkeypatch, previous
@@ -2833,7 +2869,7 @@ def test_semantic_ownership_install_adds_exact_child_and_is_then_idempotent(
     monkeypatch.setattr(
         module.package_semantic_ownership,
         "validate_catalog",
-        lambda root: (spec,),
+        lambda root, *, namespace_document=None: (spec,),
     )
     monkeypatch.setattr(
         module.package_semantic_ownership,
@@ -2871,7 +2907,7 @@ def test_semantic_ownership_install_adds_exact_child_and_is_then_idempotent(
     monkeypatch.setattr(
         module.package_semantic_ownership,
         "validate_catalog",
-        lambda root: (updated,),
+        lambda root, *, namespace_document=None: (updated,),
     )
     monkeypatch.setattr(
         module.package_semantic_ownership,
@@ -2924,7 +2960,7 @@ def test_semantic_ownership_takes_over_named_group_under_same_id_once(
         consequence_boundary="Bounded local nonmonetary fixture only.",
     )
     monkeypatch.setattr(
-        module.package_semantic_ownership, "validate_catalog", lambda root: (spec,)
+        module.package_semantic_ownership, "validate_catalog", lambda root, *, namespace_document=None: (spec,)
     )
     monkeypatch.setattr(
         module.package_semantic_ownership, "SEMANTIC_OWNERSHIP_SPECS", (spec,)
@@ -3007,7 +3043,7 @@ def test_semantic_named_takeover_rejects_other_owner_partial_and_duplicate_specs
         monkeypatch.setattr(
             module.package_semantic_ownership,
             "validate_catalog",
-            lambda root: specs,
+            lambda root, *, namespace_document=None: specs,
         )
         monkeypatch.setattr(
             module.package_semantic_ownership,
@@ -3060,7 +3096,7 @@ def test_semantic_ownership_installs_current_evidence_cross_root_decision(
         ),
     )
     monkeypatch.setattr(
-        module.package_semantic_ownership, "validate_catalog", lambda root: (spec,)
+        module.package_semantic_ownership, "validate_catalog", lambda root, *, namespace_document=None: (spec,)
     )
     monkeypatch.setattr(
         module.package_semantic_ownership, "SEMANTIC_OWNERSHIP_SPECS", (spec,)
@@ -3151,7 +3187,7 @@ def test_semantic_receipt_child_retains_required_typed_operands(tmp_path, monkey
     monkeypatch.setattr(
         module.package_semantic_ownership,
         "validate_catalog",
-        lambda root: (spec,),
+        lambda root, *, namespace_document=None: (spec,),
     )
     monkeypatch.setattr(
         module.package_semantic_ownership,
@@ -3191,7 +3227,7 @@ def test_semantic_ownership_install_rehomes_only_unanswered_candidate_evidence(
     monkeypatch.setattr(
         module.package_semantic_ownership,
         "validate_catalog",
-        lambda root: (spec,),
+        lambda root, *, namespace_document=None: (spec,),
     )
     monkeypatch.setattr(
         module.package_semantic_ownership,
@@ -3254,7 +3290,7 @@ def test_semantic_ownership_install_does_not_reinterpret_reviewed_parent_answer(
     monkeypatch.setattr(
         module.package_semantic_ownership,
         "validate_catalog",
-        lambda root: (spec,),
+        lambda root, *, namespace_document=None: (spec,),
     )
     monkeypatch.setattr(
         module.package_semantic_ownership,
@@ -3333,7 +3369,7 @@ def test_semantic_install_refreshes_only_current_graph_representation_digest(
     monkeypatch.setattr(
         module.package_semantic_ownership,
         "validate_catalog",
-        lambda root: (spec,),
+        lambda root, *, namespace_document=None: (spec,),
     )
     monkeypatch.setattr(
         module.package_semantic_ownership,
@@ -4854,6 +4890,10 @@ def test_migration_asks_about_every_non_object_role_without_inventing_refutation
         row["object_id"]: row for row in migrated["namespace"]["objects"]
     }
     for object_id in ("vstd-invocation-ledger", "vstd-manifest-write"):
+        reviewed = module.reviewed_declarations(object_id)
+        references = [migrated_by_id[object_id]["obligations"][name]["evidence"] for name in reviewed]
+        assert len({id(group) for group in references}) == len(references)
+        assert len({id(ref) for group in references for ref in group}) == sum(map(len, references))
         for kind in ("LEDGER", "TRANSACTION"):
             assert migrated_by_id[object_id]["classification"][kind] == {
                 "status": "UNRESOLVED",
@@ -5038,7 +5078,21 @@ def test_complete_package_review_refresh_catalog_is_disjoint_and_exhaustive() ->
         for object_id, kind in primary_by_object.items()
         if kind != "OBJECT" and registry[kind].extends is None
     }
-    assert len(original_primaries) == 258
+    # The complete declared owner set is independent of the review-module
+    # partition. Compare identities and primary kinds, not a stale scalar size.
+    expected_original_primaries = {
+        row["object_id"]: row["object_kind"]
+        for row in tier_zero_manifest.installed_object_declarations()
+        if row["object_kind"] != "OBJECT"
+        and registry[row["object_kind"]].extends is None
+    }
+    for spec in module.package_semantic_ownership.SEMANTIC_OWNERSHIP_SPECS:
+        if spec.primary_kind == "OBJECT" or registry[spec.primary_kind].extends is not None:
+            continue
+        if spec.object_id in expected_original_primaries:
+            assert expected_original_primaries[spec.object_id] == spec.primary_kind
+        expected_original_primaries[spec.object_id] = spec.primary_kind
+    assert original_primaries == expected_original_primaries
     assert all(
         kind in catalog[object_id]["classification"]
         for object_id, kind in original_primaries.items()
@@ -5740,7 +5794,7 @@ def _semantic_execution_fixture(tmp_path, monkeypatch):
         ),
     )
     monkeypatch.setattr(
-        module.package_semantic_ownership, "validate_catalog", lambda root: specs
+        module.package_semantic_ownership, "validate_catalog", lambda root, *, namespace_document=None: specs
     )
     monkeypatch.setattr(
         module.package_semantic_ownership, "SEMANTIC_OWNERSHIP_SPECS", specs
@@ -5845,7 +5899,7 @@ def test_semantic_execution_rehome_refuses_ambiguous_or_invalid_ownership(
     monkeypatch.setattr(
         module.package_semantic_ownership,
         "validate_catalog",
-        lambda root: ambiguous,
+        lambda root, *, namespace_document=None: ambiguous,
     )
     monkeypatch.setattr(
         module.package_semantic_ownership,
@@ -6063,3 +6117,22 @@ def test_refresh_refuses_to_commit_an_incomplete_package_graph():
             rows, registry, "root"
         )
     assert rows == before
+
+
+def test_reserved_domain_implementation_requires_exact_canonical_owner():
+    from verifier.runtime import package_manifest_migration as migration
+
+    specs = migration.package_semantic_ownership.SEMANTIC_OWNERSHIP_SPECS
+    owners = migration._semantic_owner_index(specs)
+    harness = next(row for row in specs if row.object_id == "vstd-harness")
+    by_kind = {row["object_kind"]: row["object_id"]
+               for row in migration.tier_zero_manifest.installed_object_declarations()}
+    domain_paths = sorted(set(owners) & set(migration._DOMAIN_IMPLEMENTATION_KINDS))
+    assert "src/verifier/domains/actor.py" in domain_paths
+    migration._require_reserved_source_owners(owners, by_kind, harness)
+    for path in domain_paths:
+        assert owners[path] == by_kind[migration._DOMAIN_IMPLEMENTATION_KINDS[path]]
+        with pytest.raises(ValueError, match="SEMANTIC_OWNERSHIP_RESERVED_PATH"):
+            migration._require_reserved_source_owners({**owners, path: "vstd-other-owner"}, by_kind, harness)
+    with pytest.raises(ValueError, match="SEMANTIC_OWNERSHIP_RESERVED_PATH"):
+        migration._require_reserved_source_owners(owners, {}, harness)

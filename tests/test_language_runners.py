@@ -1,4 +1,8 @@
-"""Language-neutral Verifier Standard (VSTD) runner boundary regressions."""
+"""Language-neutral Verifier Standard (VSTD) runner boundary regressions.
+
+Terminology: American Standard Code for Information Interchange (ASCII);
+Secure Hash Algorithm 256-bit (SHA-256).
+"""
 from __future__ import annotations
 
 import json
@@ -410,7 +414,7 @@ def test_adapter_toolchain_missing_reports_exact_unknown_tool_blocker(tmp_path, 
     pytest.param("RUNNER_TOOLCHAIN_MISSING:", id="empty-token"),
     pytest.param("RUNNER_TOOLCHAIN_MISSING", id="no-separator"),
     pytest.param("RUNNER_TOOLCHAIN_MISSING:../../gcc", id="traversal"),
-    pytest.param("RUNNER_TOOLCHAIN_MISSING:C:" "\\tools\\gcc", id="drive-path"),
+    pytest.param("RUNNER_TOOLCHAIN_MISSING:C:" "\\" "tools" "\\" "gcc", id="drive-path"),
     pytest.param("RUNNER_TOOLCHAIN_MISSING:/usr/bin/gcc", id="absolute-path"),
     pytest.param("RUNNER_TOOLCHAIN_MISSING:gcc.exe", id="extension-suffix"),
     pytest.param("RUNNER_TOOLCHAIN_MISSING:-gcc", id="option-like"),
@@ -598,7 +602,7 @@ def test_toolchain_guidance_names_only_the_validated_tool(tmp_path, capsys, monk
 
 @pytest.mark.parametrize("token", [
     pytest.param("../../gcc", id="traversal"),
-    pytest.param("C:" "\\tools\\gcc", id="drive-qualified"),
+    pytest.param("C:" "\\" "tools" "\\" "gcc", id="drive-qualified"),
     pytest.param("gcc\x1b[31m", id="ansi-escape"),
     pytest.param("gcc status=PASS", id="prose"),
     pytest.param("a" * 33, id="oversize-token"),

@@ -452,7 +452,11 @@ def _ready(stored: dict, host_selection: FiniteIssuerHostSelection | None = None
 
 def _retained_receipt(raw: bytes, proposal_bytes: bytes, stored: dict) -> dict:
     """Pure bounded SAME-receipt/action guards, granting no commit admission."""
-    receipt = codec._record(_load(raw, ledger.MAX_RECEIPT_BYTES), {"schema_version", "status", "polished",
+    receipt = _load(raw, ledger.MAX_RECEIPT_BYTES)
+    extra = {"artifact_delegation_digest"} if "artifact_delegation_digest" in receipt else set()
+    if extra:
+        codec._hash(receipt["artifact_delegation_digest"])
+    receipt = codec._record(receipt, extra | {"schema_version", "status", "polished",
         "invocation_consumption", "ledger_id", "policy_domain", "policy_epoch", "invocation_id", "commit_sequence",
         "proposal_digest", "authority_status_digest", "commit_time", "mechanism_digest",
         "public_consumption_authentication", "claim_boundary", "receipt_digest"})

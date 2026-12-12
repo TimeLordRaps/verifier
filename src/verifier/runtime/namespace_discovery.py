@@ -1,5 +1,7 @@
 """Non-executing source discovery for Verifier Standard (VSTD) admission.
 
+Terminology: JavaScript Object Notation (JSON).
+
 Terminology: reduced instruction set computer (RISC).
 
 Python abstract syntax tree (AST) identities are per definition, including

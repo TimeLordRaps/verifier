@@ -9,7 +9,7 @@
     "member_scope": "EXACT_EXECUTABLE_CHECKER_SCHEMA_MEMBERS",
     "profile_and_receipt_bytes_excluded": true,
     "member_count": 28,
-    "sha256": "6ea5ebfe96f500e626fe04649f161250c57e1e67415d8a8e5b854942d1cf70f1"
+    "sha256": "b063d5f65b86350191fd902c25b9d9e7715f14468a89bb6a8fd527c5f622c019"
   },
   "implementation_inventory": [
     {
@@ -21,8 +21,8 @@
     {
       "path": "scripts/check_pr_description.py",
       "kind": "CHECKER",
-      "bytes": 52095,
-      "sha256": "b543a64761b7db6d36a92648bd66983fb75e9b871a5256c42dabe7aaa84198d7"
+      "bytes": 57698,
+      "sha256": "0038f376751305145b9acd67cb63fbbd06e2c16870709e73b2c14cc40872007b"
     },
     {
       "path": "scripts/check_prdel_v2_selection.py",
@@ -39,8 +39,8 @@
     {
       "path": "src/verifier/runtime/gate.py",
       "kind": "EXECUTABLE",
-      "bytes": 106455,
-      "sha256": "944105d4c12e4a0465301e7c52717a4042ab167e6139d231db6e96dab5d60f67"
+      "bytes": 109324,
+      "sha256": "352397a74e20f8c31f5c90fb9a70feb42cdd6f37d86999e6433c28b7adb9039b"
     },
     {
       "path": "src/verifier/runtime/prdel.py",
@@ -141,8 +141,8 @@
     {
       "path": "tests/test_prdel_large_window.py",
       "kind": "CHECKER",
-      "bytes": 7843,
-      "sha256": "72ef25bfd2bdba0dcb6bb8da63ac0168a3066ff5a4e543a425fdfac158fcfdd4"
+      "bytes": 7846,
+      "sha256": "bc2fd4f4a071810bc22383f828b722d90b482d0628406a895c06afada370c53f"
     },
     {
       "path": "tests/test_prdel_v2_cli_overlay.py",

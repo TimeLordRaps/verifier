@@ -143,6 +143,7 @@ _LEDGER_PATHS = (
     "src/verifier/runtime/local_ledger_controls.py",
     "src/verifier/runtime/local_ledger_control_checks.py",
     "src/verifier/runtime/local_ledger_execution.py",
+    "src/verifier/runtime/local_ledger_history.py",
     "src/verifier/runtime/local_ledger_worker.py",
 )
 _MANIFEST_PATHS = (
@@ -658,7 +659,7 @@ _LEDGER_DECLARATIONS = {
         "history": "SQLite issuance rows retain each consumed invocation and exact proposal bytes.",
         "state": "ledger_meta selects ledger_id, policy_domain and current policy_epoch; issuance retains consumption.",
         "ordering": "The local AUTOINCREMENT sequence orders accepted entries; host timestamps are observations, not time truth.",
-        "authority": "IssuerLedgerSelection is provisioned by the authenticated host, not decoded from candidate input.",
+        "authority": "A host-selected IssuerLedgerSelection configures one local ledger outside candidate input. The commissioned local-history probe requires a current kernel grant for ledger.append on the exact writer, ledger identity, policy domain and epoch, and proposal, followed by read-only replay of the committed row. External host identity and physical ledger uniqueness are NOT_ESTABLISHED.",
     },
     "LEDGER-0.2-accounting-invariants": {
         "units": "Integer invocation counts, retained-byte counts, sequences and policy epochs; no monetary units are represented.",
@@ -1086,6 +1087,7 @@ _REVIEWS = {
             "TRANSACTION": _LEDGER_PATHS,
             "PROTOCOL": (
                 "src/verifier/runtime/local_ledger_execution.py",
+                "src/verifier/runtime/local_ledger_history.py",
                 "src/verifier/runtime/local_ledger_worker.py",
             ),
             "POLICY": _LEDGER_PATHS,
@@ -1136,8 +1138,28 @@ _REVIEWS = {
         protocol_relation.OWNED_PATHS,
         (),
         {},
+        {
+            'ACTUATOR': 'The static dependency relation exposes only identifier constants and operand-tuple equality; it dispatches no command-to-effect channel and executes no external or simulated effect.',
+            'ASSET': 'The dependency relation names three package object identifiers only; it tracks no resource custody, balance, reservation, or asset holding.',
+            'CONTROLLER': 'The dependency relation checks tuple equality in memory only; it runs no feedback loop, set-point computation, or closed-loop regulator.',
+            'LEDGER': 'Naming vstd-invocation-ledger as a dependent identifier transfers neither ownership nor state; no posting history, balance state, issuance, or reconciliation ledger exists here.',
+            'MEASUREMENT': 'The pure operand comparator performs no counter capture, unit conversion, telemetry sampling, or metric calculation.',
+            'PROTOCOL': 'Naming vstd-package-worker-exchange as an endpoint does not transfer exchange ownership or implement a message protocol; no framing, ordering, retry, or wire protocol executes here.',
+            'SENSOR': 'The operand tuple validator opens no acquisition probe, polls no external signal, and calibrates no sensor.',
+            'TRANSACTION': 'Validating an immutable Python tuple against OPERANDS mutates no external or durable state and executes no atomic commit, rollback, or retry.',
+        },
         {},
-        {},
+        refuted=('ACTUATOR', 'ASSET', 'CONTROLLER', 'LEDGER', 'MEASUREMENT', 'PROTOCOL', 'SENSOR', 'TRANSACTION'),
+        refutation_anchors={
+            'ACTUATOR': {protocol_relation.SOURCE_PATH: ('No physical or simulated command-to-effect dispatch channel or effect command executes here.',)},
+            'ASSET': {protocol_relation.SOURCE_PATH: ('No resource custody, balance, reservation, or nonmonetary asset holding is tracked here.',)},
+            'CONTROLLER': {protocol_relation.SOURCE_PATH: ('No feedback loop, set-point computation, or closed-loop regulator runs here.',)},
+            'LEDGER': {protocol_relation.SOURCE_PATH: ('Only a target identifier string is listed; no posting history, balance state, or reconciliation log exists here.',)},
+            'MEASUREMENT': {protocol_relation.SOURCE_PATH: ('No counter acquisition, unit conversion, telemetry sampling, or metric calculation occurs here.',)},
+            'PROTOCOL': {protocol_relation.SOURCE_PATH: ('Only a target exchange identifier string is listed; no stateful participant framing, message order, or exchange protocol runs here.',)},
+            'SENSOR': {protocol_relation.SOURCE_PATH: ('No physical or software acquisition probe is opened, polled, or calibrated here.',)},
+            'TRANSACTION': {protocol_relation.SOURCE_PATH: ('No mutable state transition, atomic commit, rollback, or external input/output mutation executes here.',)},
+        },
     ),
     "vstd-openshell-environment": _Review(
         "ENV",

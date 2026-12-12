@@ -1,5 +1,7 @@
 """Verifier-self launch denominator for bounded HARNESS applicability.
 
+Terminology: JavaScript Object Notation (JSON); software development kit (SDK).
+
 The mechanism reads Python source and its one declared embedded worker; it never
 imports subject modules or starts a process.  A passing assessment means only
 that the declared, direct, statically parseable launch syntax is still present
@@ -17,6 +19,7 @@ import ast
 from collections.abc import Mapping, Sequence
 import hashlib
 from pathlib import Path
+import sys
 from typing import Any
 
 
@@ -282,18 +285,38 @@ def assess_selected_repository(repository_root: str | Path,
     return _seal(result)
 
 
+def location_free_python_ast_bytes(node: ast.AST) -> bytes:
+    """Encode the selected syntax node using the recorded Python 3.12 field layout."""
+    if sys.version_info < (3, 12):
+        # Older grammars cannot express type parameters. Add only that known,
+        # necessarily empty field, without mutating the caller's parse tree.
+        def render(value: Any) -> str:
+            if isinstance(value, ast.AST):
+                fields = [
+                    f"{name}={render(field)}" for name, field in ast.iter_fields(value)
+                    if field is not None or getattr(type(value), name, ...) is not None
+                ]
+                if isinstance(value, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                    fields.append("type_params=[]")
+                return f"{type(value).__name__}({', '.join(fields)})"
+            if isinstance(value, list):
+                return "[" + ", ".join(render(child) for child in value) + "]"
+            return repr(value)
+
+        return render(node).encode("utf-8")
+    # Starting in Python 3.13 ast.dump omits empty lists by default. Preserve
+    # all real fields, including nonempty type parameters on supporting parsers.
+    options = {"show_empty": True} if sys.version_info >= (3, 13) else {}
+    return ast.dump(node, annotate_fields=True, include_attributes=False, **options).encode("utf-8")
+
+
 def _call_digest(node: ast.Call) -> str:
-    encoded = ast.dump(node, annotate_fields=True, include_attributes=False).encode("utf-8")
-    return _digest(encoded)
+    return _digest(location_free_python_ast_bytes(node))
 
 
 def _ast_digest(node: ast.AST) -> str:
-    """Bind parsed Python semantics while ignoring comments and coordinates."""
-
-    encoded = ast.dump(node, annotate_fields=True, include_attributes=False).encode(
-        "utf-8"
-    )
-    return _digest(encoded)
+    """Bind the complete parsed source independently of its location."""
+    return _digest(location_free_python_ast_bytes(node))
 
 
 def _identity(path: str, embedded_name: str | None, scope: str,
@@ -1078,8 +1101,8 @@ PACKAGE_LAUNCH_DECLARATIONS: tuple[dict[str, Any], ...] = (
         unobserved_gaps=("reachability", "resolved-arguments", "runtime-outcome", "child-effects", "descendants", "sandboxing", "process-apis-outside-vocabulary", "inherited-environment"),
     ),
     _frozen("src/verifier/core/owned_process.py", None,
-        "<module>.<locals>.PosixOwnedTree.<locals>.launch", "subprocess.Popen", 1, 279,
-        "sha256:3bbc6610b122384130a205228a1e93c844e879174f0e5306dbe42014207fb4e2",
+        "<module>.<locals>.PosixOwnedTree.<locals>.launch", "subprocess.Popen", 1, 280,
+        "sha256:5aa4b385d4e50f1b42f07fdb00698944ca1832ab241f4f13d21e0549ee5f413d",
         "sha256:a7a41b6f65df507eccc4ab68b4f1d8a14aa5dc2045a969d0ce9fe26af2f98a46",
         "The POSIX owned-process primitive must start the child as a new session leader so the parent can address that process group for bounded termination.",
         source_ast_sha256="sha256:737b4d7648e46a34c0178397f92ca43caca3765e54e93ef961e08de7c1c695f1",
@@ -1087,45 +1110,45 @@ PACKAGE_LAUNCH_DECLARATIONS: tuple[dict[str, Any], ...] = (
     ),
     _frozen("src/verifier/core/provenance.py", None,
         "<module>.<locals>.discover_git_provenance", "subprocess.run", 1, 154,
-        "sha256:df8f90e53e08968f4a9ffe8a13448526242926ad666ad8f1cb5fb85bcee267a6",
+        "sha256:66167ff078cc272298d6fec32ee40165b318a1018e1184d6e73a8cfb282d4f4b",
         "sha256:1e86cfeca94b27d3f64224d76644c98e225ef650cc7baddb4d77ecefb060d046",
         "Git work-tree detection is required before repository provenance can be described.",
-        source_ast_sha256="sha256:8a7c213bbaa62953a2aaafa88285d260a2427b176cb81556802534f39940d263",
+        source_ast_sha256="sha256:ea901942cf44b7125d999ffa57c1a4ab3bc8ed7445c90880834be6d6fd4aff4b",
     ),
     _frozen("src/verifier/core/provenance.py", None,
         "<module>.<locals>.discover_git_provenance", "subprocess.run", 2, 169,
-        "sha256:df8f90e53e08968f4a9ffe8a13448526242926ad666ad8f1cb5fb85bcee267a6",
+        "sha256:66167ff078cc272298d6fec32ee40165b318a1018e1184d6e73a8cfb282d4f4b",
         "sha256:fce1e4748ac1f196cd7f5672c307403af57d5434514a36056f255d1336a25e51",
         "The exact Git commit is required for the repository provenance coordinate.",
-        source_ast_sha256="sha256:8a7c213bbaa62953a2aaafa88285d260a2427b176cb81556802534f39940d263",
+        source_ast_sha256="sha256:ea901942cf44b7125d999ffa57c1a4ab3bc8ed7445c90880834be6d6fd4aff4b",
     ),
     _frozen("src/verifier/core/provenance.py", None,
         "<module>.<locals>.discover_git_provenance", "subprocess.run", 3, 179,
-        "sha256:df8f90e53e08968f4a9ffe8a13448526242926ad666ad8f1cb5fb85bcee267a6",
+        "sha256:66167ff078cc272298d6fec32ee40165b318a1018e1184d6e73a8cfb282d4f4b",
         "sha256:3141316fd08f0168196bfe951d17914dd374ae8ed54c148279695203126e2e6f",
         "The selected branch name is queried so provenance does not infer it from a commit alone.",
-        source_ast_sha256="sha256:8a7c213bbaa62953a2aaafa88285d260a2427b176cb81556802534f39940d263",
+        source_ast_sha256="sha256:ea901942cf44b7125d999ffa57c1a4ab3bc8ed7445c90880834be6d6fd4aff4b",
     ),
     _frozen("src/verifier/core/provenance.py", None,
         "<module>.<locals>.discover_git_provenance", "subprocess.run", 4, 189,
-        "sha256:df8f90e53e08968f4a9ffe8a13448526242926ad666ad8f1cb5fb85bcee267a6",
+        "sha256:66167ff078cc272298d6fec32ee40165b318a1018e1184d6e73a8cfb282d4f4b",
         "sha256:93ada0cd0facddff5ee319d1c0a082b3aa7c1f7e92fb9bd9ab6d61cd76f4221e",
         "The configured remote is queried to distinguish local identity from repository origin.",
-        source_ast_sha256="sha256:8a7c213bbaa62953a2aaafa88285d260a2427b176cb81556802534f39940d263",
+        source_ast_sha256="sha256:ea901942cf44b7125d999ffa57c1a4ab3bc8ed7445c90880834be6d6fd4aff4b",
     ),
     _frozen("src/verifier/core/provenance.py", None,
         "<module>.<locals>.discover_git_provenance", "subprocess.run", 5, 201,
-        "sha256:df8f90e53e08968f4a9ffe8a13448526242926ad666ad8f1cb5fb85bcee267a6",
+        "sha256:66167ff078cc272298d6fec32ee40165b318a1018e1184d6e73a8cfb282d4f4b",
         "sha256:efd89269839d5d65da7c7fea949182ed92a3f8fbdfe44b5dca31ad643fa433d0",
         "Git status is required to retain whether the provenance coordinate has local changes.",
-        source_ast_sha256="sha256:8a7c213bbaa62953a2aaafa88285d260a2427b176cb81556802534f39940d263",
+        source_ast_sha256="sha256:ea901942cf44b7125d999ffa57c1a4ab3bc8ed7445c90880834be6d6fd4aff4b",
     ),
     _frozen("src/verifier/domains/contracts/model_corrigibility.py", None,
-        "<module>.<locals>._invoke_worker", "subprocess.run", 1, 592,
-        "sha256:a36e5671ca925910f7e5c323d921f33e7a969a005564d17da02db55eb425daaf",
+        "<module>.<locals>._invoke_worker", "subprocess.run", 1, 617,
+        "sha256:72e0e2ebdf82c61e32505efe1b01943e2f21abc1b573bf8b78d674708e86bb83",
         "sha256:83a973550b9c130b65abd23b7e332702dc586a7ce2abb2a84649700093a56926",
         "MODEL corrigibility checking must launch the installed fixed model_corrigibility_worker.py in a fresh isolated interpreter (-I -S -B -u, no shell, bounded wall time and output) so the reported correction, stop and restart behavior comes from a new process that the parent then reconstructs, not from parent memory.",
-        source_ast_sha256="sha256:526a84c30269114907534741e8c139f37ca0495a6f9cfce198ff451672504a4f",
+        source_ast_sha256="sha256:9f37fd6105203f2aab21b2721609100eda7e0a7b2c78c66b198a64c50ebce7c1",
         unobserved_gaps=("reachability", "resolved-arguments", "runtime-outcome", "child-effects", "descendants", "sandboxing", "process-apis-outside-vocabulary", "inherited-environment", "worker-source-not-bound-by-this-row"),
     ),
     _frozen("src/verifier/domains/contracts/sim_resource.py", None,
@@ -1136,11 +1159,11 @@ PACKAGE_LAUNCH_DECLARATIONS: tuple[dict[str, Any], ...] = (
         source_ast_sha256="sha256:17f36f4198fa8887182b363779b33b72cfb76a338515b0e59dfbbe665b29faed",
     ),
     _frozen("src/verifier/domains/contracts/sim_resource_fresh.py", None,
-        "<module>.<locals>._run", "subprocess.run", 1, 141,
-        "sha256:36a8064c33cc390386aa7093a06a25107458314a58672b44348a2ffb2cbe1e42",
+        "<module>.<locals>._run", "subprocess.run", 1, 144,
+        "sha256:b5259a07961d2b5dc09cc30b763ae479aeb3d328d28560bf0b3d3b7b00d0dc5b",
         "sha256:5688600163e33882502b1f9ae5d8032d46440a92965e5421d5aea34fb311574a",
         "The fresh SIM mechanism requires a new isolated interpreter for its selected bootstrap.",
-        source_ast_sha256="sha256:6653cfcd051b032dff53ac45ea75d6fe6e986a4ecc301edbfd1c8c8c3af0e31a",
+        source_ast_sha256="sha256:97b3d4bd28f647dff18031321b25fe25e45cb0d2a62562a5948a5b48d5dbbdf3",
     ),
     _frozen("src/verifier/hardware/adapters/amd.py", None,
         "<module>.<locals>.AmdAdapter.<locals>.discover", "subprocess.run", 1, 95,
@@ -1185,12 +1208,19 @@ PACKAGE_LAUNCH_DECLARATIONS: tuple[dict[str, Any], ...] = (
         "Explanation projection queries selected Git state rather than guessing repository metadata.",
         source_ast_sha256="sha256:01d0ad415a8f2148dfe790a6bce18d9bcb0e44d11bfe440156e6b2af4803b732",
     ),
+    _frozen("src/verifier/runtime/fixture_recovery_inputs.py", None,
+        "<module>.<locals>.stage.<locals>.git", "subprocess.run", 1, 316,
+        "sha256:e87876b3cfe3d0c68f64cd5b67a87ea92f23dbb7f750bd0eca3dd51fdb123f4f",
+        "sha256:79da0f077ca80b1e95e39d2c649e6dcb3864b078687099b3941cc1ae36b60743",
+        "Initialize the private fixture Git repository, record the selected input tree, and read its local commit identity under one cumulative deadline.",
+        source_ast_sha256="sha256:f635ba59330ad646326e5e74bc572d99ec5eb9632ebc1c2b58f4a2fbc3cffcb9",
+    ),
     _frozen("src/verifier/runtime/gate.py", None,
         "<module>.<locals>.run_pr_gate", "subprocess.run", 1, 525,
-        "sha256:944105d4c12e4a0465301e7c52717a4042ab167e6139d231db6e96dab5d60f67",
+        "sha256:352397a74e20f8c31f5c90fb9a70feb42cdd6f37d86999e6433c28b7adb9039b",
         "sha256:b5ab93e1ce18eae9b36b599466e5a3d25dab8d3f92a1ed0ce5f79e728e0c302d",
         "The pull-request gate queries HEAD so its result is bound to an exact repository revision.",
-        source_ast_sha256="sha256:e2cdaeffa92c26e68c1a130f0b49205088d5635d7e40f3aef2786d220be29ff3",
+        source_ast_sha256="sha256:d879fdab4248bce4d95aa182201d2acac200511677cf6eb2ece9841cc797e879",
     ),
     _frozen("src/verifier/runtime/gate_pipeline.py", None,
         "<module>.<locals>._command", "subprocess.Popen", 1, 269,
@@ -1207,18 +1237,18 @@ PACKAGE_LAUNCH_DECLARATIONS: tuple[dict[str, Any], ...] = (
         source_ast_sha256="sha256:58898ef0065ca5f9bdda4b1406acf1bc77f891125379c512cf520496013f1332",
     ),
     _frozen("src/verifier/runtime/namespace_admission.py", None,
-        "<module>.<locals>._run_bounded_reconciler", "subprocess.Popen", 1, 270,
-        "sha256:9de470e6d3005a189a277757620d816603909f6654c0d15aa0073ec7d8aefa8e",
+        "<module>.<locals>._run_bounded_reconciler", "subprocess.Popen", 1, 290,
+        "sha256:b0e78b3192edd1fb7cf14d577730571f8853d6d58f9c74f8573eaf14f4e200c8",
         "sha256:288a9016396a98bed557a6110c085d2956fb6c50387276f1891e491e1d31122c",
         "Namespace admission requires the independent Node reconciler under bounded input, output, error, and deadline controls for its cross-runtime comparison.",
-        source_ast_sha256="sha256:7c1d95849c9e57820d4f8711a0e2923b467756c1c9bd9f09a05e86af47a13984",
+        source_ast_sha256="sha256:1e11bd8ff8e0c7a3673952e732a7cd96c04f6d779cc0676546237d1445542474",
     ),
     _frozen("src/verifier/runtime/namespace_admission.py", None,
-        "<module>.<locals>._source_revision", "subprocess.run", 1, 346,
-        "sha256:9de470e6d3005a189a277757620d816603909f6654c0d15aa0073ec7d8aefa8e",
+        "<module>.<locals>._source_revision", "subprocess.run", 1, 366,
+        "sha256:b0e78b3192edd1fb7cf14d577730571f8853d6d58f9c74f8573eaf14f4e200c8",
         "sha256:b4fa577ea2b5c26b7be4e46ab75140952aa6f91a18e7f13a2c01ef08b3b990dc",
         "Namespace admission queries the selected source revision to bind the admission record.",
-        source_ast_sha256="sha256:7c1d95849c9e57820d4f8711a0e2923b467756c1c9bd9f09a05e86af47a13984",
+        source_ast_sha256="sha256:1e11bd8ff8e0c7a3673952e732a7cd96c04f6d779cc0676546237d1445542474",
     ),
     _frozen("src/verifier/runtime/namespace_javascript.py", None,
         "<module>.<locals>._run", "subprocess.run", 1, 31,
@@ -1242,11 +1272,11 @@ PACKAGE_LAUNCH_DECLARATIONS: tuple[dict[str, Any], ...] = (
         source_ast_sha256="sha256:2bdeed1da028f181517561ad0e1448467cf046222a245ec347e5c8b776bd4cbe",
     ),
     _frozen("src/verifier/runtime/package_execution.py", None,
-        "<module>.<locals>._run_package_worker", "subprocess.run", 1, 72,
-        "sha256:b140adff50ea2ed06c51098f01e24a541db52400f3a468b7cc74fb724bb0be72",
+        "<module>.<locals>._run_package_worker", "subprocess.run", 1, 75,
+        "sha256:7119312db5de5b922296cee09e241e8edfd1f21895578513f8e62faf06a8f961",
         "sha256:efddd4e037130fe0e623fe3075b338ce202d6fab2f045b41849a94790a285097",
         "A trusted in-process test seam must route the package worker invocation through the injected subprocess.run object; production launches use the owned-process primitive instead.",
-        source_ast_sha256="sha256:c81bf8df7e3f025abe9ab9ed07ce6ed5a539f896ef02924e11dc5cd8e4e0312e",
+        source_ast_sha256="sha256:1c8a59e9d20f674ac7af9dc91ff9317910f7e4bd5fab3db3a45df8c74177284e",
         unobserved_gaps=("reachability", "resolved-arguments", "runtime-outcome", "child-effects", "descendants", "sandboxing", "process-apis-outside-vocabulary", "test-seam-only-when-run-replaced"),
     ),
     _frozen("src/verifier/runtime/policy_enforcement_execution.py", None,
@@ -1288,17 +1318,17 @@ PACKAGE_LAUNCH_DECLARATIONS: tuple[dict[str, Any], ...] = (
     ),
     _frozen("src/verifier/runtime/secret_gate.py", None,
         "<module>.<locals>._process", "subprocess.Popen", 1, 158,
-        "sha256:e797d5d9d74f809a75f75a7c5dcbfa662220e8235ed9a82dba45d7605ffb6aac",
+        "sha256:d9e14431cf570488be49807ae8f46ee0357719421d9d248b9a415e711b97bf29",
         "sha256:89085ee5e6c928276b54d46e4c0f10c6c138c491d4223664832a3539fb7fcdc7",
         "Secret scanning requires the selected scanner process to receive content and return bounded output.",
-        source_ast_sha256="sha256:702344ee261072f8d99e0ec4acf8f44374b9e37c9d99e2bdc1e4acb0f35152b5",
+        source_ast_sha256="sha256:3974ff87bde6f6858ecc5b8dad7a870601454e2517d7fbda6719266a607f3fd9",
     ),
     _frozen("src/verifier/runtime/self_polish_estate.py", None,
-        "<module>.<locals>._run_git", "subprocess.run", 1, 238,
-        "sha256:f684845a2b9ceada66152c1a7f21f2dfe86caa68bd99c2c38f883f4dfef1bea8",
+        "<module>.<locals>._run_git", "subprocess.run", 1, 237,
+        "sha256:48aa2fdc9ccc4c334f3512b38303ec08b95f0113dc7745c213808d73c579c7a2",
         "sha256:a7370679af120583456c4198c8f60dd07eef4e184a73ff675f446e1f9b85f4d4",
         "Self-polish estate inventory queries Git to bind repository state and retained source changes.",
-        source_ast_sha256="sha256:acf69289621f0a60ab3e02d754b3f0add5be6153c18ff970e824c66272833e61",
+        source_ast_sha256="sha256:ba64c49e1fd7a914ab59c3763f7dabf2c4133730f17d1c8efea9a6b12c805387",
     ),
     _frozen("src/verifier/runtime/self_polish_evidence.py", None,
         "<module>.<locals>._run_pytest", "subprocess.run", 1, 467,
@@ -1308,11 +1338,11 @@ PACKAGE_LAUNCH_DECLARATIONS: tuple[dict[str, Any], ...] = (
         source_ast_sha256="sha256:e95f6775c20fa6a1ab1649a8e36efa7cb809d8f62213c5b56d2348af680a04fa",
     ),
     _frozen("src/verifier/runtime/tier_zero.py", None,
-        "<module>.<locals>._node_structural_reconciliation", "subprocess.run", 1, 342,
-        "sha256:9f507c509df6e3070a678de3483d29dd034010f79a0217c19be5b00898a4243d",
+        "<module>.<locals>._node_structural_reconciliation", "subprocess.run", 1, 356,
+        "sha256:9ce77839d879f60d476051cc3c49b4611d882aae3252d43474046e9e85b85cc7",
         "sha256:107329286e428cc7af69aaf409b103ae6b4179e714649552c083cad67e915790",
         "Tier-zero structural reconciliation requires the independent Node implementation.",
-        source_ast_sha256="sha256:fe2734b9e67bb75adb9ebcecfc146e4a2da57cb3d6cedfc180f3fe3347b77cf0",
+        source_ast_sha256="sha256:8d340038ea21a9c99c0e3be9e4724cb9830c4f3b4b666dda1cf9d70dbb468b74",
     ),
     _frozen("src/verifier/runtime/tier_zero_reasoning/conditional_dispatch.py", None,
         "<module>.<locals>._git_python_files", "subprocess.run", 1, 33,
@@ -1323,16 +1353,16 @@ PACKAGE_LAUNCH_DECLARATIONS: tuple[dict[str, Any], ...] = (
         unobserved_gaps=(*DEFAULT_UNOBSERVED, "inherited-environment", "repository-configured-helpers", "fallback-path-set"),
     ),
     _frozen("src/verifier/runtime/tier_zero_reasoning/integration.py", None,
-        "<module>.<locals>._git", "subprocess.run", 1, 227,
-        "sha256:0ee986f94a3b63fa5ed482f4cb30ed8c86942b50a4a398141fd48104d383f9d7",
+        "<module>.<locals>._git", "subprocess.run", 1, 228,
+        "sha256:ac3af73b6d14d49cc045cf8a28635d0a934c232c1483c55d12db376d62abc1c2",
         "sha256:d3147cecf7b4a07e14e43f513fe4988847a4e6f2caebbbeb4a370b32f85d55b9",
         "Tier-zero reason integration queries Git to bind the selected source files, revision, branch, and dirty-state coordinate.",
         source_ast_sha256="sha256:df8183fd45448ff3aae49524ebfcd627da5513f0bc2043482da336e0831344a9",
         unobserved_gaps=(*DEFAULT_UNOBSERVED, "inherited-environment", "repository-configured-helpers", "caller-supplied-git-arguments"),
     ),
     _frozen("src/verifier/runtime/tier_zero_reasoning/integration.py", None,
-        "<module>.<locals>._step", "subprocess.run", 1, 271,
-        "sha256:0ee986f94a3b63fa5ed482f4cb30ed8c86942b50a4a398141fd48104d383f9d7",
+        "<module>.<locals>._step", "subprocess.run", 1, 272,
+        "sha256:ac3af73b6d14d49cc045cf8a28635d0a934c232c1483c55d12db376d62abc1c2",
         "sha256:c0b31aa96aff4705130f2cfb252b4e70bfd27728f85f8cbd2e7f2ff19473be60",
         "Tier-zero reason integration must execute each selected checker step with its explicit root, environment, output capture, and timeout.",
         source_ast_sha256="sha256:df8183fd45448ff3aae49524ebfcd627da5513f0bc2043482da336e0831344a9",
@@ -1355,10 +1385,10 @@ PACKAGE_LAUNCH_DECLARATIONS: tuple[dict[str, Any], ...] = (
         unobserved_gaps=(*DEFAULT_UNOBSERVED, "caller-supplied-witness-spec", "inherited-environment", "no-wall-time-timeout", "temporary-artifact-cleanup"),
     ),
     _frozen("src/verifier/runtime/worker_protocol_worker.py", None,
-        "<module>.<locals>.observe.<locals>.capture", "subprocess.run", 1, 98,
-        "sha256:48a143de2b0839d58f6a0c6841dd09af389f7bbbcc521d45f2708398d481e659",
+        "<module>.<locals>.observe.<locals>.capture", "subprocess.run", 1, 99,
+        "sha256:154719a4101f545ab71cb4ca0424ad2fcf05c3e00664469d72eb8ef1df9efd3d",
         "sha256:5303f8e6361bad7d97ac89d02d7b1bb866e22e76306b5b934d497b6128aedd0a",
         "The worker-protocol control must invoke the original launch function while capturing its arguments.",
-        source_ast_sha256="sha256:8f2a55b7851eb0353e59cc16009e92da21afb00f5827a47baa04f4b6c02db5d8",
+        source_ast_sha256="sha256:8109b1c465a3ec86190a31f5403039b642e78a1e45e55513dbff4479dbf8abc6",
     ),
 )

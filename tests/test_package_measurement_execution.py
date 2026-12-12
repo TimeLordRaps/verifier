@@ -128,6 +128,9 @@ def test_freshness_accepts_platform_pid_reuse_when_challenge_and_run_id_are_fres
     frame = {key: second["capture"][key] for key in execution.FRAME_KEYS}
     for index, row in enumerate(second["capture"]["steps"]):
         row["binding_digest"] = execution._step_binding(frame, index, row)
+    wire = {key: second[key] for key in execution.RUN_KEYS - {"bootstrap_digest", "source_recheck"}}
+    changed["parent_receipts"][1].update(stdout_digest=execution.value_digest(wire),
+                                         stdout_length=len(execution.canonical_bytes(wire)))
     assert execution.check_observations("MEASUREMENT-2.1", changed)
 
 
@@ -405,6 +408,29 @@ def test_universal_oracles_pin_provenance_workload_and_controls(observations: di
     assert execution.check_observations(coordinate, changed) is False
 
 
+def test_local_measurement_validity_fields_reopen_for_stale_support() -> None:
+    from verifier.runtime import package_contract_profiles as profiles
+    from verifier.runtime.manifest_gate import obligation_catalog
+
+    obligation = "MEASUREMENT-0.3-validity-and-missingness"
+    catalog = [route for route in obligation_catalog() if route["coordinate"] == "MEASUREMENT-3.1"]
+    sources = profiles._declaration_field_source_inventory(catalog)
+    current = profiles.declaration_field_evidence(obligation, catalog=catalog, source_inventory=sources)
+    assert {row["field"]: row["status"] for row in current["field_bindings"]} == {
+        "validity": "MECHANIZED",
+        "missingness": "MECHANIZED",
+        "freshness": "MECHANIZED",
+        "provenance": "MECHANIZED",
+    }
+    assert "Host authenticity remains NOT_ESTABLISHED" in current["field_bindings"][-1]["reason"]
+    supporting = "src/verifier/domains/contracts/sim_fresh_bootstrap.py"
+    assert supporting in sources
+    drifted = profiles.declaration_field_evidence(
+        obligation, catalog=catalog, source_inventory={**sources, supporting: "sha256:" + "0" * 64},
+    )
+    assert {row["status"] for row in drifted["field_bindings"]} == {"UNKNOWN_SOURCE_OR_ROUTE_DRIFT"}
+
+
 def test_control_tables_cover_exactly_the_emitted_names() -> None:
     assert set(execution.CONTROL_FAULTS) == execution.FAULT_NAMES
     assert set(execution.CONTROL_SAMPLING) == execution.SAMPLING_NAMES
@@ -610,3 +636,140 @@ def test_recheck_states_unestablished_scopes_without_execution() -> None:
     assert {"absolute_wall_clock", "physical_calibration", "external_device_drift", "real_physical_phenomenon",
             "whole_sim_fidelity", "cross_machine_time", "transition_exclusive_cost", "measurement_sensitivity",
             "total_resource_use"} == set(subject.NOT_ESTABLISHED_SCOPES)
+
+
+def test_observation_time_requires_the_selected_simulation_interval() -> None:
+    from types import SimpleNamespace
+    from verifier.runtime.package_contract_coverage import _measurement_observation_field
+
+    owner = "vstd-simulation"
+    obligation = "MEASUREMENT-0.2-units-time-and-uncertainty"
+    declaration = {"observation_time": "Each transition interval; elapsed thread time is not a wall-clock timestamp."}
+    kinds = SimpleNamespace(declarations={owner: {
+        "object_id": owner, "kind": "SIM",
+        "surfaces": ["file:src/verifier/domains/contracts/sim_fresh_worker.py"],
+        "obligations": {obligation: {"declaration": declaration}},
+    }})
+    check = {
+        "checking_mechanism": "verifier.runtime.resource_measurement_execution.evaluate",
+        "closure_status": "PASS", "checker_status": "PASS",
+        "applicability": {"classification": "NECESSARY"},
+        "evidence_origin": "SOURCE_BOUND_FRESH_EXECUTION",
+        "selected_check_digest": "sha256:" + "a" * 64,
+    }
+    checks = {"MEASUREMENT-2.1": check}
+    assert _measurement_observation_field(owner, kinds, obligation, checks)
+    for field, value in (("checker_status", "UNKNOWN"), ("selected_check_digest", None),
+                         ("evidence_origin", "INSTALLED_SOURCE_VARIANT_APPLICABILITY_REVIEW")):
+        assert not _measurement_observation_field(
+            owner, kinds, obligation, {"MEASUREMENT-2.1": {**check, field: value}})
+    assert not _measurement_observation_field("vstd-sim-resource-measurement", kinds, obligation, checks)
+    declaration["observation_time"] = "Absolute wall-clock timestamp."
+    assert not _measurement_observation_field(owner, kinds, obligation, checks)
+
+
+def test_parent_arrival_binds_live_completed_output_and_preserves_other_unknowns():
+    from types import SimpleNamespace
+    from verifier.runtime import package_contract_coverage as coverage, resource_measurement_worker
+    from verifier.domains.contracts import sim_resource_fresh as subject
+
+    observed = resource_measurement_worker.observe()
+    coordinate = "MEASUREMENT-2.1"
+    assert execution.check_observations(coordinate, observed)
+    for key, value in (("clock", "child"), ("begin_ns", True), ("stdout_length", 0),
+                       ("stdout_digest", "sha256:" + "0" * 64), ("process_id", 0)):
+        forged = deepcopy(observed)
+        forged["parent_receipts"][0][key] = value
+        assert not execution.check_observations(coordinate, forged)
+    # Order and byte identity cannot distinguish correlated fabricated historical timestamps.
+    shifted = deepcopy(observed)
+    for receipt in shifted["parent_receipts"]:
+        receipt["begin_ns"] += 100
+        receipt["complete_ns"] += 100
+    assert execution.check_observations(coordinate, shifted)
+    stale = deepcopy(observed)
+    stale["parent_receipts"].reverse()
+    assert not execution.check_observations(coordinate, stale)
+    absent = deepcopy(observed)
+    del absent["parent_receipts"]
+    assert not execution.check_observations(coordinate, absent)
+    run = subject._execute(resource_measurement_worker.workload(), subject.sim_resource_fresh_policy())
+    assert "parent_receipts" not in run
+
+    owner = "vstd-simulation"
+    family = "MEASUREMENT-0.2-units-time-and-uncertainty"
+    declarations = {
+        "observation_time": "Each transition interval; elapsed thread time is not a wall-clock timestamp.",
+        "arrival_time": "Parent receives the bounded completed-process response; no absolute arrival timestamp or latency guarantee is exported.",
+    }
+    kinds = SimpleNamespace(declarations={owner: {
+        "object_id": owner, "kind": "SIM", "surfaces": ["file:src/verifier/domains/contracts/sim_fresh_worker.py"],
+        "obligations": {family: {"declaration": declarations}},
+    }})
+    route = next(r for r in execution.catalog() if r["coordinate"] == coordinate)
+    check = {**route, "checker_status": "PASS", "closure_status": "PASS",
+             "applicability": {"classification": "NECESSARY"}, "evidence_origin": "SOURCE_BOUND_FRESH_EXECUTION",
+             "selected_check_digest": "sha256:" + "1" * 64}
+    assert coverage._measurement_arrival_field(owner, kinds, family, {coordinate: check})
+    for key, value in (("proposition_digest", "stale"), ("evidence_origin", "SERIALIZED"), ("checker_status", "UNKNOWN")):
+        assert not coverage._measurement_arrival_field(owner, kinds, family, {coordinate: {**check, key: value}})
+    declarations["arrival_time"] = "Physical arrival is established."
+    assert not coverage._measurement_arrival_field(owner, kinds, family, {coordinate: check})
+
+
+def test_forged_child_receipt_cannot_supply_parent_observation(monkeypatch):
+    from verifier.domains.contracts import sim_resource_fresh as subject
+    from verifier.runtime import resource_measurement_worker
+
+    work = resource_measurement_worker.workload()
+    policy = subject.sim_resource_fresh_policy()
+    def forged_child(bootstrap, payload, timeout, *, receiver):
+        return {"parent_receipts": [{"begin_ns": 0, "complete_ns": 0}]}
+    monkeypatch.setattr(subject, "_run", forged_child)
+    parent_receipts = []
+    with pytest.raises(ValueError, match="FRESH_WORKER_SHAPE_DIFFERS"):
+        subject._execute(work, policy, parent_receipts=parent_receipts)
+    assert parent_receipts == []
+
+def test_nested_simulation_receiver_refuses_noncanonical_stdout(monkeypatch):
+    from verifier.domains.contracts import sim_resource_fresh as subject
+
+    def changed_spelling(*args, **kwargs):
+        return subprocess.CompletedProcess(args, 0, b'{"a": 1}', b"")
+    monkeypatch.setattr(subject.subprocess, "run", changed_spelling)
+    receipts = []
+    with pytest.raises(ValueError, match="FRESH_PARENT_STDOUT_NOT_CANONICAL"):
+        subject._run(b"", b"", 1, receiver=receipts)
+    assert receipts == []
+
+def test_simulation_uncertainty_requires_exact_current_interpretation(observations):
+    from types import SimpleNamespace
+    from verifier.runtime import package_contract_coverage as coverage
+
+    owner = "vstd-simulation"
+    family = "MEASUREMENT-0.2-units-time-and-uncertainty"
+    namespace = package._semantic_namespace(json.loads((Path(__file__).resolve().parents[1] / "objects.vstd").read_bytes()))
+    kinds = SimpleNamespace(declarations={row["object_id"]: row for row in namespace["objects"]})
+    coordinate = "MEASUREMENT-2.1"
+    route = next(row for row in execution.catalog() if row["coordinate"] == coordinate)
+    assert execution.check_observations(coordinate, observations)
+    for key in ("instrument_resolution", "tracer_overhead", "host_honesty", "statistical_error"):
+        wrong = deepcopy(observations)
+        wrong["claim_scope"]["uncertainty_limits"][key] = "ESTABLISHED"
+        assert not execution.check_observations(coordinate, wrong)
+    for key, value in (("physical_calibration", "PASS"), ("observation_vs_estimate", "STATISTICAL_ESTIMATE")):
+        wrong = deepcopy(observations)
+        wrong["claim_scope"][key] = value
+        assert not execution.check_observations(coordinate, wrong)
+    missing = deepcopy(observations)
+    missing["runs"] = []
+    assert not execution.check_observations(coordinate, missing)
+    checked = {**route, "checker_status": "PASS", "closure_status": "PASS",
+               "applicability": {"classification": "NECESSARY"}, "evidence_origin": "SOURCE_BOUND_FRESH_EXECUTION",
+               "selected_check_digest": "sha256:" + "1" * 64}
+    fields = [{"field": f, "status": st} for f, st in (
+        ("observation_time", "PARTIAL"), ("arrival_time", "PARTIAL"), ("uncertainty", "BOUNDARY_EXCLUDED"))]
+    assert coverage._simulation_uncertainty_interpretation(owner, kinds, family, fields, {coordinate: checked})
+    assert not coverage._simulation_uncertainty_interpretation(owner, kinds, family, fields, {})
+    kinds.declarations[owner]["obligations"][family]["declaration"]["uncertainty"] = "Zero physical error."
+    assert not coverage._simulation_uncertainty_interpretation(owner, kinds, family, fields, {coordinate: checked})

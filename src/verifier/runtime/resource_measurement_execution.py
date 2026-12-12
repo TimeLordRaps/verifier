@@ -35,7 +35,7 @@ _CONTRACTS = (
      "Two fresh two-transition captures retain the declared method, interpreter, ordered state digests and raw nonnegative integer nanosecond/byte records over intervals containing each transition, with distinct challenges and 128-bit run identifiers; their closed scope identifies the values as observations of software counters rather than estimates and keeps physical calibration, external phenomenon truth and uncertainty beyond the raw counters NOT_ESTABLISHED; altered scope, method, identity, source or workload refuse, and extra, missing, mistyped or aliased fields refuse. Process identifiers identify a frame but may be reused."),
     ("MEASUREMENT-2.1", "fresh-step-correspondence", 2,
      "A retained reading, changed process reference frame or different trajectory cannot establish the current selected transition's unit-bearing resource observation; uncertainty beyond the raw software counters must remain explicit.",
-     "Two acquisitions use distinct challenges and 128-bit run identifiers, retain CPython process reference frames even when a platform reuses a process identifier, and bind the raw metric and interval payload with its units to the exact workload and every selected step. They infer no transition-exclusive cost, calibration, physical accuracy, sensitivity, total resource use, or statistical uncertainty estimate; stale challenges, workload digests, state digests, metrics and intervals refuse."),
+     "The source-selected measurement worker samples its own monotonic clock around each nested simulation process and binds its accepted canonical stdout bytes. The checker replays byte identity and ordering. Historical clock readings, host honesty, per-step delivery, absolute time and network latency are not independently attested. The checked scope explicitly retains instrument resolution, tracer overhead and statistical uncertainty as unestablished. Two acquisitions use distinct challenges and 128-bit run identifiers, retain CPython process reference frames even when a platform reuses a process identifier, and bind the raw metric and interval payload with its units to the exact workload and every selected step. They infer no transition-exclusive cost, calibration, physical accuracy, sensitivity, total resource use, or statistical uncertainty estimate; stale challenges, workload digests, state digests, metrics and intervals refuse."),
     ("MEASUREMENT-3.1", "invalid-resource-records", 3,
      "Missing, malformed or unavailable observations must not be replaced with precise zero-valued successful measurements.",
      "Missing/extra steps, extra fields at every level, boolean indexes/metrics, negative/overbound metrics refuse; missing observation fields refute rather than raise; transport unavailability and timeout return no capture."),
@@ -97,6 +97,10 @@ def _claim_scope() -> dict[str, Any]:
         },
         "observation_vs_estimate": "OBSERVATION_OF_SOFTWARE_COUNTERS",
         "uncertainty": "NOT_ESTABLISHED_BEYOND_RAW_COUNTER_VALUES",
+        "uncertainty_limits": {
+            "instrument_resolution": "NOT_ESTABLISHED", "tracer_overhead": "NOT_ESTABLISHED",
+            "host_honesty": "NOT_ESTABLISHED", "statistical_error": "NOT_ESTABLISHED",
+        },
         "missingness": "FAILED_OR_INCOMPLETE_CAPTURE_IS_NOT_A_MEASUREMENT",
         "calibration_applicability": "PHYSICAL_CALIBRATION_INAPPLICABLE_TO_NONPHYSICAL_CLAIM",
         "physical_calibration": "NOT_ESTABLISHED",
@@ -418,7 +422,7 @@ def _recovered(observed: dict[str, Any]) -> bool:
 
 def _well_formed(observed: Any) -> bool:
     """Closed, typed, unaliased, fresh pair: every missing, extra, stale, reused or mistyped field refutes."""
-    if type(observed) is not dict or set(observed) != TOP_KEYS or not _plain_unaliased(observed):
+    if type(observed) is not dict or set(observed) not in (TOP_KEYS, TOP_KEYS | {"parent_receipts"}) or not _plain_unaliased(observed):
         return False
     if not _equal(observed["claim_scope"], _claim_scope()):
         return False
@@ -454,6 +458,28 @@ def check_observations(coordinate: str, observed: dict[str, Any]) -> bool:
         return False
 
 
+def _parent_receive_pair(observed: dict[str, Any]) -> bool:
+    """Replay the binding for each locally collected receiver record; no cross-process clock comparison."""
+    receipts = observed.get("parent_receipts")
+    if type(receipts) is not list or len(receipts) != 2:
+        return False
+    for receipt, run in zip(receipts, observed["runs"]):
+        if type(receipt) is not dict or set(receipt) != {
+                "clock", "process_id", "begin_ns", "complete_ns", "stdout_length", "stdout_digest"}:
+            return False
+        if any(type(receipt[k]) is not int or receipt[k] < 0 for k in (
+                "process_id", "begin_ns", "complete_ns", "stdout_length")):
+            return False
+        wire = {key: run[key] for key in RUN_KEYS - {"bootstrap_digest", "source_recheck"}}
+        raw = canonical_bytes(wire)
+        if (receipt["clock"] != "parent_perf_counter_ns" or receipt["process_id"] <= 0
+                or receipt["complete_ns"] < receipt["begin_ns"] or not 0 < len(raw) <= 1024 * 1024
+                or receipt["stdout_length"] != len(raw) or receipt["stdout_digest"] != value_digest(wire)):
+            return False
+    first, second = receipts
+    return first["process_id"] == second["process_id"] and first["complete_ns"] <= second["begin_ns"]
+
+
 def _claim_holds(coordinate: str, observed: dict[str, Any]) -> bool:
     """Recompute expected interval arithmetic and refusal behavior independently."""
     if coordinate == "MEASUREMENT-1.1":
@@ -461,7 +487,7 @@ def _claim_holds(coordinate: str, observed: dict[str, Any]) -> bool:
             for name in ("method", "target", "process-bool", "run-id")})
     if coordinate == "MEASUREMENT-2.1":
         runs = observed["runs"]
-        return (_measurement_reference_frame(observed) and runs[0]["challenge"] != runs[1]["challenge"]
+        return (_parent_receive_pair(observed) and _measurement_reference_frame(observed) and runs[0]["challenge"] != runs[1]["challenge"]
             and runs[0]["capture"]["run_id"] != runs[1]["capture"]["run_id"]
             and all(run["workload_digest"] == _workload_digest() for run in runs)
             and _faults(observed, {"challenge": ("ValueError", "FRESH_WORKER_BINDING_DIFFERS", 1),

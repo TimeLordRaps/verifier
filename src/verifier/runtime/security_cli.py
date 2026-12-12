@@ -116,9 +116,13 @@ def handle_security_command(args: argparse.Namespace) -> int:
             "reason": "SECURITY_CONTRACT_REJECTED",
             "error": str(exc),
         }
-    _emit(result, as_json=getattr(args, "json", False))
+    try:
+        as_json = bool(args.json)
+    except AttributeError:
+        as_json = False
+    _emit(result, as_json=as_json)
     code = _exit(result)
-    if code and not getattr(args, "json", False):
+    if code and not as_json:
         print("No security clearance or publication authority was granted.", file=sys.stderr)
     return code
 

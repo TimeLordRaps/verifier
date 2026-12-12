@@ -212,7 +212,7 @@ def discover_git_provenance(repo_dir: Path) -> GitProvenance:
 
         if status_res.returncode == 0 and status_res.stdout:
             is_dirty = True
-            for line in status_res.stdout.strip().splitlines():
+            for line in status_res.stdout.splitlines():
                 if not line:
                     continue
                 code = line[:2]

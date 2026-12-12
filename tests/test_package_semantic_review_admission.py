@@ -707,6 +707,9 @@ def test_apply_rejects_conflicting_or_partial_reviews_atomically(tmp_path, failu
     selected = review.apply_package_semantic_review_admission(root, rows, files)
     instance = selected["vstd-package-instance-evidence"]
     marker = selected["vstd-runtime-package-marker"]
+    refuted_asset = marker["classification"]["ASSET"]
+    assert refuted_asset["status"] == "DOES_NOT_APPLY"
+    assert refuted_asset["evidence"]
     if failure == "status":
             instance["classification"]["PROTOCOL"]["status"] = "DOES_NOT_APPLY"
     elif failure == "stale_decision":
@@ -751,17 +754,17 @@ def test_apply_rejects_conflicting_or_partial_reviews_atomically(tmp_path, failu
         }
     elif failure == "forged_applies_on_refuted":
         # ASSET is an explicit refutation for this object; APPLIES must not replace it.
-        instance["classification"]["ASSET"]["status"] = "APPLIES"
+        refuted_asset["status"] = "APPLIES"
     elif failure == "reason_substitution":
         instance["classification"]["POLICY"]["reason"] = (
             "Different same-status reason."
         )
     elif failure == "refuted_reason_substitution":
-        instance["classification"]["ASSET"]["reason"] = (
+        refuted_asset["reason"] = (
             "Different same-status refutation."
         )
     elif failure == "refuted_partial_evidence":
-        instance["classification"]["ASSET"]["evidence"] = []
+        refuted_asset["evidence"] = []
     elif failure == "obligation_reason_substitution":
         instance["obligations"]["POLICY-0.1-rules-and-precedence"][
             "reason"

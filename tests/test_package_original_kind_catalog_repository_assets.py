@@ -116,12 +116,12 @@ ARCH_ROWS = (
     "vstd-repository-source-admission-designs",
 )
 
-# These six paths are the only byte changes behind the three reviewed aggregate
+# These seven paths are the only byte changes behind the three reviewed aggregate
 # content-coordinate updates.  Keep their bytes and semantic markers independent
 # of the aggregate: rebinding an aggregate alone must not conceal a role change.
 REVIEWED_CONTENT_REFRESH = {
     "vstd-documentation-claim-boundary-policy": {
-        "digest": "sha256:e6f33e93a20c836c1e9d5030e696d511cec3a31678828c0a6dc9c79bd4a7bfc0",
+        "digest": "sha256:5ab49dd47d14e59b05a39bebaef482b265f3a1befcb1801206e445243c4fca1d",
         "applies": (),
         "files": {
             "docs/ACCOUNTABILITY_RELEASE_SCOPE.md": (
@@ -134,46 +134,120 @@ REVIEWED_CONTENT_REFRESH = {
                 "598b7c8a5cb5f31ea9cc9813b9b9961a9138bd31ccfaf437212151f7b6a02207",
                 ("not all 38 kinds in the extensible namespace",),
             ),
+            "docs/RELEASE_FEATURE_GROUNDING.md": (
+                6166,
+                "67c827c4a9feb8ff261b5e81bcca43abcc93e224403dda5e8571a4ca9e49091d",
+                (
+                    "the exact bytes of docs/PR_SOURCE_FEATURES.part-02.json",
+                    "Each part is at most\n1,048,576 bytes",
+                    "The single-file format remains readable for existing commits.",
+                ),
+            ),
         },
     },
     "vstd-generated-distribution-metadata": {
-        "digest": "sha256:eb1232c3844cf85000e8c0d66a595643d6cf462eae365186a339e034292a333f",
+        "digest": "sha256:6e1a73d620d0dff38987efa4250b1e0eeeb2e2600ec4b341755d8689803ec960",
         "applies": (("DATA", "primary"),),
         "files": {
             "src/verifier_standard.egg-info/PKG-INFO": (
-                80721,
-                "93081843eea0bfd25da856f90977bc4256b84369dffcb19e50c7dceafa9105d6",
-                ("Metadata-Version: 2.4", "Name: verifier-standard"),
+                79771,
+                "6a6ee23da1a8a4299ef5e39c37e43fde9212a738b87f160b402c22d3db3eab20",
+                ("Metadata-Version: 2.4", "Name: verifier-standard", 'Requires-Dist: cryptography==50.0.0; extra == "seal"', 'Requires-Dist: cryptography==50.0.0; extra == "scitt"', 'Provides-Extra: discovery-toml', 'Requires-Dist: tomli>=2.0.1; python_version < "3.11" and extra == "discovery-toml"', 'Requires-Dist: tomli>=2.0.1; python_version < "3.11" and extra == "test"'),
             ),
             "src/verifier_standard.egg-info/SOURCES.txt": (
-                68161,
-                "70deb793a336024be5ab2603877727ed649cd6e121ea9f324c1bf75eee1dd9af",
-                ("src/verifier/runtime/package_semantic_ownership_repository_assets.py",),
+                69049,
+                "71a171de2bed7d76531fb11549714a2771aef6156b5939f9662e62fae59e3562",
+                ("src/verifier/runtime/package_semantic_ownership_repository_assets.py", "src/verifier/runtime/package_source_profile_pending.py", "src/verifier/runtime/package_source_profile_pending_view.py", "src/verifier/runtime/package_source_profile_diagnostic.py"),
             ),
             "src/verifier_standard.egg-info/requires.txt": (
-                665,
-                "3201b970487a679e72f77bd19290c88a3d65e45c4da3cbe031e9b5741258a2f0",
+                783,
+                "c5c082f9f202a731e6fe99625b7db672e5f2c5b49a0a1c79c72b5a267df90162",
                 (
                     "[discovery-javascript]",
                     "[discovery-rust]",
                     "[discovery-shell]",
                     "[discovery-workflows]",
+                    '[discovery-toml:python_version < "3.11"]\ntomli>=2.0.1',
+                    '[test:python_version < "3.11"]\ntomli>=2.0.1',
                 ),
             ),
         },
     },
     "vstd-github-verification-workflow-protocols": {
-        "digest": "sha256:d1b5372072b3667d3dfd5a363138616699fac356f17c8fffcc89e15ac6a9d4bf",
+        "digest": "sha256:4e0f11ba0ff0b487a3f27826e6c3a128313dd842ce6855446213186c14e5eb16",
         "applies": (),
         "files": {
             ".github/workflows/ci.yml": (
-                40422,
-                "57dc0dc41e1d6cb45ba17fb16193017f597031e7ded574a0fdbc74f89436ff56",
-                ("  optional-discovery:", "tests/test_namespace_javascript.py"),
+                43591,
+                "5d2387a7b424801ea6425354fa761e45cd6ad08e814969a7d0aed448f7ccffe0",
+                ("  optional-discovery:", "tests/test_namespace_javascript.py", "Require a clean checkout before capturing provenance"),
             ),
         },
     },
 }
+
+
+def _assert_optional_cryptography_extra_contract(package_info: str, requirements: str) -> None:
+    """Check the lean test extra and exact optional-backend requirements."""
+    from email.parser import Parser
+    from packaging.requirements import Requirement
+    from packaging.utils import canonicalize_name
+
+    headers = Parser().parsestr(package_info, headersonly=True).get_all("Requires-Dist", [])
+    extras = set()
+    for header in headers:
+        requirement = Requirement(header)
+        if canonicalize_name(requirement.name) != "cryptography":
+            continue
+        assert str(requirement.specifier) == "==50.0.0"
+        marker = str(requirement.marker)
+        assert marker in ('extra == "seal"', 'extra == "scitt"')
+        extras.add(marker)
+    assert extras == {'extra == "seal"', 'extra == "scitt"'}
+    sections: dict[str, list[str]] = {}
+    selected: list[str] | None = None
+    for line in requirements.splitlines():
+        if line.startswith("[") and line.endswith("]"):
+            name = line[1:-1]
+            assert name not in sections
+            selected = sections[name] = []
+        elif selected is not None and line.strip():
+            selected.append(line.strip())
+    assert "test" in sections
+    assert all(canonicalize_name(Requirement(line).name) != "cryptography"
+               for line in sections["test"])
+    for extra in ("seal", "scitt"):
+        assert "cryptography==50.0.0" in sections.get(extra, [])
+
+
+def test_optional_cryptography_extra_contract_rejects_wrong_metadata() -> None:
+    metadata = ('Requires-Dist: cryptography==50.0.0; extra == "seal"\n'
+                'Requires-Dist: cryptography==50.0.0; extra == "scitt"\n')
+    requirements = "[test]\npytest>=8\n[seal]\ncryptography==50.0.0\n[scitt]\ncryptography==50.0.0\n"
+    _assert_optional_cryptography_extra_contract(metadata, requirements)
+    _assert_optional_cryptography_extra_contract(
+        metadata.replace('cryptography==50.0.0; extra == "seal"',
+                         'CrYpToGrApHy==50.0.0;extra=="seal"'), requirements)
+    for line in ('Requires-Dist: cryptography==50.0.0; extra == "test"\n',
+                 'Requires-Dist: CrYpToGrApHy==50.0.0;extra=="test"\n',
+                 'Requires-Dist: CRYPTOGRAPHY>=50; extra != "seal"\n'):
+        with pytest.raises(AssertionError):
+            _assert_optional_cryptography_extra_contract(metadata + line, requirements)
+    with pytest.raises(AssertionError):
+        _assert_optional_cryptography_extra_contract(
+            metadata, requirements.replace("[test]\n", "[test]\nCrYpToGrApHy==50.0.0\n"))
+    with pytest.raises(AssertionError):
+        _assert_optional_cryptography_extra_contract(
+            metadata.replace('Requires-Dist: cryptography==50.0.0; extra == "seal"\n', ""), requirements)
+    with pytest.raises(AssertionError):
+        _assert_optional_cryptography_extra_contract(
+            metadata, requirements.replace("[scitt]\ncryptography==50.0.0", "[scitt]\n"))
+
+
+def test_generated_metadata_enforces_optional_extra_contract() -> None:
+    package_info = (audit_module.REPOSITORY_ROOT / "src/verifier_standard.egg-info/PKG-INFO").read_text(encoding="utf-8")
+    requirements = (audit_module.REPOSITORY_ROOT / "src/verifier_standard.egg-info/requires.txt").read_text(encoding="utf-8")
+    _assert_optional_cryptography_extra_contract(package_info, requirements)
 
 
 def _audit(object_id: str) -> RepositoryAssetOriginalKindAudit:
@@ -219,7 +293,7 @@ def test_denominator_is_the_imported_repository_asset_partition() -> None:
     assert len(REPOSITORY_ASSET_OWNERSHIP_SPECS) == 40
     assert len(REPOSITORY_ASSET_ORIGINAL_KIND_AUDITS) == 40
     paths = [path for spec in REPOSITORY_ASSET_OWNERSHIP_SPECS for path in spec.owned_paths]
-    assert len(paths) == len(set(paths)) == 234
+    assert len(paths) == len(set(paths)) == 235
     assert {row.object_id for row in REPOSITORY_ASSET_ORIGINAL_KIND_AUDITS} == {
         spec.object_id for spec in REPOSITORY_ASSET_OWNERSHIP_SPECS
     }
@@ -629,7 +703,10 @@ def test_module_uses_only_standard_library_and_verifier_modules() -> None:
             roots.update(alias.name.split(".")[0] for alias in node.names)
         elif isinstance(node, ast.ImportFrom) and node.module:
             roots.add(node.module.split(".")[0])
-    assert roots <= {"__future__", "dataclasses", "hashlib", "json", "typing", "verifier", "pathlib", "re"}
+    assert roots <= {
+        "__future__", "ast", "base64", "copy", "dataclasses", "hashlib",
+        "json", "pathlib", "re", "types", "typing", "verifier",
+    }
 
 
 def test_module_source_is_ascii_and_has_no_local_paths() -> None:
@@ -1165,3 +1242,684 @@ def test_accumulated_root_role_must_be_answered_and_cannot_be_refuted() -> None:
         validate_source_partition(
             _replaced_source(object_id, root_role_decisions=extended.root_role_decisions), _audits_with(refuted)
         )
+
+
+@pytest.mark.parametrize("scope", ["POLICY_TRAIN_TOKEN", "POLICY_ACTOR_HUMAN"])
+def test_policy_document_screen_reader_successor_is_scoped(scope):
+    from hashlib import sha256
+    from pathlib import Path
+
+    record = audit_module._document_policy_record(scope)
+    path = "src/verifier/runtime/package_original_kind_catalog_tests_normative.py"
+    historical = dict(record["pins"])
+    root = Path(__file__).resolve().parents[1]
+    successor = "sha256:" + sha256((root / path).read_bytes()).hexdigest()
+    assert historical[path] != successor
+    select = audit_module._policy_document_review_pins
+    assert select(scope, record, {path: successor}) == {**historical, path: successor}
+    assert select(scope, record, {path: historical[path]}) == historical
+    assert select(scope, record, {path: "sha256:" + "0" * 64}) == historical
+    assert select("POLICY_BENCH_HARDWARE", record, {path: successor}) == historical
+    assert record["pins"] == historical
+    if scope == "POLICY_ACTOR_HUMAN":
+        coverage = "src/verifier/runtime/package_contract_coverage.py"
+        physical = "sha256:" + sha256((root / coverage).read_bytes()).hexdigest()
+        observed = {path: successor, coverage: physical}
+        assert select(scope, record, observed) == {**historical, **observed}
+        assert select("POLICY_TRAIN_TOKEN", record, observed)[coverage] == historical[coverage]
+        assert select(scope, record, {coverage: "sha256:" + "0" * 64}) == historical
+
+
+def test_non_legacy_document_policy_cohorts_cover_standard_markdown_owners() -> None:
+    from verifier.runtime import package_kind_requirements as pkr
+    cohorts = set(audit_module.document_policy_cohorts())
+    assert {"POLICY_TRAIN_TOKEN", "POLICY_ACTOR_HUMAN", "POLICY_BENCH_HARDWARE",
+            "POLICY_COLLECTIVE_IDENTITY", "POLICY_CURRENT_STANDARD_DOCS"} <= cohorts
+    record = audit_module._document_policy_record("POLICY_CURRENT_STANDARD_DOCS")
+    assert set(record["owned"]) == {
+        "vstd-current-independence-privacy-assets",
+        "vstd-current-object-policy-assets",
+        "vstd-current-subject-security-assets",
+        "vstd-public-checkability-assets",
+    }
+    assert len(record["role_boundaries"]) == len(ORIGINAL_NON_OBJECT_KINDS)
+    with pytest.raises(ValueError, match="DOCUMENT_POLICY_UNKNOWN_REGISTRATION"):
+        audit_module._document_policy_record("NONEXISTENT_POLICY_SCOPE")
+    # Verify _UV_LOCK_CATALOG_BASE still binds normalized repository assets source.
+    assert len(pkr._UV_LOCK_CATALOG_BASE) == len("sha256:") + 64
+
+def test_v38_batch1_declarative_document_policy_cohorts_and_negative_controls(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    cohorts = set(audit_module.document_policy_cohorts())
+    expected_scopes = {
+        "DOC_POLICY_ROLE_AND_FINITE_PROTOCOLS",
+        "DOC_POLICY_GLOBAL_CYCLE_VERIFIER",
+        "DOC_POLICY_ADMISSION_DESIGNS_ARCH",
+        "DOC_POLICY_SIMULATION_RISK_RECEIPT_SCHEMA",
+        "DOC_POLICY_TEST_SPACETIME_SCHEMA",
+    }
+    assert expected_scopes <= cohorts
+    assert audit_module.document_policy_opening_catalog("DOC_POLICY_ADMISSION_DESIGNS_ARCH") == "repository_assets"
+    assert audit_module.document_policy_opening_catalog("DOC_POLICY_ROLE_AND_FINITE_PROTOCOLS") == "tests_normative"
+    rec = audit_module._document_policy_record("DOC_POLICY_ADMISSION_DESIGNS_ARCH")
+    assert audit_module._document_policy_descriptor_valid(rec, scope="DOC_POLICY_ADMISSION_DESIGNS_ARCH")
+    bad_nested = {
+        **rec,
+        "owned": {"vstd-repository-source-admission-designs": ("nested/BAD_DESIGN.md",)},
+        "pins": {"nested/BAD_DESIGN.md": rec["pins"]["ADMITTED_ROOT_BINDING_DESIGN.md"]},
+    }
+    assert not audit_module._document_policy_descriptor_valid(
+        bad_nested, scope="DOC_POLICY_ADMISSION_DESIGNS_ARCH"
+    )
+    mutated_decl = dict(audit_module._DOCUMENT_POLICY_DECLARATIVE_SCOPES)
+    mutated_decl["DOC_POLICY_GLOBAL_CYCLE_VERIFIER"] = {
+        **mutated_decl["DOC_POLICY_GLOBAL_CYCLE_VERIFIER"],
+        "owner_kinds": {"vstd-global-cycle-assets": "POLICY"},
+    }
+    monkeypatch.setattr(audit_module, "_DOCUMENT_POLICY_DECLARATIVE_SCOPES", mutated_decl)
+    assert audit_module.document_policy_opening_catalog("DOC_POLICY_GLOBAL_CYCLE_VERIFIER") == "tests_normative"
+    from verifier.runtime import namespace_manifest as nm, package_manifest_migration as pmm
+    from verifier.runtime.tier_zero_reasoning import integration
+    _, doc = nm.read_manifest(audit_module.REPOSITORY_ROOT / "objects.vstd")
+    exp = pmm.expand_compact_document(doc)
+    rows = {r["object_id"]: r for r in exp["namespace"]["objects"]}
+    rs = integration.select_root_reasons(audit_module.REPOSITORY_ROOT)
+    files = {"reasons.vstd": audit_module._document_policy_bytes_digest(audit_module.REPOSITORY_ROOT, "reasons.vstd")}
+    g_rec = audit_module._document_policy_record("DOC_POLICY_GLOBAL_CYCLE_VERIFIER")
+    files.update(g_rec["pins"])
+    with pytest.raises(ValueError, match="DOCUMENT_POLICY_OWNER_SCOPE_DIFFERS"):
+        audit_module.compile_document_policy_denials(
+            audit_module.REPOSITORY_ROOT, rows, files, exp["namespace"]["consequence_graph"], rs,
+            scope="DOC_POLICY_GLOBAL_CYCLE_VERIFIER",
+        )
+
+
+def test_v38_batch2_static_link_cohorts_and_negative_controls(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from verifier.runtime import (
+        package_kind_requirements as pkr,
+        package_original_kind_catalog as cat,
+        package_original_kind_catalog_tests_normative as tn,
+    )
+
+    cohorts = set(audit_module.document_policy_cohorts())
+    expected_scopes = {
+        "DOC_POLICY_LINKED_STANDARD_SPECS",
+        "DOC_POLICY_LINKED_REPO_DOCS_POLICY",
+        "DOC_POLICY_LINKED_REPO_DOCS_ARCH",
+        "DOC_POLICY_LINKED_REPO_DOCS_DATA",
+    }
+    assert expected_scopes <= cohorts
+    assert audit_module.document_policy_opening_catalog("DOC_POLICY_LINKED_REPO_DOCS_ARCH") == "repository_assets"
+    assert audit_module.document_policy_opening_catalog("DOC_POLICY_LINKED_STANDARD_SPECS") == "tests_normative"
+
+    root = audit_module.REPOSITORY_ROOT
+    rec = audit_module._document_policy_record("DOC_POLICY_LINKED_REPO_DOCS_DATA")
+    cat_paths = {
+        path for _name, mod, _prof in cat._CATALOGS
+        for row in mod.review_document().values() for path in row["expected_owned_paths"]
+    }
+    files = {p: audit_module._document_policy_bytes_digest(root, p) for p in cat_paths}
+    assert audit_module._verify_static_link_scope(root, files, rec)
+
+    # Synthetic negative controls: active script tag, image embed, disallowed scheme, missing target, bad schema ref
+    owner = "vstd-synthetic-static-link-owner"
+    target_ok = tmp_path / "target.md"
+    target_ok.write_text("# Target\n", encoding="utf-8")
+    doc_path = tmp_path / "doc.md"
+
+    def run_synthetic_md(md_body: str) -> bool:
+        doc_path.write_text(md_body, encoding="utf-8")
+        doc_pin = audit_module._document_policy_bytes_digest(tmp_path, "doc.md")
+        tgt_pin = audit_module._document_policy_bytes_digest(tmp_path, "target.md")
+        syn_files = {"doc.md": doc_pin, "target.md": tgt_pin}
+        scr = tn.counterexample_screen(owner, ("doc.md",), tmp_path)
+        syn_rec = {
+            "owned": {owner: ("doc.md",)},
+            "pins": {"doc.md": doc_pin},
+            "screens": {owner: scr.bytes_digest},
+        }
+        return audit_module._verify_static_link_scope(tmp_path, syn_files, syn_rec)
+
+    assert run_synthetic_md("[ok](target.md) [ext](https://example.org/spec)\n")
+    assert not run_synthetic_md("[ok](target.md)\n<script>alert(1)</script>\n")
+    assert not run_synthetic_md("[ok](target.md)\n![embed](img.png)\n")
+    assert not run_synthetic_md("[ok](target.md)\n\x00\n")
+    assert not run_synthetic_md("[bad](javascript:alert(1))\n")
+    assert not run_synthetic_md("[bad](http://example.org/insecure)\n")
+    assert not run_synthetic_md("[broken](missing-file.md)\n")
+
+    schema_path = tmp_path / "spec.schema.json"
+    def run_synthetic_json(payload_text: str) -> bool:
+        schema_path.write_text(payload_text, encoding="utf-8")
+        sc_pin = audit_module._document_policy_bytes_digest(tmp_path, "spec.schema.json")
+        tgt_pin = audit_module._document_policy_bytes_digest(tmp_path, "target.md")
+        scr = tn.counterexample_screen(owner, ("spec.schema.json",), tmp_path)
+        return audit_module._verify_static_link_scope(
+            tmp_path,
+            {"spec.schema.json": sc_pin, "target.md": tgt_pin},
+            {"owned": {owner: ("spec.schema.json",)}, "pins": {"spec.schema.json": sc_pin}, "screens": {owner: scr.bytes_digest}},
+        )
+
+    assert run_synthetic_json('{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://example.org/s.json","$ref":"target.md"}\n')
+    assert not run_synthetic_json('{"$id":"https://example.org/s.json","$ref":"target.md"}\n')
+    assert not run_synthetic_json('{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"http://example.org/insecure.json","$ref":"target.md"}\n')
+    assert not run_synthetic_json('{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://example.org/s.json","$ref":"missing.schema.json"}\n')
+
+    # KindRequirements fail-closed check when static scope verification is missing or tampered on disk
+    class DummyKR:
+        _static_link_owner_roles = {("vstd-documentation-user-navigation", "ACTOR"): "DOC_POLICY_LINKED_REPO_DOCS_DATA"}
+        _verified_static_link_scopes: dict = {}
+        _verified_crosswalk_scope = None
+        _current_refutation_context = {"files": {}}
+        root = audit_module.REPOSITORY_ROOT
+    assert pkr.KindRequirements.documented_source_kind_absence(DummyKR(), "vstd-documentation-user-navigation", "ACTOR") is None
+
+    class DummyTamperedKR:
+        _static_link_owner_roles = {("vstd-documentation-user-navigation", "ACTOR"): "DOC_POLICY_LINKED_REPO_DOCS_DATA"}
+        _verified_static_link_scopes = {"DOC_POLICY_LINKED_REPO_DOCS_DATA": ("seal",)}
+        _verified_crosswalk_scope = None
+        _current_refutation_context = {"files": {}}
+        root = tmp_path
+    assert pkr.KindRequirements.documented_source_kind_absence(DummyTamperedKR(), "vstd-documentation-user-navigation", "ACTOR") is None
+
+
+def test_v38_batch4_static_link_cohorts_and_cache_tamper_controls(
+    tmp_path: Path,
+) -> None:
+    from verifier.runtime import package_original_kind_catalog as cat
+    from verifier.runtime import package_original_kind_catalog_tests_normative as tn
+
+    cohorts = set(audit_module.document_policy_cohorts())
+    expected_scopes = {
+        "DOC_POLICY_LINKED_REPO_POLICY_ROOT",
+        "DOC_POLICY_LINKED_REPO_ARCH",
+        "DOC_POLICY_LINKED_REPO_DATA_REF",
+        "DOC_POLICY_LINKED_NORMATIVE_STANDARD_POLICIES",
+        "DOC_POLICY_LINKED_NORMATIVE_VERIFIERS",
+        "DOC_POLICY_LINKED_VGSAT_ARCHITECTURE",
+        "DOC_POLICY_LINKED_VGSAT_GOVERNANCE",
+        "DOC_POLICY_LINKED_EXAMPLES_CATALOG",
+        "DOC_POLICY_LINKED_EXAMPLES_RISC0",
+        "DOC_POLICY_LINKED_EXAMPLES_SELECTED_VAL",
+        "DOC_POLICY_LINKED_EXAMPLES_ZERO_ID_POLICY",
+        "DOC_POLICY_LINKED_EXAMPLES_ZIZK_GUIDE",
+    }
+    assert expected_scopes <= cohorts
+    assert audit_module.document_policy_opening_catalog("DOC_POLICY_LINKED_REPO_POLICY_ROOT") == "repository_assets"
+    assert audit_module.document_policy_opening_catalog("DOC_POLICY_LINKED_NORMATIVE_VERIFIERS") == "tests_normative"
+    assert audit_module.document_policy_opening_catalog("DOC_POLICY_LINKED_VGSAT_GOVERNANCE") == "experiments_hardware"
+    assert audit_module.document_policy_opening_catalog("DOC_POLICY_LINKED_EXAMPLES_RISC0") == "scripts_examples"
+
+    root = audit_module.REPOSITORY_ROOT
+    cat_paths = {
+        path for _name, mod, _prof in cat._CATALOGS
+        for row in mod.review_document().values() for path in row["expected_owned_paths"]
+    }
+    files = {p: audit_module._document_policy_bytes_digest(root, p) for p in cat_paths}
+    verified_cache: dict = {}
+    for scope in sorted(expected_scopes):
+        rec = audit_module._document_policy_record(scope)
+        assert audit_module._verify_static_link_scope(root, files, rec, verified_cache=verified_cache)
+        assert audit_module._verify_static_link_scope(root, files, rec, verified_cache=verified_cache)
+
+    # Cached static-link verification must fail closed when a pinned file or external target changes on disk.
+    owner = "vstd-synthetic-cached-link-owner"
+    target_ok = tmp_path / "target.md"
+    target_ok.write_text("# Target\n", encoding="utf-8")
+    doc_path = tmp_path / "doc.md"
+    doc_path.write_text("[ok](target.md) [ext](https://example.org/spec)\n", encoding="utf-8")
+    doc_pin = audit_module._document_policy_bytes_digest(tmp_path, "doc.md")
+    tgt_pin = audit_module._document_policy_bytes_digest(tmp_path, "target.md")
+    syn_files = {"doc.md": doc_pin, "target.md": tgt_pin}
+    scr = tn.counterexample_screen(owner, ("doc.md",), tmp_path)
+    syn_rec = {"owned": {owner: ("doc.md",)}, "pins": {"doc.md": doc_pin}, "screens": {owner: scr.bytes_digest}}
+    syn_cache: dict = {}
+    assert audit_module._verify_static_link_scope(tmp_path, syn_files, syn_rec, verified_cache=syn_cache)
+    assert audit_module._verify_static_link_scope(tmp_path, syn_files, syn_rec, verified_cache=syn_cache)
+
+    target_ok.unlink()
+    assert not audit_module._verify_static_link_scope(tmp_path, syn_files, syn_rec, verified_cache=syn_cache)
+    target_ok.write_text("# Target\n", encoding="utf-8")
+    assert audit_module._verify_static_link_scope(tmp_path, syn_files, syn_rec, verified_cache=syn_cache)
+
+    doc_path.write_text("[tampered](target.md)\n", encoding="utf-8")
+    assert not audit_module._verify_static_link_scope(tmp_path, syn_files, syn_rec, verified_cache=syn_cache)
+
+
+def test_v38_batch5_static_json_and_link_cohorts_and_negative_controls(
+    tmp_path: Path,
+) -> None:
+    from verifier.runtime import package_original_kind_catalog as cat
+    from verifier.runtime import package_original_kind_catalog_tests_normative as tn
+
+    cohorts = set(audit_module.document_policy_cohorts())
+    expected_scopes = {
+        "DOC_POLICY_JSON_ARTIFACT_FIRST_STUDY",
+        "DOC_POLICY_JSON_VERDICT_NEUTRALITY",
+        "DOC_POLICY_JSON_TYPED_FACET_REQUESTS",
+        "DOC_POLICY_JSON_REPO_DATA_ARTIFACTS",
+        "DOC_POLICY_JSON_ZERO_ID_STATUS_MODEL",
+        "DOC_POLICY_JSON_ZERO_ID_FIXTURES",
+        "DOC_POLICY_JSON_FLAGSHIP_RECEIPTS",
+        "DOC_POLICY_JSON_EXAMPLES_PIPELINE_PRDEL",
+        "DOC_POLICY_JSON_VERIFICATION_GEOMETRY",
+        "DOC_POLICY_JSON_SCITT_COMPARISON",
+        "DOC_POLICY_JSON_TYPED_FORMATION",
+        "DOC_POLICY_JSON_TEST_FORMATION_CORPUS",
+        "DOC_POLICY_JSON_NORMATIVE_PROFILES",
+    }
+    assert expected_scopes <= cohorts
+    assert audit_module.document_policy_opening_catalog("DOC_POLICY_JSON_ARTIFACT_FIRST_STUDY") == "experiments_hardware"
+    assert audit_module.document_policy_opening_catalog("DOC_POLICY_JSON_REPO_DATA_ARTIFACTS") == "repository_assets"
+    assert audit_module.document_policy_opening_catalog("DOC_POLICY_JSON_ZERO_ID_STATUS_MODEL") == "scripts_examples"
+    assert audit_module.document_policy_opening_catalog("DOC_POLICY_JSON_NORMATIVE_PROFILES") == "tests_normative"
+
+    root = audit_module.REPOSITORY_ROOT
+    cat_paths = {
+        path for _name, mod, _prof in cat._CATALOGS
+        for row in mod.review_document().values() for path in row["expected_owned_paths"]
+    }
+    files = {p: audit_module._document_policy_bytes_digest(root, p) for p in cat_paths}
+    verified_cache: dict = {}
+    for scope in sorted(expected_scopes):
+        rec = audit_module._document_policy_record(scope)
+        assert audit_module._verify_declarative_link_check(
+            "static_json_and_links", root, files, rec, verified_cache=verified_cache,
+        )
+        assert audit_module._verify_declarative_link_check(
+            "static_json_and_links", root, files, rec, verified_cache=verified_cache,
+        )
+        # Mode isolation: static_markdown_links must still refuse JSON_INSTANCE scopes.
+        assert not audit_module._verify_declarative_link_check(
+            "static_markdown_links", root, files, rec, verified_cache=verified_cache,
+        )
+
+    # Synthetic negative controls on static_json_and_links.
+    owner = "vstd-synthetic-json-instance-owner"
+    data_path = tmp_path / "record.json"
+    data_path.write_text('{"status": "PASS", "note": "bounded static data"}\n', encoding="utf-8")
+    pin = audit_module._document_policy_bytes_digest(tmp_path, "record.json")
+    scr = tn.counterexample_screen(owner, ("record.json",), tmp_path)
+    syn_rec = {"owned": {owner: ("record.json",)}, "pins": {"record.json": pin}, "screens": {owner: scr.bytes_digest}}
+    syn_files = {"record.json": pin}
+    syn_cache: dict = {}
+    assert audit_module._verify_declarative_link_check(
+        "static_json_and_links", tmp_path, syn_files, syn_rec, verified_cache=syn_cache,
+    )
+    assert not audit_module._verify_declarative_link_check(
+        "static_markdown_links", tmp_path, syn_files, syn_rec, verified_cache=syn_cache,
+    )
+    assert not audit_module._verify_declarative_link_check(
+        "unknown_mode", tmp_path, syn_files, syn_rec, verified_cache=syn_cache,
+    )
+    # Tamper on disk must fail closed even with a warm cache.
+    data_path.write_text('{"status": "FAIL"}\n', encoding="utf-8")
+    assert not audit_module._verify_declarative_link_check(
+        "static_json_and_links", tmp_path, syn_files, syn_rec, verified_cache=syn_cache,
+    )
+
+    for label, bad_raw in (
+        ("duplicate_key", b'{"a": 1, "a": 2}\n'),
+        ("nonfinite_nan", b'{"a": NaN}\n'),
+        ("active_html", b'{"a": "<script>alert(1)</script>"}\n'),
+        ("js_uri", b'{"a": "javascript:void(0)"}\n'),
+        ("nul_byte", b'{"a": "ok"}\x00\n'),
+    ):
+        bad_path = tmp_path / f"bad_{label}.json"
+        bad_path.write_bytes(bad_raw)
+        bad_pin = audit_module._document_policy_bytes_digest(tmp_path, bad_path.name)
+        bad_scr = tn.counterexample_screen(owner, (bad_path.name,), tmp_path)
+        bad_rec = {
+            "owned": {owner: (bad_path.name,)},
+            "pins": {bad_path.name: bad_pin},
+            "screens": {owner: bad_scr.bytes_digest},
+        }
+        assert not audit_module._verify_declarative_link_check(
+            "static_json_and_links", tmp_path, {bad_path.name: bad_pin}, bad_rec,
+        ), label
+
+
+def test_v38_batch8_markdown_code_spans_plain_text_and_negative_controls(
+    tmp_path: Path,
+) -> None:
+    from verifier.runtime import package_original_kind_catalog as cat
+    from verifier.runtime import package_original_kind_catalog_tests_normative as tn
+
+    cohorts = set(audit_module.document_policy_cohorts())
+    expected_scopes = {
+        "DOC_POLICY_JSON_PRDEL_LANG_ASSETS": "static_json_and_links",
+        "DOC_POLICY_MD_STANDARD_SPEC_ASSETS": "static_markdown_links",
+        "DOC_POLICY_MD_REPO_GOVERNANCE": "static_markdown_links",
+        "DOC_POLICY_MD_REPO_HISTORY_ROADMAP": "static_markdown_links",
+        "DOC_POLICY_TXT_GITHUB_LINK_POLICY": "static_plain_text",
+        "DOC_POLICY_TXT_SELECTED_VALIDATION": "static_plain_text",
+    }
+    assert set(expected_scopes) <= cohorts
+
+    root = audit_module.REPOSITORY_ROOT
+    cat_paths = {
+        path for _name, mod, _prof in cat._CATALOGS
+        for row in mod.review_document().values() for path in row["expected_owned_paths"]
+    }
+    files = {p: audit_module._document_policy_bytes_digest(root, p) for p in cat_paths}
+    verified_cache: dict = {}
+    for scope, mode in sorted(expected_scopes.items()):
+        rec = audit_module._document_policy_record(scope)
+        assert audit_module._verify_declarative_link_check(
+            mode, root, files, rec, verified_cache=verified_cache,
+        ), scope
+        assert audit_module._verify_declarative_link_check(
+            mode, root, files, rec, verified_cache=verified_cache,
+        ), scope
+        wrong_mode = "static_plain_text" if mode != "static_plain_text" else "static_markdown_links"
+        assert not audit_module._verify_declarative_link_check(
+            wrong_mode, root, files, rec, verified_cache=verified_cache,
+        ), (scope, wrong_mode)
+
+    # Markdown code-span stripper: code spans pass; raw markup and unclosed fences/backticks fail closed.
+    owner = "vstd-synthetic-md-code-span-owner"
+    good_md = (
+        "# Title\n\n"
+        "Reference `vstd gate --object <object>` and [spec](https://example.com/spec).\n\n"
+        "```text\n<script>not_html_inside_fence</script>\n```\n"
+    )
+    good_path = tmp_path / "good.md"
+    good_path.write_text(good_md, encoding="utf-8")
+    good_pin = audit_module._document_policy_bytes_digest(tmp_path, "good.md")
+    good_scr = tn.counterexample_screen(owner, ("good.md",), tmp_path)
+    good_rec = {"owned": {owner: ("good.md",)}, "pins": {"good.md": good_pin}, "screens": {owner: good_scr.bytes_digest}}
+    good_cache: dict = {}
+    assert audit_module._verify_declarative_link_check(
+        "static_markdown_links", tmp_path, {"good.md": good_pin}, good_rec, verified_cache=good_cache,
+    )
+    # Disk tamper fails closed even with warm cache.
+    good_path.write_text(good_md + "<script>x</script>\n", encoding="utf-8")
+    assert not audit_module._verify_declarative_link_check(
+        "static_markdown_links", tmp_path, {"good.md": good_pin}, good_rec, verified_cache=good_cache,
+    )
+
+    for label, bad_md in (
+        ("raw_script", "# Title\n<script>alert(1)</script>\n[spec](https://example.com)\n"),
+        ("raw_object_outside_code", "# Title\nUse <object> directly.\n[spec](https://example.com)\n"),
+        ("raw_image_embed", "# Title\n![alt](img.png)\n[spec](https://example.com)\n"),
+        ("unclosed_fence", "# Title\n```text\n<script>alert(1)</script>\n[spec](https://example.com)\n"),
+        ("mismatched_fence", "# Title\n```text\n<object>\n~~~\n[spec](https://example.com)\n"),
+        ("unclosed_backtick", "# Title\n`<object>\n[spec](https://example.com)\n"),
+    ):
+        bp = tmp_path / f"bad_{label}.md"
+        bp.write_text(bad_md, encoding="utf-8")
+        bpin = audit_module._document_policy_bytes_digest(tmp_path, bp.name)
+        bscr = tn.counterexample_screen(owner, (bp.name,), tmp_path)
+        brec = {"owned": {owner: (bp.name,)}, "pins": {bp.name: bpin}, "screens": {owner: bscr.bytes_digest}}
+        assert not audit_module._verify_declarative_link_check(
+            "static_markdown_links", tmp_path, {bp.name: bpin}, brec,
+        ), label
+
+    # Plain-text verifier positive & negative controls.
+    txt_owner = "vstd-synthetic-plain-txt-owner"
+    tp = tmp_path / "allow.txt"
+    tp.write_text("https://example.com/a\n", encoding="utf-8")
+    tpin = audit_module._document_policy_bytes_digest(tmp_path, "allow.txt")
+    tscr = tn.counterexample_screen(txt_owner, ("allow.txt",), tmp_path)
+    trec = {"owned": {txt_owner: ("allow.txt",)}, "pins": {"allow.txt": tpin}, "screens": {txt_owner: tscr.bytes_digest}}
+    tcache: dict = {}
+    assert audit_module._verify_declarative_link_check(
+        "static_plain_text", tmp_path, {"allow.txt": tpin}, trec, verified_cache=tcache,
+    )
+    assert not audit_module._verify_declarative_link_check(
+        "static_markdown_links", tmp_path, {"allow.txt": tpin}, trec, verified_cache=tcache,
+    )
+    tp.write_text("https://example.com/b\n", encoding="utf-8")
+    assert not audit_module._verify_declarative_link_check(
+        "static_plain_text", tmp_path, {"allow.txt": tpin}, trec, verified_cache=tcache,
+    )
+
+    for label, raw_bytes in (
+        ("txt_script", b"<script>alert(1)</script>\n"),
+        ("txt_js_uri", b"javascript:void(0)\n"),
+        ("txt_svg_data", b"data:image/svg+xml,<svg/>\n"),
+        ("txt_nul", b"ok\x00\n"),
+        ("txt_embed", b"![alt](x.png)\n"),
+    ):
+        bp = tmp_path / f"bad_{label}.txt"
+        bp.write_bytes(raw_bytes)
+        bpin = audit_module._document_policy_bytes_digest(tmp_path, bp.name)
+        bscr = tn.counterexample_screen(txt_owner, (bp.name,), tmp_path)
+        brec = {"owned": {txt_owner: (bp.name,)}, "pins": {bp.name: bpin}, "screens": {txt_owner: bscr.bytes_digest}}
+        assert not audit_module._verify_declarative_link_check(
+            "static_plain_text", tmp_path, {bp.name: bpin}, brec,
+        ), label
+
+def test_standard_spec_source_successor_preserves_exact_predecessor_and_scope():
+    import json
+    from pathlib import Path
+    from verifier.runtime import package_manifest_migration
+    from verifier.runtime.tier_zero_profile import value_digest
+
+    scope = "DOC_POLICY_MD_STANDARD_SPEC_ASSETS"
+    prior = audit_module._PRIOR_STANDARD_SPEC_RECORD
+    current = audit_module._document_policy_record(scope)
+    assert value_digest([scope, prior]) == "sha256:bfc62bfd64fbcfb9c8947e604cbcb777467fe414e979011a45c783e3ae7853b8"
+    from copy import deepcopy
+    earlier = audit_module._STANDARD_294_RECORDS[scope]
+    previous = audit_module._STANDARD_298_PUBLICATIONS[scope][0]
+    published = audit_module._PUBLISHED_STANDARD_SPEC_RECORD
+    assert value_digest([scope, published]) == "sha256:8d61354c46afb375c090cad76994426e2c4df98c922d154e798931539d8d8840"
+    assert value_digest([scope, earlier]) == "sha256:7a0cd4542d80e059f3822e9de1899ecf10645a3a5b4783be57f6ef7cbba72544"
+    assert value_digest([scope, previous]) == "sha256:b619d88a3c189739777319d7026277f9e3a2d2c8b56cd3b89051ec369fa95a2a"
+    assert audit_module.document_policy_cohort_seal(scope) == "sha256:47166003baa3e539e8c970b6e203fc9cf543f5c677d7fbde5ad1c57f35d6b42d"
+    assert {p for p in current["pins"] if current["pins"][p] != published["pins"][p]} == {
+        "src/verifier/standard/PACKAGE_POLISH.md"}
+    assert {k for k in current if prior[k] != current[k]} == {"pins", "screens", "proofs", "owner_shapes"}
+    assert set(current["pins"]) == set(prior["pins"])
+    assert len(prior["pins"]) == 41
+    assert {p for p in current["pins"] if current["pins"][p] != prior["pins"][p]} == {
+        "src/verifier/standard/PACKAGE_POLISH.md", "src/verifier/standard/POLISH_INVOCATION_LEDGER.md"}
+    assert {key for key in current["proofs"] if prior["proofs"][key] != current["proofs"][key]} == {"reader_scope"}
+    assert {o for o in current["screens"] if current["screens"][o] != prior["screens"][o]} == {"vstd-package-polish-assets"}
+    assert len(current["owned"]) == 3 and len(current["role_boundaries"]) == 25
+
+    doc = package_manifest_migration.expand_compact_document(json.loads((Path(__file__).resolve().parents[1] / "objects.vstd").read_bytes()))
+    selected = {row["object_id"]: row for row in doc["namespace"]["objects"] if row["object_id"] in current["owned"]}
+    def project(record):
+        projected = {}
+        for owner, selected_row in selected.items():
+            row = deepcopy(selected_row)
+            standard = "src/verifier/standard/PACKAGE_POLISH.md"
+            for group in ("classification", "obligations"):
+                for cell in row[group].values():
+                    for ref in cell["evidence"]:
+                        if ref["path"] == standard:
+                            assert ref["sha256"] in {current["pins"][standard], previous["pins"][standard]}
+                            ref["sha256"] = record["pins"][standard]
+            decisions = {kind: audit_module._document_policy_decision(owner, kind, scope, record)
+                         for kind in record["role_boundaries"]}
+            projected[owner] = {**row, "classification": {**row["classification"], **decisions}}
+            expected = (audit_module._STANDARD_298_REVIEWS[scope]["before"][owner] if record is previous
+                        else record["owner_shapes"][owner]["prospective"])
+            assert value_digest(projected[owner]) == expected
+        return projected
+
+    old_rows, new_rows = project(previous), project(current)
+    assert audit_module.retained_document_policy_selected(old_rows, scope)
+    assert audit_module.retained_document_policy_selected(new_rows, scope)
+    # A partial replacement may carry authentic individual cells yet no complete enrollment.
+    mixed = {**old_rows, "vstd-package-polish-assets": new_rows["vstd-package-polish-assets"]}
+    with pytest.raises(ValueError, match="DOCUMENT_POLICY_RETAINED_CELL_DIFFERS|DOCUMENT_POLICY_RETAINED_OWNER_SCOPE_DIFFERS"):
+        audit_module.retained_document_policy_selected(mixed, scope)
+    owner = "vstd-domain-certification-assets"
+    tampered = {**old_rows, owner: {**old_rows[owner], "payload": {}}}
+    with pytest.raises(ValueError, match="DOCUMENT_POLICY_RETAINED_CELL_DIFFERS|DOCUMENT_POLICY_RETAINED_OWNER_SCOPE_DIFFERS"):
+        audit_module.retained_document_policy_selected(tampered, scope)
+
+
+def test_explanation_readers_replay_all_selected_roles_and_refuse_mixed_images():
+    from verifier.runtime import package_original_kind_catalog as catalog
+
+    root = Path(__file__).resolve().parents[1]
+    original = audit_module._EXPLANATION_DEFINITION_BENCH_REVIEW["reader_pins"]
+    paths = set(original) | set(catalog._EXPLANATION_SCHEMA_SOURCES)
+    files = {path: "sha256:" + hashlib.sha256((root / path).read_bytes()).hexdigest() for path in paths}
+    receipts = {audit_module._explanation_definition_bench_effect(root, files, role=role)
+                for role in ("BENCH", "BOT", "SIM", "TRAIN")}
+    assert len(receipts) == 4
+    for path in ("src/verifier/runtime/gate.py", "src/verifier/runtime/package_original_kind_catalog.py"):
+        with pytest.raises(ValueError, match="PACKAGE_EXPLANATION_BENCH_READER_DIFFERS"):
+            audit_module._explanation_definition_bench_effect(root, {**files, path: original[path]})
+
+
+def test_spacetime_train_uses_the_exact_namespace_selected_for_recompilation():
+    from verifier.runtime import package_original_kind_catalog as catalog, package_polish
+    from verifier.runtime import tier_zero_manifest
+    from verifier.runtime.tier_zero_reasoning import integration
+
+    root = Path(__file__).resolve().parents[1]
+    raw = package_polish._read_manifest(root)
+    namespace = package_polish._semantic_namespace(tier_zero_manifest._strict_json_document(raw))
+    owner, kind = audit_module._TEST_SPACETIME_TRAIN
+    resident = next(row for row in namespace["objects"] if row["object_id"] == owner)
+    ledger = integration.select_root_reasons(root)
+    files = {**audit_module._TEST_SPACETIME_TRAIN_REVIEW["sources"], "reasons.vstd": ledger.authority["sha256"]}
+    candidate = {**resident, "classification": {**resident["classification"],
+                 kind: {"status": "UNRESOLVED", "reason": "UNRESOLVED.", "evidence": []}}}
+    staged = {**namespace, "objects": [candidate if row is resident else row for row in namespace["objects"]]}
+    rows = {row["object_id"]: row for row in staged["objects"]}
+    graph = staged["consequence_graph"]
+    with pytest.raises(ValueError, match="PACKAGE_TEST_SPACETIME_TRAIN_SELECTED_SCOPE_DIFFERS"):
+        audit_module.compile_metadata_schema_role(root, rows, files, graph, owner, kind, ledger,
+                                                  selection_namespace=namespace)
+    decision, _ = audit_module.compile_metadata_schema_role(
+        root, rows, files, graph, owner, kind, ledger, selection_namespace=staged,
+    )
+    catalog._require_current_literal_schema_role(
+        {owner: resident}, decision, owner, "PACKAGE_TEST_SPACETIME_TRAIN", kind,
+    )
+    enrolled = {row["object_id"]: row for row in namespace["objects"]}
+    context = catalog.literal_schema_actor_admission_context(
+        enrolled, graph, ledger, selection_namespace=namespace,
+    )
+    assert context["metadata_schema_selection_namespace"] is namespace
+
+
+@pytest.mark.parametrize(("partition", "owner", "kind", "prior_digest"), [
+    ("scripts", "vstd-selected-validation-guide", "BENCH",
+     "sha256:b19c74615ef82ca1b904b5a9070185afccda3d6c0d6f2b14a94ac8e20701495a"),
+    ("normative", "vstd-bounded-completeness-assets", "VERIFIER",
+     "sha256:8a69f82f0183ecc308bab528d43d9b14b8b6f531ce5b0c4038883bf5f047318a"),
+])
+def test_document_owner_shape_recognizes_only_exact_review_rationales(partition, owner, kind, prior_digest):
+    from verifier.runtime import namespace_consequences, package_original_kind_catalog as catalog
+    from verifier.runtime.tier_zero_profile import value_digest
+
+    profile = (catalog.scripts_examples.SCRIPT_EXAMPLE_PARTIAL_PROFILE if partition == "scripts"
+               else catalog.tests_normative.PARTIAL_PROFILE)
+    assignment = next(a for a in profile.assignments if a.object_id == owner)
+    audit = next(d for d in assignment.decisions if d.kind == kind)
+    prefix = f"Audited original-kind profile {profile.profile_id} revision {profile.revision} ("
+    body = ") binds this object and exact owned source set. " + assignment.scope_reason + " " + audit.reason
+    compact = namespace_consequences.compiled_classification_reason
+    before = compact(audit.status, prefix + prior_digest + body)
+    current = prefix + profile.canonical_digest + body
+
+    def row(reason):
+        return {"object_id": owner, "classification": {kind: {"reason": reason, "status": audit.status,
+                "evidence": []}}, "operands": {}}
+
+    expected = (value_digest(row(before)),)
+    assert audit_module._document_policy_owner_matches(row(current), expected)
+    assert audit_module._document_policy_owner_matches(row(compact(audit.status, current)), expected)
+    assert not audit_module._document_policy_owner_matches(row(current + " Altered."), expected)
+    assert not audit_module._document_policy_owner_matches({**row(current), "operands": {"actor": []}}, expected)
+    if partition == "scripts":
+        published = "sha256:a72a1dd0c970dadb9ace0d999937b8a3b54b3ea235e5442f67df05ac3f638bcb"
+        recorded = compact(audit.status, prefix + published + body)
+        assert audit_module._document_policy_owner_matches(row(recorded), expected)
+        for substituted in (prefix + "sha256:" + "0" * 64 + body, prefix + published + body + " Altered."):
+            assert not audit_module._document_policy_owner_matches(row(compact(audit.status, substituted)), expected)
+    altered = row(current)
+    altered["classification"][kind]["evidence"].append({"path": "another-file"})
+    assert not audit_module._document_policy_owner_matches(altered, expected)
+
+
+@pytest.mark.parametrize(("scope", "added", "tampered_role", "count"), [
+    (audit_module._RETAINED_FACET_SCOPE,
+     {"ACTOR", "AGENT", "ARCH", "COLLECTIVE", "ENV", "EVENT", "GRAPH", "HYPER",
+      "IDENTITY", "MODEL", "OWNER", "ROLE", "SPACE", "TIME", "TOKEN", "VERIFIER"},
+     "VERIFIER", 138),
+    ("EVENT_GRAPH",
+     {"ARCH", "DATA", "ENV", "EVENT", "GRAPH", "HARNESS", "HYPER", "RECEIPT", "SPACE", "TIME", "VERIFIER"},
+     "EVENT", 50),
+    ("ACTOR_HYPER",
+     {"ACTOR", "AGENT", "ARCH", "BOT", "COLLECTIVE", "DATA", "EVENT", "GRAPH", "HUMAN", "HYPER",
+      "IDENTITY", "OWNER", "RECEIPT", "ROLE", "SPACE", "TIME", "TOKEN", "VERIFIER"},
+     "ACTOR", 50),
+    (audit_module._CROSSWALK_PAGES_SCOPE,
+     {"ACTOR", "AGENT", "BENCH", "COLLECTIVE", "DATA", "ENV", "EVENT", "GRAPH", "HARDWARE", "HARNESS", "HUMAN",
+      "HYPER", "IDENTITY", "MODEL", "OWNER", "RECEIPT", "ROLE", "SPACE", "TIME", "TOKEN", "VERIFIER"},
+     "VERIFIER", 24),
+])
+def test_selected_document_roles_preserve_native_demands_and_refuse_substitution(scope, added, tampered_role, count):
+    import json
+    from verifier.runtime import package_manifest_migration as migration
+    from verifier.runtime.tier_zero_reasoning import integration
+
+    root = Path(__file__).resolve().parents[1]
+    namespace = migration.expand_compact_document(
+        json.loads((root / "objects.vstd").read_bytes())
+    )["namespace"]
+    rows = {row["object_id"]: row for row in namespace["objects"]}
+    record = audit_module._document_policy_record(scope)
+    previous = audit_module._document_policy_predecessor(scope)
+    assert set(record["role_boundaries"]) - set(previous["role_boundaries"]) == added
+    assert record["pins"] == previous["pins"]
+    extra_paths = set()
+    if scope == audit_module._CROSSWALK_PAGES_SCOPE:
+        from verifier.runtime import package_original_kind_catalog as cat
+
+        extra_paths = {
+            path for _name, mod, _prof in cat._CATALOGS
+            for row in mod.review_document().values() for path in row["expected_owned_paths"]
+        }
+    files = {path: migration.bytes_digest((root / path).read_bytes())
+             for path in {*record["pins"], *extra_paths, "reasons.vstd"}}
+    reasons = integration.select_root_reasons(root)
+
+    def compile_selected(selected, selected_namespace):
+        return audit_module.compile_document_policy_denials(
+            root, selected, files, namespace["consequence_graph"], reasons,
+            scope=scope, selection_namespace=selected_namespace,
+        )
+
+    assert audit_module.retained_document_policy_selected(rows, scope)
+    decisions = compile_selected(rows, namespace)
+    assert sum(map(len, decisions.values())) == count
+    assert set(decisions) == set(record["owned"])
+    projected = dict(rows)
+    for owner, cells in decisions.items():
+        assert set(cells) == set(record["role_boundaries"])
+        assert all(cell["status"] == DOES_NOT_APPLY for cell in cells.values())
+        prior = rows[owner]
+        projected[owner] = {**prior, "classification": {**prior["classification"], **cells}}
+    selected_namespace = {**namespace, "objects": list(projected.values())}
+    assert compile_selected(projected, selected_namespace) == decisions
+    assert all(projected[owner]["obligations"] == rows[owner]["obligations"] for owner in decisions)
+
+    owner = next(iter(decisions))
+    row = projected[owner]
+    forged_role = {**row["classification"][tampered_role], "reason": "substituted"}
+    forged = {**projected, owner: {**row, "classification": {**row["classification"], tampered_role: forged_role}}}
+    with pytest.raises(ValueError, match="DOCUMENT_POLICY_OWNER_RECOMPILATION_SHAPE_DIFFERS"):
+        compile_selected(forged, {**namespace, "objects": list(forged.values())})
+    if scope in {audit_module._RETAINED_FACET_SCOPE, audit_module._CROSSWALK_PAGES_SCOPE}:
+        expected_error = (
+            "DOCUMENT_POLICY_ARCHIVE_SELECTION_SCOPE_DIFFERS"
+            if scope == audit_module._RETAINED_FACET_SCOPE
+            else "DOCUMENT_POLICY_CROSSWALK_SELECTION_SCOPE_DIFFERS"
+        )
+        with pytest.raises(ValueError, match=expected_error):
+            compile_selected(projected, {**namespace, "objects": [
+                candidate for candidate in projected.values() if candidate["object_id"] != owner
+            ]})

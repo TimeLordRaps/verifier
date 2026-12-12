@@ -44,6 +44,10 @@ MAX_COMPACT_EVIDENCE_REFERENCES_PER_OBJECT = 65_536
 MAX_COMPACT_SELECTORS_PER_OBJECT = 65_536
 MAX_COMPACT_SELECTORS = MAX_PACKAGE_NAMESPACE_NODES
 MAX_COMPACT_EXPANDED_EVIDENCE_REFERENCES = MAX_PACKAGE_NAMESPACE_NODES
+# Compact manifests on disk and on the wire remain bounded by MAX_PACKAGE_MANIFEST_BYTES
+# (32 mebibytes); expanded canonical size uses this finite ceiling so deduplicated
+# selector expansion stays strictly below the 64-mebibyte reconciler input limit.
+MAX_COMPACT_EXPANDED_BYTES = 48 * 1024 * 1024
 _CONTENT_DIGEST = re.compile(r"sha256:[0-9a-f]{64}\Z")
 
 
@@ -395,7 +399,7 @@ def _compact_expansion_plan(value: dict[str, Any]) -> list[dict[str, dict[str, s
                 "NAMESPACE_COMPACT_EXPANDED_EVIDENCE_CAPACITY")
         require(object_nodes <= MAX_PACKAGE_NAMESPACE_NODES,
                 "NAMESPACE_COMPACT_EXPANDED_STRUCTURE_CAPACITY")
-        require(object_bytes + 1 <= MAX_PACKAGE_MANIFEST_BYTES,
+        require(object_bytes + 1 <= MAX_COMPACT_EXPANDED_BYTES,
                 "NAMESPACE_COMPACT_EXPANDED_BYTE_CAPACITY")
         selector_count += object_selectors
         expanded_references += object_references
@@ -406,7 +410,7 @@ def _compact_expansion_plan(value: dict[str, Any]) -> list[dict[str, dict[str, s
                 "NAMESPACE_COMPACT_EXPANDED_EVIDENCE_CAPACITY")
         require(projected_nodes <= MAX_PACKAGE_NAMESPACE_NODES,
                 "NAMESPACE_COMPACT_EXPANDED_STRUCTURE_CAPACITY")
-        require(projected_bytes <= MAX_PACKAGE_MANIFEST_BYTES,
+        require(projected_bytes <= MAX_COMPACT_EXPANDED_BYTES,
                 "NAMESPACE_COMPACT_EXPANDED_BYTE_CAPACITY")
         plans.append(plan)
     return plans
@@ -449,7 +453,7 @@ def compact_manifest(value: dict[str, Any]) -> dict[str, Any]:
     structure_node_count(
         value, limit=MAX_PACKAGE_NAMESPACE_NODES, validate_portable=True,
     )
-    require(_canonical_size(value) + 1 <= MAX_PACKAGE_MANIFEST_BYTES,
+    require(_canonical_size(value) + 1 <= MAX_COMPACT_EXPANDED_BYTES,
             "NAMESPACE_COMPACT_EXPANDED_BYTE_CAPACITY")
     compact = deepcopy(value)
     compact["schema_version"] = COMPACT_SCHEMA

@@ -1,5 +1,8 @@
 """Audited SIM and MODEL domain source-ownership partition.
 
+Terminology: central processing unit (CPU); graphics processing unit (GPU); identifier (ID);
+JavaScript Object Notation (JSON); Secure Hash Algorithm 256-bit (SHA-256).
+
 The declarations cover the 26 residual source paths root-admitted without
 semantic ownership: 18 SIM files (``domains/sim.py`` and 17 contracts) and 8
 MODEL files (``domains/model.py`` and 7 contracts).  Primary kinds stay SIM or

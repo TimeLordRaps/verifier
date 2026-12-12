@@ -68,10 +68,11 @@ def test_exact_target_replays_manifest_structure_without_other_objects(selected_
     assert result["object_id"] == "vstd-simulation"
     assert result["obligation_id"] == "SIM-1.1-declared-operand-facets"
     assert result["instance"]["checker_status"] == "PASS"
-    assert result["status"] == "UNKNOWN"  # Applicability is not established by structure.
+    assert result["status"] == "UNKNOWN"
+    assert result["instance"]["applicability"]["classification"] == "NECESSARY"
     assert result["facet_replay"]["object_count"] == 1
     assert result["facet_replay"]["results"][0]["object_id"] == "vstd-simulation"
-    assert {f["gate_id"] for f in result["findings"]} == {"applicability", "semantic-fulfillment"}
+    assert {f["gate_id"] for f in result["findings"]} == {"semantic-fulfillment"}
     assert all(f["object_id"] == "vstd-simulation" for f in result["findings"])
     assert all(f["reason"] == f["explanation"] for f in result["findings"])
     assert result["polished"] is False
@@ -84,7 +85,8 @@ def test_missing_instance_evidence_is_not_replaced_by_native_specimens(selected_
     assert result["instance"]["checker_status"] == "NOT_RUN"
     assert result["facet_replay"] is None
     assert "signed" in result["obligation_name"].lower()
-    assert {f["gate_id"] for f in result["findings"]} == {"applicability", "instance-evidence"}
+    assert result["instance"]["applicability"]["classification"] == "NECESSARY"
+    assert {f["gate_id"] for f in result["findings"]} == {"instance-evidence"}
     assert result["rerun_argv"][:3] == ["vstd", "gate", "--object"]
 
 
@@ -130,7 +132,7 @@ def test_catalog_has_readable_unique_version_bound_names() -> None:
     # routes, and 3 POLICY routes; no coordinate may belong to two producers.
     assert producer_counts == {
         "core": 408,
-        "package_execution": 45,
+        "package_execution": 50,
         "added_kind_behavioral": 21,
         "source": 114,
     }
@@ -139,13 +141,13 @@ def test_catalog_has_readable_unique_version_bound_names() -> None:
         for routes in producer_routes.values()
         for route in routes
     ]
-    assert len(producer_coordinates) == len(set(producer_coordinates)) == 588
+    assert len(producer_coordinates) == len(set(producer_coordinates)) == 593
     assert Counter(row["semantic_version"] for row in rows) == Counter(
         route["semantic_version"]
         for routes in producer_routes.values()
         for route in routes
     )
-    assert len(rows) == len({r["obligation_id"] for r in rows}) == sum(producer_counts.values()) == 588
+    assert len(rows) == len({r["obligation_id"] for r in rows}) == sum(producer_counts.values()) == 593
     assert all(r["obligation_id"].startswith(r["coordinate"] + "-")
                and r["obligation_name"] and r["exact_claim"] and r["semantic_version"] for r in rows)
 
@@ -251,7 +253,7 @@ def test_focused_native_route_preserves_explicit_condition_not_met() -> None:
     assert selected["applicability_digest"] == route["applicability_digest"]
     assert selected["fulfillment_required"] is False
     assert selected["adaptation_obligation_id"] == (
-        "TRANSACTION-1.90-source-representation-facets"
+        "HARNESS-1.90-source-representation-facets"
     )
 
 
@@ -538,6 +540,50 @@ def test_catalog_contradiction_stays_fail_under_any_binding_failure(binding_bloc
     assert finding["status"] == "FAIL"
     assert finding["code"] == code
     assert "contradicts" in finding["reason"]
+
+
+@pytest.mark.parametrize("difference", ("MISSING", "EXTRA"))
+@pytest.mark.parametrize("status", ("PASS", "FAIL"))
+def test_duplicate_catalog_member_difference_keeps_exact_unknown_finding(
+    difference: str, status: str,
+) -> None:
+    from verifier.runtime.manifest_gate import original_kind_closure_finding
+
+    object_id = "vstd-simulation"
+    code = f"PACKAGE_ORIGINAL_KIND_CATALOG_OBJECT_DENOMINATOR_{difference}:{object_id}"
+    finding = original_kind_closure_finding(
+        object_id=object_id,
+        object_kind="SIM",
+        classification_kind="MODEL",
+        status=status,
+        code=code,
+        binding_blocker=code,
+    )
+
+    assert finding["status"] == "UNKNOWN"
+    assert finding["code"] == code
+    assert finding["object_id"] == object_id
+    assert finding["coordinate"] == "VSTD-T0.2"
+
+
+@pytest.mark.parametrize("forged_code", (
+    "PACKAGE_ORIGINAL_KIND_CATALOG_OBJECT_DENOMINATOR_MISSING:vstd-other",
+    "PACKAGE_ORIGINAL_KIND_CATALOG_OBJECT_DENOMINATOR_EXTRA:vstd-simulation:MODEL",
+))
+def test_duplicate_catalog_member_difference_refuses_a_different_subject(
+    forged_code: str,
+) -> None:
+    from verifier.runtime.manifest_gate import original_kind_closure_finding
+
+    with pytest.raises(ValueError, match="ORIGINAL_KIND_BINDING_BLOCKER_UNKNOWN"):
+        original_kind_closure_finding(
+            object_id="vstd-simulation",
+            object_kind="SIM",
+            classification_kind="MODEL",
+            status="UNKNOWN",
+            code=forged_code,
+            binding_blocker=forged_code,
+        )
 
 
 def test_unknown_binding_blocker_is_refused_not_guessed() -> None:

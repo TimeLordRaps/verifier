@@ -12,6 +12,23 @@ from verifier.core import provenance
 from verifier.core.provenance import capture_provenance
 
 
+def test_git_provenance_preserves_first_unstaged_modified_path(tmp_path: Path) -> None:
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    selected = tmp_path / "first-file.txt"
+    selected.write_text("original\n", encoding="utf-8")
+    subprocess.run(["git", "add", "first-file.txt"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=" + "@".join(("test", "example.invalid")),
+                    "-c", "commit.gpgsign=false", "commit", "-qm", "fixture"],
+                   cwd=tmp_path, check=True)
+    selected.write_text("modified\n", encoding="utf-8")
+
+    observed = provenance.discover_git_provenance(tmp_path)
+
+    assert observed.is_dirty
+    assert observed.dirty_files == ("first-file.txt",)
+    assert observed.untracked_files == ()
+
+
 def test_capture_uses_a_portable_repository_root_marker(tmp_path: Path) -> None:
     record = capture_provenance(
         repo_dir=tmp_path,

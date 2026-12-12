@@ -15,7 +15,7 @@ hashes are not evidence kinds here and are refused. A declared physical label th
 the verifier does not confirm is ignored and reported. A PASS means every
 necessary proposition held under PHYSICAL_ROOT classifications for this exact run.
 It does not authenticate hardware, prove that an effect occurred in the world, or
-establish safety. This module never drives hardware. Digests are Secure Hash
+establish safety. Injected backend effects are outside this replay. Digests are Secure Hash
 Algorithm 256-bit (SHA-256) values over canonical JavaScript Object Notation (JSON)
 bytes, so a record's identity does not depend on key order.
 """
@@ -617,9 +617,9 @@ def evaluate_run(run: Any, *, policy: Any, verifier: RecordVerifier) -> dict[str
 
 
 def observe(backend: ActuatorBackend, command: Any, *, policy: Any, verifier: RecordVerifier) -> dict[str, Any]:
-    """Request one run from an injected backend and replay it. The backend output must bind this command."""
-    expected = command_digest(command)
+    """Replay an injected backend using a validated policy snapshot; this grants no authority."""
+    expected, checked_policy = command_digest(command), _validated_policy(policy)
     run = backend.run(command)
     if not isinstance(run, dict) or "command" not in run or command_digest(run["command"]) != expected:
         raise ActuatorPhysicalError("backend returned a bundle for a different command")
-    return evaluate_run(run, policy=policy, verifier=verifier)
+    return evaluate_run(run, policy=checked_policy, verifier=verifier)

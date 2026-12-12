@@ -24,6 +24,7 @@ OBSERVATION_SCHEMA = "verifier-local-ledger-execution-observations-1"
 BOUNDARY = ("Fresh bounded executions of the exact owned local invocation implementation in isolated temporary SQLite databases. "
             "Not production-history replay, monetary accounting, authority authentication, power-loss durability, complete kind conformance or package polish.")
 _LOCAL_RECEIPT_SCHEMA = "verifier-polish-local-invocation-commit-1"
+_LOCAL_REPLAY_SCHEMA = "verifier-polish-local-invocation-replay-1"
 _LOCAL_RECEIPT_BOUNDARY = ("Same exact committed proposal in one configured local ledger only; "
                            "not polish, public historical execution or worldwide uniqueness.")
 _LOCAL_RECEIPT_FIELDS = {
@@ -116,14 +117,19 @@ def _receipt_matches_record(receipt: Any, record: dict[str, Any], *, ledger_id: 
     )
 
 
-def _closed_local_receipt(receipt: Any) -> bool:
+def _closed_local_receipt(receipt: Any, *, delegation_digest: str | None = None) -> bool:
     """Accept only the exact self-bound local receipt and its non-financial scope.
 
     The digest detects count-preserving or field-preserving substitution inside the
     worker response. It authenticates no external authority; that exclusion is an
     exact required field rather than prose a caller can replace or extend.
     """
-    if type(receipt) is not dict or set(receipt) != _LOCAL_RECEIPT_FIELDS:
+    expected_fields = _LOCAL_RECEIPT_FIELDS
+    if delegation_digest is not None:
+        expected_fields = expected_fields | {"artifact_delegation_digest"}
+        if type(receipt) is not dict or receipt.get("artifact_delegation_digest") != delegation_digest:
+            return False
+    if type(receipt) is not dict or set(receipt) != expected_fields:
         return False
     body = {key: value for key, value in receipt.items() if key != "receipt_digest"}
     return (
@@ -134,6 +140,35 @@ def _closed_local_receipt(receipt: Any) -> bool:
         and receipt["public_consumption_authentication"] == "NOT_ESTABLISHED"
         and receipt["claim_boundary"] == _LOCAL_RECEIPT_BOUNDARY
         and receipt["receipt_digest"] == value_digest(body)
+    )
+
+
+def _same_committed_replay(replay: Any, receipt: dict[str, Any]) -> bool:
+    """Check the exact reproduced receipt, preserving honest replay uncertainty."""
+    if type(replay) is not dict:
+        return False
+    if (set(replay) == {"schema_version", "status", "replay_status", "polished", "reason"}
+            and replay.get("schema_version") == _LOCAL_REPLAY_SCHEMA
+            and replay.get("status") == "UNKNOWN"
+            and replay.get("replay_status") == "REJECTED"
+            and replay.get("polished") is False
+            and type(replay.get("reason")) is str
+            and replay.get("reason") in {
+                "EXACT_COMMITTED_INVOCATION_UNAVAILABLE",
+                "LEDGER_RESOURCE_BOUND_EXHAUSTED",
+                "LEDGER_REPLAY_CANCELLED",
+                "LEDGER_REPLAY_UNAVAILABLE",
+            }):
+        raise OSError("PACKAGE_EXECUTION_LEDGER_REPLAY_UNAVAILABLE")
+    return (
+        set(replay) == {"schema_version", "status", "replay_status", "polished",
+                        "receipt_digest", "proposal_digest"}
+        and replay.get("schema_version") == _LOCAL_REPLAY_SCHEMA
+        and replay.get("status") == "PASS"
+        and replay.get("replay_status") == "REPRODUCED"
+        and replay.get("polished") is False
+        and replay.get("receipt_digest") == receipt["receipt_digest"]
+        and replay.get("proposal_digest") == receipt["proposal_digest"]
     )
 
 
@@ -226,11 +261,53 @@ def _retry_ok(value: dict[str, Any]) -> bool:
             and _outcome(value["duplicate"]["outcome"], "FAIL", "KNOWN_INVOCATION_REPLAY"))
 
 
+def _delegated_append_ok(value: dict[str, Any]) -> bool:
+    """Reconstruct the fixed grant from the expected action and compare exact kernel evidence."""
+    from verifier.core.artifact_delegation import LIFECYCLE_SCHEMA, PARENT_SCHEMA, verify_artifact_delegation
+    from verifier.runtime import polish_invocation_ledger as ledger
+
+    writer = ledger.mechanism_digest()
+    def expected(epoch, identifier, attempted, revoked):
+        action = {"operation": "ledger.append", "ledger_id": "delegated", "policy_domain": "local-check",
+                  "policy_epoch": epoch, "invocation_id": identifier, "proposal_digest": value_digest({"value": identifier}),
+                  "authority_status_digest": "sha256:" + "a" * 64}
+        grant = {"subject_digest": writer, "operation": "ledger.append", "target_digest": value_digest(action)}
+        parent = {"schema_version": PARENT_SCHEMA, "grants": [grant]}
+        lifecycle = {"schema_version": LIFECYCLE_SCHEMA, "parent_digest": value_digest(parent),
+                     "valid_from": 90, "valid_until": 110,
+                     "revoked_grant_digests": [value_digest(grant)] if revoked else []}
+        attempted_action = {**action, "invocation_id": attempted, "proposal_digest": value_digest({"value": attempted})}
+        return verify_artifact_delegation(canonical_bytes(parent), canonical_bytes(lifecycle),
+            expected_parent_digest=value_digest(parent), expected_lifecycle_digest=value_digest(lifecycle),
+            subject_digest=writer, operation="ledger.append", target_digest=value_digest(attempted_action),
+            evaluation_time=100)
+
+    accepted = expected(1, "a", "a", False)
+    if accepted["status"] != "PASS" or value["replay"].get("artifact_delegation") != accepted:
+        return False
+    committed = value["committed"]
+    expected_receipt = {"ledger_id": "delegated", "policy_domain": "local-check", "policy_epoch": 1,
+                        "commit_sequence": 1, "invocation_id": "a", "proposal_digest": value_digest({"value": "a"}),
+                        "authority_status_digest": "sha256:" + "a" * 64, "commit_time": 100, "mechanism_digest": writer}
+    if (not _closed_local_receipt(committed, delegation_digest=value_digest(accepted))
+            or not _same({name: committed[name] for name in expected_receipt}, expected_receipt)
+            or not _same_committed_replay({key: item for key, item in value["replay"].items()
+                                          if key != "artifact_delegation"}, committed)):
+        return False
+    for name, trace in (("substitution", expected(1, "a", "x", False)), ("revoked", expected(2, "b", "b", True))):
+        refused = value[name]
+        if (trace["status"] != "FAIL" or refused.get("artifact_delegation") != trace
+                or not _outcome(refused, "FAIL", "ARTIFACT_DELEGATION_NOT_ADMITTED")):
+            return False
+    return _same(value["final"]["entries"], [[1, "a", 1, value_digest({"value": "a"}), "sha256:" + "a" * 64,
+                                               100, canonical_bytes({"value": "a"}).decode(), writer]])
+
+
 def _authorization_ok(value: dict[str, Any]) -> bool:
     """TRANSACTION-0.1 supported part: malformed authority digests are refused with no row; authenticity stays boundary."""
     labels = {"absent", "empty", "uppercase", "short", "wrong_algorithm", "bytes", "padded"}
     refused = value["refused"]
-    return (set(refused) == labels and all(_outcome(row, "FAIL", "LEDGER_SELECTION_OR_PROPOSAL_REFUSED") for row in refused.values())
+    return (_delegated_append_ok(value["delegated"]) and set(refused) == labels and all(_outcome(row, "FAIL", "LEDGER_SELECTION_OR_PROPOSAL_REFUSED") for row in refused.values())
             and _same(value["before"], value["after_refusals"]) and value["after_refusals"]["entries"] == []
             and _outcome(value["boundary"], "PASS", ledger_id="authorization")
             and _same(value["boundary"]["public_consumption_authentication"], "NOT_ESTABLISHED")
@@ -252,9 +329,11 @@ def check_observations(coordinate: str, observed: dict[str, Any]) -> bool:
     controls = observed["controls"]
     if coordinate == "LEDGER-1.1":
         return (records["initial"] == [] and _receipt_matches_record(records["first"], first)
-                and records["first_rows"] == [first] and records["replay"]["status"] == "PASS"
+                and records["first_rows"] == [first]
                 and len(records["wrong_selection"]) == 2
-                and all(row["status"] == "FAIL" for row in records["wrong_selection"]))
+                and all(row["status"] == "FAIL" for row in records["wrong_selection"])
+                and _same_committed_replay(records["replay"], records["first"])
+                and _delegated_append_ok(controls["authorization"]["delegated"]))
     if coordinate == "LEDGER-2.1":
         return (records["duplicate"]["status"] == "FAIL" and records["duplicate"]["reason"] == "KNOWN_INVOCATION_REPLAY"
                 and records["first_rows"] == records["duplicate_rows"] == [first]
