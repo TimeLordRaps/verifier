@@ -3588,6 +3588,13 @@ def _explanation_definition_reader_pins(files: Mapping[str, str]) -> dict[str, s
         "sha256:7809657252cbfe4eb6a5a9e80f6048f300f5e55454c822371b6b4c917c06746a",
         "sha256:baf09bf93938c900525bf768cc82917a244a937b4ac32b35923d0b3a9e6f1c7f",
         "sha256:267f2dea442cc6cf9b88be1ac771b8c81cd1d78c658b1c2825344cdf832746d6",
+        "sha256:f1fd2e2ef497770aa45d029fa3d30c8684059ca123a5bb0adae652565455c85c",
+        "sha256:710a092a0423cb8c01e5acd6fd71884d1502b2805d5b69004ee2454622ba0d24",
+        "sha256:bfcc08d92bd9670a8ad6ba3c7bebd52f46d2dc954e9ac3cd9bc44eda78c41bf9",
+        "sha256:bcdc4119cebb98159667067c53b5d6da46bf59798362c27c2532aa5412d12731",
+        "sha256:d1ba65546c1e76225474d39ba11096f1181f2dcb1b04c7343659f9fe85b20934",
+        "sha256:c50f0cc079e2045c908d096602300dd52cf1ffb786095dac73925f65c4871658",
+        "sha256:3a866b0803017d348ce9ac1c42f1c67090af52420d49f0fd4656c91d1cfbf9ce",
     ):
         selected = {**successor, catalog: files[catalog]}
     current_gate = "sha256:352397a74e20f8c31f5c90fb9a70feb42cdd6f37d86999e6433c28b7adb9039b"
@@ -3706,6 +3713,13 @@ def _explanation_definition_reader_pins(files: Mapping[str, str]) -> dict[str, s
         "sha256:7809657252cbfe4eb6a5a9e80f6048f300f5e55454c822371b6b4c917c06746a",
         "sha256:baf09bf93938c900525bf768cc82917a244a937b4ac32b35923d0b3a9e6f1c7f",
         "sha256:267f2dea442cc6cf9b88be1ac771b8c81cd1d78c658b1c2825344cdf832746d6",
+        "sha256:f1fd2e2ef497770aa45d029fa3d30c8684059ca123a5bb0adae652565455c85c",
+        "sha256:710a092a0423cb8c01e5acd6fd71884d1502b2805d5b69004ee2454622ba0d24",
+        "sha256:bfcc08d92bd9670a8ad6ba3c7bebd52f46d2dc954e9ac3cd9bc44eda78c41bf9",
+        "sha256:bcdc4119cebb98159667067c53b5d6da46bf59798362c27c2532aa5412d12731",
+        "sha256:d1ba65546c1e76225474d39ba11096f1181f2dcb1b04c7343659f9fe85b20934",
+        "sha256:c50f0cc079e2045c908d096602300dd52cf1ffb786095dac73925f65c4871658",
+        "sha256:3a866b0803017d348ce9ac1c42f1c67090af52420d49f0fd4656c91d1cfbf9ce",
         "sha256:bdd990ffce4fb583a63545efaf89ffe2fa4e40a73af5e9c406b43506a3f5a25f",
     ):
         selected = {**successor, catalog: files[catalog]}
@@ -4645,6 +4659,13 @@ def _document_policy_owner_matches(row: Any, expected: tuple[str, ...]) -> bool:
                     enrolled.append("sha256:018f3355e5eac4c92ab92f689d64d261f9a8e2aaf7fa3251808f53d9e8103a3b")
                     enrolled.append("sha256:81a208bfe44fa771eed3d80c7ab13b43099003bb5484850c56538f30e93b5af3")
                     enrolled.append("sha256:9538b961388dfd538d6144ae86e58663ca48e1604becbf88d19da14b0d663544")
+                    enrolled.append("sha256:d623e4012488694359f9326633d3d72f23aedfcb04da373b09fddbb0b91573c8")
+                    enrolled.append("sha256:abc279e31d3c3a52ee6c87950ba0e268900a7c23be167e5f8ba39766ee875a01")
+                    enrolled.append("sha256:8eed33b189e1c9a3288d6a8dcd7b637dd99bbc85d3d6415740ca2e97e5c72628")
+                    enrolled.append("sha256:600a995ea54a5ce9aaec16e6bba8601a79436138aed0e3751304ab6dd155a4ac")
+                    enrolled.append("sha256:aa6f6478960ff3ee003080301d112f13b147934c63e2fd1761bbcb2ee0c4b89f")
+                    enrolled.append("sha256:bdf8cebcc256bd17f51a9e9bbe3a2edfd117390702305f1649785d52dd3b1cae")
+                    enrolled.append("sha256:fee207b146470dd82d25b0477982eca22c3851a3a5803f2ac89ceec61f80f048")
                 texts = [current, *(prefix + digest + body for digest in enrolled)]
                 if any(decision["reason"] in (text, compact(audited.status, text)) for text in texts):
                     classifications[audited.kind] = {

@@ -180,6 +180,7 @@ def _sensor_review(
     reasons = {
         "MEASUREMENT": f"{subject} normalizes live host-visible accelerator observations with explicit timestamps, units, missingness, and source diagnostics; this does not establish physical truth.",
         "SENSOR": f"{subject} actively acquires {acquisition} output from the current host, so acquisition, calibration-applicability, sampling, latency, and fault declarations are necessary.",
+        "ACTUATOR": f"{subject} invokes one fixed read-only {acquisition} query and captures its response, so command, response, limits, and feedback declarations are necessary.",
     }
     measurement_fields = {
         "phenomenon": f"Host-visible {vendor} accelerator identity, inventory, memory, software, and health fields returned by {acquisition}.",
@@ -210,6 +211,20 @@ def _sensor_review(
         "fault_detection": "Missing executables, nonzero exits, malformed payloads, unsupported values, and parsing exceptions are reported as bounded acquisition failures.",
         "recovery": "Recovery is a later fresh query after the operator fixes availability or compatibility; cached values are not promoted as current observations.",
     }
+    actuator_fields = {
+        "commands": f"Launch one fixed read-only {acquisition} query with no set, reset, write, or device-command argument; the invocation is the only command issued.",
+        "targets": f"The host-visible {vendor} inventory interface only; no accelerator state is commanded or changed.",
+        "effect_domains": "Local process invocation and captured-stdout temporary file only; no device, network, or persistent external effect.",
+        "authority": "The caller invokes discovery locally; the query grants no device authority, identity, or external effect claim.",
+        "units_and_frames": "The response frame is the vendor tool's structured inventory output; no physical units are commanded or measured by the invocation.",
+        "response": "Captured stdout and the process return code, parsed and normalized into inventory records; stderr is discarded.",
+        "limits": "One query per discovery call, bounded by the adapter timeout; no retry, queue, or saturation path exists.",
+        "saturation": "A single synchronous invocation; concurrent or repeated calls are independent fresh queries with no shared command state.",
+        "effect_feedback": "Return code and parse outcome report whether the query completed; no device-side effect feedback exists because no device state is changed.",
+        "interlocks": "No interlock is required for the read-only static query; the fixed argument list contains no write, reset, power, or clock command.",
+        "failure_states": "Missing executable, timeout, nonzero exit, and malformed output each return an explicit unsupported or error result; no partial command effect is left behind.",
+        "recovery": "A later fresh query after the operator fixes availability or compatibility; no command state is retained between calls.",
+    }
     for name, text in overrides.items():
         if name in measurement_fields:
             measurement_fields[name] = text
@@ -223,6 +238,7 @@ def _sensor_review(
         _merge(
             _declarations("MEASUREMENT", measurement_fields),
             _declarations("SENSOR", sensor_fields),
+            _declarations("ACTUATOR", actuator_fields),
         ),
         refuted,
     )
@@ -241,7 +257,6 @@ _AMD = _sensor_review(
     {
         "TRANSACTION": "The adapter issues one fixed read-only amd-smi static --json query with no set, reset, or write argument (hardware/adapters/amd.py:95-101) and writes no accelerator or external state. Its filesystem effects are the captured-stdout tempfile.TemporaryFile (hardware/adapters/amd.py:93-110) and, on both the live and fixture paths, the unowned in-memory normalization helper defined in the NVIDIA adapter module and imported at hardware/adapters/amd.py:20, invoked at hardware/adapters/amd.py:67-72 and hardware/adapters/amd.py:152-157, which writes a TemporaryDirectory fixture removed on exit.",
         "CONTROLLER": "hardware/adapters/amd.py has one discover() path (hardware/adapters/amd.py:43-157) with no control or feedback loop, feedback input, or command selection; its only subprocess call reads static inventory (hardware/adapters/amd.py:95-101). The parse loop at hardware/adapters/amd.py:126 iterates over returned records and is not a control loop.",
-        "ACTUATOR": "hardware/adapters/amd.py:95-101 passes only the static and --json arguments (hardware/adapters/amd.py:96), with no device, power, clock, or reset argument, so the adapter commands no target and has no command-to-effect path.",
         "ROBOT": "hardware/adapters/amd.py contains no agent, harness, controller, or actuator identifier; its only process effect is the read-only amd-smi query at hardware/adapters/amd.py:95-101.",
         "FINBOT": "hardware/adapters/amd.py contains no price, order, balance, transfer, payment, settlement, or currency term and no agent identifier; its outputs are device inventory records (hardware/adapters/amd.py:124-157).",
         "MARKET": "AmdAdapter.discover (hardware/adapters/amd.py:43-157) takes a fixture or a fixed host query and returns one inventory result; it accepts no order, quote, counterparty, price, or settlement input (hardware/adapters/amd.py:39-41, hardware/adapters/amd.py:43).",
@@ -262,7 +277,6 @@ _NVIDIA = _sensor_review(
     {
         "TRANSACTION": "hardware/adapters/nvidia.py:61-71 issues one read-only --query-gpu CSV query with no set or reset flag (hardware/adapters/nvidia.py:62-66). Its filesystem effects are the captured-stdout tempfile.TemporaryFile (hardware/adapters/nvidia.py:59-80) and, during normalization on both the live and fixture paths, a TemporaryDirectory fixture written and removed on exit (hardware/adapters/nvidia.py:186-189).",
         "CONTROLLER": "hardware/adapters/nvidia.py has one discover() path (hardware/adapters/nvidia.py:45-122) and one subprocess.run call (hardware/adapters/nvidia.py:61-71) with no control or feedback loop, feedback input, or command selection; the parse loop at hardware/adapters/nvidia.py:91 iterates over returned rows and is not a control loop. It returns inventory rows.",
-        "ACTUATOR": "hardware/adapters/nvidia.py:62-72 passes only the --query-gpu and --format arguments (hardware/adapters/nvidia.py:63-67); no power, clock, reset, or compute-mode setting is invoked.",
         "ROBOT": "hardware/adapters/nvidia.py contains no agent, harness, controller, or actuator identifier; its only process effect is the read-only nvidia-smi query at hardware/adapters/nvidia.py:62-72.",
         "FINBOT": "hardware/adapters/nvidia.py contains no price, order, balance, transfer, payment, settlement, or currency term and no agent identifier; its outputs are GPU identity and version attributes (hardware/adapters/nvidia.py:96-121).",
         "MARKET": "NvidiaAdapter.discover (hardware/adapters/nvidia.py:45-122) runs one read-only identity query and returns GPU identity records; it accepts no order, quote, counterparty, price, or settlement input (hardware/adapters/nvidia.py:39-43, hardware/adapters/nvidia.py:45).",
@@ -913,7 +927,7 @@ _REVIEWS = dict(
 )
 
 _STATIC_DEMOTIONS: dict[str, frozenset[str]] = {
-    "vstd-amd-live-sensor": frozenset({"ACTUATOR", "CONTROLLER", "FINBOT", "MARKET", "ROBOT", "TRANSACTION"}),
+    "vstd-amd-live-sensor": frozenset({"CONTROLLER", "FINBOT", "MARKET", "ROBOT", "TRANSACTION"}),
     "vstd-anchor-history-ledger": frozenset({"ASSET", "FINBOT", "MARKET", "ROBOT"}),
     "vstd-artifact-network-history": frozenset({"ASSET", "MARKET"}),
     "vstd-assurance-event-ledger": frozenset({"ASSET", "FINBOT", "MARKET", "ROBOT"}),
@@ -922,7 +936,7 @@ _STATIC_DEMOTIONS: dict[str, frozenset[str]] = {
     "vstd-dataset-provenance-policy": frozenset({"MARKET"}),
     "vstd-firmware-emulator-accounting": frozenset({"ASSET", "FINBOT", "MARKET", "ROBOT", "SENSOR"}),
     "vstd-governance-policy": frozenset({"FINBOT", "MARKET", "ROBOT"}),
-    "vstd-nvidia-live-sensor": frozenset({"ACTUATOR", "CONTROLLER", "FINBOT", "MARKET", "ROBOT", "TRANSACTION"}),
+    "vstd-nvidia-live-sensor": frozenset({"CONTROLLER", "FINBOT", "MARKET", "ROBOT", "TRANSACTION"}),
     "vstd-precommitment-ledger": frozenset({"ASSET", "FINBOT", "MARKET", "ROBOT"}),
     "vstd-retention-policy": frozenset({"ASSET", "FINBOT", "MARKET", "ROBOT", "SENSOR"}),
     "vstd-sim-resource-measurement": frozenset({"MARKET"}),

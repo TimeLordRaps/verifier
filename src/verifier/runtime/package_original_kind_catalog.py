@@ -1942,6 +1942,13 @@ def _fixture_ledger_base_assignment(base: OriginalKindProfile) -> OriginalKindAs
         "sha256:018f3355e5eac4c92ab92f689d64d261f9a8e2aaf7fa3251808f53d9e8103a3b",
         "sha256:81a208bfe44fa771eed3d80c7ab13b43099003bb5484850c56538f30e93b5af3",
         "sha256:9538b961388dfd538d6144ae86e58663ca48e1604becbf88d19da14b0d663544",
+        "sha256:d623e4012488694359f9326633d3d72f23aedfcb04da373b09fddbb0b91573c8",
+        "sha256:abc279e31d3c3a52ee6c87950ba0e268900a7c23be167e5f8ba39766ee875a01",
+        "sha256:8eed33b189e1c9a3288d6a8dcd7b637dd99bbc85d3d6415740ca2e97e5c72628",
+        "sha256:600a995ea54a5ce9aaec16e6bba8601a79436138aed0e3751304ab6dd155a4ac",
+        "sha256:aa6f6478960ff3ee003080301d112f13b147934c63e2fd1761bbcb2ee0c4b89f",
+        "sha256:bdf8cebcc256bd17f51a9e9bbe3a2edfd117390702305f1649785d52dd3b1cae",
+        "sha256:fee207b146470dd82d25b0477982eca22c3851a3a5803f2ac89ceec61f80f048",
     ):
         raise ValueError("PACKAGE_FIXTURE_LEDGER_ACTOR_BASE_PROFILE_CHANGED")
     return next(item for item in base.assignments if item.object_id == _FIXTURE_LEDGER_OWNER)

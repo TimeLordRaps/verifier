@@ -1387,6 +1387,8 @@ _RECORDED_REVIEW_PREDECESSORS = frozenset({
     "sha256:ff664f4f53633531dd8330f549cf38bb61c6bac65c8f38b0adc2e4a5d446d618",
     "sha256:f54bf31cb7d4163fcbd19b697dd2c148dfd4a236e785af93e404d88d3a92efb7",
     "sha256:43ea11b276a9ceea939d9a28f1e6a3b31d2dc445ce8d4f197b489d3a7e3b84dd",
+    "sha256:fb2ec801509c2593c5d96c7769b667402ed920558180ba437c85c011d97e925c",
+    "sha256:da35e7f7c546524a619055ec8fa93d6e9f8d660831f425c3bd6b5e3758ea6790",
 })
 
 
@@ -1431,6 +1433,8 @@ _REOPENED_CLASSIFICATION_SUPPLIERS = {
     "vstd-package-polish-controller": ("package_semantic_review_polish", ("ACTUATOR", "CONTROLLER", "MEASUREMENT", "POLICY", "PROTOCOL", "SENSOR", "TRANSACTION")),
     "vstd-self-polish-tier-controller": ("package_semantic_review_self_polish", ("ACTUATOR", "CONTROLLER", "MEASUREMENT", "POLICY", "PROTOCOL", "SENSOR")),
     "vstd-package-worker-exchange": ("package_semantic_review_operations", ("ACTUATOR", "FINBOT", "MARKET", "MEASUREMENT", "ROBOT", "SENSOR", "TRANSACTION")),
+    "vstd-amd-live-sensor": ("package_semantic_review_records", ("ACTUATOR",)),
+    "vstd-nvidia-live-sensor": ("package_semantic_review_records", ("ACTUATOR",)),
 }
 
 
@@ -2275,6 +2279,8 @@ def _reviewed_recorded_obligations(root, prior_rows, current_rows, inventory, re
             ("ACTUATOR", "CONTROLLER", "MEASUREMENT", "POLICY", "PROTOCOL", "SENSOR", "TRANSACTION")),
         "vstd-self-polish-tier-controller": (migration.package_semantic_review_self_polish,
             ("ACTUATOR", "CONTROLLER", "MEASUREMENT", "POLICY", "PROTOCOL", "SENSOR")),
+        "vstd-amd-live-sensor": (migration.package_semantic_review_records, ("ACTUATOR",)),
+        "vstd-nvidia-live-sensor": (migration.package_semantic_review_records, ("ACTUATOR",)),
     }
     reader = "vstd-accessibility-artifact-reader"
     if reader in prior_rows and reader in current_rows:
