@@ -2052,11 +2052,13 @@ def _upgrade_current_or_pre_verifier_core_harness_binding(
 
 
 def _source_refresh_status_bytes(raw: bytes) -> bytes:
-    """Omit only an ordinary unstaged content edit of the transaction target.
+    """Omit only ordinary unstaged content edits of transaction outputs.
 
     Git porcelain v2 uses NUL-separated records and a second opaque pathname
     after rename/copy records. Every other byte remains part of the coordinate.
     Staging, deletion, modes, types, conflicts and renames are not excluded.
+    Transaction outputs are the manifest target and the proposed-marker-lineage
+    instance evidence regenerated over the published collection.
     """
     if type(raw) is not bytes or len(raw) > self_polish_estate.MAX_GIT_OUTPUT_BYTES:
         raise self_polish_estate.EstateError("GIT_STATUS_INVALID")
@@ -2078,18 +2080,25 @@ def _source_refresh_status_bytes(raw: bytes) -> bytes:
             cursor = original_end + 1
             continue
         fields = record.split(b" ", 8) if record.startswith(b"1 ") else []
+        is_target = len(fields) == 9 and fields[8] == b"objects.vstd"
+        is_evidence_output = (
+            len(fields) == 9
+            and fields[8].startswith(b".vstd/instance-evidence/proposed-marker-lineage/")
+        )
         target_content_only = (
-            len(fields) == 9 and fields[1] == b".M" and fields[2] == b"N..."
+            (is_target or is_evidence_output)
+            and fields[1] == b".M" and fields[2] == b"N..."
             and fields[3] == fields[4] == fields[5]
             and fields[3] in {b"100644", b"100755"}
             and fields[6] == fields[7]
             and re.fullmatch(rb"[0-9a-f]{40}|[0-9a-f]{64}", fields[6]) is not None
-            and fields[6].strip(b"0") != b"" and fields[8] == b"objects.vstd"
+            and fields[6].strip(b"0") != b""
         )
         if target_content_only:
-            if omitted:
-                raise self_polish_estate.EstateError("GIT_STATUS_INVALID")
-            omitted = True
+            if is_target:
+                if omitted:
+                    raise self_polish_estate.EstateError("GIT_STATUS_INVALID")
+                omitted = True
         else:
             retained.extend(raw[cursor:following])
         cursor = following
@@ -6922,7 +6931,11 @@ _REVIEWED_CONTROLLER_SOURCE_TRANSITIONS = {
          ("sha256:4c98535faa028aa4e692f2bd621bf8fae2c768b7a244a6fe70e47eb9a5daee03",
           "sha256:010efc486f9fa8759c53a7de82af7d2d410c5135cb7b9176177d759a62af47f0"),
          ("sha256:4c98535faa028aa4e692f2bd621bf8fae2c768b7a244a6fe70e47eb9a5daee03",
-          "sha256:47c4ba0d65b56c26ffd5db293e523070ac2dfbcfa54b7933084220a46c479c74")),
+          "sha256:47c4ba0d65b56c26ffd5db293e523070ac2dfbcfa54b7933084220a46c479c74"),
+         ("sha256:1b8de3b9c28e248ff3757b8be3c68cbdcccabd327fa530539f3ef119fa3b5c68",
+          "sha256:c88cef4d2cd8ddf464e1e975d020ed28bd6b2534c54fd45b6ec7556111b08082"),
+         ("sha256:43357858c111f7cbd000d6e0f0575977ed76d77c4be19211f562a659c024aad7",
+          "sha256:c88cef4d2cd8ddf464e1e975d020ed28bd6b2534c54fd45b6ec7556111b08082")),
     ),
     "vstd-package-semantic-review-policy": (
         ("POLICY",),
@@ -7081,7 +7094,15 @@ _REVIEWED_CONTROLLER_SOURCE_TRANSITIONS = {
          ("sha256:364d4c4329b455768cbb2cb7ef59e0d8a2f817712e9c2e7848f0365f7a3f2f71",
           "sha256:df6db389b94cf6ac8543de06bb8b02f80e56791d8007d93d82eeefb7e559ac5f"),
          ("sha256:364d4c4329b455768cbb2cb7ef59e0d8a2f817712e9c2e7848f0365f7a3f2f71",
-          "sha256:e7b3680f489fcb0701cad10050188b720e320127d1837218294803c7e6cb7081")),
+          "sha256:e7b3680f489fcb0701cad10050188b720e320127d1837218294803c7e6cb7081"),
+         ("sha256:ca9f949ac331742dc597c1ec280bfc5cbdd6c6ef87e30dbea7411b67dee12578",
+          "sha256:d4d4727944718fb828714e10b61382cddd84432888f3b5623ea0e4a8fb4683f9"),
+         ("sha256:ca9f949ac331742dc597c1ec280bfc5cbdd6c6ef87e30dbea7411b67dee12578",
+          "sha256:8b690a1ab5408b06f47127122728d007d187198be5b8356a6deff965c4ae9d04"),
+         ("sha256:ca9f949ac331742dc597c1ec280bfc5cbdd6c6ef87e30dbea7411b67dee12578",
+          "sha256:15d526e6089b5723f8d207cc9c752af1669597d413a4ba091a2150499c3ff49f"),
+         ("sha256:ca9f949ac331742dc597c1ec280bfc5cbdd6c6ef87e30dbea7411b67dee12578",
+          "sha256:4bc2c8837ce98b9c7a7d40c3f08c171ec9034f9813d274a45b1014a6fdc3deb2")),
     ),
     "vstd-package-polish-controller": (
         ("ACTUATOR", "CONTROLLER", "MEASUREMENT", "POLICY", "PROTOCOL", "SENSOR", "TRANSACTION"),
@@ -7128,10 +7149,28 @@ def _controller_review_inventory(root, files, evidence):
             raise ValueError("PACKAGE_CONTROLLER_INVENTORY_SOURCE_DIFFERS:" + path)
         if path == central:
             seal = scripts.SCRIPT_EXAMPLE_PARTIAL_PROFILE.canonical_digest
-            slots = [(seal, b'        "', b'",\n    ):\n        raise ValueError("PACKAGE_FIXTURE_LEDGER_ACTOR_BASE_PROFILE_CHANGED")')]
+            if raw.count(seal.encode("ascii")) < 1:
+                raise ValueError("PACKAGE_CONTROLLER_INVENTORY_REFERENCE_DIFFERS:" + path)
+            # Mask every enrolled seal literal, not only the current last entry,
+            # and collapse the resulting duplicate lines, so append-only
+            # enrollment does not shift the inventory identity.
+            raw = re.sub(rb'        "sha256:[0-9a-f]{64}",\n',
+                         b'        "<checked-source-digest>",\n', raw)
+            raw = re.sub(rb'(        "<checked-source-digest>",\n)\1+', rb'\1', raw)
+            projections.append({"path": path, "sha256": bytes_digest(raw)})
+            continue
         elif path == assets:
             central_digest = polish._current_evidence(root, (central,), files, object_id="vstd-package-semantic-review-policy")[0]["sha256"]
-            slots = [(central_digest, b'        "', b'",\n    ):\n        selected = {**successor, catalog: files[catalog]}')]
+            if raw.count(central_digest.encode("ascii")) < 1:
+                raise ValueError("PACKAGE_CONTROLLER_INVENTORY_REFERENCE_DIFFERS:" + path)
+            raw = re.sub(rb'        "sha256:[0-9a-f]{64}",\n',
+                         b'        "<checked-source-digest>",\n', raw)
+            raw = re.sub(rb'(        "<checked-source-digest>",\n)\1+', rb'\1', raw)
+            raw = re.sub(rb'enrolled\.append\("sha256:[0-9a-f]{64}"\)',
+                         b'enrolled.append("<checked-source-digest>")', raw)
+            raw = re.sub(rb'( *enrolled\.append\("<checked-source-digest>"\)\n)\1+', rb'\1', raw)
+            projections.append({"path": path, "sha256": bytes_digest(raw)})
+            continue
         else:
             compiler = polish._current_evidence(root, (migration,), files, object_id="vstd-package-manifest-migration-controller")[0]["sha256"]
             if path.endswith("/package_kind_requirements.py"):
@@ -7144,6 +7183,11 @@ def _controller_review_inventory(root, files, evidence):
                 ]
             else:
                 slots = [(compiler, b'        "src/verifier/runtime/package_manifest_migration.py",\n        "', b'",\n')]
+                # The refresh pin changes on every predecessor enrollment; mask
+                # it like the compiler slot so enrollment cannot shift identity.
+                raw = re.sub(
+                    rb'(package_manifest_refresh\.py",\n\s*.)sha256:[0-9a-f]{64}(.)',
+                    rb'\1<checked-source-digest>\2', raw)
         for digest, prefix, suffix in slots:
             literal = prefix + digest.encode("ascii") + suffix
             if raw.count(literal) != 1:
@@ -8677,7 +8721,9 @@ def _readopt_semantic_review_policy_primary(root, rows, previous, files, gaps, r
     old = prior["classification"].get("VERIFIER")
     policy = prior["classification"].get("POLICY")
     if (value_digest(old) not in ("sha256:038eef350878521701a2ff486143073a17f97766af7ac2d3b69e8ddde44e2a17",
-            "sha256:449b489bc05f7d556b5c5ff50aab02be4a531f9aeb9e7bc332eb5433cc10a033")
+            "sha256:449b489bc05f7d556b5c5ff50aab02be4a531f9aeb9e7bc332eb5433cc10a033",
+            "sha256:cdf4fc4b4944233414a695cdfb2032c6bb798ca9f2fc59b7f39824b8507a4f92",
+            "sha256:e8ccb0673a8c8dcde37562059d7a3ec4d84bb552c595cf1ca91484d3ace83580")
             or not isinstance(policy, dict) or old.get("evidence") != policy.get("evidence")):
         return
     paths = tuple(ref["path"] for ref in old["evidence"])

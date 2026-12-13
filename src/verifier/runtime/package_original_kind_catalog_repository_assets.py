@@ -3572,6 +3572,22 @@ def _explanation_definition_reader_pins(files: Mapping[str, str]) -> dict[str, s
         "sha256:bd488f769b68de93f4faa65ef5975f0da873ef2c789a45e53ecd64e54b118d07",
         "sha256:720ccfa306a23987a932acc0087a861073867f2430eb44776e80ea9213f38602",
         "sha256:474c2de67ceca962a6abe404eccbc0f6ac4e3422506bf7ffe07401f55cc8ce30",
+        "sha256:5392fd3520c69270d4119f7b1ec700490bd9feaf48785e7579a653adaf982226",
+        "sha256:8c08a2c78349b4fa802ccbbe5bf10e65fc7451458d92ca108f9950cb57ea5f0e",
+        "sha256:c9d20ed7eaa1bf1c9a2789b11111f527f768ff1456441add8758b7c1cbc871e4",
+        "sha256:c53fbeb9a9df51530337782aa175b3811b7c6906ae70ebfdb6793e18139ab886",
+        "sha256:f944d5996a35f728e8a3ddda9d52810bcb6735d5dbf3cba8617aa927d2c1ff1d",
+        "sha256:a6f31662533be302f10df1ef28b9d4e6daa0622f47d535e9175145fe533e63df",
+        "sha256:92427a7c9f3849ba7b2e08ffad041f7ccb7077739831395e6099431d9ea4a377",
+        "sha256:ae6691f68b57bc646b0f1b3276323f946a6603a1083512125b1f2aa580c4c208",
+        "sha256:1c62ba2d80df4ee7fbd4a9edacd94e82f46deaf3d0fe37869cdc17d774b36d00",
+        "sha256:138e286c1aba41573fe3d6346da268b7562bd1c0d27a37d3de35bf3d180ff5e5",
+        "sha256:eb6be256e0da13fcb874b6efb9cda1ff486fa67865f74ea595e2ac290b44c52a",
+        "sha256:4b025fa0acb6b9b27d6826d30edea62b546e8a0eb1b65ad55094d4f3689c73e6",
+        "sha256:cea61a08a70caed41bcb3ba7c61d5aa794011284e350285d8d88027cc9796d4c",
+        "sha256:7809657252cbfe4eb6a5a9e80f6048f300f5e55454c822371b6b4c917c06746a",
+        "sha256:baf09bf93938c900525bf768cc82917a244a937b4ac32b35923d0b3a9e6f1c7f",
+        "sha256:267f2dea442cc6cf9b88be1ac771b8c81cd1d78c658b1c2825344cdf832746d6",
     ):
         selected = {**successor, catalog: files[catalog]}
     current_gate = "sha256:352397a74e20f8c31f5c90fb9a70feb42cdd6f37d86999e6433c28b7adb9039b"
@@ -3674,6 +3690,22 @@ def _explanation_definition_reader_pins(files: Mapping[str, str]) -> dict[str, s
         "sha256:bd488f769b68de93f4faa65ef5975f0da873ef2c789a45e53ecd64e54b118d07",
         "sha256:720ccfa306a23987a932acc0087a861073867f2430eb44776e80ea9213f38602",
         "sha256:474c2de67ceca962a6abe404eccbc0f6ac4e3422506bf7ffe07401f55cc8ce30",
+        "sha256:5392fd3520c69270d4119f7b1ec700490bd9feaf48785e7579a653adaf982226",
+        "sha256:8c08a2c78349b4fa802ccbbe5bf10e65fc7451458d92ca108f9950cb57ea5f0e",
+        "sha256:c9d20ed7eaa1bf1c9a2789b11111f527f768ff1456441add8758b7c1cbc871e4",
+        "sha256:c53fbeb9a9df51530337782aa175b3811b7c6906ae70ebfdb6793e18139ab886",
+        "sha256:f944d5996a35f728e8a3ddda9d52810bcb6735d5dbf3cba8617aa927d2c1ff1d",
+        "sha256:a6f31662533be302f10df1ef28b9d4e6daa0622f47d535e9175145fe533e63df",
+        "sha256:92427a7c9f3849ba7b2e08ffad041f7ccb7077739831395e6099431d9ea4a377",
+        "sha256:ae6691f68b57bc646b0f1b3276323f946a6603a1083512125b1f2aa580c4c208",
+        "sha256:1c62ba2d80df4ee7fbd4a9edacd94e82f46deaf3d0fe37869cdc17d774b36d00",
+        "sha256:138e286c1aba41573fe3d6346da268b7562bd1c0d27a37d3de35bf3d180ff5e5",
+        "sha256:eb6be256e0da13fcb874b6efb9cda1ff486fa67865f74ea595e2ac290b44c52a",
+        "sha256:4b025fa0acb6b9b27d6826d30edea62b546e8a0eb1b65ad55094d4f3689c73e6",
+        "sha256:cea61a08a70caed41bcb3ba7c61d5aa794011284e350285d8d88027cc9796d4c",
+        "sha256:7809657252cbfe4eb6a5a9e80f6048f300f5e55454c822371b6b4c917c06746a",
+        "sha256:baf09bf93938c900525bf768cc82917a244a937b4ac32b35923d0b3a9e6f1c7f",
+        "sha256:267f2dea442cc6cf9b88be1ac771b8c81cd1d78c658b1c2825344cdf832746d6",
         "sha256:bdd990ffce4fb583a63545efaf89ffe2fa4e40a73af5e9c406b43506a3f5a25f",
     ):
         selected = {**successor, catalog: files[catalog]}
@@ -4597,6 +4629,22 @@ def _document_policy_owner_matches(row: Any, expected: tuple[str, ...]) -> bool:
                     enrolled.append("sha256:529f22c6591158332dcc350367048681aabf26bd2d103e83feca8e7346a5e0af")
                     enrolled.append("sha256:d48d88300331f9abb69398584520a318142cc37cfa962be4ad725be85b22e060")
                     enrolled.append("sha256:b8bb834b8f122e7a4360cd79fec3cb53ab0ae0644cbaf912bf1ad8a82e57ca7d")
+                    enrolled.append("sha256:3dfa5be492e36c88c6e7dc0406629620a2c8d78cff66f58fd177c28ed79db997")
+                    enrolled.append("sha256:aeec8c034b33da5254b61cb7603b8ff59b9a626e07c043db4fc52a2bc98320cf")
+                    enrolled.append("sha256:803f51acf4b137ea8c976c25f7dfe1450b3bd66ec0857c32f323ffaed6c97ac8")
+                    enrolled.append("sha256:ec19439e7c10894a3e1a69de3139f543f38b1df2017fe2bb1f3c311f3bbb5602")
+                    enrolled.append("sha256:b7d58676e3f54f68e0a9466a727c073ba6e8fa1f9499c6e05ce62591c8394a3d")
+                    enrolled.append("sha256:9e6c634e86ab52cf35a422c20cab25cdb0fffbe43f2724f471741d492253aa95")
+                    enrolled.append("sha256:761a43a44a45aabd1e297195000729b2445214061a0b7b11c58fe8c4c2210a88")
+                    enrolled.append("sha256:0df36339a0293d4892c82de80bc1bd9a4e531da4f26cf22d39afb6c43c331cd1")
+                    enrolled.append("sha256:121d2b7ce7f69e934d98295752b09a5e97850544a1b07eb8f2e734b5ced3af4e")
+                    enrolled.append("sha256:3b3d85981b4d21a7e81c34e8b957013d0b5f68d0a8b808fcc592bb7e8282848e")
+                    enrolled.append("sha256:851de1472403e0f4c0d6bd86db103d218485a972b73fcdb3844adf28c21f161e")
+                    enrolled.append("sha256:ce8641a8c715b0e17f05f40b8f4db9dfb6df6744716e6880a0597d4d1bdf2846")
+                    enrolled.append("sha256:d22d2245b6a14b73a2e1b1e589697016aa93197759406dc9344c173d6ffecbcb")
+                    enrolled.append("sha256:018f3355e5eac4c92ab92f689d64d261f9a8e2aaf7fa3251808f53d9e8103a3b")
+                    enrolled.append("sha256:81a208bfe44fa771eed3d80c7ab13b43099003bb5484850c56538f30e93b5af3")
+                    enrolled.append("sha256:9538b961388dfd538d6144ae86e58663ca48e1604becbf88d19da14b0d663544")
                 texts = [current, *(prefix + digest + body for digest in enrolled)]
                 if any(decision["reason"] in (text, compact(audited.status, text)) for text in texts):
                     classifications[audited.kind] = {
