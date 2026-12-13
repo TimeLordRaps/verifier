@@ -1394,7 +1394,7 @@ _HARNESS_REVIEWED_SURFACE_VECTOR = ('file:extensions/languages/pyproject.toml', 
 # The current source adds two definitions at the existing call-digest boundary.
 # Preserve every earlier surface in its original order for historical review.
 _HARNESS_AST_SOURCE = "src/verifier/runtime/package_harness_applicability.py"
-_HARNESS_AST_SOURCE_DIGEST = "sha256:3915017e104d15fd008756c3a6a0766a7395fc58062d3422e7946390ae61314e"
+_HARNESS_AST_SOURCE_DIGEST = "sha256:475de1bd3ff5f8f5e2a1ee5b44cdaf680483add88a2a0498d996b8f9a211be00"
 _HARNESS_AST_ANCHOR = _HARNESS_REVIEWED_SURFACE_VECTOR.index("python:" + _HARNESS_AST_SOURCE + ":_call_digest")
 _HARNESS_CURRENT_APPLICABILITY_SURFACES = (
     *_HARNESS_REVIEWED_SURFACE_VECTOR[:_HARNESS_AST_ANCHOR],
@@ -1564,6 +1564,10 @@ def _harness_source_context(
             "sha256:a9dcd7b1909c1e866d6e931b88413ea19ac5c6484038b62810fb82788113eef7": (
                 "sha256:5a9dba3ef016a0eead590cec53743479d2b62dbee42b06e98a796fc90cdce502",
                 "sha256:0a4f67a48e627f6d03cadd13080121ac4f81de8cb02bf2667055b3b6160ed5ca",
+            ),
+            "sha256:4f44a05317f0099292275050ccf92f7b86b075f52b4b2ff08630ed8291a7a832": (
+                "sha256:62a9f148c0c8e558e15d2cb84d7c61578abd2855a35c50a82e2ee83877f245de",
+                "sha256:e4f2ef84dff940ab7b9a5254216100cc3c1bca1c7a6ec30fa254e02c4c3e1183",
             ),
         }.get(observed_launch_digest)
         if reviewed_successor is not None:

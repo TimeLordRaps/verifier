@@ -1368,6 +1368,20 @@ _RECORDED_REVIEW_PREDECESSORS = frozenset({
     "sha256:61743e415c7ec976eee4ddb4c069c33f82abeedccc7932c5e7583f1735253b8b",
     "sha256:bfe546c16394e8d443a487468373306f68fc990538994dcec3e0068111603a05",
     "sha256:2d36b4290fa8c8f3f3b7d9a2f2664d564acbb46c8c1ac5b18807ff254565beb8",
+    "sha256:45794e03f9768787b8d9dd0ec0a32fa25c5afb84328bd80b76666be4cba10557",
+    "sha256:5485edb6596e1fbf8392c0d5ffdc6b3cbd3122b1ca6de578d532170918450fea",
+    "sha256:9724acc55f06c0209c848cc8a685fae0d6e74278138b84ccb7fc9df7081d839c",
+    "sha256:5f80b653313c55adfcee7c39cbd11b6c846ef8e4c7489fd8f83a1cf3537e5546",
+    "sha256:a609ad08bf65a975509ebc05a3fa37ecbc9c2d1ab8bf5300946af9507f8797a2",
+    "sha256:84fc4bfd568d89d923cea5c8b2fc4691ed86f8900dffc664a06dea661894bdd6",
+    "sha256:02c18341fa4162b632368bf18ce739192bcea7644786d8a85d60da95f7d54ae0",
+    "sha256:046ae6c815676c6cc580d3dc806081b95407b1c1b265e1c38c1bc0d315b90a60",
+    "sha256:66cd81d1fb4befb647a9837e288d42603d8a390128397e991f145b01b88ea6ee",
+    "sha256:e110cd433a8bbba9e052a78a68ed4326896abef8bb75fa9f1d02b0b3bd46151a",
+    "sha256:f7a2f098ca785fd69660fabeff32fca223a009b9f20a04b2d320e39010c124a7",
+    "sha256:950f6b7e4288d26536de325ff11e1dc63624170f3cc4b4c52ea380285e81fd5a",
+    "sha256:f898a4b8664c6fbd17b4434c87a71da74f34dc5f1a9dce27f6f2d74f39eb4470",
+    "sha256:c36ecd4e3396297968409f9d58ea584aeede19561d16c2983a91b3f163442f7c",
 })
 
 
@@ -1389,9 +1403,9 @@ def _recorded_classification_family(prior: dict, current: dict) -> str:
 # Exact coordinate, disposition, explanation and cited paths of the retained
 # review. A separate byte check below authenticates the current cited evidence.
 _RECORDED_CLASSIFICATION_COHORTS = {
-    "APPLIES_TO_UNRESOLVED": "sha256:7d721044b63e946696509f7841f3b217c5e07707fc7d1787efa2fc078f1b7ca5",
+    "APPLIES_TO_UNRESOLVED": "sha256:39a2827e2c57e17a6756b1d3822484bdbbd176289db0b6e12383e3bb1b83b42b",
     "DOES_NOT_APPLY_TO_UNRESOLVED": "sha256:0122e8164600e784c12fa5de555391be076558a39501ea832514a24f1e806a64",
-    "RETAINED_APPLIES": "sha256:6b45f868c632ca423b27bbf8ac23190e7d4380ab332d8e37e3a3377e7465c290",
+    "RETAINED_APPLIES": "sha256:478359644987094c0892cd34dcb0acc5da3b2b42bf6b5ef08de1d95b296fd491",
     "RETAINED_DOES_NOT_APPLY": "sha256:84bb8ee76ebda226a5bde67ab804459349060d3718203fc3bfbdc5c1df4c44b9",
     "RETAINED_UNRESOLVED": "sha256:14e02d32500344aff2c21c87893e7040e158ed47d07fc9e7104aab55ee66feb4",
     "UNRESOLVED_TO_APPLIES": "sha256:e3fd557006bf4b119612b1831cd25fc1d99198a5e65ec165439f677050b4aba4",
@@ -1407,6 +1421,7 @@ _REOPENED_CLASSIFICATION_SUPPLIERS = {
     "vstd-package-graph-contract": ("package_semantic_review_admission", ("POLICY",)),
     "vstd-package-instance-evidence": ("package_semantic_review_admission", ("MEASUREMENT", "POLICY", "SENSOR")),
     "vstd-package-kind-requirements": ("package_semantic_review_admission", ("POLICY",)),
+    "vstd-namespace-source-census": ("package_semantic_review_admission", ("POLICY",)),
     "vstd-package-semantic-review-policy": ("package_semantic_review_admission", ("POLICY",)),
     "vstd-package-polish-controller": ("package_semantic_review_polish", ("ACTUATOR", "CONTROLLER", "MEASUREMENT", "POLICY", "PROTOCOL", "SENSOR", "TRANSACTION")),
     "vstd-self-polish-tier-controller": ("package_semantic_review_self_polish", ("ACTUATOR", "CONTROLLER", "MEASUREMENT", "POLICY", "PROTOCOL", "SENSOR")),
@@ -1419,7 +1434,7 @@ _REVIEWED_PARTITION_SOURCE_TRANSITIONS = {
         "sha256:a100635a910a1730bece30ee44268f001aa2fd06435c6b3214fe9451de52df04",
         "sha256:79df1f1c7a1ded19ff97f5b8834aeb7ac1ce459efcc2747a59a64dc7863b108d",
         "src/verifier/runtime/public_cli.py",
-        "sha256:2ba378d9e4ce9b2f9c977d5fda9be196508728c660bb83105162b399f3f19507",
+        "sha256:1b5989d1fe5bf5d17cd97fda4bd971e126dcf832ac94381ff8c7808260b834cd",
     ),
     "vstd-public-reference-generation": (
         "sha256:7b6bb236af81a0048030805abc4f08daceedc8634541a4f0efd0e0c503957c01",
@@ -1863,6 +1878,11 @@ def _reviewed_recorded_classifications(root, prior_rows, current_rows, inventory
                         and producer == ("verifier-package-original-kind-retained-partial", migration.value_digest(current))):
                     selected.add(key)
                     continue
+                if (current["status"] == "APPLIES"
+                        and producer == (tests_catalog.PARTIAL_PROFILE.profile_id, migration.value_digest(current))
+                        and _bound_to_source(current, inventory)):
+                    selected.add(key)
+                    continue
                 supplier, roles = _REOPENED_CLASSIFICATION_SUPPLIERS.get(owner, (None, ()))
                 if kind in roles:
                     module = getattr(migration, supplier)
@@ -2244,6 +2264,7 @@ def _reviewed_recorded_obligations(root, prior_rows, current_rows, inventory, re
         "vstd-package-instance-evidence": (migration.package_semantic_review_admission,
             ("MEASUREMENT", "POLICY", "SENSOR")),
         "vstd-package-kind-requirements": (migration.package_semantic_review_admission, ("POLICY",)),
+        "vstd-namespace-source-census": (migration.package_semantic_review_admission, ("POLICY",)),
         "vstd-package-semantic-review-policy": (migration.package_semantic_review_admission, ("POLICY",)),
         "vstd-package-polish-controller": (migration.package_semantic_review_polish,
             ("ACTUATOR", "CONTROLLER", "MEASUREMENT", "POLICY", "PROTOCOL", "SENSOR", "TRANSACTION")),
@@ -2342,8 +2363,9 @@ def _reviewed_recorded_obligations(root, prior_rows, current_rows, inventory, re
                 "evidence": [{"path": path, "sha256": inventory[path]} for path in role["evidence_paths"]],
             }
             if owner == prdel_owner and (
-                    name not in reopened_ids
-                    or _recorded_cell_meaning(prior) != _recorded_cell_meaning(expected)
+                    (name not in reopened_ids and not generated_prior)
+                    or (_recorded_cell_meaning(prior) != _recorded_cell_meaning(expected)
+                        and not generated_prior)
                     or not _bound_to_source(cell, inventory)):
                 continue
             if owner in ("vstd-simulation", "vstd-sim-resource-measurement"):

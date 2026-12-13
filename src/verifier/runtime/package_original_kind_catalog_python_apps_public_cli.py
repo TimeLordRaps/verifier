@@ -1783,7 +1783,7 @@ PYTHON_APPS_PUBLIC_CLI_AUDITS = (
         "PROTOCOL",
         ("src/verifier/runtime/public_cli.py",),
         (
-            ("src/verifier/runtime/public_cli.py", "sha256:2ba378d9e4ce9b2f9c977d5fda9be196508728c660bb83105162b399f3f19507"),
+            ("src/verifier/runtime/public_cli.py", "sha256:1b5989d1fe5bf5d17cd97fda4bd971e126dcf832ac94381ff8c7808260b834cd"),
         ),
         "Installed public command parser, request router, output protocol and delegated operation controller.",
         "One process-facing entrypoint selects read, verification, filesystem, artifact-lifecycle, subprocess and optional hardware handlers, so its protocol, control, observation, policy, transaction and effect boundaries must remain explicit.",

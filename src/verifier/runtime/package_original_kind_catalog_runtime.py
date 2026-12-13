@@ -459,7 +459,7 @@ _BEHAVIORAL_EVIDENCE = (
         'RECEIPT',
         'src/verifier/runtime/gate.py',
         'def verify_ci_attestation_receipt(',
-        'sha256:352397a74e20f8c31f5c90fb9a70feb42cdd6f37d86999e6433c28b7adb9039b',
+        'sha256:04be757db8c9fa31c1bc7011c0dba19c76f08106c6c62661f6de579755ab5bad',
         'The owner issues a workflow attestation receipt and verifies its retained fields and authenticator against the selected workflow coordinates.',
     ),
     BehavioralEvidence(

@@ -14,7 +14,7 @@
   "native_profile": {
     "path": "src/verifier/profiles/prdel-native-v2-selection-2.json",
     "bytes": 7932,
-    "sha256": "54edc58fbcaed10f203987eaa58e2a70efccb63fb787e981987875ef50cb3a49"
+    "sha256": "be811ecd8c0137d2104837d9f03529484fe616d2043fe4dd9f4e676927155347"
   },
   "specifications": [
     {

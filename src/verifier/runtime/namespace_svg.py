@@ -24,12 +24,21 @@ XLINK = "http://www.w3.org/1999/xlink"
 XML = "http://www.w3.org/XML/1998/namespace"
 
 
+def _module_digest(module: Any) -> str:
+    """Digest a module's bytes, or its builtin identity when compiled in."""
+    location = getattr(module, "__file__", None)
+    if location is not None:
+        return bytes_digest(Path(location).read_bytes())
+    version = str(getattr(module, "EXPAT_VERSION", ""))
+    return bytes_digest(("builtin:" + module.__name__ + ":" + version).encode("utf-8"))
+
+
 def mechanism() -> dict[str, Any]:
     """Bind the selected standard-library wrapper and actual parser binary."""
     return {"python": sys.version, "expat": expat.EXPAT_VERSION,
             "files": {
-                "xml.parsers.expat": bytes_digest(Path(expat.__file__).read_bytes()),
-                "pyexpat": bytes_digest(Path(pyexpat.__file__).read_bytes()),
+                "xml.parsers.expat": _module_digest(expat),
+                "pyexpat": _module_digest(pyexpat),
             }}
 
 

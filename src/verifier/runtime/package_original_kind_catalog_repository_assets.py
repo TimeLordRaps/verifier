@@ -3326,7 +3326,8 @@ def _component_index_reader_pin(files: Mapping[str, str]) -> str:
     """Select the historical reader or its reviewed gate-parser metadata update."""
     current = "sha256:2ba378d9e4ce9b2f9c977d5fda9be196508728c660bb83105162b399f3f19507"
     selected = files.get("src/verifier/runtime/public_cli.py")
-    if selected in (_COMPONENT_INDEX_BENCH_REVIEW["public_reader_pin"], current):
+    if selected in (_COMPONENT_INDEX_BENCH_REVIEW["public_reader_pin"], current,
+                    "sha256:1b5989d1fe5bf5d17cd97fda4bd971e126dcf832ac94381ff8c7808260b834cd"):
         return selected
     raise ValueError("PACKAGE_COMPONENT_INDEX_BENCH_READER_DIFFERS")
 
@@ -3543,10 +3544,39 @@ def _explanation_definition_reader_pins(files: Mapping[str, str]) -> dict[str, s
         "sha256:7c417f8525e00a0024c122e1ce788edd451459e28693fd1e73990ccd7a7e1244",
         "sha256:98f4dcbf272c8e9ae045e2c65d8056505c8726db672597c3b5653197e1403816",
         "sha256:0c6b8d4b488a414d4b270f12effde4e3c501c1d950f2ce6fd6789c83884b88f8",
+        "sha256:0a3826996a6fc0bc256904789a075a17d904e8aed45c42acc2f72cdebc54dac8",
+        "sha256:6eb882bc1af73e3d8e3ba7bb745c33ef6539b3f7fe2084d813b798611191b4fb",
+        "sha256:16ea0975488eb0e8742a5a58b29c39b5de59befc36e1c370c934a7ca0d9dc61d",
+        "sha256:9bf4c2cb6a96b256acb4b59f15c07a2e3d8e64550b58341156b2c0235cff9a38",
+        "sha256:9b67f650fb623ed35d82e9944fafd00f78437617616f42abab78fe265ea0bcb4",
+        "sha256:3be8b49e8cda4f985bedd6613e1baabd1c5b2da08250fdbfd96d4260ad09c27a",
+        "sha256:a901d40901711f31277bfbea13825669a70c8727460dd39d73a1799816a773cb",
+        "sha256:cdd014a5329feb1ce6bdfaff8c8a0f0831722887b14819374aab09e09da1e00c",
+        "sha256:a315a553f23c6b933d4c5d8c757ed7e6ceeb27ba82dd1ca277f8b1e3d0347caf",
+        "sha256:942f93e2cca4ded178fecd8db234b33f58241723aba2e0058c6c3efa9e0fb9c5",
+        "sha256:6590e106760de4fbc0de9a813d980de1b18afd905f6021f62188cc6448e5304a",
+        "sha256:c28e88458f69196d228cce6580a2f8b9b5bdb0de8cffea8e8e6e71faf59005a0",
+        "sha256:c61a65e7d29b36eec1e378d5702663259630ec3759b7a981168a1bd68bd690c5",
+        "sha256:c8bebd6b72cf89d6b67649ee3c3bf0f850b4f8584f7b69cccb8d20a28ceedd66",
+        "sha256:20300bcd213441629e3d14cec7e8e8a51f4c7bd07719b34c1ec0bcf7c5a8da81",
+        "sha256:bee29fa50d3a3fe01a66f1da4b65d73ef870ad5625e747a2c670bd1b9f3b0469",
+        "sha256:ae72d560edf1cc0a00ee763829ceb1956b1444835c2ec66f0e94fc9bb271b806",
+        "sha256:8f3ed358c017858ce1ccdd6aa453a7908f5b0cb4ebdc69ef0044a92050f701fa",
+        "sha256:2a1f882869c969deed717228c0a039668fcc0840bc22c5dded106b3ccb85c4f3",
+        "sha256:225c255ecbd1bee5903c040b3a59b769015740d13d7fd8eb99981aef6bf8e398",
+        "sha256:c2f8d23bdf36792d426f98285198a0969b96c8a6fce6f94d7591e2ea9e6be255",
+        "sha256:59188cee458dfed55990bfeb8862ca452cc79956f7a5605044f323693eb0ffe3",
+        "sha256:698fbd5dffd77c03da5152f23f2ba8dcd7684249e08b3f930bb41907cdb56cff",
+        "sha256:d1a12e4d154c6321be625af6d572458e46a4f11a76221c8da1af5b6fdbd30a14",
+        "sha256:3cf9b99fe3046fa96bbe510c077f017753dbc59e59a8f7a4f2914afa3b82b0ec",
+        "sha256:bd488f769b68de93f4faa65ef5975f0da873ef2c789a45e53ecd64e54b118d07",
+        "sha256:720ccfa306a23987a932acc0087a861073867f2430eb44776e80ea9213f38602",
+        "sha256:474c2de67ceca962a6abe404eccbc0f6ac4e3422506bf7ffe07401f55cc8ce30",
     ):
         selected = {**successor, catalog: files[catalog]}
     current_gate = "sha256:352397a74e20f8c31f5c90fb9a70feb42cdd6f37d86999e6433c28b7adb9039b"
-    if files.get(gate) == current_gate and files.get(catalog) in (
+    if files.get(gate) in (current_gate,
+                           "sha256:04be757db8c9fa31c1bc7011c0dba19c76f08106c6c62661f6de579755ab5bad") and files.get(catalog) in (
         "sha256:55199c84480c757a9830495aa96504ad6bc3e7be51f4334c281df7629a2b1ff1",
         "sha256:07e50bc72839aba1bdff1f3859e227ecbe7a5ae2f3926521070605721b184fb6",
         "sha256:3cd04420f4ccb2c4ccabde949272b095a42d3ccb4043d02f017cfa316ed98390",
@@ -3616,10 +3646,38 @@ def _explanation_definition_reader_pins(files: Mapping[str, str]) -> dict[str, s
         "sha256:7c417f8525e00a0024c122e1ce788edd451459e28693fd1e73990ccd7a7e1244",
         "sha256:98f4dcbf272c8e9ae045e2c65d8056505c8726db672597c3b5653197e1403816",
         "sha256:0c6b8d4b488a414d4b270f12effde4e3c501c1d950f2ce6fd6789c83884b88f8",
+        "sha256:0a3826996a6fc0bc256904789a075a17d904e8aed45c42acc2f72cdebc54dac8",
+        "sha256:6eb882bc1af73e3d8e3ba7bb745c33ef6539b3f7fe2084d813b798611191b4fb",
+        "sha256:16ea0975488eb0e8742a5a58b29c39b5de59befc36e1c370c934a7ca0d9dc61d",
+        "sha256:9bf4c2cb6a96b256acb4b59f15c07a2e3d8e64550b58341156b2c0235cff9a38",
+        "sha256:9b67f650fb623ed35d82e9944fafd00f78437617616f42abab78fe265ea0bcb4",
+        "sha256:3be8b49e8cda4f985bedd6613e1baabd1c5b2da08250fdbfd96d4260ad09c27a",
+        "sha256:a901d40901711f31277bfbea13825669a70c8727460dd39d73a1799816a773cb",
+        "sha256:cdd014a5329feb1ce6bdfaff8c8a0f0831722887b14819374aab09e09da1e00c",
+        "sha256:a315a553f23c6b933d4c5d8c757ed7e6ceeb27ba82dd1ca277f8b1e3d0347caf",
+        "sha256:942f93e2cca4ded178fecd8db234b33f58241723aba2e0058c6c3efa9e0fb9c5",
+        "sha256:6590e106760de4fbc0de9a813d980de1b18afd905f6021f62188cc6448e5304a",
+        "sha256:c28e88458f69196d228cce6580a2f8b9b5bdb0de8cffea8e8e6e71faf59005a0",
+        "sha256:c61a65e7d29b36eec1e378d5702663259630ec3759b7a981168a1bd68bd690c5",
+        "sha256:c8bebd6b72cf89d6b67649ee3c3bf0f850b4f8584f7b69cccb8d20a28ceedd66",
+        "sha256:20300bcd213441629e3d14cec7e8e8a51f4c7bd07719b34c1ec0bcf7c5a8da81",
+        "sha256:bee29fa50d3a3fe01a66f1da4b65d73ef870ad5625e747a2c670bd1b9f3b0469",
+        "sha256:ae72d560edf1cc0a00ee763829ceb1956b1444835c2ec66f0e94fc9bb271b806",
+        "sha256:8f3ed358c017858ce1ccdd6aa453a7908f5b0cb4ebdc69ef0044a92050f701fa",
+        "sha256:2a1f882869c969deed717228c0a039668fcc0840bc22c5dded106b3ccb85c4f3",
+        "sha256:225c255ecbd1bee5903c040b3a59b769015740d13d7fd8eb99981aef6bf8e398",
+        "sha256:c2f8d23bdf36792d426f98285198a0969b96c8a6fce6f94d7591e2ea9e6be255",
+        "sha256:59188cee458dfed55990bfeb8862ca452cc79956f7a5605044f323693eb0ffe3",
+        "sha256:698fbd5dffd77c03da5152f23f2ba8dcd7684249e08b3f930bb41907cdb56cff",
+        "sha256:d1a12e4d154c6321be625af6d572458e46a4f11a76221c8da1af5b6fdbd30a14",
+        "sha256:3cf9b99fe3046fa96bbe510c077f017753dbc59e59a8f7a4f2914afa3b82b0ec",
+        "sha256:bd488f769b68de93f4faa65ef5975f0da873ef2c789a45e53ecd64e54b118d07",
+        "sha256:720ccfa306a23987a932acc0087a861073867f2430eb44776e80ea9213f38602",
+        "sha256:474c2de67ceca962a6abe404eccbc0f6ac4e3422506bf7ffe07401f55cc8ce30",
         "sha256:bdd990ffce4fb583a63545efaf89ffe2fa4e40a73af5e9c406b43506a3f5a25f",
     ):
         selected = {**successor, catalog: files[catalog]}
-        selected[gate] = current_gate
+        selected[gate] = files[gate]
     for path, digest in selected.items():
         if files.get(path) != digest:
             raise ValueError("PACKAGE_EXPLANATION_BENCH_READER_DIFFERS:" + path)
@@ -4511,6 +4569,34 @@ def _document_policy_owner_matches(row: Any, expected: tuple[str, ...]) -> bool:
                     enrolled.append("sha256:53fa94833fda7c1fac8d18d576b70a7e369599a032a34a8113f34ea16350908c")
                     enrolled.append("sha256:1bcd4bdc0d01b272b3d6af8027f844e4b0ccd4c1e95a0ab5e544be67500c995c")
                     enrolled.append("sha256:4b7c36dd81af78f6509b18a9524f28e11bb1e15628a11add54447a19a2846313")
+                    enrolled.append("sha256:6905e885bb805049d7f1318c3682fd62bff1f7b0d78072268b0394f544614957")
+                    enrolled.append("sha256:d0999e006b2aa89eb8f727a2b77207ddf757fd72da6014412a79b66a4cb1d2ba")
+                    enrolled.append("sha256:41e2fd8fff1374131fe4eadfafecf42b5757a8d1e19a2a92db854646d5a7e126")
+                    enrolled.append("sha256:11a808c79c5de9c42dc37194b4b8a6ce55ff2b08fa1501c9827ab12e061e58e1")
+                    enrolled.append("sha256:919cd04af2721c48bd5bd1bdf0cada092d1beedc2ce75baf1672e435356c91cc")
+                    enrolled.append("sha256:e4a140efeb67f54eb002f3479720bd4188057e62595a0c4dd6766737c0e6d316")
+                    enrolled.append("sha256:963a3c8cd2c52cb20f69d2abca4c040344805f82b4fdd079fc1ae712abb52a1c")
+                    enrolled.append("sha256:1f38a2663e91cd76563376061ab6f7e7a8d7e6b090cc0b32130bcf6b9a0ade6b")
+                    enrolled.append("sha256:2ec7e67a15efe04383a1b9985f3313f8100f5a34cfd36874ef8e1fc983a37b25")
+                    enrolled.append("sha256:80f6c476c1c46d5903d7d00c8f156e37885de1094fb9419313c8cad1f53107e0")
+                    enrolled.append("sha256:ea27fc225f200ce2894f62677b684ec870d4d9eded74a623247b6aa8c40f1e6a")
+                    enrolled.append("sha256:acf0193e3f75ffcbee2a701e5dcd0284f0f89f4fabaf7d0b7fca9e1b72b2e5e3")
+                    enrolled.append("sha256:87378fe8a53cbade123cfbfb2a61a49f02fab07047039e99aebabbbc4efb4a35")
+                    enrolled.append("sha256:853e4f3198b13995d28a38ddfd3e0b85291ff06375da70232ae73094f1b126b1")
+                    enrolled.append("sha256:12928f7a0dfaa76da499e17a8d62b90ac31a1fda79ff20e98dd20914896e1026")
+                    enrolled.append("sha256:8ceffaf06eb05b7f446a985ee3b9a451195d008319d2a53e87d2fd517e554536")
+                    enrolled.append("sha256:05183ac69c3475822f5e7e834738182a4c159d03805793383c766e34d57c69a8")
+                    enrolled.append("sha256:49e79dfddcf0efe5a632be103610d3a0cf01613f3081120400759c6c947d2af5")
+                    enrolled.append("sha256:2f72bc31fe08587929d65d981b1f67c55e18f1131ef3bf5c01be9756e0a7d094")
+                    enrolled.append("sha256:a1fcd855db98c317f75f11a50149130e31c26f25f148987a47b7a500b96017e4")
+                    enrolled.append("sha256:fe8dda624b30fd6f1f84f1cab1b4bab9161be9c36f2c70fc00b96a7076ff1b20")
+                    enrolled.append("sha256:2bf83e3f6333c481ea091433534f9d6fe4ae9170d777b00b26f783103f486a44")
+                    enrolled.append("sha256:be31abbf60dedeea29183829b2bb7446f0a774bfc8c3ed14c58084db8f4b1728")
+                    enrolled.append("sha256:fd7bd89171cd2e045987e330f0bb82b251af494967d0d13f968146844261c74d")
+                    enrolled.append("sha256:01699bf24eb079ef7953e329def3454a8e116d4d28950dc4f5d2d6d05f707b40")
+                    enrolled.append("sha256:529f22c6591158332dcc350367048681aabf26bd2d103e83feca8e7346a5e0af")
+                    enrolled.append("sha256:d48d88300331f9abb69398584520a318142cc37cfa962be4ad725be85b22e060")
+                    enrolled.append("sha256:b8bb834b8f122e7a4360cd79fec3cb53ab0ae0644cbaf912bf1ad8a82e57ca7d")
                 texts = [current, *(prefix + digest + body for digest in enrolled)]
                 if any(decision["reason"] in (text, compact(audited.status, text)) for text in texts):
                     classifications[audited.kind] = {
@@ -4572,6 +4658,14 @@ def _document_policy_selected_shapes(scope: str, owner: str, record: dict, *, op
             and record is _document_policy_record(scope)):
         pins += ("sha256:4b188f7bfbc2be468b3fb0b622fbea875d92aca3dd3551b962d0c23a03537fc0",
                  "sha256:1be6dfcee8f01d1ca3ae6b3b929536a372bc0f0e96b2d85e339012dbd576af9f")
+    if (scope == _PRDEL_PROFILE_SCOPE
+            and owner == _PRDEL_PROFILE_OWNER
+            and record is _document_policy_record(scope)):
+        pins += ("sha256:922c8e9ef6551cee38652392571fca21efcad0b62dbf3849db71b8cf4fca2fd9",
+                 "sha256:09121a3d56b50069cd7a7fe23397a4b9816229854c4d37ac7bc45b7204f7821c",
+                 "sha256:4c500504aca78c660ff3f0c8799b51f91916a435f4f2bf4f7c95f4c56465809c",
+                 "sha256:03d174f14b0c0379eb58a4a84016004d67c9681839b1a8d82556920431c14883",
+                 "sha256:924f336678e0ab07a8445a22a097011dbba85e4625bb28f12f52f41d5bac7e8e")
     if opening and scope in {_RETAINED_FACET_SCOPE, "EVENT_GRAPH", "ACTOR_HYPER", _CROSSWALK_PAGES_SCOPE} and record is _document_policy_record(scope):
         pins += (_document_policy_predecessor(scope)["owner_shapes"][owner]["before"],)
     if (scope == _STANDARD_SPEC_SCOPE and owner == "vstd-package-polish-assets"
@@ -5629,6 +5723,7 @@ def _policy_document_review_pins(scope: str, record: dict, files: Mapping[str, s
                 "sha256:b81983be7cd3e38a156fb4631796b7f5dc9928eafbf7edfa3c05b355d25d9742",
                 "sha256:c0889df866c9e53b29b97821a8029ce6f40cd31f91bdfb71db7f470c076b52da",
                 "sha256:009596fb5a79af95c357a6b17f94fcf3420abf444959a299dd5b925048f00490",
+                "sha256:d9d58e42ef77163ed65f56b3ebdf4cb89086449f9bbc05152c446cbcfe2912be",
             }):
         pins = {**pins, coverage: files[coverage]}
     # The selected classification successor changes only the general admission
@@ -6710,6 +6805,7 @@ def compile_document_policy_denials(
     # Exact reviewed guide, architecture and policy ledger epochs retain each
     # scope's independently checked source and numbered requirements.
     reviewed_reason_successor = (scope, record["reason_scope"], selected_reason_scope, ledger_digest) in (
+        ('DOC_POLICY_JSON_PRDEL_LANG_ASSETS', 'sha256:3576ac8555443797796c0a98a7ac888c6aec869dc6794a0c0937e7ed4942420a', 'sha256:2ce56e73163b2cd05fdcef043a6615fa7cdb2c3398b461b98aa4d941f971f475', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
         ('DOC_POLICY_JSON_NORMATIVE_PROFILES', 'sha256:bc8a9b8bd6a32a05933be0e63388122bdc2563dddbe4e8768a0cde446cee4d48', 'sha256:21b895b3d1e6beaa47cd92079d2a224110b9fe06d6058ba2524e0e4fbc78cc8d', 'sha256:bb60ff5ef237ce1a8a824039b5235f117acf2301a9fd86d4b6539c02ea3974ec'),
         ('DOC_POLICY_JSON_NORMATIVE_PROFILES', 'sha256:bc8a9b8bd6a32a05933be0e63388122bdc2563dddbe4e8768a0cde446cee4d48', 'sha256:21b895b3d1e6beaa47cd92079d2a224110b9fe06d6058ba2524e0e4fbc78cc8d', 'sha256:4e0234f376eaa8c0f21b25c11858ec0bc9b1d978accb8601c84384492201ceba'),
         ('DOC_POLICY_JSON_NORMATIVE_PROFILES', 'sha256:bc8a9b8bd6a32a05933be0e63388122bdc2563dddbe4e8768a0cde446cee4d48', 'sha256:21b895b3d1e6beaa47cd92079d2a224110b9fe06d6058ba2524e0e4fbc78cc8d', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
@@ -23846,15 +23942,34 @@ _DOCUMENT_POLICY_CASES[_PRDEL_PROFILE_SCOPE] = {
     **_PRDEL_PROFILE_PREDECESSOR,
     "pins": {
         **_PRDEL_PROFILE_PREDECESSOR["pins"],
-        'src/verifier/profiles/prdel-native-v2-cli-selection-2.json': 'sha256:98f9b2415da6a5b32d2ddadb16ad5fd730f6f3e8ee004ccd8aa46ffd4b93769d',
-        'src/verifier/profiles/prdel-native-v2-selection-2.json': 'sha256:54edc58fbcaed10f203987eaa58e2a70efccb63fb787e981987875ef50cb3a49',
+        'src/verifier/profiles/prdel-native-v2-cli-selection-2.json': 'sha256:1360e0ed91683642f0f43d703e8c054284c93fcba0b64f160627fd11855abfb7',
+        'src/verifier/profiles/prdel-native-v2-selection-2.json': 'sha256:be811ecd8c0137d2104837d9f03529484fe616d2043fe4dd9f4e676927155347',
     },
-    "screens": {_PRDEL_PROFILE_OWNER: 'sha256:b3fa45f0d2f686638bb41769a817ec1b8477e2f60464445c77bcd9052d6e9bb7'},
+    "screens": {_PRDEL_PROFILE_OWNER: 'sha256:acd4312d55188ae1d8c8045f33fc436f1b54773302155e0fc71218a515f16fcb'},
     "owner_shapes": {_PRDEL_PROFILE_OWNER: {
         "before": 'sha256:4db8d06068dbd2bda5f3d3be38b355785b519bf40fc73cd88b73d83341556b1b',
         "prospective": 'sha256:3e4472e5678059d6dc18b1ab7db027188cd8a3ea482f78d0deb9a9fa8eca4894',
     }},
 }
+# The LF-canonical selection-2 pin superseded the published CRLF-era pin; retain
+# the exact published record so its retained marker remains recognizable.
+_PRDEL_PROFILE_PUBLISHED = {
+    **_DOCUMENT_POLICY_CASES[_PRDEL_PROFILE_SCOPE],
+    "pins": {
+        **_DOCUMENT_POLICY_CASES[_PRDEL_PROFILE_SCOPE]["pins"],
+        'src/verifier/profiles/prdel-native-v2-cli-selection-2.json': 'sha256:98f9b2415da6a5b32d2ddadb16ad5fd730f6f3e8ee004ccd8aa46ffd4b93769d',
+        'src/verifier/profiles/prdel-native-v2-selection-2.json': 'sha256:54edc58fbcaed10f203987eaa58e2a70efccb63fb787e981987875ef50cb3a49',
+    },
+    "screens": {_PRDEL_PROFILE_OWNER: 'sha256:b3fa45f0d2f686638bb41769a817ec1b8477e2f60464445c77bcd9052d6e9bb7'},
+}
+_STANDARD_SOURCE_PUBLICATIONS[_PRDEL_PROFILE_SCOPE] += ((
+    _PRDEL_PROFILE_PUBLISHED,
+    {
+        "owner": _PRDEL_PROFILE_OWNER,
+        "opening": 'sha256:4db8d06068dbd2bda5f3d3be38b355785b519bf40fc73cd88b73d83341556b1b',
+        "before": {_PRDEL_PROFILE_OWNER: 'sha256:3e4472e5678059d6dc18b1ab7db027188cd8a3ea482f78d0deb9a9fa8eca4894'},
+    },
+),)
 _STANDARD_SOURCE_PUBLICATIONS[_LINKED_STANDARD_SPECS_SCOPE] = ((
     _PRIOR_LINKED_STANDARD_SPECS_RECORD,
     {

@@ -2119,6 +2119,9 @@ def source_refresh_coordinate(root: Path) -> tuple[str, dict]:
         "files": [
             row for row in census.get("files", [])
             if row.get("path") != "objects.vstd"
+            and not str(row.get("path", "")).startswith(
+                ".vstd/instance-evidence/proposed-marker-lineage/"
+            )
         ],
         "ignored_scan": census.get("ignored_scan"),
     }
@@ -3289,7 +3292,7 @@ _RETAINED_HARNESS_LAUNCH_VIEWS = {
                   "sha256:7589308d7cad27861407c49ed75b0d62ac7640e93559e708025f42a5135f87ef"),
     "fixture_recovery": ("sha256:14ba14304b6df08f993ca251e6e449912d0652b162bb61350ceed969589d6df4",
                   "sha256:7920a1a6e4448ee36906e4de16ad82d80a8a4bb1ed5846331d49e641e51cb85b"),
-    "successor": ("sha256:2c5fde4d7046e3fe1d0eb8bcc069d35b3c64f5c2d4ed9b6d7bcd9945a5d581a2", "sha256:d0c81795b9158379077d3509702120c253cac9ef8c5c0995f147037dd2bebcff"),
+    "successor": ("sha256:62a9f148c0c8e558e15d2cb84d7c61578abd2855a35c50a82e2ee83877f245de", "sha256:e4f2ef84dff940ab7b9a5254216100cc3c1bca1c7a6ec30fa254e02c4c3e1183"),
     "peer_recovery": ("sha256:3178c1fcb7b30e3df1281b9c50c9a81f7ab52cecff11017262975eae3c741537",
                   "sha256:973f0c2e10cd0c514d6a85ea8be0456bdecf6e01b2bb239dc0d965e0a6ea1c92"),
     "launch_and_surfaces": ("sha256:de94213a04fc88aabf1bd7261e3e020d31a8fd44fc618e814f012381231c9dbc",
@@ -3451,6 +3454,13 @@ def _selected_primary_transition(owner, prior_decision, inventory):
         path = "src/verifier/runtime/package_semantic_ownership.py"
         if inventory.get(path) == "sha256:8a21deb7e57e5bbe1e6b1bd7b1094bc4f8c583ac9da2c35bdfba3352e3024d39":
             return "POLICY", value_digest(prior_decision), "sha256:b3b4dfd4a63dbec4772e1e8327fa91f59ee889f43db03e9d32c8de80a4b7f0c5", (path,)
+    if (owner == "vstd-package-semantic-ownership-policy"
+            and value_digest(prior_decision) == "sha256:5c7f398582233ff4967a9b1ac139630d44d2dfd927b912e90d34b293921e63cc"
+            and inventory.get("src/verifier/runtime/package_semantic_ownership.py") ==
+            "sha256:fdebaa3182ec404c58ceee43f8d8ee1626abbfd816f092e7acd33e7003194907"):
+        return ("POLICY", value_digest(prior_decision),
+                "sha256:4f04b89dba0b07be69a309f09fedc713be03e3cfc5e0a0d9114859a665944050",
+                ("src/verifier/runtime/package_semantic_ownership.py",))
     current = _REVIEWED_PRIMARY_TRANSITIONS.get(owner)
     if (owner == "vstd-package-semantic-ownership-policy" and
             inventory.get("src/verifier/runtime/package_semantic_ownership.py") ==
@@ -3655,6 +3665,14 @@ _FIXTURE_ONLY_EXCHANGE_PREDECESSOR_VIEW = (
     "sha256:95e7bbf21c7bdf82dd9d84718acbfea0cffddd03092d630b48dc2f4b06befe43",
     "sha256:d059b399497b50e6f07c88ee964d2e9fc12365db4c03c5c7e4979471b12cebd6",
 )
+_FIXTURE_ONLY_EXCHANGE_LF_LAUNCH_VIEW = (
+    "sha256:62a9f148c0c8e558e15d2cb84d7c61578abd2855a35c50a82e2ee83877f245de",
+    "sha256:e4f2ef84dff940ab7b9a5254216100cc3c1bca1c7a6ec30fa254e02c4c3e1183",
+)
+_FIXTURE_ONLY_EXCHANGE_LF_PREDECESSOR_VIEW = (
+    "sha256:9e9b4920083d8ab0af8f2a2050c64d9c137debe90a534ac7f4e4eba336a22248",
+    "sha256:0a4f67a48e627f6d03cadd13080121ac4f81de8cb02bf2667055b3b6160ed5ca",
+)
 _FIXTURE_ONLY_EXCHANGE_LAUNCH_SOURCES = (
     ("src/verifier/runtime/fixture_recovery_inputs.py",
      "sha256:620a3a910abb69eced95d1a97a1e329af297e226964041d32cae2294be5f3cbf",
@@ -3823,6 +3841,16 @@ def _prepare_retained_harness_refresh(root: Path, document: dict) -> tuple[dict,
             ast_digest="sha256:7b8c313e885107577c1ad29c148eb6280633a39a5e02d9df76001c02a06a4aba",
             line=415, expected_view=_FIXTURE_DOCUMENTARY_COHORT_LAUNCH_VIEW,
             error_prefix="PACKAGE_FIXTURE_DOCUMENTARY_COHORT_LAUNCH")
+    if (view == _FIXTURE_ONLY_EXCHANGE_LF_LAUNCH_VIEW
+            or (view in (_FIXTURE_ONLY_EXCHANGE_LAUNCH_VIEW,
+                         _FIXTURE_ONLY_EXCHANGE_LF_PREDECESSOR_VIEW) and all(
+                bytes_digest(pending_carry._read_review_source(root, path)) == source_digest
+                for path, source_digest, _, _ in _FIXTURE_ONLY_EXCHANGE_LAUNCH_SOURCES))):
+        return _prepare_retained_harness_files(
+            root, document, prior, prior_update, sources=_FIXTURE_ONLY_EXCHANGE_LAUNCH_SOURCES,
+            expected_view=_FIXTURE_ONLY_EXCHANGE_LF_LAUNCH_VIEW,
+            error_prefix="PACKAGE_FIXTURE_ONLY_EXCHANGE_LAUNCH",
+        )
     if (view == _FIXTURE_ONLY_EXCHANGE_LAUNCH_VIEW
             or (view == _FIXTURE_ONLY_EXCHANGE_PREDECESSOR_VIEW and all(
                 bytes_digest(pending_carry._read_review_source(root, path)) == source_digest
@@ -3954,6 +3982,8 @@ def _retained_harness_compiler_row(document: dict, spec: object, files: dict[str
         _FIXTURE_RETAINED_FACET_DOCUMENTARY_LAUNCH_VIEW,
         _FIXTURE_NO_LINK_DOCUMENTARY_LAUNCH_VIEW,
         _FIXTURE_ONLY_EXCHANGE_LAUNCH_VIEW,
+        _FIXTURE_ONLY_EXCHANGE_LF_LAUNCH_VIEW,
+        _FIXTURE_ONLY_EXCHANGE_LF_PREDECESSOR_VIEW,
     ):
         raise ValueError("PACKAGE_MIGRATION_RETAINED_HARNESS_CARRY_DIFFERS")
     row, update = selected
