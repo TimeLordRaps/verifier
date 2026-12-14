@@ -4006,6 +4006,7 @@ SEMANTIC_OWNERSHIP_SPECS = tuple(
                 "Live vendor acquisition has calibration, freshness and failure questions that generic package ownership cannot express.",
                 "Reads live host state but commands no device; identity, calibration and physical completeness remain unestablished.",
                 "MEASUREMENT",
+                root_role_decisions=(RootRoleDecision(kind='AGENT', status='APPLIES', reason='amd.py AmdAdapter is invoked directly by the local caller process and itself executes the fixed read-only amd-smi query subprocess, so the adapter process is the acting agent for this row.'),),
             ),
             _spec(
                 "vstd-anchor-history-ledger",
@@ -4386,6 +4387,7 @@ SEMANTIC_OWNERSHIP_SPECS = tuple(
                 "Live vendor acquisition has calibration, freshness and failure questions that generic package ownership cannot express.",
                 "Reads live host state but commands no device; identity, calibration and physical completeness remain unestablished.",
                 "MEASUREMENT",
+                root_role_decisions=(RootRoleDecision(kind='AGENT', status='APPLIES', reason='nvidia.py NvidiaAdapter is invoked directly by the local caller process and itself executes the fixed read-only nvidia-smi query subprocess, so the adapter process is the acting agent for this row.'),),
             ),
             _spec(
                 "vstd-openshell-environment",

@@ -1389,6 +1389,24 @@ _RECORDED_REVIEW_PREDECESSORS = frozenset({
     "sha256:43ea11b276a9ceea939d9a28f1e6a3b31d2dc445ce8d4f197b489d3a7e3b84dd",
     "sha256:fb2ec801509c2593c5d96c7769b667402ed920558180ba437c85c011d97e925c",
     "sha256:da35e7f7c546524a619055ec8fa93d6e9f8d660831f425c3bd6b5e3758ea6790",
+    "sha256:b19b0a3f234f0ddf5a3005be19815bdcdba11e47fadcfe1bb90f822177c16408",
+    "sha256:c3c8091653e469bdbd1056df8fe4938942c37bfc18867279ab9be61360e48b86",
+    "sha256:80018bfd6c0b3e636a21c5be7c8f3f5ed6851a4044e12a17964d2cdbb7fa801c",
+    "sha256:65506ca99e078c4be15da89630b538f63adba98c82f4e1d6947d8402db63866c",
+    "sha256:f80ef56220d52e74f0f6470a9ea0e268c48ff70184ccb3a2abc9704bd8d2ed57",
+    "sha256:3ed5205ea85084cb6ccaa288db815439550e3d3e63965d22f7fb15cd2ebd1a09",
+    "sha256:c3cd1fb4983ddf33a8379b7e67ad89cbd78d127f1a2d878da0956b54213bde8b",
+    "sha256:e2592f29b7f52f319b0e1aedae3837a493abc4775f3b1618d755859e304a7e5d",
+    "sha256:aba8a38c07156ac9dc33f4a2bf0fac0252ae41b566215beab44a9db538b439b9",
+    "sha256:b51e7dbdbfad48b92d28be3b8279a000ba352eac1c013bf68c028d7cf1ab04c1",
+    "sha256:c3b278c9b5a2b37e103cc4cd8bc29212c53bcadd64cb41fb1e584d96db489e39",
+    "sha256:d3ad4d8ee7aa3d580e48e692ab7cf8857ad316d6c9c3d9b4147064e87dc1af9e",
+    "sha256:d8b47e672f3bdf5c07856bd233a5fceb4a6abb71b4f336e48a23da326e3b683a",
+    "sha256:6095c46191429c1962bdcfef722112b7f969ad95416a2d40b8a6b7ec074de169",
+    "sha256:ea9ff8159338aac92757f88973d7a217ee807b5d8fc9cf3f741d36ac9849b6a1",
+    "sha256:5c7817ef34de7865ea65c9369c95b6afb226fdea98b502edd9fffb29b2bf4879",
+    "sha256:c8a53aaad8f5f1734d2a80506778d942e7cb6b5861ab676ad3f511031a5d539e",
+    "sha256:08d8c1eab7f1c385fd9f78409eb69853f21003e65642aa9be7be9687d2e99a42",
 })
 
 
@@ -1433,8 +1451,8 @@ _REOPENED_CLASSIFICATION_SUPPLIERS = {
     "vstd-package-polish-controller": ("package_semantic_review_polish", ("ACTUATOR", "CONTROLLER", "MEASUREMENT", "POLICY", "PROTOCOL", "SENSOR", "TRANSACTION")),
     "vstd-self-polish-tier-controller": ("package_semantic_review_self_polish", ("ACTUATOR", "CONTROLLER", "MEASUREMENT", "POLICY", "PROTOCOL", "SENSOR")),
     "vstd-package-worker-exchange": ("package_semantic_review_operations", ("ACTUATOR", "FINBOT", "MARKET", "MEASUREMENT", "ROBOT", "SENSOR", "TRANSACTION")),
-    "vstd-amd-live-sensor": ("package_semantic_review_records", ("ACTUATOR",)),
-    "vstd-nvidia-live-sensor": ("package_semantic_review_records", ("ACTUATOR",)),
+    "vstd-amd-live-sensor": ("package_semantic_review_records", ("ACTUATOR", "AGENT", "ASSET", "CONTROLLER", "LEDGER", "MARKET", "POLICY", "PROTOCOL", "TRANSACTION")),
+    "vstd-nvidia-live-sensor": ("package_semantic_review_records", ("ACTUATOR", "AGENT", "ASSET", "CONTROLLER", "LEDGER", "MARKET", "POLICY", "PROTOCOL", "TRANSACTION")),
 }
 
 
@@ -2279,8 +2297,10 @@ def _reviewed_recorded_obligations(root, prior_rows, current_rows, inventory, re
             ("ACTUATOR", "CONTROLLER", "MEASUREMENT", "POLICY", "PROTOCOL", "SENSOR", "TRANSACTION")),
         "vstd-self-polish-tier-controller": (migration.package_semantic_review_self_polish,
             ("ACTUATOR", "CONTROLLER", "MEASUREMENT", "POLICY", "PROTOCOL", "SENSOR")),
-        "vstd-amd-live-sensor": (migration.package_semantic_review_records, ("ACTUATOR",)),
-        "vstd-nvidia-live-sensor": (migration.package_semantic_review_records, ("ACTUATOR",)),
+        "vstd-amd-live-sensor": (migration.package_semantic_review_records,
+            ("ACTUATOR", "AGENT", "ASSET", "CONTROLLER", "LEDGER", "MARKET", "POLICY", "PROTOCOL", "TRANSACTION")),
+        "vstd-nvidia-live-sensor": (migration.package_semantic_review_records,
+            ("ACTUATOR", "AGENT", "ASSET", "CONTROLLER", "LEDGER", "MARKET", "POLICY", "PROTOCOL", "TRANSACTION")),
     }
     reader = "vstd-accessibility-artifact-reader"
     if reader in prior_rows and reader in current_rows:

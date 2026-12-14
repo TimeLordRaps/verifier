@@ -3470,6 +3470,20 @@ def _selected_primary_transition(owner, prior_decision, inventory):
         return ("POLICY", value_digest(prior_decision),
                 "sha256:4f04b89dba0b07be69a309f09fedc713be03e3cfc5e0a0d9114859a665944050",
                 ("src/verifier/runtime/package_semantic_ownership.py",))
+    if (owner == "vstd-package-semantic-ownership-policy"
+            and value_digest(prior_decision) == "sha256:4f04b89dba0b07be69a309f09fedc713be03e3cfc5e0a0d9114859a665944050"
+            and inventory.get("src/verifier/runtime/package_semantic_ownership.py") ==
+            "sha256:3d7672cdd07ea8dced18543a3a40cd627d9caffe6d6167708b65c4e92375780f"):
+        return ("POLICY", value_digest(prior_decision),
+                "sha256:1dea15c636b8f8c41982b2ab1b92c93b3ee83367dc84f57748ff23e4e73eb3e3",
+                ("src/verifier/runtime/package_semantic_ownership.py",))
+    if (owner == "vstd-package-semantic-ownership-policy"
+            and value_digest(prior_decision) == "sha256:1dea15c636b8f8c41982b2ab1b92c93b3ee83367dc84f57748ff23e4e73eb3e3"
+            and inventory.get("src/verifier/runtime/package_semantic_ownership.py") ==
+            "sha256:cc34d60b5be0eb1d8d51824ff64400263e300d34ee82cbd5813e99ab59c23440"):
+        return ("POLICY", value_digest(prior_decision),
+                "sha256:897f3ae0a9a33a7b0cb2c147b7cea1716722c58cee8ebd49615a9175faeff177",
+                ("src/verifier/runtime/package_semantic_ownership.py",))
     current = _REVIEWED_PRIMARY_TRANSITIONS.get(owner)
     if (owner == "vstd-package-semantic-ownership-policy" and
             inventory.get("src/verifier/runtime/package_semantic_ownership.py") ==
@@ -6941,6 +6955,10 @@ _REVIEWED_CONTROLLER_SOURCE_TRANSITIONS = {
          ("sha256:e5be95417eefeba7b508cb520c32c49c40bc7a6800acd9d1c0395d5fc4a296de",
           "sha256:c88cef4d2cd8ddf464e1e975d020ed28bd6b2534c54fd45b6ec7556111b08082"),
          ("sha256:21bdd3a8a7a72f4d9eb708372e41d6e0d48991d33462f051c91fbfaef1899d5f",
+          "sha256:c88cef4d2cd8ddf464e1e975d020ed28bd6b2534c54fd45b6ec7556111b08082"),
+          ("sha256:bf819d4f9869fd424aba51b2f07c6ff977c97d40652d82bc937995245c97e0de",
+          "sha256:c88cef4d2cd8ddf464e1e975d020ed28bd6b2534c54fd45b6ec7556111b08082"),
+          ("sha256:329affb8454064657ff16f8f7dd6603ae105ed76fae69f016e8adc6ab044d253",
           "sha256:c88cef4d2cd8ddf464e1e975d020ed28bd6b2534c54fd45b6ec7556111b08082")),
     ),
     "vstd-package-semantic-review-policy": (
@@ -7114,7 +7132,11 @@ _REVIEWED_CONTROLLER_SOURCE_TRANSITIONS = {
          ("sha256:ca9f949ac331742dc597c1ec280bfc5cbdd6c6ef87e30dbea7411b67dee12578",
           "sha256:0c9001b8996adf279bbaa574f77f931c056fa943d7601009908a8b7cd3d6c44d"),
          ("sha256:a562b76e9afddd9c67ee8b20505c1dc7a1a55200f4cd81df6b153794f87808b8",
-          "sha256:0c9001b8996adf279bbaa574f77f931c056fa943d7601009908a8b7cd3d6c44d")),
+          "sha256:0c9001b8996adf279bbaa574f77f931c056fa943d7601009908a8b7cd3d6c44d"),
+          ("sha256:fe86114f564a2c6ae01428cb0eecad38ffc0b0662023bcc3f90737534f105c51",
+          "sha256:0c1f49ca8e9d4880dc7794f6c9219579b7995ee3aabfcfd14bd1b9ba0a5702f0"),
+          ("sha256:0227440e8873e628834d62cb6dbf6d5c6e6bd4f9636751b697cfd2aac02026b3",
+          "sha256:d3d8de7862557b3861bac84d16b0bf6c1931422b41b4b965f48e7d2390790f3e")),
     ),
     "vstd-package-polish-controller": (
         ("ACTUATOR", "CONTROLLER", "MEASUREMENT", "POLICY", "PROTOCOL", "SENSOR", "TRANSACTION"),
@@ -8738,7 +8760,8 @@ def _readopt_semantic_review_policy_primary(root, rows, previous, files, gaps, r
             "sha256:e8ccb0673a8c8dcde37562059d7a3ec4d84bb552c595cf1ca91484d3ace83580",
             "sha256:b441c7a5a573827eca07199003d189da36065676e5dbfbc650402b501324502d",
             "sha256:aa1fd85c3ace2027501d1d696f93c278b2fa9a4c9cc6f1e83494b59fd185e034",
-            "sha256:c9e6993dd215ffbd4f6ebf22fe4ca5016f648b351237cd6f03c2ffb1d0c51900")
+            "sha256:c9e6993dd215ffbd4f6ebf22fe4ca5016f648b351237cd6f03c2ffb1d0c51900",
+            "sha256:7134886acd2ba60dce982d54b8ff6b4d47c6740978a25227c1d7719d8bed2de9")
             or not isinstance(policy, dict) or old.get("evidence") != policy.get("evidence")):
         return
     paths = tuple(ref["path"] for ref in old["evidence"])
@@ -8752,8 +8775,7 @@ def _readopt_semantic_review_policy_primary(root, rows, previous, files, gaps, r
     changed = {ref["path"] for ref in old["evidence"] if files.get(ref["path"]) != ref["sha256"]}
     expected = {"src/verifier/runtime/package_original_kind_catalog.py",
                 "src/verifier/runtime/package_original_kind_catalog_repository_assets.py",
-                "src/verifier/runtime/package_original_kind_catalog_scripts_examples.py",
-                "src/verifier/runtime/package_semantic_review_records.py"}
+                "src/verifier/runtime/package_original_kind_catalog_scripts_examples.py"}
     selected = [gap for gap in gaps if gap["object_id"] == owner and "VERIFIER" in gap["classifications"]]
     markers = [{"status": "UNRESOLVED", "evidence": [], "reason":
                 f"Reopened: the semantics of {path} changed after this answer was reviewed, "
@@ -10751,6 +10773,7 @@ _REVIEWED_OWNERSHIP_DECLARATION_PREIMAGES = frozenset({
     "sha256:29688c302a893bab08b6d5664e062a4fd4c29092b2a44eb08bbcc239fdb5179f",
     "sha256:23f8539f295c0559af37e962fde4b88ccebb151829d75dddc51726efa0792681",
     "sha256:e5814c970ab1acc522dbbc70929637f88470924b4dc813703c9835437c107a00",
+    "sha256:1dea15c636b8f8c41982b2ab1b92c93b3ee83367dc84f57748ff23e4e73eb3e3",
 })
 
 

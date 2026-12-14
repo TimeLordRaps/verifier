@@ -181,6 +181,14 @@ def _sensor_review(
         "MEASUREMENT": f"{subject} normalizes live host-visible accelerator observations with explicit timestamps, units, missingness, and source diagnostics; this does not establish physical truth.",
         "SENSOR": f"{subject} actively acquires {acquisition} output from the current host, so acquisition, calibration-applicability, sampling, latency, and fault declarations are necessary.",
         "ACTUATOR": f"{subject} invokes one fixed read-only {acquisition} query and captures its response, so command, response, limits, and feedback declarations are necessary.",
+        "ASSET": f"{subject} records host-visible inventory observations and no holding, right, or custody claim, so identity, rights, units, and custody declarations are necessary to bound that absence.",
+        "LEDGER": f"{subject} keeps no ledger, history, or balance between calls, so history, state, ordering, and correction declarations are necessary to bound that absence.",
+        "POLICY": f"{subject} applies no policy rules and grants no exceptions, so scope, authority, precedence, and enforcement declarations are necessary to bound that absence.",
+        "PROTOCOL": f"{subject} exchanges one fixed read-only query with the vendor tool and keeps no protocol state, so participant, state, ordering, and failure declarations are necessary.",
+        "TRANSACTION": f"{subject} issues one fixed read-only query with no commit, abort, or retry semantics, so effect, commit, and replay declarations are necessary to bound that absence.",
+        "CONTROLLER": f"{subject} has no control or feedback loop and issues no control commands, so objective, feedback, timing, and intervention declarations are necessary to bound that absence.",
+        "MARKET": f"{subject} accepts no order, quote, counterparty, or settlement input, so access, matching, settlement, and disruption declarations are necessary to bound that absence.",
+        "AGENT": f"{subject} is invoked directly by the local caller process and itself executes the fixed read-only query, so the governing-agent boundary for its robot and financial kinds is the caller invocation itself.",
     }
     measurement_fields = {
         "phenomenon": f"Host-visible {vendor} accelerator identity, inventory, memory, software, and health fields returned by {acquisition}.",
@@ -225,6 +233,104 @@ def _sensor_review(
         "failure_states": "Missing executable, timeout, nonzero exit, and malformed output each return an explicit unsupported or error result; no partial command effect is left behind.",
         "recovery": "A later fresh query after the operator fixes availability or compatibility; no command state is retained between calls.",
     }
+    asset_fields = {
+        "identity": "Inventory observations identify host-visible devices by vendor-reported identifiers; no asset holding identity is recorded.",
+        "rights": "No right, title, or claim over any asset is recorded or transferred; observations confer no rights.",
+        "units": "Memory quantities are integer bytes as reported by the vendor tool; no asset quantity or denomination is recorded.",
+        "precision": "Values are the vendor tool's reported integers and strings; no asset precision or rounding rule is applied.",
+        "issuance_authority": "The adapter issues no asset and holds no issuance authority.",
+        "supply_changes": "No supply is created, redeemed, or changed; each call returns a fresh observation only.",
+        "redemption": "No redemption path exists; observations are not redeemable claims.",
+        "backing_claims": "No backing claim is made; inventory observations do not imply custody or backing of any asset.",
+        "custody": "The adapter takes no custody of any asset; captured output is a transient local tempfile.",
+        "control": "No asset control is exercised; the query cannot move, freeze, or encumber any holding.",
+        "encumbrances": "No encumbrance is created or recorded.",
+        "reconciliation": "No holding reconciliation exists; repeated calls are independent fresh observations.",
+    }
+    ledger_fields = {
+        "history": "No ledger is maintained; each call returns one bounded observation with no retained history.",
+        "state": "No ledger state is kept between calls; the adapter is stateless across invocations.",
+        "ordering": "No ledger ordering exists; a single query has no predecessor or successor entries.",
+        "authority": "The adapter holds no ledger authority and appends to no authoritative history.",
+        "units": "No account units exist; reported memory fields are integer bytes from the vendor tool.",
+        "balance_rules": "No balances are kept and no balance rule is applied.",
+        "rounding": "No rounding is performed; vendor-reported integers are passed through.",
+        "sources_and_sinks": "No value sources or sinks exist; the query creates and destroys no recorded value.",
+        "corrections": "No corrections are issued; a later call is a fresh observation, not a correction.",
+        "replay": "No ledger replay exists; repeated calls re-query the host interface.",
+        "reconciliation": "No ledger reconciliation is performed.",
+        "recovery": "No ledger recovery exists; failure returns an explicit unsupported or error result.",
+    }
+    policy_fields = {
+        "scope": "The adapter applies no policy rules; its scope is one fixed read-only inventory query.",
+        "decision_inputs": "No policy decision inputs are consumed; the only input is the caller's discovery invocation.",
+        "precedence": "No rule precedence exists because no rules are evaluated.",
+        "defaults": "No policy defaults are applied; fixed query arguments are constants in source.",
+        "authority": "The adapter holds no policy authority and grants no exception.",
+        "exceptions": "No exceptions to any policy are defined or granted.",
+        "revisions": "No policy revisions exist; behavior changes only with source changes.",
+        "activation": "No policy activation state exists.",
+        "enforcement_points": "No enforcement point exists; the adapter neither permits nor denies any operation beyond returning observations.",
+        "decision_evidence": "No policy decisions are recorded; results are inventory observations with diagnostics.",
+        "bypass_handling": "No bypass handling exists because no policy is enforced.",
+        "unavailable_behavior": "When the vendor tool is unavailable the adapter returns an explicit unsupported result; no policy fallback applies.",
+    }
+    protocol_fields = {
+        "participants": "Participants are the local caller process and the vendor management executable; no network peer exists.",
+        "roles": "The caller invokes discovery; the vendor tool answers one static query. No other roles exist.",
+        "states": "The adapter is stateless between calls; within a call it moves from invocation to captured response to parsed result or explicit failure.",
+        "transitions": "One fixed transition per call: launch query, capture response, parse, normalize, return. No other transitions exist.",
+        "message_authority": "The vendor tool's stdout is the only message; it is treated as host-interface data, not authenticated authority.",
+        "ordering": "A single synchronous query has no message ordering; concurrent calls are independent.",
+        "replay": "No protocol replay exists; a repeated call is a fresh query.",
+        "compatibility": "Compatibility is bounded to the vendor tool's current output format; format drift yields explicit failure.",
+        "failure_assumptions": "Missing executable, timeout, nonzero exit, and malformed output are assumed possible and reported explicitly.",
+        "safety": "The read-only query changes no device state; safety rests on the fixed argument list containing no write command.",
+        "liveness": "No liveness guarantee beyond the bounded subprocess timeout is claimed.",
+        "recovery": "Recovery is a later fresh query; no protocol state is retained or resumed.",
+    }
+    transaction_fields = {
+        "effects": "Local process invocation and a captured-stdout tempfile only; no accelerator or external state is written.",
+        "preconditions": "The vendor executable must be present and runnable; no transactional precondition is checked or enforced.",
+        "authorization": "The caller invokes discovery locally; no transaction authorization is granted or verified.",
+        "resources": "One subprocess and one temporary file per call; no transactional resources are held.",
+        "commit": "No commit exists; the returned observation is complete on successful parse or an explicit failure.",
+        "abort": "Timeout or parse failure aborts the call with an explicit unsupported or error result; no partial effect persists.",
+        "finality": "No transactional finality exists; observations are current only for their invocation.",
+        "partial_failure": "A failed query leaves no partial device effect; the tempfile is discarded.",
+        "duplicate_detection": "No duplicate detection exists; repeated calls are independent fresh queries.",
+        "idempotency": "The read-only query is naturally idempotent with respect to device state; no idempotency key is used.",
+        "retry_limits": "No automatic retry exists; the caller may issue a fresh call.",
+        "replay": "No transaction replay exists; repeated calls re-query the host interface.",
+    }
+    controller_fields = {
+        "objectives": "No control objective exists; the adapter returns inventory observations and controls nothing.",
+        "feedback": "No feedback loop exists; the parse loop iterates returned records and is not control feedback.",
+        "commands": "No control commands are issued; the only subprocess is the fixed read-only query.",
+        "authority": "The adapter holds no control authority over any device or process.",
+        "timing": "One synchronous query per call, bounded by the adapter timeout; no control timing exists.",
+        "stability_assumptions": "No stability assumption is made; no loop is closed.",
+        "operating_envelope": "No operating envelope is enforced; supported inputs are the fixed query and its bounded response.",
+        "saturation": "No saturation path exists; concurrent calls are independent fresh queries.",
+        "feedback_loss": "No feedback exists to lose; missing or malformed output is an explicit failure.",
+        "arbitration": "No arbitration exists; no competing control inputs are accepted.",
+        "intervention": "No intervention mechanism exists; the adapter cannot adjust any device parameter.",
+        "failure_behavior": "Failure returns an explicit unsupported or error result and changes no device state.",
+    }
+    market_fields = {
+        "participant_access": "No market participants exist; the only caller is the local process invoking discovery.",
+        "order_states": "No orders exist and no order states are tracked.",
+        "validation": "No order validation occurs; the fixed query arguments are constants in source.",
+        "cancellation": "No cancellation path exists; a running query is bounded by the subprocess timeout.",
+        "matching": "No matching occurs; no orders are paired.",
+        "price_formation": "No prices are formed or reported.",
+        "allocation": "No allocation occurs.",
+        "manipulation_controls": "No manipulation controls exist because no market exists.",
+        "settlement_dependencies": "No settlement dependencies exist.",
+        "finality": "No settlement finality exists; observations are current only for their invocation.",
+        "participant_failure": "No participants exist to fail; tool failure is an explicit unsupported result.",
+        "disruption": "No market disruption handling exists.",
+    }
     for name, text in overrides.items():
         if name in measurement_fields:
             measurement_fields[name] = text
@@ -239,6 +345,13 @@ def _sensor_review(
             _declarations("MEASUREMENT", measurement_fields),
             _declarations("SENSOR", sensor_fields),
             _declarations("ACTUATOR", actuator_fields),
+            _declarations("ASSET", asset_fields),
+            _declarations("LEDGER", ledger_fields),
+            _declarations("POLICY", policy_fields),
+            _declarations("PROTOCOL", protocol_fields),
+            _declarations("TRANSACTION", transaction_fields),
+            _declarations("CONTROLLER", controller_fields),
+            _declarations("MARKET", market_fields),
         ),
         refuted,
     )
@@ -255,11 +368,8 @@ _AMD = _sensor_review(
         "latency": "The amd-smi subprocess.run call is bounded by timeout=_DISCOVERY_TIMEOUT_SECONDS, 30 seconds (hardware/adapters/amd.py:23, hardware/adapters/amd.py:100), over the call at hardware/adapters/amd.py:95-101; expiry returns an unsupported result (hardware/adapters/amd.py:102-108). This declaration claims no stronger termination guarantee for helper processes, and device-internal observation latency is not measured.",
     },
     {
-        "TRANSACTION": "The adapter issues one fixed read-only amd-smi static --json query with no set, reset, or write argument (hardware/adapters/amd.py:95-101) and writes no accelerator or external state. Its filesystem effects are the captured-stdout tempfile.TemporaryFile (hardware/adapters/amd.py:93-110) and, on both the live and fixture paths, the unowned in-memory normalization helper defined in the NVIDIA adapter module and imported at hardware/adapters/amd.py:20, invoked at hardware/adapters/amd.py:67-72 and hardware/adapters/amd.py:152-157, which writes a TemporaryDirectory fixture removed on exit.",
-        "CONTROLLER": "hardware/adapters/amd.py has one discover() path (hardware/adapters/amd.py:43-157) with no control or feedback loop, feedback input, or command selection; its only subprocess call reads static inventory (hardware/adapters/amd.py:95-101). The parse loop at hardware/adapters/amd.py:126 iterates over returned records and is not a control loop.",
         "ROBOT": "hardware/adapters/amd.py contains no agent, harness, controller, or actuator identifier; its only process effect is the read-only amd-smi query at hardware/adapters/amd.py:95-101.",
         "FINBOT": "hardware/adapters/amd.py contains no price, order, balance, transfer, payment, settlement, or currency term and no agent identifier; its outputs are device inventory records (hardware/adapters/amd.py:124-157).",
-        "MARKET": "AmdAdapter.discover (hardware/adapters/amd.py:43-157) takes a fixture or a fixed host query and returns one inventory result; it accepts no order, quote, counterparty, price, or settlement input (hardware/adapters/amd.py:39-41, hardware/adapters/amd.py:43).",
     },
 )
 _NVIDIA = _sensor_review(
@@ -275,11 +385,8 @@ _NVIDIA = _sensor_review(
         "latency": "The nvidia-smi subprocess.run call is bounded by timeout=_DISCOVERY_TIMEOUT_SECONDS, 30 seconds (hardware/adapters/nvidia.py:26, hardware/adapters/nvidia.py:71), over the call at hardware/adapters/nvidia.py:62-72; expiry returns an unsupported result (hardware/adapters/nvidia.py:73-79). This declaration claims no stronger termination guarantee for helper processes, and device-internal observation latency is not measured.",
     },
     {
-        "TRANSACTION": "hardware/adapters/nvidia.py:61-71 issues one read-only --query-gpu CSV query with no set or reset flag (hardware/adapters/nvidia.py:62-66). Its filesystem effects are the captured-stdout tempfile.TemporaryFile (hardware/adapters/nvidia.py:59-80) and, during normalization on both the live and fixture paths, a TemporaryDirectory fixture written and removed on exit (hardware/adapters/nvidia.py:186-189).",
-        "CONTROLLER": "hardware/adapters/nvidia.py has one discover() path (hardware/adapters/nvidia.py:45-122) and one subprocess.run call (hardware/adapters/nvidia.py:61-71) with no control or feedback loop, feedback input, or command selection; the parse loop at hardware/adapters/nvidia.py:91 iterates over returned rows and is not a control loop. It returns inventory rows.",
         "ROBOT": "hardware/adapters/nvidia.py contains no agent, harness, controller, or actuator identifier; its only process effect is the read-only nvidia-smi query at hardware/adapters/nvidia.py:62-72.",
         "FINBOT": "hardware/adapters/nvidia.py contains no price, order, balance, transfer, payment, settlement, or currency term and no agent identifier; its outputs are GPU identity and version attributes (hardware/adapters/nvidia.py:96-121).",
-        "MARKET": "NvidiaAdapter.discover (hardware/adapters/nvidia.py:45-122) runs one read-only identity query and returns GPU identity records; it accepts no order, quote, counterparty, price, or settlement input (hardware/adapters/nvidia.py:39-43, hardware/adapters/nvidia.py:45).",
     },
 )
 
@@ -927,7 +1034,7 @@ _REVIEWS = dict(
 )
 
 _STATIC_DEMOTIONS: dict[str, frozenset[str]] = {
-    "vstd-amd-live-sensor": frozenset({"CONTROLLER", "FINBOT", "MARKET", "ROBOT", "TRANSACTION"}),
+    "vstd-amd-live-sensor": frozenset(),
     "vstd-anchor-history-ledger": frozenset({"ASSET", "FINBOT", "MARKET", "ROBOT"}),
     "vstd-artifact-network-history": frozenset({"ASSET", "MARKET"}),
     "vstd-assurance-event-ledger": frozenset({"ASSET", "FINBOT", "MARKET", "ROBOT"}),
@@ -936,7 +1043,7 @@ _STATIC_DEMOTIONS: dict[str, frozenset[str]] = {
     "vstd-dataset-provenance-policy": frozenset({"MARKET"}),
     "vstd-firmware-emulator-accounting": frozenset({"ASSET", "FINBOT", "MARKET", "ROBOT", "SENSOR"}),
     "vstd-governance-policy": frozenset({"FINBOT", "MARKET", "ROBOT"}),
-    "vstd-nvidia-live-sensor": frozenset({"CONTROLLER", "FINBOT", "MARKET", "ROBOT", "TRANSACTION"}),
+    "vstd-nvidia-live-sensor": frozenset(),
     "vstd-precommitment-ledger": frozenset({"ASSET", "FINBOT", "MARKET", "ROBOT"}),
     "vstd-retention-policy": frozenset({"ASSET", "FINBOT", "MARKET", "ROBOT", "SENSOR"}),
     "vstd-sim-resource-measurement": frozenset({"MARKET"}),
@@ -2090,6 +2197,7 @@ def apply_package_semantic_review_records(
                 )
 
         preserve_decisions: set[str] = set()
+        preserve_refutations: set[str] = set()
         unlisted_evidence: dict[str, list[dict[str, str]]] = {}
         preserve_obligations: set[str] = set()
         remove_obligations: set[str] = set()
@@ -2105,7 +2213,7 @@ def apply_package_semantic_review_records(
             decision = classification.get(kind)
             if basis == "UNRESOLVED":
                 if _prior_refutation(decision, kind, historic, evidence_by_path, object_id):
-                    pass
+                    preserve_refutations.add(kind)
                 elif not _unresolved_candidate(
                     decision, files, owned, object_id=object_id, kind=kind
                 ):
@@ -2150,6 +2258,9 @@ def apply_package_semantic_review_records(
                     ):
                         preserve_obligations.add(obligation_id)
                 elif binding is not None:
+                    if kind in preserve_refutations:
+                        remove_obligations.add(obligation_id)
+                        continue
                     code = (
                         "PACKAGE_SEMANTIC_RECORD_REVIEW_REFUTED_DECLARATION_CONFLICT:"
                         if basis == "DOES_NOT_APPLY"
@@ -2163,6 +2274,7 @@ def apply_package_semantic_review_records(
             "review": review,
             "screen": screen,
             "preserve_decisions": preserve_decisions,
+            "preserve_refutations": preserve_refutations,
             "unlisted_evidence": unlisted_evidence,
             "preserve_obligations": preserve_obligations,
             "remove_obligations": remove_obligations,
@@ -2194,6 +2306,8 @@ def apply_package_semantic_review_records(
         for kind in REVIEW_KINDS:
             if kind in plan["preserve_decisions"]:
                 continue
+            if kind in plan["preserve_refutations"]:
+                continue
             if _basis(review, kind) == "UNRESOLVED":
                 row["classification"][kind] = {
                     "status": "UNRESOLVED",
@@ -2218,8 +2332,14 @@ def apply_package_semantic_review_records(
                 ],
                 "declaration": dict(declaration),
             }
+        registry = namespace_registry()
         for kind in review.applicable:
-            if kind != row["kind"] and kind not in row["specializations"]:
+            if (
+                kind != row["kind"]
+                and kind not in row["specializations"]
+                and kind in registry
+                and registry[kind].extends is not None
+            ):
                 row["specializations"].append(kind)
 
     # Return-time binding is checked after copy construction too. The caller

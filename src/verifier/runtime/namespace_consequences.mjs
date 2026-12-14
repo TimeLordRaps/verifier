@@ -98,7 +98,7 @@ export function deriveConsequences(manifest, registry, surfaces, parents, compar
   }
   const typedFinancial = new Set([...financialReachable].filter(id =>
     [...financialKinds].some(kind => structural.get(id).has(kind))
-    && !nonstructural.has(id + "\nFINBOT")));
+    && rowsById.get(id)?.classification?.FINBOT?.status === "APPLIES" && !nonstructural.has(id + "\nFINBOT")));
   const endpointDomains = new Map([
     ["REAL_PHYSICAL", new Set([
       ...typedPhysical,

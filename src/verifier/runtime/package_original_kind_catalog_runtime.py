@@ -310,10 +310,12 @@ _ADDED_BEHAVIORAL_DELEGATION_SHA256 = (
     "sha256:19f121645632ef499d6dc60ff5fc8b7ab7c0ed8a3fc34cdf9d023cbf44687775"
 )
 _AMD_VENDOR_OBLIGATION_KINDS = (
-    "ACTOR", "AGENT", "ARCH", "BENCH", "BOT", "COLLECTIVE", "DATA", "ENV",
+    "ACTOR", "ARCH", "BENCH", "BOT", "COLLECTIVE", "DATA", "ENV",
     "EVENT", "GRAPH", "HARNESS", "HUMAN", "HYPER", "IDENTITY", "MODEL",
     "OWNER", "RECEIPT", "ROLE", "SIM", "SPACE", "TIME", "TOKEN", "TRAIN", "VERIFIER",
 )
+# ROBOT and FINBOT are excluded for both live sensors by their verbatim
+# consequence boundary ("commands no device"); see _EXCLUSION_REVIEWS.
 _AMD_VENDOR_SOURCE_SHA256 = (
     "sha256:66893bdf5e0c5f52c4f4ebc347e7aa82693e27c1fd885d00257d530fa3b07132"
 )
@@ -1327,7 +1329,13 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
         (
             "MEASUREMENT",
         ),
-        (),
+        (
+            (
+                "AGENT",
+                APPLIES,
+                "amd.py AmdAdapter is invoked directly by the local caller process and itself executes the fixed read-only amd-smi query subprocess, so the adapter process is the acting agent for this row.",
+            ),
+        ),
         (
             _question("ACTOR", APPLIES),
             _question("AGENT", APPLIES),
@@ -3437,10 +3445,16 @@ RUNTIME_ORIGINAL_KIND_AUDITS = (
         (
             "MEASUREMENT",
         ),
-        (),
+        (
+            (
+                "AGENT",
+                APPLIES,
+                "nvidia.py NvidiaAdapter is invoked directly by the local caller process and itself executes the fixed read-only nvidia-smi query subprocess, so the adapter process is the acting agent for this row.",
+            ),
+        ),
         (
             _question("ACTOR", UNRESOLVED),
-            _question("AGENT", UNRESOLVED),
+            _question("AGENT", APPLIES),
             _question("ARCH", UNRESOLVED),
             _question("BENCH", UNRESOLVED),
             _question("BOT", UNRESOLVED),
@@ -7117,13 +7131,13 @@ def _catalog_check() -> None:
         unresolved += sum(
             question.status == UNRESOLVED for question in row.questions
         )
-    if established != 264:
+    if established != 265:
         raise AssertionError("runtime original-kind APPLIES denominator differs")
     if len(_BEHAVIORAL_BY_CELL) != len(_BEHAVIORAL_EVIDENCE):
         raise AssertionError("runtime behavioral evidence cell is duplicated")
     if excluded != len(_EXCLUSION_REVIEWS):
         raise AssertionError("runtime original-kind DOES_NOT_APPLY denominator differs")
-    if unresolved != 2844:
+    if unresolved != 2843:
         raise AssertionError("runtime original-kind unresolved denominator differs")
 
 
