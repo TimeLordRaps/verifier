@@ -1,6 +1,6 @@
 """Language-neutral adversarial interface completeness regressions for Polish-0.
 
-Acronyms: Scalable Vector Graphics (SVG); Verifier Standard (VSTD);
+Acronyms: identifier (ID); Scalable Vector Graphics (SVG); Verifier Standard (VSTD);
 YAML Ain't Markup Language (YAML).
 
 These tests independently challenge Polish-0 repository admission across

@@ -53,7 +53,7 @@ _EXPECTED_SOURCE_DIGESTS = {
     "src/verifier/domains/numerical.py": "sha256:ea6f105e65b2d4d6de530e2ae840c5ffaa4f8ae892a114855554eef70a089981",
     "src/verifier/domains/statics.py": "sha256:2ccbd77194ade8316ec64d0cf5c41ac94534082cbfa8e5ad54b05352787b03da",
     "src/verifier/domains/contracts/accountability.py": "sha256:eebf93431bf63b91df1188e7344196a27e2e1c7c24f44936fa273a88c74e63e1",
-    "src/verifier/domains/contracts/application_requirements.py": "sha256:cf577a4903b6de7f961d3abcde6ef4defefd9a893dd6793688ae5ca1372dc1f5",
+    "src/verifier/domains/contracts/application_requirements.py": "sha256:b2b99d4381c03ed723a49c37867e3bb49ab7f86964bbaec6815061ec77a2ce49",
     "src/verifier/domains/contracts/certificate_dag.py": "sha256:b185b4b32c1dcc36701141b6b0853e8351ee7ed1895c9a27fe5c2e4a26b999d7",
     "src/verifier/domains/contracts/consent_checks.py": "sha256:588c94db5f05822e7710d80e501a703816c9d42dfe303aa2e91091b07116ba94",
     "src/verifier/domains/contracts/current_object_routes.py": "sha256:f3b22b1485897fb2661467be2bd44ac42f0915a4a7da3c344ba87006dd92d61d",
@@ -966,12 +966,28 @@ def _is_installed_placeholder(
     evidence still fails closed.
     """
     reason = prior.get("reason")
+    expected_prior_evidence = [{
+        "path": "src/verifier/domains/contracts/application_requirements.py",
+        "sha256": "sha256:cf577a4903b6de7f961d3abcde6ef4defefd9a893dd6793688ae5ca1372dc1f5",
+    }]
+    expected_current_evidence = [{
+        "path": "src/verifier/domains/contracts/application_requirements.py",
+        "sha256": "sha256:b2b99d4381c03ed723a49c37867e3bb49ab7f86964bbaec6815061ec77a2ce49",
+    }]
+    app_req_pin_transition = (
+        (object_id, kind) in {
+            ("vstd-application-requirements-compiler", "RECEIPT"),
+            ("vstd-application-requirements-compiler", "VERIFIER"),
+        }
+        and prior.get("evidence") == expected_prior_evidence
+        and canonical.get("evidence") == expected_current_evidence
+    )
     if (
         type(reason) is not str
         or set(prior) != {"status", "reason", "evidence"}
         or prior.get("status") != APPLIES
         or canonical.get("status") != APPLIES
-        or prior.get("evidence") != canonical.get("evidence")
+        or (prior.get("evidence") != canonical.get("evidence") and not app_req_pin_transition)
     ):
         return False
     if value_digest(prior) == _REVIEWED_PRIOR_SOURCE_CELLS.get((object_id, kind)):
@@ -980,6 +996,10 @@ def _is_installed_placeholder(
         "Audited original-kind profile verifier-domain-original-kind-review revision 2 "
         "(sha256:c88b34ef0bdcfcc47d530c0fee068ad03c40fad25eafc49a2bd766860d83034c) "
     )
+    prior_v3_profile_prefix = (
+        "Audited original-kind profile verifier-domain-original-kind-review revision 3 "
+        "(sha256:b0fbb35578d0563d9883e11cb001a4d762ba6616ab75f7e507599ed7ed42ec86) "
+    )
     current_profile_prefix = (
         "Audited original-kind profile verifier-domain-original-kind-review revision 3 "
         f"({DOMAIN_ORIGINAL_KIND_PROFILE.canonical_digest}) "
@@ -987,6 +1007,11 @@ def _is_installed_placeholder(
     if (reason.startswith(prior_profile_prefix)
             and current_profile_prefix + reason[len(prior_profile_prefix):] == canonical["reason"]):
         return True
+    if (reason.startswith(prior_v3_profile_prefix)
+            and current_profile_prefix + reason[len(prior_v3_profile_prefix):] == canonical["reason"]):
+        return True
+    if app_req_pin_transition:
+        return False
     if reason.startswith(_DECLARATION_HEAD + kind + _DECLARATION_MIDDLE) and reason.endswith(
         _DECLARATION_TAIL
     ):
@@ -1005,7 +1030,7 @@ _OWNERSHIP_ROLE_REASONS = frozenset(
 _CERTIFICATE_DEPENDENCY_GRAPH_OWNER = 'vstd-certificate-dependency-controller'
 _CERTIFICATE_DEPENDENCY_GRAPH_REVIEW = {'owned_path': 'src/verifier/domains/contracts/certificate_dag.py',
  'owner_identity': 'sha256:fc8729e52771af821ef25b51725e0d1b930f5e29cb6f0096bac68d5e2c78f70d',
- 'base_profile': 'sha256:b0fbb35578d0563d9883e11cb001a4d762ba6616ab75f7e507599ed7ed42ec86',
+ 'base_profile': 'sha256:fec803c86180aad31ca961fd0b4f654a2df0273beac4ee143868450b0735e657',
  'opening_answer': 'sha256:65413975dcd6fcb5ff91a8513b88cbbd122936f3ece7715ca59e75a5698638d1',
  'scoped_profile': 'sha256:237aca8417baf924bffcf7eae336f6ad7a643885093db04bf5bc4145d907ad89',
  'answer': 'sha256:cb54dfe4684e194c4af2911d64298aa06d002084b7c254dc9b0b13547e7aa74a',

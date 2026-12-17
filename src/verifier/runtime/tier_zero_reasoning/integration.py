@@ -25,7 +25,7 @@ from verifier.runtime.tier_zero_reasoning import conditional_dispatch, reasons_d
 
 _HERE = Path(__file__).resolve().parent
 ROOT_REASON_AUTHORITY_SCHEMA = "verifier-package-root-reason-authority-1"
-_MAX_ROOT_REASONS_BYTES = 32 * 1024 * 1024
+_MAX_ROOT_REASONS_BYTES = 64 * 1024 * 1024
 
 
 class RootReasonSelection(NamedTuple):

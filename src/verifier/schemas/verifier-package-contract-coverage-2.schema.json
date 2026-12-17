@@ -7,7 +7,7 @@
   "required": ["schema_version", "through_tier", "registry_digest", "profile_registry_digest", "collection_digest", "source_census_digest", "verifier_id", "expected_instance_count", "observed_instance_count", "denominator_status", "finite_check_status", "status", "normative_coverage", "contracts", "findings", "claim_boundary", "assessment_digest"],
   "properties": {
     "schema_version": {"const": "verifier-package-contract-coverage-2"},
-    "through_tier": {"type": "integer", "enum": [1, 2, 3]},
+    "through_tier": {"type": "integer", "enum": [1, 2, 3, 4]},
     "registry_digest": {"$ref": "#/$defs/digest"},
     "profile_registry_digest": {"$ref": "#/$defs/digest"},
     "collection_digest": {"$ref": "#/$defs/digest"},

@@ -36,7 +36,7 @@ _PINS = {
     "core/namespace.py": "8b308b945300ba024315875dd9fcd455db72309e269dffc15d5ee47a671358b6",
     "domains/contracts/object_facets.py": "ee31efbeceb35b756957a56e4b24d357263a575fc7b3c76a6bb7332c81884a1c",
     "domains/contracts/typed_facets.py": "9a90258e2ca02271bf4aa980709d595e338ceff095657401a65d14b29bd8c516",
-    "standard/NAMESPACE_OBJECTS.md": "d9ac55edfb09554d4c37da2f6059b01b3570816d68f1c6cf1109781ad3a57960",
+    "standard/NAMESPACE_OBJECTS.md": "93d1bd597642ebe74efd51df0bfbd69d0db63eb2ee6b55a7b648a6099c292dec",
     "standard/CURRENT_OBJECT_FACETS.md": "5c36d8816bc063c49c40d3c3787f6e2bec7db134c70165f0ec036823b420571d",
     "standard/CURRENT_TYPED_FACETS.md": "d23990c62e75cb723684f9998e4cb959b01664f20f42c568385f3cfb8f251cdd",
 }

@@ -9,7 +9,8 @@ Canonical decoded values are stable. Exact compressed bytes depend on the
 compressor/runtime provider; a changed encoding refuses exact plan/recovery
 rederivation rather than transferring authority between provider versions.
 
-Terminology: Boolean satisfiability problem (SAT); YAML Ain't Markup Language (YAML).
+Terminology: intermediate representation (IR); Boolean satisfiability problem (SAT);
+YAML Ain't Markup Language (YAML).
 """
 from __future__ import annotations
 from copy import deepcopy
@@ -387,7 +388,7 @@ def _read_review_regular(path: Path, *, root: Path, limit: int, target: Path | N
     This rejects observed movement and aliases; it does not provide atomic
     source continuity against a privileged concurrent writer.
     """
-    _need(type(limit) is int and 0 < limit <= 32 * 1024 * 1024, "SOURCE_REVIEW_READ_BOUND_INVALID")
+    _need(type(limit) is int and 0 < limit <= 64 * 1024 * 1024, "SOURCE_REVIEW_READ_BOUND_INVALID")
     _need(path.is_relative_to(root), "SOURCE_REVIEW_PATH_ESCAPES_ROOT")
     for component in reversed((path, *path.parents)):
         if component == root or root not in component.parents:
@@ -427,7 +428,7 @@ def _read_review_source(root: Path, path: str) -> bytes:
     source = root.joinpath(*path.split("/"))
     resolved = source.resolve(strict=True)
     _need(root in resolved.parents and resolved.is_file(), "SOURCE_REVIEW_PATH_ESCAPES_ROOT")
-    limit = 8 * 1024 * 1024 if Path(path).suffix in {".py", ".pyi"} else 32 * 1024 * 1024
+    limit = 8 * 1024 * 1024 if Path(path).suffix in {".py", ".pyi"} else 64 * 1024 * 1024
     return _read_review_regular(source, root=root, limit=limit, target=root / "objects.vstd")
 
 
@@ -1190,7 +1191,7 @@ def capture_owner_scope_review(root: Path, before: bytes, *,
             _need(owners[path] == {owner} and physical.get((metadata.st_dev, metadata.st_ino)) == {owner},
                   "OWNER_SCOPE_TRANSFER_REFUSED")
             bindings.append({"path": path, "sha256": expected})
-    ledger = _read_review_regular(root / "reasons.vstd", root=root, limit=32 * 1024 * 1024, target=root / "objects.vstd")
+    ledger = _read_review_regular(root / "reasons.vstd", root=root, limit=64 * 1024 * 1024, target=root / "objects.vstd")
     stable = _owner_scope_stable_body(specs, audits, cohort=cohort, ledger_digest=_review_bytes_digest(ledger), graph_context=graph_context, harness_current_proof=harness_current_proof)
     _need(stable["source_bindings"] == bindings, "OWNER_SCOPE_CAPTURE_DIFFERS")
     body = {**stable, "before_digest": _review_bytes_digest(before)}

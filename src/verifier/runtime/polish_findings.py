@@ -30,7 +30,9 @@ MAX_RELATED = 16
 MAX_NODES = 100000
 MAX_DEPTH = 32
 MAX_OUTPUT_BYTES = 32 * 1024 * 1024
+_REFRESH_BLOCKED = "verifier-polish-manifest-refresh-blocked-1"
 SUPPORTED = frozenset({
+    _REFRESH_BLOCKED,
     "verifier-polish-workflow-report-1", "verifier-polish-preparation-1",
     "verifier-polish-assessment-1", "verifier-polish-assessment-2",
     "verifier-polish-requirements-assessment-1", "verifier-quality-report-1",
@@ -61,6 +63,7 @@ _REQUIREMENT_PINS = {"policy_sha256", "policy_digest", "profile_digest", "qualit
 _WORKFLOW_MECHANISMS = frozenset({"polish_workflow.py", "explanation_projection.py", "prdel_rules.py",
     "prdel.py", "prdel_graph.py", "prdel_coverage.py", "quality_checks.py", "gate_pipeline.py", "gate.py"})
 _EMITTERS = {
+    _REFRESH_BLOCKED: "runtime/self_polish_tiers.py:_manifest_refresh_blocked_report",
     "verifier-polish-workflow-report-1": "runtime/polish_workflow.py:prepare_workflow",
     "verifier-polish-preparation-1": "runtime/polish_prepare.py:prepare_artifact",
     "verifier-polish-assessment-1": "runtime/polish.py:assess_polish",
@@ -177,6 +180,11 @@ def _decode(raw: bytes) -> dict[str, Any]:
     for key in ("report_digest", "assessment_digest"):
         if key in value and value[key] != _digest(canonical_bytes({k: v for k, v in value.items() if k != key})):
             raise ValueError("carried report digest differs")
+    if value["schema_version"] == _REFRESH_BLOCKED:
+        # Pure-Python structural validation avoids importing runtime cycles.
+
+        if not _valid_refresh_blocked_report(value):
+            raise ValueError("invalid blocked manifest-refresh report")
     return value
 
 
@@ -529,3 +537,200 @@ def handle_report_command(args: argparse.Namespace) -> int:
         rendered = json.dumps(report, sort_keys=True, allow_nan=False) if args.json else "[FAIL] " + report["reason"]
     print(rendered)
     return code
+
+
+_REFRESH_FINDING_FIELDS = frozenset({
+    "scope", "object_id", "object_kind", "coordinate", "obligation_id",
+    "obligation_name", "semantic_version", "gate_id", "status", "code",
+    "reason", "explanation", "next_action", "rerun_argv",
+})
+
+
+def _valid_refresh_finding(value: Any) -> bool:
+    if type(value) is not dict or set(value) != _REFRESH_FINDING_FIELDS:
+        return False
+    nullable = (
+        "object_id", "object_kind", "coordinate", "obligation_id",
+        "obligation_name", "semantic_version",
+    )
+    if any(value[k] is not None and type(value[k]) is not str for k in nullable):
+        return False
+    required = ("scope", "gate_id", "status", "code", "reason", "explanation", "next_action")
+    if (
+        any(type(value[k]) is not str or not value[k].strip() for k in required)
+        or value["reason"] != value["explanation"]
+        or value["status"] != "UNKNOWN"
+        or value["gate_id"] != "manifest-refresh"
+    ):
+        return False
+    rerun = value["rerun_argv"]
+    focused = (
+        type(rerun) is list
+        and len(rerun) == 6
+        and all(type(item) is str and item for item in rerun)
+        and rerun[:3] == ["vstd", "gate", "--object"]
+        and rerun[4] == "--obligation"
+        and rerun[3] == value["object_id"]
+        and rerun[5] == value["obligation_id"]
+    )
+    root_rerun = (
+        type(rerun) is list
+        and len(rerun) == 4
+        and rerun[:2] == ["vstd", "polish"]
+        and rerun[2] in {"0", "1", "2", "3"}
+        and rerun[3] == "--json"
+    )
+    return focused or root_rerun
+
+
+def _valid_refresh_native_execution(
+    value: Any, *, tier: int, blockers: list[str],
+) -> bool:
+    names = {0: "ADMISSION", 1: "FACETS", 2: "DYNAMICS", 3: "STATICS"}
+    fields = {
+        "schema_version", "tier", "tier_name", "execution_status", "status",
+        "evidence_digest", "reason", "blocking_prerequisite",
+        "execution_record_digest",
+    }
+    if type(value) is not dict or set(value) != fields:
+        return False
+    prerequisite = value.get("blocking_prerequisite")
+    prerequisite_fields = {
+        "tier", "tier_name", "required_status", "observed_status",
+        "failure_stage", "exception_type", "blockers", "report_digest",
+    }
+    if (
+        value.get("schema_version") != "verifier-self-polish-tier-execution-1"
+        or value.get("tier") != tier
+        or value.get("tier_name") != names[tier]
+        or value.get("execution_status") != "NOT_RUN"
+        or value.get("status") != "UNKNOWN"
+        or value.get("evidence_digest") is not None
+        or type(value.get("reason")) is not str
+        or not value["reason"]
+        or type(prerequisite) is not dict
+        or set(prerequisite) != prerequisite_fields
+        or prerequisite != {
+            "tier": 0,
+            "tier_name": "ADMISSION",
+            "required_status": "PASS",
+            "observed_status": "UNKNOWN",
+            "failure_stage": "ROOT_MANIFEST_REFRESH",
+            "exception_type": "PACKAGE_ASSESSMENT_INCOMPLETE",
+            "blockers": blockers,
+            "report_digest": None,
+        }
+    ):
+        return False
+    body = {k: v for k, v in value.items() if k != "execution_record_digest"}
+    return value["execution_record_digest"] == _digest(canonical_bytes(body))
+
+
+def _valid_refresh_blocked_report(value: Any) -> bool:
+    """Validate blocked manifest-refresh reports in pure Python."""
+    base_fields = {
+        "schema_version", "refresh_outcome_schema_version",
+        "refresh_outcome_status", "status", "blockers", "requested_tier",
+        "assessment_execution_status", "findings", "refresh_is_admission",
+        "refresh_is_polish", "polished", "release_authorized",
+        "deployment_authorized", "claim_boundary", "report_digest",
+    }
+    package_fields = {
+        "package_graph", "obligation_instances", "tier_results",
+        "denominator_status", "native_diagnostics",
+    }
+    if type(value) is not dict or value.get("requested_tier") not in {0, 1, 2, 3}:
+        return False
+    tier = value["requested_tier"]
+    if set(value) != base_fields | (package_fields if tier else set()):
+        return False
+    blockers = value.get("blockers")
+    findings = value.get("findings")
+    refresh_status = value.get("refresh_outcome_status")
+    if (
+        value.get("schema_version") != _REFRESH_BLOCKED
+        or value.get("status") != ("FAIL" if refresh_status == "FAIL" else "UNKNOWN")
+        or type(blockers) is not list
+        or not blockers
+        or len(blockers) != len(set(blockers))
+        or any(type(code) is not str or not code for code in blockers)
+        or value.get("assessment_execution_status") != "NOT_RUN"
+        or type(findings) is not list
+        or not findings
+        or not all(_valid_refresh_finding(row) for row in findings)
+        or value.get("refresh_is_admission") is not False
+        or value.get("refresh_is_polish") is not False
+        or value.get("polished") is not False
+        or value.get("release_authorized") is not False
+        or value.get("deployment_authorized") is not False
+        or type(value.get("claim_boundary")) is not str
+        or not value["claim_boundary"]
+        or (value.get("refresh_outcome_schema_version") is not None
+            and type(value["refresh_outcome_schema_version"]) is not str)
+        or (refresh_status is not None and type(refresh_status) is not str)
+    ):
+        return False
+    body = {k: v for k, v in value.items() if k != "report_digest"}
+    if value.get("report_digest") != _digest(canonical_bytes(body)):
+        return False
+    if tier == 0:
+        return True
+    names = {1: "FACETS", 2: "DYNAMICS", 3: "STATICS"}
+    tiers = value.get("tier_results")
+    if (
+        value.get("package_graph") is not None
+        or value.get("obligation_instances") != []
+        or value.get("denominator_status") != "NOT_RETAINED"
+        or type(tiers) is not list
+        or len(tiers) != tier
+    ):
+        return False
+    tier_fields = {
+        "tier", "tier_name", "instance_count", "status_counts", "status",
+        "checker_status_counts", "prerequisite_tiers", "execution_status",
+        "reason",
+    }
+    for depth, row in enumerate(tiers, 1):
+        if (
+            type(row) is not dict
+            or set(row) != tier_fields
+            or row.get("tier") != depth
+            or row.get("tier_name") != names[depth]
+            or row.get("instance_count") != 0
+            or row.get("status_counts") != {}
+            or row.get("status") != "UNKNOWN"
+            or row.get("checker_status_counts") != {}
+            or row.get("prerequisite_tiers") != list(range(depth))
+            or row.get("execution_status") != "NOT_RUN"
+            or type(row.get("reason")) is not str
+            or not row["reason"]
+        ):
+            return False
+    native = value.get("native_diagnostics")
+    native_fields = {
+        "schema_version", "claim_scope", "transport", "status",
+        "tier_execution", "prerequisites", "claim_boundary", "report_digest",
+    }
+    if (
+        type(native) is not dict
+        or set(native) != native_fields
+        or native.get("schema_version") != "verifier-native-diagnostic-reference-1"
+        or native.get("claim_scope") != "SOURCE_NATIVE_DIAGNOSTICS_NOT_PACKAGE_INSTANCES"
+        or native.get("transport") != "NOT_RUN_LEDGER"
+        or native.get("status") != "UNKNOWN"
+        or native.get("prerequisites") != {}
+        or type(native.get("claim_boundary")) is not str
+        or not native["claim_boundary"]
+        or type(native.get("tier_execution")) is not dict
+        or set(native["tier_execution"]) != {str(depth) for depth in range(tier + 1)}
+    ):
+        return False
+    if not all(
+        _valid_refresh_native_execution(
+            native["tier_execution"][str(depth)], tier=depth, blockers=blockers,
+        )
+        for depth in range(tier + 1)
+    ):
+        return False
+    native_body = {k: v for k, v in native.items() if k != "report_digest"}
+    return native["report_digest"] == _digest(canonical_bytes(native_body))

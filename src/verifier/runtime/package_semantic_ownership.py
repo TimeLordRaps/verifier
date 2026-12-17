@@ -1394,7 +1394,7 @@ _HARNESS_REVIEWED_SURFACE_VECTOR = ('file:extensions/languages/pyproject.toml', 
 # The current source adds two definitions at the existing call-digest boundary.
 # Preserve every earlier surface in its original order for historical review.
 _HARNESS_AST_SOURCE = "src/verifier/runtime/package_harness_applicability.py"
-_HARNESS_AST_SOURCE_DIGEST = "sha256:475de1bd3ff5f8f5e2a1ee5b44cdaf680483add88a2a0498d996b8f9a211be00"
+_HARNESS_AST_SOURCE_DIGEST = "sha256:af475d3394da0475c799dcff561acb5be06750d6e86cd94810881b900a6509bc"
 _HARNESS_AST_ANCHOR = _HARNESS_REVIEWED_SURFACE_VECTOR.index("python:" + _HARNESS_AST_SOURCE + ":_call_digest")
 _HARNESS_CURRENT_APPLICABILITY_SURFACES = (
     *_HARNESS_REVIEWED_SURFACE_VECTOR[:_HARNESS_AST_ANCHOR],
@@ -1569,6 +1569,10 @@ def _harness_source_context(
                 "sha256:62a9f148c0c8e558e15d2cb84d7c61578abd2855a35c50a82e2ee83877f245de",
                 "sha256:e4f2ef84dff940ab7b9a5254216100cc3c1bca1c7a6ec30fa254e02c4c3e1183",
             ),
+            "sha256:1789bf090cad4911510fbcc8d20f3daf8fc958447e2f1220c54725c8643161bd":
+                migration._RELEASE_200_MARKER_LINEAGE_LAUNCH_VIEW,
+            "sha256:7d0672f6250f7d0e31bb351558b2576c0edfe66c8767ad3a9d2d9a32a17e98fc":
+                migration._RELEASE_200_MARKER_LINEAGE_LAUNCH_VIEW,
         }.get(observed_launch_digest)
         if reviewed_successor is not None:
             selected = migration._selected_retained_harness(namespace_document)

@@ -794,3 +794,19 @@ def test_residue_finding_reports_token_and_reason(
         f"src/subject.py:1: {token} -- "
         "unregistered Tier-0 obligation-shaped identifier"
     ) in printed
+
+
+def test_namespace_closure_and_manifest_gate_cover_exact_tier_zero_union() -> None:
+    """Both cumulative Tier-0 selector families match runtime admission identities."""
+
+    from verifier.runtime import manifest_gate
+
+    gate = _gate()
+    gate.installed_non_object_identifiers.cache_clear()
+    gate.registered_obligation_selectors.cache_clear()
+    retained = gate.TIER_ZERO_OBLIGATIONS
+    namespace_selectors = gate.registered_obligation_selectors()
+    assert len(retained) == 9
+    assert len(namespace_selectors) == 9
+    assert retained <= gate.installed_non_object_identifiers()
+    assert retained | namespace_selectors == set(manifest_gate._admission_identities())

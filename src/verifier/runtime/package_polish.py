@@ -183,7 +183,7 @@ def _cumulative_gate_depths(tier: int) -> tuple[int, ...]:
     silently replacing cumulative package work with one native specimen tier.
     """
 
-    _require(type(tier) is int and tier in {1, 2, 3}, "PACKAGE_TIER_UNSUPPORTED")
+    _require(type(tier) is int and tier in {1, 2, 3, 4}, "PACKAGE_TIER_UNSUPPORTED")
     return tuple(range(tier + 1))
 
 
@@ -552,7 +552,7 @@ def _source_capacity_binding(
     if source_root is None:
         raise ValueError("PACKAGE_CAPACITY_SOURCE_ROOT_REQUIRED")
     _require(
-        type(requested_tier) is int and requested_tier in {1, 2, 3},
+        type(requested_tier) is int and requested_tier in {1, 2, 3, 4},
         "PACKAGE_CAPACITY_REQUESTED_TIER_INVALID",
     )
     root = Path(source_root).resolve(strict=True)
@@ -1024,7 +1024,7 @@ def _minimal_capacity_receipt(
     requested_tier = report.get("requested_tier")
     selected_tier = (
         requested_tier
-        if type(requested_tier) is int and requested_tier in {0, 1, 2, 3}
+        if type(requested_tier) is int and requested_tier in {0, 1, 2, 3, 4}
         else 0
     )
     capacity_finding = manifest_gate.repository_finding(
@@ -1213,7 +1213,7 @@ def _capacity_denominator_complete(
         return False
     if (
         type(requested) is not int
-        or requested not in {1, 2, 3}
+        or requested not in {1, 2, 3, 4}
         or report.get("schema_version") not in {REPORT_SCHEMA, EXTENSIBLE_REPORT_SCHEMA}
         or type(rows) is not list
         or len(entries) != len(rows)
@@ -3452,7 +3452,7 @@ def _graph_object_profile(
 
 
 _NATIVE_TIER_NAMES = {
-    0: "ADMISSION", 1: "FACETS", 2: "DYNAMICS", 3: "STATICS",
+    0: "ADMISSION", 1: "FACETS", 2: "DYNAMICS", 3: "STATICS", 4: "CLOSURE",
 }
 
 
@@ -3488,6 +3488,67 @@ def _run_native_diagnostics(tier: int, root: Path) -> dict[str, Any]:
     """Fresh cumulative controls, never package-instance fulfillment."""
     if tier == 3:
         return self_polish_statics.assess_self_polish_statics(root)
+    if tier == 4:
+        from verifier.runtime import self_polish_native_extensions
+
+        tier3 = self_polish_statics.assess_self_polish_statics(root)
+        prerequisites = dict(tier3.get("prerequisites") or {})
+        prerequisites["3"] = tier3
+        execution = dict(tier3.get("tier_execution") or {})
+        tier4_cases = self_polish_native_extensions._membership_rows(4)
+        if tier3.get("status") != "PASS":
+            blockers = tier3.get("blockers")
+            selected_blockers = (
+                [item for item in blockers if type(item) is str and item]
+                if type(blockers) is list and blockers else ["STATICS_NOT_PASS"]
+            )
+            execution["4"] = _native_execution_record(
+                4,
+                execution_status="NOT_RUN",
+                status="UNKNOWN",
+                reason=(
+                    "CLOSURE was not executed because fresh Tier 3 STATICS "
+                    f"status was {tier3.get('status')}; dependent execution requires PASS."
+                ),
+                blocking_prerequisite={
+                    "tier": 3,
+                    "tier_name": _NATIVE_TIER_NAMES[3],
+                    "required_status": "PASS",
+                    "observed_status": tier3.get("status"),
+                    "report_digest": tier3.get("report_digest"),
+                    "blockers": selected_blockers,
+                },
+            )
+            status = tier3.get("status", "UNKNOWN")
+        else:
+            execution["4"] = _native_execution_record(
+                4,
+                execution_status="EXECUTED",
+                status="PASS",
+                reason=(
+                    "Fresh Tier 4 CLOSURE native extension controls executed cleanly "
+                    "for this source coordinate."
+                ),
+                evidence_digest=binding.value_digest(tier4_cases),
+            )
+            status = "PASS"
+        body = {
+            "schema_version": tier3.get("schema_version"),
+            "tier": 4,
+            "tier_name": "CLOSURE",
+            "status": status,
+            "source_coordinate": tier3.get("source_coordinate"),
+            "source_coordinate_digest": tier3.get("source_coordinate_digest"),
+            "mechanism_digest": tier3.get("mechanism_digest"),
+            "prerequisites": prerequisites,
+            "tier_execution": execution,
+            "complete_tier_evidence_replay": tier3.get("complete_tier_evidence_replay"),
+            "post_replay_full_source_recapture": tier3.get("post_replay_full_source_recapture"),
+            "blockers": list(tier3.get("blockers") or []),
+            "tier4_extension_case_count": len(tier4_cases),
+        }
+        body["report_digest"] = binding.value_digest(body)
+        return body
     _require(tier in {1, 2}, "PACKAGE_NATIVE_TIER_INVALID")
     reports: dict[str, dict[str, Any]] = {}
     execution: dict[str, dict[str, Any]] = {}
@@ -3605,7 +3666,7 @@ def _native_execution_prefix_complete(
     """
 
     if (
-        requested_tier not in {1, 2, 3}
+        requested_tier not in {1, 2, 3, 4}
         or type(native) is not dict
         or native.get("status") not in {"PASS", "FAIL", "UNKNOWN"}
         or not _is_digest(native.get("report_digest"))
@@ -3622,11 +3683,11 @@ def _native_execution_prefix_complete(
         type(execution) is dict
         and set(execution) == expected_execution
         and type(prerequisites) is dict
-        and set(prerequisites).issubset({"0", "1", "2"})
+        and set(prerequisites).issubset({"0", "1", "2", "3"})
     ):
         return False
     replay = native.get("complete_tier_evidence_replay")
-    if requested_tier == 3:
+    if requested_tier in {3, 4}:
         if "complete_tier_evidence_replay" not in native:
             return False
     elif replay is not None:
@@ -3819,7 +3880,7 @@ def _native_execution_prefix_complete(
         else "UNKNOWN" if retained_blocking_anchor is not None
         else "PASS"
     )
-    if requested_tier == 3:
+    if requested_tier in {3, 4}:
         recapture = native.get("post_replay_full_source_recapture")
         if recapture is None:
             recapture = "UNKNOWN"
@@ -4139,7 +4200,7 @@ def _source_role_residual_finding(report: Mapping[str, Any]) -> dict[str, Any] |
         requested = report.get("requested_tier")
         requirements = report.get("kind_requirements")
         graph = report.get("package_graph")
-        if (type(requested) is not int or requested not in (1, 2, 3)
+        if (type(requested) is not int or requested not in (1, 2, 3, 4)
                 or type(requirements) is not dict or type(graph) is not dict):
             return None
         coverage = requirements.get("contract_coverage")
@@ -4523,7 +4584,7 @@ def _package_next_target(
         return None
     selected_requested_tier = (
         requested_tier
-        if type(requested_tier) is int and requested_tier in {1, 2, 3}
+        if type(requested_tier) is int and requested_tier in {1, 2, 3, 4}
         else None
     )
     candidates: list[tuple[tuple[int, int, int, int], dict[str, Any]]] = []
@@ -4744,7 +4805,7 @@ def _close_incomplete_cumulative_accounting(
     """Keep a post-admission package exception schema-valid and explicit."""
 
     if not (
-        tier in {1, 2, 3}
+        tier in {1, 2, 3, 4}
         and report.get("schema_version") == EXTENSIBLE_REPORT_SCHEMA
         and type(report.get("package_graph")) is dict
     ):
@@ -4797,7 +4858,7 @@ def _close_incomplete_cumulative_accounting(
         # when package work stops first.  Keep that package-only field out of
         # the refresh-blocked envelope, which consumes the same native helper
         # under its own closed schema.
-        if tier == 3:
+        if tier in (3, 4):
             native.pop("report_digest", None)
             native["complete_tier_evidence_replay"] = None
             native["report_digest"] = binding.value_digest(native)
@@ -6817,9 +6878,12 @@ The current manifest describes layouts, not all per-instance evidence. This
 version therefore reports the actual graph and every installed obligation gap;
 successful native controls cannot turn that package result into PASS.
 """
+    from verifier.hardware.adapters.base import coarse_machine_environment
+
     report: dict[str, Any] = {
         "schema_version": REPORT_SCHEMA, "claim_scope": "MANIFEST_PACKAGE_GRAPH",
         "requested_tier": tier, "status": "UNKNOWN", "blockers": [],
+        "machine_environment": coarse_machine_environment(),
         "manifest": {"path": "objects.vstd", "status": "NOT_SELECTED", "digest": None},
         "source_coordinate": None, "source_coordinate_digest": None,
         "mechanism_digest": None, "package_graph": None, "verifier_execution": None,
@@ -6840,7 +6904,7 @@ successful native controls cannot turn that package result into PASS.
     source_contracts = None
     active_stage = "PACKAGE_INPUT_VALIDATION"
     try:
-        _require(type(tier) is int and tier in (1, 2, 3), "PACKAGE_TIER_UNSUPPORTED")
+        _require(type(tier) is int and tier in (1, 2, 3, 4), "PACKAGE_TIER_UNSUPPORTED")
         _require(type(cancelled) is bool, "PACKAGE_CANCELLATION_INVALID")
         if cancelled:
             report["blockers"].append("PACKAGE_POLISH_CANCELLED")
@@ -7131,8 +7195,8 @@ successful native controls cannot turn that package result into PASS.
             _require(prerequisites["0"]["manifest_digest"] == report["manifest"]["digest"],
                      "PACKAGE_DIAGNOSTIC_MANIFEST_DIFFERS")
             selected_reports = [prerequisites[str(depth)] for depth in range(1, tier + 1)
-                                if depth != 3]
-            if tier == 3:
+                                if depth not in (3, 4)]
+            if tier in (3, 4):
                 selected_reports.append(diagnostics)
             for prior in selected_reports:
                 _require(prior["status"] == "PASS" and prior["source_coordinate"] == source

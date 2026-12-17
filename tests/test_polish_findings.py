@@ -498,3 +498,44 @@ def test_cli_rendering_bound_refusal_is_structured_and_caught(tmp_path, monkeypa
     assert main(["polish", "report", str(source), *(["--json"] if json_output else [])]) == 1
     shown = capsys.readouterr().out
     assert "INVALID_OR_UNAVAILABLE_REPORT" in shown and "Traceback" not in shown
+
+
+@pytest.mark.parametrize("tier", [0, 3])
+def test_report_reads_blocked_refresh_without_claiming_execution(
+    tier, tmp_path, capsys,
+):
+    from verifier.runtime import self_polish_tiers
+
+    refresh = {
+        "schema_version": "verifier-package-manifest-refresh-outcome-1",
+        "status": "UNKNOWN",
+        "blockers": ["MANIFEST_REFRESH_REVIEW_REQUIRED"],
+        "refresh_is_admission": False,
+        "refresh_is_polish": False,
+    }
+    blocked = self_polish_tiers._manifest_refresh_blocked_report(
+        refresh, tier, default_package=tier != 0,
+    )
+    path = tmp_path / "blocked.json"
+    path.write_bytes(canonical_bytes(blocked))
+    from verifier.runtime.public_cli import main
+    command = ["polish", "report", str(path), "--json"]
+    assert main(command) == 2
+    output = json.loads(capsys.readouterr().out)
+    assert output["reported_status"] == "UNKNOWN"
+    assert output["authentication"] == "NOT_ESTABLISHED"
+    assert output["polished"] == "NOT_ASSESSED"
+    assert output["delta"]["fixed"] == []
+    carried = [hit for row in output["findings"] for hit in row["occurrences"]
+               if hit["pointer"] == "/findings/0"]
+    assert carried[0]["detail"]["rerun_argv"] == blocked["findings"][0]["rerun_argv"]
+    assert any(x["code"] == "ASSESSMENT_EXECUTION_STATUS" for x in output["findings"])
+
+    # Recomputing the envelope digest does not authenticate a false claim.
+    for field in ("polished", "release_authorized", "deployment_authorized"):
+        body = {key: value for key, value in blocked.items() if key != "report_digest"}
+        body[field] = True
+        mutated = {**body, "report_digest": reports._digest(canonical_bytes(body))}
+        path.write_bytes(canonical_bytes(mutated))
+        assert main(command) == 1
+        assert json.loads(capsys.readouterr().out)["reason"] == "INVALID_OR_UNAVAILABLE_REPORT"

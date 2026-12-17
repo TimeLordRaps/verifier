@@ -568,3 +568,47 @@ def test_ledger_binds_source_coordinate_not_placeholder() -> None:
 
     assert digest != "sha256:" + "a" * 64
     assert digest != BASE_RAW_DIGEST
+
+def test_reference_regeneration_requires_both_identical_files_and_cases():
+    builder = _builder()
+    runtime = ["cpython", 3, 12, 8]
+    expected = {"native_cases": "sha256:" + "1" * 64, "sim_patch": "sha256:" + "2" * 64}
+    assert builder._require_exact_reference(expected, dict(expected), [], runtime) is None
+    changed_source = {**expected, "sim_patch": "sha256:" + "3" * 64}
+    for sources, cases in ((changed_source, []), (expected, ["TRAIN:TRAIN-1.2"])):
+        with pytest.raises(builder.NativeReferenceMismatch) as refusal:
+            builder._require_exact_reference(expected, sources, cases, runtime)
+        assert refusal.value.diagnostic["observed_sources"] == sources
+        assert refusal.value.diagnostic["changed_case_ids"] == cases
+        assert refusal.value.diagnostic["release_authorized"] is False
+
+
+def test_reference_mismatch_cli_exits_nonzero_without_writing(
+    monkeypatch, tmp_path, capsys,
+):
+    import sys
+
+    builder = _builder()
+    target = tmp_path / "no-candidate"
+
+    def refuse():
+        builder._require_exact_reference(
+            {"native_cases": "sha256:" + "1" * 64},
+            {"native_cases": "sha256:" + "2" * 64},
+            ["TRAIN:TRAIN-1.3", "TRAIN:TRAIN-1.2"],
+            ["cpython", 3, 12, 8],
+        )
+
+    monkeypatch.setattr(builder, "qualify_host_sources", refuse)
+    monkeypatch.setattr(sys, "argv", ["build_self_polish_native_cases.py",
+                                      "--qualify-dir", str(target)])
+    assert builder.main() == 1
+    out = capsys.readouterr()
+    assert out.out == ""
+    data = json.loads(out.err)
+    assert data["code"] == "NATIVE_HOST_REFERENCE_REGENERATION_DIFFERS"
+    assert data["python_build"] == sys.version
+    assert data["changed_case_ids"] == ["TRAIN:TRAIN-1.2", "TRAIN:TRAIN-1.3"]
+    assert data["candidate_written"] is False
+    assert data["release_authorized"] is False
+    assert not target.exists()

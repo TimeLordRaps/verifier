@@ -2815,12 +2815,18 @@ def test_tier1_pass_wire_is_self_consumable_and_counts_final_newline(
 
     exact = {
         "status": "PASS", "selected_tier_status": "PASS",
-        "whole_tier_conformance": "PASS", "blockers": [], "padding": "",
+        "whole_tier_conformance": "PASS", "blockers": [], "padding": "é λ " * 20,
     }
-    without_newline = tiers._json_report_wire_bytes(exact)[:-1]
-    monkeypatch.setattr(tiers, "MAX_TIER1_REPORT_BYTES", len(without_newline))
+    compact = tiers._compact_json_report_wire_bytes(exact)
+    pretty = tiers._json_report_wire_bytes(exact)
+    assert len(compact) < len(pretty)
+    monkeypatch.setattr(tiers, "MAX_TIER1_REPORT_BYTES", len(compact))
+    assert tiers._guard_tier1_report_wire_capacity(exact) == exact
+    assert tiers._tier1_report_wire_bytes(exact) == compact
+
+    monkeypatch.setattr(tiers, "MAX_TIER1_REPORT_BYTES", len(compact) - 1)
     refused = tiers._guard_tier1_report_wire_capacity(exact)
-    assert len(tiers._json_report_wire_bytes(exact)) \
+    assert len(tiers._tier1_report_wire_bytes(exact)) \
         == tiers.MAX_TIER1_REPORT_BYTES + 1
     assert refused["status"] == refused["selected_tier_status"] == "FAIL"
     assert refused["whole_tier_conformance"] == "NOT_ESTABLISHED"

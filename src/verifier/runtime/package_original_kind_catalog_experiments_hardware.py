@@ -3,7 +3,7 @@
 Terminology: command-line interface (CLI); conjunctive normal form (CNF);
 Compute Unified Device Architecture (CUDA); directed acyclic graph (DAG);
 graphics processing unit (GPU); hash-based message authentication code (HMAC);
-Hypertext Transfer Protocol (HTTP); machine learning (ML); random number
+Hypertext Transfer Protocol (HTTP); identifier (ID); machine learning (ML); random number
 generator (RNG); Boolean satisfiability problem (SAT); unsatisfiable (UNSAT);
 uniform resource locator (URL); Coordinated Universal Time (UTC).
 
@@ -5387,14 +5387,15 @@ def _require_graph_topology_reason_scope(root: Path, reason_selection: Any) -> N
             or authority.get("only_authored_reason_input") is not True
             or ledger.resolve(strict=True) != ledger):
         raise ValueError("GRAPH_TOPOLOGY_SOLE_REASON_AUTHORITY_DIFFERS")
-    raw = _read_review_regular(ledger, root=root, limit=32 * 1024 * 1024,
+    raw = _read_review_regular(ledger, root=root, limit=64 * 1024 * 1024,
                                target=root / "objects.vstd")
     if authority.get("sha256") != "sha256:" + sha256(raw).hexdigest():
         raise ValueError("GRAPH_TOPOLOGY_SOLE_REASON_AUTHORITY_DIFFERS")
     claims = [row for row in reason_selection.classification_decisions
               if (row["object_id"], row["object_kind"]) == (_GRAPH_TOPOLOGY_OWNER, "GRAPH")]
     demands = [row for row in reason_selection.obligation_decisions
-               if row["object_id"] == _GRAPH_TOPOLOGY_OWNER and row["coordinate"].startswith("GRAPH-")]
+               if row["object_id"] == _GRAPH_TOPOLOGY_OWNER and row["coordinate"].startswith("GRAPH-")
+               and not row["coordinate"].startswith("GRAPH-4.")]
     if (len(claims) != 1 or len(demands) != 6
             or value_digest({"claims": claims, "demands": sorted(
                 demands, key=lambda item: item["coordinate"],
@@ -5969,14 +5970,15 @@ def _require_secondary_graph_reason_scope(
             or authority.get("only_authored_reason_input") is not True
             or ledger.resolve(strict=True) != ledger):
         raise ValueError("GRAPH_SOURCE_COHORT_SOLE_LEDGER_DIFFERS")
-    raw = _read_review_regular(ledger, root=root, limit=32 * 1024 * 1024,
+    raw = _read_review_regular(ledger, root=root, limit=64 * 1024 * 1024,
                               target=root / "objects.vstd")
     if authority.get("sha256") != "sha256:" + sha256(raw).hexdigest():
         raise ValueError("GRAPH_SOURCE_COHORT_SOLE_LEDGER_DIFFERS")
     claims = [item for item in reason_selection.classification_decisions
               if (item["object_id"], item["object_kind"]) == (owner, "GRAPH")]
     demands = sorted((item for item in reason_selection.obligation_decisions
-                      if item["object_id"] == owner and item["coordinate"].startswith("GRAPH-")),
+                      if item["object_id"] == owner and item["coordinate"].startswith("GRAPH-")
+                      and not item["coordinate"].startswith("GRAPH-4.")),
                      key=lambda item: item["coordinate"])
     if (len(claims) != 1 or len(demands) != 6
             or value_digest({"claims": claims, "demands": demands}) != review["reason_scope"]):
@@ -6083,7 +6085,7 @@ def _require_receipt_source_reasons(
             or authority.get("only_authored_reason_input") is not True
             or ledger.resolve(strict=True) != ledger):
         raise ValueError("RECEIPT_SOURCE_SOLE_LEDGER_DIFFERS")
-    raw = _read_review_regular(ledger, root=root, limit=32 * 1024 * 1024,
+    raw = _read_review_regular(ledger, root=root, limit=64 * 1024 * 1024,
                               target=root / "objects.vstd")
     if authority.get("sha256") != "sha256:" + sha256(raw).hexdigest():
         raise ValueError("RECEIPT_SOURCE_SOLE_LEDGER_DIFFERS")
@@ -6092,7 +6094,8 @@ def _require_receipt_source_reasons(
         claims = [item for item in reason_selection.classification_decisions
                   if (item["object_id"], item["object_kind"]) == (owner, "RECEIPT")]
         demands = sorted((item for item in reason_selection.obligation_decisions
-                          if item["object_id"] == owner and item["coordinate"].startswith("RECEIPT-")),
+                          if item["object_id"] == owner and item["coordinate"].startswith("RECEIPT-")
+                          and not item["coordinate"].startswith("RECEIPT-4.")),
                          key=lambda item: item["coordinate"])
         if value_digest({"claims": claims, "demands": demands}) != review["reason_scope"]:
             raise ValueError("RECEIPT_SOURCE_AUTHORED_SCOPE_DIFFERS:" + owner)

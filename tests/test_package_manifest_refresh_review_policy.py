@@ -2193,6 +2193,22 @@ def test_recorded_gate_declaration_requires_its_source_role_and_exact_blank_pred
     incomplete["obligations"][name]["declaration"].pop(next(iter(fields)))
     assert checked(incomplete, row) == set()
 
+    # A blank binding is not evidence of a reviewed refutation. An absent
+    # or malformed decision must neither raise nor authorize the replacement.
+    generated = deepcopy(row)
+    generated["obligations"][name] = {
+        "declaration": dict.fromkeys(fields, "NOT_ESTABLISHED"),
+        "reason": "objects.vstd APPLIES; fulfillment NOT_ESTABLISHED.",
+        "evidence": [],
+    }
+    blank_binding = {"declaration": dict.fromkeys(fields, ""), "reason": "", "evidence": refs}
+    candidate = {**row, "obligations": {name: blank_binding}}
+    for malformed in (None, {}, {kind: None}, {kind: []}, {kind: decision}):
+        candidate["classification"] = malformed
+        assert checked(generated, candidate) == set()
+    candidate.pop("classification")
+    assert checked(generated, candidate) == set()
+
 
 _HISTORICAL_FIXTURE_LEDGER_SOURCE = "sha256:29ef63e09a9650eef1766e4ba0d61b6db83d44824c3eafdd52596cf66cd12e17"
 

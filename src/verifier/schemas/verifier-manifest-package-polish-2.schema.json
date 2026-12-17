@@ -571,8 +571,19 @@
       "enum": [
         1,
         2,
-        3
+        3,
+        4
       ]
+    },
+    "machine_environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version", "AMD", "NVIDIA"],
+      "properties": {
+        "schema_version": {"const": "verifier-coarse-machine-environment-1"},
+        "AMD": {"type": "boolean"},
+        "NVIDIA": {"type": "boolean"}
+      }
     },
     "status": {
       "enum": [
@@ -1164,7 +1175,7 @@
           "properties": {
             "schema_version": {"const": "verifier-package-polish-next-target-1"},
             "source_path": {"const": "objects.vstd"},
-            "requested_tier": {"type": "integer", "minimum": 1, "maximum": 3},
+            "requested_tier": {"type": "integer", "minimum": 1, "maximum": 4},
             "obligation_tier": {"type": ["integer", "null"], "minimum": 0, "maximum": 3},
             "status": {"enum": ["FAIL", "UNKNOWN"]},
             "code": {"type": "string", "minLength": 1, "pattern": "\\S"},
@@ -2370,7 +2381,7 @@
           "const": "verifier.runtime.package_polish.assess_package_polish"
         },
         "mechanism_digest": {"$ref": "#/$defs/digest"},
-        "requested_tier": {"enum": [1, 2, 3]},
+        "requested_tier": {"enum": [1, 2, 3, 4]},
         "self_application": {"const": true},
         "self_application_authority": {"const": "NOT_ESTABLISHED"},
         "native_diagnostic_report_digest": {"$ref": "#/$defs/digest"},
@@ -2403,7 +2414,7 @@
         "aggregate_subject_kind": {"const": "VERIFIER"},
         "verified_graph_id": {"type": "string", "minLength": 1},
         "verified_graph_digest": {"$ref": "#/$defs/digest"},
-        "requested_tier": {"enum": [1, 2, 3]},
+        "requested_tier": {"enum": [1, 2, 3, 4]},
         "member_verifier_count": {"type": "integer", "minimum": 1},
         "member_status_counts": {
           "type": "object",

@@ -247,3 +247,33 @@ def test_tier_zero_refresh_focus_is_escaped_before_terminal_output(
     assert "\x07" not in output
     assert "object=example\\u001b[2J-object" in output
     assert "reason=SOURCE_SEMANTICS_CHANGED\\u001b]0;owned\\u0007 requires" in output
+
+def test_refresh_object_meaning_refusal_retains_focus_and_does_not_assess(
+        monkeypatch, tmp_path, capsys) -> None:
+    flags = {key: False for key in self_polish_tiers._OBJECT_MEANING_FLAGS}
+    details = {**flags, "object_id": "vstd-test-exact-object"}
+
+    def refused(*_args, **_kwargs):
+        raise package_manifest_refresh.ManifestRefreshError(
+            "MANIFEST_REFRESH_OBJECT_MEANING_CHANGED", status="FAIL", details=details,
+        )
+
+    assert _run(monkeypatch, tmp_path, refused, "3", "--json") == 1
+    result = json.loads(capsys.readouterr().out)
+    assert result["blockers"] == ["MANIFEST_REFRESH_OBJECT_MEANING_CHANGED"]
+    assert result["assessment_execution_status"] == "NOT_RUN"
+    assert all(row["execution_status"] == "NOT_RUN" for row in result["tier_results"])
+    assert result["release_authorized"] is False
+    finding, = result["findings"]
+    assert finding["object_id"] == "vstd-test-exact-object"
+    assert finding["rerun_argv"][:4] == ["vstd", "gate", "--object", finding["object_id"]]
+    assert self_polish_tiers._valid_manifest_refresh_blocked_report(result)
+    altered = {**finding, "reason": "Different meaning.", "explanation": "Different meaning."}
+    assert not self_polish_tiers._valid_manifest_refresh_finding(altered, tier=3)
+
+    # Malformed metadata is not eligible for focused projection.
+    details["object_id"] = "not an identifier"
+    assert _run(monkeypatch, tmp_path, refused, "3", "--json") == 1
+    untrusted = json.loads(capsys.readouterr().out)
+    assert "MANIFEST_REFRESH_OUTCOME_INVALID" in untrusted["blockers"]
+    assert all(row["object_id"] is None for row in untrusted["findings"])

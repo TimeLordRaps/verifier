@@ -22,6 +22,7 @@ import hashlib
 from importlib.metadata import version
 import json
 from pathlib import Path
+import sys
 from typing import Any
 import zlib
 
@@ -62,10 +63,10 @@ MAX_LEDGER_BYTES = 8 * 1024 * 1024
 
 # Independently selected committed specimen images. Requalification never derives
 # these coordinates from the candidate or the current installation.
-REFERENCE_NATIVE_SOURCE = "sha256:c8f9ec8e25eeaf73aa1bfa16e8b3f0f0a78bbfcb4600bef0e691be920bd1c2c3"
-REFERENCE_SIM_SOURCE = "sha256:96d7c75fabb7a4c978a4b2eaa5da878378053cea068a997d7d8c278a6f07f242"
-REFERENCE_SEED = "sha256:912f2d8e438a65e1cb7081532aa0e2d5f1b90e8114d87ec7ff4507d7e58b2fc2"
-REFERENCE_REVIEW = "sha256:24e229f01f62834700a57cbb6e737ddffe851193eaf17662abd23b74f783d0af"
+REFERENCE_NATIVE_SOURCE = "sha256:1693bf1142ad9b657185d94492bdd84b790383435f3319819f5e870c86b8156d"
+REFERENCE_SIM_SOURCE = "sha256:3098f57651cdd84bc47e2d3ffbeb19d1f62766f2b968890dc5ad477ce7dd8ee1"
+REFERENCE_SEED = "sha256:0de1070ce6b69193c064b96380778da63a9315ccfc60a29171722938dcecbd76"
+REFERENCE_REVIEW = "sha256:4b8a06160f06df84e9c59c43e092f24ccf06f07bc0c9cfa71501759dfd4f6c0c"
 SOURCE_REVIEW_SCHEMA = "verifier-self-polish-native-source-review-1"
 HISTORICAL_FIXTURE_COMMIT = "NON_AUTHORITATIVE_HISTORICAL_FIXTURE"
 ROOT = Path(__file__).resolve().parents[1]
@@ -810,10 +811,37 @@ def _installed_cases_view(
     return value
 
 
+class NativeReferenceMismatch(RuntimeError):
+    """A host selected for exact reference replay produced different bytes."""
+
+    def __init__(self, diagnostic: dict[str, Any]) -> None:
+        super().__init__("native qualification exact reference regeneration differs")
+        self.diagnostic = diagnostic
+
+
+def _require_exact_reference(
+    expected_sources: dict[str, str],
+    observed_sources: dict[str, str],
+    changed: list[str],
+    runtime: list[Any],
+) -> None:
+    if not changed and observed_sources == expected_sources:
+        return
+    raise NativeReferenceMismatch({
+        "code": "NATIVE_HOST_REFERENCE_REGENERATION_DIFFERS",
+        "runtime": runtime,
+        "python_build": sys.version,
+        "changed_case_ids": sorted(changed),
+        "expected_sources": expected_sources,
+        "observed_sources": observed_sources,
+        "candidate_written": False,
+        "release_authorized": False,
+    })
+
+
 def qualify_host_sources() -> tuple[dict[str, bytes], dict[str, Any]]:
     """Rebuild all native controls locally and retain independent review boundaries."""
     import platform
-    import sys
     from verifier.runtime import self_polish_native_sim_case_patch as installed_patch
 
     digest = core_obligation_union.bytes_digest
@@ -878,9 +906,11 @@ def qualify_host_sources() -> tuple[dict[str, bytes], dict[str, Any]]:
     source_digests = {name: digest(raw) for name, raw in sources.items()}
     reference_runtime = (interpreter == ["cpython", 3, 12, 8] and sys.platform == "win32"
                          and platform.machine().lower() in {"amd64", "x86_64"})
-    if reference_runtime and (changed or source_digests != {
-            "native_cases": REFERENCE_NATIVE_SOURCE, "sim_patch": REFERENCE_SIM_SOURCE}):
-        raise RuntimeError("native qualification exact reference regeneration differs")
+    if reference_runtime:
+        _require_exact_reference(
+            {"native_cases": REFERENCE_NATIVE_SOURCE, "sim_patch": REFERENCE_SIM_SOURCE},
+            source_digests, changed, interpreter,
+        )
     receipt = {
         "schema_version": "verifier-native-host-qualification-1",
         "runtime": interpreter, "platform": sys.platform, "machine": platform.machine(),
@@ -1227,10 +1257,14 @@ def main() -> int:
     outputs.add_argument("--output-dir", type=Path)
     outputs.add_argument("--qualify-dir", type=Path, help="Write a new host-qualified candidate and its qualification receipt.")
     args = parser.parse_args()
-    if args.qualify_dir is not None:
-        print(json.dumps(write_qualified_host_sources(args.qualify_dir), sort_keys=True))
-        return 0
-    sources = build_installed_sources()
+    try:
+        if args.qualify_dir is not None:
+            print(json.dumps(write_qualified_host_sources(args.qualify_dir), sort_keys=True))
+            return 0
+        sources = build_installed_sources()
+    except NativeReferenceMismatch as exc:
+        print(json.dumps(exc.diagnostic, sort_keys=True), file=sys.stderr)
+        return 1
     if args.output_dir is not None:
         args.output_dir.mkdir(parents=True, exist_ok=True)
         (args.output_dir / "self_polish_native_cases.py").write_bytes(sources["native_cases"])

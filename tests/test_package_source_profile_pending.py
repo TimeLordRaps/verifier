@@ -1,6 +1,7 @@
 """Predecessor-bound source-profile diagnostic; no publication authority.
 
-Terminology: application programming interface (API); command-line interface (CLI);
+Terminology: application programming interface (API); abstract syntax tree (AST);
+command-line interface (CLI);
 Supply Chain Integrity, Transparency, and Trust (SCITT); software development kit (SDK).
 """
 from __future__ import annotations

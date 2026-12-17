@@ -1,6 +1,7 @@
 """Assess the package contract denominator for Verifier Standard (VSTD).
 
-Terminology: identifier (ID).
+Terminology: identifier (ID); application programming interface (API);
+command-line interface (CLI).
 
 This is the aggregation checker, not a subject executor or a receipt importer.
 It rebuilds expected clauses from installed contracts and source-derived kinds,
@@ -2217,8 +2218,9 @@ checker execution. Missing rows refute the aggregation contract; a present row
 with missing evidence remains UNKNOWN. No optional-obligation disposition exists.
 """
     from verifier.runtime.manifest_gate import obligation_catalog
+    from verifier.hardware.adapters.base import coarse_machine_environment
 
-    if type(tier) is not int or tier not in (1, 2, 3):
+    if type(tier) is not int or tier not in (1, 2, 3, 4):
         raise ValueError("PACKAGE_CONTRACT_TIER_INVALID")
     subjects = {item.object_id: item for item in objects}
     selected_collection_digest = composition_digest(objects)

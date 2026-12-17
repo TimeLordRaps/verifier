@@ -62,16 +62,114 @@ def public_reader_files() -> list[Path]:
     return sorted(files)
 
 
+_RUNTIME = "src/verifier/runtime"
+_GENERATED_PAYLOADS = {
+    f"{_RUNTIME}/fixture_recovery_inputs.py": frozenset({"_FIXTURE_LEDGER_INVERSE"}),
+    f"{_RUNTIME}/self_polish_native_cases.py": frozenset({"_PAYLOAD_B85", "_LEDGER_B85"}),
+    f"{_RUNTIME}/self_polish_native_sim_case_patch.py": frozenset({"_PAYLOAD_B85"}),
+    f"{_RUNTIME}/self_polish_native_tier3_cases.py": frozenset(
+        {"_PAYLOAD_B85", "_PREPARED_CURRENT_PAYLOAD_B85"},
+    ),
+    **{
+        f"{_RUNTIME}/self_polish_native_tier{tier}_cases.py": frozenset({"_PAYLOAD_B85"})
+        for tier in (4, 5, 6, 7, 8, 9)
+    },
+}
+
+
+def _generated_payload_spans(
+    text: str, names: frozenset[str],
+) -> list[tuple[int, int, int, int]]:
+    """Return the literal-token spans of allowed generated assignments.
+
+    A name must be registered for this source path and bind a single
+    top-level bytes constant that decodes as Base85. Only its string
+    tokens are returned; comments between literals remain visible.
+    Parse or tokenize errors yield no spans.
+    """
+
+    import ast
+    import base64
+    import io
+    import tokenize
+
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return []
+    lines = text.split("\n")
+
+    def char_col(lineno: int, byte_col: int) -> int:
+        return len(lines[lineno - 1].encode("utf-8")[:byte_col].decode("utf-8"))
+
+    values: list[tuple[int, int, int, int]] = []
+    for node in tree.body:
+        if not isinstance(node, ast.Assign) or len(node.targets) != 1:
+            continue
+        target = node.targets[0]
+        if not isinstance(target, ast.Name) or target.id not in names:
+            continue
+        value = node.value
+        if not (isinstance(value, ast.Constant) and isinstance(value.value, bytes)):
+            continue
+        try:
+            base64.b85decode(value.value)
+        except ValueError:
+            continue
+        values.append((
+            value.lineno,
+            char_col(value.lineno, value.col_offset),
+            value.end_lineno,
+            char_col(value.end_lineno, value.end_col_offset),
+        ))
+    if not values:
+        return []
+    spans: list[tuple[int, int, int, int]] = []
+    try:
+        tokens = tokenize.generate_tokens(io.StringIO(text).readline)
+        for token in tokens:
+            if token.type != tokenize.STRING:
+                continue
+            (start_line, start_col), (end_line, end_col) = token.start, token.end
+            for value_line, value_col, value_end_line, value_end_col in values:
+                if (
+                    (start_line > value_line or (start_line == value_line and start_col >= value_col))
+                    and (end_line < value_end_line or (end_line == value_end_line and end_col <= value_end_col))
+                ):
+                    spans.append((start_line, start_col, end_line, end_col))
+                    break
+    except (tokenize.TokenError, IndentationError, SyntaxError):
+        return []
+    return spans
+
+
 def _public_reader_text(path: Path) -> str:
-    """Return readable source while excluding generated binary-data literals."""
+    """Return readable source while excluding generated binary-data literals.
+
+    Payload token spans are blanked character-for-character (newlines kept),
+    so every remaining character keeps its original line and column.
+    """
     text = path.read_text(encoding="utf-8")
-    marker = "\n_PAYLOAD_B85 = (\n"
-    if path.suffix == ".py" and marker in text:
-        start = text.index(marker) + 1
-        end = text.find("\n)\n", start)
-        if end >= 0:
-            text = text[:start] + "_PAYLOAD_B85 = <generated-data>\n" + text[end + 3:]
-    return text
+    if path.suffix != ".py":
+        return text
+    try:
+        relative = path.relative_to(ROOT).as_posix()
+    except ValueError:
+        return text
+    names = _GENERATED_PAYLOADS.get(relative)
+    if not names:
+        return text
+    spans = _generated_payload_spans(text, names)
+    if not spans:
+        return text
+    lines = text.split("\n")
+    for lineno, col, end_lineno, end_col in spans:
+        for number in range(lineno, end_lineno + 1):
+            line = lines[number - 1]
+            start = col if number == lineno else 0
+            stop = end_col if number == end_lineno else len(line)
+            lines[number - 1] = line[:start] + " " * (stop - start) + line[stop:]
+    return "\n".join(lines)
 
 
 @functools.lru_cache(maxsize=None)

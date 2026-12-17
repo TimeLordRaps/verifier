@@ -556,7 +556,7 @@ def compile_self_polish_graph(
     subject_scope: PolishSubjectScope | None = None,
 ) -> dict[str, Any]:
     """Compile already evaluated rows into the aggregate self-polish graph."""
-    if requested_tier not in {1, 2, 3}:
+    if requested_tier not in {1, 2, 3, 4}:
         raise VerifierGraphError("PACKAGE_VERIFIER_GRAPH_TIER_INVALID")
     if aggregate_verifier.kind is not namespace.ObjectKind.VERIFIER:
         raise VerifierGraphError("PACKAGE_VERIFIER_GRAPH_ROOT_NOT_VERIFIER")

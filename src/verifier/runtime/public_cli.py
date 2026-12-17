@@ -384,7 +384,7 @@ def _outer_exception(args: argparse.Namespace, exc: BaseException) -> int:
             "vstd", "gate", "--object", object_id,
             "--obligation", obligation_id,
         ]
-    elif command == "polish" and tier in {"0", "1", "2", "3"}:
+    elif command == "polish" and tier in {"0", "1", "2", "3", "4"}:
         object_id = object_id or "repository-root"
         obligation_id = obligation_id or f"PACKAGE-PREREQUISITE-polish-{tier}-execution"
         rerun = ["vstd", "polish", tier, "--json"]
@@ -1117,7 +1117,7 @@ def _handle_artifact_command(args: argparse.Namespace) -> int:
 # are dispatched before argparse so they cannot be mistaken for artifact paths.
 # A test compares this set with the parser.
 POLISH_SUBCOMMANDS = frozenset({
-    "0", "1", "2", "3",
+    "0", "1", "2", "3", "4",
     "catalog", "assess", "coverage", "check", "prepare", "report",
     "recheck-package",
     "application", "core-application",
@@ -1127,7 +1127,7 @@ POLISH_SUBCOMMANDS = frozenset({
 def main(argv: list[str] | None = None) -> int:
     arguments = list(sys.argv[1:] if argv is None else argv)
     if (len(arguments) > 1 and arguments[0] == "polish"
-            and arguments[1] in ("0", "1", "2", "3")):
+            and arguments[1] in ("0", "1", "2", "3", "4")):
         numeric_args = argparse.Namespace(
             command="polish", tier=arguments[1], json="--json" in arguments
         )

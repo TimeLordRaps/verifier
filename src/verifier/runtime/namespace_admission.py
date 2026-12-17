@@ -525,6 +525,7 @@ _DOCUMENTARY_REQUIRED_SOURCES = {'.zenodo.json': 'sha256:cf81a2cc411d26c4d03c636
 _REVIEWED_NUMBERED_REASON_EPOCH = 'sha256:bb60ff5ef237ce1a8a824039b5235f117acf2301a9fd86d4b6539c02ea3974ec'
 _POLICY_REVIEWED_REASON_EPOCH = 'sha256:4e0234f376eaa8c0f21b25c11858ec0bc9b1d978accb8601c84384492201ceba'
 _LINEAGE_SOURCE_REVIEWED_REASON_EPOCH = 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'
+_PACKAGE_POLISH_1_REASON_EPOCH = 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'
 _POLICY_REVIEWED_MARKER_REQUIRED_SCOPE = 'sha256:7c41a40099e8b3399995bb7d9d8169a1284039c3c8f7c8488dc8b16da79cdd3b'
 _REVIEWED_DOCUMENTARY_REQUIRED_NUMBERED_SCOPE = 'sha256:09a5890d423cbd916d6158a82516accdec78816d4fc86bb3a4ca1ba1a5527dde'
 _REVIEWED_MARKER_REQUIRED_NUMBERED_SCOPE = 'sha256:5318cbf97b4a4d7feec9cc2025d6a058e41fd87bf6063f7552f38997952f1305'
@@ -565,7 +566,7 @@ _MARKER_REQUIRED_KINDS = ('ACTUATOR',
 
 
 
-_MARKER_PROSPECTIVE_LINEAGE_CHECKS = {'vstd-domain-contracts-package-marker': 'sha256:7fa7bd60c47198d8c0810c33b6f4127ae20dde140e0297013c24e24b91ed4cc3', 'vstd-domains-package-marker': 'sha256:4756be4614c1c2f06789fe22a57dbbdaa240c73b1fa3ef608b53bbd07bc8ddca', 'vstd-runtime-package-marker': 'sha256:5a52217cdc844f0c329420425ccded92e6273680c3de0f14f0df749bd1c02155', 'vstd-schema-package-marker': 'sha256:d2016a38821b7aa95d1b8af62a3bd2349a881ad2bbf6b8f0b7a21c6646fa348c', 'vstd-scitt-native-package-marker': 'sha256:06fc27c57d70112107f6489d90576e4bea1cdb02499c383f10e90944ede2904a', 'vstd-vgsat-package-marker': 'sha256:bacb50125ff73c87fd2a64a8f8b1242b459c6d95f882e7d8bac3b3fd028361b0'}
+_MARKER_PROSPECTIVE_LINEAGE_CHECKS = {'vstd-domain-contracts-package-marker': 'sha256:8ddfe5dacff8fe1e88486d7ba85f0b708312812608026208164b55385c5c7135', 'vstd-domains-package-marker': 'sha256:90f20672179125d94d92de5d0edd4b8703583313dc6da9a486b724f7926118f8', 'vstd-runtime-package-marker': 'sha256:1c738b0d11e1059b36ec8ee18dbab75fba6c86ce56ebf1759ad9c83e4d2e6d1d', 'vstd-schema-package-marker': 'sha256:83bf1b785d6c7b97f8c6a46608b2d815c8053176e91c23b85c936a9c12591ec6', 'vstd-scitt-native-package-marker': 'sha256:8c76016dd7b964e0735eba3cea9a0e6354311314c5aeba2a4c77fe823c7d47ed', 'vstd-vgsat-package-marker': 'sha256:51ee316b937d8541a1eab363854f644132a7ac198c5941b7785ed5085b8c5462'}
 
 
 def _checked_marker_required_projection(manifest, represented, selection, observed, context, consequence):
@@ -639,7 +640,7 @@ def _checked_marker_required_projection(manifest, represented, selection, observ
         (534, _REVIEWED_MARKER_REQUIRED_NUMBERED_SCOPE) if successor
         else (624, _MARKER_REQUIRED_NUMBERED_SCOPE)
     )
-    if selection.authority.get("sha256") in {_POLICY_REVIEWED_REASON_EPOCH, _LINEAGE_SOURCE_REVIEWED_REASON_EPOCH}:
+    if selection.authority.get("sha256") in {_POLICY_REVIEWED_REASON_EPOCH, _LINEAGE_SOURCE_REVIEWED_REASON_EPOCH, _PACKAGE_POLISH_1_REASON_EPOCH}:
         expected_count, expected_scope = (516, _POLICY_REVIEWED_MARKER_REQUIRED_SCOPE)
     if (chosen.keys() != roles or len(required) != expected_count
             or value_digest([chosen[key] for key in sorted(chosen)]) != _MARKER_REQUIRED_DENIAL_SCOPE
@@ -680,7 +681,7 @@ def _checked_documentary_required_projection(
     epoch = None if selection is None else selection.authority.get("sha256")
     if epoch is None or epoch not in {
         _DOCUMENTARY_REQUIRED_REASON_EPOCH, _MARKER_REQUIRED_REASON_EPOCH, _REVIEWED_NUMBERED_REASON_EPOCH,
-        _POLICY_REVIEWED_REASON_EPOCH, _LINEAGE_SOURCE_REVIEWED_REASON_EPOCH,
+        _POLICY_REVIEWED_REASON_EPOCH, _LINEAGE_SOURCE_REVIEWED_REASON_EPOCH, _PACKAGE_POLISH_1_REASON_EPOCH,
     }:
         return (), {}
     if (selection.authority.get("path") != "reasons.vstd"
@@ -714,7 +715,7 @@ def _checked_documentary_required_projection(
         and row["coordinate"].split("-", 1)[0] in kinds
     }
     expected_count, expected_scope = (
-        (27, _REVIEWED_DOCUMENTARY_REQUIRED_NUMBERED_SCOPE) if epoch in {_REVIEWED_NUMBERED_REASON_EPOCH, _POLICY_REVIEWED_REASON_EPOCH, _LINEAGE_SOURCE_REVIEWED_REASON_EPOCH}
+        (27, _REVIEWED_DOCUMENTARY_REQUIRED_NUMBERED_SCOPE) if epoch in {_REVIEWED_NUMBERED_REASON_EPOCH, _POLICY_REVIEWED_REASON_EPOCH, _LINEAGE_SOURCE_REVIEWED_REASON_EPOCH, _PACKAGE_POLISH_1_REASON_EPOCH}
         else (72, _DOCUMENTARY_REQUIRED_NUMBERED_SCOPE)
     )
     if (len(exact_numbered) != expected_count or _DOCUMENTARY_REQUIRED_ROLES.keys() != selected_denials.keys()
@@ -746,7 +747,7 @@ def _checked_documentary_required_projection(
         if receipt is None:
             raise ValueError("NAMESPACE_DOCUMENTARY_REQUIRED_SOURCE_RECEIPT_REFUSED")
         denials[owner, kind] = (receipt, "UNSUPPORTED_LANGUAGE")
-    if epoch in {_MARKER_REQUIRED_REASON_EPOCH, _REVIEWED_NUMBERED_REASON_EPOCH, _POLICY_REVIEWED_REASON_EPOCH, _LINEAGE_SOURCE_REVIEWED_REASON_EPOCH}:
+    if epoch in {_MARKER_REQUIRED_REASON_EPOCH, _REVIEWED_NUMBERED_REASON_EPOCH, _POLICY_REVIEWED_REASON_EPOCH, _LINEAGE_SOURCE_REVIEWED_REASON_EPOCH, _PACKAGE_POLISH_1_REASON_EPOCH}:
         marker_bindings, marker_denials = _checked_marker_required_projection(
             manifest, represented, selection, observed, context, consequence,
         )

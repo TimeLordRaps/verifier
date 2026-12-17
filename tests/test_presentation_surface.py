@@ -210,10 +210,20 @@ def test_acronym_gate_rejects_missing_and_late_first_use(
     assert module.validate_repo() == []
 
 
+@pytest.fixture
+def registered_payload_paths(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> tuple[Path, Path]:
+    monkeypatch.setattr(check_acronyms, "ROOT", tmp_path)
+    runtime = tmp_path / "src" / "verifier" / "runtime"
+    runtime.mkdir(parents=True)
+    return runtime / "self_polish_native_cases.py", runtime / "fixture_recovery_inputs.py"
+
+
 def test_acronym_gate_ignores_generated_base85_payload_literals(
-        tmp_path: Path) -> None:
+        registered_payload_paths: tuple[Path, Path]) -> None:
     module = check_acronyms
-    generated = tmp_path / "generated.py"
+    generated = registered_payload_paths[0]
     generated.write_text(
         '"""Readable module prose."""\n'
         "_PAYLOAD_B85 = (\n"
@@ -229,6 +239,233 @@ def test_acronym_gate_ignores_generated_base85_payload_literals(
     assert "noise-GB-ID-ML-PS-TS-VM" not in readable
     assert "Readable module prose." in readable
     assert "def retained_code" in readable
+
+
+def _payload_terms() -> tuple[str, ...]:
+    # Assembled from fragments so this test file carries no pattern-visible
+    # occurrence of the registered terms it exercises.
+    return ("G" + "B", "I" + "R", "N" + "P", "T" + "S")
+
+
+def _payload_text() -> str:
+    return "+" + "+".join(_payload_terms()) + "+"
+
+
+def test_acronym_gate_ignores_fixture_ledger_inverse_payload(
+        registered_payload_paths: tuple[Path, Path]) -> None:
+    """The real fixture declaration shape must not flag encoded terms."""
+    module = check_acronyms
+    generated = registered_payload_paths[1]
+    generated.write_text(
+        '"""Fixture recovery inputs."""\n'
+        "_FIXTURE_LEDGER_INVERSE = (\n"
+        f"    b'{_payload_text()}'\n"
+        ")\n",
+        encoding="utf-8",
+    )
+
+    readable = module._public_reader_text(generated)
+
+    for term in _payload_terms():
+        assert module._term_pattern(term).search(readable) is None
+
+
+def test_acronym_gate_masks_payload_at_file_start(registered_payload_paths: tuple[Path, Path]) -> None:
+    module = check_acronyms
+    generated = registered_payload_paths[0]
+    generated.write_text(
+        "_PAYLOAD_B85 = (\n"
+        f"    b'{_payload_text()}'\n"
+        ")\n",
+        encoding="utf-8",
+    )
+
+    readable = module._public_reader_text(generated)
+
+    for term in _payload_terms():
+        assert module._term_pattern(term).search(readable) is None
+
+
+def test_acronym_gate_does_not_mask_marker_shaped_docstring(
+        registered_payload_paths: tuple[Path, Path]) -> None:
+    """Docstring text resembling the old text marker is prose, not a payload."""
+    module = check_acronyms
+    generated = registered_payload_paths[0]
+    generated.write_text(
+        '"""Example:\n'
+        "_PAYLOAD_B85 = (\n"
+        f"    b'{_payload_text()}'\n"
+        ")\n"
+        '"""\n',
+        encoding="utf-8",
+    )
+
+    readable = module._public_reader_text(generated)
+
+    assert _payload_text() in readable
+
+
+def test_acronym_gate_does_not_mask_malformed_or_nonliteral_payload(
+        registered_payload_paths: tuple[Path, Path]) -> None:
+    module = check_acronyms
+    malformed, nonliteral = registered_payload_paths
+    malformed.write_text(
+        "_PAYLOAD_B85 = (\n"
+        f"    b'{_payload_text()}'\n",
+        encoding="utf-8",
+    )
+    nonliteral.write_text(
+        f"_PAYLOAD_B85 = build_payload('{_payload_text()}')\n",
+        encoding="utf-8",
+    )
+
+    assert _payload_text() in module._public_reader_text(malformed)
+    assert _payload_text() in module._public_reader_text(nonliteral)
+
+
+def test_acronym_gate_flags_prose_around_payload_with_original_lines(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+        registered_payload_paths: tuple[Path, Path],
+) -> None:
+    """Terms in real prose beside a payload stay flagged at their true lines."""
+    module = check_acronyms
+    first_term = _payload_terms()[0]
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    glossary = docs / "ACRONYMS.md"
+    glossary.write_text(
+        "| Term | Expansion | Note |\n"
+        "|---|---|---|\n"
+        f"| `{first_term}` | gigabyte | storage |\n"
+        "| `VSTD` | Verifier Standard | standard |\n",
+        encoding="utf-8",
+    )
+    payload_file = registered_payload_paths[1]
+    payload_file.write_text(
+        '"""Verifier Standard (VSTD) module."""\n'
+        f"# {first_term} mentioned before the payload.\n"
+        "_FIXTURE_LEDGER_INVERSE = (\n"
+        f"    b'{_payload_text()}'\n"
+        ")\n"
+        f"# {first_term} mentioned after the payload.\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(module, "GLOSSARY", glossary)
+
+    errors = module.validate_repo()
+
+    assert any(f"{first_term} is not expanded" in error for error in errors)
+    for term in _payload_terms()[1:]:
+        assert not any(f"{term} is not expanded" in error for error in errors)
+
+    # A late expansion reports the first prose use at its original line,
+    # unaffected by the masked payload lines above it.
+    payload_file.write_text(
+        '"""Verifier Standard (VSTD) module."""\n'
+        f"# {first_term} mentioned before the payload.\n"
+        "_FIXTURE_LEDGER_INVERSE = (\n"
+        f"    b'{_payload_text()}'\n"
+        ")\n"
+        f"# gigabyte ({first_term}) expanded here.\n",
+        encoding="utf-8",
+    )
+    errors = module.validate_repo()
+    assert any(f"fixture_recovery_inputs.py:2: {first_term} appears before its expansion" in error for error in errors)
+
+
+def test_acronym_gate_keeps_comment_between_payload_literals(
+        registered_payload_paths: tuple[Path, Path]) -> None:
+    """A comment between concatenated literals is prose, not payload."""
+    module = check_acronyms
+    first_term = _payload_terms()[0]
+    generated = registered_payload_paths[0]
+    generated.write_text(
+        "_PAYLOAD_B85 = (\n"
+        f"    b'{_payload_text()}'  # {first_term} noted between literals\n"
+        f"    b'{_payload_text()}'\n"
+        ")\n",
+        encoding="utf-8",
+    )
+
+    readable = module._public_reader_text(generated)
+
+    assert f"# {first_term} noted between literals" in readable
+    assert _payload_text() not in readable
+
+
+def test_acronym_gate_does_not_mask_unrelated_b85_name(
+    registered_payload_paths: tuple[Path, Path],
+) -> None:
+    """Only known generated declarations are masked, not any ``*_B85`` name."""
+    module = check_acronyms
+    generated = registered_payload_paths[0]
+    generated.write_text(
+        "_UNRELATED_B85 = (\n"
+        f"    b'{_payload_text()}'\n"
+        ")\n",
+        encoding="utf-8",
+    )
+
+    readable = module._public_reader_text(generated)
+
+    assert _payload_text() in readable
+
+
+def test_acronym_gate_reports_first_use_after_payload_at_original_line(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+        registered_payload_paths: tuple[Path, Path],
+) -> None:
+    """A first use after a masked payload reports its true line number."""
+    module = check_acronyms
+    first_term = _payload_terms()[0]
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    glossary = docs / "ACRONYMS.md"
+    glossary.write_text(
+        "| Term | Expansion | Note |\n"
+        "|---|---|---|\n"
+        f"| `{first_term}` | gigabyte | storage |\n"
+        "| `VSTD` | Verifier Standard | standard |\n",
+        encoding="utf-8",
+    )
+    payload_file = registered_payload_paths[1]
+    payload_file.write_text(
+        '"""Verifier Standard (VSTD) module."""\n'
+        "_FIXTURE_LEDGER_INVERSE = (\n"
+        f"    b'{_payload_text()}'\n"
+        ")\n"
+        f"# {first_term} first used here.\n"
+        f"# gigabyte ({first_term}) expanded here.\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(module, "GLOSSARY", glossary)
+
+    errors = module.validate_repo()
+
+    assert any(f"fixture_recovery_inputs.py:5: {first_term} appears before its expansion" in error for error in errors)
+
+
+def test_acronym_gate_keeps_registered_name_at_wrong_path(
+    registered_payload_paths: tuple[Path, Path],
+) -> None:
+    known, wrong = registered_payload_paths
+    text = f"_PAYLOAD_B85 = b'{_payload_text()}'\n"
+    known.write_text(text, encoding="utf-8")
+    assert _payload_text() not in check_acronyms._public_reader_text(known)
+    for path in (wrong, known.with_name("unrelated.py")):
+        path.write_text(text, encoding="utf-8")
+        assert check_acronyms._public_reader_text(path) == text
+
+
+def test_acronym_gate_keeps_columns_after_non_ascii_prefix(
+    registered_payload_paths: tuple[Path, Path],
+) -> None:
+    known = registered_payload_paths[0]
+    before = 'label = "é"; _PAYLOAD_B85 = '
+    literal = f"b'{_payload_text()}'"
+    after = f'; note = "{_payload_terms()[0]}"\n'
+    known.write_text(before + literal + after, encoding="utf-8")
+    assert check_acronyms._public_reader_text(known) == before + " " * len(literal) + after
 
 
 def test_terminology_gate_rejects_interchangeable_structural_terms() -> None:
@@ -766,7 +1003,23 @@ def test_branch_coverage_is_retained_without_a_global_threshold() -> None:
     skip_evidence_name = (
         "coverage-tests-${{ github.run_id }}-${{ github.run_attempt }}-python-3.12"
     )
-    assert uploads[skip_evidence_name]["with"]["path"] == "coverage-tests.xml"
+    runner_report = '"$RUNNER_TEMP/coverage-tests.xml"'
+    boundary = next(
+        step for step in coverage["steps"] if step.get("id") == "coverage-evidence-boundary"
+    )
+    skip_summary = next(
+        step for step in coverage["steps"] if "scripts/summarize_test_skips.py" in step.get("run", "")
+    )
+    upload = uploads[skip_evidence_name]
+    assert f"--junitxml={runner_report}" in commands
+    assert f"python scripts/check_release_boundary.py {runner_report}" == boundary["run"]
+    assert boundary["if"] == "always()"
+    assert f"python scripts/summarize_test_skips.py {runner_report}" in skip_summary["run"]
+    assert skip_summary["if"] == upload["if"] == (
+        "always() && steps.coverage-evidence-boundary.outcome == 'success'"
+    )
+    assert upload["with"]["path"] == "${{ runner.temp }}/coverage-tests.xml"
+    assert upload["with"]["if-no-files-found"] == "error"
     assert set(uploads["branch-coverage-python-3.12"]["with"]["path"].splitlines()) == {
         "coverage.json",
         "coverage.xml",

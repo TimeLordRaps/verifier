@@ -54,7 +54,7 @@ LIVE_SOURCE_DRIFT_CODES = frozenset({
 # verdict about the selected repository. Only these import-time failures map to
 # the command envelope; runtime errors keep their existing classification.
 _MECHANISM_IMPORT_ERRORS = (ImportError, AssertionError, SyntaxError)
-_NATIVE_TIER_NAMES = {0: "ADMISSION", 1: "FACETS", 2: "DYNAMICS", 3: "STATICS"}
+_NATIVE_TIER_NAMES = {0: "ADMISSION", 1: "FACETS", 2: "DYNAMICS", 3: "STATICS", 4: "CLOSURE"}
 LIVE_SOURCE_DRIFT_EXPLANATION = (
     "The active source changed or moved while this command read it, so "
     "currency for the selected source is not established. This is retryable "
@@ -4141,6 +4141,30 @@ def _json_report_wire_bytes(report: Any) -> bytes:
     ).encode("utf-8")
 
 
+def _compact_json_report_wire_bytes(report: Any) -> bytes:
+    """Return exact compact-JSON UTF-8 bytes, newline included."""
+
+    return (
+        json.dumps(
+            report,
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
+            allow_nan=False,
+        )
+        + "\n"
+    ).encode("utf-8")
+
+
+def _tier1_report_wire_bytes(report: Any) -> bytes:
+    """Use compact UTF-8 fallback when pretty Tier-1 JSON exceeds 16 MiB."""
+
+    pretty = _json_report_wire_bytes(report)
+    if len(pretty) <= MAX_TIER1_REPORT_BYTES:
+        return pretty
+    return _compact_json_report_wire_bytes(report)
+
+
 _NATIVE_CAPACITY_DETAIL_LIMIT = 32
 _NATIVE_CAPACITY_DETAIL_SCHEMA = "verifier-native-statics-capacity-diagnostic-1"
 
@@ -5367,8 +5391,39 @@ def _manifest_refresh_allows_assessment(refresh: Any) -> bool:
     )
 
 
+_OBJECT_MEANING_CHANGED = "MANIFEST_REFRESH_OBJECT_MEANING_CHANGED"
+_OBJECT_MEANING_FLAGS = frozenset({
+    "kind_changed", "payload_unchanged", "harness_source_rebound",
+    "graph_source_rebound", "reviewed_representation_rebound",
+    "launch_denominator_regenerated", "reason_changed_without_regeneration",
+    "surfaces_preserved", "retired_surfaces_classified",
+})
+
+
+def _refresh_object_identifier(value: Any) -> bool:
+    return type(value) is str and re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}", value) is not None
+
+
+def _object_meaning_finding(object_id: str) -> dict[str, Any]:
+    from verifier.runtime import manifest_gate
+
+    finding = manifest_gate.repository_finding(
+        _OBJECT_MEANING_CHANGED, "UNKNOWN", object_id=object_id,
+    )
+    reason = f"Manifest refresh changed the protected meaning of {object_id}."
+    finding.update(
+        gate_id="manifest-refresh", reason=reason, explanation=reason,
+        next_action=(
+            "Compare this object's prior and regenerated declarations. "
+            "Review the exact change before refreshing root objects.vstd."
+        ),
+    )
+    return finding
+
+
 def _manifest_refresh_findings(
-        refresh: Mapping[str, Any], blockers: list[str]) -> list[dict[str, Any]]:
+        refresh: Mapping[str, Any], blockers: list[str], *,
+        meaning_object: str | None = None) -> list[dict[str, Any]]:
     """Locate each refresh review at its object and obligation coordinate."""
 
     from verifier.runtime import manifest_gate
@@ -5516,9 +5571,12 @@ def _manifest_refresh_findings(
         return findings
     fallback = []
     for code in blockers:
-        located = manifest_gate.repository_finding(code, "UNKNOWN")
-        located["gate_id"] = "manifest-refresh"
-        fallback.append(located)
+        if code == _OBJECT_MEANING_CHANGED and _refresh_object_identifier(meaning_object):
+            fallback.append(_object_meaning_finding(meaning_object))
+        else:
+            located = manifest_gate.repository_finding(code, "UNKNOWN")
+            located["gate_id"] = "manifest-refresh"
+            fallback.append(located)
     return fallback
 
 
@@ -5531,12 +5589,12 @@ def _manifest_refresh_not_run_accounting(
     unexecuted instead of disappearing from the command result.
     """
 
-    if tier not in {1, 2, 3}:
+    if tier not in {1, 2, 3, 4}:
         return {}
     native = not_run_native_diagnostic_reference(
         stage="ROOT_MANIFEST_REFRESH", blockers=blockers, requested_tier=tier,
     )
-    names = {1: "FACETS", 2: "DYNAMICS", 3: "STATICS"}
+    names = {1: "FACETS", 2: "DYNAMICS", 3: "STATICS", 4: "CLOSURE"}
     return {
         "assessment_execution_status": "NOT_RUN",
         "package_graph": None,
@@ -5575,7 +5633,7 @@ def not_run_native_diagnostic_reference(
 ) -> dict[str, Any]:
     """Close the requested native prefix when package work stops first."""
 
-    _require(requested_tier in {1, 2, 3}, "PACKAGE_NATIVE_TIER_INVALID")
+    _require(requested_tier in {1, 2, 3, 4}, "PACKAGE_NATIVE_TIER_INVALID")
     selected_blockers = sorted({
         blocker for blocker in blockers if type(blocker) is str and blocker
     }) or ["PACKAGE_ASSESSMENT_INCOMPLETE"]
@@ -5748,12 +5806,13 @@ def _refresh_blockers_untrusted(refresh: Any) -> list[str]:
 
 
 def _manifest_refresh_blocked_report(
-        refresh: Any, tier: int, *, default_package: bool) -> dict[str, Any]:
+        refresh: Any, tier: int, *, default_package: bool,
+        meaning_object: str | None = None) -> dict[str, Any]:
     """Normalize an untrusted refresh outcome into one command-owned schema."""
 
     selected = refresh if type(refresh) is dict else {}
     blockers = _normalized_manifest_refresh_blockers(selected)
-    findings = _manifest_refresh_findings(selected, blockers)
+    findings = _manifest_refresh_findings(selected, blockers, meaning_object=meaning_object)
     if (
         any(
             finding.get("code") == "MANIFEST_REFRESH_OUTCOME_INVALID"
@@ -5903,6 +5962,9 @@ def _valid_manifest_refresh_finding(value: Any, *, tier: int) -> bool:
             ),
         )
         return value == expected
+
+    if value["code"] == _OBJECT_MEANING_CHANGED and _refresh_object_identifier(value["object_id"]):
+        return value == _object_meaning_finding(value["object_id"])
 
     expected = manifest_gate.repository_finding(value["code"], "UNKNOWN")
     expected["gate_id"] = "manifest-refresh"
@@ -6094,7 +6156,7 @@ def _guard_tier1_report_wire_capacity(
     """Never emit an unreadable over-capacity Tier 1 result as PASS."""
 
     if report.get("status") != "PASS" \
-            or len(_json_report_wire_bytes(report)) <= MAX_TIER1_REPORT_BYTES:
+            or len(_tier1_report_wire_bytes(report)) <= MAX_TIER1_REPORT_BYTES:
         return report
     report = dict(report)
     report.pop("report_digest", None)
@@ -6316,6 +6378,17 @@ def build_self_polish_tier_parser() -> argparse.ArgumentParser:
                          help="Run source-native diagnostic controls only, not package GRAPH polish.")
     add_manifest_refresh_options(statics)
     add_worker_authority_options(statics)
+    closure = commands.add_parser(
+        "4", help="Run Closure with fresh Tier 0, 1, 2 and 3 prerequisites.",
+        description="Evaluate the package GRAPH from root objects.vstd through Closure with fresh Tier 0, 1, 2 and 3 diagnostics; no retained caller verdicts.",
+    )
+    closure.add_argument("--source-root", default=".")
+    closure.add_argument("--cancelled", action="store_true")
+    closure.add_argument("--json", action="store_true")
+    closure.add_argument("--native-specimens", action="store_true",
+                         help="Run source-native diagnostic controls only, not package GRAPH polish.")
+    add_manifest_refresh_options(closure)
+    add_worker_authority_options(closure)
     for tier in (1, 2):
         action = commands.add_parser(str(tier), help=(
             "Attempt source-bound Facets." if tier == 1
@@ -6509,7 +6582,7 @@ def _selected_legacy_package_options(
         ) -> list[str]:
     """Return explicitly enumerated non-package inputs for numeric dispatch."""
 
-    if tier == 3:
+    if tier in (3, 4):
         return []
     common = (
         ("union_authority", args.union_authority),
@@ -6805,7 +6878,7 @@ def _handle_self_polish_tier_argv(argv: list[str]) -> int:
         parser.error("--native-specimens and --package-graph select distinct contracts")
 
     default_package = (
-        tier in (1, 2, 3)
+        tier in (1, 2, 3, 4)
         and not args.native_specimens
         and not getattr(args, "package_graph", False)
     )
@@ -6858,6 +6931,7 @@ def _handle_self_polish_tier_argv(argv: list[str]) -> int:
                 default_package=default_package,
             )
 
+        meaning_object = None
         try:
             refresh = package_manifest_refresh.ensure_current_manifest(
                 args.source_root,
@@ -6882,6 +6956,15 @@ def _handle_self_polish_tier_argv(argv: list[str]) -> int:
             details = dict(exc.details)
             cause = details.pop("cause", None)
             cause_type = details.pop("cause_type", None)
+            if (exc.code == _OBJECT_MEANING_CHANGED and exc.status == "FAIL"
+                    and set(details) == _OBJECT_MEANING_FLAGS | {"object_id"}
+                    and _refresh_object_identifier(details["object_id"])
+                    and all(type(details[key]) is bool for key in _OBJECT_MEANING_FLAGS)):
+                # This producer provides a diagnostic, not a second outcome.
+                # Keep the object in the closed finding and do not copy its
+                # private comparison flags into the sealed outcome envelope.
+                meaning_object = details["object_id"]
+                details = {}
             named = next(
                 (name for name in map(_refresh_cause_name, (cause, cause_type)) if name),
                 None,
@@ -6898,6 +6981,7 @@ def _handle_self_polish_tier_argv(argv: list[str]) -> int:
             try:
                 result = _manifest_refresh_blocked_report(
                     refresh, tier, default_package=default_package,
+                    meaning_object=meaning_object,
                 )
             except (_ContractError, *_MECHANISM_IMPORT_ERRORS):
                 # The producer outcome or a helper module broke the envelope
@@ -7414,6 +7498,7 @@ def _handle_self_polish_tier_argv(argv: list[str]) -> int:
     if args.json:
         if tier == 1 and not args.package_graph:
             result = _guard_tier1_report_wire_capacity(result)
+            raw = _tier1_report_wire_bytes(result)
         elif (tier == 1 and args.package_graph
                 and len(_json_report_wire_bytes(result))
                     > package_self_polish.MAX_PACKAGE_REPORT_BYTES):
@@ -7422,7 +7507,10 @@ def _handle_self_polish_tier_argv(argv: list[str]) -> int:
                     result
                 )
             )
-        print(_json_report_wire_bytes(result).decode("utf-8"), end="")
+            raw = _json_report_wire_bytes(result)
+        else:
+            raw = _json_report_wire_bytes(result)
+        print(raw.decode("utf-8"), end="")
     else:
         if tier == 1 and args.package_graph:
             print(f"[{result['status']}] VSTD package GRAPH self-polish; "

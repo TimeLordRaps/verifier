@@ -7018,7 +7018,7 @@ _DECLARED_SOURCE_BINDINGS = (
     DeclaredSourceBinding(
         "vstd-package-source-profile-pending-codec",
         "src/verifier/runtime/package_source_profile_carry.py",
-        'sha256:6b75dc67e66c7bc6fd577b81001ca2d2e58314b9d5fb679cffe1f685be73740d',
+        'sha256:5ee0b2b9fb417b225d8f8e329dc5e6a5746cb332bf511e7fe7659b41cf9a5ffe',
     ),
     DeclaredSourceBinding(
         "vstd-package-source-profile-pending-view",

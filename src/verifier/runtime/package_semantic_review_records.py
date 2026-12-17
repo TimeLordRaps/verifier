@@ -2088,10 +2088,27 @@ def _preserve_obligation(
     return True
 
 
-def _screened_review(review: _Review, screen: SurfaceScreen) -> _Review:
-    """Withhold every external DOES_NOT_APPLY that the live screen cannot close."""
+def _screened_review(review: _Review, screen: SurfaceScreen, root: Path) -> _Review:
+    """Withhold every external DOES_NOT_APPLY that the live screen cannot close.
+
+    A refutation the conservative import-closure screen withholds may still
+    stand when the hardware/CLI execution closure over the same owned paths
+    is CLOSED and reaches none of the effects the refuted role forbids: that
+    closure follows execution reachability from the owned entry points and
+    admits only the exact read-only vendor-query argv literals as queries.
+    The fallback never releases a kind the execution closure cannot witness.
+    """
     withheld = {kind for kind in review.refuted if screen_blocks(screen, kind)}
-    return replace(review, demoted=frozenset(review.demoted | withheld))
+    demoted = set(review.demoted) | withheld
+    if demoted:
+        from verifier.runtime import package_semantic_review_hardware_cli as _hw
+
+        closure = _hw._owner_closure(root, review.owned_paths)
+        if closure.status == "CLOSED":
+            demoted = {
+                kind for kind in demoted if not _hw._dne_allowed(kind, closure)
+            }
+    return replace(review, demoted=frozenset(demoted))
 
 
 def _prior_refutation(
@@ -2170,7 +2187,7 @@ def apply_package_semantic_review_records(
         evidence_by_path = {item["path"]: item for item in evidence}
         historic = review
         screen = closed_surface_screen(selected_root, review.owned_paths)
-        review = _screened_review(review, screen)
+        review = _screened_review(review, screen, selected_root)
         classification = row.get("classification")
         obligations = row.get("obligations")
         specializations = row.get("specializations")

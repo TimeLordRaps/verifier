@@ -215,12 +215,19 @@ child's finite trajectory. Cross-shard relations, signatures, unretained states,
 whole simulated-surface accounting and closure-tier conformance remain
 unestablished.
 
-The [experimental SIM resource-capture helper](CURRENT_SIM_RESOURCE.md)
-records local per-step CPython thread CPU-time and traced allocations for an
-exact passing `SIM-2.1` child. Its signed record does not independently prove
-actual consumption by a historical execution, so `SIM-2.4` remains an
-unregistered `UNKNOWN` current objective. Interpreter budgets and limits are
-not measured use.
+The [current SIM resource-capture helper](CURRENT_SIM_RESOURCE.md) registers
+`SIM-2.4` (`SIM-2.4-signed-transition-resource-records`,
+`verifier-current-object-obligations-1`, checked by
+`sim_resource.recheck_sim_resource_certificate`) as the bounded
+signed historical-record auxiliary for an exact passing `SIM-2.1` child. A
+valid signature authenticates only a statement under an admitted key and keeps
+actual historical consumption `UNKNOWN`. Separate source-native Dynamics
+progression explicitly selects the
+[fresh source-bound execution variant](CURRENT_SIM_RESOURCE_FRESH.md)
+(`verifier-sim-resource-fresh-execution-1`, checked by
+`sim_resource_fresh.recheck_sim_resource_fresh_certificate`) rather than
+promoting historical signed records; neither mechanism substitutes for the
+other. Interpreter budgets and limits are not measured use.
 
 The [current SIM cross-shard relation route](CURRENT_SIM_SHARD_RELATIONS.md)
 selects `SIM-4.2`. It rechecks an exact passing `SIM-4.1` child and evaluates

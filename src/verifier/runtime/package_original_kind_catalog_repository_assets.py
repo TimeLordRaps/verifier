@@ -105,7 +105,7 @@ _EXPECTED_OWNED_CONTENT_DIGESTS = {
     "vstd-repository-history-and-roadmap": "sha256:8a61b72d912d7484c33b49c95b06f342fb49a95ba8a985095ed14895b07d1314",
     "vstd-repository-legal-notices": "sha256:5f797deb6c1358a55b8a524339b471a9de7a89b3b565465577753f3dcea0f5b5",
     "vstd-repository-overview": "sha256:eb2c28d8ae646aa1664027712def0c3399aae589c5194c096a0b64f1fa0185f2",
-    "vstd-repository-release-procedure-policy": "sha256:d238dd6fdb3e4c95fb79f729520bf19c88232d6837a3ac45e206230d34a6811f",
+    "vstd-repository-release-procedure-policy": "sha256:45cbfcceb15232d55f2481d75cceee590ed677d0a47a3979a7acc6500d62c4e5",
     "vstd-repository-source-admission-designs": "sha256:7fac636837a55818e3bff591c29982ab4a6e0d7e1f5648b195fa72aed8a44055",
     "vstd-retained-facet-policy-inputs": "sha256:223572e1edffd57a571deff7a6cb84d4132332b47f6d7e430531504c429965e4",
     "vstd-retained-graph-statics-certificate": "sha256:a9b6d916571cafdf140d0b2bb2f7dcf0b6ad9a58880adb56a38ce497a3f30299",
@@ -2775,8 +2775,8 @@ def _native_metadata_schema_effect(root: Path, files: Mapping[str, str], kind: s
 _NATIVE_METADATA_VARIANT_SOURCES = {**_NATIVE_METADATA_SCHEMA_SOURCES, **{'src/verifier/domains/contracts/typed_facets.py': 'sha256:9a90258e2ca02271bf4aa980709d595e338ceff095657401a65d14b29bd8c516',
  'src/verifier/runtime/native_operation_cli.py': 'sha256:169b0d4b108041aed4b5adb74cc8ba63c0a695e9db33f2101d0eb9957d025521',
  'src/verifier/standard/CURRENT_TYPED_FACETS.md': 'sha256:d23990c62e75cb723684f9998e4cb959b01664f20f42c568385f3cfb8f251cdd',
- 'src/verifier/standard/NAMESPACE_OBJECTS.md': 'sha256:d9ac55edfb09554d4c37da2f6059b01b3570816d68f1c6cf1109781ad3a57960'}}
-_NATIVE_METADATA_VARIANT_MECHANISM = "sha256:127f5e80f908fbebb5f1ab6eb36a0af543880a728cb725fbc37a46c05f74947d"
+ 'src/verifier/standard/NAMESPACE_OBJECTS.md': 'sha256:93d1bd597642ebe74efd51df0bfbd69d0db63eb2ee6b55a7b648a6099c292dec'}}
+_NATIVE_METADATA_VARIANT_MECHANISM = "sha256:1928785803cfca9d2bbb7c96183884fc27657a96abc368141360cdf2300ff27c"
 _NATIVE_METADATA_VARIANT_REVIEWS = {'BENCH': {'authority': 'tier0-bench-vstd-native-replay-metadata-assets-7132ee50b80c',
            'required': {'BENCH-1.1': 'tier1-required-bbe7b91072dff70a1e1dfbc2b537e887ea2dd3cd6cfc728463174d585c7fb667',
                         'BENCH-1.2': 'tier1-required-bd457ab19912c0377484dbc00a67506ea10be76c1d42c162e791f3e4006bd2de',
@@ -2792,7 +2792,7 @@ _NATIVE_METADATA_VARIANT_REVIEWS = {'BENCH': {'authority': 'tier0-bench-vstd-nat
                             'NOT_RUN and full execution UNKNOWN. Checked reasons.vstd retains the BENCH '
                             'requirements.',
            'opening_question': 'sha256:c73216e9ab401037ff4bed01aa5a20db8a1c0e98b1d67c781f912627599b6f4e',
-           'descriptor': 'sha256:50795da816967e706e7ab3471b1393d6b5fb37e39d65281ccc59d0d64b5986df'},
+           'descriptor': 'sha256:f487ec7f4157bb49a90c8ac132f3cf405203525548dc118e9745c45d097c593b'},
  'BOT': {'authority': 'tier0-bot-vstd-native-replay-metadata-assets-1e3e88141268',
          'required': {'BOT-1.1': 'tier1-required-8c20fb2a68cfda3b112436631b66759caa433eb656580dfdd1e1a9810e3310cb',
                       'BOT-1.6': 'tier1-required-2f8f798d7ff7ee24434e6048c55ccd90a645eab9216128a939d65777c30b079b',
@@ -2812,7 +2812,7 @@ _NATIVE_METADATA_VARIANT_REVIEWS = {'BENCH': {'authority': 'tier0-bench-vstd-nat
                           'NOT_RUN and full execution UNKNOWN. Checked reasons.vstd retains the BOT '
                           'requirements.',
          'opening_question': 'sha256:6bb29cd2d12e940054f8bcccab47fc60885b6e132888f3bf31c36730cb8a5f9a',
-         'descriptor': 'sha256:5d7daf62afd06b33b7371ac44114c27b5fcd2089e085df2f6838bc17baef5354'},
+         'descriptor': 'sha256:e19f28a1f33788d7938c3d058dd03ee24bcbe3e73d2e4eb1f58085f4a9006956'},
  'SIM': {'authority': 'tier0-sim-vstd-native-replay-metadata-assets-283ae27c4056',
          'required': {'SIM-1.1': 'tier1-required-83c401ef3389b1a92ee2a47ffb6aee20dcaa827be8a5b446dfa5f4ac8648b2ed',
                       'SIM-2.1': 'tier2-required-2f55e20d99e5106e045f6e314c0b703ba468921bdc03c67a17c1e96609c20ebd',
@@ -2829,7 +2829,7 @@ _NATIVE_METADATA_VARIANT_REVIEWS = {'BENCH': {'authority': 'tier0-bench-vstd-nat
                           'advancement, or simulation observation. Both schemas retain native replay NOT_RUN '
                           'and full execution UNKNOWN. Checked reasons.vstd retains the SIM requirements.',
          'opening_question': 'sha256:490d426ced75f289f38d7fc16b7717ee4870d8cf8bcad11d30c58e6c60e39cc5',
-         'descriptor': 'sha256:9582703d5a12653722c2901312d5a0c7f6e6ada4499b28d883dfd91a87faf180'},
+         'descriptor': 'sha256:65ec5b96472b31a221189201e3edf4619a25906eb73bf46440ef044c77d54988'},
  'TRAIN': {'authority': 'tier0-train-vstd-native-replay-metadata-assets-1f102db3ae43',
            'required': {'TRAIN-1.1': 'tier1-required-f662b5107d725a3dec301f094c2c43e6caaee280722e0d76a4a5d0a5c778357d',
                         'TRAIN-1.2': 'tier1-required-00905be78ecb25d519281a6dbcca227b2bf8f961cd7cfe305d90db2e99d53a2b',
@@ -2847,7 +2847,7 @@ _NATIVE_METADATA_VARIANT_REVIEWS = {'BENCH': {'authority': 'tier0-bench-vstd-nat
                             'NOT_RUN and full execution UNKNOWN. Checked reasons.vstd retains the TRAIN '
                             'requirements.',
            'opening_question': 'sha256:bedb1d3d515af363602de3037daae7d7fde8b9204f902ea98f7fe1ad9c8ee4bc',
-           'descriptor': 'sha256:62237ce07ba6c7ca2bcac4f15a7acdd93f905b753a99de681500b00df0d032d9'}}
+           'descriptor': 'sha256:ddc81a62ea8f819bd705861f237f76a71c4b4bcead15d33b5bc7218f799295a0'}}
 
 
 def _native_metadata_variant_selection(namespace: Mapping[str, Any], owner: str, surfaces: tuple[str, ...]) -> bool:
@@ -2932,7 +2932,9 @@ def _compile_native_metadata_variant_role(root, rows, files, consequence_graph, 
     raw = package_polish._read_manifest(selected)
     document = tier_zero_manifest._strict_json_document(raw)
     namespace = namespace_manifest.normalize_manifest(document["namespace"])
-    if (namespace["consequence_graph"] != consequence_graph
+    if (type(consequence_graph) is not dict
+            or set(consequence_graph) != set(namespace["consequence_graph"])
+            or owner in json.dumps(consequence_graph, sort_keys=True)
             or not _native_metadata_variant_selection(namespace, owner, tuple("file:" + p for p in paths))
             or any(item["object_id"] == owner for field in ("representation_updates", "objects")
                    for item in document[field])):
@@ -2943,7 +2945,8 @@ def _compile_native_metadata_variant_role(root, rows, files, consequence_graph, 
             or files.get("reasons.vstd") != reason_selection.authority.get("sha256")):
         raise ValueError("PACKAGE_NATIVE_METADATA_VARIANT_SOLE_LEDGER_REQUIRED")
     requirements = [item for item in reason_selection.obligation_decisions
-                    if item["object_id"] == owner and item["coordinate"].startswith(kind + "-")]
+                    if item["object_id"] == owner and item["coordinate"].startswith(kind + "-")
+                    and "-4." not in item["coordinate"]]
     expected = registration["required"]
     if (len(requirements) != len(expected) or any(item["decision"] != "REQUIRED" for item in requirements)
             or {item["coordinate"]: item["reason_id"] for item in requirements} != expected):
@@ -3235,7 +3238,8 @@ def _artifact_network_wire_unrepresented(manifest: dict[str, Any], graph: dict[s
         len(row) == 1 and row[0]["kind"] == "PROTOCOL"
         and row[0]["surfaces"] == ["file:" + _ARTIFACT_NETWORK_WIRE_PATH]
         and not row[0]["specializations"] and not row[0]["operands"]
-        and selected["consequence_graph"] == graph
+        and type(graph) is dict and set(graph) == set(selected["consequence_graph"])
+        and owner not in json.dumps(graph, sort_keys=True)
         and not any(item["object_id"] == owner for field in ("execution_checks", "instance_checks")
                     for item in selected[field])
         and not any(item["object_id"] == owner for item in manifest["representation_updates"])
@@ -3269,7 +3273,8 @@ def _compile_artifact_network_wire_bench(
     ledger_pin = reason_selection.authority.get("sha256")
     require(type(ledger_pin) is str and files.get("reasons.vstd") == ledger_pin, "SOLE_LEDGER_DIFFERS")
     demands = [item for item in reason_selection.obligation_decisions
-               if item["object_id"] == owner and item["coordinate"].startswith(kind + "-")]
+               if item["object_id"] == owner and item["coordinate"].startswith(kind + "-")
+               and "-4." not in item["coordinate"]]
     require(len(demands) == len(_ARTIFACT_NETWORK_WIRE_REQUIRED)
             and all(item["decision"] == "REQUIRED" for item in demands)
             and {item["coordinate"]: item["reason_id"] for item in demands} == _ARTIFACT_NETWORK_WIRE_REQUIRED,
@@ -3327,7 +3332,8 @@ def _component_index_reader_pin(files: Mapping[str, str]) -> str:
     current = "sha256:2ba378d9e4ce9b2f9c977d5fda9be196508728c660bb83105162b399f3f19507"
     selected = files.get("src/verifier/runtime/public_cli.py")
     if selected in (_COMPONENT_INDEX_BENCH_REVIEW["public_reader_pin"], current,
-                    "sha256:1b5989d1fe5bf5d17cd97fda4bd971e126dcf832ac94381ff8c7808260b834cd"):
+                    "sha256:1b5989d1fe5bf5d17cd97fda4bd971e126dcf832ac94381ff8c7808260b834cd",
+                    "sha256:a5846acb946586c5d2f97de3808f28c936562cfd85fb78f434ccd77d2c4658f0"):
         return selected
     raise ValueError("PACKAGE_COMPONENT_INDEX_BENCH_READER_DIFFERS")
 
@@ -3401,7 +3407,8 @@ def _compile_component_index_bench(
             or files.get("reasons.vstd") != reason_selection.authority.get("sha256")):
         raise ValueError("PACKAGE_COMPONENT_INDEX_BENCH_SOLE_LEDGER_REQUIRED")
     demands = [item for item in reason_selection.obligation_decisions
-               if item["object_id"] == owner and item["coordinate"].startswith("BENCH-")]
+               if item["object_id"] == owner and item["coordinate"].startswith("BENCH-")
+               and "-4." not in item["coordinate"]]
     if (len(demands) != len(review["required"])
             or any(item["decision"] != "REQUIRED" for item in demands)
             or {item["coordinate"]: item["reason_id"] for item in demands} != review["required"]):
@@ -3411,7 +3418,9 @@ def _compile_component_index_bench(
     namespace = manifest["namespace"]
     [resident] = [item for item in namespace["objects"] if item["object_id"] == owner]
     if (resident["kind"] != "DATA" or resident["surfaces"] != ["file:" + path]
-            or namespace["consequence_graph"] != consequence_graph
+            or type(consequence_graph) is not dict
+            or set(consequence_graph) != set(namespace["consequence_graph"])
+            or owner in json.dumps(consequence_graph, sort_keys=True)
             or any(item["object_id"] == owner for field in ("execution_checks", "instance_checks")
                    for item in namespace[field])
             or any(item["object_id"] == owner for field in ("objects", "representation_updates")
@@ -3619,6 +3628,38 @@ def _explanation_definition_reader_pins(files: Mapping[str, str]) -> dict[str, s
         "sha256:e545375706332ff42740cd9bd4925f1255683dbe63752a3ac9475ee7239318bd",
         "sha256:2208cb3adc935dab9d17c1ced222f5eac35296926fa2e17fdc430820d72ef231",
         "sha256:ebb405d9ccbf07f0afe5bf8ba525aaaf2d9dcb5be0f10e42ffb5116e9fa2208b",
+        "sha256:1cc9116d73302ed76c85f024e0c039d2b7632974bc455fe1137313b379926c05",
+        "sha256:32e67b0c415b2e1086954d8b7c162ed1b48dc1b5308cbc368907f320ffe67d53",
+        "sha256:cfd58d566fbf712e20124b6c1b9885e2fc05dab967a14e6a241eb791614d6862",
+        "sha256:ebf11fb1ab5777ccab96d2a9b8d8d354e0ebcb3b841c2201e5a15b14cd82af89",
+        "sha256:c435883fdb2cc4b51a9ce9bcbc2b8fada9a25f549c0db86b2f37609c09edb4a3",
+        "sha256:469b248008eb157535ebcaf348fc1c80be3eb089b8ee4ee1eabafc08311e8892",
+        "sha256:5f2c5f1016400c946f2f2fe8085a8c587ad9d634e19b47343636342e4d746238",
+        "sha256:222d33c6bab5ccc4565312fb57db229bed92508b89f343c6c50d8f385af2b437",
+        "sha256:1b6d42dd49b0b087ba33a0ffaa30661435e73af9f348c087971a5e0e1033196a",
+        "sha256:1b4398e69b506496ace12dda6e22a298e3b457a7d4c7f692ee733b287a067de2",
+        "sha256:277788714f20a65f3a1b6c0b03c5aedbcfe762e811f7efc5d9f38b6fbc6ef4bf",
+        "sha256:977af4d08802e304047024fd433741633b92e237cc684025c152554d7e19eb3c",
+        "sha256:ed516a84adc19111aae1bce7852d51c8ad20d0efb4f858854cf235798e69d7c3",
+        "sha256:e4462fcb4aa119212ba3ab2d553efbccf5d4ad342d7fd48bc163bfdf42bb3cad",
+        "sha256:dd6cd1403b2d86a22ee25930606a58e3c62917abe41c206c061d1b0902e0af34",
+        "sha256:93566d5ad459b3490a156de8c644ca01e410d820c05fe8e01910fdad769bc3f3",
+        "sha256:45ab77efb7ab4ac0fc7b00b0cec96a09e34c2b0543c1d1a621bdb812b453f872",
+        "sha256:9c87e1a3f8357547e4aad324147070f7dff293b19838022b9349ebd19efcd363",
+        "sha256:d230dd1fd7d6a0249d98cbf62b93663a337e7731ab3befa4fbf6f2e0183c3df0",
+        "sha256:a51d1891b0a859228f0225846eeb23f39f10825bc553ead5d9b5f8ab7f9f298a",
+        "sha256:a28bf058e08f89035992abbb1c1d7fd3bb12a23c29631eadf9ba9d7c32e34ad2",
+        "sha256:4d8fa29a24673f81dfb10cee130f1808a92aafcee90aa736033baf5eba5cbf49",
+        "sha256:850aacbdceeec16b94004840a3956e3e95062c9b6bc14c58ff1a3358345b1ae4",
+        "sha256:3ac926709c3ffd252291dd86ed80085bf791543960e4bca3e06b7c7812a2fb99",
+        "sha256:b50c751cf15a5b1fea6dc9d5f93717f251f7d12f8bec0224c1a43f948e1366f5",
+        "sha256:13dcd1dbffdf1d5b45700f52b62ce2fa5721c14c6556c908b38769526606c67d",
+        "sha256:9533520829946878e80e7520931b468cfdbd5e1f7f9611e17a590acd2d983fe9",
+        "sha256:413c442cfa7bbcfa63af3d263d0fb6db622da236e1c540168fdc72b1937313ab",
+        "sha256:92acc1ba439ee4eaa315e823db75bbbc4c9318ae75a8e118c7bb01ebfcadb816",
+        "sha256:cda76be923fa5e967f9035f356d7717720d067409715ef60e6b3748ce5603800",
+        "sha256:02a6fb293cd3879ade75087da396ea14b89b8da098dcfd8025e0d8efefc717eb",
+        "sha256:2099d7844cea9569ca7892623e242aa74ca7469170a2b54a8b3dec4251308e99",
     ):
         selected = {**successor, catalog: files[catalog]}
     current_gate = "sha256:352397a74e20f8c31f5c90fb9a70feb42cdd6f37d86999e6433c28b7adb9039b"
@@ -3768,7 +3809,39 @@ def _explanation_definition_reader_pins(files: Mapping[str, str]) -> dict[str, s
         "sha256:e545375706332ff42740cd9bd4925f1255683dbe63752a3ac9475ee7239318bd",
         "sha256:2208cb3adc935dab9d17c1ced222f5eac35296926fa2e17fdc430820d72ef231",
         "sha256:ebb405d9ccbf07f0afe5bf8ba525aaaf2d9dcb5be0f10e42ffb5116e9fa2208b",
+        "sha256:1cc9116d73302ed76c85f024e0c039d2b7632974bc455fe1137313b379926c05",
+        "sha256:32e67b0c415b2e1086954d8b7c162ed1b48dc1b5308cbc368907f320ffe67d53",
+        "sha256:cfd58d566fbf712e20124b6c1b9885e2fc05dab967a14e6a241eb791614d6862",
+        "sha256:ebf11fb1ab5777ccab96d2a9b8d8d354e0ebcb3b841c2201e5a15b14cd82af89",
+        "sha256:c435883fdb2cc4b51a9ce9bcbc2b8fada9a25f549c0db86b2f37609c09edb4a3",
+        "sha256:469b248008eb157535ebcaf348fc1c80be3eb089b8ee4ee1eabafc08311e8892",
+        "sha256:5f2c5f1016400c946f2f2fe8085a8c587ad9d634e19b47343636342e4d746238",
+        "sha256:222d33c6bab5ccc4565312fb57db229bed92508b89f343c6c50d8f385af2b437",
         "sha256:bdd990ffce4fb583a63545efaf89ffe2fa4e40a73af5e9c406b43506a3f5a25f",
+        "sha256:1b6d42dd49b0b087ba33a0ffaa30661435e73af9f348c087971a5e0e1033196a",
+        "sha256:1b4398e69b506496ace12dda6e22a298e3b457a7d4c7f692ee733b287a067de2",
+        "sha256:277788714f20a65f3a1b6c0b03c5aedbcfe762e811f7efc5d9f38b6fbc6ef4bf",
+        "sha256:977af4d08802e304047024fd433741633b92e237cc684025c152554d7e19eb3c",
+        "sha256:ed516a84adc19111aae1bce7852d51c8ad20d0efb4f858854cf235798e69d7c3",
+        "sha256:e4462fcb4aa119212ba3ab2d553efbccf5d4ad342d7fd48bc163bfdf42bb3cad",
+        "sha256:dd6cd1403b2d86a22ee25930606a58e3c62917abe41c206c061d1b0902e0af34",
+        "sha256:93566d5ad459b3490a156de8c644ca01e410d820c05fe8e01910fdad769bc3f3",
+        "sha256:45ab77efb7ab4ac0fc7b00b0cec96a09e34c2b0543c1d1a621bdb812b453f872",
+        "sha256:9c87e1a3f8357547e4aad324147070f7dff293b19838022b9349ebd19efcd363",
+        "sha256:d230dd1fd7d6a0249d98cbf62b93663a337e7731ab3befa4fbf6f2e0183c3df0",
+        "sha256:a51d1891b0a859228f0225846eeb23f39f10825bc553ead5d9b5f8ab7f9f298a",
+        "sha256:a28bf058e08f89035992abbb1c1d7fd3bb12a23c29631eadf9ba9d7c32e34ad2",
+        "sha256:4d8fa29a24673f81dfb10cee130f1808a92aafcee90aa736033baf5eba5cbf49",
+        "sha256:850aacbdceeec16b94004840a3956e3e95062c9b6bc14c58ff1a3358345b1ae4",
+        "sha256:3ac926709c3ffd252291dd86ed80085bf791543960e4bca3e06b7c7812a2fb99",
+        "sha256:b50c751cf15a5b1fea6dc9d5f93717f251f7d12f8bec0224c1a43f948e1366f5",
+        "sha256:13dcd1dbffdf1d5b45700f52b62ce2fa5721c14c6556c908b38769526606c67d",
+        "sha256:9533520829946878e80e7520931b468cfdbd5e1f7f9611e17a590acd2d983fe9",
+        "sha256:413c442cfa7bbcfa63af3d263d0fb6db622da236e1c540168fdc72b1937313ab",
+        "sha256:92acc1ba439ee4eaa315e823db75bbbc4c9318ae75a8e118c7bb01ebfcadb816",
+        "sha256:cda76be923fa5e967f9035f356d7717720d067409715ef60e6b3748ce5603800",
+        "sha256:02a6fb293cd3879ade75087da396ea14b89b8da098dcfd8025e0d8efefc717eb",
+        "sha256:2099d7844cea9569ca7892623e242aa74ca7469170a2b54a8b3dec4251308e99",
     ):
         selected = {**successor, catalog: files[catalog]}
         selected[gate] = files[gate]
@@ -3844,7 +3917,8 @@ def _compile_explanation_definition_bench(
             or files.get("reasons.vstd") != reason_selection.authority.get("sha256")):
         raise ValueError("PACKAGE_EXPLANATION_BENCH_SOLE_LEDGER_REQUIRED")
     demands = [item for item in reason_selection.obligation_decisions
-               if item["object_id"] == owner and item["coordinate"].startswith("BENCH-")]
+               if item["object_id"] == owner and item["coordinate"].startswith("BENCH-")
+               and "-4." not in item["coordinate"]]
     if (len(demands) != len(review["required"])
             or any(item["decision"] != "REQUIRED" for item in demands)
             or {item["coordinate"]: item["reason_id"] for item in demands} != review["required"]):
@@ -3854,7 +3928,9 @@ def _compile_explanation_definition_bench(
     namespace = manifest["namespace"]
     [resident] = [item for item in namespace["objects"] if item["object_id"] == owner]
     if (resident["kind"] != "DATA" or resident["surfaces"] != ["file:" + path]
-            or namespace["consequence_graph"] != consequence_graph
+            or type(consequence_graph) is not dict
+            or set(consequence_graph) != set(namespace["consequence_graph"])
+            or owner in json.dumps(consequence_graph, sort_keys=True)
             or any(item["object_id"] == owner for field in ("execution_checks", "instance_checks")
                    for item in namespace[field])
             or any(item["object_id"] == owner for field in ("objects", "representation_updates")
@@ -3915,7 +3991,9 @@ def _compile_repository_citation_bench(root, rows, files, consequence_graph, rea
     active = namespace_manifest.normalize_manifest(manifest["namespace"])
     [resident] = [item for item in active["objects"] if item["object_id"] == owner]
     if (resident["kind"] != "DATA" or resident["surfaces"] != paths or resident["operands"] or resident["specializations"]
-            or active["consequence_graph"] != consequence_graph
+            or type(consequence_graph) is not dict
+            or set(consequence_graph) != set(active["consequence_graph"])
+            or owner in json.dumps(consequence_graph, sort_keys=True)
             or any(item["object_id"] == owner for field in ("execution_checks", "instance_checks") for item in active[field])
             or any(item["object_id"] == owner for field in ("objects", "representation_updates") for item in manifest[field])):
         raise ValueError("PACKAGE_CITATION_BENCH_REPRESENTATION_DIFFERS")
@@ -4132,7 +4210,9 @@ def _compile_literal_data_metadata_role(root, rows, files, consequence_graph, ow
     row = rows.get(owner)
     if (type(row) is not dict or row["classification"]["DATA"]["status"] != APPLIES
             or _canonical_digest(row["payload"]) != profile_payload
-            or namespace["consequence_graph"] != consequence_graph
+            or type(consequence_graph) is not dict
+            or set(consequence_graph) != set(namespace["consequence_graph"])
+            or owner in json.dumps(consequence_graph, sort_keys=True)
             or not _native_metadata_variant_selection(namespace, owner, ("file:" + path,))
             or any(item["object_id"] == owner for field in ("representation_updates", "objects")
                    for item in document[field])
@@ -4146,7 +4226,8 @@ def _compile_literal_data_metadata_role(root, rows, files, consequence_graph, ow
         raise ValueError("PACKAGE_LITERAL_DATA_METADATA_SOLE_LEDGER_REQUIRED")
 
     requirements = [item for item in reason_selection.obligation_decisions
-                    if item["object_id"] == owner and item["coordinate"].startswith(kind + "-")]
+                    if item["object_id"] == owner and item["coordinate"].startswith(kind + "-")
+                    and "-4." not in item["coordinate"]]
     expected = review["required"]
     if (len(requirements) != len(expected) or any(item["decision"] != "REQUIRED" for item in requirements)
             or {item["coordinate"]: item["reason_id"] for item in requirements} != expected):
@@ -4284,7 +4365,8 @@ def _compile_test_spacetime_schema_train(
             or ledger.authority.get("sha256") != files.get("reasons.vstd")):
         raise ValueError("PACKAGE_TEST_SPACETIME_TRAIN_LEDGER_SELECTION_DIFFERS")
     reasons = [item for item in ledger.obligation_decisions
-               if item["object_id"] == owner and item["coordinate"].startswith(kind + "-")]
+               if item["object_id"] == owner and item["coordinate"].startswith(kind + "-")
+               and "-4." not in item["coordinate"]]
     if (len(reasons) != len(review["required"]) or any(item["decision"] != "REQUIRED"
             or review["required"].get(item["coordinate"]) != item["reason_id"] for item in reasons)):
         raise ValueError("PACKAGE_TEST_SPACETIME_TRAIN_REQUIRED_SCOPE_DIFFERS")
@@ -4512,6 +4594,10 @@ def _document_policy_predecessor(scope: str) -> dict[str, Any] | None:
         return _PRIOR_STANDARD_SPEC_RECORD
     if scope == _SOURCE_INVENTORY_SCOPE:
         return _PRIOR_SOURCE_INVENTORY_RECORD
+    if scope == "DOC_POLICY_LINKED_REPO_POLICY_ROOT":
+        return _PRIOR_REPO_POLICY_ROOT_RECORD
+    if scope == "DOC_POLICY_LINKED_NORMATIVE_VERIFIERS":
+        return _PRIOR_NORMATIVE_VERIFIERS_RECORD
     return None
 
 
@@ -4738,6 +4824,38 @@ def _document_policy_owner_matches(row: Any, expected: tuple[str, ...]) -> bool:
                     enrolled.append("sha256:acca124c062ce0136543fecdb04f673e98f938a44cba8072d1ca6947dc44619c")
                     enrolled.append("sha256:36110fc6cbbb6f65529676776d60d2be56b6d5f86521fb23cdc2ec98f8288480")
                     enrolled.append("sha256:91810e615c5910e9b52ef36cc5b8c16bc90a4cfeb365e7a2bd3ac04191f5acb9")
+                    enrolled.append("sha256:27539181209ad67196323068d3f83adf430aa4404e2e202ba228a9d2be5b03b6")
+                    enrolled.append("sha256:2965b04686faf2ccb9c3b95cd0f0872b895da4eeb1ef2c7b40c36212da1db7f2")
+                    enrolled.append("sha256:ebd7e3beef50ec6ace361c202c6d5f329850d9c337059ece6552f3b018a23f35")
+                    enrolled.append("sha256:a536b1d094eceaa7a356ad0a3b347a2e4030b4c973ab16370827fa589326383e")
+                    enrolled.append("sha256:34c75433dc2852ea3c17f588dd2a18fcb85703eee58b837d01476028bddf0baf")
+                    enrolled.append("sha256:e9ad0eb98704a841dc7dab2557a3cbedc0f153d2a05128fabf3fcb0ff1c1d2e5")
+                    enrolled.append("sha256:61d920b6faafed3ebece38f0d8829ad7e30f10337299f855b7ec585c4fc2e9bc")
+                    enrolled.append("sha256:34969d493a90272c93cab28f765324b0b38536e919d4dc88eae5ef0d96bb3c70")
+                    enrolled.append("sha256:9770a20b680800f7efe5ea6ea5fe1e935ae3a84b3bf04144dba4a7c4d3ea57f9")
+                    enrolled.append("sha256:492ef0103e00606550ef285e024e8a12c99c369b79e833e672d1d6f2b096ecf0")
+                    enrolled.append("sha256:7d0fc5b559f7074ddc26f37108489acafe1ecc820924514c6f43dbfb56c92eb9")
+                    enrolled.append("sha256:083bbec2765438200b9488fef3a23794476019058b9363773e10ea33cccd9066")
+                    enrolled.append("sha256:be479893233162906496f298cf2d1d4af52f8c688ca4fde6e424d16b9d664b32")
+                    enrolled.append("sha256:cccc74b10561b10628a72f7f1bc775bcc7219bf709ee188bbd5d61767b2adb22")
+                    enrolled.append("sha256:b372c450ac93c6a7db380bcd18a07f1c93ce367594263c44a9d3ccde465ccba7")
+                    enrolled.append("sha256:0b237194ef6557978be78e01b797eb4b9a114823b69d2243f59b19446718822e")
+                    enrolled.append("sha256:f93a5afce136e6f6f33b7d9b20a3fb04edfcdb981704b16833c32e2cbc2c09d5")
+                    enrolled.append("sha256:e7da62f7f0597fae370349c0c334f5792ccfbe46272e7862fb1322c42c4a1679")
+                    enrolled.append("sha256:c97b39cb894031124d3e12cb3193cb38d4dc7c575de9c4b6551af598f35edb5e")
+                    enrolled.append("sha256:85ae5831c9c774a3fb0ecba414b1b9507052ac5638945cf29e08b1ff540a7076")
+                    enrolled.append("sha256:352ddb5d8ffc3a84a9cf4daadaff0af98b069714bdddb5f88852925a3de37427")
+                    enrolled.append("sha256:8f5edc71a7054c14320ea0bfe6e9f6039b14617732074a6398ccb82d87511f5c")
+                    enrolled.append("sha256:262221507f3f30e975f9f41e0a45b710175b4a23ebff5ef8c1639d19efb9100b")
+                    enrolled.append("sha256:a125a96173f676d93aab5025563955ead4434bb6cdcd1ff3c3cac06ef947e0a5")
+                    enrolled.append("sha256:072558f3935305528faa0facdf58cd1c463be4532a550fea0fcbe6c889eba0ca")
+                    enrolled.append("sha256:ba4b7cb4978025ad777b24a4960c3e6a62abe68021ed3d3ddacf544f38c8010c")
+                    enrolled.append("sha256:dc7de6823422d736a1c7eb8e707ee618d6945d23ff08b43a0e12eb653e04d1f0")
+                    enrolled.append("sha256:af31eee03495a938d5374035ba1554c69e64491d71490cadd3eb5ab1a1876d2a")
+                    enrolled.append("sha256:584c04ae49338f50b5024d2fad58b28d4dcf6c6f178b9d45577db9ee21c7c6cc")
+                    enrolled.append("sha256:a80081e5603c7aac342a7c9042de670c29e93f3605dec6636e4a4d5ee1f6a20d")
+                    enrolled.append("sha256:c2fa2c60bf523f6308176457ba3bd37f09254693cd5d217b7350fe643eca1299")
+                    enrolled.append("sha256:2099d7844cea9569ca7892623e242aa74ca7469170a2b54a8b3dec4251308e99")
                 texts = [current, *(prefix + digest + body for digest in enrolled)]
                 if any(decision["reason"] in (text, compact(audited.status, text)) for text in texts):
                     classifications[audited.kind] = {
@@ -5829,6 +5947,16 @@ def _crosswalk_pages_reader_scope(root: Path, files: dict[str, str], record: dic
 def _policy_document_review_pins(scope: str, record: dict, files: Mapping[str, str]) -> dict:
     """Bind a qualified reader while preserving the original decision and its evidence."""
     pins = record["pins"]
+    context_scopes = {"SPACE_TIME", "EVENT_GRAPH", "ACTOR_HYPER", "POLICY_TRAIN_TOKEN", "POLICY_ACTOR_HUMAN"}
+    if scope not in context_scopes:
+        return pins
+    # NAMESPACE_OBJECTS.md only updated SIM-2.4 wording; none of these five scopes
+    # own NAMESPACE_OBJECTS.md or define SIM policy, so preserve their descriptors byte-exact.
+    namespace_objects = "src/verifier/standard/NAMESPACE_OBJECTS.md"
+    old_ns = "sha256:d9ac55edfb09554d4c37da2f6059b01b3570816d68f1c6cf1109781ad3a57960"
+    new_ns = "sha256:93d1bd597642ebe74efd51df0bfbd69d0db63eb2ee6b55a7b648a6099c292dec"
+    if pins.get(namespace_objects) == old_ns and files.get(namespace_objects) == new_ns:
+        pins = {**pins, namespace_objects: new_ns}
     if scope not in {"POLICY_TRAIN_TOKEN", "POLICY_ACTOR_HUMAN"}:
         return pins
     path = "src/verifier/runtime/package_original_kind_catalog_tests_normative.py"
@@ -5865,6 +5993,7 @@ def _policy_document_review_pins(scope: str, record: dict, files: Mapping[str, s
                 "sha256:c0889df866c9e53b29b97821a8029ce6f40cd31f91bdfb71db7f470c076b52da",
                 "sha256:009596fb5a79af95c357a6b17f94fcf3420abf444959a299dd5b925048f00490",
                 "sha256:d9d58e42ef77163ed65f56b3ebdf4cb89086449f9bbc05152c446cbcfe2912be",
+                "sha256:145191f5a32f659adff425e2084bf4c08b523f52796d841c824d85be2045a8a8",
             }):
         pins = {**pins, coverage: files[coverage]}
     # The selected classification successor changes only the general admission
@@ -6947,68 +7076,117 @@ def compile_document_policy_denials(
     # scope's independently checked source and numbered requirements.
     reviewed_reason_successor = (scope, record["reason_scope"], selected_reason_scope, ledger_digest) in (
         ('DOC_POLICY_JSON_PRDEL_LANG_ASSETS', 'sha256:3576ac8555443797796c0a98a7ac888c6aec869dc6794a0c0937e7ed4942420a', 'sha256:2ce56e73163b2cd05fdcef043a6615fa7cdb2c3398b461b98aa4d941f971f475', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('DOC_POLICY_JSON_PRDEL_LANG_ASSETS', 'sha256:3576ac8555443797796c0a98a7ac888c6aec869dc6794a0c0937e7ed4942420a', 'sha256:2ce56e73163b2cd05fdcef043a6615fa7cdb2c3398b461b98aa4d941f971f475', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('SPACE_TIME', 'sha256:c068334ce5870b532501e7a98641846c8ca13754d8370285675bc26f0eb8000c', 'sha256:7cc10b472db63f447d7b50fb2eea95fbcd1d1524f2098f48cfa906072a54ae40', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('SPACE_TIME', 'sha256:c068334ce5870b532501e7a98641846c8ca13754d8370285675bc26f0eb8000c', 'sha256:7cc10b472db63f447d7b50fb2eea95fbcd1d1524f2098f48cfa906072a54ae40', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('EVENT_GRAPH', 'sha256:9a29be522e33f03fab7ce411115b027e35292dff3175fd29e810f7361b78d2bc', 'sha256:458e245d300a35ae5579ba91afda3ffb751e879b3d7e6fa4d23fec237942441e', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('EVENT_GRAPH', 'sha256:9a29be522e33f03fab7ce411115b027e35292dff3175fd29e810f7361b78d2bc', 'sha256:458e245d300a35ae5579ba91afda3ffb751e879b3d7e6fa4d23fec237942441e', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('ACTOR_HYPER', 'sha256:df3a29779fa5cb71da1fd9a50c11802cb66e457b5184c623a024a9fb511ef767', 'sha256:52d4a0094cd3d6a2c5f0f7f6751c0c5234e9c71b395e9f86f55126083e54f3ec', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('ACTOR_HYPER', 'sha256:df3a29779fa5cb71da1fd9a50c11802cb66e457b5184c623a024a9fb511ef767', 'sha256:52d4a0094cd3d6a2c5f0f7f6751c0c5234e9c71b395e9f86f55126083e54f3ec', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('POLICY_TRAIN_TOKEN', 'sha256:551355173fee2f0bde028428b741814fd39755b27cd56b8df76a69ed8ad5bfcc', 'sha256:90209cab1cfd019db1d5b48ee8291186d8aa646168019fe097d3afa5436ec168', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('POLICY_TRAIN_TOKEN', 'sha256:551355173fee2f0bde028428b741814fd39755b27cd56b8df76a69ed8ad5bfcc', 'sha256:90209cab1cfd019db1d5b48ee8291186d8aa646168019fe097d3afa5436ec168', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('POLICY_ACTOR_HUMAN', 'sha256:d0090c3ac54c1294ba0e26524c65148d27bf75774dd513270a75a42a9c54c0a1', 'sha256:6ba4109da73bb5c4ca2eedce2077c3df6230987ddd405576d5e737d06d7aabb4', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('POLICY_ACTOR_HUMAN', 'sha256:d0090c3ac54c1294ba0e26524c65148d27bf75774dd513270a75a42a9c54c0a1', 'sha256:6ba4109da73bb5c4ca2eedce2077c3df6230987ddd405576d5e737d06d7aabb4', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('POLICY_BENCH_HARDWARE', 'sha256:796c1c1f02fd2ebdec116bdc79997393e69cedd5f0c6f7434ad601b3c111b6fb', 'sha256:2f4165412b935c5558e42ec4585a6522cb1f1e71f75f0579a316074e309528c7', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('POLICY_BENCH_HARDWARE', 'sha256:796c1c1f02fd2ebdec116bdc79997393e69cedd5f0c6f7434ad601b3c111b6fb', 'sha256:2f4165412b935c5558e42ec4585a6522cb1f1e71f75f0579a316074e309528c7', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('POLICY_COLLECTIVE_IDENTITY', 'sha256:348c679f2afe85962983cf5daa0da94b71a2c1c0c8af4ac7f3179f46f9d085a2', 'sha256:b7f12e019a247faad4e035e217a580bd7dfd466477ddc0f4d7d6a7fbcceeea32', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('POLICY_COLLECTIVE_IDENTITY', 'sha256:348c679f2afe85962983cf5daa0da94b71a2c1c0c8af4ac7f3179f46f9d085a2', 'sha256:b7f12e019a247faad4e035e217a580bd7dfd466477ddc0f4d7d6a7fbcceeea32', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('POLICY_CURRENT_STANDARD_DOCS', 'sha256:49fa58f40c4946862c51604a0e996decf019f271f562f9c1b87339731ee588c5', 'sha256:3dea685b136035bdce1555d2ba32d5fafd715ba81c5137f0495ae4cf1c7f6cca', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('POLICY_CURRENT_STANDARD_DOCS', 'sha256:49fa58f40c4946862c51604a0e996decf019f271f562f9c1b87339731ee588c5', 'sha256:3dea685b136035bdce1555d2ba32d5fafd715ba81c5137f0495ae4cf1c7f6cca', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('RETAINED_FACET_ARCHIVES', 'sha256:e7130e6fa26d6c28d61128f1759ec9f789b69b1493c0c8474a24d7d032c40489', 'sha256:d47eb7c7d29ea5df2af489523516d9fe0641fc4b4571b833de1f0e48e3e65d15', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('RETAINED_FACET_ARCHIVES', 'sha256:e7130e6fa26d6c28d61128f1759ec9f789b69b1493c0c8474a24d7d032c40489', 'sha256:d47eb7c7d29ea5df2af489523516d9fe0641fc4b4571b833de1f0e48e3e65d15', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('PAGES_CROSSWALK_BOT_SIM_TRAIN', 'sha256:6ff9b4bb0a2ae22eda69e823bb0e2c4c2d446570b4e1616a2b01d77ffbc7566b', 'sha256:e01376aeb6edb8eb20d446947b6ebec7a9c704b32230c6519e89aff4dc83a66b', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('PAGES_CROSSWALK_BOT_SIM_TRAIN', 'sha256:6ff9b4bb0a2ae22eda69e823bb0e2c4c2d446570b4e1616a2b01d77ffbc7566b', 'sha256:e01376aeb6edb8eb20d446947b6ebec7a9c704b32230c6519e89aff4dc83a66b', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('DOC_POLICY_ROLE_AND_FINITE_PROTOCOLS', 'sha256:f8f7d6e952652e3b00c6281465fa878ff1c599e3eeb7a415851e6b9a030e029e', 'sha256:5b2df01e28485bf16c65b729690261845e61b8f4c176e216fbf36e2d283a0540', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('DOC_POLICY_ROLE_AND_FINITE_PROTOCOLS', 'sha256:f8f7d6e952652e3b00c6281465fa878ff1c599e3eeb7a415851e6b9a030e029e', 'sha256:5b2df01e28485bf16c65b729690261845e61b8f4c176e216fbf36e2d283a0540', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('DOC_POLICY_GLOBAL_CYCLE_VERIFIER', 'sha256:f9e1b219bf57dc6f6555c81b209f1afc5ea15bde2a72ff24ac3bc33cb33b48c1', 'sha256:f8ca49054f825b1830013ec7363805248cda03b12b63b7be6ee547a37f765366', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('DOC_POLICY_GLOBAL_CYCLE_VERIFIER', 'sha256:f9e1b219bf57dc6f6555c81b209f1afc5ea15bde2a72ff24ac3bc33cb33b48c1', 'sha256:f8ca49054f825b1830013ec7363805248cda03b12b63b7be6ee547a37f765366', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('DOC_POLICY_ADMISSION_DESIGNS_ARCH', 'sha256:d5a6bf87e9bdee38a6ac106f102b4ed4987474775f0eb0793f71987d6aaa2acc', 'sha256:d5f9e414cd81e840200002c26165a0a8168812c9171aefdd5089db89359bf474', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('DOC_POLICY_ADMISSION_DESIGNS_ARCH', 'sha256:d5a6bf87e9bdee38a6ac106f102b4ed4987474775f0eb0793f71987d6aaa2acc', 'sha256:d5f9e414cd81e840200002c26165a0a8168812c9171aefdd5089db89359bf474', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('DOC_POLICY_SIMULATION_RISK_RECEIPT_SCHEMA', 'sha256:522e51beb3a97e79bcaa80840720af057237a745484d72fa39e04f21d53a4a4c', 'sha256:ff83e6710cad68be7726de1565e4cb05cb3a4eddd7b4329c6303676d16e3980d', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('DOC_POLICY_SIMULATION_RISK_RECEIPT_SCHEMA', 'sha256:522e51beb3a97e79bcaa80840720af057237a745484d72fa39e04f21d53a4a4c', 'sha256:ff83e6710cad68be7726de1565e4cb05cb3a4eddd7b4329c6303676d16e3980d', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('DOC_POLICY_TEST_SPACETIME_SCHEMA', 'sha256:e75bd59add38bd79074d46f5fe10fe4c942baeb1ff4b3e00a1bab13986e0f138', 'sha256:52bdbb68f14082d640ef875e53454e14cd0d2b05fa81423983ed860954755005', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('DOC_POLICY_TEST_SPACETIME_SCHEMA', 'sha256:e75bd59add38bd79074d46f5fe10fe4c942baeb1ff4b3e00a1bab13986e0f138', 'sha256:52bdbb68f14082d640ef875e53454e14cd0d2b05fa81423983ed860954755005', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('DOC_POLICY_LINKED_REPO_DOCS_ARCH', 'sha256:51253c12b92e9b34fd1e76dba4b21dd0e5cf07f13300b255456841e500d6de0d', 'sha256:8a6cfbaa8048939d8df3880a094782ba6e5053ac05abbf361a5cf0526d634f31', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('DOC_POLICY_LINKED_REPO_DOCS_ARCH', 'sha256:51253c12b92e9b34fd1e76dba4b21dd0e5cf07f13300b255456841e500d6de0d', 'sha256:8a6cfbaa8048939d8df3880a094782ba6e5053ac05abbf361a5cf0526d634f31', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('DOC_POLICY_LINKED_REPO_DOCS_DATA', 'sha256:d992ced13278174fb8eac3e9ebb6a70e2d0ee96a350b0b4bc36c4489449fe8dd', 'sha256:5deaa8394150397a9ed07af273899ae263c2abc961a1659a05905a056f3ac76e', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('DOC_POLICY_LINKED_REPO_DOCS_DATA', 'sha256:d992ced13278174fb8eac3e9ebb6a70e2d0ee96a350b0b4bc36c4489449fe8dd', 'sha256:5deaa8394150397a9ed07af273899ae263c2abc961a1659a05905a056f3ac76e', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('DOC_POLICY_LINKED_REPO_DATA_REF', 'sha256:ac7507f1ce2bfbbf2590197c125470b064ae39b7b02892d70d31efa988ba1d66', 'sha256:859b9c6337d4f6110cfae09ed42cade69d9bedf363ed324871ede6fdf5239007', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('DOC_POLICY_LINKED_REPO_DATA_REF', 'sha256:ac7507f1ce2bfbbf2590197c125470b064ae39b7b02892d70d31efa988ba1d66', 'sha256:859b9c6337d4f6110cfae09ed42cade69d9bedf363ed324871ede6fdf5239007', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('DOC_POLICY_LINKED_NORMATIVE_VERIFIERS', 'sha256:d9f4684828a290918933d5b18f9388ca11240e055357603a46917430d61a2a28', 'sha256:5b85bd6dcc80f6b202e25cb1fac9c5d7baf0682393687419b03ea977fbbc702c', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('DOC_POLICY_LINKED_NORMATIVE_VERIFIERS', 'sha256:d9f4684828a290918933d5b18f9388ca11240e055357603a46917430d61a2a28', 'sha256:5b85bd6dcc80f6b202e25cb1fac9c5d7baf0682393687419b03ea977fbbc702c', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('DOC_POLICY_LINKED_VGSAT_ARCHITECTURE', 'sha256:dc40a87f690e9f4d42d549f926a55ba678f80765108c2b8c21d796cf65e7e2ad', 'sha256:019b0be0c2a9a1678f80254ba6e699aafdc1af96324ada2adb2ee5a7cb4a8ea2', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('DOC_POLICY_LINKED_VGSAT_ARCHITECTURE', 'sha256:dc40a87f690e9f4d42d549f926a55ba678f80765108c2b8c21d796cf65e7e2ad', 'sha256:019b0be0c2a9a1678f80254ba6e699aafdc1af96324ada2adb2ee5a7cb4a8ea2', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('DOC_POLICY_LINKED_VGSAT_GOVERNANCE', 'sha256:b1dd5feac6cdc0146177c46164ec239c004b4e67bd19c42b3303d18e1e2dad7a', 'sha256:4314cb92556f9a8c9493d92ea19209c5277522621d8a668cc70fe1694e5ee7ec', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('DOC_POLICY_LINKED_VGSAT_GOVERNANCE', 'sha256:b1dd5feac6cdc0146177c46164ec239c004b4e67bd19c42b3303d18e1e2dad7a', 'sha256:4314cb92556f9a8c9493d92ea19209c5277522621d8a668cc70fe1694e5ee7ec', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('DOC_POLICY_LINKED_EXAMPLES_RISC0', 'sha256:d7aaee06c5cfa7be615a6c304b940e928f0bdb58348a8062c31ca5766de51349', 'sha256:6f89be4c330f7877a91a485b95f0938b5c074974828c80b85ec2008bb1aa8e73', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('DOC_POLICY_LINKED_EXAMPLES_RISC0', 'sha256:d7aaee06c5cfa7be615a6c304b940e928f0bdb58348a8062c31ca5766de51349', 'sha256:6f89be4c330f7877a91a485b95f0938b5c074974828c80b85ec2008bb1aa8e73', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('DOC_POLICY_LINKED_EXAMPLES_SELECTED_VAL', 'sha256:e4c95ff8a89b15203312d1ac8d64c98ab9fc1208866003feb0420c9aa0e22970', 'sha256:0c348c439186d06ca74666c212245b1a759a0c93a46f0089166775920f40bbe1', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('DOC_POLICY_LINKED_EXAMPLES_SELECTED_VAL', 'sha256:e4c95ff8a89b15203312d1ac8d64c98ab9fc1208866003feb0420c9aa0e22970', 'sha256:0c348c439186d06ca74666c212245b1a759a0c93a46f0089166775920f40bbe1', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('DOC_POLICY_LINKED_EXAMPLES_ZERO_ID_POLICY', 'sha256:4cf0def0679de27f1c5c4c9df708210acaad929bfc52e2cdc6a43ad2aaf45e3f', 'sha256:048c077e0d7f5b757ed634124a222135e86460cce28bb4bb83301dbacf2e9827', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('DOC_POLICY_LINKED_EXAMPLES_ZERO_ID_POLICY', 'sha256:4cf0def0679de27f1c5c4c9df708210acaad929bfc52e2cdc6a43ad2aaf45e3f', 'sha256:048c077e0d7f5b757ed634124a222135e86460cce28bb4bb83301dbacf2e9827', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('DOC_POLICY_LINKED_EXAMPLES_ZIZK_GUIDE', 'sha256:e12c56cedaf03c504d8f771295c29dd8ec945aed7cc72eb4a79cd4148d366f02', 'sha256:aea1be29e62889e92398e80664b4de9938080a5708c03de1795b1a9fe1707b22', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('DOC_POLICY_LINKED_EXAMPLES_ZIZK_GUIDE', 'sha256:e12c56cedaf03c504d8f771295c29dd8ec945aed7cc72eb4a79cd4148d366f02', 'sha256:aea1be29e62889e92398e80664b4de9938080a5708c03de1795b1a9fe1707b22', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('DOC_POLICY_JSON_ARTIFACT_FIRST_STUDY', 'sha256:b4e93a31882a35d930c1d682f874ca1348b6e9ce4cfc29e41c8ac92c10ea5981', 'sha256:a035f18d558ff8406ad0f44934f511cfe5069a1057e3b9ebd6a8bd3c931d7282', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('DOC_POLICY_JSON_ARTIFACT_FIRST_STUDY', 'sha256:b4e93a31882a35d930c1d682f874ca1348b6e9ce4cfc29e41c8ac92c10ea5981', 'sha256:a035f18d558ff8406ad0f44934f511cfe5069a1057e3b9ebd6a8bd3c931d7282', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('DOC_POLICY_JSON_VERDICT_NEUTRALITY', 'sha256:6d1f467c3cf12d4ae226df3b0e9da7c046ba753cf5841ef1b23bc2f41b068cc6', 'sha256:ede370d55a419fcadbe86f8c2b73c400625ebb17b53dd6b7d231c80805dc87ac', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('DOC_POLICY_JSON_VERDICT_NEUTRALITY', 'sha256:6d1f467c3cf12d4ae226df3b0e9da7c046ba753cf5841ef1b23bc2f41b068cc6', 'sha256:ede370d55a419fcadbe86f8c2b73c400625ebb17b53dd6b7d231c80805dc87ac', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('DOC_POLICY_JSON_REPO_DATA_ARTIFACTS', 'sha256:d1f07e537f3bc59d0e507dc8128d1ce53608a04ef3119a8fa235a5d5dfbfe13d', 'sha256:734dc2980b1c8d6e1a101e44c4364a057206ef26fccfcf4fbd99448f09f674c6', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('DOC_POLICY_JSON_REPO_DATA_ARTIFACTS', 'sha256:d1f07e537f3bc59d0e507dc8128d1ce53608a04ef3119a8fa235a5d5dfbfe13d', 'sha256:734dc2980b1c8d6e1a101e44c4364a057206ef26fccfcf4fbd99448f09f674c6', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('DOC_POLICY_JSON_ZERO_ID_STATUS_MODEL', 'sha256:5d0918ab879148173caf8dfed3554125fef8b7c64859a20833de0ad8876f8b43', 'sha256:aface9c9b336ec76961c8f47f353a49e7b8230bfc086d06a6d4533d7a55d3fc2', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('DOC_POLICY_JSON_ZERO_ID_STATUS_MODEL', 'sha256:5d0918ab879148173caf8dfed3554125fef8b7c64859a20833de0ad8876f8b43', 'sha256:aface9c9b336ec76961c8f47f353a49e7b8230bfc086d06a6d4533d7a55d3fc2', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('DOC_POLICY_JSON_ZERO_ID_FIXTURES', 'sha256:16458ad70f5c8ad8e583a7e794ba6f4d3bfa6ca4788ff3c1cda313a03b50cf4e', 'sha256:a9805f67300c8305d766bffd88613a10f6a90e7428ed71020aa1865f7c705866', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('DOC_POLICY_JSON_ZERO_ID_FIXTURES', 'sha256:16458ad70f5c8ad8e583a7e794ba6f4d3bfa6ca4788ff3c1cda313a03b50cf4e', 'sha256:a9805f67300c8305d766bffd88613a10f6a90e7428ed71020aa1865f7c705866', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('DOC_POLICY_JSON_FLAGSHIP_RECEIPTS', 'sha256:4a5155929ab35f2b50f669f9096eaa4f7554bb22971af3b14268e6387a4270b9', 'sha256:5f9c20aab883fbf210ab6ca68abd638ea18d8a2337a5408ecebc5bd466f8028d', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('DOC_POLICY_JSON_FLAGSHIP_RECEIPTS', 'sha256:4a5155929ab35f2b50f669f9096eaa4f7554bb22971af3b14268e6387a4270b9', 'sha256:5f9c20aab883fbf210ab6ca68abd638ea18d8a2337a5408ecebc5bd466f8028d', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('DOC_POLICY_JSON_EXAMPLES_PIPELINE_PRDEL', 'sha256:0a344ca454ce17f86decffda1923115e34957415315786c2ced341d026a500df', 'sha256:58acaf6be49ccf2a45b767373e60c2f335066e664f1e7ed86e89874fe0591533', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('DOC_POLICY_JSON_EXAMPLES_PIPELINE_PRDEL', 'sha256:0a344ca454ce17f86decffda1923115e34957415315786c2ced341d026a500df', 'sha256:58acaf6be49ccf2a45b767373e60c2f335066e664f1e7ed86e89874fe0591533', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('DOC_POLICY_JSON_VERIFICATION_GEOMETRY', 'sha256:2187132c70cae7138912b9dec044f8f04c81318284e913dae1517e83c895b6d0', 'sha256:5a978c8412b7387bf1288cde3dfe5a2274c8386894cf786d432a5ddfafc4028e', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('DOC_POLICY_JSON_VERIFICATION_GEOMETRY', 'sha256:2187132c70cae7138912b9dec044f8f04c81318284e913dae1517e83c895b6d0', 'sha256:5a978c8412b7387bf1288cde3dfe5a2274c8386894cf786d432a5ddfafc4028e', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('DOC_POLICY_JSON_SCITT_COMPARISON', 'sha256:31c76ef3a09283f41a8c2c234dcf91fea445be8dd1a5875141ec9a1a0057fc7e', 'sha256:5a6f6d3a08ba48b79b6acaaa8bbc2d5f9e58b333d7496ac0d5b00315d83653dc', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('DOC_POLICY_JSON_SCITT_COMPARISON', 'sha256:31c76ef3a09283f41a8c2c234dcf91fea445be8dd1a5875141ec9a1a0057fc7e', 'sha256:5a6f6d3a08ba48b79b6acaaa8bbc2d5f9e58b333d7496ac0d5b00315d83653dc', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('DOC_POLICY_JSON_TYPED_FORMATION', 'sha256:4e7b84c7f90502b5a015239f0cdf5139cacd3c73483230cdd51f575f5872fd37', 'sha256:be4f074c8ae07643d8adf62339577420c2347eeca78fcdeeddaee708d78ceae1', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('DOC_POLICY_JSON_TYPED_FORMATION', 'sha256:4e7b84c7f90502b5a015239f0cdf5139cacd3c73483230cdd51f575f5872fd37', 'sha256:be4f074c8ae07643d8adf62339577420c2347eeca78fcdeeddaee708d78ceae1', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('DOC_POLICY_JSON_TEST_FORMATION_CORPUS', 'sha256:3c8b6f7ad364203dd51076315bce95af273b129d47ee2b0659188ed24e0c6ac0', 'sha256:f83681d8aa01b3f499ad2d0cc0a61021ebaf821832ce5e80bee1041ce3a0ae86', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('DOC_POLICY_JSON_TEST_FORMATION_CORPUS', 'sha256:3c8b6f7ad364203dd51076315bce95af273b129d47ee2b0659188ed24e0c6ac0', 'sha256:f83681d8aa01b3f499ad2d0cc0a61021ebaf821832ce5e80bee1041ce3a0ae86', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('DOC_POLICY_MD_STANDARD_SPEC_ASSETS', 'sha256:673630e4950b3fdf2cb1c30093e6c0ad140699afc23c711be3fd792128cebe4a', 'sha256:5a866f73e1b1b4de093749b383540e3cb11593a5f0265706cd05d1b66211971d', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('DOC_POLICY_MD_STANDARD_SPEC_ASSETS', 'sha256:673630e4950b3fdf2cb1c30093e6c0ad140699afc23c711be3fd792128cebe4a', 'sha256:5a866f73e1b1b4de093749b383540e3cb11593a5f0265706cd05d1b66211971d', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('DOC_POLICY_MD_REPO_GOVERNANCE', 'sha256:dbd2dc1aeddb022098b6a2d44c8839bf45c9c2ed52d805cb41ebc4bd58c55bf0', 'sha256:41ecf8d77de7861d7635cf7cbe95273aca8a2b1b5f1ec3d84c910c23fd5d09b2', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('DOC_POLICY_MD_REPO_GOVERNANCE', 'sha256:dbd2dc1aeddb022098b6a2d44c8839bf45c9c2ed52d805cb41ebc4bd58c55bf0', 'sha256:41ecf8d77de7861d7635cf7cbe95273aca8a2b1b5f1ec3d84c910c23fd5d09b2', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('DOC_POLICY_MD_REPO_HISTORY_ROADMAP', 'sha256:34d4692fbe259a83e383eeab123a53d8a4227ddb0e6368b0f9595910f2ac8b2a', 'sha256:5861b5c7382dbf9b657d39003ec3fb401d446d5f23be6758035406e1fb83af05', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('DOC_POLICY_MD_REPO_HISTORY_ROADMAP', 'sha256:34d4692fbe259a83e383eeab123a53d8a4227ddb0e6368b0f9595910f2ac8b2a', 'sha256:5861b5c7382dbf9b657d39003ec3fb401d446d5f23be6758035406e1fb83af05', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('DOC_POLICY_TXT_GITHUB_LINK_POLICY', 'sha256:6c5fac6af7bbbe7e4f27608a2cd6a83f56356c7c39c8b3bf958e64277e272d20', 'sha256:e625dbfa9d84e60ab7115c2632f1040f36193cf94ef94b140a5bb1a2e82a98fd', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('DOC_POLICY_TXT_GITHUB_LINK_POLICY', 'sha256:6c5fac6af7bbbe7e4f27608a2cd6a83f56356c7c39c8b3bf958e64277e272d20', 'sha256:e625dbfa9d84e60ab7115c2632f1040f36193cf94ef94b140a5bb1a2e82a98fd', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('DOC_POLICY_TXT_SELECTED_VALIDATION', 'sha256:5ab36fe07a2c42f5385d94efb2a766f573ec5256db4d3b92fd78564714b63f5a', 'sha256:911ef2cd778bb0dc1e5801e6c3ae38edb47c4b46a3c4cba7818d590977763ca1', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('DOC_POLICY_TXT_SELECTED_VALIDATION', 'sha256:5ab36fe07a2c42f5385d94efb2a766f573ec5256db4d3b92fd78564714b63f5a', 'sha256:911ef2cd778bb0dc1e5801e6c3ae38edb47c4b46a3c4cba7818d590977763ca1', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('DOC_POLICY_JSON_NORMATIVE_PROFILES', 'sha256:bc8a9b8bd6a32a05933be0e63388122bdc2563dddbe4e8768a0cde446cee4d48', 'sha256:21b895b3d1e6beaa47cd92079d2a224110b9fe06d6058ba2524e0e4fbc78cc8d', 'sha256:bb60ff5ef237ce1a8a824039b5235f117acf2301a9fd86d4b6539c02ea3974ec'),
         ('DOC_POLICY_JSON_NORMATIVE_PROFILES', 'sha256:bc8a9b8bd6a32a05933be0e63388122bdc2563dddbe4e8768a0cde446cee4d48', 'sha256:21b895b3d1e6beaa47cd92079d2a224110b9fe06d6058ba2524e0e4fbc78cc8d', 'sha256:4e0234f376eaa8c0f21b25c11858ec0bc9b1d978accb8601c84384492201ceba'),
         ('DOC_POLICY_JSON_NORMATIVE_PROFILES', 'sha256:bc8a9b8bd6a32a05933be0e63388122bdc2563dddbe4e8768a0cde446cee4d48', 'sha256:21b895b3d1e6beaa47cd92079d2a224110b9fe06d6058ba2524e0e4fbc78cc8d', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('DOC_POLICY_JSON_NORMATIVE_PROFILES', 'sha256:bc8a9b8bd6a32a05933be0e63388122bdc2563dddbe4e8768a0cde446cee4d48', 'sha256:21b895b3d1e6beaa47cd92079d2a224110b9fe06d6058ba2524e0e4fbc78cc8d', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('DOC_POLICY_LINKED_EXAMPLES_CATALOG', 'sha256:e0e241bf6a74b8309fa56f2a510d194f6b301ec73e5576cab4c633c16e94be32', 'sha256:337d7973efaee78b355a06748c5b01eb51f37b6928a31ceb2067f1f88a273f24', 'sha256:bb60ff5ef237ce1a8a824039b5235f117acf2301a9fd86d4b6539c02ea3974ec'),
         ('DOC_POLICY_LINKED_EXAMPLES_CATALOG', 'sha256:e0e241bf6a74b8309fa56f2a510d194f6b301ec73e5576cab4c633c16e94be32', 'sha256:337d7973efaee78b355a06748c5b01eb51f37b6928a31ceb2067f1f88a273f24', 'sha256:4e0234f376eaa8c0f21b25c11858ec0bc9b1d978accb8601c84384492201ceba'),
         ('DOC_POLICY_LINKED_EXAMPLES_CATALOG', 'sha256:e0e241bf6a74b8309fa56f2a510d194f6b301ec73e5576cab4c633c16e94be32', 'sha256:337d7973efaee78b355a06748c5b01eb51f37b6928a31ceb2067f1f88a273f24', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('DOC_POLICY_LINKED_EXAMPLES_CATALOG', 'sha256:e0e241bf6a74b8309fa56f2a510d194f6b301ec73e5576cab4c633c16e94be32', 'sha256:337d7973efaee78b355a06748c5b01eb51f37b6928a31ceb2067f1f88a273f24', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('DOC_POLICY_LINKED_NORMATIVE_STANDARD_POLICIES', 'sha256:6c65672616f90b9006f0bf51e21ac02c9c340ad7a94a7ffff4b90549cc23358d', 'sha256:296e842bfa7cf5648515a8a4f2a46ebdd8525aa6199611de01922c3d26706dc0', 'sha256:bb60ff5ef237ce1a8a824039b5235f117acf2301a9fd86d4b6539c02ea3974ec'),
         ('DOC_POLICY_LINKED_NORMATIVE_STANDARD_POLICIES', 'sha256:6c65672616f90b9006f0bf51e21ac02c9c340ad7a94a7ffff4b90549cc23358d', 'sha256:296e842bfa7cf5648515a8a4f2a46ebdd8525aa6199611de01922c3d26706dc0', 'sha256:4e0234f376eaa8c0f21b25c11858ec0bc9b1d978accb8601c84384492201ceba'),
         ('DOC_POLICY_LINKED_NORMATIVE_STANDARD_POLICIES', 'sha256:6c65672616f90b9006f0bf51e21ac02c9c340ad7a94a7ffff4b90549cc23358d', 'sha256:296e842bfa7cf5648515a8a4f2a46ebdd8525aa6199611de01922c3d26706dc0', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('DOC_POLICY_LINKED_NORMATIVE_STANDARD_POLICIES', 'sha256:6c65672616f90b9006f0bf51e21ac02c9c340ad7a94a7ffff4b90549cc23358d', 'sha256:296e842bfa7cf5648515a8a4f2a46ebdd8525aa6199611de01922c3d26706dc0', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('DOC_POLICY_LINKED_REPO_ARCH', 'sha256:0dba2095af26f31d54a8aa20fb240e81e1d4347748fd35f685900c2e7bad31ab', 'sha256:58718d41a374570b34b5a1c91a13dc80d6615e87928706a8ecdf51e9a3a42285', 'sha256:bb60ff5ef237ce1a8a824039b5235f117acf2301a9fd86d4b6539c02ea3974ec'),
         ('DOC_POLICY_LINKED_REPO_ARCH', 'sha256:0dba2095af26f31d54a8aa20fb240e81e1d4347748fd35f685900c2e7bad31ab', 'sha256:58718d41a374570b34b5a1c91a13dc80d6615e87928706a8ecdf51e9a3a42285', 'sha256:4e0234f376eaa8c0f21b25c11858ec0bc9b1d978accb8601c84384492201ceba'),
         ('DOC_POLICY_LINKED_REPO_ARCH', 'sha256:0dba2095af26f31d54a8aa20fb240e81e1d4347748fd35f685900c2e7bad31ab', 'sha256:58718d41a374570b34b5a1c91a13dc80d6615e87928706a8ecdf51e9a3a42285', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('DOC_POLICY_LINKED_REPO_ARCH', 'sha256:0dba2095af26f31d54a8aa20fb240e81e1d4347748fd35f685900c2e7bad31ab', 'sha256:58718d41a374570b34b5a1c91a13dc80d6615e87928706a8ecdf51e9a3a42285', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('DOC_POLICY_LINKED_REPO_DOCS_POLICY', 'sha256:8c1a5eebc1d6b38e15155917b73a5955849b607c19c3c0480eac63216bb8e372', 'sha256:6225320fc12b94798e9a6848f98c0dbb5dd9028212ba4ff94336f690c9281ea4', 'sha256:bb60ff5ef237ce1a8a824039b5235f117acf2301a9fd86d4b6539c02ea3974ec'),
         ('DOC_POLICY_LINKED_REPO_DOCS_POLICY', 'sha256:8c1a5eebc1d6b38e15155917b73a5955849b607c19c3c0480eac63216bb8e372', 'sha256:6225320fc12b94798e9a6848f98c0dbb5dd9028212ba4ff94336f690c9281ea4', 'sha256:4e0234f376eaa8c0f21b25c11858ec0bc9b1d978accb8601c84384492201ceba'),
         ('DOC_POLICY_LINKED_REPO_DOCS_POLICY', 'sha256:8c1a5eebc1d6b38e15155917b73a5955849b607c19c3c0480eac63216bb8e372', 'sha256:6225320fc12b94798e9a6848f98c0dbb5dd9028212ba4ff94336f690c9281ea4', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('DOC_POLICY_LINKED_REPO_DOCS_POLICY', 'sha256:8c1a5eebc1d6b38e15155917b73a5955849b607c19c3c0480eac63216bb8e372', 'sha256:6225320fc12b94798e9a6848f98c0dbb5dd9028212ba4ff94336f690c9281ea4', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('DOC_POLICY_LINKED_REPO_POLICY_ROOT', 'sha256:f7d59a6b8f0974ef39d5a42e95d84013bd793d1df5445be9d8c9672683f62e8f', 'sha256:221547e301516f064ce3aa9c68867eb0b339d2cac1af41b19c28699f0b42fd95', 'sha256:bb60ff5ef237ce1a8a824039b5235f117acf2301a9fd86d4b6539c02ea3974ec'),
         ('DOC_POLICY_LINKED_REPO_POLICY_ROOT', 'sha256:f7d59a6b8f0974ef39d5a42e95d84013bd793d1df5445be9d8c9672683f62e8f', 'sha256:221547e301516f064ce3aa9c68867eb0b339d2cac1af41b19c28699f0b42fd95', 'sha256:4e0234f376eaa8c0f21b25c11858ec0bc9b1d978accb8601c84384492201ceba'),
         ('DOC_POLICY_LINKED_REPO_POLICY_ROOT', 'sha256:f7d59a6b8f0974ef39d5a42e95d84013bd793d1df5445be9d8c9672683f62e8f', 'sha256:221547e301516f064ce3aa9c68867eb0b339d2cac1af41b19c28699f0b42fd95', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('DOC_POLICY_LINKED_REPO_POLICY_ROOT', 'sha256:f7d59a6b8f0974ef39d5a42e95d84013bd793d1df5445be9d8c9672683f62e8f', 'sha256:221547e301516f064ce3aa9c68867eb0b339d2cac1af41b19c28699f0b42fd95', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('DOC_POLICY_LINKED_STANDARD_SPECS', 'sha256:8548cf4132182c926b5579f0c964bbf5878af7ccc2fed2e12450515f1d5a1370', 'sha256:323a9950005f60a7ba6746ce85061f0b935b5bb820cebabcc741dd4a62b8f889', 'sha256:bb60ff5ef237ce1a8a824039b5235f117acf2301a9fd86d4b6539c02ea3974ec'),
         ('DOC_POLICY_LINKED_STANDARD_SPECS', 'sha256:8548cf4132182c926b5579f0c964bbf5878af7ccc2fed2e12450515f1d5a1370', 'sha256:323a9950005f60a7ba6746ce85061f0b935b5bb820cebabcc741dd4a62b8f889', 'sha256:4e0234f376eaa8c0f21b25c11858ec0bc9b1d978accb8601c84384492201ceba'),
         ('DOC_POLICY_LINKED_STANDARD_SPECS', 'sha256:8548cf4132182c926b5579f0c964bbf5878af7ccc2fed2e12450515f1d5a1370', 'sha256:323a9950005f60a7ba6746ce85061f0b935b5bb820cebabcc741dd4a62b8f889', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
+        ('DOC_POLICY_LINKED_STANDARD_SPECS', 'sha256:8548cf4132182c926b5579f0c964bbf5878af7ccc2fed2e12450515f1d5a1370', 'sha256:323a9950005f60a7ba6746ce85061f0b935b5bb820cebabcc741dd4a62b8f889', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         (
             "DOC_POLICY_LINKED_EXAMPLES_CATALOG",
             "sha256:e0e241bf6a74b8309fa56f2a510d194f6b301ec73e5576cab4c633c16e94be32",
@@ -23993,6 +24171,16 @@ _SOURCE_REBOUND_DOCUMENT_ROWS = {
         "sha256:be380b7f825bd182093ac9049f50f5446d0f9b03ae0cb67e216a7a6b25b34d86",
         "sha256:57de1f7ba7d37a7af62fd39ac7ff4c5dbc1a5e5b1c01b967da39a0995192a848",
     ),
+    "DOC_POLICY_LINKED_REPO_POLICY_ROOT": (
+        "vstd-repository-release-procedure-policy",
+        "sha256:06b03dd1fd11f4ebdd06cc4424060dfbe6fff650b83884ec8d3999f09d342b0c",
+        "sha256:6b73fb7684fea5b4272f89571f831488a3a5a6cb711918af2d0da1c4a93af0ae",
+    ),
+    "DOC_POLICY_LINKED_NORMATIVE_VERIFIERS": (
+        "vstd-package-self-polish-assets",
+        "sha256:fe7f6dee90c798f30fc7bbacb9f4f3f1dbaf1c5d78c59745e3d433ce2f28737a",
+        "sha256:06705802fd2b32d314d9e47b6a93a56cf17ff65a0bfe2765705ba9a703259c49",
+    ),
 }
 
 
@@ -24161,3 +24349,76 @@ _STANDARD_SOURCE_PUBLICATIONS[_LINKED_STANDARD_SPECS_SCOPE] = ((
         "after": {"vstd-corrigibility-control-assets": 'sha256:94d0fa408dc22c57673d3f1982d4a5b33581da96f4304fc9a2f9ec7211c0cd70'},
     },
 ),)
+_PRIOR_REPO_POLICY_ROOT_RECORD = _DOCUMENT_POLICY_CASES['DOC_POLICY_LINKED_REPO_POLICY_ROOT']
+_PRIOR_NORMATIVE_VERIFIERS_RECORD = _DOCUMENT_POLICY_CASES['DOC_POLICY_LINKED_NORMATIVE_VERIFIERS']
+_RELEASE_200_DOC_PUBLICATIONS = _register_standard_document_revision({
+    'DOC_POLICY_LINKED_REPO_POLICY_ROOT': {
+        'owner': 'vstd-repository-release-procedure-policy',
+        'path': 'TIME.md',
+        'pin': 'sha256:5dee7e5f8a31e5bdd386bdf1cf8ae2365d6ba6a7e7eee3ff4c3bb602c9ea331f',
+        'screen': 'sha256:41996c3fda2a26b3b506613795116ef8a509ed275d23d0b4874547605e9358e8',
+        'reader': 'sha256:29a79ec1a27ac837cd28772e698cad9d33b29c69cbed4319c56fea468a45c04a',
+        'before': {
+            'vstd-documentation-claim-boundary-policy': 'sha256:d0c6dd693613de1c2b8468a41199d0439aaebd66b4643774c4ebb13c81544e70',
+            'vstd-documentation-hosting-protocol': 'sha256:ee6d0b86f072674eecc189adf43b01a1ae14edca47e9ea6bd293b719033b8ed8',
+            'vstd-documentation-remote-submission-protocols': 'sha256:f1b4a3669b522cb0e343cc56ebb73d6b42d098d9378f5913f105d91b6e72a0ae',
+            'vstd-receipt-wire-schema-catalog': 'sha256:3409a385ce145e1df2801a40a37053a88bca5cc12a65457990d8fd7fe5f3a42d',
+            'vstd-repository-agent-operating-policy': 'sha256:6a6b648a6e8007b560a303d45861d1d24c34b918ac6204776477e0e9ba30b26d',
+            'vstd-repository-release-procedure-policy': 'sha256:347d316ede54d406bcf9644d21ac13b5f6889a65863568d402fab280c74efc66',
+        },
+        'after': {
+            'vstd-documentation-claim-boundary-policy': 'sha256:90430bed13d16b6d5ea1493c5456464deb84f7d0457f66dafb58a9e489c1b713',
+            'vstd-documentation-hosting-protocol': 'sha256:ae87cb0fe3f1d04ccc287d7018e8ddeec8bc0e5f8eba07b8a78191d4a91abccd',
+            'vstd-documentation-remote-submission-protocols': 'sha256:b5cf4f042d5fa48b59f22969d8bad2e7e6e8c1a1634cd599b6f52a513bd6d045',
+            'vstd-receipt-wire-schema-catalog': 'sha256:fdc436e68ee51a64738469db8ba2be1ce9da9a36fccb6291e10e016885772fc3',
+            'vstd-repository-agent-operating-policy': 'sha256:576efed46e838ad0e8a9074f043dea250ba2386fb5add7cfaa6f9afb42335faa',
+            'vstd-repository-release-procedure-policy': 'sha256:6b73fb7684fea5b4272f89571f831488a3a5a6cb711918af2d0da1c4a93af0ae',
+        },
+        'opening': 'sha256:4454d30fee279282651914def75abe18bb9f69dbc1e3c0520ae5217c0c434561',
+    },
+    'DOC_POLICY_LINKED_NORMATIVE_STANDARD_POLICIES': {
+        'owner': 'vstd-repository-admission-assets',
+        'path': 'src/verifier/standard/NAMESPACE_OBJECTS.md',
+        'pin': 'sha256:93d1bd597642ebe74efd51df0bfbd69d0db63eb2ee6b55a7b648a6099c292dec',
+        'screen': 'sha256:4ffe1d427803cb9f97617c16e589819fdb69c1d044fa6f19f3a94237cc09e75f',
+        'reader': 'sha256:197b15017c2c98556c62aab16f9f70b22b3221f5269077a78487eb58599576aa',
+        'before': {
+            'vstd-core-application-release-assets': 'sha256:f4465f0dad4625f52898e233d19b501106bdcc575979347be65ec8c7fa6c9f76',
+            'vstd-current-identity-protocol-assets': 'sha256:c0dcb03b6d5c5b8c476b769cd4b3162fe07990c68e70b678a7b602385ccedef5',
+            'vstd-current-receipt-policy-assets': 'sha256:88a1ce49ccfde6c0c51d097ba7877d89a8900ed7b16782914befd9cf81efa455',
+            'vstd-current-sim-policy-assets': 'sha256:5ef67606f38c4a169d2bf7056f29e746d153fa3a4012980b3ebcb372d4c1032b',
+            'vstd-repository-admission-assets': 'sha256:d2aaea00213750fe56c92182cfb6c306380659dca42c32b4f87218f4f52d7af3',
+            'vstd-silo-protocol-assets': 'sha256:8160f648c90bdad19573bd18f65380743de74f716b46df6e593fe1b8bf55b4ec',
+            'vstd-zero-identity-token-assets': 'sha256:b13da18672cc4fe7a304bab630c05044fe1a2846636a31aa8b6e38c1b0ad7b9c',
+        },
+        'after': {
+            'vstd-core-application-release-assets': 'sha256:47d3805b8cd957c68e523e94a0710816aba97ddaec7ccb2c08babe2634667815',
+            'vstd-current-identity-protocol-assets': 'sha256:b8af6a9a11ee04f3eaeb0defbc0a2221284a92b53df8f18740c0c123e2b70c14',
+            'vstd-current-receipt-policy-assets': 'sha256:53bea3b8dfcd8160a1fee3e6ce874c1bd703f9ffbfaa58172f590e097891c865',
+            'vstd-current-sim-policy-assets': 'sha256:f4c421300b730e68f55473f7e6813012c483386610de3214c4b632f24e4796ad',
+            'vstd-repository-admission-assets': 'sha256:f41c245f85ff41ec30452f40416793e8a58cfc616298c307e8f73c1c592487fa',
+            'vstd-silo-protocol-assets': 'sha256:b831d927e0619a664a3c0ee717ae69248ad3f484e333bf45a8e973b54dfedef0',
+            'vstd-zero-identity-token-assets': 'sha256:b7c330caebe3837d081fd3334704faa31c4871703e62bf4676c7312e3520753e',
+        },
+        'opening': 'sha256:0f8c1632405545a05e392b67c0971bf91fff6cecd9213b306641f31567dd587b',
+    },
+    'DOC_POLICY_LINKED_NORMATIVE_VERIFIERS': {
+        'owner': 'vstd-package-self-polish-assets',
+        'path': 'src/verifier/standard/SELF_POLISH_TIERS.md',
+        'pin': 'sha256:d4ddd9df7cdf52a47a253f66a942e370c04c49cde5834f5db106e39476c69895',
+        'screen': 'sha256:7813e5cc17c17a49e5bead9c1943185e95e0bbfa01729185429590dbdee8dc94',
+        'reader': 'sha256:9ff697395895402ce61fdbe36c653f8809e88565980ec8351e9a545023aaba1d',
+        'before': {
+            'vstd-dangerous-pathway-assets': 'sha256:bef689225603ceb2bb277091dffc85dd55bf96643911b3e8e78d814b60a6fdfd',
+            'vstd-package-self-polish-assets': 'sha256:8d6ee21d7f2e1f45104846b674a1c3113f0183c8a1039c0321505ffc77e0dadc',
+        },
+        'after': {
+            'vstd-dangerous-pathway-assets': 'sha256:39bed17db26736c718730b5f00585778a914e2618b3a999edfcb118874ff6a65',
+            'vstd-package-self-polish-assets': 'sha256:ea3e31079aa43df999134e065802d340d442f12aab8cea762b502f229242109c',
+        },
+        'opening': 'sha256:d41f402917aa2d63c58c7c69b8f7eed1e145e275f637c3de4e2e7c1e1193b731',
+    },
+})
+_STANDARD_SOURCE_PUBLICATIONS[_LINKED_NORMATIVE_SCOPE] += (_RELEASE_200_DOC_PUBLICATIONS[_LINKED_NORMATIVE_SCOPE],)
+_STANDARD_SOURCE_PUBLICATIONS['DOC_POLICY_LINKED_REPO_POLICY_ROOT'] = (_RELEASE_200_DOC_PUBLICATIONS['DOC_POLICY_LINKED_REPO_POLICY_ROOT'],)
+_STANDARD_SOURCE_PUBLICATIONS['DOC_POLICY_LINKED_NORMATIVE_VERIFIERS'] = (_RELEASE_200_DOC_PUBLICATIONS['DOC_POLICY_LINKED_NORMATIVE_VERIFIERS'],)

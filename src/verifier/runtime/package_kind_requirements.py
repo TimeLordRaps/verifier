@@ -704,7 +704,7 @@ _CITATION_BENCH_READERS = {
     '.github/workflows/ci.yml': 'sha256:5d2387a7b424801ea6425354fa761e45cd6ad08e814969a7d0aed448f7ccffe0',
     '.github/workflows/release.yml': 'sha256:8dbc660e5ab5618ab0bfe4cc6563531a24b1f02799e5a048c767d077820cc74d',
     'pyproject.toml': 'sha256:d7e47e16c01dbc7e64f0d71b7f5a9c942efadfbee4484b007aeaf2da8720ec2a',
-    'scripts/check_acronyms.py': 'sha256:656fc4afcd518d25a63e2f1c0e560c9d4fb6b3a082e07cad188a7baf83f8536c',
+    'scripts/check_acronyms.py': 'sha256:71508ccc37351fe079368c3574f6721a2ba524492a73787741b0f5488321777b',
     'scripts/check_presentation.py': 'sha256:9793d4e474acc9c639c44df3ce42680b630c96acc8caca8aff637cbcac02c85e',
     'scripts/check_public_estate_sync.py': 'sha256:3866ebfab8f1512421872050c689b2d40e27cf9061bb36f233042c6d1ec11383',
     'scripts/check_release_metadata.py': 'sha256:40ec1c8f29e8f4c18bb1f5de0184151b90f59aa9b0f63f7ed2613a46bb99bc2d',
@@ -721,7 +721,8 @@ def _citation_bench_reason_seal(selection: Any, row: dict[str, Any]) -> str | No
     applies = [answer for answer in documented_applicability_answers(selection, [row])
                if answer["object_kind"] == "BENCH"]
     demands = [entry for entry in selection.obligation_decisions
-               if entry["object_id"] == _CITATION_METADATA_OWNER and entry["coordinate"].startswith("BENCH-")]
+               if entry["object_id"] == _CITATION_METADATA_OWNER and entry["coordinate"].startswith("BENCH-")
+               and "-4." not in entry["coordinate"]]
     if (applies != [{"object_id": _CITATION_METADATA_OWNER, "object_kind": "BENCH",
                     "decision": "APPLIES", "reason_id": _CITATION_BENCH_APPLIES}]
             or len(demands) != len(_CITATION_BENCH_REQUIRED)
@@ -1165,16 +1166,16 @@ _UV_LOCK_KINDS = frozenset({
 _UV_LOCK_INPUTS = {
     _UV_LOCK_PATH: _UV_LOCK_SHA,
     "pyproject.toml": "sha256:d7e47e16c01dbc7e64f0d71b7f5a9c942efadfbee4484b007aeaf2da8720ec2a",
-    "src/verifier/runtime/package_source_profile_carry.py": "sha256:6b75dc67e66c7bc6fd577b81001ca2d2e58314b9d5fb679cffe1f685be73740d",
+    "src/verifier/runtime/package_source_profile_carry.py": "sha256:685b898f53cfd208f76c35b8a36407910d01d0d4207f3299017a0c655c4b71ed",
     "src/verifier/runtime/package_semantic_ownership_repository_assets.py": "sha256:105e0037735a133f2fb1edbae9634b1ac8e58b5436401af72294c60b094438ff",
     "src/verifier/runtime/package_semantic_review_partitions.py": "sha256:9bd32aa7539981390000ff59e4f43cb3b60740b9661898674dd059efdde6d22a",
-    "src/verifier/runtime/package_manifest_migration.py": "sha256:f9809b9df3bef6cc690cb31ebc1a19fc32a8c19331f02ce60411c13b71f290ba",
+    "src/verifier/runtime/package_manifest_migration.py": "sha256:4eb99220bfbd13807b5cc59c604a9521ea876d390e9e6f7b7d04f45b02cfd316",
     "src/verifier/runtime/self_polish_estate.py": "sha256:48aa2fdc9ccc4c334f3512b38303ec08b95f0113dc7745c213808d73c579c7a2",
 }
 
 
 _UV_LOCK_CATALOG = "src/verifier/runtime/package_original_kind_catalog_repository_assets.py"
-_UV_LOCK_CATALOG_BASE = "sha256:7fb7647ad548b8912027d1b11c26df5c2f6ad6c31711c4550025930179c13484"
+_UV_LOCK_CATALOG_BASE = "sha256:633ce1f81c7ab488ade88fd4a4b772822a7b458771920b6db9ce57ed6334f016"
 _UV_LOCK_DOCUMENTATION_OWNER = "vstd-documentation-derived-metadata"
 _UV_LOCK_DOCUMENTATION_BASE = b"sha256:21b8402ce254179e848d6d38f7f5f72075f5e4978a70a6fe04dd1a96c40a82d1"
 _UV_LOCK_DOCUMENTATION_PATHS = (
@@ -1504,6 +1505,7 @@ def _registered_distribution_metadata_absence(
         _DISTRIBUTION_SUPPORT[cli_path],
         "sha256:2ba378d9e4ce9b2f9c977d5fda9be196508728c660bb83105162b399f3f19507",
         "sha256:1b5989d1fe5bf5d17cd97fda4bd971e126dcf832ac94381ff8c7808260b834cd",
+        "sha256:a5846acb946586c5d2f97de3808f28c936562cfd85fb78f434ccd77d2c4658f0",
     }:
         return None
     partitions_path = "src/verifier/runtime/package_semantic_review_partitions.py"

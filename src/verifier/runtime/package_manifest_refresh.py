@@ -1407,6 +1407,12 @@ _RECORDED_REVIEW_PREDECESSORS = frozenset({
     "sha256:5c7817ef34de7865ea65c9369c95b6afb226fdea98b502edd9fffb29b2bf4879",
     "sha256:c8a53aaad8f5f1734d2a80506778d942e7cb6b5861ab676ad3f511031a5d539e",
     "sha256:08d8c1eab7f1c385fd9f78409eb69853f21003e65642aa9be7be9687d2e99a42",
+    "sha256:cc7f2d01c2c243a01110872c4981ede909acf168384dbc9d4fc2af31cd884e1d",
+    "sha256:0f846d02d1df1e71953643525cb804d60a6bfda6738d9900b467b3b79252997a",
+    "sha256:09b1f071730e1ee44d84f044b9ec42b6593e121083882a56753c99c56e4542f7",
+    "sha256:66a2c4a0a60432c0691fc7c80f31abfde8f90c12aad45876017cbe576f6eb9f4",
+    "sha256:c1c82509111306b161ec983db5208bd20cd6d4c09fa1dfc6f2e78d0088c085a4",
+    "sha256:53ddb43f56121aefc0fc9dddc13daf08e8a0629d0bbf65afbc9ccba666110798",
 })
 
 
@@ -1451,8 +1457,10 @@ _REOPENED_CLASSIFICATION_SUPPLIERS = {
     "vstd-package-polish-controller": ("package_semantic_review_polish", ("ACTUATOR", "CONTROLLER", "MEASUREMENT", "POLICY", "PROTOCOL", "SENSOR", "TRANSACTION")),
     "vstd-self-polish-tier-controller": ("package_semantic_review_self_polish", ("ACTUATOR", "CONTROLLER", "MEASUREMENT", "POLICY", "PROTOCOL", "SENSOR")),
     "vstd-package-worker-exchange": ("package_semantic_review_operations", ("ACTUATOR", "FINBOT", "MARKET", "MEASUREMENT", "ROBOT", "SENSOR", "TRANSACTION")),
-    "vstd-amd-live-sensor": ("package_semantic_review_records", ("ACTUATOR", "AGENT", "ASSET", "CONTROLLER", "LEDGER", "MARKET", "POLICY", "PROTOCOL", "TRANSACTION")),
-    "vstd-nvidia-live-sensor": ("package_semantic_review_records", ("ACTUATOR", "AGENT", "ASSET", "CONTROLLER", "LEDGER", "MARKET", "POLICY", "PROTOCOL", "TRANSACTION")),
+    "vstd-amd-live-sensor": ("package_semantic_review_records", ("ACTUATOR", "AGENT", "ASSET", "CONTROLLER", "FINBOT", "LEDGER", "MARKET", "POLICY", "PROTOCOL", "ROBOT", "TRANSACTION")),
+    "vstd-nvidia-live-sensor": ("package_semantic_review_records", ("ACTUATOR", "AGENT", "ASSET", "CONTROLLER", "FINBOT", "LEDGER", "MARKET", "POLICY", "PROTOCOL", "ROBOT", "TRANSACTION")),
+    "vstd-anchor-history-ledger": ("package_semantic_review_records", ("FINBOT", "MARKET", "ROBOT")),
+    "vstd-firmware-emulator-accounting": ("package_semantic_review_records", ("ASSET", "FINBOT", "MARKET", "ROBOT", "SENSOR")),
 }
 
 
@@ -1461,7 +1469,7 @@ _REVIEWED_PARTITION_SOURCE_TRANSITIONS = {
         "sha256:a100635a910a1730bece30ee44268f001aa2fd06435c6b3214fe9451de52df04",
         "sha256:79df1f1c7a1ded19ff97f5b8834aeb7ac1ce459efcc2747a59a64dc7863b108d",
         "src/verifier/runtime/public_cli.py",
-        "sha256:1b5989d1fe5bf5d17cd97fda4bd971e126dcf832ac94381ff8c7808260b834cd",
+        "sha256:a5846acb946586c5d2f97de3808f28c936562cfd85fb78f434ccd77d2c4658f0",
     ),
     "vstd-public-reference-generation": (
         "sha256:7b6bb236af81a0048030805abc4f08daceedc8634541a4f0efd0e0c503957c01",
@@ -1474,6 +1482,21 @@ _REVIEWED_PARTITION_SOURCE_TRANSITIONS = {
         "sha256:1919a94942bc7c2ed489bcd7c9e2ddf2e34ea3c3d35748149e636bcfa23b774e",
         "tests/test_presentation_surface.py",
         "sha256:d1577ea1e439b1deba7d0d5fcc737f92e4130207f30222366f9d80a470c976f3",
+    ),
+    "vstd-public-source-policy-gates": (
+        "sha256:1a658f613d67719a06b3967785998a0e1a61ddd1f771df63cfdb7b8029cd1680",
+        "sha256:c75ef6d05eb85ee5960f7c03acab1c5de866ec788160f1fa1858c98098eb5307",
+        "scripts/check_acronyms.py",
+        "sha256:71508ccc37351fe079368c3574f6721a2ba524492a73787741b0f5488321777b",
+    ),
+}
+
+_RELEASE_200_PARTITION_SOURCE_TRANSITIONS = {
+    "vstd-test-release-publication-regressions": (
+        "sha256:c7f67d6514bd1b63da182decb7df93a1fddcb3db2a7ebbbbe0c544f633dd677a",
+        "sha256:5c5599206199ffe503ccc56af7207441c6d909b86ba893d74c2de0e9a7750297",
+        "tests/test_presentation_surface.py",
+        "sha256:9ec35bbb8cce337b0e1605d257f19b733aec9cbae1511c4610e6aecbc4fc6954",
     ),
 }
 
@@ -1502,17 +1525,24 @@ def _reviewed_partition_rebindings(root, prior_rows, current_rows, inventory, re
                 continue
             before = prior["classification"][kind]
             after = current["classification"][kind]
-            transition = _REVIEWED_PARTITION_SOURCE_TRANSITIONS.get(owner)
-            if transition is not None:
+            transitions = [
+                t for t in (
+                    _REVIEWED_PARTITION_SOURCE_TRANSITIONS.get(owner),
+                    _RELEASE_200_PARTITION_SOURCE_TRANSITIONS.get(owner),
+                ) if t is not None
+            ]
+            if transitions:
                 if any("file:" + path in other["surfaces"] for namespace in (prior_rows, current_rows)
                        for identifier, other in namespace.items() if identifier != owner for path in owned):
                     continue
-                primary, basis, path, digest = transition
                 changed = {ref["path"]: inventory.get(ref["path"]) for ref in before["evidence"]
                            if ref["sha256"] != inventory.get(ref["path"])}
-                matched = (package_manifest_migration.value_digest(prior["classification"][review.primary_kind]) == primary
-                           and package_manifest_migration.value_digest(before["evidence"]) == basis
-                           and changed == {path: digest})
+                matched = any(
+                    package_manifest_migration.value_digest(prior["classification"][review.primary_kind]) == primary
+                    and package_manifest_migration.value_digest(before["evidence"]) == basis
+                    and changed == {path: digest}
+                    for primary, basis, path, digest in transitions
+                )
                 if not matched and owner != "vstd-test-release-publication-regressions":
                     continue
             if owner == "vstd-test-release-publication-regressions" and not matched:
@@ -1841,10 +1871,26 @@ def _reviewed_recorded_classifications(root, prior_rows, current_rows, inventory
                     if answer == current:
                         selected.add(key)
                     continue
-                if (owner == "vstd-self-polish-case-materializer"
-                        and migration._CASE_MATERIALIZER_REOPENINGS.get(kind) ==
+                if (owner in ("vstd-self-polish-case-materializer", "vstd-self-polish-native-case-corpus")
+                        and (migration._CASE_MATERIALIZER_REOPENINGS if owner == "vstd-self-polish-case-materializer"
+                             else migration._CASE_CORPUS_REOPENINGS).get(kind) ==
                             (migration.value_digest(prior), migration.value_digest(current))
                         and producer == ("materializer script review", migration.value_digest(current))
+                        and _bound_to_source(current, inventory)):
+                    selected.add(key)
+                    continue
+                if (migration._SELF_POLISH_ROLE_REOPENINGS.get(key) ==
+                        (migration.value_digest(prior), migration.value_digest(current))
+                        and producer == ("self-polish source review", migration.value_digest(current))
+                        and _bound_to_source(current, inventory)):
+                    selected.add(key)
+                    continue
+                if (owner == "vstd-polish-findings-projection"
+                        and kind in ("MEASUREMENT", "POLICY")
+                        and producer == ("polish findings source review", migration.value_digest(current))
+                        and _recorded_cell_meaning(prior) == _recorded_cell_meaning(current)
+                        and current["evidence"] == [{"path": migration._POLISH_FINDINGS_PROJECTION_PATH,
+                                                     "sha256": migration._POLISH_FINDINGS_PROJECTION_SHA}]
                         and _bound_to_source(current, inventory)):
                     selected.add(key)
                     continue
@@ -1862,6 +1908,35 @@ def _reviewed_recorded_classifications(root, prior_rows, current_rows, inventory
                         and _bound_to_source(current, inventory)):
                     selected.add(key)
                     continue
+            if (owner == "vstd-application-requirements-compiler"
+                    and kind in reopened.get(owner, ((), ()))[0]
+                    and kind in migration.package_semantic_review_partitions.REVIEW_KINDS
+                    and prior["status"] == current["status"] in ("APPLIES", "DOES_NOT_APPLY")
+                    and producers.get(key) == ("partition denial review", migration.value_digest(current))
+                    and _recorded_cell_meaning(prior) == _recorded_cell_meaning(current)
+                    and _bound_to_source(current, inventory)):
+                selected.add(key)
+                continue
+            if (key == ("vstd-package-semantic-review-policy", "POLICY")
+                    and kind in reopened.get(owner, ((), ()))[0]
+                    and prior["status"] == current["status"] == "APPLIES"
+                    and producers.get(key) == ("package semantic-review admission", migration.value_digest(current))
+                    and _recorded_cell_meaning(prior) == _recorded_cell_meaning(current)
+                    and _bound_to_source(current, inventory)):
+                selected.add(key)
+                continue
+            if (owner == "vstd-polish-findings-projection"
+                    and kind in reopened.get(owner, ((), ()))[0]
+                    and kind not in ("MEASUREMENT", "POLICY", "VERIFIER")
+                    and kind in migration.package_original_kind_catalog.ORIGINAL_NON_OBJECT_KINDS
+                    and prior["status"] == current["status"] == "DOES_NOT_APPLY"
+                    and producers.get(key) == ("polish findings symbol-closure review", migration.value_digest(current))
+                    and current["evidence"] == [{"path": migration._POLISH_FINDINGS_PROJECTION_PATH,
+                                                 "sha256": migration._POLISH_FINDINGS_PROJECTION_SHA}]
+                    and _recorded_cell_meaning(prior) == _recorded_cell_meaning(current)
+                    and _bound_to_source(current, inventory)):
+                selected.add(key)
+                continue
             if (current == prior or (kind not in reopened.get(owner, ((), ()))[0]
                     and _recorded_cell_meaning(current) == _recorded_cell_meaning(prior))):
                 if kind in reopened.get(owner, ((), ()))[0]:
@@ -2298,9 +2373,13 @@ def _reviewed_recorded_obligations(root, prior_rows, current_rows, inventory, re
         "vstd-self-polish-tier-controller": (migration.package_semantic_review_self_polish,
             ("ACTUATOR", "CONTROLLER", "MEASUREMENT", "POLICY", "PROTOCOL", "SENSOR")),
         "vstd-amd-live-sensor": (migration.package_semantic_review_records,
-            ("ACTUATOR", "AGENT", "ASSET", "CONTROLLER", "LEDGER", "MARKET", "POLICY", "PROTOCOL", "TRANSACTION")),
+            ("ACTUATOR", "AGENT", "ASSET", "CONTROLLER", "FINBOT", "LEDGER", "MARKET", "POLICY", "PROTOCOL", "ROBOT", "TRANSACTION")),
         "vstd-nvidia-live-sensor": (migration.package_semantic_review_records,
-            ("ACTUATOR", "AGENT", "ASSET", "CONTROLLER", "LEDGER", "MARKET", "POLICY", "PROTOCOL", "TRANSACTION")),
+            ("ACTUATOR", "AGENT", "ASSET", "CONTROLLER", "FINBOT", "LEDGER", "MARKET", "POLICY", "PROTOCOL", "ROBOT", "TRANSACTION")),
+        "vstd-anchor-history-ledger": (migration.package_semantic_review_records,
+            ("FINBOT", "MARKET", "ROBOT")),
+        "vstd-firmware-emulator-accounting": (migration.package_semantic_review_records,
+            ("ASSET", "FINBOT", "MARKET", "ROBOT", "SENSOR")),
     }
     reader = "vstd-accessibility-artifact-reader"
     if reader in prior_rows and reader in current_rows:
@@ -2318,6 +2397,8 @@ def _reviewed_recorded_obligations(root, prior_rows, current_rows, inventory, re
         "vstd-test-runtime-execution-regressions": partitions,
         "vstd-self-polish-case-materializer": scripts,
         "vstd-self-polish-native-case-corpus": scripts,
+        "vstd-self-polish-native-case-registry": migration.package_semantic_review_self_polish,
+        "vstd-polish-findings-projection": migration.package_semantic_review_polish,
         "vstd-simulation": migration.package_namespace_review,
         "vstd-sim-resource-measurement": migration.package_semantic_review_records,
         "vstd-core-mechanism-executor": operations,
@@ -2362,6 +2443,29 @@ def _reviewed_recorded_obligations(root, prior_rows, current_rows, inventory, re
                         or cell == demands[owner]["obligations"].get(name)):
                     checked.add((owner, name))
                     continue
+            # A refutation released by the execution-closure witness writes
+            # the canonical blank binding carrying the owned evidence refs.
+            # Authorize it only for an enrolled restored role whose current
+            # classification is DOES_NOT_APPLY over a generated predecessor.
+            kind0 = name.split("-", 1)[0]
+            enrolled = owner in restored_roles and kind0 in restored_roles[owner][1]
+            classification = row.get("classification") if enrolled else None
+            decision0 = classification.get(kind0) if type(classification) is dict else None
+            if enrolled and type(decision0) is not dict:
+                continue
+            if (decision0 is not None and decision0.get("status") == "DOES_NOT_APPLY"
+                    and cell.get("reason") == ""
+                    and set(cell.get("declaration", {})) == fields
+                    and all(value == "" for value in cell["declaration"].values())
+                    and cell.get("evidence") == decision0.get("evidence")
+                    and type(prior.get("reason")) is str
+                    and (prior["reason"] == "objects.vstd APPLIES; fulfillment NOT_ESTABLISHED."
+                         or (prior["reason"].startswith("reasons.vstd:")
+                             and prior["reason"].endswith("; fulfillment NOT_ESTABLISHED.")))
+                    and set(prior.get("declaration", {})) == fields
+                    and all(value == "NOT_ESTABLISHED" for value in prior["declaration"].values())):
+                checked.add((owner, name))
+                continue
             if not source_review or name not in source_review["declarations"]:
                 continue
             kind = name.split("-", 1)[0]
@@ -2378,12 +2482,18 @@ def _reviewed_recorded_obligations(root, prior_rows, current_rows, inventory, re
                 and bool(prior["declaration"])
                 and all(value == "NOT_ESTABLISHED" for value in prior["declaration"].values())
             )
-            if owner in restored_roles and (kind not in restored_roles[owner][1]
-                    or set(prior["declaration"]) != fields
-                    or (not _empty_obligation_binding(prior) and not generated_prior and (
-                        prior.get("evidence") != previous["classification"][kind].get("evidence")
-                        or _without_evidence_hashes(prior) != _without_evidence_hashes(cell)))):
-                continue
+            if owner in restored_roles:
+                if not enrolled or set(prior["declaration"]) != fields:
+                    continue
+                if not _empty_obligation_binding(prior) and not generated_prior:
+                    prior_classification = previous.get("classification")
+                    prior_decision = (
+                        prior_classification.get(kind) if type(prior_classification) is dict else None
+                    )
+                    if (type(prior_decision) is not dict
+                            or prior.get("evidence") != prior_decision.get("evidence")
+                            or _without_evidence_hashes(prior) != _without_evidence_hashes(cell)):
+                        continue
             role = source_review["classification"][kind]
             if (role["status"] != "APPLIES" or row["kind"] != source_review["primary_kind"]
                     or operations._owned_file_paths(row) != set(source_review["owned_paths"])):
@@ -2415,10 +2525,9 @@ def _reviewed_recorded_obligations(root, prior_rows, current_rows, inventory, re
                         "RECORDED_WORKER_PROTOCOL", refresh_reviewed=True,
                     )["bindings"]
                 expected = worker_protocol[name]
-            if owner in restored_roles:
-                decision = row["classification"].get(kind, {})
-                if (decision.get("status") != role["status"] or decision.get("evidence") != expected["evidence"]
-                        or decision.get("reason") not in (
+            if enrolled:
+                if (decision0.get("status") != role["status"] or decision0.get("evidence") != expected["evidence"]
+                        or decision0.get("reason") not in (
                             role["reason"], migration._compiled_classification_reason(role["status"], role["reason"]))):
                     continue
             if cell == expected:

@@ -362,9 +362,11 @@ metrics, whole-application conformance, or release authority.
   alone has a dedicated raw transport limit of 16 MiB because it carries the
   complete per-candidate result set. `--tier1-report` applies that limit to the
   exact file bytes, including any final newline; it does not truncate or
-  compress the report. The JSON command-line emitter counts the exact sorted,
+  compress the report. The JSON command-line emitter first measures the sorted,
   indented Unicode Transformation Format, 8-bit (UTF-8) serialization plus its
-  final newline and changes an oversized prospective Tier-1 `PASS` to `FAIL` with
+  final newline; if that exceeds 16 MiB, it falls back to sorted compact UTF-8
+  JSON (preserving every field, verdict, and digest) and changes a still-oversized
+  prospective Tier-1 `PASS` to `FAIL` with
   `TIER1_PASS_REPORT_TRANSPORT_CAPACITY_EXHAUSTED`.
 - A retained Tier-1 report has an exact top-level field set. For a claimed
   `PASS`, the consumer freshly recaptures the complete candidate estate at the
