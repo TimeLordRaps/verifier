@@ -13,6 +13,7 @@ concurrency:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   coordinate:
@@ -45,31 +46,44 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Fetch the pinned documentation release
-        run: git fetch --no-tags --depth=1 origin refs/tags/v1.4.0:refs/tags/v1.4.0
+        run: git fetch --no-tags --depth=1 origin refs/tags/v1.5.0:refs/tags/v1.5.0
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: ${{ matrix.python-version }}
-      - run: python -m pip install ".[test]"
+      - run: python -m pip install ".[test,seal]"
+      - run: python -c "import cryptography; from cryptography.hazmat.primitives import serialization; from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey; import sys; sys.exit(0 if cryptography.__version__ == '50.0.0' else 'cryptography-version-differs=' + cryptography.__version__)"
+      - name: Execute and recheck the real local gate workflow
+        run: |
+          python -B -m verifier gate plan examples/gate_pipeline.json --json
+          python -B -m verifier gate run examples/gate_pipeline.json --output "$RUNNER_TEMP/gate-receipt.json" --json
+          python -B -m verifier gate check "$RUNNER_TEMP/gate-receipt.json" --manifest examples/gate_pipeline.json --json
       - name: Run the streamed bounded suite and retain skip evidence
+        run: |
+          set -o pipefail
+          python -u -m pytest -vv -s --durations=10 --timeout=60 -rsxX \
+            -p scripts.pytest_public_evidence \
+            --junitxml="$RUNNER_TEMP/base-contracts.xml" \
+            2>&1 | tee "$RUNNER_TEMP/base-contracts.pytest.txt"
+      - name: Reject unclassified skips and expected-failure suppressions
+        if: always()
         run: >-
-          python -u -m pytest -vv -s --durations=10 --timeout=60
-          -p scripts.pytest_public_evidence
-          --junitxml=base-contracts.xml
+          python -c "from pathlib import Path; import os; from scripts.preflight import check_test_skips;
+          raise SystemExit(0 if check_test_skips((Path(os.environ['RUNNER_TEMP']) / 'base-contracts.pytest.txt').read_text(encoding='utf-8', errors='replace')) else 1)"
       - name: Require a public boundary check for the test evidence
         id: base-evidence-boundary
         if: always()
-        run: python scripts/check_release_boundary.py base-contracts.xml
+        run: python scripts/check_release_boundary.py "$RUNNER_TEMP/base-contracts.xml"
       - name: Publish skipped tests and reasons in the run summary
         if: always() && steps.base-evidence-boundary.outcome == 'success'
         run: >-
-          python scripts/summarize_test_skips.py base-contracts.xml
+          python scripts/summarize_test_skips.py "$RUNNER_TEMP/base-contracts.xml"
           --coordinate python-${{ matrix.python-version }}
           --append-output "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always() && steps.base-evidence-boundary.outcome == 'success'
         with:
           name: base-contracts-${{ github.run_id }}-${{ github.run_attempt }}-python-${{ matrix.python-version }}
-          path: base-contracts.xml
+          path: ${{ runner.temp }}/base-contracts.xml
           if-no-files-found: error
           retention-days: 30
 
@@ -79,29 +93,34 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Fetch the pinned documentation release
-        run: git fetch --no-tags --depth=1 origin refs/tags/v1.4.0:refs/tags/v1.4.0
+        run: git fetch --no-tags --depth=1 origin refs/tags/v1.5.0:refs/tags/v1.5.0
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.12"
-      - run: python -m pip install ".[test]"
+      - run: python -m pip install ".[test,seal]"
+      - run: python -c "import cryptography; from cryptography.hazmat.primitives import serialization; from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey; import sys; sys.exit(0 if cryptography.__version__ == '50.0.0' else 'cryptography-version-differs=' + cryptography.__version__)"
       - name: Run the streamed bounded suite under branch coverage and retain skip evidence
+        env:
+          COVERAGE_FILE: ${{ runner.temp }}/coverage.data
         run: >-
           python -u -m coverage run --branch --source=src/verifier -m pytest
           -vv -s --durations=10 --timeout=60
           -p scripts.pytest_public_evidence
-          --junitxml=coverage-tests.xml
+          --junitxml="$RUNNER_TEMP/coverage-tests.xml"
       - name: Require a public boundary check for the coverage test evidence
         id: coverage-evidence-boundary
         if: always()
-        run: python scripts/check_release_boundary.py coverage-tests.xml
+        run: python scripts/check_release_boundary.py "$RUNNER_TEMP/coverage-tests.xml"
       - name: Publish skipped coverage tests and reasons in the run summary
         if: always() && steps.coverage-evidence-boundary.outcome == 'success'
         run: >-
-          python scripts/summarize_test_skips.py coverage-tests.xml
+          python scripts/summarize_test_skips.py "$RUNNER_TEMP/coverage-tests.xml"
           --coordinate python-3.12
           --append-output "$GITHUB_STEP_SUMMARY"
       - name: Record bounded branch-coverage measurements
         if: success()
+        env:
+          COVERAGE_FILE: ${{ runner.temp }}/coverage.data
         run: |
           python -u -m coverage report --show-missing --skip-covered | tee -a "$GITHUB_STEP_SUMMARY"
           python -u -m coverage json --pretty-print -o coverage.json
@@ -110,7 +129,7 @@ jobs:
         if: always() && steps.coverage-evidence-boundary.outcome == 'success'
         with:
           name: coverage-tests-${{ github.run_id }}-${{ github.run_attempt }}-python-3.12
-          path: coverage-tests.xml
+          path: ${{ runner.temp }}/coverage-tests.xml
           if-no-files-found: error
           retention-days: 30
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -148,7 +167,7 @@ jobs:
       - run: python -m pip install ".[test,scitt]"
       - name: Require the real SCITT/COSE statement and receipt path
         run: |
-          python -c "import cbor2, cryptography, scitt_cose"
+          python -c "import cbor2, cryptography, scitt_cose; from cryptography.hazmat.primitives import serialization; from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey; import sys; sys.exit(0 if cryptography.__version__ == '50.0.0' else 'cryptography-version-differs=' + cryptography.__version__)"
           python -u -m pytest -vv -s --durations=10 --timeout=60 -p scripts.pytest_public_evidence --junitxml=scitt-crypto.xml tests/test_scitt_crypto_example.py
       - name: Require a public boundary check for the SCITT cryptographic test evidence
         id: scitt-crypto-evidence-boundary
@@ -179,7 +198,7 @@ jobs:
       - run: python -m pip install ".[test,seal]"
       - name: Require exact-byte freeze and finite self-closing seal behavior
         run: |
-          python -c "import cryptography"
+          python -c "import cryptography; from cryptography.hazmat.primitives import serialization; from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey; import sys; sys.exit(0 if cryptography.__version__ == '50.0.0' else 'cryptography-version-differs=' + cryptography.__version__)"
           python -u -m pytest -vv -s --durations=10 --timeout=60 -p scripts.pytest_public_evidence --junitxml=artifact-seal.xml tests/test_artifact_control.py
       - name: Require a public boundary check for the artifact-seal test evidence
         id: artifact-seal-evidence-boundary
@@ -196,6 +215,82 @@ jobs:
         with:
           name: artifact-seal-${{ github.run_id }}-${{ github.run_attempt }}-python-3.12
           path: artifact-seal.xml
+          if-no-files-found: error
+          retention-days: 30
+
+  logits-constraints:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --extra-index-url https://download.pytorch.org/whl/cpu ".[test,constraints]" transformers
+      - name: Require the real logits-level constraint kernel path
+        run: |
+          python -c "import llguidance, torch, transformers"
+          python -u -m pytest -vv -s --durations=10 --timeout=60 -p scripts.pytest_public_evidence --junitxml=logits-constraints.xml tests/test_logits_constraint_kernel.py
+      - name: Require a public boundary check for the logits-constraints test evidence
+        id: logits-constraints-evidence-boundary
+        if: always()
+        run: python scripts/check_release_boundary.py logits-constraints.xml
+      - name: Publish skipped logits-constraints tests and reasons in the run summary
+        if: always() && steps.logits-constraints-evidence-boundary.outcome == 'success'
+        run: >-
+          python scripts/summarize_test_skips.py logits-constraints.xml
+          --coordinate python-3.12
+          --append-output "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always() && steps.logits-constraints-evidence-boundary.outcome == 'success'
+        with:
+          name: logits-constraints-${{ github.run_id }}-${{ github.run_attempt }}-python-3.12
+          path: logits-constraints.xml
+          if-no-files-found: error
+          retention-days: 30
+
+  optional-discovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install ".[test,discovery-javascript,discovery-rust,discovery-shell,discovery-workflows]"
+      - name: Require the optional-parser and omission preventive regression path
+        run: |
+          set -o pipefail
+          python -c "import tree_sitter, tree_sitter_javascript, tree_sitter_rust, tree_sitter_bash, yaml"
+          python -u -m pytest -vv -s --durations=10 --timeout=60 -rsxX \
+            -p scripts.pytest_public_evidence \
+            --junitxml=optional-discovery.xml \
+            tests/test_namespace_javascript.py \
+            tests/test_namespace_systems.py \
+            tests/test_namespace_documents.py \
+            tests/test_namespace_html.py \
+            tests/test_polish0_interface_adversary.py \
+            2>&1 | tee optional-discovery.pytest.txt
+      - name: Reject optional-discovery suppressions
+        if: always()
+        run: >-
+          python -c "from pathlib import Path; from scripts.preflight import check_test_skips;
+          raise SystemExit(0 if check_test_skips(Path('optional-discovery.pytest.txt').read_text(encoding='utf-8', errors='replace')) else 1)"
+      - name: Require a public boundary check for the optional-discovery test evidence
+        id: optional-discovery-evidence-boundary
+        if: always()
+        run: python scripts/check_release_boundary.py optional-discovery.xml
+      - name: Publish skipped optional-discovery tests and reasons in the run summary
+        if: always() && steps.optional-discovery-evidence-boundary.outcome == 'success'
+        run: >-
+          python scripts/summarize_test_skips.py optional-discovery.xml
+          --coordinate python-3.12
+          --append-output "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always() && steps.optional-discovery-evidence-boundary.outcome == 'success'
+        with:
+          name: optional-discovery-${{ github.run_id }}-${{ github.run_attempt }}-python-3.12
+          path: optional-discovery.xml
           if-no-files-found: error
           retention-days: 30
 
@@ -259,13 +354,14 @@ jobs:
           python scripts/release_artifacts.py compare dist/ubuntu dist/macos
 
   platform-comparability-observation:
+    needs: [release-integrity]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         include:
-          - runner: ubuntu-latest
+          - runner: ubuntu-24.04
             platform: Linux
           - runner: windows-latest
             platform: Windows
@@ -276,7 +372,14 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.12.10"
-      - run: python -m pip install .
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: release-integrity-ubuntu-latest
+          path: dist/platform-install
+      - name: Install the built universal wheel without rebuilding the checkout
+        run: python -c "from pathlib import Path; import subprocess, sys; wheels = list(Path('dist/platform-install').glob('*.whl')); assert len(wheels) == 1; subprocess.run([sys.executable, '-m', 'pip', 'install', str(wheels[0])], check=True)"
+      - name: Require a clean checkout before capturing provenance
+        run: python -c "import subprocess; result = subprocess.run('git status --porcelain'.split(), capture_output=True, text=True, check=True); assert not result.stdout, 'Checkout became dirty before provenance capture'"
       - name: Require the runner's native operating-system view
         env:
           EXPECTED_PLATFORM: ${{ matrix.platform }}
@@ -295,7 +398,7 @@ jobs:
 
   platform-comparability:
     needs: [platform-comparability-observation]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -316,7 +419,12 @@ jobs:
             dist/platforms/platform-comparability-Darwin \
             --json > platform-comparison.json
           python -c 'import json; from pathlib import Path; report=json.loads(Path("platform-comparison.json").read_text(encoding="utf-8")); assert report.get("status") == "PASS" and report.get("exit_code") == 0, report'
+      - name: Check the platform comparison report before upload
+        id: platform-comparison-boundary
+        if: always() && hashFiles('platform-comparison.json') != ''
+        run: python scripts/check_release_boundary.py platform-comparison.json
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always() && steps.platform-comparison-boundary.outcome == 'success'
         with:
           name: platform-comparison-${{ github.sha }}
           path: platform-comparison.json
@@ -353,7 +461,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Fetch the pinned documentation release
-        run: git fetch --no-tags --depth=1 origin refs/tags/v1.4.0:refs/tags/v1.4.0
+        run: git fetch --no-tags --depth=1 origin refs/tags/v1.5.0:refs/tags/v1.5.0
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.12.10"
@@ -372,38 +480,41 @@ jobs:
           PULL_REQUEST_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PULL_REQUEST_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: >-
-          python -c "import json, os, platform, sys; observed={'platform_system':platform.system(),'platform_machine':platform.machine(),'python_implementation':platform.python_implementation(),'python_version':platform.python_version(),'runner_os':os.environ['OBSERVED_RUNNER_OS'],'runner_arch':os.environ['OBSERVED_RUNNER_ARCH'],'image_os':os.environ.get('ImageOS',''),'image_version':os.environ.get('ImageVersion',''),'executed_git_sha':os.environ['OBSERVED_GITHUB_SHA'],'git_ref':os.environ['OBSERVED_GITHUB_REF'],'event_name':os.environ['OBSERVED_GITHUB_EVENT_NAME'],'run_id':os.environ['OBSERVED_GITHUB_RUN_ID'],'run_attempt':os.environ['OBSERVED_GITHUB_RUN_ATTEMPT'],'pull_request_head_sha':os.environ.get('PULL_REQUEST_HEAD_SHA',''),'pull_request_base_sha':os.environ.get('PULL_REQUEST_BASE_SHA','')}; open('platform-environment.json','w',encoding='utf-8').write(json.dumps(observed,indent=2,sort_keys=True)+'\n'); expected=(os.environ['EXPECTED_PLATFORM'],os.environ['EXPECTED_MACHINE'],os.environ['EXPECTED_RUNNER_ARCH']); actual=(observed['platform_system'],observed['platform_machine'],observed['runner_arch']); assert actual == expected, (actual, expected); assert sys.version_info[:3] == (3,12,10), sys.version; assert observed['image_os'] and observed['image_version'], observed"
+          python -c "import json, os, platform, sys; observed={'platform_system':platform.system(),'platform_machine':platform.machine(),'python_implementation':platform.python_implementation(),'python_version':platform.python_version(),'runner_os':os.environ['OBSERVED_RUNNER_OS'],'runner_arch':os.environ['OBSERVED_RUNNER_ARCH'],'image_os':os.environ.get('ImageOS',''),'image_version':os.environ.get('ImageVersion',''),'executed_git_sha':os.environ['OBSERVED_GITHUB_SHA'],'git_ref':os.environ['OBSERVED_GITHUB_REF'],'event_name':os.environ['OBSERVED_GITHUB_EVENT_NAME'],'run_id':os.environ['OBSERVED_GITHUB_RUN_ID'],'run_attempt':os.environ['OBSERVED_GITHUB_RUN_ATTEMPT'],'pull_request_head_sha':os.environ.get('PULL_REQUEST_HEAD_SHA',''),'pull_request_base_sha':os.environ.get('PULL_REQUEST_BASE_SHA','')}; open(os.path.join(os.environ['RUNNER_TEMP'],'platform-environment.json'),'w',encoding='utf-8').write(json.dumps(observed,indent=2,sort_keys=True)+'\n'); expected=(os.environ['EXPECTED_PLATFORM'],os.environ['EXPECTED_MACHINE'],os.environ['EXPECTED_RUNNER_ARCH']); actual=(observed['platform_system'],observed['platform_machine'],observed['runner_arch']); assert actual == expected, (actual, expected); assert sys.version_info[:3] == (3,12,10), sys.version; assert observed['image_os'] and observed['image_version'], observed"
       - name: Configure experimental Intel macOS source builds
         if: matrix.coordinate == 'macos-x64'
         shell: bash
         run: |
           OPENSSL_PREFIX="$(brew --prefix openssl@3)"
           test -d "$OPENSSL_PREFIX/include/openssl"
+          test -x "$OPENSSL_PREFIX/bin/openssl"
+          export PATH="$OPENSSL_PREFIX/bin:$PATH"
           rustc --version
           clang --version
-          "$OPENSSL_PREFIX/bin/openssl" version
+          openssl version
           {
             echo "OPENSSL_DIR=$OPENSSL_PREFIX"
             echo "OPENSSL_STATIC=1"
             echo "PIP_NO_BINARY=cryptography,cbor2"
           } >> "$GITHUB_ENV"
       - run: python -m pip install ".[test,seal,scitt]"
+      - run: python -c "import cryptography; from cryptography.hazmat.primitives import serialization; from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey; import sys; sys.exit(0 if cryptography.__version__ == '50.0.0' else 'cryptography-version-differs=' + cryptography.__version__)"
       - name: Exercise the complete Python contract suite and optional integrations
         run: >-
           python -u -m pytest -vv -s --durations=10 --timeout=60
           -p scripts.pytest_public_evidence
-          --junitxml=platform-contracts.xml
+          --junitxml="${{ runner.temp }}/platform-contracts.xml"
       - name: Require a public boundary check before uploading raw evidence
         id: platform-evidence-boundary
         if: always()
         run: >-
           python scripts/check_release_boundary.py
-          platform-environment.json platform-contracts.xml
+          "${{ runner.temp }}/platform-environment.json" "${{ runner.temp }}/platform-contracts.xml"
       - name: Publish skipped tests and reasons in the run summary
         if: always() && steps.platform-evidence-boundary.outcome == 'success'
         shell: bash
         run: >-
-          python scripts/summarize_test_skips.py platform-contracts.xml
+          python scripts/summarize_test_skips.py "$RUNNER_TEMP/platform-contracts.xml"
           --coordinate ${{ matrix.coordinate }}
           --append-output "$GITHUB_STEP_SUMMARY"
       - name: Build bounded platform-component report
@@ -411,8 +522,8 @@ jobs:
         run: >-
           python scripts/build_platform_component_report.py
           --coordinate ${{ matrix.coordinate }}
-          --environment platform-environment.json
-          --junit platform-contracts.xml
+          --environment "${{ runner.temp }}/platform-environment.json"
+          --junit "${{ runner.temp }}/platform-contracts.xml"
           --manifest docs/platform-component-contracts.json
           --output platform-component-contract.json
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -420,8 +531,8 @@ jobs:
         with:
           name: platform-python-contracts-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.coordinate }}
           path: |
-            platform-environment.json
-            platform-contracts.xml
+            ${{ runner.temp }}/platform-environment.json
+            ${{ runner.temp }}/platform-contracts.xml
           if-no-files-found: error
           retention-days: 30
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -517,12 +628,26 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       - name: Fetch the pinned documentation release
-        run: git fetch --no-tags --depth=1 origin refs/tags/v1.4.0:refs/tags/v1.4.0
+        run: git fetch --no-tags --depth=1 origin refs/tags/v1.5.0:refs/tags/v1.5.0
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.12"
       - run: python scripts/check_presentation.py
+      - name: Check the VSTD-NAMESPACE is still closed
+        run: python scripts/check_namespace_closure.py
+      - name: Check the pull-request description still describes this tree
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          python scripts/check_pr_description.py
+          --pr "${{ github.event.pull_request.number }}"
+          --head "${{ github.event.pull_request.head.sha }}"
+          --base "${{ github.event.pull_request.base.sha }}"
+          --require-pull-request
       - run: PYTHONPATH=src python scripts/build_pages.py --output _site --source-ref "$GITHUB_SHA"
       - name: Check the generated local component index
         run: |
@@ -574,7 +699,7 @@ jobs:
   # This identifier remains stable because main branch protection requires it.
   conformance-gate:
     if: always()
-    needs: [coordinate, base, coverage, stdlib-smoke, scitt-crypto, artifact-seal, release-integrity, release-reproducibility, platform-comparability-observation, platform-comparability, platform-python-contracts, installed-wheel-smoke, presentation, codeql]
+    needs: [coordinate, base, coverage, stdlib-smoke, scitt-crypto, artifact-seal, logits-constraints, optional-discovery, release-integrity, release-reproducibility, platform-comparability-observation, platform-comparability, platform-python-contracts, installed-wheel-smoke, presentation, codeql]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -586,6 +711,8 @@ jobs:
           STDLIB: ${{ needs.stdlib-smoke.result }}
           SCITT: ${{ needs.scitt-crypto.result }}
           ARTIFACT_SEAL: ${{ needs.artifact-seal.result }}
+          LOGITS_CONSTRAINTS: ${{ needs.logits-constraints.result }}
+          OPTIONAL_DISCOVERY: ${{ needs.optional-discovery.result }}
           RELEASE: ${{ needs.release-integrity.result }}
           REPRODUCIBLE: ${{ needs.release-reproducibility.result }}
           PLATFORM_OBSERVATIONS: ${{ needs.platform-comparability-observation.result }}
@@ -601,6 +728,8 @@ jobs:
           test "$STDLIB" = success
           test "$SCITT" = success
           test "$ARTIFACT_SEAL" = success
+          test "$LOGITS_CONSTRAINTS" = success
+          test "$OPTIONAL_DISCOVERY" = success
           test "$RELEASE" = success
           test "$REPRODUCIBLE" = success
           test "$PLATFORM_OBSERVATIONS" = success

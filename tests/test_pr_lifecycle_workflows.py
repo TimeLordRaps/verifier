@@ -1,4 +1,4 @@
-"""Terminology: identifier (ID); Secure Hash Algorithm 256-bit (SHA-256).
+"""Terminology: identifier (ID); operating system (OS); Secure Hash Algorithm 256-bit (SHA-256).
 
 Repository-process tests for pull-request promotion and delivery.
 """
@@ -169,12 +169,10 @@ def test_repository_checks_cover_merge_queue_and_publish_skip_reasons() -> None:
     assert "record_ci_coordinate.py" in coordinate_commands
     assert "check_release_boundary.py ci-coordinate.json" in coordinate_commands
     assert "scripts.pytest_public_evidence" in base_commands
-    assert "--junitxml=base-contracts.xml" in base_commands
     assert "summarize_test_skips.py" in base_commands
     assert "summarize_test_skips.py" in platform_commands
     assert "--append-output \"$GITHUB_STEP_SUMMARY\"" in base_commands
     assert ">> \"$GITHUB_STEP_SUMMARY\"" not in text
-    assert "check_release_boundary.py base-contracts.xml" in base_commands
     expected_pytest_jobs = {
         "artifact-seal": ("artifact-seal.xml", "artifact-seal"),
         "base": ("base-contracts.xml", "base-contracts"),
@@ -187,6 +185,8 @@ def test_repository_checks_cover_merge_queue_and_publish_skip_reasons() -> None:
             "platform-python-contracts",
         ),
         "scitt-crypto": ("scitt-crypto.xml", "scitt-crypto"),
+        "logits-constraints": ("logits-constraints.xml", "logits-constraints"),
+        "optional-discovery": ("optional-discovery.xml", "optional-discovery"),
     }
     observed_pytest_jobs = {
         job_name
@@ -194,15 +194,26 @@ def test_repository_checks_cover_merge_queue_and_publish_skip_reasons() -> None:
         if "pytest" in "\n".join(str(step.get("run", "")) for step in job["steps"])
     }
     assert observed_pytest_jobs == set(expected_pytest_jobs)
+    relocated = {"base", "coverage", "platform-python-contracts"}
     for job_name, (report_name, artifact_prefix) in expected_pytest_jobs.items():
         commands = "\n".join(
             str(step.get("run", "")) for step in workflow["jobs"][job_name]["steps"]
         )
         assert "-p scripts.pytest_public_evidence" in commands
-        assert f"--junitxml={report_name}" in commands
+        report_arg = report_name
+        summary_arg = report_name
+        artifact_path = report_name
+        if job_name in relocated:
+            artifact_path = "${{ runner.temp }}/" + report_name
+            summary_arg = f'"$RUNNER_TEMP/{report_name}"'
+            report_arg = f'"{artifact_path}"' if job_name == "platform-python-contracts" else summary_arg
+        assert f"--junitxml={report_arg}" in commands
         assert "check_release_boundary.py" in commands
-        assert report_name in commands.split("check_release_boundary.py", 1)[1]
-        assert f"summarize_test_skips.py {report_name}" in commands
+        assert report_arg in commands.split("check_release_boundary.py", 1)[1]
+        assert f"summarize_test_skips.py {summary_arg}" in commands
+        uploads = [step["with"] for step in workflow["jobs"][job_name]["steps"]
+                   if step.get("with", {}).get("name", "").startswith(artifact_prefix + "-")]
+        assert len(uploads) == 1 and artifact_path in uploads[0]["path"].splitlines()
         assert f"name: {artifact_prefix}-${{{{ github.run_id }}}}-${{{{ github.run_attempt }}}}-" in text
 
 
@@ -395,3 +406,93 @@ def test_contributor_surfaces_require_refresh_acceptance_and_aftercare() -> None
     assert "DISCLOSED — test-evidence-sha256=<64hex>" in template
     assert "NONE — test-evidence-sha256=<64hex>" in template
     assert "<64hex>` means exactly 64 lowercase hexadecimal characters" in template
+    assert "## Test skip rubric disclosure" in template
+    assert "OS_CAPABILITY_GUARD" in template
+    assert "OPTIONAL_DEPENDENCY_ABSENT" in template
+    assert "Mandatory test skip disclosure and rubric classification" in agents
+    assert "docs/TEST_SKIP_RUBRIC.md" in agents
+    assert "docs/TEST_SKIP_RUBRIC.md" in contributing
+
+
+def test_the_description_is_rechecked_on_every_push_and_every_edit() -> None:
+    """A push moves the tree and an edit moves the description; either can end agreement.
+
+    The repository checks run the description gate on pushes only, so this workflow
+    exists for the edit. It runs the default branch's helpers on the pull request's
+    event payload, which it treats as data, and it must never splice the description
+    into a script.
+
+    Reconciled 2026-10-03 with the protected workflow merged in pull request #56. The
+    earlier form of this test required `pull_request` alone and a checkout of the pull
+    request's own head, the design in which a pull request could change the gate that
+    judges it. That design is superseded: a candidate now cannot change its own gate.
+    `test_pr_description_gate.py` holds the exact structure and the authority truth
+    table; this test keeps the invariants both designs share.
+    """
+    text = (ROOT / ".github/workflows/pr-description.yml").read_text(encoding="utf-8")
+    workflow = yaml.safe_load(text)
+    triggers = workflow[True]  # the loader reads the bare key `on` as the boolean True
+    assert set(triggers) == {"pull_request", "pull_request_target"}
+    for trigger in triggers.values():
+        assert {"synchronize", "edited", "opened", "reopened"} <= set(trigger["types"])
+    assert workflow["permissions"] == {"contents": "read"}
+    assert set(workflow["jobs"]) == {"describes-head", "changed-since-last-push"}
+    for job in workflow["jobs"].values():
+        _assert_runs_protected_helpers_safely(job)
+
+    job = workflow["jobs"]["describes-head"]
+    assert "if" not in job
+    checkout = next(step for step in job["steps"] if "actions/checkout@" in step.get("uses", ""))
+    # The admission step reads the bootstrap base's tree, and a shallow
+    # single-commit checkout does not contain that commit.
+    assert checkout["with"].get("fetch-depth") == 0
+    (check,) = [step for step in job["steps"] if "check_pr_description.py" in str(step.get("run", ""))]
+    # The description travels in the event payload file, never in a runner-printed field.
+    assert "DESCRIPTION" not in check["env"]
+    assert check["env"]["HEAD_SHA"] == "${{ github.event.pull_request.head.sha }}"
+    assert '--commit "$HEAD_SHA"' in check["run"]
+    assert '--event "$GITHUB_EVENT_PATH"' in check["run"]
+
+
+def _assert_runs_protected_helpers_safely(job: dict) -> None:
+    checkout = next(step for step in job["steps"] if "actions/checkout@" in step.get("uses", ""))
+    # Helpers come from the default branch; the candidate is data.
+    assert "github.event.repository.default_branch" in checkout["with"]["ref"]
+    assert checkout["with"]["persist-credentials"] is False
+    assert all(level == "read" for level in job.get("permissions", {}).values()), job
+    for step in job["steps"]:
+        if "uses" in step:
+            assert "@" in step["uses"] and len(step["uses"].split("@", 1)[1]) == 40, step["uses"]
+        assert "${{" not in str(step.get("run", "")), step
+
+
+def test_a_push_with_an_unrevised_description_fails_even_without_the_local_hook() -> None:
+    """The pre-push gate stops such a push only where it is installed. This job is
+    where a push that skipped it still fails, and no later edit may clear that.
+
+    A job skipped on an edit reports success, and a required check reads the latest
+    report on the head, so the job runs on every event. Each run judges the push of
+    the head it carries from the observation recorded when that push was made, never
+    the live description.
+
+    Reconciled 2026-10-03 with the protected workflow merged in pull request #56. The
+    earlier form named the head with `--pushed` and gave this job and `describes-head`
+    separate cancelling concurrency groups. The recording job now alone holds a group
+    and never cancels, so a later event cannot discard an earlier push's record.
+    """
+    workflow = yaml.safe_load(
+        (ROOT / ".github/workflows/pr-description.yml").read_text(encoding="utf-8"))
+    job = workflow["jobs"]["changed-since-last-push"]
+    assert "if" not in job
+    assert "concurrency" not in workflow
+    assert "concurrency" not in workflow["jobs"]["describes-head"]
+    assert "github.event.pull_request.number" in job["concurrency"]["group"]
+    assert job["concurrency"]["cancel-in-progress"] is False
+    assert job["permissions"] == {"contents": "read", "actions": "read", "pull-requests": "read"}
+    (check,) = [step for step in job["steps"]
+                if "check_pr_description_changed.py" in str(step.get("run", ""))]
+    assert check["env"]["GH_TOKEN"] == "${{ github.token }}"
+    assert "DESCRIPTION" not in check["env"]
+    assert '--event "$GITHUB_EVENT_PATH"' in check["run"]
+    assert '--run-id "$RUN_ID"' in check["run"] and '--attempt "$ATTEMPT"' in check["run"]
+    assert "--head" not in check["run"] and "--body" not in check["run"]

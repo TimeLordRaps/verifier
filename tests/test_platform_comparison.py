@@ -7,6 +7,7 @@ Adversarial tests for bounded operating-system result comparison.
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -22,6 +23,7 @@ from verifier.core.platform_comparison import (
 )
 from verifier.core.receipt import compute_canonical_digest
 from verifier.core.run import capture_run
+from verifier.core.run_process_observation import seal_parent_process_observation
 from verifier.core.run_support import (
     PLATFORM_COMPARISON_ENVIRONMENT_BINDING_VERSION,
 )
@@ -159,6 +161,74 @@ def test_identical_declared_results_across_all_platforms_pass(tmp_path: Path) ->
     assert result.comparison_binding_digest is not None
     assert {item["platform"] for item in result.observations} == set(PLATFORMS)
     assert len({item["result_digest"] for item in result.observations}) == 1
+
+
+def test_independent_captures_compare_despite_local_launch_coordinates(tmp_path: Path) -> None:
+    # These are real separate local captures with synthetic platform labels; they
+    # exercise comparison, not a claim of execution on three operating systems.
+    captures = [_captured_receipt(tmp_path / f"project-{platform}") for platform in PLATFORMS]
+    observations = [capture["assessment_context"]["refutation_surface"]["parent_process_observation"] for capture in captures]
+    assert len({item["launch"]["launch_identity"] for item in observations}) == 3
+    assert len({item["launch"]["resolved_cwd_sha256"] for item in observations}) == 3
+    receipts = [_write_variant(tmp_path / platform.lower(), capture, platform)
+                for platform, capture in zip(PLATFORMS, captures)]
+
+    result = compare_platform_run_receipts(receipts)
+
+    assert result.status is PlatformComparisonStatus.PASS, result.to_dict()
+    assert any("resolved absolute working-directory digests" in limitation
+               for limitation in result.to_dict()["limitations"])
+
+
+@pytest.mark.parametrize("field", ["cwd", "argv", "timeout", "outcome", "stream", "dirty"])
+def test_process_and_source_drift_remains_nonpass(tmp_path: Path, field: str) -> None:
+    base = _captured_receipt(tmp_path / "project")
+
+    def mutate(receipt: dict[str, Any]) -> None:
+        observation = receipt["assessment_context"]["refutation_surface"]["parent_process_observation"]
+        launch, result = observation["launch"], observation["result"]
+        if field == "cwd":
+            launch["declared_cwd"] = "other"
+            receipt["execution"]["cwd"] = "other"
+        elif field == "argv":
+            launch["argv"].append("different")
+            receipt["execution"]["command"].append("different")
+        elif field == "timeout":
+            launch["timeout_seconds"] += 1
+        elif field == "outcome":
+            result["outcome"], result["returncode"] = "NONZERO_EXIT", 1
+            receipt["execution"]["outcome"], receipt["execution"]["exit_code"] = "NONZERO_EXIT", 1
+            receipt["claims"]["execution_completed"] = False
+        elif field == "stream":
+            digest = hashlib.sha256(b"x").hexdigest()
+            result["stdout"].update(byte_count=1, retained_base64="eA==", sha256=f"sha256:{digest}")
+            receipt["execution"]["stdout_sha256"] = digest
+        else:
+            receipt["source_state"]["git"]["is_dirty"] = True
+            receipt["source_state"]["git"]["dirty_files"] = ["changed.py"]
+        observation.pop("inner_digest")
+        receipt["assessment_context"]["refutation_surface"]["parent_process_observation"] = seal_parent_process_observation(observation)
+
+    receipts = [_write_variant(tmp_path / platform.lower(), base, platform,
+                               mutate=mutate if platform == "Windows" else None)
+                for platform in PLATFORMS]
+    comparison = compare_platform_run_receipts(receipts)
+    assert comparison.status is PlatformComparisonStatus.NOT_ESTABLISHED, comparison.to_dict()
+
+
+def test_parent_record_tampering_is_invalid_before_projection(tmp_path: Path) -> None:
+    base = _captured_receipt(tmp_path / "project")
+
+    def tamper(receipt: dict[str, Any]) -> None:
+        observation = receipt["assessment_context"]["refutation_surface"]["parent_process_observation"]
+        observation["launch"]["resolved_cwd_sha256"] = "sha256:" + "0" * 64
+
+    receipts = [_write_variant(tmp_path / platform.lower(), base, platform,
+                               mutate=tamper if platform == "Windows" else None)
+                for platform in PLATFORMS]
+    comparison = compare_platform_run_receipts(receipts)
+    assert comparison.status is PlatformComparisonStatus.INVALID
+    assert any("PARENT_PROCESS_OBSERVATION_DIGEST_DIFFERS" in error for error in comparison.errors)
 
 
 def test_capture_uses_platform_neutral_nested_source_paths(tmp_path: Path) -> None:
@@ -702,7 +772,7 @@ def test_compare_platforms_cli_emits_bounded_json_report(
 
     assert report["status"] == "PASS"
     assert report["report_kind"] == "platform_comparison_diagnostic"
-    assert report["mechanism"]["identifier"] == "VSTD-PLATFORM-COMPARISON-0.1"
+    assert report["mechanism"]["identifier"] == "verifier-platform-comparison-1"
     assert (
         report["declaration"]["mechanism_id"]
         == "PLATFORM-COMPARISON-TEST-SUBJECT-1"
@@ -747,3 +817,29 @@ def test_continuous_integration_aggregate_cannot_mask_comparison_failure() -> No
     assert "--json > platform-comparison.json" in step
     assert 'report.get("status") == "PASS"' in step
     assert 'report.get("exit_code") == 0' in step
+
+
+def test_platform_comparison_invokes_supplied_iterable_hook() -> None:
+    observed: list[str] = []
+
+    class MarkerIterable:
+        def __iter__(self):
+            observed.append("iterated")
+            return iter(())
+
+    result = compare_platform_run_receipts(MarkerIterable())
+    assert observed == ["iterated"]
+    assert result.status == PlatformComparisonStatus.NOT_ESTABLISHED
+
+
+def test_platform_comparison_invokes_supplied_pathlike_hook(tmp_path: Path) -> None:
+    observed: list[str] = []
+
+    class MarkerPath:
+        def __fspath__(self):
+            observed.append("converted")
+            return str(tmp_path / "missing.json")
+
+    result = compare_platform_run_receipts([MarkerPath()])
+    assert observed == ["converted"]
+    assert result.status == PlatformComparisonStatus.INVALID

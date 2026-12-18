@@ -5,7 +5,8 @@ from __future__ import annotations
 import base64
 import binascii
 import hashlib
-from typing import Mapping, Protocol
+import shutil
+from typing import Any, Mapping, Protocol
 
 from ..models import (
     AdapterResult,
@@ -151,3 +152,38 @@ def normalize_opaque_vendor_evidence(
             )
         )
     return tuple(sources), tuple(gaps)
+
+
+_VENDOR_LIVE_SENSOR_MAP = {
+    "vstd-amd-live-sensor": "AMD",
+    "vstd-nvidia-live-sensor": "NVIDIA",
+}
+
+
+def coarse_machine_environment() -> dict[str, Any]:
+    """Observe the coarsest vendor accelerator CLI presence without SKU or driver detail."""
+    nvidia = shutil.which("nvidia-smi") is not None
+    amd = shutil.which("amd-smi") is not None or shutil.which("rocm-smi") is not None
+    return {
+        "schema_version": "verifier-coarse-machine-environment-1",
+        "vendors": {"AMD": amd, "NVIDIA": nvidia},
+    }
+
+
+def vendor_conditionality_for_object(
+    object_id: str,
+    environment: Mapping[str, Any] | None = None,
+) -> dict[str, Any] | None:
+    """Return explicit coarse vendor conditionality for hardware live-sensor objects."""
+    vendor = _VENDOR_LIVE_SENSOR_MAP.get(object_id)
+    if vendor is None:
+        return None
+    env = coarse_machine_environment() if environment is None else environment
+    vendors = env.get("vendors", {}) if isinstance(env, Mapping) else {}
+    triggered = bool(vendors.get(vendor, False))
+    return {
+        "vendor": vendor,
+        "condition": f"{vendor}_ACCELERATOR_CLI_PRESENT",
+        "condition_status": "TRIGGERED" if triggered else "NOT_TRIGGERED",
+        "classification": "APPLICABLE" if triggered else "CONDITION_NOT_MET",
+    }

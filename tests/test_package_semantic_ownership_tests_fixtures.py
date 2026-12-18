@@ -1,0 +1,1241 @@
+from __future__ import annotations
+
+from dataclasses import asdict
+import hashlib
+import json
+from pathlib import Path
+import re
+from typing import Callable
+
+import pytest
+
+from verifier.runtime.package_semantic_ownership import SEMANTIC_OWNERSHIP_SPECS
+from verifier.runtime.package_semantic_ownership_tests_fixtures import (
+    TEST_FIXTURE_OWNERSHIP_SPECS,
+)
+
+
+ROOT = Path(__file__).parents[1]
+SELF_PATH = "tests/test_package_semantic_ownership_tests_fixtures.py"
+DERIVED_INVENTORY_PATHS = {
+    SELF_PATH,
+    "tests/test_package_semantic_review_partitions.py",
+}
+EXPECTED_PREPARTITION_MANIFEST_PATHS = 566
+EXPECTED_PREMIGRATION_CURRENT_PATHS = 598
+EXPECTED_PREMIGRATION_CURRENT_DIGEST = (
+    "53cee2c6cafbee10833bcb942d43028a7d0ca345f56af60233d8f04cefdfb033"
+)
+EXPECTED_PREPARTITION_MANIFEST_DIGEST = (
+    "c76eff3e0353cf6a154b16fe42b819cfd8c00e11f42c931bf62df829223acb27"
+)
+EXPECTED_PREAUTOREFRESH_CURRENT_PATHS = 600
+EXPECTED_PREAUTOREFRESH_CURRENT_DIGEST = (
+    "78ac831cd7b52c3cdb866c0edfd7a5ddfd11503127199827154888330d747b15"
+)
+EXPECTED_PRECUMULATIVE_CURRENT_PATHS = 601
+EXPECTED_PRECUMULATIVE_CURRENT_DIGEST = (
+    "97c6ee4294abd45d8ede291bdf524506e3e71bbf8a498a282fb6dc13c49a0d9f"
+)
+EXPECTED_PREGRAPH_ADAPTER_CURRENT_PATHS = 604
+EXPECTED_PREGRAPH_ADAPTER_CURRENT_DIGEST = (
+    "d55cfc45bf997f7dd17b1f42cc0ca1dfe8678efcb0d95cc2da44f8bb968dc3d2"
+)
+EXPECTED_PRE_ADDED_KIND_CURRENT_PATHS = 605
+EXPECTED_PRE_ADDED_KIND_CURRENT_DIGEST = (
+    "cec8c4bdb1e4159da91a49bb7d4465bd91c1c5318fdfe5bee069c680b155a0c5"
+)
+EXPECTED_MANIFEST_TEST_PATHS = 618
+# The root manifest still represents this earlier admitted state (the paths of
+# the pre-admission 618-object census). Its digest equals the prior path digest.
+EXPECTED_MANIFEST_TEST_DIGEST = (
+    "fbf501adf3a51e553a73bf88606288cd17a19e28d73c051bbc05cd3445ffc9ba"
+)
+EXPECTED_PRE_SEVEN_CURRENT_PATHS = 658
+EXPECTED_PRE_OWNER_REVIEW_CURRENT_PATHS = 665
+OWNER_REVIEW_NEW_SOURCE_PATHS = ('tests/fixtures/package_polish_asset_source_review/before-owner.json', 'tests/fixtures/package_polish_asset_source_review/provenance.json', 'tests/fixtures/packaging_current_owner_review/before-owner.json', 'tests/fixtures/packaging_current_owner_review/provenance.json', 'tests/test_clearance_publish_native_forwarding.py', 'tests/test_clearance_publish_preparation_selection.py', 'tests/test_package_polish_asset_source_review.py', 'tests/test_packaging_current_owner_source_review.py')
+EXPECTED_PRE_DELEGATION_PATHS = 673
+DELEGATION_TEST_PATHS = {"tests/test_artifact_delegation.py", "tests/test_delegated_worker_exchange.py"}
+EXPECTED_CURRENT_PATHS = 675
+EXPECTED_RETAINED_TEST_PATHS = 38
+EXPECTED_PACKAGING_OWNER_ADMITTED_PATHS = 698
+EXPECTED_PACKAGING_OWNER_ADMITTED_DIGEST = (
+    '781dda6840b883a4114f62bf99b49e8a514367ac41640e1fb2b1706c55fda15f'
+)
+EXPECTED_TEST_OWNER_ADMITTED_PATHS = 705
+EXPECTED_TEST_OWNER_ADDED_PATHS = (
+    "tests/test_package_exact_required_selection.py",
+    "tests/test_package_polish_asset_source_review.py",
+    "tests/test_package_source_profile_pending.py",
+    "tests/test_packaging_current_owner_source_review.py",
+    "tests/test_pending_coordinate_cli.py",
+    "tests/test_pending_coordinate_view.py",
+    "tests/test_pending_profile_route.py",
+)
+EXECUTION_ROLES = (
+    "ACTUATOR",
+    "CONTROLLER",
+    "MEASUREMENT",
+    "POLICY",
+    "PROTOCOL",
+    "SENSOR",
+    "TRANSACTION",
+)
+EXPECTED_SEMANTICS = {'vstd-test-fixture-harness': ('HARNESS', ('ACTUATOR', 'CONTROLLER', 'MEASUREMENT', 'POLICY', 'PROTOCOL', 'SENSOR', 'TRANSACTION'), 4), 'vstd-test-formation-fixture-corpus': ('DATA', ('POLICY', 'PROTOCOL'), 2), 'vstd-test-owner-source-review-corpus': ('DATA', (), 4), 'vstd-test-spacetime-extension-schema': ('PROTOCOL', ('POLICY',), 1), 'vstd-test-namespace-admission-regressions': ('VERIFIER', ('ACTUATOR', 'CONTROLLER', 'MEASUREMENT', 'POLICY', 'PROTOCOL', 'SENSOR', 'TRANSACTION'), 97), 'vstd-test-polish-regressions': ('VERIFIER', ('ACTUATOR', 'CONTROLLER', 'MEASUREMENT', 'POLICY', 'PROTOCOL', 'SENSOR', 'TRANSACTION'), 71), 'vstd-test-current-object-regressions': ('VERIFIER', ('ACTUATOR', 'CONTROLLER', 'MEASUREMENT', 'POLICY', 'PROTOCOL', 'SENSOR', 'TRANSACTION'), 124), 'vstd-test-simulation-model-regressions': ('VERIFIER', ('ACTUATOR', 'CONTROLLER', 'MEASUREMENT', 'POLICY', 'PROTOCOL', 'SENSOR', 'TRANSACTION'), 33), 'vstd-test-hardware-environment-regressions': ('VERIFIER', ('ACTUATOR', 'CONTROLLER', 'MEASUREMENT', 'POLICY', 'PROTOCOL', 'SENSOR', 'TRANSACTION'), 23), 'vstd-test-artifact-evidence-regressions': ('VERIFIER', ('ACTUATOR', 'CONTROLLER', 'MEASUREMENT', 'POLICY', 'PROTOCOL', 'SENSOR', 'TRANSACTION'), 65), 'vstd-test-governance-authority-regressions': ('VERIFIER', ('ACTUATOR', 'CONTROLLER', 'MEASUREMENT', 'POLICY', 'PROTOCOL', 'SENSOR', 'TRANSACTION'), 41), 'vstd-test-release-publication-regressions': ('VERIFIER', ('ACTUATOR', 'CONTROLLER', 'MEASUREMENT', 'POLICY', 'PROTOCOL', 'SENSOR', 'TRANSACTION'), 40), 'vstd-test-prdel-regressions': ('VERIFIER', ('ACTUATOR', 'CONTROLLER', 'MEASUREMENT', 'POLICY', 'PROTOCOL', 'SENSOR', 'TRANSACTION'), 21), 'vstd-test-security-privacy-regressions': ('VERIFIER', ('ACTUATOR', 'CONTROLLER', 'MEASUREMENT', 'POLICY', 'PROTOCOL', 'SENSOR', 'TRANSACTION'), 8), 'vstd-test-graph-composition-regressions': ('VERIFIER', ('ACTUATOR', 'CONTROLLER', 'MEASUREMENT', 'POLICY', 'PROTOCOL', 'SENSOR', 'TRANSACTION'), 56), 'vstd-test-runtime-execution-regressions': ('VERIFIER', ('ACTUATOR', 'CONTROLLER', 'MEASUREMENT', 'POLICY', 'PROTOCOL', 'SENSOR', 'TRANSACTION'), 61), 'vstd-test-packaging-compatibility-regressions': ('VERIFIER', ('ACTUATOR', 'CONTROLLER', 'MEASUREMENT', 'POLICY', 'PROTOCOL', 'SENSOR', 'TRANSACTION'), 24)}
+SEVEN_NEW_TEST_PATHS = ('tests/test_ci_backend_prerequisites.py', 'tests/test_native_generator_optional_backend.py', 'tests/test_package_exact_required_selection.py', 'tests/test_package_source_profile_pending.py', 'tests/test_pending_coordinate_cli.py', 'tests/test_pending_coordinate_view.py', 'tests/test_pending_profile_route.py')
+EXPECTED_NEW_PATH_ASSIGNMENTS = {'tests/test_ci_backend_prerequisites.py': 'vstd-test-packaging-compatibility-regressions', 'tests/test_native_generator_optional_backend.py': 'vstd-test-packaging-compatibility-regressions', 'tests/test_package_exact_required_selection.py': 'vstd-test-polish-regressions', 'tests/test_package_source_profile_pending.py': 'vstd-test-namespace-admission-regressions', 'tests/test_pending_coordinate_cli.py': 'vstd-test-namespace-admission-regressions', 'tests/test_pending_coordinate_view.py': 'vstd-test-namespace-admission-regressions', 'tests/test_pending_profile_route.py': 'vstd-test-namespace-admission-regressions', 'tests/test_agency_surface.py': 'vstd-test-current-object-regressions', 'tests/test_language_runner_extension_outcomes.py': 'vstd-test-hardware-environment-regressions', 'tests/test_mandatory_test_dependencies.py': 'vstd-test-packaging-compatibility-regressions', 'tests/test_namespace_refutation.py': 'vstd-test-namespace-admission-regressions', 'tests/test_namespace_refutation_admission.py': 'vstd-test-namespace-admission-regressions', 'tests/test_native_language_extensions_batch_three.py': 'vstd-test-hardware-environment-regressions', 'tests/test_native_language_extensions_batch_two.py': 'vstd-test-hardware-environment-regressions', 'tests/test_native_language_package_dispatch_batch_three.py': 'vstd-test-hardware-environment-regressions', 'tests/test_native_language_package_dispatch_batch_two.py': 'vstd-test-hardware-environment-regressions', 'tests/test_native_language_top24_adapters.py': 'vstd-test-hardware-environment-regressions', 'tests/test_package_admission_semantic_review_replay.py': 'vstd-test-namespace-admission-regressions', 'tests/test_package_checker_source_binding.py': 'vstd-test-runtime-execution-regressions', 'tests/test_package_execution_owned_process_tree.py': 'vstd-test-runtime-execution-regressions', 'tests/test_package_execution_source_integrity.py': 'vstd-package-object', 'tests/test_package_manifest_migration_harness_ownership.py': 'vstd-test-namespace-admission-regressions', 'tests/test_package_manifest_refresh_recovery.py': 'vstd-test-namespace-admission-regressions', 'tests/test_package_policy_enforcement_execution.py': 'vstd-test-governance-authority-regressions', 'tests/test_package_policy_enforcement_routes.py': 'vstd-test-governance-authority-regressions', 'tests/test_package_policy_route_integration.py': 'vstd-test-governance-authority-regressions', 'tests/test_package_protocol_dependency_relation.py': 'vstd-test-graph-composition-regressions', 'tests/test_package_transaction_execution.py': 'vstd-test-runtime-execution-regressions', 'tests/test_policy_decision_evidence.py': 'vstd-test-governance-authority-regressions', 'tests/test_run_owned_process_tree.py': 'vstd-test-runtime-execution-regressions', 'tests/test_runner_adversarial.py': 'vstd-test-hardware-environment-regressions', 'tests/test_self_polish_estate_git_isolation.py': 'vstd-test-polish-regressions', 'tests/fixtures/package_polish_asset_source_review/before-owner.json': 'vstd-test-owner-source-review-corpus', 'tests/fixtures/packaging_current_owner_review/before-owner.json': 'vstd-test-owner-source-review-corpus', 'tests/test_clearance_publish_preparation_selection.py': 'vstd-test-release-publication-regressions', 'tests/test_packaging_current_owner_source_review.py': 'vstd-test-namespace-admission-regressions', 'tests/fixtures/packaging_current_owner_review/provenance.json': 'vstd-test-owner-source-review-corpus', 'tests/test_clearance_publish_native_forwarding.py': 'vstd-test-release-publication-regressions', 'tests/test_package_polish_asset_source_review.py': 'vstd-test-namespace-admission-regressions', 'tests/fixtures/package_polish_asset_source_review/provenance.json': 'vstd-test-owner-source-review-corpus', 'tests/test_artifact_delegation.py': 'vstd-test-governance-authority-regressions', 'tests/test_delegated_worker_exchange.py': 'vstd-test-runtime-execution-regressions'}
+EXPECTED_ID_DIGEST = '391fba58609ec932d29f4a23cf30c2a68638f53f5b1fae88f678f218b5b235cc'
+EXPECTED_PATH_DIGEST = '043eb138f28be6f02a5b2a6a1733d03b0ad37d3ef5c332ceaa2b961e00cbf7d9'
+EXPECTED_MAPPING_DIGEST = 'f436399653e12fbb7bc3d979b77af57f094160afde2d606e54fd30f04ca9ed14'
+EXPECTED_DECLARATION_DIGEST = '9ac09da153b5cbf4c16d157391b091bb88ccff7c0e3598271bc17adbf7715095'
+EXPECTED_SOURCE_INVENTORY_DIGEST = "62f364ee7642cb27fd07c531feb093b32552550667056c097d5db78c11175eb0"
+# Foreign owned test whose bytes were strengthened after the partition pin was
+# first taken. Recording its digest here names the drifted file explicitly.
+FOREIGN_PINNED_TEST_SHA256 = {'tests/test_package_semantic_ownership_repository_assets.py': 'ae890e3cc43174ea291c3f94a7dd2fd8abeead97702253e8a52166371e131863'}
+OWNED_PATHS = tuple(
+    path for item in TEST_FIXTURE_OWNERSHIP_SPECS for path in item.owned_paths
+)
+
+
+
+# The earlier aggregate preimage has not been recovered.
+HISTORICAL_SOURCE_INVENTORY_DIGEST_UNKNOWN = "af88c1b1b1b534c743a78cd7127156da15f2e02b0639544118db458cd040bd44"
+CURRENT_SOURCE_ROWS = """
+vstd-test-artifact-evidence-regressions	tests/test_artifact_control.py	71410	0c191ee60be9780dc0e8ef49b0d16ebd863f8dce54a0984e3200c7f77734ce25
+vstd-test-artifact-evidence-regressions	tests/test_artifact_network.py	97088	6077b0bf66352d50a86cbbe6cd016b66a0ea1af055fcac820d89f6861cbb4c14
+vstd-test-artifact-evidence-regressions	tests/test_artifact_network_wire_corpus.py	8637	bd355d9815e487bcf85f2b7334f688670b9f795ddba98138698d7a4d78b49a3e
+vstd-test-artifact-evidence-regressions	tests/test_artifact_publish.py	8282	5c0d0660c933b2af19dc03782905c5f87a9716dae6d475292e39f89a481b2177
+vstd-test-artifact-evidence-regressions	tests/test_assurance_compound_group_refusal.py	6130	8ca0e6b0851aa65af2223098c104a22203e48c17d8b5c904de35674d64e0f609
+vstd-test-artifact-evidence-regressions	tests/test_assurance_flow_invariants.py	2550	a19f1ef56c0969060451ed772d4ff661152b3c5e4ddfd02136a56a2963c2f5d4
+vstd-test-artifact-evidence-regressions	tests/test_assurance_graph_mutation_boundaries.py	14606	e9278e44f179d947a825d6b32ae8ff52953edf6bfff6f476c48bd100affd9fb5
+vstd-test-artifact-evidence-regressions	tests/test_certificate_dag_missing_support_precedence.py	8013	61379ab6fe1c65890e065e24cdb1054596eeb0950348cfabb3b25271b88e327c
+vstd-test-artifact-evidence-regressions	tests/test_certificate_dag_native_subjects.py	6406	c70918528c3f2a8b0f89e6ff7853736c6ec905881dd21891e66b01c435a68f2f
+vstd-test-artifact-evidence-regressions	tests/test_certifier_descriptor_contract.py	9082	83931665219fadabe8cfd74e76e4763fc1db4eced5bd3beade45602809c941ed
+vstd-test-artifact-evidence-regressions	tests/test_claim_garden_publish.py	13302	79fe99932cde8707210c063c2df6768bca278f0c7f67cf27824c281f5190079a
+vstd-test-artifact-evidence-regressions	tests/test_claim_garden_publish_contract.py	7045	48b956db00232a34d52d53765acd8995276f668b10ef835fd1592257ee3fd253
+vstd-test-artifact-evidence-regressions	tests/test_component_index.py	12304	4bda8c9e9b2e2763e736df23404111c7dd4d0fef1f9551e60fd89297ecd631af
+vstd-test-artifact-evidence-regressions	tests/test_component_index_build.py	15024	da96b79e88191718aadcf9f476b38357e6c7c7d3354131f619c6e1a2fb783222
+vstd-test-artifact-evidence-regressions	tests/test_component_index_r31_inventory.py	7140	9a8cba81980201e2816261b9828eedc2686188a3aad44c8248f9f2864d89fb27
+vstd-test-artifact-evidence-regressions	tests/test_component_index_reviewed_increment.py	6644	748b2f2476b4545de55e37bc078ee69a2c3164539dcbab9b5779fe89cb781e72
+vstd-test-artifact-evidence-regressions	tests/test_component_package_schema.py	10616	75eef0e38e3489b8661fa3ec61e96ac335f7e51a378d1e0845a49ec8cf672515
+vstd-test-artifact-evidence-regressions	tests/test_component_package_storage.py	16318	6c2b52578929a39535563b1902568a2827b1f416489e5804db6de184dc938f81
+vstd-test-artifact-evidence-regressions	tests/test_component_package_versions.py	4125	e4a469b00d32dca7e047152a451ac830d553cc66f3a94db2d7a49c06ace9ddd0
+vstd-test-artifact-evidence-regressions	tests/test_core_receipt_integrity.py	4098	a8fb98d848c204d378910e57fbaebe38fb6d340713e1f6cea520d9d8aa426237
+vstd-test-artifact-evidence-regressions	tests/test_domain_bound_certificate_guards.py	4052	fa770bb7d33dd80d7c01df18eb3cc107d236e868b0befa67c23132eb8c2d4f05
+vstd-test-artifact-evidence-regressions	tests/test_evidence_bound_assurance.py	76322	bbb78d3ce9a39e2409bce9e6e6f650ae9895254fc18bbe952422608c49e0906c
+vstd-test-artifact-evidence-regressions	tests/test_finite_issuer_receipt_replay_binding.py	3278	aacc88d63cd3adb89d5ccf13b7f6233aa7e2b89c0c80b3a72bd70e389328b063
+vstd-test-artifact-evidence-regressions	tests/test_finite_issuer_retained_bindings.py	14966	ccbcce74259f834439f697b6e844457f605a7a3e6432b30534e45fb34fe0fdea
+vstd-test-artifact-evidence-regressions	tests/test_finite_record_issuance.py	11150	98cae9525e673d9aa00d2fddace8b6332884c732344b2ba092ebb91d46fbcf52
+vstd-test-artifact-evidence-regressions	tests/test_flagship_demo.py	2486	55fbccd9a470238bc8fb4a57c2f7f3c423ab782c9330e6a47b88bc2787a30aac
+vstd-test-artifact-evidence-regressions	tests/test_formation_catalog.py	17192	fb9e229e5bbe470bbf10610c4d7f4510b65e5ba23702ef00ac85c0168573131a
+vstd-test-artifact-evidence-regressions	tests/test_formation_cross_language_corpus.py	11896	b2dd8269bb9854cb190a2fecada8c122256b570a2582c39b48e3d957b9615cf6
+vstd-test-artifact-evidence-regressions	tests/test_formation_mechanism.py	17498	9071398658a7819d6423ac953cfc962cb877014cf467fcd9399ae9544c209353
+vstd-test-artifact-evidence-regressions	tests/test_formation_receipt.py	20626	7ca8b784944391c8938bf70a5a237426c6c8b11aa0229fd65c739665bfe2aa8e
+vstd-test-artifact-evidence-regressions	tests/test_formation_receipt_resources.py	4283	049263e527323928a1c1b746cdcb527f4da504d20bf1a876fee68f667d267c32
+vstd-test-artifact-evidence-regressions	tests/test_formation_resources.py	4333	3fff642cc595f4c84e06c8617b3ea89a553d2d67d5746446feb6a558a8f109cb
+vstd-test-artifact-evidence-regressions	tests/test_formation_storage.py	23466	8ff07a1d850486b2d3cf7ad364d004d80b7658bfbc26403f3127fd26eb953b11
+vstd-test-artifact-evidence-regressions	tests/test_gdc_certificate.py	32071	4c2f6eeb65c445b7ce66bc9e83d702419480e2be867ebd7480d71852974d657e
+vstd-test-artifact-evidence-regressions	tests/test_issuer_prerequisite_refutations.py	11534	210743dba5c675a9f750b5f80782ab6c9b6efdbab602448bf910dde93beb0188
+vstd-test-artifact-evidence-regressions	tests/test_proposition_transfer.py	27473	455cd5662fd9da661743ae3beb6779bac30ed956e43397ab5aaf31c2b5e2cc1e
+vstd-test-artifact-evidence-regressions	tests/test_proposition_transfer_catalog.py	11382	25ec8f84d0bafab317472a36949903b8845b9c2b0d5cbf6f61aef15ebf6c70d4
+vstd-test-artifact-evidence-regressions	tests/test_proposition_transfer_fixture.py	3474	b15562faa206b69473035ec83c730b3d1b74b9239258873b0056cc4b033979a1
+vstd-test-artifact-evidence-regressions	tests/test_reference_component_catalog.py	39761	808f1b31a759685ce6534a0c1c8173c81446333e5c397363131899c8ab6a6f29
+vstd-test-artifact-evidence-regressions	tests/test_reference_package_capacity.py	6861	6eb2e23e48a401423c5e8941644cec81b1953b9ea4adb7f35381ce8a6cf63d5c
+vstd-test-artifact-evidence-regressions	tests/test_refutation_certificate.py	8817	8f5cbbcd90d07dc46fba8d5eb373ed87c0b074e9c33e8f8009b13c941085cc85
+vstd-test-artifact-evidence-regressions	tests/test_retained_selection.py	5421	9867a6e130689609055b8cf240783a671133ddc55a0de6e276286c0c4516865c
+vstd-test-artifact-evidence-regressions	tests/test_scitt_catalog_entry.py	16008	1e4c599ba74becec1ea18bf7af643c06668de28f56e0d8915b7e7b81cb3f2c74
+vstd-test-artifact-evidence-regressions	tests/test_scitt_crypto_example.py	12196	de68d610be8cd2a3a2358a303b5f223ef3f14eb58a77ddcc87f227961fc1c973
+vstd-test-artifact-evidence-regressions	tests/test_scitt_derived_subjects.py	13737	d0d9b7d92ceb39ef74a63dd78255b6d8940299f3e0ab4f186f6a78aafa97901f
+vstd-test-artifact-evidence-regressions	tests/test_scitt_distribution.py	11247	b02c1af5b3c0633e102c74cf96546a54b7e261678e3ec00359812041db6fd0c8
+vstd-test-artifact-evidence-regressions	tests/test_scitt_entry_planning.py	10588	045233d892d690aeedd92c57032c9b5cbb0a70aefe7a7ce301cefa27e7b7e1bc
+vstd-test-artifact-evidence-regressions	tests/test_scitt_evidence_profiles.py	8972	eeafb11f767145a2286188517eca90220a609d00f6f1feeabcbc0a6e5324046a
+vstd-test-artifact-evidence-regressions	tests/test_scitt_fetch.py	17416	e203925d86dfc723f9960db71aa7f2ad7ed1b6065e370b7b642de2d06af348e6
+vstd-test-artifact-evidence-regressions	tests/test_scitt_interop.py	15173	bec9e9048bf928a01320297d782f45c9718ff15e0649597c8d291ca77bac1dfe
+vstd-test-artifact-evidence-regressions	tests/test_scitt_package_comparison.py	16336	6be3adddb71194f0907c4f35709c1a56811576321d9a169b0af539ca90115205
+vstd-test-artifact-evidence-regressions	tests/test_scitt_python_requirements.py	20192	40be0bc8577e2ccf84739b30b3a0ad7236f110828f4959a3c179787fef2d9a6f
+vstd-test-artifact-evidence-regressions	tests/test_scitt_reconstruction.py	15312	19680a34b2e99c8d8bf4851108aa53182ed9367c3acb963dc2b0203085e7f6f2
+vstd-test-artifact-evidence-regressions	tests/test_scitt_statement_mechanism.py	17718	2290ef52d5c928e6b013927a40358131a4fa4fe6008eb5cf99052ffc4de025fc
+vstd-test-artifact-evidence-regressions	tests/test_session_binding_snapshots.py	9618	c70f594732de1d3c0e8e0fc5322a18380e68551b7f363527b4581f056b6f6103
+vstd-test-artifact-evidence-regressions	tests/test_silo_composition_fixture.py	6956	43637f0328862ac8f3a1936635f2b4362994a5bd2718337daaccdf35afa2e8d6
+vstd-test-artifact-evidence-regressions	tests/test_silo_composition_receipt.py	12857	9714ca1e73287f938575a9879ffe69b6c8aeaf056d54300d8c590fcd34ef75ac
+vstd-test-artifact-evidence-regressions	tests/test_stored_component_index_cli.py	7050	67be1e37c3fb20040682cf8c3bb0fe84df1562ae26ed6f2b739a7edc9566ca35
+vstd-test-artifact-evidence-regressions	tests/test_stored_package_cli.py	11999	871d0f7dd5f554ad28f8932f5ee6d5668c6586dd2403b473db06ad5b3abcc771
+vstd-test-artifact-evidence-regressions	tests/test_stored_package_example.py	7224	ea9038d91ed45baf2de285518a7f24824220d7d16bd47c6ee9de54fb27bb5ea1
+vstd-test-artifact-evidence-regressions	tests/test_typed_formation.py	24786	b3dfc54077e37041c1fba4aa2e4fc8ab8500d2ddb364b5cdb26776aa5dde3a7d
+vstd-test-artifact-evidence-regressions	tests/test_vstd3_artifact_tracers.py	13789	c1bfa29b5a9beaa30cdde2694ca2c5579407cf899f15fdaf1bf7c0fb76c19bde
+vstd-test-artifact-evidence-regressions	tests/test_vstd3_provenance.py	6194	216ebe31d439d99adcc19ad3ed3de846dcd070f95de3389cb8be64f4886345d3
+vstd-test-artifact-evidence-regressions	tests/test_zizk_artifact_first.py	6860	2399ee24ce6d7fe9ba6816d8fd2f2e1abe5ae4588d28fbd42ee9df4eb4692436
+vstd-test-artifact-evidence-regressions	tests/test_zizk_tokens.py	5269	f9e5a00faf0b7db5828ea1d47220a370f4971f7a79d23ef874d710a24f14585a
+vstd-test-current-object-regressions	tests/test_agency_surface.py	16209	1a03d20e9e8f9dd093ae65e3415d29fea759886185ee192263029bcef13d9aea
+vstd-test-current-object-regressions	tests/test_current_actor_closure.py	16747	15d1790aa5fe57a3a3faa2e9a2d0087bdc477449e21436ae2b85e3a9269c644b
+vstd-test-current-object-regressions	tests/test_current_actor_decision_record.py	15011	9ae9593cb9f9a3517c627c3f4e7c0e81b8b9af60161753ca3dcd274e41a5f10d
+vstd-test-current-object-regressions	tests/test_current_actor_replay.py	19229	d3b5d318945557300fabe1a4514a2ac2114cff49bba9cd9876b606395b65a8de
+vstd-test-current-object-regressions	tests/test_current_agent_ceiling_fixity.py	15922	a25551dd3c1ada65f14ec3671c3a4f0a93ba48c075c474f2d735e0696a1622ff
+vstd-test-current-object-regressions	tests/test_current_agent_checks.py	24292	9bd23d92e963c43ab93eb916fc5cf9fc501022d69af6ff6cc6b8896a81cd9256
+vstd-test-current-object-regressions	tests/test_current_arch_resolution.py	20397	22af931796353cba7ffe603c248982c156e1fc84ec9b14ee7c39639b81001cee
+vstd-test-current-object-regressions	tests/test_current_arch_schedule.py	13827	83d13a458d5db6b59afdf4861e96ec17c03a3e1a577faa60a5266ea36ad7eba9
+vstd-test-current-object-regressions	tests/test_current_arch_shapes.py	11772	5022416bf31e6ed4920af030200644a4007f2203d96ad1e8daa81c6c6c7dd642
+vstd-test-current-object-regressions	tests/test_current_bench_attempts.py	18582	e659d36c7b480d51e246b7d396774e3d99bf4b014c4f55dae85bce96123ea594
+vstd-test-current-object-regressions	tests/test_current_bench_checks.py	21219	70a74eae9d69da3e61d731537a241c8758c787ef59c8b31b6a2ecdd6978ed30a
+vstd-test-current-object-regressions	tests/test_current_bot_checks.py	21245	72d5137ea6df72d5fb04882004e367f09b031b0d00f7bcc09cfaeae9ea8d2ee0
+vstd-test-current-object-regressions	tests/test_current_bot_inherited_ceiling.py	17433	a408af3602e690bac683984ee877255b77a6d117b382100e84266922ff37532c
+vstd-test-current-object-regressions	tests/test_current_certificate_batch_2_integration.py	5590	f5a124951144b78e17541a100750ac03e44596f5d197bf309d7aaab5bf126728
+vstd-test-current-object-regressions	tests/test_current_certificate_batch_integration.py	6636	f0b5d8b59bbdfbe969f5009faa12d17e788fbe6f53a319f7f01e99af7447d918
+vstd-test-current-object-regressions	tests/test_current_certificate_emission.py	24973	7e012627b9dfcddcc6f66cd7aaf4a50fe56a7cc8418879bde2a15e7260d8c16c
+vstd-test-current-object-regressions	tests/test_current_collective_closure.py	17182	2f58909c9a4ec85eda1debcb499dc3333062c30ae41e9a25b2f44f37c8a71b03
+vstd-test-current-object-regressions	tests/test_current_collective_constraints.py	16583	4f9eab2b552f120c6cc2f165a40af955346e44cb2cb5126a261d00eb39560439
+vstd-test-current-object-regressions	tests/test_current_collective_lifecycle.py	20513	4bf65108137da7c89a0eb38a133824b36b4ce253ea0748f7d2753d98dd793807
+vstd-test-current-object-regressions	tests/test_current_consent_checks.py	13686	81bb574679625bb21c490357b38cdd76feb4202b8e6db618b035ed115ac15ffb
+vstd-test-current-object-regressions	tests/test_current_data_checks.py	17165	d3b8c8e71b1f371a74c6ed71bbeec47820804f7cb1496b9625fb3a84dc0c4a19
+vstd-test-current-object-regressions	tests/test_current_data_distribution.py	14845	bd52a90c568cbb26f6033db628e094c23ef0f44f63957e8096be4f412e1e170b
+vstd-test-current-object-regressions	tests/test_current_dependency_bindings.py	1719	66569e19824aafa4f180b028cb358e3ac041c11313a8c7a67978a6279a4b4fbf
+vstd-test-current-object-regressions	tests/test_current_env_checks.py	19220	52455bd42c3c5f114f08a011a2c7cf1b951c3f5981ce37359828b6c8c8c4a6f4
+vstd-test-current-object-regressions	tests/test_current_env_configuration_surface.py	11241	31d693f7f58bb5c23dc24cb43b66e7f0004f86dfa74f85f50a2e273f7cabd6c0
+vstd-test-current-object-regressions	tests/test_current_env_executable.py	9480	27b6894a8f43e63e7fc531176b83d0ec8b1fdcbf71a6fb817891c3b4ef4c6590
+vstd-test-current-object-regressions	tests/test_current_env_pin_boundaries.py	2519	1be1298b7fc6b463c0466a38de2215d461e06a5e8fe76c0d1fee6b7c0ff13293
+vstd-test-current-object-regressions	tests/test_current_env_pin_closure.py	14188	9371f62cd2c44022e80da6fdfd8f2681f96cb757e56171c60a612fc9d58fd4ef
+vstd-test-current-object-regressions	tests/test_current_env_pin_trace_oracles.py	6747	d587d7de0fb9e66ab9f134ca3aa60162f758a43ab234d08cb443af067a405bcc
+vstd-test-current-object-regressions	tests/test_current_event_closure.py	31008	eda0989cee6cb0cb47c5ae703e77d10402af7f4e80d86a9755d26854785d7a49
+vstd-test-current-object-regressions	tests/test_current_event_closure_oracle.py	17144	6cc91cc0ec79a1e29eb049fbd2f581ec585e79efa13a0d437dbcb525b972dd20
+vstd-test-current-object-regressions	tests/test_current_event_closure_registration.py	12481	92625cadfe95aced73e45e320b26614b2f3ba09ecf52bfebd4b7bf2642a98a73
+vstd-test-current-object-regressions	tests/test_current_event_dispatch.py	18834	d828cefbf335e7b320e8851f32fe93a257d71417bda75c542d135307544f9980
+vstd-test-current-object-regressions	tests/test_current_event_prerequisites.py	12971	cb505ad714ba822bf5c3a1fe873e02bd3133e4f70391cea7471fe70b2d5c7482
+vstd-test-current-object-regressions	tests/test_current_graph_closure.py	19244	6dd3452442d2bc0081a1131255424941e134105527d75da3971a98e7a3486ae8
+vstd-test-current-object-regressions	tests/test_current_graph_lineage.py	15753	50242f84c613ad30a7e63714b7057017f50cf8477387fe988450a415d030135c
+vstd-test-current-object-regressions	tests/test_current_graph_order.py	28939	003eefad4535c88530b03a6ee1d66301f454b38d0112df1cc0dccbf5c75493fc
+vstd-test-current-object-regressions	tests/test_current_graph_order_addendum.py	6516	d3b4f26a4eafb4dab21655bcc0ab2fe0fac71035b684bc538bbb96278468ebc2
+vstd-test-current-object-regressions	tests/test_current_graph_statics.py	10734	329ff81f04978d397cda73ca14b6671c93e4221f0d3fe8f165207ebdf6f3759a
+vstd-test-current-object-regressions	tests/test_current_hardware_capacity.py	12409	b5085a2403e82e799747d2b2a59f8a988c134d8d364af3f4ea272ffd3b46ed16
+vstd-test-current-object-regressions	tests/test_current_hardware_inventory.py	12659	20390989b1208ffad4a90bb295cae9909e5e44fc1c86f3747c3c62c794c569b3
+vstd-test-current-object-regressions	tests/test_current_hardware_inventory_closure.py	16312	e4758673a3dcd0fb39da96ed212b7158db92a29a7e93131d55f93054cecd9065
+vstd-test-current-object-regressions	tests/test_current_hardware_measurements.py	12701	d79b96087528dbc663e21193bb73330805c1f0d01d30ab5b6a40676b4b7b071b
+vstd-test-current-object-regressions	tests/test_current_hardware_oracles.py	5251	ff689e7e2e518463cb8247accce3b309d9f82717049df46bb4605591b23c046f
+vstd-test-current-object-regressions	tests/test_current_hardware_substrate_observations.py	22193	264edb288b19a7795f3883012e2301419986e8d1c899d1806a22732fd33e5270
+vstd-test-current-object-regressions	tests/test_current_hardware_topology.py	13586	0006faea197ba024a88afdf787f12d4e27edd2efdc95944de1192b5ad88df84c
+vstd-test-current-object-regressions	tests/test_current_harness_checks.py	20489	65631f6d407292e65a47cb536cc69c55a97bde226ecfd6f9c63b2e84794a329f
+vstd-test-current-object-regressions	tests/test_current_harness_gap_boundary.py	17309	1d580758d0244e56b75a3652a467925448c7250fb518d9ee73c7e3e6bacc0886
+vstd-test-current-object-regressions	tests/test_current_human_no_composition.py	17996	29b7ac245a26214905b172c09144690abc581371b4e8244160c332cf5518f375
+vstd-test-current-object-regressions	tests/test_current_human_population_declaration.py	19869	0f8c7e4e48df34831caaf2657a462e772964411ebd4c37648be2ba31f6273857
+vstd-test-current-object-regressions	tests/test_current_human_template_irreversibility.py	16704	2cb2e78477d9d856f7c72221febd887dbecaa1ab20a0017d4287510dfa685bc0
+vstd-test-current-object-regressions	tests/test_current_hyper_closure.py	19995	a5ca25d5921fd05c0e603c347895032c090902a7dacb62917ee19e78313de72c
+vstd-test-current-object-regressions	tests/test_current_hyper_composed_ceiling.py	16574	4d0893c57b8c14cb8065efb70e7e33a752960488e89c64d50fbe55ce2d57d2bf
+vstd-test-current-object-regressions	tests/test_current_hyper_unknown_absorption.py	15815	f7afc7cf7a85af65c1fa1eb357fc7774a8527f917214f25562715fcd14e2b2e3
+vstd-test-current-object-regressions	tests/test_current_identity_lifecycle.py	29985	59b37559b5ef0bd21f1f072b51f7118c0ca08cc0a534ad0422f9e005d00ed9f9
+vstd-test-current-object-regressions	tests/test_current_identity_presentation.py	43386	d248722f2ab86d6a39db289ef96ac1a2956b92af378df606cd16ace7a755f30d
+vstd-test-current-object-regressions	tests/test_current_identity_scope.py	18172	6802934061e4142e6861cb45bf03cb4dcac33809e77bd0f3b5ef4b7b49284ff5
+vstd-test-current-object-regressions	tests/test_current_independence_checks.py	24049	da8eafab88c565ad98ff2f7f277f5a79f25a717651df1120f12e9d68739ca31c
+vstd-test-current-object-regressions	tests/test_current_independence_route_integration.py	4966	95692533f0bf22bd545cac62af534d03cba3a9d4d7c6b650a85db8b28749526d
+vstd-test-current-object-regressions	tests/test_current_kind_governance.py	11591	ad68c97d5f9ba496ea0e3d173945d5f3cac08cb226495a3284f0e8ff1aa8f941
+vstd-test-current-object-regressions	tests/test_current_kind_governance_routes.py	5965	10c80e9841752e52c6838921b0e6100834f2365a38c6ea8da089f7b2a48a6dcc
+vstd-test-current-object-regressions	tests/test_current_model_artifact_bytes.py	11959	bc8f938dddf5c71a1c034186481239292ef781f10d671700b5c9764fa8362292
+vstd-test-current-object-regressions	tests/test_current_model_checks.py	25505	82ea3e4334fbbe902a73cb4629d406c03f8f7f4776887a8f0db7d2a0105973c2
+vstd-test-current-object-regressions	tests/test_current_model_data_citation.py	11565	4ed4aed2edc149d7a56610dd7178cdbf31ebf8313f56ac89e3b30eef7c317512
+vstd-test-current-object-regressions	tests/test_current_model_data_lineage.py	14417	bbbc38420db868cb98d477f6eca08f2ace5413cf20b000aeb6226143d7a1ad32
+vstd-test-current-object-regressions	tests/test_current_model_hardware_observation.py	18138	e14ec89d7d138acb135ae4dd4b620f6bdce9c4c0a7a9beb95fb360dfed1ae1de
+vstd-test-current-object-regressions	tests/test_current_model_oracles.py	3232	19551b3a17716f0eba906ec4da6b9f884c89c842d2c1fcc1a5ba5ec2440ceac6
+vstd-test-current-object-regressions	tests/test_current_model_quantization.py	11979	3a48dd71a5c87b7f71342f0625343f92d96034e088091993e2f8ae72e8acda1d
+vstd-test-current-object-regressions	tests/test_current_model_train_citation.py	14156	7c31c02d3e5e091ead9e97c89c0cb0d46a41d669e236e81b4f0314d24ac28046
+vstd-test-current-object-regressions	tests/test_current_object_address_closure.py	22336	c2692b61653ad2d1c42a65878f116113a0e979d7e77ab49903ce54132b3b2dc2
+vstd-test-current-object-regressions	tests/test_current_object_catalog_order.py	3254	1df2c9c3520a38d6b526253358432e57782dab3a410a6f3493024c4d23a2a2f4
+vstd-test-current-object-regressions	tests/test_current_object_cli_memory.py	1902	b24bc67bd2d18da7d0395bc62a2501d278717fb43ba9ba7af16e58446cce2bf6
+vstd-test-current-object-regressions	tests/test_current_object_facets.py	23255	bad977b06d3a2b4f67135af709a6ca4c8cd45336491256d717d1ad52041537c4
+vstd-test-current-object-regressions	tests/test_current_object_governance.py	25222	2c1b62be60d27d4e97c5ed2aef38c73d3efe3289d53e68151cacd3f6416b0b52
+vstd-test-current-object-regressions	tests/test_current_object_grounding.py	20988	ab06cae6efa762f331ff189a4490cd5536bdcaca03c2c474fcc6d870692b089f
+vstd-test-current-object-regressions	tests/test_current_object_grounding_siblings.py	6068	6484b3ff22c073fc7c715889c6b580b62ac6e017360cfcf1caa694dc069fa74f
+vstd-test-current-object-regressions	tests/test_current_object_lineage.py	22591	39ee8184fb823c002d9f1972c34f91bb948310a146077977cffd235e406abc50
+vstd-test-current-object-regressions	tests/test_current_object_routes.py	29440	468574257b621d9b71ebc0f99100b4b3f5a3a50bca50466e9f59aaf7abdff333
+vstd-test-current-object-regressions	tests/test_current_object_statics.py	19121	f59661f0800b787faf1dd2ad25e62a02a7e6cee9dcb291dee71e3247cf54dcea
+vstd-test-current-object-regressions	tests/test_current_object_unavailability.py	11250	048ceef304b5bce903dffd6bcaa1fabc9bee25e1f16c564addcf423113ea9730
+vstd-test-current-object-regressions	tests/test_current_owner_eligibility.py	9602	21f16d810c60a16c4f96d688fe6a1cc08a9d125c6f3a5cd3f264ce04be73734e
+vstd-test-current-object-regressions	tests/test_current_owner_forks.py	21820	459b0bc9d2837ed5c815433c57c23501d6cac0ff433ffb714880a91cf59eda66
+vstd-test-current-object-regressions	tests/test_current_owner_replay.py	25188	defe4a55b9b2757260ef79de332eff8f4e9b8f86f5d83ff45f9517117dfa2a28
+vstd-test-current-object-regressions	tests/test_current_privacy_checks.py	18001	2582088f3d6f2fb329f550babddb20f64042cb5093814d9218087768e76292e6
+vstd-test-current-object-regressions	tests/test_current_receipt_authenticity.py	19784	8ff2a0fa83cab465d6785f88cc403d149b0bcef8f517f68724efb86cbd320e7a
+vstd-test-current-object-regressions	tests/test_current_receipt_chain.py	11637	1ecd3f14a47054e97f71d77179a673484fcf611b448c66a07ab595ada438b64a
+vstd-test-current-object-regressions	tests/test_current_receipt_integration.py	7374	8cbf5eaebbc74b9c3d67991de3839db67b32eedede7cbbcfeb530c1e545153e0
+vstd-test-current-object-regressions	tests/test_current_receipt_prerequisite_closure.py	15888	5acfdf54d8b6e1d5740ac83f3f211c628dbad0eaaf7d41f9112fffe74da62124
+vstd-test-current-object-regressions	tests/test_current_receipt_statics.py	14511	881cf4e18a91fe183714afae101f1f05f54c2fd1a88b6210c3c0188a356cc713
+vstd-test-current-object-regressions	tests/test_current_receipt_validation_replay.py	16207	38b62629e5fcd180e088877df3f3f1f3bc478f86f3d0ee50e8508f42fc3a149d
+vstd-test-current-object-regressions	tests/test_current_role_closure.py	16447	3af94eed8595ef30c0a8217e915d5f16c518b09fc068281323c680f48c545e2f
+vstd-test-current-object-regressions	tests/test_current_role_constraints.py	13149	49f34da1aa0f4c30da0575a8e2ed8f96858b4948534cb50c747246d94ab23054
+vstd-test-current-object-regressions	tests/test_current_role_lifecycle.py	21664	b2f67fb09a06529710efa206e39acbe5a868d2f1f89bf1b11efc56248b4ba22a
+vstd-test-current-object-regressions	tests/test_current_sim_checker.py	20082	a10ee512e27194c5637146828445c14b8e0769dbdb676032a2dae9f0df37a3fb
+vstd-test-current-object-regressions	tests/test_current_sim_cross_route_scope.py	14225	30faa04e897c44d6d14230e40a2e2b286e19d586a4bcca66519dc2adf9fe7df7
+vstd-test-current-object-regressions	tests/test_current_sim_dynamics.py	9222	ff1be45e21b2ca47750b123bed32a7d10a7cdeb2750153ec98acbe3aa18b63c6
+vstd-test-current-object-regressions	tests/test_current_sim_external_law.py	9178	73d8a0250bec1433ed35ed5143646e47f0f23fb08ae028783aa408ae1fbc10b1
+vstd-test-current-object-regressions	tests/test_current_sim_internal_state.py	21473	c6760bb1947352a7d740ca0522bb52fd6709686b22e78fadeee56045fe990d50
+vstd-test-current-object-regressions	tests/test_current_sim_perspective.py	14591	dd41e214734be57dd25f22689043dbf60ebfb965a89e1d0c1c28919223899847
+vstd-test-current-object-regressions	tests/test_current_sim_resource.py	19360	040969a9482cd0676f32ebfb8e96be6ce7fbfe79a153ae990ed1634abc411bfe
+vstd-test-current-object-regressions	tests/test_current_sim_response.py	18331	7f60bf99e80c5496c8ca5a599be53a4f6b047ca0383a8a8eab75a29ed304279a
+vstd-test-current-object-regressions	tests/test_current_sim_shard_coverage.py	11298	8a19b81b9569021bd77959460395f28984fe075c106f42e1775e2cdb4a076836
+vstd-test-current-object-regressions	tests/test_current_sim_shard_relations.py	11102	cebbd6d6308c72f5e3cd957039ed5e8ece1593d2332adc72db9c794e335ffe4b
+vstd-test-current-object-regressions	tests/test_current_sim_shard_signatures.py	20690	909b6a6bcf45e2a20fcba28aba48a21bd3960405cb9c3a0eec6e9cfe2ca51a82
+vstd-test-current-object-regressions	tests/test_current_sim_surface_partition.py	26201	44bda38ab547064ba24ac57e47a539ea17963b2378cef69fe734f7be9da95e8c
+vstd-test-current-object-regressions	tests/test_current_space_closure.py	12195	2227f4c32b40fbf04a8ffafdf484ffac6a729a3b506cd01e2f93a4faf2481c0d
+vstd-test-current-object-regressions	tests/test_current_space_layout.py	12042	815f757a126492d16c82005a41d273aeec9ab7e9f746752f2ec71c75d3df176a
+vstd-test-current-object-regressions	tests/test_current_space_migration.py	19938	52a5908802fd160828ce843cb010917c64ff7d87a60e0dd78a853695da24fbed
+vstd-test-current-object-regressions	tests/test_current_subject_security.py	15492	1dd66ba832361ca9c132f4e0086380b4eeec478ee934b612c8de2d4ee84aa662
+vstd-test-current-object-regressions	tests/test_current_subject_security_routes.py	13807	67a5dd6ed4480cb42f914fc5eb971c17a64455fb5bc7525e5fc0cb9d2c7f0faa
+vstd-test-current-object-regressions	tests/test_current_time_closure.py	19102	bd2461a7212a1d0f3155f91629e2db3738908c68401be33a78f958afa4fba00b
+vstd-test-current-object-regressions	tests/test_current_time_order.py	10242	b7aaed552e4fee26d3dd2bbe6e87cad3854336635ddee93641e1b71a3d616d3a
+vstd-test-current-object-regressions	tests/test_current_time_strict.py	27758	25f86e362dae4f8a2cfb1af36ea4a705dda3fe68af1686d1387206fc56910c14
+vstd-test-current-object-regressions	tests/test_current_time_strict_oracle.py	8236	38dc317325af6ccf0b628265305fcada63896c96b2d4ed77a85a4a295246a7ae
+vstd-test-current-object-regressions	tests/test_current_time_strict_registration.py	16046	085e75a6d4a66d6883eba103aaba3ce29972a75ec87fd4f6f517523612951b60
+vstd-test-current-object-regressions	tests/test_current_token_checks.py	12999	16140799c5c09cb36133bad32d55aa2e5ddb27f874107f9c6a927603b6632749
+vstd-test-current-object-regressions	tests/test_current_token_integration.py	14561	48880d03052f258b4014ea3791cca521d463e57b98ba92e47157e3e7ddd856ad
+vstd-test-current-object-regressions	tests/test_current_train_accumulation.py	18070	860f269a7b3c384345269521e5212536d22fcd4a86d09207b3374478581ddb43
+vstd-test-current-object-regressions	tests/test_current_train_checks.py	21035	3c26d95cb116c6127c74867294e7cd238c9536c7479161d1d6b983b17caf3aa1
+vstd-test-current-object-regressions	tests/test_current_train_data_bridge.py	9422	b61603bed3283ea787d9d18661e50f9400dddaffbd7be75c53050da263b42fcd
+vstd-test-current-object-regressions	tests/test_current_typed_facets.py	13671	4376030e92fb26a84129d8c4a3b2c3afde45dbcffe5cc92cb5dc5ec89bd39724
+vstd-test-current-object-regressions	tests/test_current_verifier_composed_security.py	35967	488de45884ebc04735716d5b003872e2fae949d287675a1b3763db0bc9116eac
+vstd-test-current-object-regressions	tests/test_current_verifier_coverage_closure.py	23049	653715babcd9bcf164579339a0ca4eb2204b7b7e1fbed99512e15bb677b8b8fd
+vstd-test-current-object-regressions	tests/test_current_verifier_run_constraints.py	18498	8b1841e3f483052fbb88f861bf6c4f6629fd32f2b37791ee5ae20d9cb1155565
+vstd-test-fixture-harness	tests/conftest.py	5636	08a496182295c0411b3af8514e9af54499ed6899dbd3badf989d235f2b62a7ad
+vstd-test-fixture-harness	tests/current_token_dependency_fixture.py	2059	73e03c2a2014077fdbc5c990dcf0a4059f37dfeab5c725dd77e12366576b7c81
+vstd-test-fixture-harness	tests/finite_record_fixture.py	17098	b53e032ef8543d3312ee8e2eb3d02fa3b7e82f638a16ea5d78cecd82815802bc
+vstd-test-fixture-harness	tests/installed_composition_workflow.py	14764	1356efb7d6cc23295350e53ab12bc3b65bc66aa2c45cc1b641193571fb59d2ba
+vstd-test-formation-fixture-corpus	tests/fixtures/formation-interoperability-corpus.json	618038	05c5ee6d9abdc45e329ec4f2ad0a692c36ad6c6c65677edaedd247aea9d8dce1
+vstd-test-formation-fixture-corpus	tests/fixtures/formation-receipt-corpus.json	505743	eafa7352ab2fb32d37a535c0fabd93076c1f25ada6a360a5daf0812f45df81e7
+vstd-test-governance-authority-regressions	tests/test_accountability_adapter_integration.py	12298	f88462a0b4164829bbb2091fc462e5bc5630943568888312eb3e45f6d85b3d9b
+vstd-test-governance-authority-regressions	tests/test_actor_adversarial_slippage.py	5049	3fccecf146f1d6e739ebc26d13f2365eb478e5798f784c750c850b1a0740e388
+vstd-test-governance-authority-regressions	tests/test_application_authority_binding.py	23137	418071cd55f6247c7800070792eaef5bca99aa6c395f82825df1b66ea4a34ce6
+vstd-test-governance-authority-regressions	tests/test_application_context_capacity.py	5020	405202d722ca98ec38b3cba7015ddfe3c9bae55b19b82988653e98fae63aa520
+vstd-test-governance-authority-regressions	tests/test_application_dependency_inventory.py	8347	c86e368c9ea6019156f2bcf7eec09eec44f454073a71744599b68eee97427977
+vstd-test-governance-authority-regressions	tests/test_application_requirements.py	16545	308780eb23bcd4ee80ba1bb5ce8a2518b0cfbae06b1c4a5f888343ac1c4cc798
+vstd-test-governance-authority-regressions	tests/test_artifact_delegation.py	3676	9d0706fc20a9114f86b1f9eb62720875f9a4cff6a2a50d77af465efe269e73b4
+vstd-test-governance-authority-regressions	tests/test_authority_binding_corrections.py	8879	e79ea2aaf2d587adcf52e95fb65591d71b6cd310456e72c2967b54486a22ea0c
+vstd-test-governance-authority-regressions	tests/test_authority_binding_review_repaired.py	10071	ad3fe54c4271c8e5184bc3efa5ffcc8a4fa3e2aebb22ae299b04c1d78f049f41
+vstd-test-governance-authority-regressions	tests/test_authority_composition.py	26846	cefe72afe4757781a5a6b432bb5102902901fa14322e1c02641daef6b6896980
+vstd-test-governance-authority-regressions	tests/test_authority_composition_catalog.py	5848	6dcbfeec4f5be1a9f84d6b7468094cc2927c1167fa07c1e023cfcfa1d5dbd3f9
+vstd-test-governance-authority-regressions	tests/test_authority_pure_claim_preflight.py	7346	4b8b3cf59977796e12a043b68617873326676ada4929b9dceeb1c198884c9309
+vstd-test-governance-authority-regressions	tests/test_consent_capabilities.py	6264	44450ef849d34ffeeda093f42e8d5e41b7f19b83c57d590023d4431e9c5b31a3
+vstd-test-governance-authority-regressions	tests/test_consent_level7.py	22420	fff926d7047e354b8158ca4ed99751fcdf1767b4210c815a942d396e2d60d30a
+vstd-test-governance-authority-regressions	tests/test_consent_stages.py	13195	fad79e893e730282a1ab7d49d0ef9de144df0af7fc2cdc9e32f2358e28026a71
+vstd-test-governance-authority-regressions	tests/test_controlled_current_emission.py	21505	9af7f9400e255d5c65f7167979fdcfd3bd3023f43be9986807205db80123fc56
+vstd-test-governance-authority-regressions	tests/test_controlled_emission.py	17821	859327b09bf4ed499f779cde9ddb161c64c8dd9126c2064dbc8532efcda937fb
+vstd-test-governance-authority-regressions	tests/test_core_application_scope_receipts.py	12969	d1582c5cfeff1bee1a79b09ee39916fc252f9556b11e481b5d90ce08c23bfe4e
+vstd-test-governance-authority-regressions	tests/test_governance_integration_counterexamples.py	5799	43abbf65b1c3190958c60e778469ea52c864a88816293deeebda8ec3c97fb903
+vstd-test-governance-authority-regressions	tests/test_governance_level8.py	20016	779df7e746f1627433b9824bd884d28735dba45fc5613c678a4636188cf4c25e
+vstd-test-governance-authority-regressions	tests/test_guilt_composition.py	22300	8da841fec948d1986584eb504cdb71d7fd48fa479aa27286d030ab6e61de1149
+vstd-test-governance-authority-regressions	tests/test_human_identity_domains.py	8264	6116db4576e19e7f916bfaf3d732176061506bfc5eec92bec59e770c7cc1aec1
+vstd-test-governance-authority-regressions	tests/test_identity_lifecycle_replay.py	18173	ba14d3b05e7e4fda1b91eb485d7a781b1fc1ab0cd66a4f027e63501d3defc907
+vstd-test-governance-authority-regressions	tests/test_identity_occupancy_contract.py	12518	210aba073c5ee7f1e674d93b7c1908edff78192ebb79bfe7dc224087f7b87a12
+vstd-test-governance-authority-regressions	tests/test_identity_scope_internal_capacity.py	4157	9f1aaa578dfd2c2b53350b5264ff9f32c3acfbc91d46d40ee0832e6c6a8a5af9
+vstd-test-governance-authority-regressions	tests/test_independence_projection.py	5521	a73f32b64865b8ceafe482285f5a53bf67a26f16dbc0859e04f24dd715893966
+vstd-test-governance-authority-regressions	tests/test_issuer_authority_cancellation.py	10015	41b0e629e7a658922f2185b16b4bc9028e8f8f3b37712e45170b8f0c2bd0452a
+vstd-test-governance-authority-regressions	tests/test_package_policy_enforcement_execution.py	63232	012c360003ccac2b41f104010d2260e5e37e2b9a15ed3452341145251c9b0673
+vstd-test-governance-authority-regressions	tests/test_package_policy_enforcement_routes.py	19642	abab87e950d2b4f2e5fbb55f83303295c5ae84b18142c0ab6b4ed90d9021b043
+vstd-test-governance-authority-regressions	tests/test_package_policy_route_integration.py	20786	8344ee11b13f7afe3a7a107217f2ed0c275fbf539661b967dd83e369de49ae90
+vstd-test-governance-authority-regressions	tests/test_permission_slot.py	33332	49aa713776b6af07350bab12f2b4a41c55aced639ed1fff7abc3ccc268f5efb4
+vstd-test-governance-authority-regressions	tests/test_policy_decision_evidence.py	9911	0838a57d1599381e16ea2140d18fadad625f91f951bcb9dbe970bbf40aa86448
+vstd-test-governance-authority-regressions	tests/test_policy_notification.py	5229	c42775b9675858a64d8f1d6ef1090596775feceaf5127b2f49876321e4423879
+vstd-test-governance-authority-regressions	tests/test_privacy_admission.py	13029	5bdb7d4440360c419d08af5ac51f1344e4344efb74c7543669db21ef971bca68
+vstd-test-governance-authority-regressions	tests/test_privacy_boundaries.py	6621	b3323eeced01413ea5cc5318cf6d1a67ebe8b8f7d36e1732c429d3f1291c3bdd
+vstd-test-governance-authority-regressions	tests/test_privacy_engine.py	16826	a9acac133755e5b3e105bbd0c20a2956ce0a3229fdbd247c2c8f54ad8358586d
+vstd-test-governance-authority-regressions	tests/test_privacy_native_outcome_preservation.py	8182	48e8d9d1f52f1430f530bea8eb88d34ddd58bac5b05d5a7d1c9b6bbeb3258424
+vstd-test-governance-authority-regressions	tests/test_privacy_replay.py	7778	22d9e4e9c215672b9d2f2776f466c8237bf31a765d693b3996adc4ec2cd42c4f
+vstd-test-governance-authority-regressions	tests/test_provenance_privacy.py	5788	5bc3eeb18c25d01a604b475ff709ec6ba22a6a7efecd9514c3ba1e10928618aa
+vstd-test-governance-authority-regressions	tests/test_role_collective_domains.py	9705	bd4656f246b36f4c02ed63496e9c9d736771f3dfc87ff93941509c0777c62ecc
+vstd-test-governance-authority-regressions	tests/test_runtime_authority_correspondence.py	25888	1bd8b550e5b42701f5827e7336aab1f209142966216d228beca768e5310f820c
+vstd-test-graph-composition-regressions	tests/test_arch_shape_oracles.py	5301	47948b47ebaae80f563a34b19f428b5414fe912abbeb3d28d00a2007d227f227
+vstd-test-graph-composition-regressions	tests/test_bench_checks_projection.py	3006	1c7150e46f2b0b702ca479ead80718218bd1796815c56ea8c3889b0e0423253d
+vstd-test-graph-composition-regressions	tests/test_bounded_completeness.py	18333	c90378a9ccfe6eb27e6f527c63281c291288f329845cfd78d931931de5628bb1
+vstd-test-graph-composition-regressions	tests/test_build_monograph.py	1293	7192c9b84202dcb27baee669ebaa700629b0b85027b0104ba8d7005ce8533bc1
+vstd-test-graph-composition-regressions	tests/test_composition_qualification.py	18535	5ae218e63927d38002706cd508e8073988f794ef86d74f817be4cf36065b7819
+vstd-test-graph-composition-regressions	tests/test_composition_qualification_catalog.py	11966	a9ef04c9e2566ffcf22bce4a61e6d1ab1d3c9de86886b1d01ddcbc4c75c04056
+vstd-test-graph-composition-regressions	tests/test_concepts_precedent_map.py	4211	b35f54a2f3cca4275af9c47bdcc866652bf9dbf509e11672d0eca15ebbcc40ec
+vstd-test-graph-composition-regressions	tests/test_core_obligation_union.py	34564	f8bc9adc5845856fd5023e8b5721370768d9055dcdb4a262c207150841ed7896
+vstd-test-graph-composition-regressions	tests/test_data_checks_projection.py	6260	3bfbda54629b55b75e68ad65660dbf335b705f78d4fad0d32c8d171db7d49881
+vstd-test-graph-composition-regressions	tests/test_data_graph_facet_derivation.py	19832	310f26fe3a8b072bd31ec83f7bee7b6b4d8ee10b0cff47d58171d7f96b899e8e
+vstd-test-graph-composition-regressions	tests/test_domain_actor.py	17958	a3f32e2c17bfdd48d87e785dd58b085d0a71697f2b5e3d9a6bf46357949952a5
+vstd-test-graph-composition-regressions	tests/test_domain_grounding.py	46443	13b2200efeac5e0f0f406a3659f19d25c2e8e7c469b96f781500cdf5016c6c78
+vstd-test-graph-composition-regressions	tests/test_domain_implementation_binding.py	4080	a3bfdfaf9eb2f650933fe502ea762ff2547a59fdfd75f1b7701220443b99be00
+vstd-test-graph-composition-regressions	tests/test_domain_nested_recheck.py	11978	17b4bca348e866cec86e1b2359c32d845869b67c40693c93f9b7451c1c015fa6
+vstd-test-graph-composition-regressions	tests/test_domain_obligations.py	25642	bed8b7a7fd2292669cd0c3b5d91f5d27284051c0c33ee6ecd1908ee75948bf52
+vstd-test-graph-composition-regressions	tests/test_domain_owner.py	12801	12e908e7cecb3d71581a8102f0c475a5980cea10161a67ef8ee3135d7996b925
+vstd-test-graph-composition-regressions	tests/test_domain_statics_and_mainstays.py	12080	3d19ac1963fed09f8b0ce5c7c1232a1f15a38d4a64040b3a5084bfc97447df3e
+vstd-test-graph-composition-regressions	tests/test_explanation_projection.py	26107	d718c7ccd52fa8b7e0224caaee509e98234b4a62279e7dea3dca944470187545
+vstd-test-graph-composition-regressions	tests/test_geometry_conflicts.py	14729	67771e811d0f24f261c2afe585b24d971b98c3d1defb92ef932d7aa8340d4f1c
+vstd-test-graph-composition-regressions	tests/test_geometry_constraints.py	19099	b297b9d8ae113bf8b3361c843ab6e5376959d8fee9ec19377bba397eff4647c6
+vstd-test-graph-composition-regressions	tests/test_geometry_constraints_example.py	1640	b4e7abb6a1b9e8cb3b3b8e5e9d78b72294ce63a41023f8f8b7a5ce837eca25f4
+vstd-test-graph-composition-regressions	tests/test_geometry_io.py	5523	b24ead7f74fa86a00a34c824681869d9f038df4a8f1a5d1d8c19786766bc2391
+vstd-test-graph-composition-regressions	tests/test_global_cycle_assessment.py	37788	99dee60b8a0b1be0813cc8069ceb3781b0f5500cba38d4a20a32f50ca5cf9bb9
+vstd-test-graph-composition-regressions	tests/test_graph_closure_oracles.py	8259	024e38edfc2de30d028d243e03d183f27ad02bef21107bb81a2f780bb4959623
+vstd-test-graph-composition-regressions	tests/test_graph_level.py	16742	19d0c9153943168128830dcfe1ef92fe8d5b53456b56d1c8eb725f6963e3d103
+vstd-test-graph-composition-regressions	tests/test_graph_lineage_relation_oracle.py	4488	ee8981d8fce8b1eb93f77f92cee34bd1fd2e439e5f58c876c73d008ed055d06e
+vstd-test-graph-composition-regressions	tests/test_graph_obligations.py	3446	35ca2ac368a322fc0b0adc093f246a856edcdc7050ed03aa64cff3471cf9af12
+vstd-test-graph-composition-regressions	tests/test_graph_order_oracles.py	12437	9b748b2712cc7666e97c2e858596e22a7de15c0719db938cdf9356a5b3582f57
+vstd-test-graph-composition-regressions	tests/test_graph_statics_oracles.py	5534	7e3d362fe790e8af27cf3f3fa96e3f205e5a894f40e306e9d42481aba0630946
+vstd-test-graph-composition-regressions	tests/test_graph_topology.py	19331	cc0c39c424330588e274107dee603d65ac8e4a6391b941c1dde572f4608ba72f
+vstd-test-graph-composition-regressions	tests/test_graph_topology_integration.py	10625	4e893041f76d6c3587d68dc173dbc49113d531f7ad4d3edf9d36d7b88d07f3f3
+vstd-test-graph-composition-regressions	tests/test_grounded_certification.py	18459	898e0e081b938fc5d91ed59eb59f25e7b6cbb2a43e36c6bc49efff80e337d919
+vstd-test-graph-composition-regressions	tests/test_interoperability_catalog.py	12548	89d958b0c4ff26f196266ec2ec9bc69d8d3197d40f7d9ec73ae616541a38246b
+vstd-test-graph-composition-regressions	tests/test_interoperability_compositions.py	8796	e6f8e10e5f3b5a261c1cad5c27cb5b7bb6f9519e5621676678d34e41063e0eca
+vstd-test-graph-composition-regressions	tests/test_interoperability_planning_example.py	6031	a4c79a96747f57091495d85bdf40adec6157ce8ef9fbe56b68ccd7bdbfcc7925
+vstd-test-graph-composition-regressions	tests/test_mainstay_carriers.py	13311	73cdc851ca48ca50bb22f2909fd24684f3bc52130b9f545866d5c3e7013d1d00
+vstd-test-graph-composition-regressions	tests/test_mainstay_certification.py	12937	abd732a0ce23b028825ea94efdbaad38476f32faa747b4e92fba6960f26e31eb
+vstd-test-graph-composition-regressions	tests/test_mechanism_catalog.py	15295	2b53755d241c73b9d138a240ed1b0164216db675dcc55b0b81d13f970d6cc0b4
+vstd-test-graph-composition-regressions	tests/test_obligation_topological_order.py	4272	39c78c719c994b91b58c41727474c8a76273c00b738a73728ee67373a079f664
+vstd-test-graph-composition-regressions	tests/test_package_protocol_dependency_relation.py	8336	a8ed36965bc7a899af65a64251b4ac86ffcf5ca8e26d4602579da73000d8dd62
+vstd-test-graph-composition-regressions	tests/test_relation_boundary.py	11098	beea6fe93d805470d7de0c0725d6a300b1efee769c65d15a51b3eeb218e36d51
+vstd-test-graph-composition-regressions	tests/test_reviewed_conflict_lane_refusals.py	15311	9d09d4b312e3e4774bba8c95468ac3fcb4828cc61fd16df93c99318c092c746a
+vstd-test-graph-composition-regressions	tests/test_reviewed_singleton_projections.py	7738	3358f1443ef30ba0ee46e49c0a741251eec5186bf5e20bed5a33d68b2ae9f614
+vstd-test-graph-composition-regressions	tests/test_reviewed_singleton_projections_batch04_06.py	6855	01e7c54160afc559b35bed87c3b7e0f30603b8a592494e69b7d076e40f6eddb4
+vstd-test-graph-composition-regressions	tests/test_spacetime_context_extension.py	27938	71846d283799e15452e3042773cdf021be3cf608d4248ce3e7fa962cae42512d
+vstd-test-graph-composition-regressions	tests/test_token_checks_projection.py	3044	af6dbddb3ba5f6a409a90fb4523c333a4fffb68969e3b7092085522233203c81
+vstd-test-graph-composition-regressions	tests/test_token_statics.py	8886	b76358ebc7d18d052f9466665c08d71b1dae4c494b918fee657e486517c8c766
+vstd-test-graph-composition-regressions	tests/test_typed_facets_projection.py	6164	c50ea124a4034a9bdd02f30701dd916364725f61dab188e3c21f336428347642
+vstd-test-graph-composition-regressions	tests/test_union_composition_repair.py	6930	ea334204cf8d23b09539dc9c001fb49186d9ae371947c7ba79846f9ce062e965
+vstd-test-graph-composition-regressions	tests/test_verification_geometry.py	13192	1d883770c1ea65b089bee5b74f44b11811b41a920a723e120449016f6e8bba4a
+vstd-test-graph-composition-regressions	tests/test_verifier_bootstrap.py	4991	b142ad7717ddc42c574ddb0a91882d8f0417676e3bdaa84f0506ba23b02e0508
+vstd-test-graph-composition-regressions	tests/test_verifier_catalog_admission.py	498	4202af8d480dd66de8a3b0897919c8483e690f29d815c18f1f13cc3833f147f2
+vstd-test-graph-composition-regressions	tests/test_verifier_domain.py	12011	c4ce1ae5f96b3f1916059004bef90a9f8d83b57de47f0ba1eda01fe4deefd84a
+vstd-test-graph-composition-regressions	tests/test_verifier_execution.py	11957	e228ec529bca24ac32888a6891638f733fb09641ce91748174dd42fa242c1e5a
+vstd-test-graph-composition-regressions	tests/test_verifier_grounding.py	10301	6864ebc09cf285221aac19e6ef5acf387cb99fac129da168e5e4764636385194
+vstd-test-graph-composition-regressions	tests/test_verifier_replacement.py	32002	23ed193a357d0307e0cbd04b37858044c7880eddc34adfff0eb032b7b9d8fc18
+vstd-test-hardware-environment-regressions	tests/test_diode_emulator.py	5717	2d170a4eb505c04a7aeafdfde50f4f019fee6ad6bf240d2ce0bf2c73bb611f7d
+vstd-test-hardware-environment-regressions	tests/test_domain_hardware.py	5931	c1e1aa4ad6152b4ff9a3bff3748bf263185182c6fcc2db4d1e68e853f30b38df
+vstd-test-hardware-environment-regressions	tests/test_env_checks_projection.py	3106	fa32e042ed5dd2a71df9983ce36abc12eb2b5149549d3d04b9a503346e0f45ef
+vstd-test-hardware-environment-regressions	tests/test_env_resource_counts.py	4388	318f8c728a5e33d256a50da0c4a2e9c1790d3d552a8b5627e269b5b4e30bc5eb
+vstd-test-hardware-environment-regressions	tests/test_env_selection_oracles.py	14268	322369bc7a5454b88e03dac5996c0edecfde769c5831455a097ecd5932e98159
+vstd-test-hardware-environment-regressions	tests/test_environment_completion.py	5188	2af2aa91af1b2a8ab48835b30cf9a33f2db961d50697bd55f44e0d532b9c5a14
+vstd-test-hardware-environment-regressions	tests/test_environment_contracts.py	18494	5a29ec8ca38a073cfaa0e2d4fb48d44ee11ae6e45f47ef301f590a7752e3061d
+vstd-test-hardware-environment-regressions	tests/test_environment_specimens.py	4699	11b89e8e0346476e59f9d23039e8fc0dba64ae03a1972a41ba6aab092aa951a1
+vstd-test-hardware-environment-regressions	tests/test_hardware_cli_extraction.py	4920	e8c0e7de5c9741466f3998c40f157f33d5a9ecb74c0f7ae4ce94baca96a40909
+vstd-test-hardware-environment-regressions	tests/test_language_runner_extension_outcomes.py	11268	a01f47a8160a10c85c997d1c46d304daaf4de642ee13c7d689a5846cf58d702c
+vstd-test-hardware-environment-regressions	tests/test_language_runners.py	34086	1d010ab505a12f348b08db8a8b57281e86037619ff76a05c3fc14a7375a88e74
+vstd-test-hardware-environment-regressions	tests/test_native_language_extensions.py	7074	244876f46f6e116af5313bbeacf6618a36af98b14bc03fdcbb5600f16e4146f1
+vstd-test-hardware-environment-regressions	tests/test_native_language_extensions_batch_three.py	42095	48cb865515ce6f1f1eadb54c5ea922e5a488e69ef0ffa7236583fbecf743d268
+vstd-test-hardware-environment-regressions	tests/test_native_language_extensions_batch_two.py	22833	55e8bb84f67b86d042446cd105acd758bb0510d0d4f99b75e86b7c7ad39b3039
+vstd-test-hardware-environment-regressions	tests/test_native_language_package_dispatch_batch_three.py	17608	7c4abfb917f00e474242ef5e52081e38e8c012c794c909b87d7c2903e5f24d87
+vstd-test-hardware-environment-regressions	tests/test_native_language_package_dispatch_batch_two.py	10014	ac9ae17a6419287e7708e6539fa423dc114eb754d7bf5fc97fcfbaa04d398520
+vstd-test-hardware-environment-regressions	tests/test_native_language_top24_adapters.py	16382	4f506293f42b5db4d8a6a82204495cfcbfadbe26943074d6851fe9f4958129d9
+vstd-test-hardware-environment-regressions	tests/test_native_reader_resource_availability.py	6523	4ec725c9cef5423d23f11523ad4ceb1023844a65f317cf80f42cdb0a6014e309
+vstd-test-hardware-environment-regressions	tests/test_openshell_extension.py	19957	68d2a2ad71bce601dce8ae2a9304126e001e49b2948ada82f28f5b0cad526529
+vstd-test-hardware-environment-regressions	tests/test_runner_adversarial.py	54100	05741c1384403651f0f9eb2f5913c45ebb69628f777b728d5a34f7aa93c52c6f
+vstd-test-hardware-environment-regressions	tests/test_runner_extensions.py	5589	fc1ab1c0644647bee5e877c707739f9703a644764c2474f8927407eba0d5355b
+vstd-test-hardware-environment-regressions	tests/test_scitt_native_runner.py	13583	51ff1051cf5f48f62b00974f11b12b4289459837f0fd8b27dba96986be5042e6
+vstd-test-hardware-environment-regressions	tests/test_windows_job_termination.py	17598	6a3c2f473dd6bfd229e5febb8095db42e259887ddd12b8aa4c55629499f93466
+vstd-test-namespace-admission-regressions	tests/test_admitted_root_binding.py	34939	fce95a0097cb90759d4183a0fbd99c4bec64921011da216225707299b5d84995
+vstd-test-namespace-admission-regressions	tests/test_applicability_declaration_contract.py	8154	9270fec7391e404dda76ccb2534e1959731ff54969c5bd81bb758173ef88586f
+vstd-test-namespace-admission-regressions	tests/test_exact_materialized_member.py	12659	d4a5b06121ee2a9e43cc5eada060519f1c2030c82ac8b4ffe2e0b660d62b9f85
+vstd-test-namespace-admission-regressions	tests/test_exact_materialized_member_parent_swap.py	3055	b83a867467789510b0634b310e62a1c361cfb0cfda0401d429001b6b45737951
+vstd-test-namespace-admission-regressions	tests/test_exact_source_scope.py	11859	01ca1cd358f6cc9d8ec6600efa042623fd9d64719d0764d09c456da3915858ac
+vstd-test-namespace-admission-regressions	tests/test_manifest_gate.py	38891	44dacd1b8b00e9afdc8d24506169a2dff9f0a09a03ee89fedfd271cde289eb67
+vstd-test-namespace-admission-regressions	tests/test_namespace_admission.py	77860	07d22bcf08096aecdb4a7560e47a3f8e376324c475a8f38c75749b279939a259
+vstd-test-namespace-admission-regressions	tests/test_namespace_agency_paths.py	9871	bf580cfdcf059d5c1c1a1ed0b9b247283e673622883ca9d124b7453feae4a9bf
+vstd-test-namespace-admission-regressions	tests/test_namespace_closure.py	33171	4f5a15fe3bc31850722acf6f2c5253570ae93ba24457bd0a8ccf49a345cb8d9a
+vstd-test-namespace-admission-regressions	tests/test_namespace_closure_current.py	3004	89250ea9edb3fef31d0a8be5060e5fc916e37d5f74f8431700e596d9f55fb59a
+vstd-test-namespace-admission-regressions	tests/test_namespace_consequence_graph.py	81448	2742e6dbbfcb4a4f62e62b2507550a60a855ad261ff76f04daf5d392db8ff095
+vstd-test-namespace-admission-regressions	tests/test_namespace_consequential_kinds.py	7127	8ae06b1572e94dd8f56b61355538db4571e8daef789f8def6f3db7a2fad19f54
+vstd-test-namespace-admission-regressions	tests/test_namespace_documents.py	30828	2a45c9486b2687ce9144dfdd76c8e9c73bea60dc214af96c10997f9288216077
+vstd-test-namespace-admission-regressions	tests/test_namespace_dominance.py	3369	bbffc4d455f1a2be839af7510c21c800af1667118f9266684f29f666ac13bb30
+vstd-test-namespace-admission-regressions	tests/test_namespace_dynamic.py	14797	19dee37aeb917325e9fd4026b92eff6b7a584a3db5afb38612b53ff87287d6c6
+vstd-test-namespace-admission-regressions	tests/test_namespace_exports.py	11244	e0f8775c7eafbae707db7fe21e9aa850d757e8633d5e0a53b2d4dbef374c65ad
+vstd-test-namespace-admission-regressions	tests/test_namespace_html.py	17033	8f7930e815aa7eadee4d81e54715332c825499fe929c08ab3b4f90cd229a77e0
+vstd-test-namespace-admission-regressions	tests/test_namespace_javascript.py	8215	a8ebb7efa3c52440264cb383dca460ada3463a77da23045a2c883f28abe41ede
+vstd-test-namespace-admission-regressions	tests/test_namespace_manifest_compact.py	17541	4c92f4cb20f065d726d2630973832466314746711c807930e92ffe49dab5aff3
+vstd-test-namespace-admission-regressions	tests/test_namespace_metadata_discovery.py	9763	3376eec69f0d945fcd0b9c5e87833189af3f87c0a750b55f63b7699bc9f28639
+vstd-test-namespace-admission-regressions	tests/test_namespace_metadata_inventory.py	10591	40a4ccea15d66ad81932c5791e91d8e149cbe706c98c78c8cd6e7ffcb878b67d
+vstd-test-namespace-admission-regressions	tests/test_namespace_objects.py	17616	554320e1daa54af075fb5f23a6a4295443374b9faf6de902b2de06718b91c5bc
+vstd-test-namespace-admission-regressions	tests/test_namespace_reconciliation_capacity_v5.py	28305	f1dfa69a27878252620e60972e2573e9d21956cae7add24ac8ba1d545e6319fd
+vstd-test-namespace-admission-regressions	tests/test_namespace_refutation.py	67770	2e3eadc9aa65b28cfc800f8c18ae816e4d76190e06646583a0bb88cf225c0a9b
+vstd-test-namespace-admission-regressions	tests/test_namespace_refutation_admission.py	65950	8f730216ba2eb8a68dfc3be46d4238d6e32f744ac7a51cfb4b2b1bd525a2ab42
+vstd-test-namespace-admission-regressions	tests/test_namespace_source_imports.py	31116	9d137fde08ab67bde2fb7aa73542af5b0c6d718efc338e95da0d575d8448ec71
+vstd-test-namespace-admission-regressions	tests/test_namespace_systems.py	22315	6fd29422072a2b5d027654d28edfc4d3cb8ee7d7ff208a315b62710d0d6a30bb
+vstd-test-namespace-admission-regressions	tests/test_object_context_closure.py	17022	eb148c48255f04a5182c84c4266fff5819bf640f52f40bc715260c04aa4d8a29
+vstd-test-namespace-admission-regressions	tests/test_package_admission_semantic_review_replay.py	29115	779901a58578f87f7f8f3726607934c5209310b8229de5749fe4e7a71b1252e5
+vstd-test-namespace-admission-regressions	tests/test_package_contract_coverage.py	68629	31fad274dd8222809502ca1d2f9a27ce491d3e9fc0faadde85eb57f7c74c4ef8
+vstd-test-namespace-admission-regressions	tests/test_package_contract_profiles.py	103306	413da6e19bc3fcd08b67492175ca82899105af9896278025e929ded99e56c702
+vstd-test-namespace-admission-regressions	tests/test_package_harness_applicability.py	62650	9e0c96394c423947f40526a7366d6a7f5b58868efdb0734b1716198079aa9870
+vstd-test-namespace-admission-regressions	tests/test_package_instance_evidence.py	15192	211fd4dac5da3bc01d39df5d4f4925799bc5ecbe35fc73f22570be3947d7b78e
+vstd-test-namespace-admission-regressions	tests/test_package_kind_requirements.py	178428	55ef6ad7809787ce7690d902efdd153284d114d8dca03dfebbc9f5545f450575
+vstd-test-namespace-admission-regressions	tests/test_package_manifest_execution.py	14121	c56cfee34c1a67b33cbf442ad2f208669b74c6d04b51ba4223fa0ed1fc4b3abf
+vstd-test-namespace-admission-regressions	tests/test_package_manifest_migration_added_execution.py	12443	191281a8bda1e8bbdbd07eadadc106c2babd772128731a8c4ea2ff174731debe
+vstd-test-namespace-admission-regressions	tests/test_package_manifest_migration_harness_ownership.py	150472	8bc0c17a887b9681237e1d8f546e9e0800a70e080785e28d03fcc88c5632168e
+vstd-test-namespace-admission-regressions	tests/test_package_manifest_refresh.py	91219	58e474927662c5b9aacb1f5933299038527a85469d7b8294f5b25149ff785975
+vstd-test-namespace-admission-regressions	tests/test_package_manifest_refresh_recovery.py	20572	df18dfd2c14ba9705b70697ca15af572f1bc0de6658b37c3df49a0038704565e
+vstd-test-namespace-admission-regressions	tests/test_package_manifest_refresh_v6.py	17924	5bb1e114f030e6298e64b4324f08b48f14acf30061813abb9085e4e8bd4e7c21
+vstd-test-namespace-admission-regressions	tests/test_package_namespace_migration.py	223270	7d8d06b573b6fb70e6b642f17fb28c5e2877c57dc0b0b19d004afbf55d91d242
+vstd-test-namespace-admission-regressions	tests/test_package_namespace_review.py	49756	5adbc8f62a1d70e9e8b4a94efebd8d6335ecdf63dc97864f287bf1fe20535396
+vstd-test-namespace-admission-regressions	tests/test_package_obligation_candidate.py	32638	8910bcc6e66432a059c65343a1362610e69a1bf8cf8a09bf68451e0375dec937
+vstd-test-namespace-admission-regressions	tests/test_package_original_kind_catalog.py	79240	a5e1d20f79c4e307a9e04564d2ce75ba2ae8a2ed88b4a11de67be195b1eabaed
+vstd-test-namespace-admission-regressions	tests/test_package_original_kind_catalog_domains.py	41785	64aea0cadf7552709cbf06eab888fb0cf39de2bf996dd4dd553c72f097d3931c
+vstd-test-namespace-admission-regressions	tests/test_package_original_kind_catalog_experiments_hardware.py	52303	7339b3eb37a55ce2127ee4c0868f14c927fab557c958dcde231ace669eab6587
+vstd-test-namespace-admission-regressions	tests/test_package_original_kind_catalog_python_apps_public_cli.py	41654	57b1403483d7f68149d2c3bf53bafa3538a85bf5f3a8bb35ae586d1dc081e38d
+vstd-test-namespace-admission-regressions	tests/test_package_original_kind_catalog_repository_assets.py	97263	58874889492d029a68c96398a4bb949e246405028ff97b5429416b0f9ea5a0bd
+vstd-test-namespace-admission-regressions	tests/test_package_original_kind_catalog_retained.py	29821	42ab466f3a3c42d7525a0dca1bd30aa81a30f08aed8626579d016e55f7b85faa
+vstd-test-namespace-admission-regressions	tests/test_package_original_kind_catalog_runtime.py	79647	8f09a2fe3c20de4761ed2a398bde08134d97a335ecb78170278dc937124314ed
+vstd-test-namespace-admission-regressions	tests/test_package_original_kind_catalog_scripts_examples.py	58174	1a94ebe89cd28e8d1e3008418a11c0ca38f466f5b554c93a67caa47fc6f7b272
+vstd-test-namespace-admission-regressions	tests/test_package_original_kind_catalog_tests_normative.py	66516	694b43cb75c73821a7ea2df3983b8bdf05c4c52235d81575938b4cf9029731da
+vstd-test-namespace-admission-regressions	tests/test_package_original_kind_review.py	39319	69c0f6916e1c4085ce9e1de63c9c2ce5fad2c650c9df21e8222e0554fe373cb0
+vstd-test-namespace-admission-regressions	tests/test_package_original_review_computation.py	39304	b01a80817216151264fa30988115790dfa0e93feb456e1c827584928f92842ba
+vstd-test-namespace-admission-regressions	tests/test_package_original_review_people.py	32218	9c82dfb83b6949f58e9544245017f1511cf931fda2929f0e7b37e3a6ea8ef2ae
+vstd-test-namespace-admission-regressions	tests/test_package_original_review_systems.py	32679	168386f1f52ab6786df6a9a57104787efec3f8a122c404032d1e0b571c121caa
+vstd-test-namespace-admission-regressions	tests/test_package_owner_decision.py	15734	d7b8cd4e18b894b6d7c82a50b73cf0bd7737aec0fa24fe82afa49fb5f693a0a0
+vstd-test-namespace-admission-regressions	tests/test_package_polish_asset_source_review.py	61530	842224a763db2efacf0e8684752fde31e83c75e6608718f7fb10e8e90b24e44a
+vstd-test-namespace-admission-regressions	tests/test_package_report_capacity.py	62003	e92150f2116481fb1ff1c6cfc811b4ea81e313e5a24cbf10c017e1640aa6d901
+vstd-test-namespace-admission-regressions	tests/test_package_representations.py	23507	e0623f861f1afc6f637ad04533940a3a07c3a279852c7f9c5c587374285e5a53
+vstd-test-namespace-admission-regressions	tests/test_package_semantic_ownership.py	72585	b79a7fba70db8c89cf73b0d66dc6d9bbde1e4e700487b5f8a31a94f2ac80eb18
+vstd-test-namespace-admission-regressions	tests/test_package_semantic_ownership_added_kind_behavioral.py	3118	cb7f1e1d2ac8b78d1ea870fc2b69a299084cb734cda473c61654fb51fc923bdf
+vstd-test-namespace-admission-regressions	tests/test_package_semantic_ownership_domains.py	20764	482eeb739967131b8ad33c800a1754cf983c8906bbc78ec999a1911f1e2655a2
+vstd-test-namespace-admission-regressions	tests/test_package_semantic_ownership_experiments.py	15112	837920a77c649cb9dee2e9f83403c457002487adf679448df3a6a724c6cd5bfc
+vstd-test-namespace-admission-regressions	tests/test_package_semantic_ownership_hardware_interop.py	9090	a47c024830603e84608973c1bd5509b3892fbec0b4ab69f3ff904c323ac94b3f
+vstd-test-namespace-admission-regressions	tests/test_package_semantic_ownership_normative_assets.py	10017	34dd1090f1f9a65a1c9b901cc91d621ed92e689f9c6ee834f1f835214a7aedbe
+vstd-test-namespace-admission-regressions	tests/test_package_semantic_ownership_public_cli.py	1259	04823152e0b02344749c97e6b4a8b8d849a90975262cdbd518aad8a44a6296a8
+vstd-test-namespace-admission-regressions	tests/test_package_semantic_ownership_python_apps.py	13181	6276c81ac9b0b7670113ff30d318cb8cb021744ffe4d114a6a03bc8ec1e9cdf0
+vstd-test-namespace-admission-regressions	tests/test_package_semantic_ownership_repository_assets.py	25596	ae890e3cc43174ea291c3f94a7dd2fd8abeead97702253e8a52166371e131863
+vstd-test-namespace-admission-regressions	tests/test_package_semantic_ownership_scripts_examples.py	51589	424b79b3e231ba7f96f9190d0696036c3ad8027535c1767a824d139220aca75e
+vstd-test-namespace-admission-regressions	tests/test_package_semantic_ownership_tests_fixtures.py	31678	026503f1e0ec287ba83297f716276109c4813e8ccd449b4ab0e487fdf7c24748
+vstd-test-namespace-admission-regressions	tests/test_package_semantic_review_admission.py	71063	722f6c52e748459fbac0e14bd92008162323a032e232c309ea6356d2329c0e3f
+vstd-test-namespace-admission-regressions	tests/test_package_semantic_review_commands.py	50393	0da63b32df71b2ac0ec0f8c8b9a203db84eeac25104b32b9562ec85a61cec553
+vstd-test-namespace-admission-regressions	tests/test_package_semantic_review_core.py	27786	db8d652a10f9daad2922f00478338295c358e39981521370e30f4b4cb01794c0
+vstd-test-namespace-admission-regressions	tests/test_package_semantic_review_hardware_cli.py	42488	e145fa8a5cbb41dfaac675218b5ec0ea033b3c73009e4d5359c25663e3c4729c
+vstd-test-namespace-admission-regressions	tests/test_package_semantic_review_operations.py	72780	312722ce7c4f49f2539540014b59409c8b93f194876f34728b8deef2b1d90050
+vstd-test-namespace-admission-regressions	tests/test_package_semantic_review_package_object.py	40776	00e7aa54ecee42e9be3614ed1abda287b0c04c25a7a71f25561c5ae8c5c5f849
+vstd-test-namespace-admission-regressions	tests/test_package_semantic_review_partitions.py	63777	b5674bf66164d6e5f0110b382c0a61f22a6d4a45fb62d522151d3a7189848ab1
+vstd-test-namespace-admission-regressions	tests/test_package_semantic_review_records.py	56447	0420f9ab9f74a6b43f90c773df3fa9e4fe329ff06a88450db13eebee2bdb71d7
+vstd-test-namespace-admission-regressions	tests/test_package_semantic_review_scripts.py	36425	1d9f14015110f7ff19496e018da54fec81b71f0ef810d1f2a90362d6927a83f3
+vstd-test-namespace-admission-regressions	tests/test_package_semantic_review_subjects.py	34225	1f0a7ef592fbf6113cf817aaa6d329648f6120cf999fb75ff0b03dc1c89d6583
+vstd-test-namespace-admission-regressions	tests/test_package_semantic_review_verifier.py	78206	c251cd89bc0134b418d8338599ff6dc2297ec3081734a2c04af2c05e015998c9
+vstd-test-namespace-admission-regressions	tests/test_package_source_contracts.py	100801	12654a8a8f43eb79e71020d6668cf02bd5fd579fb9ed7721c9b18f254e0b7f96
+vstd-test-namespace-admission-regressions	tests/test_package_source_profile_pending.py	910227	dd7079bfe78dc1f2d5b8b1c1012049e24a7d53435365cfbb094bf2b9b6813761
+vstd-test-namespace-admission-regressions	tests/test_packaging_current_owner_source_review.py	34324	b7d8562e376d0e84a2267012092ee8301ab8b119bc2e4b273e8e60185c9115c4
+vstd-test-namespace-admission-regressions	tests/test_pending_coordinate_cli.py	7846	c67968c5d0d7a4703d49402e52f9e3c0e87856cf00f5a98a13d2a9bf71d413d2
+vstd-test-namespace-admission-regressions	tests/test_pending_coordinate_view.py	10966	bcfb2677e5153492aa487ab8622a31416522d878f54ad8a698254761e75df12e
+vstd-test-namespace-admission-regressions	tests/test_pending_profile_route.py	13045	c3915f6ad9fd69bf2673a7f133924ca143f2bb2e2706972b042b798a380d075d
+vstd-test-namespace-admission-regressions	tests/test_polish0_interface_adversary.py	30411	87829bb5c4e40fa32f0e33c08c67c5601405bdf095beed7c438ca0e89e79b833
+vstd-test-namespace-admission-regressions	tests/test_source_import_resolution.py	7171	a059c14d0dd40769acaeff17f897d361e4c4bb22b18e4661b4b87e4470d96779
+vstd-test-namespace-admission-regressions	tests/test_specification_digest_resolution.py	2896	1199afc461b9606b8f0530ebebe7c18e90c5cf3183eb84ed9fc4f987764045d3
+vstd-test-namespace-admission-regressions	tests/test_untraversable.py	44171	9d147a76e2aa20a8bdcb22d9ca53d02c10fe30fa85e1b02dc2d8231ee825743e
+vstd-test-namespace-admission-regressions	tests/test_untraversable_graph_binding.py	15085	0e67f46364a6702c4755987df3ed291e5b2389a9b3521184a52d5347a9d9dc63
+vstd-test-namespace-admission-regressions	tests/test_v6_package_admission_polish.py	16872	f377a39ef463f1635560ff52ca0b882ad109e50fa28221575c8ea58a0e7945ac
+vstd-test-namespace-admission-regressions	tests/test_v6_package_distribution_and_admission.py	10099	c9a44fc511639338e158ec04b5cb680a0c0e73896b4258be261746a3637bdfdf
+vstd-test-namespace-admission-regressions	tests/test_windows_anchored_adapter_integration.py	8997	db36ee038d763bec7bd75b6e67126040e9639eaee9aba6aca2fe5ddf552437a2
+vstd-test-namespace-admission-regressions	tests/test_windows_anchored_member.py	15008	b8f26ffdb9d335034f967efbd98c5237287b1ab68382ae677165b7efec8fff4a
+vstd-test-owner-source-review-corpus	tests/fixtures/package_polish_asset_source_review/before-owner.json	100276	9dc10b9f3a873b27b1e1159945e3db4516daadea90f9c6de8d03c769d09b20d7
+vstd-test-owner-source-review-corpus	tests/fixtures/package_polish_asset_source_review/provenance.json	3666	cfd49a3ebf3be6f9190a126969c3b2adcfb6748f8e537b4d4418d202d4407bf1
+vstd-test-owner-source-review-corpus	tests/fixtures/packaging_current_owner_review/before-owner.json	294439	e3da3175b08da35c45c061f9ef1df1fd6e286f3a7584156f248a19afb71f3af8
+vstd-test-owner-source-review-corpus	tests/fixtures/packaging_current_owner_review/provenance.json	3683	050f11544d8b554b2b38004c7e45495089ce0014b8ae2336af428bfeefa5dd2f
+vstd-test-packaging-compatibility-regressions	tests/test_ci_backend_prerequisites.py	3163	4087d859e3e743bb13189db0990c0893cb3b1d46fd1455d40e3d5c76af26b517
+vstd-test-packaging-compatibility-regressions	tests/test_data_distribution_alias.py	1927	cda348c6942d78d80044c4b8c63ed5bed54e61dc907643455d37322bf17a5b93
+vstd-test-packaging-compatibility-regressions	tests/test_distribution_declaration_required.py	10066	b871527f027d8d6f0e1c9d01dd745eb514fc38690a371b303faa21b31f40a352
+vstd-test-packaging-compatibility-regressions	tests/test_distribution_source_spec_binding.py	4861	b44ffb4140cb32f27a21a84c8a3f6c1261ecc46cf96faa4e08768b3cfe72fb85
+vstd-test-packaging-compatibility-regressions	tests/test_distribution_spec_path_safety.py	11573	d8f0fb9690d9e0e6905f10baa2526071e55925462fdbb15155bb51e6144efc59
+vstd-test-packaging-compatibility-regressions	tests/test_mandatory_test_dependencies.py	7981	b061dc1c91c3f56a6a90084ef7c81650eea3c83cb5862da88e59b7473d6950ee
+vstd-test-packaging-compatibility-regressions	tests/test_native_generator_optional_backend.py	5391	d5e488c5b413e7de490474b12ed9e430461427f0656559fa6f69aea552c7b879
+vstd-test-packaging-compatibility-regressions	tests/test_optional_dependency_collection.py	24479	2e329d4dd97a664b2ca4c740041ea53d478499e51c178361d952d3d77601df8a
+vstd-test-packaging-compatibility-regressions	tests/test_package_planning_readiness_contract.py	14828	aaa4ce6c90235992a2ebadfebbfb20b767b66977b548cc692aad57897a2eb6f4
+vstd-test-packaging-compatibility-regressions	tests/test_packaged_schema_key_uniqueness.py	801	18a789f3760cc94e7ef066adaa576e7e5efe87df8e1bcf0a36e0d0e9bd6a3cb6
+vstd-test-packaging-compatibility-regressions	tests/test_packaged_specifications.py	1437	613dedbf10d107104b7a892b9a2c31aac58a017ea8946e671dd242bb6cabe83b
+vstd-test-packaging-compatibility-regressions	tests/test_portable_assessment_binding.py	5012	3ac868a6db1de3fe3fb1b9ab48286bb1e016c486859e7c32cda3b9369c1ca388
+vstd-test-packaging-compatibility-regressions	tests/test_pr_source_grounding.py	14452	7263086df3d5e5295c61ab3454288148fc8c0951a2c1903e61f9d95837da0c6a
+vstd-test-packaging-compatibility-regressions	tests/test_python_floor_syntax.py	5086	938ddb4f65676331fb6a25113410f22c07db9d627b0f1506eeae727cf910ffa9
+vstd-test-packaging-compatibility-regressions	tests/test_registry_census_characterization.py	14022	5314b2b2554dda25081b7b1fae55bff678039eaa2994ec54470ce2aa375f3491
+vstd-test-packaging-compatibility-regressions	tests/test_registry_iteration_order.py	1327	a25f3ff99a8f7ff158aaedeb8332513806477acaf403e34d7ff8f5a8fd39af47
+vstd-test-packaging-compatibility-regressions	tests/test_source_grounding.py	9738	bee8c71fa384ca94df3d9acf032a7a77a759d29b57e8ee89adac2537b972f5d1
+vstd-test-packaging-compatibility-regressions	tests/test_translation_boundary.py	7851	1218cab1da5ed559216faf79e51803f4ccb1bd0b9a1e02fa6ae360a156c0872c
+vstd-test-packaging-compatibility-regressions	tests/test_v5_package_distribution_and_admission.py	12065	74781c4d7af686f8540d8e32434e71a914621f84b35ac4f2b1efe46cdbddcafc
+vstd-test-packaging-compatibility-regressions	tests/test_vstd3_backward_compatibility.py	1546	80a7082a9f38215ce1679fe0ba6a2565831873ae4fd5e1d135ba6f2605aa48c6
+vstd-test-packaging-compatibility-regressions	tests/test_vstd3_capabilities.py	21188	5f25568c0344cda99a8262a1cdd248f90589addcb27125326b3ac26d7e41edf1
+vstd-test-packaging-compatibility-regressions	tests/test_vstd3_emulator.py	17983	b61bb817b6e359c5dab610a5e2112e8c99f193214a2ae68ae0f7d329c7ef376c
+vstd-test-packaging-compatibility-regressions	tests/test_vstd3_schema.py	4594	315104821a63b8a820b15662408207598a4603460dff31bfd57ea4d3106fd9f7
+vstd-test-packaging-compatibility-regressions	tests/test_vstd_schemas.py	7646	b40dbc58e2603fd39080a0c4f65e027ea3ec3175d5b2e114b806aeec575dfbf6
+vstd-test-polish-regressions	tests/test_build_self_polish_native_cases.py	24616	4eb2e61e4f10277ad9205b33a7bd8e55eafa7b97ad1a87dfd1c460f5813fd46a
+vstd-test-polish-regressions	tests/test_build_self_polish_tier1_ledger.py	22802	bf9afd821dc3f2e8155ad8f3813af43ac0d7c93569ab9502c538d63627e6482a
+vstd-test-polish-regressions	tests/test_layer4.py	23312	f6067958bdaa43ba6769edd70f567fcb49cecaf6573a3bc3f78a94d492776032
+vstd-test-polish-regressions	tests/test_meta_tier_architecture.py	2753	e68ca4ca7e9c4fe4c29844ca43860caa15ec2cb11f4b054423659af2a3e2d9e0
+vstd-test-polish-regressions	tests/test_meta_tier_cardinality.py	17607	68b4281c6defc0d75e770881e51a1d36d9c1b63a3a24620092c3fe30de53f335
+vstd-test-polish-regressions	tests/test_meta_tier_notation.py	2212	7f419a85d46d704502757dfbb8bbf27482a84041b1f2d4d7e8d45857814a892b
+vstd-test-polish-regressions	tests/test_package_exact_required_selection.py	14238	b1645dac239b06266a473f634cf6ca25f9820eb64130b2bd2800560ca82ff368
+vstd-test-polish-regressions	tests/test_package_graph_fresh_adapter_adversarial.py	16421	66d2d395c8f0a09e8ad5f6ee214547d2c662acdc125e71c6642f184b1bdaf680
+vstd-test-polish-regressions	tests/test_package_polish.py	123916	8b1d8022c4e1f566c7c6139bed9b24885cf738a93360cba211d06cc07d75a3eb
+vstd-test-polish-regressions	tests/test_package_polish_capacity_invariants.py	122127	340025ef9da0e5c0b95aaa43fffddf373549157755ad51620c8681eac8de940c
+vstd-test-polish-regressions	tests/test_package_polish_coordinate_commitments.py	3635	4c9943e5825bff57c444642bde5ad68e2322ad648514b6fb19f90d8797f437ca
+vstd-test-polish-regressions	tests/test_package_polish_cumulative_graph.py	20161	fa7b88f2c1a7b0c71a51bafd6da3eb7c5284f22f4f23069a67a0cf6a4d5aea34
+vstd-test-polish-regressions	tests/test_package_polish_cumulative_schema.py	120841	96cd6ef6c71847f5291d3d4f8342938d043c28f685205cc88eceb4935239f513
+vstd-test-polish-regressions	tests/test_package_polish_human_output.py	27564	fb3203a5bd31e6e1f566e04af67140866b380d0f3a5b4f00d630dde90caac102
+vstd-test-polish-regressions	tests/test_package_polish_refresh_binding.py	14119	c47fefdd3f01f12ecf9190b688f4981ba21ff2f549d923fd97da1e17b1929f89
+vstd-test-polish-regressions	tests/test_package_self_polish.py	57849	e0f61a5e3d23ecd5874d7e416d6f47e4018076fe89372a2cea8626f89547ec0a
+vstd-test-polish-regressions	tests/test_package_self_polish_recheck.py	97088	8cf8741f568e8caf8ae36eba463226eaf5360bf986ba170b770c08953a35a567
+vstd-test-polish-regressions	tests/test_package_semantic_review_polish.py	42933	8e714eb978e93968e961982c652773c287d4b4bb94d9578ed54a12d39d22dd96
+vstd-test-polish-regressions	tests/test_package_semantic_review_self_polish.py	39797	ee6c1b2d6c7a7090a519ee2fc431957b8f4b73f7abadf735bb9f52a13d317e44
+vstd-test-polish-regressions	tests/test_polish.py	10425	56a2db83035c483dafa7272abd599682f637a833bd367911ff43497fa28f6980
+vstd-test-polish-regressions	tests/test_polish_authority_recheck_availability.py	6914	8e8a9ec678e37885f72cb82f4426652d114edc26f955d5596efebc8a9ce369df
+vstd-test-polish-regressions	tests/test_polish_capacity.py	18656	cb480327ae6915570002b834fe280882b6bf3a9ec41c0722ed224345f7428f3a
+vstd-test-polish-regressions	tests/test_polish_cli_extraction.py	3106	d0f2dce19d3327eb7779f16b28e424c04246db7722c5a69a510b10dad210c4f4
+vstd-test-polish-regressions	tests/test_polish_digest_binds_executed_code.py	7240	b8b63a5ce23c765243239fb42c4a5457e7881ef8d1ef1f77cd4e71742fd46304
+vstd-test-polish-regressions	tests/test_polish_findings.py	30219	af41477c78ac8be165add9d14cca6c0d526f18499fbf98b6b4d62164073ef483
+vstd-test-polish-regressions	tests/test_polish_inventory.py	29448	36a6d533af93a8519da5890e03084de8aacddfde2302fb4f35c8f41fd95cf5a6
+vstd-test-polish-regressions	tests/test_polish_inventory_authority.py	23015	4677c44076a447a109584116e941581828729f2fe2900723ce4a5bba3745f0dd
+vstd-test-polish-regressions	tests/test_polish_invocation_ledger.py	13646	e5ec3cf1eebc99bd147a7d68e1068fa97d1e67ba4a5e9bf0567830da3d3cae90
+vstd-test-polish-regressions	tests/test_polish_preparation_cli.py	11920	0b1b9caf7e5c44fa625564e0c459d0a15a515a2d26d61d495e5eb4569a72a26e
+vstd-test-polish-regressions	tests/test_polish_prepare_input_reader.py	6258	9589a876b9847f21f2c5eef336e675d253a128a710c459f827079f17d1561725
+vstd-test-polish-regressions	tests/test_polish_public_authority.py	14378	d3372316b6d459f1b6eb875e1a768c0064d95b385ad5def282cb022aa3583174
+vstd-test-polish-regressions	tests/test_polish_public_authority_precrypto.py	11617	15ee143dd68fcc4ad4ad3c9e84b34abd4e76415c12a85c06a41daee57cb1d47b
+vstd-test-polish-regressions	tests/test_polish_requirements.py	29034	e1e21743d0c099c5c606522f60fbed8f48508a5d1058f24f031190c4f7339681
+vstd-test-polish-regressions	tests/test_polish_requirements_admission_order.py	9928	b4079c482cc153fb40fb464c5b2c4a59a312fc1da5ae3ae809c07ec9a21c3278
+vstd-test-polish-regressions	tests/test_polish_requirements_capacity_precedence.py	5027	c3bac0852eed822afe9bb09c9f723d1a76859877c874cbec882fce3b8a1a6bb7
+vstd-test-polish-regressions	tests/test_polish_requirements_cli.py	1763	545d92e6cb5060a1b80105ae776a36ef626bbc3777bf4522c54f65feca51eba6
+vstd-test-polish-regressions	tests/test_polish_workflow.py	24927	18930079944a427d319c0212ad97ef30e2de02600155a3cfdee84ba796592db7
+vstd-test-polish-regressions	tests/test_polish_workflow_replay.py	8628	cffe2039c699eeb78fa4344e940905002ed02b5110b65f8c7086d28455b6d5b7
+vstd-test-polish-regressions	tests/test_self_polish_application_authority.py	6983	1158c878d9874fd91c70e29477da8377f9179383451482764efd3167b51f13d8
+vstd-test-polish-regressions	tests/test_self_polish_cli_surface.py	78165	b82948e4411c19ddfd7970dba7dbb0f65f1c2a9b02d13eb23d446bc07a3bf24e
+vstd-test-polish-regressions	tests/test_self_polish_complete_denominator.py	21914	537b3e138d68c2e8496faf1e9deb91fd655bbf5ff0d22e7ace0b80ae4ea65f8c
+vstd-test-polish-regressions	tests/test_self_polish_dynamics.py	6830	f7867b7a39d55618214f9f1c6da51335c6889fb1be09e63921ff94f7978627f1
+vstd-test-polish-regressions	tests/test_self_polish_estate.py	21612	726f1040d8cfd3bc7ef99a58f9167f3a6345344852c568a5e3e9c9c427d88ea1
+vstd-test-polish-regressions	tests/test_self_polish_estate_authority.py	10889	f54cf15009eb343f341bc6a6c0ae7a39d6db61d289e297e3614bf289129f9576
+vstd-test-polish-regressions	tests/test_self_polish_estate_evidence.py	32335	7a79063b35c8b2fd06371bf218fbe3c8614c186460f2dc54906469194ba718fb
+vstd-test-polish-regressions	tests/test_self_polish_estate_git_isolation.py	4897	1a34543a8a1229a8c6889b25dc3199cb15d1844892ce329c48be8154dd06a523
+vstd-test-polish-regressions	tests/test_self_polish_evidence.py	21839	9ca6d1be6ee09f35b9416c299b3eebee5b0b307b93de36251f456b22067a5cff
+vstd-test-polish-regressions	tests/test_self_polish_facet_reasons.py	32074	3f28c8f28dfd04e0cf02590d106872cd4ee2ddf6ecfe18c525db706fc6fbfcd4
+vstd-test-polish-regressions	tests/test_self_polish_installed_binding.py	2647	527f83af829e5ed5564e844d86b25f9b87529cc0c1df54d1d7b0d29806d214f7
+vstd-test-polish-regressions	tests/test_self_polish_native_extension_replay.py	4103	46da48233e074c6c41b127cbe3ea4f50796b5c6ed252cfd1dbb6b895abeb97eb
+vstd-test-polish-regressions	tests/test_self_polish_native_extensions.py	3548	655f8bf1664ee96d7e3ad4a1e291f072da91d40a58d91c8152ee9565ea5bf963
+vstd-test-polish-regressions	tests/test_self_polish_native_full_candidate.py	2701	02c91c7a2fb68e90d1bbb49a6a8e094779bcbb080aba6cc5c46248853cdec3d1
+vstd-test-polish-regressions	tests/test_self_polish_native_hyper_adapter.py	3719	cf6893f191d340f9c2afe97f63a2618818107e22cd8ad2e2fbbae629a934e6e6
+vstd-test-polish-regressions	tests/test_self_polish_native_replay.py	36948	3d707859df33a5e3deb52993aa6b2be3ce490405c4f39964ae41d4f8f805c87b
+vstd-test-polish-regressions	tests/test_self_polish_native_tier3_cases.py	37641	4090b7124104cacea68c2f365d92c6c1aea4b6960c38f46a4ecdf5b096eaae08
+vstd-test-polish-regressions	tests/test_self_polish_native_tier4_cases.py	12166	f140a8ea30e3bc3f1ae0f817deb252a40cd8d361ab7eaad2123f082eb239702b
+vstd-test-polish-regressions	tests/test_self_polish_native_tier5_cases.py	5435	f3c987119ef552fb5281503ebb456fb94ea3953100402bb2f7cff5c14ea30c29
+vstd-test-polish-regressions	tests/test_self_polish_native_tier6_cases.py	4669	74c2c74e86043d4b3fbbd87b611b1bf7ba78803d489bb8ffbde3430deeb97b55
+vstd-test-polish-regressions	tests/test_self_polish_native_tier7_cases.py	4679	7da19cfcc3a5e9e3926e6043a62424f4878b22a3a9df72837a94074fe5c20e79
+vstd-test-polish-regressions	tests/test_self_polish_native_tier8_cases.py	4683	c6aabfc16b35dea487328b0de21779d683207d3edf589f466fda72e6c49466a3
+vstd-test-polish-regressions	tests/test_self_polish_native_tier9_cases.py	5807	7a785211f615e86968ac09b97c1094c5ab0462f915f065906b6b5de2a50b1061
+vstd-test-polish-regressions	tests/test_self_polish_statics.py	63428	91cfffca0b1f26e965d3c6c8eafb037b43092c35d254f0061f3aca71f59aa51e
+vstd-test-polish-regressions	tests/test_self_polish_tiers.py	134270	3c8d5d07751b00704e49c5861d6d004f807e9ec103bf050dddbb42448750975e
+vstd-test-polish-regressions	tests/test_ten_tier_native_selection.py	12644	393677ff5c238e334c595c407aed6e4cdb0494cb2e39a20494202adc82139175
+vstd-test-polish-regressions	tests/test_tier_progression.py	23194	79366007e40f718694ffa1001160d07c742f63d443e2ac04089951f2d8fde569
+vstd-test-polish-regressions	tests/test_tier_zero.py	42725	90b9e807f557829f73225c6561b143cc96154ae5cf9aaf9dba1a3f3e0812ed96
+vstd-test-polish-regressions	tests/test_tier_zero_manifest.py	14876	baaca64f479e496f9a8e234224a67b2718a3f2b75feff413eaf73a2954c9d0b8
+vstd-test-polish-regressions	tests/test_tier_zero_profile.py	6373	cc381ab2ccc119e974afe677a18d600407024bba50d2d1c176570e311728f907
+vstd-test-polish-regressions	tests/test_tier_zero_reasons.py	3027	da9a870de0fc81d790c553408e2eb93c8f256196bd383e399964c0ec353c6658
+vstd-test-polish-regressions	tests/test_vstd4_depth.py	7307	8dd002280c813baf9eec4cae2a0dc6f6a136e66f1d818e4651596bff6d2dde40
+vstd-test-polish-regressions	tests/test_vstd_gate.py	17423	d249b278deb2bd15689eddcd08339302aab7aed44557188cc5aad3d25373386a
+vstd-test-prdel-regressions	tests/test_prdel.py	29830	d076d3032efdeca92cc18151716b12105f6d5c743e79762b5b003860438d2935
+vstd-test-prdel-regressions	tests/test_prdel_changed_reachability.py	15601	6b604f4173eb37dd13ac05248854668b2f8138ec0b4a5fe5be1511205362a99a
+vstd-test-prdel-regressions	tests/test_prdel_cli.py	48515	d2c09a4ad233afe50a12d2740e579d7235e3a64522c01826811f34eddfcccec0
+vstd-test-prdel-regressions	tests/test_prdel_coverage.py	25403	2eff33adfc41aa9364cf55af934f37108dd4b2e9d649a6e83bb66461167ae414
+vstd-test-prdel-regressions	tests/test_prdel_frontier_redefinition.py	1743	f3d4fe5a3161f00f8f0f66f1c74f002d36fe3772e3ae2a06b64cfa349e9d3cbd
+vstd-test-prdel-regressions	tests/test_prdel_graph.py	18961	43de32c588adeda9a0528207a96e84e4791c5cceba8944a6ebff09e27aba6f89
+vstd-test-prdel-regressions	tests/test_prdel_graph_budget.py	5848	58d3b5737800666220e4b350372fbe811335dfb1adb7b71ded476d50a4d705d6
+vstd-test-prdel-regressions	tests/test_prdel_graph_source_bound.py	9462	f037598c81c96a1c546be6a449fcb5d0cbe44e936dffe5e3b90918570b63bfa8
+vstd-test-prdel-regressions	tests/test_prdel_graph_variadic_annotations.py	3500	872f600a359647b22f62dd01b7633431fb8f267437381199122ab4e9a023f7b4
+vstd-test-prdel-regressions	tests/test_prdel_large_window.py	7846	bc2fd4f4a071810bc22383f828b722d90b482d0628406a895c06afada370c53f
+vstd-test-prdel-regressions	tests/test_prdel_r2_sdist_contents.py	2261	c378dc527424b824ceb7a15b4cbeebda88d53b28415b938d9aefd90103c5d193
+vstd-test-prdel-regressions	tests/test_prdel_rules.py	21376	7f1b1415e9643eb0818c8f4e388127fda7a6eec1f7586c21f776de4b88e1d976
+vstd-test-prdel-regressions	tests/test_prdel_shard_index.py	14623	0346da68449825b98228fb4dfcf661f85800f63233d9497e75cba51bc5a2b5b5
+vstd-test-prdel-regressions	tests/test_prdel_shards.py	24722	1185422ebeadd1be0570eb0c756253cd10f5a2bff967b187528ed777d1471663
+vstd-test-prdel-regressions	tests/test_prdel_v2_cli_overlay.py	16135	35d371c7d10d64ec58545b01168c804352d1b231b8faffb3834685327064b2f0
+vstd-test-prdel-regressions	tests/test_prdel_v2_evidence_replay.py	20800	15ac2c917d0446256f0875b347eedc1807b2326a3633b4246b0cc5a1492ea6e3
+vstd-test-prdel-regressions	tests/test_prdel_v2_native.py	18519	4aefbf68a5c4b73bf5ba8b79814c978c855a0efc01c159a60297ea2b981712a5
+vstd-test-prdel-regressions	tests/test_prdel_v2_selection.py	5807	2c4177a5ba6254040288366b72aead50b9f2f1818ad67d7ebd69e488e01ed2ce
+vstd-test-prdel-regressions	tests/test_prdel_v2_selection_r2.py	21596	4a1d816aea3956126ef6aaca6df94fadf14f68700ef2d0c0b598412cbeaba716
+vstd-test-prdel-regressions	tests/test_prdel_v2_shards.py	15417	c84e69999d4c7164bfd7e1d2c0782e749252805bd067978ed203f94c30878bbe
+vstd-test-prdel-regressions	tests/test_private_prdel_schema_admission.py	10645	cad375816680b447085587b777c1bbecc0ddce94c6efa5b33df4bff5bce48b12
+vstd-test-release-publication-regressions	tests/test_agents_release_checks.py	9642	7cf8929280806f901b6551f733d2175f5968538e2f77085377096ec1352b3589
+vstd-test-release-publication-regressions	tests/test_application_release.py	23125	ec5748ed89d8ef12f8d8b4e5e3b3db88fc99cf0cb25704ab4a53c9286beb2ba8
+vstd-test-release-publication-regressions	tests/test_checkout_cleanliness.py	11452	2f488c593cf904f93f24f6706707d78e448483b20905e59ba78be4da0c5273aa
+vstd-test-release-publication-regressions	tests/test_ci_coordinate.py	2333	4d68667c84293704c323fa117de5874c63d85c8a94c888c252c332b1fab80334
+vstd-test-release-publication-regressions	tests/test_clearance_publish_native_forwarding.py	16646	adbf8e7e389d127d2b01a14f62d1132537c1d344ef693b1250b6965c15683488
+vstd-test-release-publication-regressions	tests/test_clearance_publish_preparation_selection.py	6400	a2dfb00fe4a98ef07255943df4fc80b41e7e95a4d74b182594cd3602d55809f8
+vstd-test-release-publication-regressions	tests/test_collected_test_ids_public_safe.py	5747	a914e9bfc16110845889077b9469639613ceddfa6f0a70bdc0d0c8dd210a53c1
+vstd-test-release-publication-regressions	tests/test_core_release_private.py	16300	207051409c88755afd2f55c6437622e2b149ee1153f54e095df2f435ed8e448c
+vstd-test-release-publication-regressions	tests/test_docs_portal.py	14696	eb2de1f017e651759b8422e89ccacb0352cab12152282049d6421f42da13f5b1
+vstd-test-release-publication-regressions	tests/test_external_links.py	2077	18f69cd1c75e075ede64e035469e69b9a3ec9d2871f4415800e9ef066f140e2f
+vstd-test-release-publication-regressions	tests/test_gate_public_paths_contract.py	7772	2e22557e0ae143bbfba6532a6d672e00af2971bc011eba5583a1b71bf0bd4047
+vstd-test-release-publication-regressions	tests/test_gated_publish.py	23633	72b363f7824de9520be99f6a7a7d46f54406dd93dc90096629ed6f0ebd8e0faf
+vstd-test-release-publication-regressions	tests/test_merge_group_policy.py	4982	9ac4b7804dbe824800f340b1ed1b7e7cbc7591b0df58a23e90c6506af761474c
+vstd-test-release-publication-regressions	tests/test_pages_deployment.py	24395	efd3739506943b7fe88681e58c3fc8f308e9fb342ad95c1e931520576911859e
+vstd-test-release-publication-regressions	tests/test_platform_comparison.py	30726	b2afb582f337e183fe393cfdf839bf674d85785dbcf9c7e1feb2ce356a73475a
+vstd-test-release-publication-regressions	tests/test_platform_component_contracts.py	26199	a3411a2d6f6c4c6d8446c888782710b3cdb149a084cb821bcff79c5044b8cd82
+vstd-test-release-publication-regressions	tests/test_platform_release_evidence.py	17070	e6ff163e21bcb5847497ffb9922bf04f1eb3258ab46c75714150c851bf1541c1
+vstd-test-release-publication-regressions	tests/test_pr_description_adversarial.py	6363	cefabfc0e4735918e97f30fc249f7f781b9210b65a2a07f59768b26b90076eaa
+vstd-test-release-publication-regressions	tests/test_pr_description_changed.py	9681	24f9bcc81d6fb6e8098ba310b5d2dcee2aeb5e89d689e423133e7c489c26ff06
+vstd-test-release-publication-regressions	tests/test_pr_description_gate.py	8331	9b666a353b26483c6836b22bb880db3974220b7fa174d12815a1508fdc63b713
+vstd-test-release-publication-regressions	tests/test_pr_description_protected_head.py	9644	247ef00597e55534b92f06b77c2ad8cc4d96feb26f13f752821b2220e58c33f0
+vstd-test-release-publication-regressions	tests/test_pr_description_push_revision.py	15685	2a8f2b268667336d2a56bcfe4475d379b9d96ed4620411330b26c53ed61fd78e
+vstd-test-release-publication-regressions	tests/test_pr_description_working_tree_gate.py	20999	01aaa52e1841c6475e95d63bfbe0c215a5ba5502f3c9ceecf9fc359859b3bf03
+vstd-test-release-publication-regressions	tests/test_pr_lifecycle_workflows.py	25384	6db2de900b46ef1ed8d82a38fd963f2df13f45fc781afc382086f4124514b74e
+vstd-test-release-publication-regressions	tests/test_pr_policy.py	34060	32b3121919ee6c4706ff72135e9b5451fca64ac6e2362bb36696dae3384416a6
+vstd-test-release-publication-regressions	tests/test_presentation_surface.py	56235	d1577ea1e439b1deba7d0d5fcc737f92e4130207f30222366f9d80a470c976f3
+vstd-test-release-publication-regressions	tests/test_public_api.py	4039	23491bb5f31d18ea881cbd53b14f43ef6b6e0caa31c62aa68fe65da292c879f7
+vstd-test-release-publication-regressions	tests/test_public_boundary_short_drive.py	1353	e3f1232c7e54ce412fed7bcd1db65e128f94c233e0629bc90939c1f08ea96260
+vstd-test-release-publication-regressions	tests/test_public_checkability.py	21737	8f565b225c077c300b46c3260f634e8aa483caca4ddcdf90e55c7bdf15671544
+vstd-test-release-publication-regressions	tests/test_public_cli.py	16937	98765012bdc2a1bc05a3337acefe7c5f4dae0025b4161d07e497d360a30d7e2c
+vstd-test-release-publication-regressions	tests/test_public_consent.py	19271	5711de5021d5fa36e7e22b443af0ba4f3e3376b7fac451d64bbe03e0002c3c73
+vstd-test-release-publication-regressions	tests/test_public_data.py	17565	b417611e22082906f255ba3ea3d0897dbe89cf8bf1169e190eba2921ff8d9f59
+vstd-test-release-publication-regressions	tests/test_public_estate_sync.py	13653	4ef485c1b64376171565b25470a4abf29c9e7523a48853e201a0ae383bd4347e
+vstd-test-release-publication-regressions	tests/test_public_scan_boundaries.py	2768	1cfbe3200825c6c22446b4a0d69dd24727fda181b4cc650d819c273e4f756aad
+vstd-test-release-publication-regressions	tests/test_public_test_evidence.py	6080	5b5ae9b74ec0fafa3d228a699b539b0d3cd326872d87a2dc99d9b994671cd7ba
+vstd-test-release-publication-regressions	tests/test_release_artifacts.py	43288	f96168875dcaad75f51c50a10a8b5851363b3a1b15784f8f8d366390e8f6543d
+vstd-test-release-publication-regressions	tests/test_release_boundary_exception_contract.py	2279	23b3af1a25fb3a7d981fe5b0a126f4edfb9883ba8e6a70e07ce0db702046aab6
+vstd-test-release-publication-regressions	tests/test_release_boundary_path_forms.py	12502	a60ae415086e5918c52115e39d23f1a0bca14e9a4f7cdd1f82f3912b5c7a100b
+vstd-test-release-publication-regressions	tests/test_release_selected_text_contract.py	2084	0814249b16785c7f18c98f7614bdbb7735cbfeb3d5c2d53f41bf874de2c1fed9
+vstd-test-release-publication-regressions	tests/test_release_source_binding.py	12130	abe65206a645f532b09ee9b4db145faf98653b6f65e2a41e93fc7749c3c3d291
+vstd-test-runtime-execution-regressions	tests/test_accessibility_cli.py	20303	944906e693e6262cbb6dbcc5003459f851488c3637cdbd58c122bc3461f2b8e2
+vstd-test-runtime-execution-regressions	tests/test_added_kind_behavioral_mechanisms.py	49584	9ecb0ac8a42394291512027482f8c16501fba7cdf4b157a8c410b7bc08d8308e
+vstd-test-runtime-execution-regressions	tests/test_added_kind_instance_evidence.py	25862	1e66ff7872b5d5ff5532531f368094c3ea0f13f3cf50c774e7d28e13667d7c36
+vstd-test-runtime-execution-regressions	tests/test_added_kind_package_route_integration.py	15982	f76659104797684c082b6975c901908773b572758e3ff2b65a81801cc618900d
+vstd-test-runtime-execution-regressions	tests/test_certification_native_cli.py	8776	64e540e6ace18306936f3dcba77c450684c61af73342f06edb9693d8a310c220
+vstd-test-runtime-execution-regressions	tests/test_cli_clearance_wiring.py	4687	aa0e77ebbbbba40cdf40c64633526e1c5465e67113304fe5f19b138aa039ec08
+vstd-test-runtime-execution-regressions	tests/test_cli_clearance_workflow.py	17434	79d44a8053dc157c8c61480362e4d97e1b64f1c12cd39040541e08b943053a66
+vstd-test-runtime-execution-regressions	tests/test_control_surface.py	22533	a22fb16b8753e4a68802d80f8d518bea9870aea69d6d7dfa1959966cfdc5f109
+vstd-test-runtime-execution-regressions	tests/test_core_full_gate_replay.py	5830	0ebafa50b4073a441bc40a1fdd6b93d84975123c87e09ac91a505ec7c350c35e
+vstd-test-runtime-execution-regressions	tests/test_delegated_worker_exchange.py	29459	38fa927e5cc3825f54ed4775534f3749c10053af5e0fa7c9145b86e21bf2301f
+vstd-test-runtime-execution-regressions	tests/test_deriver_self_status.py	9451	8946f04b262145663b7cfcc32f720fa5ce6e73854afabffdfd3663e306fb92e4
+vstd-test-runtime-execution-regressions	tests/test_execution_readiness.py	33695	0b0b1bf9918bcc0f26ee9b0db5e9a220e78281feffbfeeb8644a78e2957cfb75
+vstd-test-runtime-execution-regressions	tests/test_experimental_workflow_cli.py	2688	e333cb43b8475440995f0f9ee68c05c5a67dc487c8026fad19e55fffd16dafcd
+vstd-test-runtime-execution-regressions	tests/test_experimental_workflow_profile.py	12472	9ca7b0c1241c5a03316117a0f95ca5ef12e02b26bc155f757ed5d5c6ba1b01ae
+vstd-test-runtime-execution-regressions	tests/test_gate_fail_closed.py	6788	c28c62dedbcfa838865a7f6fee53970b120f46d0aef4c56d4eee5f8aa30014a4
+vstd-test-runtime-execution-regressions	tests/test_gate_memory_fail_closed.py	4679	78631c7f608f9aa055652fee65265e430b97dabce78ab12d53e162eb934c7056
+vstd-test-runtime-execution-regressions	tests/test_gate_paths_link_target.py	2469	861e52b27da68ef739980b94631a37f7a00c1664b9c9d889b718a8e574b45898
+vstd-test-runtime-execution-regressions	tests/test_gate_pipeline.py	12758	ca9bb7e91d4450feca375b062a0f448c783749b8f00822da1e0e3228d05f7af6
+vstd-test-runtime-execution-regressions	tests/test_gate_selector_siblings.py	3935	7997ff0681c334e05cbc84207c152b8c4550908a55672f5e4d34693bbc1c970c
+vstd-test-runtime-execution-regressions	tests/test_gate_text_coverage.py	1194	5187b5dcc7c3d8b14a4bcc8a5aab71e9ff79d01004627a3be503aa39e72b76f6
+vstd-test-runtime-execution-regressions	tests/test_gate_workflows.py	11007	f114086c9abf2c1798f4db24253f4f97df37b765fddd70a1d8aaaa24d6e72394
+vstd-test-runtime-execution-regressions	tests/test_generic_run.py	37282	22d22e5b7cafe6f80263b0888c4e307c6651b094f3684a4952a0f8f2baa41966
+vstd-test-runtime-execution-regressions	tests/test_harness_capture_integrity.py	9710	ca32d62135e752a9396d998d52cd9822126b60e624b9e4f4ece0e64f579119ac
+vstd-test-runtime-execution-regressions	tests/test_independent_checker.py	5070	1681cb464a3f8878add5181a14e74c99fadbeed4e18388c76cfbf98076cf5532
+vstd-test-runtime-execution-regressions	tests/test_inventory.py	11832	f7c69170d44ac979f1b3e8a48d8bf5b63d95568f15612ed48ccc5b81ab85d3fa
+vstd-test-runtime-execution-regressions	tests/test_local_ledger_contract_controls.py	12954	7b138143442e7004616b11e97576b832b481a8b6d486fbfd597d9d5ba69f1e71
+vstd-test-runtime-execution-regressions	tests/test_native10_replacement_selection.py	12034	d35ca4361406a824fc91d9df2d845df3845aa82b1a6f95e3d8acda288a52e91e
+vstd-test-runtime-execution-regressions	tests/test_native_child_capacity_fail_precedence.py	3155	a756830573efe2e5075306eda5cee5fac98d32a9054500045e8187c59ced9bdc
+vstd-test-runtime-execution-regressions	tests/test_native_child_link_precedence.py	3035	9ba70bbfec5b503ca9fb1848a451b220ede3d11e8d88dbb6e6c62a7339000a59
+vstd-test-runtime-execution-regressions	tests/test_native_child_links.py	13225	dd207ec6855b6bc46b41788a1a159a59ac4acae1c9250ca4c6e1131c488d7115
+vstd-test-runtime-execution-regressions	tests/test_native_operation_cli.py	3335	41d34b3b13fb761b203a5ac1393e2b1cd380144ae0ab399860c2b7119fbc9b8f
+vstd-test-runtime-execution-regressions	tests/test_native_operation_contracts.py	17578	a90f41f2efe0a6edc6d40aae093520f24c33ad663a5f799a21d35baa22737cf8
+vstd-test-runtime-execution-regressions	tests/test_package_asset_execution.py	22393	a6656328503ab1ebbcd7973fd455edcda60b3e436617f2aebdfd41a57fe22451
+vstd-test-runtime-execution-regressions	tests/test_package_asset_tier0_execution.py	32491	da2dfd59fda1babc37f8b3206c38d5cfb81edc4506f45f5d729d58051205011f
+vstd-test-runtime-execution-regressions	tests/test_package_checker_source_binding.py	22027	1d082eb49ba244c543b9ec3e234ef27a16a91b74aa75e14af8016002b2bd4c9f
+vstd-test-runtime-execution-regressions	tests/test_package_emulator_control_execution.py	70938	d69cbc79f7b03fc1425cdb8c4fd21dafb93d71e29b5c1088ef499fe76b042209
+vstd-test-runtime-execution-regressions	tests/test_package_execution_observation.py	18363	1834107f1bd6e1af77266f382407f2567d0adb288c5fc3c807558fc5efe05508
+vstd-test-runtime-execution-regressions	tests/test_package_execution_owned_process_tree.py	11897	d5ee646c5451749329a7f65425160116bcb1bdc9e4eee1ec2db109b3bfb00ead
+vstd-test-runtime-execution-regressions	tests/test_package_execution_roles.py	15452	a2b508c166edf81f9e0608816a1aef96851c2979d3f7243171ec685aada2c802
+vstd-test-runtime-execution-regressions	tests/test_package_ledger_execution.py	48127	61251d4490e5c115a5e7728159a23b50aa63bf7e209fa1f3843109503cebe53b
+vstd-test-runtime-execution-regressions	tests/test_package_measurement_execution.py	42208	8bd6b78a53eca3184d51c97cb95f3d5e8dec97138db75adea5b67f73ed07fed2
+vstd-test-runtime-execution-regressions	tests/test_package_policy_execution.py	18730	a926941a792b5e0976839554a0b2a4df30e5061dbed42908ad0c27d8b8c5fbfc
+vstd-test-runtime-execution-regressions	tests/test_package_protocol_execution.py	27606	8ccbe27682113a1db86c7fe4687028111f0029501406400527e384b46db97add
+vstd-test-runtime-execution-regressions	tests/test_package_subject_binding.py	6809	21c37c57b871e6ca162cc1d0d892c2deb946a4505c0265a39268c84e0f262291
+vstd-test-runtime-execution-regressions	tests/test_package_transaction_execution.py	45928	dd00fa6231deef271f83737fb9693c22ebfcebfc9d76e4ff6d0d40a11568c064
+vstd-test-runtime-execution-regressions	tests/test_preflight.py	24820	421340edb7f20d4b1209131b092a74fdc402bf36a8f6b102229e34833a265ccb
+vstd-test-runtime-execution-regressions	tests/test_preflight_fail_closed.py	6702	e08f60dfdff2262cc8e76ac4562fb29399dc5c6128a58622a56534587954bec1
+vstd-test-runtime-execution-regressions	tests/test_preflight_outcomes.py	4088	71f94b68097a49ca2398a7aa914ddedc96dfa229931e277776469b9484020838
+vstd-test-runtime-execution-regressions	tests/test_quality_checks.py	26623	14f407201587459540e692dbef1c68d0e0c00ca226950e1cac88fed658364612
+vstd-test-runtime-execution-regressions	tests/test_registration_bookkeeping_controls.py	13550	35c800b744ee5cd23f987a2f21ac6b0ddf04e1b8e89595b3b3daeadcabc99c69
+vstd-test-runtime-execution-regressions	tests/test_run_owned_process_tree.py	17526	15d3f06cff562119fe8d43aca77713c4e6916719cfca113cf08f4135d65d22a6
+vstd-test-runtime-execution-regressions	tests/test_run_process_observation.py	29965	6e2a32c91e5f32f5b851d17db61a7d4e4c122ed4da0bf40fd94ffa2516dc31f2
+vstd-test-runtime-execution-regressions	tests/test_selected_execution.py	20229	ab4e8020eb1aba154ebfa4c09c6c8280f6a89ce0b89073ad662be84b0b279e3b
+vstd-test-runtime-execution-regressions	tests/test_selected_native_contexts.py	14791	223c5d61067ab25e8ab97a0838ca7fa0ad6404035c6bdf91d8b6511f889ce72b
+vstd-test-runtime-execution-regressions	tests/test_selected_package_execution.py	19111	daffe39a74b5a5bb868352d7792dee85ae5869f3b1e932242d44aa17378916d7
+vstd-test-runtime-execution-regressions	tests/test_selected_validation_example.py	4423	2e7f0ea8f8e95dabfd9911df1e776b6c3a6c4ec3c3cdc6cbe5c7dc93bed9a650
+vstd-test-runtime-execution-regressions	tests/test_test_observation.py	7368	eae5c24b542d750e48b75bc69763c709a25c81e7bf7e0325b8314a785cb46e6f
+vstd-test-runtime-execution-regressions	tests/test_test_skip_summary.py	3385	1387e566e2e284abbdfa4401bb37162f0d1b6fa25de0ebebfad846d59ffbf138
+vstd-test-runtime-execution-regressions	tests/test_validation_loop.py	17143	66ca89bd38e15468db57589b5fce223fb6d01aed224a4e9b696cd85c2069c270
+vstd-test-runtime-execution-regressions	tests/test_validation_loop_example.py	3760	222b28ee5e9161340b14bcfc3e8143508e538c289f6e013aea44595ce0be92a4
+vstd-test-runtime-execution-regressions	tests/test_vstd3_cli.py	5709	1bd09668c8b43c1c8293492fb5e853fb8cd6a038cf180a805f3b41a57370d32f
+vstd-test-security-privacy-regressions	tests/test_core_security9_accounting.py	15674	a5354916ee5ce7882502c2e8bc2a299a10cd15605ee90dfe0bf4f8748f4b0f5d
+vstd-test-security-privacy-regressions	tests/test_dangerous_pathway_security.py	60329	30ae4b99b33c7de049a464521cf10b1d11d533b0802ad9c2db129fc5c57a01ab
+vstd-test-security-privacy-regressions	tests/test_ed25519_admission.py	11669	71d9e4f3ef786616c60835f71d276c440990419f28ba615400fbf79f6f457373
+vstd-test-security-privacy-regressions	tests/test_secret_gate.py	17087	381d7511cc535473bce1d50845c3a90f8d9a91d28bb582e51fbd5ac86fdd76a0
+vstd-test-security-privacy-regressions	tests/test_secret_gate_falsifiers.py	8342	a76f48e95d771c28bfa8aff0288f4d50f44c6e8f7723046aeecb1dfdbbe54af1
+vstd-test-security-privacy-regressions	tests/test_security_cli.py	16160	81830e233b4f0ce6f5c5bbafeaf5426a42921a79553e5ecd711dd699a62141d6
+vstd-test-security-privacy-regressions	tests/test_subject_security_disclosure_guard.py	4177	90ae88ad11fc1df7b45ba90226be84e5f884c89729c37c99bf20cf75dd778f42
+vstd-test-security-privacy-regressions	tests/test_subject_security_native_kind_guard.py	2002	d0c7ab673fb32963923d4fa94e889a8b678d5584217144342850f02545cdf05d
+vstd-test-simulation-model-regressions	tests/test_authenticated_corrigibility_stop.py	11429	fe7d59d94164fffde4761dd4b1b2ba3b7b03a0f05d0eb5594a6a08803089a237
+vstd-test-simulation-model-regressions	tests/test_bot_check_selection.py	4339	55370c6ea2f8232c63b4cb346c3605bb81c06900b8d61d0af6b8ec5bc2a1684c
+vstd-test-simulation-model-regressions	tests/test_corrigibility_contracts.py	10668	b0de46ff58511ee6afda4e5e798515926bcd4465ce10095d00dfdc20aea7846e
+vstd-test-simulation-model-regressions	tests/test_corrigibility_control_boundaries.py	2916	a7e0c4a5aec318bf8ea673b604f09698bc251df61659e6fd9cca3a1618312fb7
+vstd-test-simulation-model-regressions	tests/test_corrigibility_ontology.py	7825	e00f239ada2307de652a00ef1bfdd0b9ec3454ad4529d194abcb58fdfdf49950
+vstd-test-simulation-model-regressions	tests/test_corrigible_emission_session.py	14995	611e1fe1cce7b90abf283c90fa898199f21fd5067eb7a700e4da975bc2e7f11d
+vstd-test-simulation-model-regressions	tests/test_fresh_sim_resource.py	9854	541b98b01067474993eb8f3e5bae01213273ea842597155e792e3b57e59c8e24
+vstd-test-simulation-model-regressions	tests/test_logits_constraint_kernel.py	8624	97ecf8598dbce2088953ca63dd0d5cee8915a476deb2fadc2a78f380c978d9a3
+vstd-test-simulation-model-regressions	tests/test_model_data_lineage_selection.py	3883	168d9dc09cf0fec0fcf0a2bd1eb063b68b8a21f57332d224173b9fe7fc45d6e9
+vstd-test-simulation-model-regressions	tests/test_sim_check_selection.py	4334	dcc52fefce26a10c582db118895f35c9d80caae7e37cce47e3486fa648fccac6
+vstd-test-simulation-model-regressions	tests/test_sim_dynamics_boundaries.py	4960	342f988094e7eba54cb6bfd1892e45432d9903eabf3bbaf368560a8b5f53cf02
+vstd-test-simulation-model-regressions	tests/test_sim_dynamics_oracles.py	5951	6bb674b58a083e1daf13b8a62b163bbe7d4e427f8e60eddacbaf8c5620c98168
+vstd-test-simulation-model-regressions	tests/test_sim_internal_core_oracles.py	2963	3ba3d6f8e9c26929aa7833a8565c1bf65d16bfcef3226ede6c0e23ed115da3c7
+vstd-test-simulation-model-regressions	tests/test_sim_internal_polynomial_oracles.py	5867	991cda3fa5dab8e89bc95ddcdc522759be43600f444d9fd8a669ef97d9e1fd71
+vstd-test-simulation-model-regressions	tests/test_sim_internal_selection_oracles.py	5967	8bb04467dddc27728ba7a175946715f671ffd3f64d1f83e6bd68fc9592e124e9
+vstd-test-simulation-model-regressions	tests/test_sim_isolation.py	12585	6ff74e32909850826df225f5eaf623446878526941cc31271ca6c8eebc5941cf
+vstd-test-simulation-model-regressions	tests/test_sim_isolation_unknown_refutations.py	5999	d0b6dd61948a2f045a4569be8930e9a63e564f210957e2443f90dd64f7d289c3
+vstd-test-simulation-model-regressions	tests/test_sim_response_boundaries.py	5396	94bb8de3359f6bd9196b5c74047b2e09f21effc0d75e4bda1e768f6d90c26b8c
+vstd-test-simulation-model-regressions	tests/test_sim_response_oracles.py	10680	a851fd9230019f5388a197fb7f9109dbe574dad2482f54d1318908bb2738366d
+vstd-test-simulation-model-regressions	tests/test_simulation_constructor_guards.py	5201	871602e94527af4d2b14ccbf31a600dbe2d88a2934c1b0ebd96015bdc166ae14
+vstd-test-simulation-model-regressions	tests/test_train_control.py	35487	bc0eba5f2e0365e71d09e95aad959ad43388f0cfb41ca88f0faa56913fe247dc
+vstd-test-simulation-model-regressions	tests/test_train_data_bridge_relations.py	4519	88f0cfe1c6960d94e68abe100b9de06fd30e2847557adfa79df6cd9be82fa172
+vstd-test-simulation-model-regressions	tests/test_vstd200_benchmark.py	8769	ae1ed4e286a21b8f63c5d8a86cf5d10e1aefdfcf89001c4be647ee8bdcc66905
+vstd-test-simulation-model-regressions	tests/test_vstd200_data.py	7178	5cb076b8fef3a58b9818a430cedcc0d7b44c068db1d1e6ca08adc7e347db6135
+vstd-test-simulation-model-regressions	tests/test_vstd200_environment.py	10257	307912dd94cb4e2b00b1d45c3382e5a17187a48fa85354d4fb84efc0073fb9cb
+vstd-test-simulation-model-regressions	tests/test_vstd200_graph.py	12633	bf465856e8a8cf63a2ee72801eeccf1a754f3e0416c4f6e53283af9500573407
+vstd-test-simulation-model-regressions	tests/test_vstd200_hyperparameters.py	6286	ba60ed7b122976fab1b8c3b3d3f2733e51a877ba9fe005fe0c3558f90ee57441
+vstd-test-simulation-model-regressions	tests/test_vstd200_model.py	10267	4b4eb559c7203cb2c931200ef260bd6466ecb6c2e239444ec4c1526e66431a04
+vstd-test-simulation-model-regressions	tests/test_vstd200_release_boundaries.py	4668	6c82ecf50b376db8935fbb6e653c0c835e9d99b9ddee6d8aca210b06c2b5748c
+vstd-test-simulation-model-regressions	tests/test_vstd200_reward_lock.py	9651	2f4fde54a80f4ba96b9f87df08fbdc9c7bde6dacededcc367fc50ac7ab2977d2
+vstd-test-simulation-model-regressions	tests/test_vstd200_simulation.py	14388	ea0b6a09c8edaf97f00c97b0c30cdf9fdbe737858ec0d1cd8cc1533bda06bc22
+vstd-test-simulation-model-regressions	tests/test_vstd200_tesla_cage.py	22871	5df72c569baae0380cc1d852729b6f085b6067017582ced1c3bb99e60869ee90
+vstd-test-simulation-model-regressions	tests/test_vstd200_time_comb.py	6622	872f1c22932bffdd1769f19f6822a6e05f2bbee67c60d250ce5b56c32af28131
+vstd-test-spacetime-extension-schema	tests/spacetime-context-extension-1.schema.json	20430	97345bb1997b9abeaae4b5048de4f748cc5ab24a303638cbd1f38412c056b9b6
+"""
+CURRENT_SOURCE_ROWS_SHA256 = "30ea52260ceb2babc46507c047727a57777e1bb77f0a1f3768e3c3bd4599ad75"
+
+def _check_current_source_rows(table: str, expected_digest: str, actual: str) -> None:
+    assert hashlib.sha256(table.encode("utf-8")).hexdigest() == expected_digest
+    assert table == actual
+
+
+def _current_source_rows(specs, *, reader=None) -> str:
+    if reader is None:
+        reader = _normalized_source
+    rows = []
+    for spec in specs:
+        for path in spec.owned_paths:
+            content = reader(path)
+            rows.append(f"{spec.object_id}\t{path}\t{len(content)}\t{hashlib.sha256(content).hexdigest()}")
+    assert len(rows) == len({row.split("\t")[1] for row in rows})
+    return "\n" + "\n".join(sorted(rows)) + "\n"
+
+
+def test_current_source_rows_falsify_owner_path_bytes_and_normalized_spans() -> None:
+    actual = CURRENT_SOURCE_ROWS
+    _check_current_source_rows(actual, CURRENT_SOURCE_ROWS_SHA256, actual)
+    lines = actual.strip("\n").split("\n")
+    assert lines and len(lines[0].split("\t")) == 4
+    for field, change in ((0, "false-owner"), (1, "false-path"), (2, "0"), (3, "0" * 64)):
+        parts = lines[0].split("\t")
+        parts[field] = change
+        changed = "\n" + "\n".join(["\t".join(parts), *lines[1:]]) + "\n"
+        with pytest.raises(AssertionError):
+            _check_current_source_rows(changed, CURRENT_SOURCE_ROWS_SHA256, actual)
+        with pytest.raises(AssertionError):
+            _check_current_source_rows(changed, hashlib.sha256(changed.encode()).hexdigest(), actual)
+    missing = "\n" + "\n".join(lines[1:]) + "\n"
+    with pytest.raises(AssertionError):
+        _check_current_source_rows(missing, hashlib.sha256(missing.encode()).hexdigest(), actual)
+    with pytest.raises(AssertionError):
+        _check_current_source_rows(actual, "0" * 64, actual)
+    for path in DERIVED_INVENTORY_PATHS:
+        data = (ROOT / path).read_bytes()
+        invalid = data.replace(b'CURRENT_SOURCE_ROWS = """\n',
+                               b'CURRENT_SOURCE_ROWS = """\n"""\nINJECTED = 1\n"""\n', 1)
+        assert invalid != data
+        assert _normalize_current_source(path, invalid) != _normalize_current_source(path, data)
+        invalid_digest = re.sub(rb'(?m)^CURRENT_SOURCE_ROWS_SHA256 = "[0-9a-f]{64}"$',
+                                b'CURRENT_SOURCE_ROWS_SHA256 = "invalid"', data, count=1)
+        assert invalid_digest != data
+        with pytest.raises(AssertionError):
+            _normalize_current_source(path, invalid_digest)
+
+
+
+def test_coordinated_inventory_rewrite_is_consistency_not_authority(monkeypatch) -> None:
+    specs = TEST_FIXTURE_OWNERSHIP_SPECS
+    original = _current_source_rows(specs)
+    source_reader = _normalized_source
+    lines = original.strip("\n").split("\n")
+    nonself = next(row.split("\t")[1] for row in lines if row.split("\t")[1] not in DERIVED_INVENTORY_PATHS)
+    self_path = next(row.split("\t")[1] for row in lines if row.split("\t")[1] in DERIVED_INVENTORY_PATHS)
+    def pin(table):
+        items = [row.split("\t") for row in table.strip("\n").split("\n")]
+        return _sha256([f"{path}\t{length}\t{digest}" for _, path, length, digest in items])
+    for target in (nonself, self_path):
+        def changed_reader(path, target=target):
+            content = source_reader(path)
+            return content + b"X" if path == target else content
+        changed = _current_source_rows(specs, reader=changed_reader)
+        assert changed != original and pin(changed) != pin(original)
+        with pytest.raises(AssertionError):
+            _check_current_source_rows(changed, CURRENT_SOURCE_ROWS_SHA256, original)
+        # A coordinated rewrite of source, table, table digest and aggregate
+        # is consistent with itself; no unkeyed test authenticates its author.
+        _check_current_source_rows(changed, hashlib.sha256(changed.encode()).hexdigest(), changed)
+        updated_pin = pin(changed)
+        assert updated_pin == pin(_current_source_rows(specs, reader=changed_reader))
+
+
+def _sha256(lines: list[str]) -> str:
+    return hashlib.sha256("\n".join(sorted(lines)).encode("utf-8")).hexdigest()
+
+
+def _current_bytes(path: str) -> bytes:
+    return (ROOT / path).read_bytes()
+
+
+def _source_test_paths(root: Path = ROOT) -> set[str]:
+    return {
+        path.relative_to(root).as_posix()
+        for path in (root / "tests").rglob("*")
+        if path.is_file() and "__pycache__" not in path.parts
+    }
+
+
+def _census_mismatch(
+    source: set[str], owned: tuple[str, ...] | list[str]
+) -> tuple[list[str], list[str]]:
+    """Return (unowned source files, owned paths absent from source)."""
+    return sorted(source - set(owned)), sorted(set(owned) - source)
+
+
+def _manifest_test_paths() -> set[str]:
+    document = json.loads((ROOT / "objects.vstd").read_text(encoding="utf-8"))
+    return {
+        surface.removeprefix("file:")
+        for item in document["namespace"]["objects"]
+        for surface in item["surfaces"]
+        if surface.startswith("file:tests/")
+    }
+
+
+def _normalize_current_source(path: str, content: bytes) -> bytes:
+    """Normalize only the three fixed-point literals for the two test files."""
+    if path in DERIVED_INVENTORY_PATHS:
+        patterns = (
+            (rb'EXPECTED_SOURCE_INVENTORY_DIGEST = "[0-9a-f]{64}"',
+             b'EXPECTED_SOURCE_INVENTORY_DIGEST = "<self-normalized>"'),
+            (rb'(?m)^CURRENT_SOURCE_ROWS = """\n(?:[^"\\\r\n]+\n)*"""$',
+             b'CURRENT_SOURCE_ROWS = """\n<self-normalized>\n"""'),
+            (rb'(?m)^CURRENT_SOURCE_ROWS_SHA256 = "[0-9a-f]{64}"$',
+             b'CURRENT_SOURCE_ROWS_SHA256 = "<self-normalized>"'),
+        )
+        for pattern, replacement in patterns:
+            content, count = re.subn(pattern, replacement, content)
+            assert count == 1
+    return content
+
+
+def _normalized_source(
+    path: str, read: Callable[[str], bytes] = _current_bytes
+) -> bytes:
+    return _normalize_current_source(path, read(path))
+
+
+def _inventory_digest(
+    paths: list[str] | tuple[str, ...],
+    read: Callable[[str], bytes] = _current_bytes,
+) -> str:
+    """Digest path, byte length and content hash of every path, atomically."""
+    inventory = []
+    for path in paths:
+        content = _normalized_source(path, read)
+        inventory.append(
+            f"{path}\t{len(content)}\t{hashlib.sha256(content).hexdigest()}"
+        )
+    return _sha256(inventory)
+
+
+def _foreign_pin_mismatches(
+    pins: dict[str, str], read: Callable[[str], bytes] = _current_bytes
+) -> list[str]:
+    return [
+        path
+        for path, digest in sorted(pins.items())
+        if hashlib.sha256(read(path)).hexdigest() != digest
+    ]
+
+
+def _with_bytes(
+    target: str, content: bytes | None
+) -> Callable[[str], bytes]:
+    """Reader that substitutes one path's bytes; ``None`` removes the path."""
+
+    def read(path: str) -> bytes:
+        if path != target:
+            return _current_bytes(path)
+        if content is None:
+            raise FileNotFoundError(path)
+        return content
+
+    return read
+
+
+def _single_bit_flip(data: bytes) -> bytes:
+    return bytes([data[0] ^ 0x01]) + data[1:]
+
+
+def test_only_mutually_derived_inventory_values_are_normalized() -> None:
+    for path in DERIVED_INVENTORY_PATHS:
+        original = _current_bytes(path)
+        changed, count = re.subn(
+            rb'(EXPECTED_SOURCE_INVENTORY_DIGEST = ")[0-9a-f]{64}(")',
+            lambda match: match.group(1) + b"0" * 64 + match.group(2),
+            original,
+            count=1,
+        )
+        assert count == 1 and changed != original
+        assert _normalized_source(path, _with_bytes(path, changed)) == _normalized_source(path)
+        assert _normalized_source(path, _with_bytes(path, _single_bit_flip(original))) != _normalized_source(path)
+
+
+def test_partition_is_the_exact_current_test_and_fixture_denominator() -> None:
+    from verifier.runtime.package_original_kind_catalog_retained import RETAINED_ORIGINAL_KIND_AUDITS
+
+    represented = _manifest_test_paths()
+    actual = list(OWNED_PATHS)
+    root_owner = next(row for row in RETAINED_ORIGINAL_KIND_AUDITS if row.object_id == "vstd-package-object")
+    retained = {path for path in root_owner.expected_owned_paths if path.startswith("tests/")}
+    assert len(retained) == EXPECTED_RETAINED_TEST_PATHS
+    assert set(actual).isdisjoint(retained)
+    all_owned = set(actual) | retained
+
+    # The root manifest may still represent an exact earlier admitted state
+    # while new source paths await the final package remigration. Every such
+    # state is pinned explicitly instead of accepting an arbitrary subset.
+    assert len(represented) in {
+        EXPECTED_PREPARTITION_MANIFEST_PATHS,
+        EXPECTED_PREMIGRATION_CURRENT_PATHS,
+        EXPECTED_PREAUTOREFRESH_CURRENT_PATHS,
+        EXPECTED_PRECUMULATIVE_CURRENT_PATHS,
+        EXPECTED_PREGRAPH_ADAPTER_CURRENT_PATHS,
+        EXPECTED_PRE_ADDED_KIND_CURRENT_PATHS,
+        EXPECTED_MANIFEST_TEST_PATHS,
+        EXPECTED_PRE_SEVEN_CURRENT_PATHS,
+        EXPECTED_PRE_SEVEN_CURRENT_PATHS + EXPECTED_RETAINED_TEST_PATHS,
+        EXPECTED_PRE_OWNER_REVIEW_CURRENT_PATHS,
+        EXPECTED_PRE_OWNER_REVIEW_CURRENT_PATHS + EXPECTED_RETAINED_TEST_PATHS,
+        EXPECTED_PRE_DELEGATION_PATHS,
+        EXPECTED_PRE_DELEGATION_PATHS + EXPECTED_RETAINED_TEST_PATHS,
+        EXPECTED_CURRENT_PATHS,
+        EXPECTED_CURRENT_PATHS + EXPECTED_RETAINED_TEST_PATHS,
+        EXPECTED_PACKAGING_OWNER_ADMITTED_PATHS,
+        EXPECTED_TEST_OWNER_ADMITTED_PATHS,
+    }
+    assert represented.issubset(all_owned)
+    if len(represented) == EXPECTED_TEST_OWNER_ADMITTED_PATHS:
+        # These two test owners add exactly seven paths to the pinned packaging preimage.
+        added = set(EXPECTED_TEST_OWNER_ADDED_PATHS)
+        assert added <= represented
+        assert _sha256(list(represented - added)) == EXPECTED_PACKAGING_OWNER_ADMITTED_DIGEST
+    elif len(represented) == EXPECTED_PACKAGING_OWNER_ADMITTED_PATHS:
+        # The packaging owner added its two current paths. The remaining
+        # pending owners still have a separate admission gate.
+        assert _sha256(list(represented)) == EXPECTED_PACKAGING_OWNER_ADMITTED_DIGEST
+    elif len(represented) == EXPECTED_PREPARTITION_MANIFEST_PATHS:
+        assert _sha256(list(represented)) == EXPECTED_PREPARTITION_MANIFEST_DIGEST
+    elif len(represented) == EXPECTED_PREMIGRATION_CURRENT_PATHS:
+        assert _sha256(list(represented)) == EXPECTED_PREMIGRATION_CURRENT_DIGEST
+    elif len(represented) == EXPECTED_PREAUTOREFRESH_CURRENT_PATHS:
+        assert _sha256(list(represented)) == EXPECTED_PREAUTOREFRESH_CURRENT_DIGEST
+    elif len(represented) == EXPECTED_PRECUMULATIVE_CURRENT_PATHS:
+        assert _sha256(list(represented)) == EXPECTED_PRECUMULATIVE_CURRENT_DIGEST
+    elif len(represented) == EXPECTED_PREGRAPH_ADAPTER_CURRENT_PATHS:
+        assert _sha256(list(represented)) == EXPECTED_PREGRAPH_ADAPTER_CURRENT_DIGEST
+    elif len(represented) == EXPECTED_PRE_ADDED_KIND_CURRENT_PATHS:
+        assert _sha256(list(represented)) == EXPECTED_PRE_ADDED_KIND_CURRENT_DIGEST
+    elif len(represented) == EXPECTED_MANIFEST_TEST_PATHS:
+        assert _sha256(list(represented)) == EXPECTED_MANIFEST_TEST_DIGEST
+    elif len(represented) in {EXPECTED_PRE_SEVEN_CURRENT_PATHS, EXPECTED_PRE_SEVEN_CURRENT_PATHS + EXPECTED_RETAINED_TEST_PATHS}:
+        previous = set(actual) - DELEGATION_TEST_PATHS - set(SEVEN_NEW_TEST_PATHS) - set(OWNER_REVIEW_NEW_SOURCE_PATHS)
+        assert represented in (previous, previous | retained)
+    elif len(represented) in {EXPECTED_PRE_OWNER_REVIEW_CURRENT_PATHS, EXPECTED_PRE_OWNER_REVIEW_CURRENT_PATHS + EXPECTED_RETAINED_TEST_PATHS}:
+        previous = set(actual) - DELEGATION_TEST_PATHS - set(OWNER_REVIEW_NEW_SOURCE_PATHS)
+        assert _sha256(list(previous)) == '0a2e6def3b525db87b5124328fca781a6fd6bd61acb6482ef5566499b46c3523'
+        assert represented in (previous, previous | retained)
+    elif len(represented) in {EXPECTED_PRE_DELEGATION_PATHS, EXPECTED_PRE_DELEGATION_PATHS + EXPECTED_RETAINED_TEST_PATHS}:
+        previous = set(actual) - DELEGATION_TEST_PATHS
+        assert represented in (previous, previous | retained)
+    else:
+        assert represented in (set(actual), all_owned)
+    assert len(actual) == EXPECTED_CURRENT_PATHS
+    assert len(actual) == len(set(actual))
+    # Any test file on disk outside this partition is an unowned surface, and
+    # any owned path absent from disk is a missing surface. Both fail closed.
+    unowned, missing = _census_mismatch(_source_test_paths(), list(all_owned))
+    assert unowned == []
+    assert missing == []
+    assert all((ROOT / path).is_file() for path in actual)
+
+
+def test_census_rejects_extra_and_missing_owned_paths_atomically(
+    tmp_path: Path,
+) -> None:
+    owned = list(OWNED_PATHS)
+    extra = "tests/test_added_unowned_regression.py"
+    unowned, missing = _census_mismatch({*owned, extra}, owned)
+    assert unowned == [extra]
+    assert missing == []
+
+    unowned, missing = _census_mismatch(set(owned) - {owned[0]}, owned)
+    assert unowned == []
+    assert missing == [owned[0]]
+
+    # The on-disk scanner is the census source; a real extra file under tests/
+    # must surface in it rather than being silently skipped.
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_extra.py").write_text("", encoding="utf-8")
+    (tmp_path / "tests" / "__pycache__").mkdir()
+    (tmp_path / "tests" / "__pycache__" / "x.pyc").write_bytes(b"")
+    assert _source_test_paths(tmp_path) == {"tests/test_extra.py"}
+
+
+def test_partition_pins_object_specific_semantics_and_reasons() -> None:
+    actual = {
+        item.object_id: (
+            item.primary_kind,
+            item.specializations,
+            len(item.owned_paths),
+        )
+        for item in TEST_FIXTURE_OWNERSHIP_SPECS
+    }
+    assert actual == EXPECTED_SEMANTICS
+    assert len(actual) == 17
+    assert all(
+        item.representation_role.strip()
+        and item.necessity_reason.strip()
+        and item.consequence_boundary.strip()
+        for item in TEST_FIXTURE_OWNERSHIP_SPECS
+    )
+
+
+def test_new_paths_have_exactly_one_content_specific_semantic_owner() -> None:
+    from verifier.runtime.package_original_kind_catalog_retained import RETAINED_ORIGINAL_KIND_AUDITS
+
+    actual: dict[str, list[str]] = {
+        path: [] for path in EXPECTED_NEW_PATH_ASSIGNMENTS
+    }
+    for item in TEST_FIXTURE_OWNERSHIP_SPECS:
+        for path in item.owned_paths:
+            if path in actual:
+                actual[path].append(item.object_id)
+    root_owner = next(row for row in RETAINED_ORIGINAL_KIND_AUDITS if row.object_id == "vstd-package-object")
+    for path in root_owner.expected_owned_paths:
+        if path in actual:
+            actual[path].append(root_owner.object_id)
+
+    assert set(actual) == set(EXPECTED_NEW_PATH_ASSIGNMENTS)
+    assert actual == {
+        path: [owner] for path, owner in EXPECTED_NEW_PATH_ASSIGNMENTS.items()
+    }
+
+
+def test_partition_does_not_overlap_any_other_current_semantic_owner() -> None:
+    selected_ids = {item.object_id for item in TEST_FIXTURE_OWNERSHIP_SPECS}
+    selected_paths = set(OWNED_PATHS)
+    other_paths = {
+        path
+        for item in SEMANTIC_OWNERSHIP_SPECS
+        if item.object_id not in selected_ids
+        for path in item.owned_paths
+    }
+    assert selected_paths.isdisjoint(other_paths)
+
+
+def test_test_subject_names_do_not_invent_external_consequence_roles() -> None:
+    forbidden = {
+        "AGENT",
+        "ASSET",
+        "BOT",
+        "FINBOT",
+        "LEDGER",
+        "MARKET",
+        "MODEL",
+        "OBJECT",
+        "ROBOT",
+        "SIM",
+    }
+    by_id = {item.object_id: item for item in TEST_FIXTURE_OWNERSHIP_SPECS}
+    for item in TEST_FIXTURE_OWNERSHIP_SPECS:
+        assert forbidden.isdisjoint((item.primary_kind, *item.specializations))
+        boundary = item.consequence_boundary
+        assert "whole-package conformance" in boundary
+        if item.object_id == "vstd-test-owner-source-review-corpus":
+            assert (item.primary_kind, item.specializations, len(item.owned_paths)) == ("DATA", (), 4)
+            for term in (
+                "fixture inputs", "fresh executions", "independent verification",
+                "current source authority", "registry adoption", "publication permission",
+                "Other object-kind applicability remains unresolved",
+            ):
+                assert term in boundary
+            continue
+        assert "physical actuation" in boundary
+        assert "real-money authority" in boundary
+        assert "MARKET" in boundary
+        assert "BOT, ROBOT, or FINBOT" in boundary
+
+    executable = [
+        item
+        for item in TEST_FIXTURE_OWNERSHIP_SPECS
+        if item.primary_kind in {"HARNESS", "VERIFIER"}
+    ]
+    assert executable
+    assert all(item.specializations == EXECUTION_ROLES for item in executable)
+
+    simulation = by_id["vstd-test-simulation-model-regressions"].consequence_boundary
+    assert "software-local" in simulation
+    assert "not SIMs, BOTs, ROBOTs, FINBOTs" in simulation
+    hardware = by_id["vstd-test-hardware-environment-regressions"].consequence_boundary
+    assert "command no physical device" in hardware
+    evidence = by_id["vstd-test-artifact-evidence-regressions"].consequence_boundary
+    for term in ("custody", "backing", "finality", "financial value"):
+        assert term in evidence
+
+
+def test_partition_pins_mapping_declarations_and_normalized_source_bytes() -> None:
+    ids = [item.object_id for item in TEST_FIXTURE_OWNERSHIP_SPECS]
+    paths = list(OWNED_PATHS)
+    mapping = [
+        f"{item.object_id}\t{item.primary_kind}\t{','.join(item.specializations)}\t{path}"
+        for item in TEST_FIXTURE_OWNERSHIP_SPECS
+        for path in item.owned_paths
+    ]
+    declarations = [
+        json.dumps(asdict(item), sort_keys=True, separators=(",", ":"))
+        for item in TEST_FIXTURE_OWNERSHIP_SPECS
+    ]
+
+    assert _sha256(ids) == EXPECTED_ID_DIGEST
+    assert _sha256(paths) == EXPECTED_PATH_DIGEST
+    assert _sha256(mapping) == EXPECTED_MAPPING_DIGEST
+    assert _sha256(declarations) == EXPECTED_DECLARATION_DIGEST
+    assert _inventory_digest(paths) == EXPECTED_SOURCE_INVENTORY_DIGEST
+    _check_current_source_rows(CURRENT_SOURCE_ROWS, CURRENT_SOURCE_ROWS_SHA256,
+                               _current_source_rows(TEST_FIXTURE_OWNERSHIP_SPECS))
+    assert _foreign_pin_mismatches(FOREIGN_PINNED_TEST_SHA256) == []
+
+
+def test_inventory_pin_rejects_single_bit_drift_missing_and_extra_bytes() -> None:
+    paths = list(OWNED_PATHS)
+    assert _inventory_digest(paths) == EXPECTED_SOURCE_INVENTORY_DIGEST
+
+    # Single-bit drift in any owned path, including the foreign sibling test,
+    # changes the whole-partition digest.
+    for target in (
+        "tests/test_package_semantic_ownership_repository_assets.py",
+        "tests/test_package_semantic_review_partitions.py",
+        "tests/test_package_execution_owned_process_tree.py",
+        "tests/conftest.py",
+        "tests/fixtures/formation-receipt-corpus.json",
+    ):
+        flipped = _single_bit_flip(_current_bytes(target))
+        assert _inventory_digest(paths, _with_bytes(target, flipped)) != (
+            EXPECTED_SOURCE_INVENTORY_DIGEST
+        ), target
+
+    # A missing owned path fails closed rather than being skipped.
+    with pytest.raises(FileNotFoundError):
+        _inventory_digest(paths, _with_bytes(paths[0], None))
+
+    # An extra owned path that was not pinned changes the digest.
+    extra = "tests/test_added_unowned_regression.py"
+    assert _inventory_digest([*paths, extra], _with_bytes(extra, b"")) != (
+        EXPECTED_SOURCE_INVENTORY_DIGEST
+    )
+
+    # The self pin literal is the only normalized span; a bit flip elsewhere in
+    # this module still changes the digest.
+    self_bytes = _current_bytes(SELF_PATH)
+    assert _normalized_source(SELF_PATH, _with_bytes(SELF_PATH, self_bytes)) == (
+        _normalized_source(SELF_PATH)
+    )
+    assert _inventory_digest(paths, _with_bytes(SELF_PATH, _single_bit_flip(self_bytes))) != (
+        EXPECTED_SOURCE_INVENTORY_DIGEST
+    )
+
+
+def test_stale_foreign_pin_is_rejected_by_bytes_it_no_longer_matches() -> None:
+    foreign = "tests/test_package_semantic_ownership_repository_assets.py"
+    assert _foreign_pin_mismatches(FOREIGN_PINNED_TEST_SHA256) == []
+
+    # A digest recorded before the sibling was strengthened is a stale pin: it
+    # must surface as a mismatch on that exact path, not as a silent pass.
+    stale = hashlib.sha256(_single_bit_flip(_current_bytes(foreign))).hexdigest()
+    assert _foreign_pin_mismatches({foreign: stale}) == [foreign]

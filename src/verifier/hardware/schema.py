@@ -9,8 +9,9 @@ from __future__ import annotations
 from dataclasses import fields, is_dataclass
 from enum import Enum
 import types
-from typing import Any, Union, get_args, get_origin, get_type_hints
+from typing import Any, Union, get_args, get_origin
 
+from .canonical import StrictDecodingError, resolve_dataclass_field_types
 from .models import AcceleratorProfile, VSTD3Receipt
 
 
@@ -53,7 +54,10 @@ class _SchemaBuilder:
         if not is_dataclass(model_type):
             raise TypeError(f"cannot generate schema for {model_type!r}")
         self.definitions[name] = {}
-        hints = get_type_hints(model_type)
+        try:
+            hints = resolve_dataclass_field_types(model_type)
+        except StrictDecodingError as exc:
+            raise TypeError(str(exc)) from exc
         properties = {
             field.name: self._field_schema(model_type, field.name, hints[field.name])
             for field in fields(model_type)
@@ -68,7 +72,7 @@ class _SchemaBuilder:
     def _field_schema(self, owner: type, field_name: str, annotation: Any) -> dict[str, object]:
         schema = self._type_schema(annotation)
         if owner is VSTD3Receipt and field_name == "schema_version":
-            return {"const": "VSTD-3.0"}
+            return {"const": "VSTD-3"}
         if field_name == "capacity_fraction_ppm":
             return {"type": "integer", "minimum": 1, "maximum": 1_000_000}
         if field_name in {"epoch", "sequence"}:

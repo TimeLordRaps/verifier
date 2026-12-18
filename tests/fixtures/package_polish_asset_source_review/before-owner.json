@@ -1,0 +1,1563 @@
+{
+  "owner": {
+    "classification": {
+      "ACTOR": {
+        "evidence": [],
+        "reason": "UNRESOLVED.",
+        "status": "UNRESOLVED"
+      },
+      "ACTUATOR": {
+        "evidence": [
+          {
+            "path": "src/verifier/schemas/verifier-gate-publication-1.schema.json",
+            "sha256": "sha256:4740f86856960321464a091f8653fbf40f9fba53b194b095119fcba4f40b85d9"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-1.schema.json",
+            "sha256": "sha256:8efc4a6c5492102b8c7708af82f69be478d844046cff5e96d83c605d53dfc0e1"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-2.schema.json",
+            "sha256": "sha256:2649336cfc826f636636d52bf798b32e43c21586738c7662df023e83874c5e93"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-capacity-2.schema.json",
+            "sha256": "sha256:648231e80bdf4a07de885635fb6c133d3f3a8caeac170ffac42197698d8a95b5"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-publication-rejected-1.schema.json",
+            "sha256": "sha256:d6024c06b462f136bae42103d4ed77386669f2430f3a04275fa099e25a836742"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-manifest-refresh-blocked-1.schema.json",
+            "sha256": "sha256:0fd15dffb7a4b5d6bdf10f7983f66d4f30b7895746f3cc8172975962888c2c4a"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-preparation-bundle-1.schema.json",
+            "sha256": "sha256:3d073e4217dff36b46381c5ee02d9216f2418a52f5521a47881020a620e8de6a"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-workflow-policy-1.schema.json",
+            "sha256": "sha256:f01393396d6e2f0b6211e851fc95b3f8515f5a5ce227d2b5769e2004e964522c"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-quality-profile-1.schema.json",
+            "sha256": "sha256:3bd66721474d03c741060bd31e9af181243c079abf87489370b1ddf1ce1ce386"
+          },
+          {
+            "path": "src/verifier/standard/PACKAGE_POLISH.md",
+            "sha256": "sha256:b53d02d669d9992d0e5a0296248711182ba0e22242230e9fe572b174f90a07da"
+          },
+          {
+            "path": "src/verifier/standard/POLISHED_ARTIFACTS.md",
+            "sha256": "sha256:d29aef2e55e7cb33ea19e57dba2337717c05e8511e575cc746b900fc0c8eea11"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVENTORY.md",
+            "sha256": "sha256:3b936cc5c11bc3e0fefaa7d248fa9bac87416dbb047f37ec285f50fe6e006a5a"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVENTORY_AUTHORITY.md",
+            "sha256": "sha256:e70bc580460ca332fce0984ce2358ba888733588ec0bae1c7727648adc050cb1"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVOCATION_LEDGER.md",
+            "sha256": "sha256:09b6b9f84fc403a5563f5408d5cbf0de416d8760b7d3ed4ec30c01dc78f21317"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_PUBLIC_AUTHORITY.md",
+            "sha256": "sha256:4d86ab063ff29f2049d4af3773f02dbd354287a9f457f24216ccc02b292d5f20"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_REQUIREMENTS.md",
+            "sha256": "sha256:da60150d4effb2a2cc885667460a09811d35f0cbe1cc0b74f16c5cb66c9904ff"
+          }
+        ],
+        "reason": "vstd-package-polish-assets is explicitly DOES_NOT_APPLY for ACTUATOR after a current-source audit. Exact owned source denominator: 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/di ... [full rationale sha256:e6838a9f18b5e108b1935960f559e18ecb11b457c70c47bf41a5671b4762aa67]",
+        "status": "DOES_NOT_APPLY"
+      },
+      "AGENT": {
+        "evidence": [],
+        "reason": "UNRESOLVED.",
+        "status": "UNRESOLVED"
+      },
+      "ARCH": {
+        "evidence": [],
+        "reason": "UNRESOLVED.",
+        "status": "UNRESOLVED"
+      },
+      "ASSET": {
+        "evidence": [
+          {
+            "path": "src/verifier/schemas/verifier-gate-publication-1.schema.json",
+            "sha256": "sha256:4740f86856960321464a091f8653fbf40f9fba53b194b095119fcba4f40b85d9"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-1.schema.json",
+            "sha256": "sha256:8efc4a6c5492102b8c7708af82f69be478d844046cff5e96d83c605d53dfc0e1"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-2.schema.json",
+            "sha256": "sha256:2649336cfc826f636636d52bf798b32e43c21586738c7662df023e83874c5e93"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-capacity-2.schema.json",
+            "sha256": "sha256:648231e80bdf4a07de885635fb6c133d3f3a8caeac170ffac42197698d8a95b5"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-publication-rejected-1.schema.json",
+            "sha256": "sha256:d6024c06b462f136bae42103d4ed77386669f2430f3a04275fa099e25a836742"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-manifest-refresh-blocked-1.schema.json",
+            "sha256": "sha256:0fd15dffb7a4b5d6bdf10f7983f66d4f30b7895746f3cc8172975962888c2c4a"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-preparation-bundle-1.schema.json",
+            "sha256": "sha256:3d073e4217dff36b46381c5ee02d9216f2418a52f5521a47881020a620e8de6a"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-workflow-policy-1.schema.json",
+            "sha256": "sha256:f01393396d6e2f0b6211e851fc95b3f8515f5a5ce227d2b5769e2004e964522c"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-quality-profile-1.schema.json",
+            "sha256": "sha256:3bd66721474d03c741060bd31e9af181243c079abf87489370b1ddf1ce1ce386"
+          },
+          {
+            "path": "src/verifier/standard/PACKAGE_POLISH.md",
+            "sha256": "sha256:b53d02d669d9992d0e5a0296248711182ba0e22242230e9fe572b174f90a07da"
+          },
+          {
+            "path": "src/verifier/standard/POLISHED_ARTIFACTS.md",
+            "sha256": "sha256:d29aef2e55e7cb33ea19e57dba2337717c05e8511e575cc746b900fc0c8eea11"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVENTORY.md",
+            "sha256": "sha256:3b936cc5c11bc3e0fefaa7d248fa9bac87416dbb047f37ec285f50fe6e006a5a"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVENTORY_AUTHORITY.md",
+            "sha256": "sha256:e70bc580460ca332fce0984ce2358ba888733588ec0bae1c7727648adc050cb1"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVOCATION_LEDGER.md",
+            "sha256": "sha256:09b6b9f84fc403a5563f5408d5cbf0de416d8760b7d3ed4ec30c01dc78f21317"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_PUBLIC_AUTHORITY.md",
+            "sha256": "sha256:4d86ab063ff29f2049d4af3773f02dbd354287a9f457f24216ccc02b292d5f20"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_REQUIREMENTS.md",
+            "sha256": "sha256:da60150d4effb2a2cc885667460a09811d35f0cbe1cc0b74f16c5cb66c9904ff"
+          }
+        ],
+        "reason": "vstd-package-polish-assets is explicitly DOES_NOT_APPLY for ASSET after a current-source audit. Exact owned source denominator: 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/diges ... [full rationale sha256:52631d7b4a79cff08f4f5055a9ed080c1419c56270c44b065f4630ac6dc85d69]",
+        "status": "DOES_NOT_APPLY"
+      },
+      "BENCH": {
+        "evidence": [],
+        "reason": "UNRESOLVED.",
+        "status": "UNRESOLVED"
+      },
+      "BOT": {
+        "evidence": [],
+        "reason": "UNRESOLVED.",
+        "status": "UNRESOLVED"
+      },
+      "COLLECTIVE": {
+        "evidence": [],
+        "reason": "UNRESOLVED.",
+        "status": "UNRESOLVED"
+      },
+      "CONTROLLER": {
+        "evidence": [
+          {
+            "path": "src/verifier/schemas/verifier-gate-publication-1.schema.json",
+            "sha256": "sha256:4740f86856960321464a091f8653fbf40f9fba53b194b095119fcba4f40b85d9"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-1.schema.json",
+            "sha256": "sha256:8efc4a6c5492102b8c7708af82f69be478d844046cff5e96d83c605d53dfc0e1"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-2.schema.json",
+            "sha256": "sha256:2649336cfc826f636636d52bf798b32e43c21586738c7662df023e83874c5e93"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-capacity-2.schema.json",
+            "sha256": "sha256:648231e80bdf4a07de885635fb6c133d3f3a8caeac170ffac42197698d8a95b5"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-publication-rejected-1.schema.json",
+            "sha256": "sha256:d6024c06b462f136bae42103d4ed77386669f2430f3a04275fa099e25a836742"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-manifest-refresh-blocked-1.schema.json",
+            "sha256": "sha256:0fd15dffb7a4b5d6bdf10f7983f66d4f30b7895746f3cc8172975962888c2c4a"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-preparation-bundle-1.schema.json",
+            "sha256": "sha256:3d073e4217dff36b46381c5ee02d9216f2418a52f5521a47881020a620e8de6a"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-workflow-policy-1.schema.json",
+            "sha256": "sha256:f01393396d6e2f0b6211e851fc95b3f8515f5a5ce227d2b5769e2004e964522c"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-quality-profile-1.schema.json",
+            "sha256": "sha256:3bd66721474d03c741060bd31e9af181243c079abf87489370b1ddf1ce1ce386"
+          },
+          {
+            "path": "src/verifier/standard/PACKAGE_POLISH.md",
+            "sha256": "sha256:b53d02d669d9992d0e5a0296248711182ba0e22242230e9fe572b174f90a07da"
+          },
+          {
+            "path": "src/verifier/standard/POLISHED_ARTIFACTS.md",
+            "sha256": "sha256:d29aef2e55e7cb33ea19e57dba2337717c05e8511e575cc746b900fc0c8eea11"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVENTORY.md",
+            "sha256": "sha256:3b936cc5c11bc3e0fefaa7d248fa9bac87416dbb047f37ec285f50fe6e006a5a"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVENTORY_AUTHORITY.md",
+            "sha256": "sha256:e70bc580460ca332fce0984ce2358ba888733588ec0bae1c7727648adc050cb1"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVOCATION_LEDGER.md",
+            "sha256": "sha256:09b6b9f84fc403a5563f5408d5cbf0de416d8760b7d3ed4ec30c01dc78f21317"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_PUBLIC_AUTHORITY.md",
+            "sha256": "sha256:4d86ab063ff29f2049d4af3773f02dbd354287a9f457f24216ccc02b292d5f20"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_REQUIREMENTS.md",
+            "sha256": "sha256:da60150d4effb2a2cc885667460a09811d35f0cbe1cc0b74f16c5cb66c9904ff"
+          }
+        ],
+        "reason": "vstd-package-polish-assets is explicitly DOES_NOT_APPLY for CONTROLLER after a current-source audit. Exact owned source denominator: 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/ ... [full rationale sha256:212de31ed0f0fde726b2e9d671fd2a512d10cd65ce052ea953c45c747ff8772a]",
+        "status": "DOES_NOT_APPLY"
+      },
+      "DATA": {
+        "evidence": [],
+        "reason": "UNRESOLVED.",
+        "status": "UNRESOLVED"
+      },
+      "ENV": {
+        "evidence": [],
+        "reason": "UNRESOLVED.",
+        "status": "UNRESOLVED"
+      },
+      "EVENT": {
+        "evidence": [],
+        "reason": "UNRESOLVED.",
+        "status": "UNRESOLVED"
+      },
+      "FINBOT": {
+        "evidence": [
+          {
+            "path": "src/verifier/schemas/verifier-gate-publication-1.schema.json",
+            "sha256": "sha256:4740f86856960321464a091f8653fbf40f9fba53b194b095119fcba4f40b85d9"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-1.schema.json",
+            "sha256": "sha256:8efc4a6c5492102b8c7708af82f69be478d844046cff5e96d83c605d53dfc0e1"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-2.schema.json",
+            "sha256": "sha256:2649336cfc826f636636d52bf798b32e43c21586738c7662df023e83874c5e93"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-capacity-2.schema.json",
+            "sha256": "sha256:648231e80bdf4a07de885635fb6c133d3f3a8caeac170ffac42197698d8a95b5"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-publication-rejected-1.schema.json",
+            "sha256": "sha256:d6024c06b462f136bae42103d4ed77386669f2430f3a04275fa099e25a836742"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-manifest-refresh-blocked-1.schema.json",
+            "sha256": "sha256:0fd15dffb7a4b5d6bdf10f7983f66d4f30b7895746f3cc8172975962888c2c4a"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-preparation-bundle-1.schema.json",
+            "sha256": "sha256:3d073e4217dff36b46381c5ee02d9216f2418a52f5521a47881020a620e8de6a"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-workflow-policy-1.schema.json",
+            "sha256": "sha256:f01393396d6e2f0b6211e851fc95b3f8515f5a5ce227d2b5769e2004e964522c"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-quality-profile-1.schema.json",
+            "sha256": "sha256:3bd66721474d03c741060bd31e9af181243c079abf87489370b1ddf1ce1ce386"
+          },
+          {
+            "path": "src/verifier/standard/PACKAGE_POLISH.md",
+            "sha256": "sha256:b53d02d669d9992d0e5a0296248711182ba0e22242230e9fe572b174f90a07da"
+          },
+          {
+            "path": "src/verifier/standard/POLISHED_ARTIFACTS.md",
+            "sha256": "sha256:d29aef2e55e7cb33ea19e57dba2337717c05e8511e575cc746b900fc0c8eea11"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVENTORY.md",
+            "sha256": "sha256:3b936cc5c11bc3e0fefaa7d248fa9bac87416dbb047f37ec285f50fe6e006a5a"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVENTORY_AUTHORITY.md",
+            "sha256": "sha256:e70bc580460ca332fce0984ce2358ba888733588ec0bae1c7727648adc050cb1"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVOCATION_LEDGER.md",
+            "sha256": "sha256:09b6b9f84fc403a5563f5408d5cbf0de416d8760b7d3ed4ec30c01dc78f21317"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_PUBLIC_AUTHORITY.md",
+            "sha256": "sha256:4d86ab063ff29f2049d4af3773f02dbd354287a9f457f24216ccc02b292d5f20"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_REQUIREMENTS.md",
+            "sha256": "sha256:da60150d4effb2a2cc885667460a09811d35f0cbe1cc0b74f16c5cb66c9904ff"
+          }
+        ],
+        "reason": "vstd-package-polish-assets is explicitly DOES_NOT_APPLY for FINBOT after a current-source audit. Exact owned source denominator: 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/dige ... [full rationale sha256:134384aed10f54d47f99577c666d86c557b50877abc5772720e486ce077ec442]",
+        "status": "DOES_NOT_APPLY"
+      },
+      "GRAPH": {
+        "evidence": [],
+        "reason": "UNRESOLVED.",
+        "status": "UNRESOLVED"
+      },
+      "HARDWARE": {
+        "evidence": [],
+        "reason": "UNRESOLVED.",
+        "status": "UNRESOLVED"
+      },
+      "HARNESS": {
+        "evidence": [],
+        "reason": "UNRESOLVED.",
+        "status": "UNRESOLVED"
+      },
+      "HUMAN": {
+        "evidence": [],
+        "reason": "UNRESOLVED.",
+        "status": "UNRESOLVED"
+      },
+      "HYPER": {
+        "evidence": [],
+        "reason": "UNRESOLVED.",
+        "status": "UNRESOLVED"
+      },
+      "IDENTITY": {
+        "evidence": [],
+        "reason": "UNRESOLVED.",
+        "status": "UNRESOLVED"
+      },
+      "LEDGER": {
+        "evidence": [
+          {
+            "path": "src/verifier/schemas/verifier-gate-publication-1.schema.json",
+            "sha256": "sha256:4740f86856960321464a091f8653fbf40f9fba53b194b095119fcba4f40b85d9"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-1.schema.json",
+            "sha256": "sha256:8efc4a6c5492102b8c7708af82f69be478d844046cff5e96d83c605d53dfc0e1"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-2.schema.json",
+            "sha256": "sha256:2649336cfc826f636636d52bf798b32e43c21586738c7662df023e83874c5e93"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-capacity-2.schema.json",
+            "sha256": "sha256:648231e80bdf4a07de885635fb6c133d3f3a8caeac170ffac42197698d8a95b5"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-publication-rejected-1.schema.json",
+            "sha256": "sha256:d6024c06b462f136bae42103d4ed77386669f2430f3a04275fa099e25a836742"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-manifest-refresh-blocked-1.schema.json",
+            "sha256": "sha256:0fd15dffb7a4b5d6bdf10f7983f66d4f30b7895746f3cc8172975962888c2c4a"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-preparation-bundle-1.schema.json",
+            "sha256": "sha256:3d073e4217dff36b46381c5ee02d9216f2418a52f5521a47881020a620e8de6a"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-workflow-policy-1.schema.json",
+            "sha256": "sha256:f01393396d6e2f0b6211e851fc95b3f8515f5a5ce227d2b5769e2004e964522c"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-quality-profile-1.schema.json",
+            "sha256": "sha256:3bd66721474d03c741060bd31e9af181243c079abf87489370b1ddf1ce1ce386"
+          },
+          {
+            "path": "src/verifier/standard/PACKAGE_POLISH.md",
+            "sha256": "sha256:b53d02d669d9992d0e5a0296248711182ba0e22242230e9fe572b174f90a07da"
+          },
+          {
+            "path": "src/verifier/standard/POLISHED_ARTIFACTS.md",
+            "sha256": "sha256:d29aef2e55e7cb33ea19e57dba2337717c05e8511e575cc746b900fc0c8eea11"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVENTORY.md",
+            "sha256": "sha256:3b936cc5c11bc3e0fefaa7d248fa9bac87416dbb047f37ec285f50fe6e006a5a"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVENTORY_AUTHORITY.md",
+            "sha256": "sha256:e70bc580460ca332fce0984ce2358ba888733588ec0bae1c7727648adc050cb1"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVOCATION_LEDGER.md",
+            "sha256": "sha256:09b6b9f84fc403a5563f5408d5cbf0de416d8760b7d3ed4ec30c01dc78f21317"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_PUBLIC_AUTHORITY.md",
+            "sha256": "sha256:4d86ab063ff29f2049d4af3773f02dbd354287a9f457f24216ccc02b292d5f20"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_REQUIREMENTS.md",
+            "sha256": "sha256:da60150d4effb2a2cc885667460a09811d35f0cbe1cc0b74f16c5cb66c9904ff"
+          }
+        ],
+        "reason": "vstd-package-polish-assets is explicitly DOES_NOT_APPLY for LEDGER after a current-source audit. Exact owned source denominator: 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/dige ... [full rationale sha256:7e769ba7f89ff4eada5c17442d2b6fde1c2c6bb23a85590a83d991d2b7e42e66]",
+        "status": "DOES_NOT_APPLY"
+      },
+      "MARKET": {
+        "evidence": [
+          {
+            "path": "src/verifier/schemas/verifier-gate-publication-1.schema.json",
+            "sha256": "sha256:4740f86856960321464a091f8653fbf40f9fba53b194b095119fcba4f40b85d9"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-1.schema.json",
+            "sha256": "sha256:8efc4a6c5492102b8c7708af82f69be478d844046cff5e96d83c605d53dfc0e1"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-2.schema.json",
+            "sha256": "sha256:2649336cfc826f636636d52bf798b32e43c21586738c7662df023e83874c5e93"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-capacity-2.schema.json",
+            "sha256": "sha256:648231e80bdf4a07de885635fb6c133d3f3a8caeac170ffac42197698d8a95b5"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-publication-rejected-1.schema.json",
+            "sha256": "sha256:d6024c06b462f136bae42103d4ed77386669f2430f3a04275fa099e25a836742"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-manifest-refresh-blocked-1.schema.json",
+            "sha256": "sha256:0fd15dffb7a4b5d6bdf10f7983f66d4f30b7895746f3cc8172975962888c2c4a"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-preparation-bundle-1.schema.json",
+            "sha256": "sha256:3d073e4217dff36b46381c5ee02d9216f2418a52f5521a47881020a620e8de6a"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-workflow-policy-1.schema.json",
+            "sha256": "sha256:f01393396d6e2f0b6211e851fc95b3f8515f5a5ce227d2b5769e2004e964522c"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-quality-profile-1.schema.json",
+            "sha256": "sha256:3bd66721474d03c741060bd31e9af181243c079abf87489370b1ddf1ce1ce386"
+          },
+          {
+            "path": "src/verifier/standard/PACKAGE_POLISH.md",
+            "sha256": "sha256:b53d02d669d9992d0e5a0296248711182ba0e22242230e9fe572b174f90a07da"
+          },
+          {
+            "path": "src/verifier/standard/POLISHED_ARTIFACTS.md",
+            "sha256": "sha256:d29aef2e55e7cb33ea19e57dba2337717c05e8511e575cc746b900fc0c8eea11"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVENTORY.md",
+            "sha256": "sha256:3b936cc5c11bc3e0fefaa7d248fa9bac87416dbb047f37ec285f50fe6e006a5a"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVENTORY_AUTHORITY.md",
+            "sha256": "sha256:e70bc580460ca332fce0984ce2358ba888733588ec0bae1c7727648adc050cb1"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVOCATION_LEDGER.md",
+            "sha256": "sha256:09b6b9f84fc403a5563f5408d5cbf0de416d8760b7d3ed4ec30c01dc78f21317"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_PUBLIC_AUTHORITY.md",
+            "sha256": "sha256:4d86ab063ff29f2049d4af3773f02dbd354287a9f457f24216ccc02b292d5f20"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_REQUIREMENTS.md",
+            "sha256": "sha256:da60150d4effb2a2cc885667460a09811d35f0cbe1cc0b74f16c5cb66c9904ff"
+          }
+        ],
+        "reason": "vstd-package-polish-assets is explicitly DOES_NOT_APPLY for MARKET after a current-source audit. Exact owned source denominator: 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/dige ... [full rationale sha256:33a8812efebab13e853e9949e09fb2472014fc3a34f79c5977aa4d2a9e55b6be]",
+        "status": "DOES_NOT_APPLY"
+      },
+      "MEASUREMENT": {
+        "evidence": [
+          {
+            "path": "src/verifier/schemas/verifier-gate-publication-1.schema.json",
+            "sha256": "sha256:4740f86856960321464a091f8653fbf40f9fba53b194b095119fcba4f40b85d9"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-1.schema.json",
+            "sha256": "sha256:8efc4a6c5492102b8c7708af82f69be478d844046cff5e96d83c605d53dfc0e1"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-2.schema.json",
+            "sha256": "sha256:2649336cfc826f636636d52bf798b32e43c21586738c7662df023e83874c5e93"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-capacity-2.schema.json",
+            "sha256": "sha256:648231e80bdf4a07de885635fb6c133d3f3a8caeac170ffac42197698d8a95b5"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-publication-rejected-1.schema.json",
+            "sha256": "sha256:d6024c06b462f136bae42103d4ed77386669f2430f3a04275fa099e25a836742"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-manifest-refresh-blocked-1.schema.json",
+            "sha256": "sha256:0fd15dffb7a4b5d6bdf10f7983f66d4f30b7895746f3cc8172975962888c2c4a"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-preparation-bundle-1.schema.json",
+            "sha256": "sha256:3d073e4217dff36b46381c5ee02d9216f2418a52f5521a47881020a620e8de6a"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-workflow-policy-1.schema.json",
+            "sha256": "sha256:f01393396d6e2f0b6211e851fc95b3f8515f5a5ce227d2b5769e2004e964522c"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-quality-profile-1.schema.json",
+            "sha256": "sha256:3bd66721474d03c741060bd31e9af181243c079abf87489370b1ddf1ce1ce386"
+          },
+          {
+            "path": "src/verifier/standard/PACKAGE_POLISH.md",
+            "sha256": "sha256:b53d02d669d9992d0e5a0296248711182ba0e22242230e9fe572b174f90a07da"
+          },
+          {
+            "path": "src/verifier/standard/POLISHED_ARTIFACTS.md",
+            "sha256": "sha256:d29aef2e55e7cb33ea19e57dba2337717c05e8511e575cc746b900fc0c8eea11"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVENTORY.md",
+            "sha256": "sha256:3b936cc5c11bc3e0fefaa7d248fa9bac87416dbb047f37ec285f50fe6e006a5a"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVENTORY_AUTHORITY.md",
+            "sha256": "sha256:e70bc580460ca332fce0984ce2358ba888733588ec0bae1c7727648adc050cb1"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVOCATION_LEDGER.md",
+            "sha256": "sha256:09b6b9f84fc403a5563f5408d5cbf0de416d8760b7d3ed4ec30c01dc78f21317"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_PUBLIC_AUTHORITY.md",
+            "sha256": "sha256:4d86ab063ff29f2049d4af3773f02dbd354287a9f457f24216ccc02b292d5f20"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_REQUIREMENTS.md",
+            "sha256": "sha256:da60150d4effb2a2cc885667460a09811d35f0cbe1cc0b74f16c5cb66c9904ff"
+          }
+        ],
+        "reason": "vstd-package-polish-assets is explicitly DOES_NOT_APPLY for MEASUREMENT after a current-source audit. Exact owned source denominator: 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path ... [full rationale sha256:6d3fa1de204c883f491936e48eb6a6afc2733c006383a6e6e5a5e20d7569fbd1]",
+        "status": "DOES_NOT_APPLY"
+      },
+      "MODEL": {
+        "evidence": [],
+        "reason": "UNRESOLVED.",
+        "status": "UNRESOLVED"
+      },
+      "OWNER": {
+        "evidence": [],
+        "reason": "UNRESOLVED.",
+        "status": "UNRESOLVED"
+      },
+      "POLICY": {
+        "evidence": [
+          {
+            "path": "src/verifier/schemas/verifier-gate-publication-1.schema.json",
+            "sha256": "sha256:4740f86856960321464a091f8653fbf40f9fba53b194b095119fcba4f40b85d9"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-1.schema.json",
+            "sha256": "sha256:8efc4a6c5492102b8c7708af82f69be478d844046cff5e96d83c605d53dfc0e1"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-2.schema.json",
+            "sha256": "sha256:2649336cfc826f636636d52bf798b32e43c21586738c7662df023e83874c5e93"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-capacity-2.schema.json",
+            "sha256": "sha256:648231e80bdf4a07de885635fb6c133d3f3a8caeac170ffac42197698d8a95b5"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-publication-rejected-1.schema.json",
+            "sha256": "sha256:d6024c06b462f136bae42103d4ed77386669f2430f3a04275fa099e25a836742"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-manifest-refresh-blocked-1.schema.json",
+            "sha256": "sha256:0fd15dffb7a4b5d6bdf10f7983f66d4f30b7895746f3cc8172975962888c2c4a"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-preparation-bundle-1.schema.json",
+            "sha256": "sha256:3d073e4217dff36b46381c5ee02d9216f2418a52f5521a47881020a620e8de6a"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-workflow-policy-1.schema.json",
+            "sha256": "sha256:f01393396d6e2f0b6211e851fc95b3f8515f5a5ce227d2b5769e2004e964522c"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-quality-profile-1.schema.json",
+            "sha256": "sha256:3bd66721474d03c741060bd31e9af181243c079abf87489370b1ddf1ce1ce386"
+          },
+          {
+            "path": "src/verifier/standard/PACKAGE_POLISH.md",
+            "sha256": "sha256:b53d02d669d9992d0e5a0296248711182ba0e22242230e9fe572b174f90a07da"
+          },
+          {
+            "path": "src/verifier/standard/POLISHED_ARTIFACTS.md",
+            "sha256": "sha256:d29aef2e55e7cb33ea19e57dba2337717c05e8511e575cc746b900fc0c8eea11"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVENTORY.md",
+            "sha256": "sha256:3b936cc5c11bc3e0fefaa7d248fa9bac87416dbb047f37ec285f50fe6e006a5a"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVENTORY_AUTHORITY.md",
+            "sha256": "sha256:e70bc580460ca332fce0984ce2358ba888733588ec0bae1c7727648adc050cb1"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVOCATION_LEDGER.md",
+            "sha256": "sha256:09b6b9f84fc403a5563f5408d5cbf0de416d8760b7d3ed4ec30c01dc78f21317"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_PUBLIC_AUTHORITY.md",
+            "sha256": "sha256:4d86ab063ff29f2049d4af3773f02dbd354287a9f457f24216ccc02b292d5f20"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_REQUIREMENTS.md",
+            "sha256": "sha256:da60150d4effb2a2cc885667460a09811d35f0cbe1cc0b74f16c5cb66c9904ff"
+          }
+        ],
+        "reason": "vstd-package-polish-assets (Package-polish inventory, applicability, authority, preparation, finding, and retained-report contract.) applies as POLICY. Its rule selection, authority, defaults, and enforcement points decide whether a consequential operation ... [full rationale sha256:a0ca1e879058ba2727eeb82ef91627a48e272dff4b4a6033b3bc089b16444825]",
+        "status": "APPLIES"
+      },
+      "PROTOCOL": {
+        "evidence": [
+          {
+            "path": "src/verifier/schemas/verifier-gate-publication-1.schema.json",
+            "sha256": "sha256:4740f86856960321464a091f8653fbf40f9fba53b194b095119fcba4f40b85d9"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-1.schema.json",
+            "sha256": "sha256:8efc4a6c5492102b8c7708af82f69be478d844046cff5e96d83c605d53dfc0e1"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-2.schema.json",
+            "sha256": "sha256:2649336cfc826f636636d52bf798b32e43c21586738c7662df023e83874c5e93"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-capacity-2.schema.json",
+            "sha256": "sha256:648231e80bdf4a07de885635fb6c133d3f3a8caeac170ffac42197698d8a95b5"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-publication-rejected-1.schema.json",
+            "sha256": "sha256:d6024c06b462f136bae42103d4ed77386669f2430f3a04275fa099e25a836742"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-manifest-refresh-blocked-1.schema.json",
+            "sha256": "sha256:0fd15dffb7a4b5d6bdf10f7983f66d4f30b7895746f3cc8172975962888c2c4a"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-preparation-bundle-1.schema.json",
+            "sha256": "sha256:3d073e4217dff36b46381c5ee02d9216f2418a52f5521a47881020a620e8de6a"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-workflow-policy-1.schema.json",
+            "sha256": "sha256:f01393396d6e2f0b6211e851fc95b3f8515f5a5ce227d2b5769e2004e964522c"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-quality-profile-1.schema.json",
+            "sha256": "sha256:3bd66721474d03c741060bd31e9af181243c079abf87489370b1ddf1ce1ce386"
+          },
+          {
+            "path": "src/verifier/standard/PACKAGE_POLISH.md",
+            "sha256": "sha256:b53d02d669d9992d0e5a0296248711182ba0e22242230e9fe572b174f90a07da"
+          },
+          {
+            "path": "src/verifier/standard/POLISHED_ARTIFACTS.md",
+            "sha256": "sha256:d29aef2e55e7cb33ea19e57dba2337717c05e8511e575cc746b900fc0c8eea11"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVENTORY.md",
+            "sha256": "sha256:3b936cc5c11bc3e0fefaa7d248fa9bac87416dbb047f37ec285f50fe6e006a5a"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVENTORY_AUTHORITY.md",
+            "sha256": "sha256:e70bc580460ca332fce0984ce2358ba888733588ec0bae1c7727648adc050cb1"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVOCATION_LEDGER.md",
+            "sha256": "sha256:09b6b9f84fc403a5563f5408d5cbf0de416d8760b7d3ed4ec30c01dc78f21317"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_PUBLIC_AUTHORITY.md",
+            "sha256": "sha256:4d86ab063ff29f2049d4af3773f02dbd354287a9f457f24216ccc02b292d5f20"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_REQUIREMENTS.md",
+            "sha256": "sha256:da60150d4effb2a2cc885667460a09811d35f0cbe1cc0b74f16c5cb66c9904ff"
+          }
+        ],
+        "reason": "vstd-package-polish-assets (Package-polish inventory, applicability, authority, preparation, finding, and retained-report contract.) applies as PROTOCOL. Its participants exchange ordered requests/responses across a process or remote boundary with explicit ... [full rationale sha256:b38938b7433f0dd952e496f53e79e4a8599aa3be18fec5ce304f7f980e77b42d]",
+        "status": "APPLIES"
+      },
+      "RECEIPT": {
+        "evidence": [],
+        "reason": "UNRESOLVED.",
+        "status": "UNRESOLVED"
+      },
+      "ROBOT": {
+        "evidence": [
+          {
+            "path": "src/verifier/schemas/verifier-gate-publication-1.schema.json",
+            "sha256": "sha256:4740f86856960321464a091f8653fbf40f9fba53b194b095119fcba4f40b85d9"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-1.schema.json",
+            "sha256": "sha256:8efc4a6c5492102b8c7708af82f69be478d844046cff5e96d83c605d53dfc0e1"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-2.schema.json",
+            "sha256": "sha256:2649336cfc826f636636d52bf798b32e43c21586738c7662df023e83874c5e93"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-capacity-2.schema.json",
+            "sha256": "sha256:648231e80bdf4a07de885635fb6c133d3f3a8caeac170ffac42197698d8a95b5"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-publication-rejected-1.schema.json",
+            "sha256": "sha256:d6024c06b462f136bae42103d4ed77386669f2430f3a04275fa099e25a836742"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-manifest-refresh-blocked-1.schema.json",
+            "sha256": "sha256:0fd15dffb7a4b5d6bdf10f7983f66d4f30b7895746f3cc8172975962888c2c4a"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-preparation-bundle-1.schema.json",
+            "sha256": "sha256:3d073e4217dff36b46381c5ee02d9216f2418a52f5521a47881020a620e8de6a"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-workflow-policy-1.schema.json",
+            "sha256": "sha256:f01393396d6e2f0b6211e851fc95b3f8515f5a5ce227d2b5769e2004e964522c"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-quality-profile-1.schema.json",
+            "sha256": "sha256:3bd66721474d03c741060bd31e9af181243c079abf87489370b1ddf1ce1ce386"
+          },
+          {
+            "path": "src/verifier/standard/PACKAGE_POLISH.md",
+            "sha256": "sha256:b53d02d669d9992d0e5a0296248711182ba0e22242230e9fe572b174f90a07da"
+          },
+          {
+            "path": "src/verifier/standard/POLISHED_ARTIFACTS.md",
+            "sha256": "sha256:d29aef2e55e7cb33ea19e57dba2337717c05e8511e575cc746b900fc0c8eea11"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVENTORY.md",
+            "sha256": "sha256:3b936cc5c11bc3e0fefaa7d248fa9bac87416dbb047f37ec285f50fe6e006a5a"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVENTORY_AUTHORITY.md",
+            "sha256": "sha256:e70bc580460ca332fce0984ce2358ba888733588ec0bae1c7727648adc050cb1"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVOCATION_LEDGER.md",
+            "sha256": "sha256:09b6b9f84fc403a5563f5408d5cbf0de416d8760b7d3ed4ec30c01dc78f21317"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_PUBLIC_AUTHORITY.md",
+            "sha256": "sha256:4d86ab063ff29f2049d4af3773f02dbd354287a9f457f24216ccc02b292d5f20"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_REQUIREMENTS.md",
+            "sha256": "sha256:da60150d4effb2a2cc885667460a09811d35f0cbe1cc0b74f16c5cb66c9904ff"
+          }
+        ],
+        "reason": "vstd-package-polish-assets is explicitly DOES_NOT_APPLY for ROBOT after a current-source audit. Exact owned source denominator: 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/diges ... [full rationale sha256:3a72fdb4e970f23f26014a5407d35c90e3667947d9fe4a59507850323f87f10a]",
+        "status": "DOES_NOT_APPLY"
+      },
+      "ROLE": {
+        "evidence": [],
+        "reason": "UNRESOLVED.",
+        "status": "UNRESOLVED"
+      },
+      "SENSOR": {
+        "evidence": [
+          {
+            "path": "src/verifier/schemas/verifier-gate-publication-1.schema.json",
+            "sha256": "sha256:4740f86856960321464a091f8653fbf40f9fba53b194b095119fcba4f40b85d9"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-1.schema.json",
+            "sha256": "sha256:8efc4a6c5492102b8c7708af82f69be478d844046cff5e96d83c605d53dfc0e1"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-2.schema.json",
+            "sha256": "sha256:2649336cfc826f636636d52bf798b32e43c21586738c7662df023e83874c5e93"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-capacity-2.schema.json",
+            "sha256": "sha256:648231e80bdf4a07de885635fb6c133d3f3a8caeac170ffac42197698d8a95b5"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-publication-rejected-1.schema.json",
+            "sha256": "sha256:d6024c06b462f136bae42103d4ed77386669f2430f3a04275fa099e25a836742"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-manifest-refresh-blocked-1.schema.json",
+            "sha256": "sha256:0fd15dffb7a4b5d6bdf10f7983f66d4f30b7895746f3cc8172975962888c2c4a"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-preparation-bundle-1.schema.json",
+            "sha256": "sha256:3d073e4217dff36b46381c5ee02d9216f2418a52f5521a47881020a620e8de6a"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-workflow-policy-1.schema.json",
+            "sha256": "sha256:f01393396d6e2f0b6211e851fc95b3f8515f5a5ce227d2b5769e2004e964522c"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-quality-profile-1.schema.json",
+            "sha256": "sha256:3bd66721474d03c741060bd31e9af181243c079abf87489370b1ddf1ce1ce386"
+          },
+          {
+            "path": "src/verifier/standard/PACKAGE_POLISH.md",
+            "sha256": "sha256:b53d02d669d9992d0e5a0296248711182ba0e22242230e9fe572b174f90a07da"
+          },
+          {
+            "path": "src/verifier/standard/POLISHED_ARTIFACTS.md",
+            "sha256": "sha256:d29aef2e55e7cb33ea19e57dba2337717c05e8511e575cc746b900fc0c8eea11"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVENTORY.md",
+            "sha256": "sha256:3b936cc5c11bc3e0fefaa7d248fa9bac87416dbb047f37ec285f50fe6e006a5a"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVENTORY_AUTHORITY.md",
+            "sha256": "sha256:e70bc580460ca332fce0984ce2358ba888733588ec0bae1c7727648adc050cb1"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVOCATION_LEDGER.md",
+            "sha256": "sha256:09b6b9f84fc403a5563f5408d5cbf0de416d8760b7d3ed4ec30c01dc78f21317"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_PUBLIC_AUTHORITY.md",
+            "sha256": "sha256:4d86ab063ff29f2049d4af3773f02dbd354287a9f457f24216ccc02b292d5f20"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_REQUIREMENTS.md",
+            "sha256": "sha256:da60150d4effb2a2cc885667460a09811d35f0cbe1cc0b74f16c5cb66c9904ff"
+          }
+        ],
+        "reason": "vstd-package-polish-assets is explicitly DOES_NOT_APPLY for SENSOR after a current-source audit. Exact owned source denominator: 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/dige ... [full rationale sha256:c4a08dee47edb2cd9e6b938e063819c9a09373c998f1645c6ddb0d2fc5bf6baa]",
+        "status": "DOES_NOT_APPLY"
+      },
+      "SIM": {
+        "evidence": [],
+        "reason": "UNRESOLVED.",
+        "status": "UNRESOLVED"
+      },
+      "SPACE": {
+        "evidence": [],
+        "reason": "UNRESOLVED.",
+        "status": "UNRESOLVED"
+      },
+      "TIME": {
+        "evidence": [],
+        "reason": "UNRESOLVED.",
+        "status": "UNRESOLVED"
+      },
+      "TOKEN": {
+        "evidence": [],
+        "reason": "UNRESOLVED.",
+        "status": "UNRESOLVED"
+      },
+      "TRAIN": {
+        "evidence": [],
+        "reason": "UNRESOLVED.",
+        "status": "UNRESOLVED"
+      },
+      "TRANSACTION": {
+        "evidence": [
+          {
+            "path": "src/verifier/schemas/verifier-gate-publication-1.schema.json",
+            "sha256": "sha256:4740f86856960321464a091f8653fbf40f9fba53b194b095119fcba4f40b85d9"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-1.schema.json",
+            "sha256": "sha256:8efc4a6c5492102b8c7708af82f69be478d844046cff5e96d83c605d53dfc0e1"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-2.schema.json",
+            "sha256": "sha256:2649336cfc826f636636d52bf798b32e43c21586738c7662df023e83874c5e93"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-capacity-2.schema.json",
+            "sha256": "sha256:648231e80bdf4a07de885635fb6c133d3f3a8caeac170ffac42197698d8a95b5"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-publication-rejected-1.schema.json",
+            "sha256": "sha256:d6024c06b462f136bae42103d4ed77386669f2430f3a04275fa099e25a836742"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-manifest-refresh-blocked-1.schema.json",
+            "sha256": "sha256:0fd15dffb7a4b5d6bdf10f7983f66d4f30b7895746f3cc8172975962888c2c4a"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-preparation-bundle-1.schema.json",
+            "sha256": "sha256:3d073e4217dff36b46381c5ee02d9216f2418a52f5521a47881020a620e8de6a"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-workflow-policy-1.schema.json",
+            "sha256": "sha256:f01393396d6e2f0b6211e851fc95b3f8515f5a5ce227d2b5769e2004e964522c"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-quality-profile-1.schema.json",
+            "sha256": "sha256:3bd66721474d03c741060bd31e9af181243c079abf87489370b1ddf1ce1ce386"
+          },
+          {
+            "path": "src/verifier/standard/PACKAGE_POLISH.md",
+            "sha256": "sha256:b53d02d669d9992d0e5a0296248711182ba0e22242230e9fe572b174f90a07da"
+          },
+          {
+            "path": "src/verifier/standard/POLISHED_ARTIFACTS.md",
+            "sha256": "sha256:d29aef2e55e7cb33ea19e57dba2337717c05e8511e575cc746b900fc0c8eea11"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVENTORY.md",
+            "sha256": "sha256:3b936cc5c11bc3e0fefaa7d248fa9bac87416dbb047f37ec285f50fe6e006a5a"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVENTORY_AUTHORITY.md",
+            "sha256": "sha256:e70bc580460ca332fce0984ce2358ba888733588ec0bae1c7727648adc050cb1"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVOCATION_LEDGER.md",
+            "sha256": "sha256:09b6b9f84fc403a5563f5408d5cbf0de416d8760b7d3ed4ec30c01dc78f21317"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_PUBLIC_AUTHORITY.md",
+            "sha256": "sha256:4d86ab063ff29f2049d4af3773f02dbd354287a9f457f24216ccc02b292d5f20"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_REQUIREMENTS.md",
+            "sha256": "sha256:da60150d4effb2a2cc885667460a09811d35f0cbe1cc0b74f16c5cb66c9904ff"
+          }
+        ],
+        "reason": "vstd-package-polish-assets is explicitly DOES_NOT_APPLY for TRANSACTION after a current-source audit. Exact owned source denominator: 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path ... [full rationale sha256:2b68d8db559cbe1b0faa7adca251aadbe9cd391b04ac99924f491646b5fe77a5]",
+        "status": "DOES_NOT_APPLY"
+      },
+      "VERIFIER": {
+        "evidence": [],
+        "reason": "UNRESOLVED.",
+        "status": "UNRESOLVED"
+      }
+    },
+    "kind": "POLICY",
+    "object_id": "vstd-package-polish-assets",
+    "obligations": {
+      "ACTUATOR-0.1-command-to-effect": {
+        "declaration": {
+          "authority": "NOT_ESTABLISHED",
+          "commands": "NOT_ESTABLISHED",
+          "effect_domains": "NOT_ESTABLISHED",
+          "targets": "NOT_ESTABLISHED"
+        },
+        "evidence": [
+          {
+            "path": "src/verifier/standard/PACKAGE_POLISH.md",
+            "sha256": "sha256:b53d02d669d9992d0e5a0296248711182ba0e22242230e9fe572b174f90a07da"
+          }
+        ],
+        "reason": "reasons.vstd:tier0-actuator-vstd-package-polish-assets-d75a84ccc3d8; fulfillment NOT_ESTABLISHED."
+      },
+      "ACTUATOR-0.2-response-and-limits": {
+        "declaration": {
+          "limits": "NOT_ESTABLISHED",
+          "response": "NOT_ESTABLISHED",
+          "saturation": "NOT_ESTABLISHED",
+          "units_and_frames": "NOT_ESTABLISHED"
+        },
+        "evidence": [
+          {
+            "path": "src/verifier/standard/PACKAGE_POLISH.md",
+            "sha256": "sha256:b53d02d669d9992d0e5a0296248711182ba0e22242230e9fe572b174f90a07da"
+          }
+        ],
+        "reason": "reasons.vstd:tier0-actuator-vstd-package-polish-assets-d75a84ccc3d8; fulfillment NOT_ESTABLISHED."
+      },
+      "ACTUATOR-0.3-feedback-and-interlocks": {
+        "declaration": {
+          "effect_feedback": "NOT_ESTABLISHED",
+          "failure_states": "NOT_ESTABLISHED",
+          "interlocks": "NOT_ESTABLISHED",
+          "recovery": "NOT_ESTABLISHED"
+        },
+        "evidence": [
+          {
+            "path": "src/verifier/standard/PACKAGE_POLISH.md",
+            "sha256": "sha256:b53d02d669d9992d0e5a0296248711182ba0e22242230e9fe572b174f90a07da"
+          }
+        ],
+        "reason": "reasons.vstd:tier0-actuator-vstd-package-polish-assets-d75a84ccc3d8; fulfillment NOT_ESTABLISHED."
+      },
+      "POLICY-0.1-rules-and-precedence": {
+        "declaration": {
+          "decision_inputs": "vstd-package-polish-assets declaration basis sha256:7d9687e8f7c200c819fe2a1d806617ef27b6c4f58453e350ab68d677f32a9dbe binds exact source 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/digest denominator is carried by evidence; source role, necessity, consequence boundary, operands, and path set are hash-bound; declaration text alone establishes no execution truth. Field declaration: vstd-package-polish-assets (Package-polish inventory, applicability, authority, preparation, finding, and retained-report contract.) accepts only its exact current source bytes and the bounded values those sources explicitly admit; undeclared external state is not input.",
+          "defaults": "vstd-package-polish-assets declaration basis sha256:7d9687e8f7c200c819fe2a1d806617ef27b6c4f58453e350ab68d677f32a9dbe binds exact source 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/digest denominator is carried by evidence; source role, necessity, consequence boundary, operands, and path set are hash-bound; declaration text alone establishes no execution truth. Field declaration: vstd-package-polish-assets (Package-polish inventory, applicability, authority, preparation, finding, and retained-report contract.) treats invalid, unavailable, contradictory, partial, or stale inputs as refusal or UNKNOWN rather than silently inferring success.",
+          "precedence": "vstd-package-polish-assets declaration basis sha256:7d9687e8f7c200c819fe2a1d806617ef27b6c4f58453e350ab68d677f32a9dbe binds exact source 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/digest denominator is carried by evidence; source role, necessity, consequence boundary, operands, and path set are hash-bound; declaration text alone establishes no execution truth. Field declaration: vstd-package-polish-assets (Package-polish inventory, applicability, authority, preparation, finding, and retained-report contract.) uses only order explicitly represented by its source-defined calls, records, or dependencies; no global temporal order is inferred.",
+          "scope": "vstd-package-polish-assets declaration basis sha256:7d9687e8f7c200c819fe2a1d806617ef27b6c4f58453e350ab68d677f32a9dbe binds exact source 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/digest denominator is carried by evidence; source role, necessity, consequence boundary, operands, and path set are hash-bound; declaration text alone establishes no execution truth. Field declaration: vstd-package-polish-assets (Package-polish inventory, applicability, authority, preparation, finding, and retained-report contract.) is reviewed only as the path-owned source role declared by the audited partition. Its exact source denominator is 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/digest denominator is carried by evidence."
+        },
+        "evidence": [
+          {
+            "path": "src/verifier/schemas/verifier-gate-publication-1.schema.json",
+            "sha256": "sha256:4740f86856960321464a091f8653fbf40f9fba53b194b095119fcba4f40b85d9"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-1.schema.json",
+            "sha256": "sha256:8efc4a6c5492102b8c7708af82f69be478d844046cff5e96d83c605d53dfc0e1"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-2.schema.json",
+            "sha256": "sha256:2649336cfc826f636636d52bf798b32e43c21586738c7662df023e83874c5e93"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-capacity-2.schema.json",
+            "sha256": "sha256:648231e80bdf4a07de885635fb6c133d3f3a8caeac170ffac42197698d8a95b5"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-publication-rejected-1.schema.json",
+            "sha256": "sha256:d6024c06b462f136bae42103d4ed77386669f2430f3a04275fa099e25a836742"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-manifest-refresh-blocked-1.schema.json",
+            "sha256": "sha256:0fd15dffb7a4b5d6bdf10f7983f66d4f30b7895746f3cc8172975962888c2c4a"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-preparation-bundle-1.schema.json",
+            "sha256": "sha256:3d073e4217dff36b46381c5ee02d9216f2418a52f5521a47881020a620e8de6a"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-workflow-policy-1.schema.json",
+            "sha256": "sha256:f01393396d6e2f0b6211e851fc95b3f8515f5a5ce227d2b5769e2004e964522c"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-quality-profile-1.schema.json",
+            "sha256": "sha256:3bd66721474d03c741060bd31e9af181243c079abf87489370b1ddf1ce1ce386"
+          },
+          {
+            "path": "src/verifier/standard/PACKAGE_POLISH.md",
+            "sha256": "sha256:b53d02d669d9992d0e5a0296248711182ba0e22242230e9fe572b174f90a07da"
+          },
+          {
+            "path": "src/verifier/standard/POLISHED_ARTIFACTS.md",
+            "sha256": "sha256:d29aef2e55e7cb33ea19e57dba2337717c05e8511e575cc746b900fc0c8eea11"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVENTORY.md",
+            "sha256": "sha256:3b936cc5c11bc3e0fefaa7d248fa9bac87416dbb047f37ec285f50fe6e006a5a"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVENTORY_AUTHORITY.md",
+            "sha256": "sha256:e70bc580460ca332fce0984ce2358ba888733588ec0bae1c7727648adc050cb1"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVOCATION_LEDGER.md",
+            "sha256": "sha256:09b6b9f84fc403a5563f5408d5cbf0de416d8760b7d3ed4ec30c01dc78f21317"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_PUBLIC_AUTHORITY.md",
+            "sha256": "sha256:4d86ab063ff29f2049d4af3773f02dbd354287a9f457f24216ccc02b292d5f20"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_REQUIREMENTS.md",
+            "sha256": "sha256:da60150d4effb2a2cc885667460a09811d35f0cbe1cc0b74f16c5cb66c9904ff"
+          }
+        ],
+        "reason": "vstd-package-polish-assets (Package-polish inventory, applicability, authority, preparation, finding, and retained-report contract.) applies as POLICY. Its rule selection, authority, defaults, and enforcement points decide whether a consequential operation may proceed. Audited semantic basis: vstd-package-polish-assets owns Package-polish inventory, applicability, authority, preparation, finding, and retained-report contract. Exact current source-byte denominator: 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/digest denominator is carried by evidence. Fixed operands: none. Necessity: Polish decisions depend on selected inventory, reason, evidence, authority, and preparation precedence rather than the presence of a report-shaped document. Consequence boundary: Static requirements and schemas do not run a gate, authenticate an invocation, make preparation atomic, or establish any polish tier. This Tier-0 declaration names the reviewed exact-source boundary only; mechanism execution, semantic truth, and Tier-1-plus fulfillment remain unestablished."
+      },
+      "POLICY-0.2-authority-and-exceptions": {
+        "declaration": {
+          "activation": "vstd-package-polish-assets declaration basis sha256:7d9687e8f7c200c819fe2a1d806617ef27b6c4f58453e350ab68d677f32a9dbe binds exact source 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/digest denominator is carried by evidence; source role, necessity, consequence boundary, operands, and path set are hash-bound; declaration text alone establishes no execution truth. Field declaration: vstd-package-polish-assets (Package-polish inventory, applicability, authority, preparation, finding, and retained-report contract.) includes only states explicitly represented by the owned sources; unobserved runtime or external states remain UNKNOWN.",
+          "authority": "vstd-package-polish-assets declaration basis sha256:7d9687e8f7c200c819fe2a1d806617ef27b6c4f58453e350ab68d677f32a9dbe binds exact source 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/digest denominator is carried by evidence; source role, necessity, consequence boundary, operands, and path set are hash-bound; declaration text alone establishes no execution truth. Field declaration: vstd-package-polish-assets (Package-polish inventory, applicability, authority, preparation, finding, and retained-report contract.) has only caller invocation and source-declared authority. Ownership review grants no human, legal, physical, financial, or release authority.",
+          "exceptions": "vstd-package-polish-assets declaration basis sha256:7d9687e8f7c200c819fe2a1d806617ef27b6c4f58453e350ab68d677f32a9dbe binds exact source 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/digest denominator is carried by evidence; source role, necessity, consequence boundary, operands, and path set are hash-bound; declaration text alone establishes no execution truth. Field declaration: vstd-package-polish-assets (Package-polish inventory, applicability, authority, preparation, finding, and retained-report contract.) is bounded by limits explicit in its exact source and declared role. Missing limits are not invented by this review.",
+          "revisions": "vstd-package-polish-assets declaration basis sha256:7d9687e8f7c200c819fe2a1d806617ef27b6c4f58453e350ab68d677f32a9dbe binds exact source 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/digest denominator is carried by evidence; source role, necessity, consequence boundary, operands, and path set are hash-bound; declaration text alone establishes no execution truth. Field declaration: vstd-package-polish-assets (Package-polish inventory, applicability, authority, preparation, finding, and retained-report contract.) is represented by current bytes at 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/digest denominator is carried by evidence; the review binds those bytes but does not execute or validate them."
+        },
+        "evidence": [
+          {
+            "path": "src/verifier/schemas/verifier-gate-publication-1.schema.json",
+            "sha256": "sha256:4740f86856960321464a091f8653fbf40f9fba53b194b095119fcba4f40b85d9"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-1.schema.json",
+            "sha256": "sha256:8efc4a6c5492102b8c7708af82f69be478d844046cff5e96d83c605d53dfc0e1"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-2.schema.json",
+            "sha256": "sha256:2649336cfc826f636636d52bf798b32e43c21586738c7662df023e83874c5e93"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-capacity-2.schema.json",
+            "sha256": "sha256:648231e80bdf4a07de885635fb6c133d3f3a8caeac170ffac42197698d8a95b5"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-publication-rejected-1.schema.json",
+            "sha256": "sha256:d6024c06b462f136bae42103d4ed77386669f2430f3a04275fa099e25a836742"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-manifest-refresh-blocked-1.schema.json",
+            "sha256": "sha256:0fd15dffb7a4b5d6bdf10f7983f66d4f30b7895746f3cc8172975962888c2c4a"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-preparation-bundle-1.schema.json",
+            "sha256": "sha256:3d073e4217dff36b46381c5ee02d9216f2418a52f5521a47881020a620e8de6a"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-workflow-policy-1.schema.json",
+            "sha256": "sha256:f01393396d6e2f0b6211e851fc95b3f8515f5a5ce227d2b5769e2004e964522c"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-quality-profile-1.schema.json",
+            "sha256": "sha256:3bd66721474d03c741060bd31e9af181243c079abf87489370b1ddf1ce1ce386"
+          },
+          {
+            "path": "src/verifier/standard/PACKAGE_POLISH.md",
+            "sha256": "sha256:b53d02d669d9992d0e5a0296248711182ba0e22242230e9fe572b174f90a07da"
+          },
+          {
+            "path": "src/verifier/standard/POLISHED_ARTIFACTS.md",
+            "sha256": "sha256:d29aef2e55e7cb33ea19e57dba2337717c05e8511e575cc746b900fc0c8eea11"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVENTORY.md",
+            "sha256": "sha256:3b936cc5c11bc3e0fefaa7d248fa9bac87416dbb047f37ec285f50fe6e006a5a"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVENTORY_AUTHORITY.md",
+            "sha256": "sha256:e70bc580460ca332fce0984ce2358ba888733588ec0bae1c7727648adc050cb1"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVOCATION_LEDGER.md",
+            "sha256": "sha256:09b6b9f84fc403a5563f5408d5cbf0de416d8760b7d3ed4ec30c01dc78f21317"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_PUBLIC_AUTHORITY.md",
+            "sha256": "sha256:4d86ab063ff29f2049d4af3773f02dbd354287a9f457f24216ccc02b292d5f20"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_REQUIREMENTS.md",
+            "sha256": "sha256:da60150d4effb2a2cc885667460a09811d35f0cbe1cc0b74f16c5cb66c9904ff"
+          }
+        ],
+        "reason": "vstd-package-polish-assets (Package-polish inventory, applicability, authority, preparation, finding, and retained-report contract.) applies as POLICY. Its rule selection, authority, defaults, and enforcement points decide whether a consequential operation may proceed. Audited semantic basis: vstd-package-polish-assets owns Package-polish inventory, applicability, authority, preparation, finding, and retained-report contract. Exact current source-byte denominator: 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/digest denominator is carried by evidence. Fixed operands: none. Necessity: Polish decisions depend on selected inventory, reason, evidence, authority, and preparation precedence rather than the presence of a report-shaped document. Consequence boundary: Static requirements and schemas do not run a gate, authenticate an invocation, make preparation atomic, or establish any polish tier. This Tier-0 declaration names the reviewed exact-source boundary only; mechanism execution, semantic truth, and Tier-1-plus fulfillment remain unestablished."
+      },
+      "POLICY-0.3-enforcement-and-decisions": {
+        "declaration": {
+          "bypass_handling": "vstd-package-polish-assets declaration basis sha256:7d9687e8f7c200c819fe2a1d806617ef27b6c4f58453e350ab68d677f32a9dbe binds exact source 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/digest denominator is carried by evidence; source role, necessity, consequence boundary, operands, and path set are hash-bound; declaration text alone establishes no execution truth. Field declaration: vstd-package-polish-assets (Package-polish inventory, applicability, authority, preparation, finding, and retained-report contract.) is bounded by limits explicit in its exact source and declared role. Missing limits are not invented by this review.",
+          "decision_evidence": "vstd-package-polish-assets declaration basis sha256:7d9687e8f7c200c819fe2a1d806617ef27b6c4f58453e350ab68d677f32a9dbe binds exact source 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/digest denominator is carried by evidence; source role, necessity, consequence boundary, operands, and path set are hash-bound; declaration text alone establishes no execution truth. Field declaration: vstd-package-polish-assets (Package-polish inventory, applicability, authority, preparation, finding, and retained-report contract.) exposes only source-defined return values, records, or diagnostics; they are not promoted to semantic or external-world truth.",
+          "enforcement_points": "vstd-package-polish-assets declaration basis sha256:7d9687e8f7c200c819fe2a1d806617ef27b6c4f58453e350ab68d677f32a9dbe binds exact source 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/digest denominator is carried by evidence; source role, necessity, consequence boundary, operands, and path set are hash-bound; declaration text alone establishes no execution truth. Field declaration: vstd-package-polish-assets (Package-polish inventory, applicability, authority, preparation, finding, and retained-report contract.) is represented by current bytes at 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/digest denominator is carried by evidence; the review binds those bytes but does not execute or validate them.",
+          "unavailable_behavior": "vstd-package-polish-assets declaration basis sha256:7d9687e8f7c200c819fe2a1d806617ef27b6c4f58453e350ab68d677f32a9dbe binds exact source 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/digest denominator is carried by evidence; source role, necessity, consequence boundary, operands, and path set are hash-bound; declaration text alone establishes no execution truth. Field declaration: vstd-package-polish-assets (Package-polish inventory, applicability, authority, preparation, finding, and retained-report contract.) treats invalid, unavailable, contradictory, partial, or stale inputs as refusal or UNKNOWN rather than silently inferring success."
+        },
+        "evidence": [
+          {
+            "path": "src/verifier/schemas/verifier-gate-publication-1.schema.json",
+            "sha256": "sha256:4740f86856960321464a091f8653fbf40f9fba53b194b095119fcba4f40b85d9"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-1.schema.json",
+            "sha256": "sha256:8efc4a6c5492102b8c7708af82f69be478d844046cff5e96d83c605d53dfc0e1"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-2.schema.json",
+            "sha256": "sha256:2649336cfc826f636636d52bf798b32e43c21586738c7662df023e83874c5e93"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-capacity-2.schema.json",
+            "sha256": "sha256:648231e80bdf4a07de885635fb6c133d3f3a8caeac170ffac42197698d8a95b5"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-publication-rejected-1.schema.json",
+            "sha256": "sha256:d6024c06b462f136bae42103d4ed77386669f2430f3a04275fa099e25a836742"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-manifest-refresh-blocked-1.schema.json",
+            "sha256": "sha256:0fd15dffb7a4b5d6bdf10f7983f66d4f30b7895746f3cc8172975962888c2c4a"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-preparation-bundle-1.schema.json",
+            "sha256": "sha256:3d073e4217dff36b46381c5ee02d9216f2418a52f5521a47881020a620e8de6a"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-workflow-policy-1.schema.json",
+            "sha256": "sha256:f01393396d6e2f0b6211e851fc95b3f8515f5a5ce227d2b5769e2004e964522c"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-quality-profile-1.schema.json",
+            "sha256": "sha256:3bd66721474d03c741060bd31e9af181243c079abf87489370b1ddf1ce1ce386"
+          },
+          {
+            "path": "src/verifier/standard/PACKAGE_POLISH.md",
+            "sha256": "sha256:b53d02d669d9992d0e5a0296248711182ba0e22242230e9fe572b174f90a07da"
+          },
+          {
+            "path": "src/verifier/standard/POLISHED_ARTIFACTS.md",
+            "sha256": "sha256:d29aef2e55e7cb33ea19e57dba2337717c05e8511e575cc746b900fc0c8eea11"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVENTORY.md",
+            "sha256": "sha256:3b936cc5c11bc3e0fefaa7d248fa9bac87416dbb047f37ec285f50fe6e006a5a"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVENTORY_AUTHORITY.md",
+            "sha256": "sha256:e70bc580460ca332fce0984ce2358ba888733588ec0bae1c7727648adc050cb1"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVOCATION_LEDGER.md",
+            "sha256": "sha256:09b6b9f84fc403a5563f5408d5cbf0de416d8760b7d3ed4ec30c01dc78f21317"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_PUBLIC_AUTHORITY.md",
+            "sha256": "sha256:4d86ab063ff29f2049d4af3773f02dbd354287a9f457f24216ccc02b292d5f20"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_REQUIREMENTS.md",
+            "sha256": "sha256:da60150d4effb2a2cc885667460a09811d35f0cbe1cc0b74f16c5cb66c9904ff"
+          }
+        ],
+        "reason": "vstd-package-polish-assets (Package-polish inventory, applicability, authority, preparation, finding, and retained-report contract.) applies as POLICY. Its rule selection, authority, defaults, and enforcement points decide whether a consequential operation may proceed. Audited semantic basis: vstd-package-polish-assets owns Package-polish inventory, applicability, authority, preparation, finding, and retained-report contract. Exact current source-byte denominator: 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/digest denominator is carried by evidence. Fixed operands: none. Necessity: Polish decisions depend on selected inventory, reason, evidence, authority, and preparation precedence rather than the presence of a report-shaped document. Consequence boundary: Static requirements and schemas do not run a gate, authenticate an invocation, make preparation atomic, or establish any polish tier. This Tier-0 declaration names the reviewed exact-source boundary only; mechanism execution, semantic truth, and Tier-1-plus fulfillment remain unestablished."
+      },
+      "PROTOCOL-0.1-participants-and-states": {
+        "declaration": {
+          "participants": "vstd-package-polish-assets declaration basis sha256:7d9687e8f7c200c819fe2a1d806617ef27b6c4f58453e350ab68d677f32a9dbe binds exact source 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/digest denominator is carried by evidence; source role, necessity, consequence boundary, operands, and path set are hash-bound; declaration text alone establishes no execution truth. Field declaration: vstd-package-polish-assets (Package-polish inventory, applicability, authority, preparation, finding, and retained-report contract.) represents the direct caller, the path owner, and only participants explicitly named by those sources; no external identity is inferred.",
+          "roles": "vstd-package-polish-assets declaration basis sha256:7d9687e8f7c200c819fe2a1d806617ef27b6c4f58453e350ab68d677f32a9dbe binds exact source 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/digest denominator is carried by evidence; source role, necessity, consequence boundary, operands, and path set are hash-bound; declaration text alone establishes no execution truth. Field declaration: vstd-package-polish-assets (Package-polish inventory, applicability, authority, preparation, finding, and retained-report contract.) is reviewed only as the path-owned source role declared by the audited partition. Its exact source denominator is 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/digest denominator is carried by evidence.",
+          "states": "vstd-package-polish-assets declaration basis sha256:7d9687e8f7c200c819fe2a1d806617ef27b6c4f58453e350ab68d677f32a9dbe binds exact source 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/digest denominator is carried by evidence; source role, necessity, consequence boundary, operands, and path set are hash-bound; declaration text alone establishes no execution truth. Field declaration: vstd-package-polish-assets (Package-polish inventory, applicability, authority, preparation, finding, and retained-report contract.) includes only states explicitly represented by the owned sources; unobserved runtime or external states remain UNKNOWN.",
+          "transitions": "vstd-package-polish-assets declaration basis sha256:7d9687e8f7c200c819fe2a1d806617ef27b6c4f58453e350ab68d677f32a9dbe binds exact source 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/digest denominator is carried by evidence; source role, necessity, consequence boundary, operands, and path set are hash-bound; declaration text alone establishes no execution truth. Field declaration: vstd-package-polish-assets (Package-polish inventory, applicability, authority, preparation, finding, and retained-report contract.) uses only order explicitly represented by its source-defined calls, records, or dependencies; no global temporal order is inferred."
+        },
+        "evidence": [
+          {
+            "path": "src/verifier/schemas/verifier-gate-publication-1.schema.json",
+            "sha256": "sha256:4740f86856960321464a091f8653fbf40f9fba53b194b095119fcba4f40b85d9"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-1.schema.json",
+            "sha256": "sha256:8efc4a6c5492102b8c7708af82f69be478d844046cff5e96d83c605d53dfc0e1"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-2.schema.json",
+            "sha256": "sha256:2649336cfc826f636636d52bf798b32e43c21586738c7662df023e83874c5e93"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-capacity-2.schema.json",
+            "sha256": "sha256:648231e80bdf4a07de885635fb6c133d3f3a8caeac170ffac42197698d8a95b5"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-publication-rejected-1.schema.json",
+            "sha256": "sha256:d6024c06b462f136bae42103d4ed77386669f2430f3a04275fa099e25a836742"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-manifest-refresh-blocked-1.schema.json",
+            "sha256": "sha256:0fd15dffb7a4b5d6bdf10f7983f66d4f30b7895746f3cc8172975962888c2c4a"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-preparation-bundle-1.schema.json",
+            "sha256": "sha256:3d073e4217dff36b46381c5ee02d9216f2418a52f5521a47881020a620e8de6a"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-workflow-policy-1.schema.json",
+            "sha256": "sha256:f01393396d6e2f0b6211e851fc95b3f8515f5a5ce227d2b5769e2004e964522c"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-quality-profile-1.schema.json",
+            "sha256": "sha256:3bd66721474d03c741060bd31e9af181243c079abf87489370b1ddf1ce1ce386"
+          },
+          {
+            "path": "src/verifier/standard/PACKAGE_POLISH.md",
+            "sha256": "sha256:b53d02d669d9992d0e5a0296248711182ba0e22242230e9fe572b174f90a07da"
+          },
+          {
+            "path": "src/verifier/standard/POLISHED_ARTIFACTS.md",
+            "sha256": "sha256:d29aef2e55e7cb33ea19e57dba2337717c05e8511e575cc746b900fc0c8eea11"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVENTORY.md",
+            "sha256": "sha256:3b936cc5c11bc3e0fefaa7d248fa9bac87416dbb047f37ec285f50fe6e006a5a"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVENTORY_AUTHORITY.md",
+            "sha256": "sha256:e70bc580460ca332fce0984ce2358ba888733588ec0bae1c7727648adc050cb1"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVOCATION_LEDGER.md",
+            "sha256": "sha256:09b6b9f84fc403a5563f5408d5cbf0de416d8760b7d3ed4ec30c01dc78f21317"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_PUBLIC_AUTHORITY.md",
+            "sha256": "sha256:4d86ab063ff29f2049d4af3773f02dbd354287a9f457f24216ccc02b292d5f20"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_REQUIREMENTS.md",
+            "sha256": "sha256:da60150d4effb2a2cc885667460a09811d35f0cbe1cc0b74f16c5cb66c9904ff"
+          }
+        ],
+        "reason": "vstd-package-polish-assets (Package-polish inventory, applicability, authority, preparation, finding, and retained-report contract.) applies as PROTOCOL. Its participants exchange ordered requests/responses across a process or remote boundary with explicit compatibility and failure states. Audited semantic basis: vstd-package-polish-assets owns Package-polish inventory, applicability, authority, preparation, finding, and retained-report contract. Exact current source-byte denominator: 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/digest denominator is carried by evidence. Fixed operands: none. Necessity: Polish decisions depend on selected inventory, reason, evidence, authority, and preparation precedence rather than the presence of a report-shaped document. Consequence boundary: Static requirements and schemas do not run a gate, authenticate an invocation, make preparation atomic, or establish any polish tier. This Tier-0 declaration names the reviewed exact-source boundary only; mechanism execution, semantic truth, and Tier-1-plus fulfillment remain unestablished."
+      },
+      "PROTOCOL-0.2-ordering-and-replay": {
+        "declaration": {
+          "compatibility": "vstd-package-polish-assets declaration basis sha256:7d9687e8f7c200c819fe2a1d806617ef27b6c4f58453e350ab68d677f32a9dbe binds exact source 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/digest denominator is carried by evidence; source role, necessity, consequence boundary, operands, and path set are hash-bound; declaration text alone establishes no execution truth. Field declaration: vstd-package-polish-assets (Package-polish inventory, applicability, authority, preparation, finding, and retained-report contract.) is represented by current bytes at 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/digest denominator is carried by evidence; the review binds those bytes but does not execute or validate them.",
+          "message_authority": "vstd-package-polish-assets declaration basis sha256:7d9687e8f7c200c819fe2a1d806617ef27b6c4f58453e350ab68d677f32a9dbe binds exact source 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/digest denominator is carried by evidence; source role, necessity, consequence boundary, operands, and path set are hash-bound; declaration text alone establishes no execution truth. Field declaration: vstd-package-polish-assets (Package-polish inventory, applicability, authority, preparation, finding, and retained-report contract.) has only caller invocation and source-declared authority. Ownership review grants no human, legal, physical, financial, or release authority.",
+          "ordering": "vstd-package-polish-assets declaration basis sha256:7d9687e8f7c200c819fe2a1d806617ef27b6c4f58453e350ab68d677f32a9dbe binds exact source 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/digest denominator is carried by evidence; source role, necessity, consequence boundary, operands, and path set are hash-bound; declaration text alone establishes no execution truth. Field declaration: vstd-package-polish-assets (Package-polish inventory, applicability, authority, preparation, finding, and retained-report contract.) uses only order explicitly represented by its source-defined calls, records, or dependencies; no global temporal order is inferred.",
+          "replay": "vstd-package-polish-assets declaration basis sha256:7d9687e8f7c200c819fe2a1d806617ef27b6c4f58453e350ab68d677f32a9dbe binds exact source 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/digest denominator is carried by evidence; source role, necessity, consequence boundary, operands, and path set are hash-bound; declaration text alone establishes no execution truth. Field declaration: vstd-package-polish-assets (Package-polish inventory, applicability, authority, preparation, finding, and retained-report contract.) has no inferred retry or idempotency guarantee. A repeat is a fresh source-bound invocation unless the owned source says otherwise."
+        },
+        "evidence": [
+          {
+            "path": "src/verifier/schemas/verifier-gate-publication-1.schema.json",
+            "sha256": "sha256:4740f86856960321464a091f8653fbf40f9fba53b194b095119fcba4f40b85d9"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-1.schema.json",
+            "sha256": "sha256:8efc4a6c5492102b8c7708af82f69be478d844046cff5e96d83c605d53dfc0e1"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-2.schema.json",
+            "sha256": "sha256:2649336cfc826f636636d52bf798b32e43c21586738c7662df023e83874c5e93"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-capacity-2.schema.json",
+            "sha256": "sha256:648231e80bdf4a07de885635fb6c133d3f3a8caeac170ffac42197698d8a95b5"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-publication-rejected-1.schema.json",
+            "sha256": "sha256:d6024c06b462f136bae42103d4ed77386669f2430f3a04275fa099e25a836742"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-manifest-refresh-blocked-1.schema.json",
+            "sha256": "sha256:0fd15dffb7a4b5d6bdf10f7983f66d4f30b7895746f3cc8172975962888c2c4a"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-preparation-bundle-1.schema.json",
+            "sha256": "sha256:3d073e4217dff36b46381c5ee02d9216f2418a52f5521a47881020a620e8de6a"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-workflow-policy-1.schema.json",
+            "sha256": "sha256:f01393396d6e2f0b6211e851fc95b3f8515f5a5ce227d2b5769e2004e964522c"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-quality-profile-1.schema.json",
+            "sha256": "sha256:3bd66721474d03c741060bd31e9af181243c079abf87489370b1ddf1ce1ce386"
+          },
+          {
+            "path": "src/verifier/standard/PACKAGE_POLISH.md",
+            "sha256": "sha256:b53d02d669d9992d0e5a0296248711182ba0e22242230e9fe572b174f90a07da"
+          },
+          {
+            "path": "src/verifier/standard/POLISHED_ARTIFACTS.md",
+            "sha256": "sha256:d29aef2e55e7cb33ea19e57dba2337717c05e8511e575cc746b900fc0c8eea11"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVENTORY.md",
+            "sha256": "sha256:3b936cc5c11bc3e0fefaa7d248fa9bac87416dbb047f37ec285f50fe6e006a5a"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVENTORY_AUTHORITY.md",
+            "sha256": "sha256:e70bc580460ca332fce0984ce2358ba888733588ec0bae1c7727648adc050cb1"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVOCATION_LEDGER.md",
+            "sha256": "sha256:09b6b9f84fc403a5563f5408d5cbf0de416d8760b7d3ed4ec30c01dc78f21317"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_PUBLIC_AUTHORITY.md",
+            "sha256": "sha256:4d86ab063ff29f2049d4af3773f02dbd354287a9f457f24216ccc02b292d5f20"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_REQUIREMENTS.md",
+            "sha256": "sha256:da60150d4effb2a2cc885667460a09811d35f0cbe1cc0b74f16c5cb66c9904ff"
+          }
+        ],
+        "reason": "vstd-package-polish-assets (Package-polish inventory, applicability, authority, preparation, finding, and retained-report contract.) applies as PROTOCOL. Its participants exchange ordered requests/responses across a process or remote boundary with explicit compatibility and failure states. Audited semantic basis: vstd-package-polish-assets owns Package-polish inventory, applicability, authority, preparation, finding, and retained-report contract. Exact current source-byte denominator: 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/digest denominator is carried by evidence. Fixed operands: none. Necessity: Polish decisions depend on selected inventory, reason, evidence, authority, and preparation precedence rather than the presence of a report-shaped document. Consequence boundary: Static requirements and schemas do not run a gate, authenticate an invocation, make preparation atomic, or establish any polish tier. This Tier-0 declaration names the reviewed exact-source boundary only; mechanism execution, semantic truth, and Tier-1-plus fulfillment remain unestablished."
+      },
+      "PROTOCOL-0.3-failures-and-progress": {
+        "declaration": {
+          "failure_assumptions": "vstd-package-polish-assets declaration basis sha256:7d9687e8f7c200c819fe2a1d806617ef27b6c4f58453e350ab68d677f32a9dbe binds exact source 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/digest denominator is carried by evidence; source role, necessity, consequence boundary, operands, and path set are hash-bound; declaration text alone establishes no execution truth. Field declaration: vstd-package-polish-assets (Package-polish inventory, applicability, authority, preparation, finding, and retained-report contract.) treats invalid, unavailable, contradictory, partial, or stale inputs as refusal or UNKNOWN rather than silently inferring success.",
+          "liveness": "vstd-package-polish-assets declaration basis sha256:7d9687e8f7c200c819fe2a1d806617ef27b6c4f58453e350ab68d677f32a9dbe binds exact source 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/digest denominator is carried by evidence; source role, necessity, consequence boundary, operands, and path set are hash-bound; declaration text alone establishes no execution truth. Field declaration: vstd-package-polish-assets (Package-polish inventory, applicability, authority, preparation, finding, and retained-report contract.) has only timestamps, ordering, or timeouts explicitly represented by the owned source; no liveness or physical-clock guarantee is inferred.",
+          "recovery": "vstd-package-polish-assets declaration basis sha256:7d9687e8f7c200c819fe2a1d806617ef27b6c4f58453e350ab68d677f32a9dbe binds exact source 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/digest denominator is carried by evidence; source role, necessity, consequence boundary, operands, and path set are hash-bound; declaration text alone establishes no execution truth. Field declaration: vstd-package-polish-assets (Package-polish inventory, applicability, authority, preparation, finding, and retained-report contract.) recovers only through a fresh bounded invocation or an explicit source-defined recovery path; no rollback or repair is invented.",
+          "safety": "vstd-package-polish-assets declaration basis sha256:7d9687e8f7c200c819fe2a1d806617ef27b6c4f58453e350ab68d677f32a9dbe binds exact source 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/digest denominator is carried by evidence; source role, necessity, consequence boundary, operands, and path set are hash-bound; declaration text alone establishes no execution truth. Field declaration: vstd-package-polish-assets (Package-polish inventory, applicability, authority, preparation, finding, and retained-report contract.) is bounded by limits explicit in its exact source and declared role. Missing limits are not invented by this review."
+        },
+        "evidence": [
+          {
+            "path": "src/verifier/schemas/verifier-gate-publication-1.schema.json",
+            "sha256": "sha256:4740f86856960321464a091f8653fbf40f9fba53b194b095119fcba4f40b85d9"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-1.schema.json",
+            "sha256": "sha256:8efc4a6c5492102b8c7708af82f69be478d844046cff5e96d83c605d53dfc0e1"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-2.schema.json",
+            "sha256": "sha256:2649336cfc826f636636d52bf798b32e43c21586738c7662df023e83874c5e93"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-capacity-2.schema.json",
+            "sha256": "sha256:648231e80bdf4a07de885635fb6c133d3f3a8caeac170ffac42197698d8a95b5"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-manifest-package-polish-publication-rejected-1.schema.json",
+            "sha256": "sha256:d6024c06b462f136bae42103d4ed77386669f2430f3a04275fa099e25a836742"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-manifest-refresh-blocked-1.schema.json",
+            "sha256": "sha256:0fd15dffb7a4b5d6bdf10f7983f66d4f30b7895746f3cc8172975962888c2c4a"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-preparation-bundle-1.schema.json",
+            "sha256": "sha256:3d073e4217dff36b46381c5ee02d9216f2418a52f5521a47881020a620e8de6a"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-polish-workflow-policy-1.schema.json",
+            "sha256": "sha256:f01393396d6e2f0b6211e851fc95b3f8515f5a5ce227d2b5769e2004e964522c"
+          },
+          {
+            "path": "src/verifier/schemas/verifier-quality-profile-1.schema.json",
+            "sha256": "sha256:3bd66721474d03c741060bd31e9af181243c079abf87489370b1ddf1ce1ce386"
+          },
+          {
+            "path": "src/verifier/standard/PACKAGE_POLISH.md",
+            "sha256": "sha256:b53d02d669d9992d0e5a0296248711182ba0e22242230e9fe572b174f90a07da"
+          },
+          {
+            "path": "src/verifier/standard/POLISHED_ARTIFACTS.md",
+            "sha256": "sha256:d29aef2e55e7cb33ea19e57dba2337717c05e8511e575cc746b900fc0c8eea11"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVENTORY.md",
+            "sha256": "sha256:3b936cc5c11bc3e0fefaa7d248fa9bac87416dbb047f37ec285f50fe6e006a5a"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVENTORY_AUTHORITY.md",
+            "sha256": "sha256:e70bc580460ca332fce0984ce2358ba888733588ec0bae1c7727648adc050cb1"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_INVOCATION_LEDGER.md",
+            "sha256": "sha256:09b6b9f84fc403a5563f5408d5cbf0de416d8760b7d3ed4ec30c01dc78f21317"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_PUBLIC_AUTHORITY.md",
+            "sha256": "sha256:4d86ab063ff29f2049d4af3773f02dbd354287a9f457f24216ccc02b292d5f20"
+          },
+          {
+            "path": "src/verifier/standard/POLISH_REQUIREMENTS.md",
+            "sha256": "sha256:da60150d4effb2a2cc885667460a09811d35f0cbe1cc0b74f16c5cb66c9904ff"
+          }
+        ],
+        "reason": "vstd-package-polish-assets (Package-polish inventory, applicability, authority, preparation, finding, and retained-report contract.) applies as PROTOCOL. Its participants exchange ordered requests/responses across a process or remote boundary with explicit compatibility and failure states. Audited semantic basis: vstd-package-polish-assets owns Package-polish inventory, applicability, authority, preparation, finding, and retained-report contract. Exact current source-byte denominator: 16 exact paths bound by sha256:1f362ca8c50fb4883841bfef5107d64c1fd7df307a5c6abd16ad31f7d43ff80e; the complete current path/digest denominator is carried by evidence. Fixed operands: none. Necessity: Polish decisions depend on selected inventory, reason, evidence, authority, and preparation precedence rather than the presence of a report-shaped document. Consequence boundary: Static requirements and schemas do not run a gate, authenticate an invocation, make preparation atomic, or establish any polish tier. This Tier-0 declaration names the reviewed exact-source boundary only; mechanism execution, semantic truth, and Tier-1-plus fulfillment remain unestablished."
+      }
+    },
+    "operands": {},
+    "payload": {
+      "representation_role": "Package-polish inventory, applicability, authority, preparation, finding, and retained-report contract."
+    },
+    "reason": "Polish decisions depend on selected inventory, reason, evidence, authority, and preparation precedence rather than the presence of a report-shaped document. Boundary: Static requirements and schemas do not run a gate, authenticate an invocation, make preparation atomic, or establish any polish tier.",
+    "specializations": [
+      "PROTOCOL"
+    ],
+    "surfaces": [
+      "file:src/verifier/schemas/verifier-gate-publication-1.schema.json",
+      "file:src/verifier/schemas/verifier-manifest-package-polish-1.schema.json",
+      "file:src/verifier/schemas/verifier-manifest-package-polish-2.schema.json",
+      "file:src/verifier/schemas/verifier-manifest-package-polish-capacity-2.schema.json",
+      "file:src/verifier/schemas/verifier-manifest-package-polish-publication-rejected-1.schema.json",
+      "file:src/verifier/schemas/verifier-polish-manifest-refresh-blocked-1.schema.json",
+      "file:src/verifier/schemas/verifier-polish-preparation-bundle-1.schema.json",
+      "file:src/verifier/schemas/verifier-polish-workflow-policy-1.schema.json",
+      "file:src/verifier/schemas/verifier-quality-profile-1.schema.json",
+      "file:src/verifier/standard/PACKAGE_POLISH.md",
+      "file:src/verifier/standard/POLISHED_ARTIFACTS.md",
+      "file:src/verifier/standard/POLISH_INVENTORY.md",
+      "file:src/verifier/standard/POLISH_INVENTORY_AUTHORITY.md",
+      "file:src/verifier/standard/POLISH_INVOCATION_LEDGER.md",
+      "file:src/verifier/standard/POLISH_PUBLIC_AUTHORITY.md",
+      "file:src/verifier/standard/POLISH_REQUIREMENTS.md"
+    ]
+  },
+  "retained_path_identities": {
+    "src/verifier/schemas/verifier-gate-publication-1.schema.json": [
+      "byte-exact",
+      "sha256:4740f86856960321464a091f8653fbf40f9fba53b194b095119fcba4f40b85d9"
+    ],
+    "src/verifier/schemas/verifier-manifest-package-polish-1.schema.json": [
+      "byte-exact",
+      "sha256:8efc4a6c5492102b8c7708af82f69be478d844046cff5e96d83c605d53dfc0e1"
+    ],
+    "src/verifier/schemas/verifier-manifest-package-polish-2.schema.json": [
+      "byte-exact",
+      "sha256:2649336cfc826f636636d52bf798b32e43c21586738c7662df023e83874c5e93"
+    ],
+    "src/verifier/schemas/verifier-manifest-package-polish-capacity-2.schema.json": [
+      "byte-exact",
+      "sha256:648231e80bdf4a07de885635fb6c133d3f3a8caeac170ffac42197698d8a95b5"
+    ],
+    "src/verifier/schemas/verifier-manifest-package-polish-publication-rejected-1.schema.json": [
+      "byte-exact",
+      "sha256:d6024c06b462f136bae42103d4ed77386669f2430f3a04275fa099e25a836742"
+    ],
+    "src/verifier/schemas/verifier-polish-manifest-refresh-blocked-1.schema.json": [
+      "byte-exact",
+      "sha256:0fd15dffb7a4b5d6bdf10f7983f66d4f30b7895746f3cc8172975962888c2c4a"
+    ],
+    "src/verifier/schemas/verifier-polish-preparation-bundle-1.schema.json": [
+      "byte-exact",
+      "sha256:3d073e4217dff36b46381c5ee02d9216f2418a52f5521a47881020a620e8de6a"
+    ],
+    "src/verifier/schemas/verifier-polish-workflow-policy-1.schema.json": [
+      "byte-exact",
+      "sha256:f01393396d6e2f0b6211e851fc95b3f8515f5a5ce227d2b5769e2004e964522c"
+    ],
+    "src/verifier/schemas/verifier-quality-profile-1.schema.json": [
+      "byte-exact",
+      "sha256:3bd66721474d03c741060bd31e9af181243c079abf87489370b1ddf1ce1ce386"
+    ],
+    "src/verifier/standard/PACKAGE_POLISH.md": [
+      "byte-exact",
+      "sha256:b53d02d669d9992d0e5a0296248711182ba0e22242230e9fe572b174f90a07da"
+    ],
+    "src/verifier/standard/POLISHED_ARTIFACTS.md": [
+      "byte-exact",
+      "sha256:d29aef2e55e7cb33ea19e57dba2337717c05e8511e575cc746b900fc0c8eea11"
+    ],
+    "src/verifier/standard/POLISH_INVENTORY.md": [
+      "byte-exact",
+      "sha256:3b936cc5c11bc3e0fefaa7d248fa9bac87416dbb047f37ec285f50fe6e006a5a"
+    ],
+    "src/verifier/standard/POLISH_INVENTORY_AUTHORITY.md": [
+      "byte-exact",
+      "sha256:e70bc580460ca332fce0984ce2358ba888733588ec0bae1c7727648adc050cb1"
+    ],
+    "src/verifier/standard/POLISH_INVOCATION_LEDGER.md": [
+      "byte-exact",
+      "sha256:09b6b9f84fc403a5563f5408d5cbf0de416d8760b7d3ed4ec30c01dc78f21317"
+    ],
+    "src/verifier/standard/POLISH_PUBLIC_AUTHORITY.md": [
+      "byte-exact",
+      "sha256:4d86ab063ff29f2049d4af3773f02dbd354287a9f457f24216ccc02b292d5f20"
+    ],
+    "src/verifier/standard/POLISH_REQUIREMENTS.md": [
+      "byte-exact",
+      "sha256:da60150d4effb2a2cc885667460a09811d35f0cbe1cc0b74f16c5cb66c9904ff"
+    ]
+  },
+  "schema_version": "verifier-asset-source-review-bounded-fixture-1"
+}
