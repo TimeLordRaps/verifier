@@ -50,7 +50,7 @@
       },
       "then": {
         "properties": {
-          "requested_tier": {"enum": [1, 2, 3]},
+          "requested_tier": {"enum": [1, 2, 3, 4]},
           "source_report_schema": {
             "enum": [
               "verifier-manifest-package-polish-1",
@@ -156,6 +156,23 @@
     },
     {
       "if": {
+        "required": ["requested_tier", "denominator_status"],
+        "properties": {
+          "requested_tier": {"const": 4},
+          "denominator_status": {"const": "COMPLETE"}
+        }
+      },
+      "then": {
+        "properties": {
+          "native_diagnostics": {
+            "$ref": "#/$defs/closureNativeDiagnostics"
+          },
+          "tier_results": {"$ref": "#/$defs/closureTierResults"}
+        }
+      }
+    },
+    {
+      "if": {
         "required": ["source_report_encoding_status"],
         "properties": {
           "source_report_encoding_status": {"const": "AVAILABLE"}
@@ -246,7 +263,7 @@
     "reason_reconciliation": {"type": ["object", "null"]},
     "package_graph": {"type": "null"},
     "obligation_instances": {"type": "array", "maxItems": 0},
-    "tier_results": {"type": "array", "maxItems": 3},
+    "tier_results": {"type": "array", "maxItems": 4},
     "findings": {"type": "array", "items": {"$ref": "#/$defs/finding"}},
     "next_target": {"$ref": "#/$defs/nextTarget"},
     "whole_package_conformance": {"enum": ["PASS", "NOT_ESTABLISHED"]},
@@ -290,7 +307,7 @@
               "object_kind": {"type": "string", "minLength": 1},
               "coordinate": {"type": "string", "minLength": 1},
               "obligation_id": {"type": "string", "minLength": 1},
-              "tier": {"enum": [1, 2, 3]},
+              "tier": {"enum": [1, 2, 3, 4]},
               "status": {"enum": ["PASS", "FAIL", "UNKNOWN"]},
               "checker_status": {
                 "enum": ["PASS", "FAIL", "UNKNOWN", "NOT_RUN", "NOT_REQUIRED"]
@@ -375,7 +392,7 @@
             "prefixItems": [
               {"type": "string", "minLength": 1},
               {"type": "string", "minLength": 1},
-              {"enum": [1, 2, 3]}
+              {"enum": [1, 2, 3, 4]}
             ],
             "items": false
           }
@@ -469,8 +486,8 @@
           "properties": {
             "schema_version": {"const": "verifier-package-polish-next-target-1"},
             "source_path": {"const": "objects.vstd"},
-            "requested_tier": {"type": "integer", "minimum": 1, "maximum": 3},
-            "obligation_tier": {"type": ["integer", "null"], "minimum": 0, "maximum": 3},
+            "requested_tier": {"type": "integer", "minimum": 1, "maximum": 4},
+            "obligation_tier": {"type": ["integer", "null"], "minimum": 0, "maximum": 4},
             "status": {"enum": ["FAIL", "UNKNOWN"]},
             "code": {"type": "string", "minLength": 1, "pattern": "\\S"},
             "object_id": {"type": "string", "minLength": 1, "pattern": "\\S"},
@@ -642,7 +659,7 @@
         "aggregate_verifier_digest": {"$ref": "#/$defs/digest"},
         "verified_graph_id": {"$ref": "#/$defs/nonblankString"},
         "verified_graph_digest": {"$ref": "#/$defs/digest"},
-        "requested_tier": {"enum": [1, 2, 3]},
+        "requested_tier": {"enum": [1, 2, 3, 4]},
         "member_verifier_count": {"type": "integer", "minimum": 1},
         "member_status_counts": {"$ref": "#/$defs/statusCounts"},
         "member_verifier_digest": {"$ref": "#/$defs/digest"},
@@ -748,7 +765,7 @@
         "object_id": {"type": "string", "minLength": 1},
         "object_kind": {"type": "string", "minLength": 1},
         "coordinate": {"type": "string", "minLength": 1},
-        "tier": {"enum": [1, 2, 3]},
+        "tier": {"enum": [1, 2, 3, 4]},
         "instance_digest": {"$ref": "#/$defs/digest"},
         "status": {"const": "PASS"},
         "checker_status": {"const": "NOT_REQUIRED"},
@@ -1212,9 +1229,9 @@
         "blockers"
       ],
       "properties": {
-        "tier": {"type": "integer", "minimum": 0, "maximum": 3},
+        "tier": {"type": "integer", "minimum": 0, "maximum": 4},
         "tier_name": {
-          "enum": ["ADMISSION", "FACETS", "DYNAMICS", "STATICS"]
+          "enum": ["ADMISSION", "FACETS", "DYNAMICS", "STATICS", "CLOSURE"]
         },
         "required_status": {"const": "PASS"},
         "observed_status": {"enum": ["PASS", "FAIL", "UNKNOWN"]},
@@ -1246,9 +1263,9 @@
         "schema_version": {
           "const": "verifier-self-polish-tier-execution-1"
         },
-        "tier": {"type": "integer", "minimum": 0, "maximum": 3},
+        "tier": {"type": "integer", "minimum": 0, "maximum": 4},
         "tier_name": {
-          "enum": ["ADMISSION", "FACETS", "DYNAMICS", "STATICS"]
+          "enum": ["ADMISSION", "FACETS", "DYNAMICS", "STATICS", "CLOSURE"]
         },
         "execution_status": {"enum": ["EXECUTED", "NOT_RUN"]},
         "status": {"enum": ["PASS", "FAIL", "UNKNOWN"]},
@@ -1322,14 +1339,14 @@
         "checker_status_counts", "prerequisite_tiers"
       ],
       "properties": {
-        "tier": {"enum": [1, 2, 3]},
+        "tier": {"enum": [1, 2, 3, 4]},
         "instance_count": {"type": "integer", "minimum": 1},
         "status_counts": {"$ref": "#/$defs/statusCounts"},
         "status": {"enum": ["PASS", "FAIL", "UNKNOWN"]},
         "checker_status_counts": {"$ref": "#/$defs/checkerStatusCounts"},
         "prerequisite_tiers": {
           "type": "array",
-          "items": {"type": "integer", "minimum": 0, "maximum": 2},
+          "items": {"type": "integer", "minimum": 0, "maximum": 3},
           "uniqueItems": true
         },
         "execution_status": {"enum": ["NOT_RUN"]},
@@ -1353,6 +1370,425 @@
         {"$ref": "#/$defs/tierResult"},
         {"properties": {"tier": {"const": 3}, "prerequisite_tiers": {"const": [0, 1, 2]}}}
       ]
+    },
+    "tierResult4": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/tierResult"
+        },
+        {
+          "properties": {
+            "tier": {
+              "const": 4
+            },
+            "prerequisite_tiers": {
+              "const": [
+                0,
+                1,
+                2,
+                3
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "closureNativeDiagnostics": {
+      "type": "object",
+      "required": [
+        "status",
+        "report_digest",
+        "prerequisites",
+        "tier_execution"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "UNKNOWN"
+          ]
+        },
+        "report_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "prerequisites": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "0": {
+              "$ref": "#/$defs/tierZeroPrerequisiteReference"
+            },
+            "1": {
+              "$ref": "#/$defs/nativePrerequisiteReference1"
+            },
+            "2": {
+              "$ref": "#/$defs/nativePrerequisiteReference2"
+            },
+            "3": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/nativePrerequisiteReference"
+                },
+                {
+                  "required": [
+                    "tier"
+                  ],
+                  "properties": {
+                    "tier": {
+                      "const": 3
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "tier_execution": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "properties": {
+            "0": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/tierExecutionRecord"
+                },
+                {
+                  "properties": {
+                    "tier": {
+                      "const": 0
+                    },
+                    "tier_name": {
+                      "const": "ADMISSION"
+                    }
+                  }
+                }
+              ]
+            },
+            "1": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/tierExecutionRecord"
+                },
+                {
+                  "properties": {
+                    "tier": {
+                      "const": 1
+                    },
+                    "tier_name": {
+                      "const": "FACETS"
+                    }
+                  }
+                }
+              ]
+            },
+            "2": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/tierExecutionRecord"
+                },
+                {
+                  "properties": {
+                    "tier": {
+                      "const": 2
+                    },
+                    "tier_name": {
+                      "const": "DYNAMICS"
+                    }
+                  }
+                }
+              ]
+            },
+            "3": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/tierExecutionRecord"
+                },
+                {
+                  "properties": {
+                    "tier": {
+                      "const": 3
+                    },
+                    "tier_name": {
+                      "const": "STATICS"
+                    }
+                  }
+                }
+              ]
+            },
+            "4": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/tierExecutionRecord"
+                },
+                {
+                  "properties": {
+                    "tier": {
+                      "const": 4
+                    },
+                    "tier_name": {
+                      "const": "CLOSURE"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "status"
+            ],
+            "properties": {
+              "status": {
+                "const": "PASS"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "prerequisites": {
+                "required": [
+                  "0",
+                  "1",
+                  "2",
+                  "3"
+                ],
+                "properties": {
+                  "0": {
+                    "properties": {
+                      "status": {
+                        "const": "PASS"
+                      }
+                    }
+                  },
+                  "1": {
+                    "properties": {
+                      "status": {
+                        "const": "PASS"
+                      }
+                    }
+                  },
+                  "2": {
+                    "properties": {
+                      "status": {
+                        "const": "PASS"
+                      }
+                    }
+                  },
+                  "3": {
+                    "properties": {
+                      "status": {
+                        "const": "PASS"
+                      }
+                    }
+                  }
+                }
+              },
+              "tier_execution": {
+                "properties": {
+                  "0": {
+                    "properties": {
+                      "execution_status": {
+                        "const": "EXECUTED"
+                      },
+                      "status": {
+                        "const": "PASS"
+                      }
+                    }
+                  },
+                  "1": {
+                    "properties": {
+                      "execution_status": {
+                        "const": "EXECUTED"
+                      },
+                      "status": {
+                        "const": "PASS"
+                      }
+                    }
+                  },
+                  "2": {
+                    "properties": {
+                      "execution_status": {
+                        "const": "EXECUTED"
+                      },
+                      "status": {
+                        "const": "PASS"
+                      }
+                    }
+                  },
+                  "3": {
+                    "properties": {
+                      "execution_status": {
+                        "const": "EXECUTED"
+                      },
+                      "status": {
+                        "const": "PASS"
+                      }
+                    }
+                  },
+                  "4": {
+                    "properties": {
+                      "execution_status": {
+                        "const": "EXECUTED"
+                      },
+                      "status": {
+                        "const": "PASS"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "tier_execution": {
+                "properties": {
+                  "0": {
+                    "required": [
+                      "execution_status"
+                    ],
+                    "properties": {
+                      "execution_status": {
+                        "const": "EXECUTED"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "prerequisites": {
+                "required": [
+                  "0"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "tier_execution": {
+                "properties": {
+                  "1": {
+                    "required": [
+                      "execution_status"
+                    ],
+                    "properties": {
+                      "execution_status": {
+                        "const": "EXECUTED"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "prerequisites": {
+                "required": [
+                  "1"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "tier_execution": {
+                "properties": {
+                  "2": {
+                    "required": [
+                      "execution_status"
+                    ],
+                    "properties": {
+                      "execution_status": {
+                        "const": "EXECUTED"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "prerequisites": {
+                "required": [
+                  "2"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "tier_execution": {
+                "properties": {
+                  "4": {
+                    "required": [
+                      "execution_status"
+                    ],
+                    "properties": {
+                      "execution_status": {
+                        "const": "EXECUTED"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "prerequisites": {
+                "required": [
+                  "3"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "closureTierResults": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "prefixItems": [
+        {
+          "$ref": "#/$defs/tierResult1"
+        },
+        {
+          "$ref": "#/$defs/tierResult2"
+        },
+        {
+          "$ref": "#/$defs/tierResult3"
+        },
+        {
+          "$ref": "#/$defs/tierResult4"
+        }
+      ],
+      "items": false
     },
     "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
     "nullableDigest": {

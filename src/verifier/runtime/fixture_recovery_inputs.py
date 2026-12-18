@@ -66,6 +66,7 @@ def _value_digest(value: object) -> str:
 
 
 _REASON_LIMIT = 32 * 1024 * 1024
+_CURRENT_REASON_LIMIT = 64 * 1024 * 1024
 _HISTORICAL_REASON_LINES = 585_170
 _HISTORICAL_DECLARED_BASIS = b"  basis    declared objects.vstd\n"
 _HISTORICAL_APPLIES_NOTE = (
@@ -311,11 +312,15 @@ def historical_source_review_ledger(root: Path):
         35642: ("7520026ca139659c0f6e5cd915fd36dadb86459d7bebe00ae556dbce468691dd", b'  basis    declared objects.vstd\n'),
         35643: ("ab24a3d987a4f2af43655c59a6d02911e7769399b7bfb841e422cf624be1004d", b"  note     Compiled cell is open; APPLIES retains the named kind's obligations only. Registry adoption, source truth, checker PASS, release, and deployment remain NOT_ESTABLISHED.\n"),
     }
+    # The live root ledger may carry Tier-4 blocks up to the 64 MiB root-ledger
+    # limit; only the normalized pre-Tier-4 prefix must fit the historical limit.
     with (root / "reasons.vstd").open("rb") as stream:
-        raw = stream.read(_REASON_LIMIT + 1)
-    if len(raw) > _REASON_LIMIT:
+        raw = stream.read(_CURRENT_REASON_LIMIT + 1)
+    if len(raw) > _CURRENT_REASON_LIMIT:
         raise ValueError("PACKAGE_FIXTURE_SOURCE_PROJECTION_DIFFERS")
     raw, epoch = _normalize_fixture_ledger_epoch(raw)
+    if len(raw) > _REASON_LIMIT:
+        raise ValueError("PACKAGE_FIXTURE_SOURCE_PROJECTION_DIFFERS")
     if epoch in _DOCUMENTARY_REASON_EPOCHS:
         lines = _restore_documentary_fixture_window(raw, epoch)
     else:

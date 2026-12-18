@@ -33,7 +33,7 @@
       "uniqueItems": true,
       "items": {"type": "string", "minLength": 1}
     },
-    "requested_tier": {"enum": [0, 1, 2, 3]},
+    "requested_tier": {"enum": [0, 1, 2, 3, 4]},
     "assessment_execution_status": {"const": "NOT_RUN"},
     "package_graph": {"type": "null"},
     "obligation_instances": {"type": "array", "maxItems": 0},
@@ -157,9 +157,119 @@
           "native_diagnostics": {"$ref": "#/$defs/nativeDiagnostics3"}
         }
       }
+    },
+    {
+      "if": {
+        "required": ["requested_tier"],
+        "properties": {"requested_tier": {"const": 4}}
+      },
+      "then": {
+        "required": [
+          "package_graph",
+          "obligation_instances",
+          "tier_results",
+          "denominator_status",
+          "native_diagnostics"
+        ],
+        "properties": {
+          "tier_results": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "prefixItems": [
+              {"$ref": "#/$defs/packageTier1"},
+              {"$ref": "#/$defs/packageTier2"},
+              {"$ref": "#/$defs/packageTier3"},
+              {"$ref": "#/$defs/packageTier4"}
+            ]
+          },
+          "native_diagnostics": {"$ref": "#/$defs/nativeDiagnostics4"}
+        }
+      }
     }
   ],
   "$defs": {
+    "packageTier4": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/packageTierBase"
+        },
+        {
+          "properties": {
+            "tier": {
+              "const": 4
+            },
+            "tier_name": {
+              "const": "CLOSURE"
+            },
+            "prerequisite_tiers": {
+              "const": [
+                0,
+                1,
+                2,
+                3
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "nativeExecution4": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/nativeExecutionBase"
+        },
+        {
+          "properties": {
+            "tier": {
+              "const": 4
+            },
+            "tier_name": {
+              "const": "CLOSURE"
+            }
+          }
+        }
+      ]
+    },
+    "nativeDiagnostics4": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/nativeDiagnosticsBase"
+        },
+        {
+          "properties": {
+            "tier_execution": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "0",
+                "1",
+                "2",
+                "3",
+                "4"
+              ],
+              "properties": {
+                "0": {
+                  "$ref": "#/$defs/nativeExecution0"
+                },
+                "1": {
+                  "$ref": "#/$defs/nativeExecution1"
+                },
+                "2": {
+                  "$ref": "#/$defs/nativeExecution2"
+                },
+                "3": {
+                  "$ref": "#/$defs/nativeExecution3"
+                },
+                "4": {
+                  "$ref": "#/$defs/nativeExecution4"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
     "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
     "nullableString": {"type": ["string", "null"]},
     "finding": {
@@ -226,7 +336,7 @@
               "prefixItems": [
                 {"const": "vstd"},
                 {"const": "polish"},
-                {"enum": ["0", "1", "2", "3"]},
+                {"enum": ["0", "1", "2", "3", "4"]},
                 {"const": "--json"}
               ]
             }
@@ -249,15 +359,15 @@
         "reason"
       ],
       "properties": {
-        "tier": {"enum": [1, 2, 3]},
-        "tier_name": {"enum": ["FACETS", "DYNAMICS", "STATICS"]},
+        "tier": {"enum": [1, 2, 3, 4]},
+        "tier_name": {"enum": ["FACETS", "DYNAMICS", "STATICS", "CLOSURE"]},
         "instance_count": {"const": 0},
         "status_counts": {"type": "object", "maxProperties": 0},
         "status": {"const": "UNKNOWN"},
         "checker_status_counts": {"type": "object", "maxProperties": 0},
         "prerequisite_tiers": {
           "type": "array",
-          "items": {"type": "integer", "minimum": 0, "maximum": 2},
+          "items": {"type": "integer", "minimum": 0, "maximum": 3},
           "uniqueItems": true
         },
         "execution_status": {"const": "NOT_RUN"},
@@ -345,8 +455,8 @@
       ],
       "properties": {
         "schema_version": {"const": "verifier-self-polish-tier-execution-1"},
-        "tier": {"enum": [0, 1, 2, 3]},
-        "tier_name": {"enum": ["ADMISSION", "FACETS", "DYNAMICS", "STATICS"]},
+        "tier": {"enum": [0, 1, 2, 3, 4]},
+        "tier_name": {"enum": ["ADMISSION", "FACETS", "DYNAMICS", "STATICS", "CLOSURE"]},
         "execution_status": {"const": "NOT_RUN"},
         "status": {"const": "UNKNOWN"},
         "evidence_digest": {"type": "null"},

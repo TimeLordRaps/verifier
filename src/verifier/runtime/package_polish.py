@@ -3474,6 +3474,30 @@ def _native_execution_record(
     while retaining its exact, public execution-record contract.
     """
 
+    if tier == 4:
+        # Tier 4 CLOSURE is a package-polish tier only; the native Tier-3
+        # statics producer keeps its closed 0..3 tier domain.  Build the
+        # identical sealed record shape here, with the same field checks.
+        self_polish_statics._require(
+            execution_status in {"EXECUTED", "NOT_RUN"},
+            "STATICS_EXECUTION_STATUS_INVALID")
+        self_polish_statics._require(
+            status in {"PASS", "FAIL", "UNKNOWN"},
+            "STATICS_EXECUTION_RESULT_INVALID")
+        self_polish_statics._require(
+            type(reason) is str and bool(reason.strip()),
+            "STATICS_EXECUTION_REASON_MISSING")
+        body = {
+            "schema_version": "verifier-self-polish-tier-execution-1",
+            "tier": tier,
+            "tier_name": _NATIVE_TIER_NAMES[tier],
+            "execution_status": execution_status,
+            "status": status,
+            "reason": reason,
+            "evidence_digest": evidence_digest,
+            "blocking_prerequisite": blocking_prerequisite,
+        }
+        return self_polish_statics._seal(body, "execution_record_digest")
     return self_polish_statics._tier_execution_record(
         tier,
         execution_status=execution_status,

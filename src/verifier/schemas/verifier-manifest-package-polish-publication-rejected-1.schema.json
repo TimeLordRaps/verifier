@@ -50,7 +50,7 @@
     "source_report_status": {
       "enum": ["PASS", "FAIL", "UNKNOWN", null]
     },
-    "requested_tier": {"type": "integer", "minimum": 1, "maximum": 3},
+    "requested_tier": {"type": "integer", "minimum": 1, "maximum": 4},
     "source_report_encoding_status": {
       "enum": ["AVAILABLE", "UNAVAILABLE"]
     },

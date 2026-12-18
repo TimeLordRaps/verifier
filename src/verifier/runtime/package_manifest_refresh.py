@@ -1413,6 +1413,8 @@ _RECORDED_REVIEW_PREDECESSORS = frozenset({
     "sha256:66a2c4a0a60432c0691fc7c80f31abfde8f90c12aad45876017cbe576f6eb9f4",
     "sha256:c1c82509111306b161ec983db5208bd20cd6d4c09fa1dfc6f2e78d0088c085a4",
     "sha256:53ddb43f56121aefc0fc9dddc13daf08e8a0629d0bbf65afbc9ccba666110798",
+    # Release-candidate registry before the Tier 4 (CLOSURE) reason blocks and source successors.
+    "sha256:ec58d4f75b8cdf2f63c675f84b7344249dcecc416f866051059b946a8ef702a9",
 })
 
 
@@ -1501,12 +1503,34 @@ _RELEASE_200_PARTITION_SOURCE_TRANSITIONS = {
 }
 
 
+# Release-candidate partition refutations whose only changed owned source is the
+# reviewed Tier 4 (CLOSURE) successor: public_cli.py admits ``polish 4`` and
+# adapters/base.py adds the bounded coarse machine-environment descriptor.  The
+# refuted cells are still recomputed from the installed partition review below.
+_TIER_FOUR_PARTITION_SOURCE_TRANSITIONS = {
+    "vstd-public-cli-dispatch": (
+        "sha256:0aeaf9b192e7fdede201451aa597f3972503fd57f560278114ff996476634321",
+        "sha256:bea1ea13928ca3271ad7afe0699f7181258618c0ac37d159fd8333347f5446d4",
+        "src/verifier/runtime/public_cli.py",
+        "sha256:a5846acb946586c5d2f97de3808f28c936562cfd85fb78f434ccd77d2c4658f0",
+    ),
+    "vstd-generic-accelerator-evidence-sensor": (
+        "sha256:4e1e8d60ecc2b556528f76dd0ed355f077826f4e6ab60313e1a0c16d369a7a9d",
+        "sha256:1d9a1796b5330b490e75567b28d399bb6f6364d75bfc0d016f05b2b142d4f3f6",
+        "src/verifier/hardware/adapters/base.py",
+        "sha256:47582378e558220436eaf616c78518ded3bc3d052d6f202fccccee4113a83728",
+    ),
+}
+
+
 def _reviewed_partition_rebindings(root, prior_rows, current_rows, inventory, reopened):
     partitions = package_manifest_migration.package_semantic_review_partitions
     reviewed = set()
     for owner in ("vstd-documentation-derived-metadata", "vstd-package-manifest-migration-controller",
                   "vstd-test-namespace-admission-regressions", "vstd-test-polish-regressions",
-                  "vstd-test-runtime-execution-regressions", *_REVIEWED_PARTITION_SOURCE_TRANSITIONS):
+                  "vstd-test-runtime-execution-regressions", *_REVIEWED_PARTITION_SOURCE_TRANSITIONS,
+                  *(owner for owner in _TIER_FOUR_PARTITION_SOURCE_TRANSITIONS
+                    if owner not in _REVIEWED_PARTITION_SOURCE_TRANSITIONS)):
         if owner not in prior_rows or owner not in reopened:
             continue
         prior, current = prior_rows[owner], current_rows[owner]
@@ -1529,6 +1553,7 @@ def _reviewed_partition_rebindings(root, prior_rows, current_rows, inventory, re
                 t for t in (
                     _REVIEWED_PARTITION_SOURCE_TRANSITIONS.get(owner),
                     _RELEASE_200_PARTITION_SOURCE_TRANSITIONS.get(owner),
+                    _TIER_FOUR_PARTITION_SOURCE_TRANSITIONS.get(owner),
                 ) if t is not None
             ]
             if transitions:
@@ -1589,18 +1614,23 @@ def _reviewed_standard_evidence_rebindings(root, prior_rows, current_rows, inven
             continue
         paths = current["owned"][owner]
         changed = [path for path in paths if prior["pins"][path] != current["pins"][path]]
-        if len(changed) != 1 or not all(inventory.get(path) == current["pins"][path]
+        # A reviewed revision may move several owned schemas together (Tier 4
+        # widened four package-polish schemas at once); every moved path must be
+        # a reviewed pin and every retained decision must cite each of them.
+        if not changed or not all(inventory.get(path) == current["pins"][path]
                 and assets._document_policy_bytes_digest(root, path) == current["pins"][path]
                 for path in paths):
             continue
-        path, = changed
+        sources = {path: {"path": path, "sha256": prior["pins"][path]} for path in changed}
         for kind in old["classification"].keys() - current["role_boundaries"].keys():
             before = old["classification"][kind]
             after = new["classification"][kind]
-            source = {"path": path, "sha256": prior["pins"][path]}
-            if (source in before["evidence"] and _bound_to_source(after, inventory)
+            moved = {source["path"]: {"path": source["path"], "sha256": current["pins"][source["path"]]}
+                     for source in sources.values()}
+            if (all(source in before["evidence"] for source in sources.values())
+                    and _bound_to_source(after, inventory)
                     and after == {**before, "evidence": [
-                        {"path": path, "sha256": current["pins"][path]} if item == source else item
+                        moved[item["path"]] if item in sources.values() else item
                         for item in before["evidence"]
                     ]}):
                 selected.add((owner, kind))
@@ -1707,12 +1737,72 @@ def _recorded_prdel_partition_successor(prior, current):
     )
 
 
+# Hardware-CLI answers whose recorded execution closure differs from the current
+# one only by the reviewed Tier 4 adapters/base.py successor (coarse machine-environment
+# descriptor).  The prior fingerprint is re-derived from the current closure with only
+# that file's digest reverted, so the same files, effects and CLOSED status are proven.
+_HARDWARE_CLI_CLOSURE_SUCCESSORS = {
+    "vstd-hardware-receipt-assessor":
+        "sha256:b43bb9908e54290386a4bef6bc2920d42714c1d6ed0ebddc4be662dfb13d298a",
+    "vstd-virtual-firmware-probe-harness":
+        "sha256:1c4da73193d07f0d94d8d37a5d1cf609f4629cb5e2200c2937bac13ff2f27f46",
+}
+
+
+def _reviewed_hardware_cli_closure_successors(root, prior_rows, current_rows, inventory):
+    import json
+    from hashlib import sha256
+    from verifier.runtime import package_semantic_review_hardware_cli as hardware_cli
+
+    migration = package_manifest_migration
+    base = migration._ACCELERATOR_SENSOR_BASE
+    old, new = migration._ACCELERATOR_SENSOR_BASE_TRANSITION
+    selected = set()
+    if inventory.get(base) != new:
+        return selected
+    for owner, recorded in _HARDWARE_CLI_CLOSURE_SUCCESSORS.items():
+        prior, current = prior_rows.get(owner), current_rows.get(owner)
+        if prior is None or current is None or owner not in hardware_cli._REVIEWS:
+            continue
+        closure = hardware_cli._owner_closure(Path(root), hardware_cli._REVIEWS[owner].owned_paths)
+        files = dict(closure.files)
+        if closure.status != "CLOSED" or closure.open_reasons or files.get(base) != new:
+            continue
+        if any(inventory.get(path) not in (None, digest) for path, digest in files.items()):
+            continue
+        files[base] = old
+        payload = {"status": closure.status, "files": sorted(files.items()),
+                   "effects": sorted(closure.effects), "open": []}
+        if "sha256:" + sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest() != recorded:
+            continue
+        review = hardware_cli._REVIEWS[owner]
+        for kind, before in prior["classification"].items():
+            after = current["classification"].get(kind)
+            if (type(after) is not dict or before == after
+                    or not before["status"] == after["status"] == "DOES_NOT_APPLY"
+                    or before["evidence"] != after["evidence"]
+                    or not _bound_to_source(after, inventory)):
+                continue
+            # The current answer is the installed review over the current closure; the
+            # recorded one is the same text witnessed by the reconstructed prior closure.
+            full = hardware_cli._reason(review, kind, closure)
+            if full.count(closure.fingerprint) != 1:
+                continue
+            earlier = full.replace(closure.fingerprint, recorded)
+            if (after["reason"] in (full, migration._compiled_classification_reason("DOES_NOT_APPLY", full))
+                    and before["reason"] in (earlier, migration._compiled_classification_reason(
+                        "DOES_NOT_APPLY", earlier))):
+                selected.add((owner, kind))
+    return selected
+
+
 def _reviewed_recorded_classifications(root, prior_rows, current_rows, inventory, reopened, producers):
     from verifier.runtime import package_original_kind_catalog_tests_normative as tests_catalog
 
     selected = _reviewed_partition_rebindings(root, prior_rows, current_rows, inventory, reopened)
     selected.update(_reviewed_standard_evidence_rebindings(root, prior_rows, current_rows, inventory))
     selected.update(_reviewed_test_partition_evidence(root, prior_rows, current_rows, inventory))
+    selected.update(_reviewed_hardware_cli_closure_successors(root, prior_rows, current_rows, inventory))
     cohorts = {}
     migration = package_manifest_migration
     manifest_owner = migration._MANIFEST_WRITE_REVIEW_OWNER
@@ -1925,6 +2015,34 @@ def _reviewed_recorded_classifications(root, prior_rows, current_rows, inventory
                     and _bound_to_source(current, inventory)):
                 selected.add(key)
                 continue
+            successor_review = migration._SOURCE_SUCCESSOR_FAMILY_REVIEWS.get(owner)
+            if ((successor_review is not None and kind in successor_review[1]
+                    and producers.get(key) == (migration._SOURCE_SUCCESSOR_FAMILY_PRODUCER, migration.value_digest(
+                        {**current, "reason": migration._compiled_classification_reason(current["status"], current["reason"])})))
+                    or (owner == migration._ACCELERATOR_SENSOR_OWNER
+                        and producers.get(key) == (migration._ACCELERATOR_SENSOR_PRODUCER, migration.value_digest(
+                            {**current, "reason": migration._compiled_classification_reason(current["status"], current["reason"])}))
+                        and inventory.get(migration._ACCELERATOR_SENSOR_BASE) == migration._ACCELERATOR_SENSOR_BASE_TRANSITION[1])
+                    or (key in migration._LINE_CITED_SOURCE_SUCCESSORS
+                        and producers.get(key) == (migration._LINE_CITED_SOURCE_SUCCESSOR_PRODUCER, migration.value_digest(
+                            {**current, "reason": migration._compiled_classification_reason(current["status"], current["reason"])}))
+                        and current == migration._line_cited_source_successor(Path(root), prior, inventory, key))):
+                if (kind in reopened.get(owner, ((), ()))[0]
+                        and prior["status"] == current["status"] in ("APPLIES", "DOES_NOT_APPLY")
+                        and _recorded_cell_meaning(prior) == _recorded_cell_meaning(current)
+                        and _bound_to_source(current, inventory)):
+                    if (successor_review is not None and kind in successor_review[1]
+                            and owner != migration._ACCELERATOR_SENSOR_OWNER):
+                        answer = migration._canonical_review_selection(
+                            root, {**current_rows[owner], "classification": {}, "obligations": {}},
+                            inventory, successor_review[0], kind,
+                            "RECORDED_SOURCE_SUCCESSOR", refresh_reviewed=True,
+                        )["decision"]
+                        if current not in (answer, {**answer, "reason": migration._compiled_classification_reason(
+                                answer["status"], answer["reason"])}):
+                            continue
+                    selected.add(key)
+                    continue
             if (owner == "vstd-polish-findings-projection"
                     and kind in reopened.get(owner, ((), ()))[0]
                     and kind not in ("MEASUREMENT", "POLICY", "VERIFIER")
@@ -2416,6 +2534,7 @@ def _reviewed_recorded_obligations(root, prior_rows, current_rows, inventory, re
     }
     worker_protocol = None
     checked = set()
+    successor_answers = {}
     manifest_owner = migration._MANIFEST_WRITE_REVIEW_OWNER
     _, manifest_bindings = migration._reviewed_manifest_write_cells(root, prior_rows, current_rows, inventory)
     for name, expected in manifest_bindings.items():
@@ -2443,6 +2562,23 @@ def _reviewed_recorded_obligations(root, prior_rows, current_rows, inventory, re
                         or cell == demands[owner]["obligations"].get(name)):
                     checked.add((owner, name))
                     continue
+                # A binding readopted by the enrolled source-successor family review
+                # is accepted only when the family replay on current bytes reproduces it.
+                successor_review = migration._SOURCE_SUCCESSOR_FAMILY_REVIEWS.get(owner)
+                successor_kind = name.split("-", 1)[0]
+                if successor_review is not None and successor_kind in successor_review[1]:
+                    if owner not in successor_answers:
+                        successor_answers[owner] = migration._source_successor_family_answers(
+                            root, prior_rows, current_rows, inventory, owner,
+                            set(reopened.get(owner, ((), ()))[0]))
+                    decisions, bindings = successor_answers[owner]
+                    decision = decisions.get(successor_kind)
+                    if (decision is not None and bindings.get(name) == cell
+                            and row["classification"].get(successor_kind) in (
+                                decision, {**decision, "reason": migration._compiled_classification_reason(
+                                    decision["status"], decision["reason"])})):
+                        checked.add((owner, name))
+                        continue
             # A refutation released by the execution-closure witness writes
             # the canonical blank binding carrying the owned evidence refs.
             # Authorize it only for an enrolled restored role whose current

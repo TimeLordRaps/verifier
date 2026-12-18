@@ -3512,6 +3512,15 @@ def _selected_primary_transition(owner, prior_decision, inventory):
         return ("POLICY", value_digest(prior_decision),
                 "sha256:7d0e6fb7615a0eccc3882fc69c0d264db03d10cf418917fff84d30d775b9478f",
                 ("src/verifier/runtime/package_semantic_ownership.py",))
+    if (owner == "vstd-package-semantic-ownership-policy"
+            and value_digest(prior_decision) == "sha256:9554f7e7f67942e8aad59a432774173691ab2cccb4bd2303c4ccbe2edb6cc72a"
+            and inventory.get("src/verifier/runtime/package_semantic_ownership.py") ==
+            "sha256:4cab4a72fb5e958731e938d1191f9bbd1864ce14d10f3a96a3b38e402dee3ddb"):
+        # Polish 4: the harness owner accepts the namespace-admission launch
+        # successor; the selected policy producer is replayed unchanged.
+        return ("POLICY", value_digest(prior_decision),
+                "sha256:9f07818ff057b3ad153df2280fdd7a87ea151a5d87ab6736404dbb273661ea56",
+                ("src/verifier/runtime/package_semantic_ownership.py",))
     current = _REVIEWED_PRIMARY_TRANSITIONS.get(owner)
     if (owner == "vstd-package-semantic-ownership-policy" and
             inventory.get("src/verifier/runtime/package_semantic_ownership.py") ==
@@ -3612,6 +3621,7 @@ def _readopt_reviewed_harness_sources(
             or value_digest(protected) not in (
                 _RETAINED_HARNESS_LAUNCH_VIEWS["successor"][0],
                 _RELEASE_200_MARKER_LINEAGE_LAUNCH_VIEW[0],
+                _PACKAGE_POLISH_4_ADMISSION_LAUNCH_VIEW[0],
             )
             or any(other["object_id"] == owner and other["path"] != source
                    and kinds.intersection(other["classifications"] + other.get("readopted_classifications", []))
@@ -3766,6 +3776,39 @@ _RELEASE_200_MARKER_LINEAGE_LAUNCH_SOURCES = (
 
 
 
+# Exact launch views that the release-200 marker-lineage sources replay.
+_RELEASE_200_MARKER_LINEAGE_LAUNCH_PREDECESSORS = frozenset((
+    _FIXTURE_ONLY_EXCHANGE_LF_LAUNCH_VIEW,
+    _PREV_RELEASE_200_MARKER_LINEAGE_LAUNCH_VIEW,
+    ("sha256:67efe0f39dfd3a71b86cf589ea6e59948d07872431ac1a25b99b681bfee23f99",
+     "sha256:1f601fcd7f55b83b3e043240fec2b040c71edb7e863bdb3d9b5f2ce5ba1cb586"),
+    ("sha256:06044c38e4f37f6efa4d204ddb238e120d5c2516d16e09490ed84b19fdf19631",
+     "sha256:1f601fcd7f55b83b3e043240fec2b040c71edb7e863bdb3d9b5f2ce5ba1cb586"),
+))
+# Polish 4 accepts the appended Tier 4 reasons ledger epoch in namespace
+# admission. Only that file's bytes and module syntax change: both launch
+# identities, their call syntax and their lines stay exactly as reviewed.
+_PACKAGE_POLISH_4_ADMISSION_LAUNCH_VIEW = (
+    "sha256:baf6778cb378530bcbdc562ff5989fca34815359312d7db90c547baa55891991",
+    "sha256:7ffd6d196fb8b69e202fc812658a04f557e0a78c4da8e74f0c43e8c18bbbc00f",
+)
+_PACKAGE_POLISH_4_ADMISSION_LAUNCH_SOURCES = (
+    ("src/verifier/runtime/namespace_admission.py",
+     "sha256:a06470ee962a81f287026ec914d714f6cb22242081c56fa70f9ba34d5ae0ea44",
+     "sha256:bc43a18348bfeb62f035c1f7296c3cc3ff8b75d3eff91eda0be4465a3b3d4513", {
+        "src/verifier/runtime/namespace_admission.py|scope=<module>.<locals>._run_bounded_reconciler|callee=subprocess.Popen|ordinal=1": 315,
+        "src/verifier/runtime/namespace_admission.py|scope=<module>.<locals>._source_revision|callee=subprocess.run|ordinal=1": 391,
+    }),
+    # Polish 4: the historical fixture ledger read accepts the 64 MiB live root
+    # ledger and still requires the normalized pre-Tier-4 prefix to fit 32 MiB.
+    # The one selected git launch is unchanged; five added lines move it 568->573.
+    ("src/verifier/runtime/fixture_recovery_inputs.py",
+     "sha256:85a0d19dce36a7c940dbb0ef8515e4bcc9a13bedd5d2231b16e021aab1fb3191",
+     "sha256:c1e348c2512071d01e66f502ae9118d51bf7e1657ef82ab223b8bcc75cca4ef0", 573),
+    *_RELEASE_200_MARKER_LINEAGE_LAUNCH_SOURCES[2:],
+)
+
+
 def _prepare_windows_fixture_harness(root, document, prior, prior_update):
     """Replay one reviewed launcher source change against the entire selected harness."""
     return _prepare_retained_harness_file(root, document, prior, prior_update,
@@ -3813,7 +3856,7 @@ def _prepare_retained_harness_files(root, document, prior, prior_update, *,
         } != locations:
             raise ValueError(error_prefix + "_LOCATION_DIFFERS")
     row["payload"]["direct_launch_denominator"] = package_harness_applicability.denominator_document(checked)
-    if sources is _RELEASE_200_MARKER_LINEAGE_LAUNCH_SOURCES and isinstance(row.get("classification"), dict):
+    if (sources is _RELEASE_200_MARKER_LINEAGE_LAUNCH_SOURCES or sources is _PACKAGE_POLISH_4_ADMISSION_LAUNCH_SOURCES) and isinstance(row.get("classification"), dict):
         applicability_path = "src/verifier/runtime/package_harness_applicability.py"
         applicability_sha = bytes_digest((root / applicability_path).read_bytes())
         for cls_kind, cls_cell in list(row["classification"].items()):
@@ -3875,16 +3918,17 @@ def _prepare_retained_harness_refresh(root: Path, document: dict) -> tuple[dict,
         return document, False
     prior, prior_update = selected
     view = (value_digest(prior), value_digest(prior_update))
+    polish_4_sources = _PACKAGE_POLISH_4_ADMISSION_LAUNCH_SOURCES
+    if (view == _PACKAGE_POLISH_4_ADMISSION_LAUNCH_VIEW
+            or (view in {_RELEASE_200_MARKER_LINEAGE_LAUNCH_VIEW, *_RELEASE_200_MARKER_LINEAGE_LAUNCH_PREDECESSORS} and all(
+                bytes_digest(pending_carry._read_review_source(root, path)) == digest
+                for path, digest, _, _ in polish_4_sources))):
+        return _prepare_retained_harness_files(
+            root, document, prior, prior_update, sources=polish_4_sources,
+            expected_view=_PACKAGE_POLISH_4_ADMISSION_LAUNCH_VIEW, error_prefix="PACKAGE_POLISH_4_ADMISSION_LAUNCH")
     marker_lineage_sources = _RELEASE_200_MARKER_LINEAGE_LAUNCH_SOURCES
     if (view == _RELEASE_200_MARKER_LINEAGE_LAUNCH_VIEW
-            or (view in {
-                _FIXTURE_ONLY_EXCHANGE_LF_LAUNCH_VIEW,
-                _PREV_RELEASE_200_MARKER_LINEAGE_LAUNCH_VIEW,
-                ("sha256:67efe0f39dfd3a71b86cf589ea6e59948d07872431ac1a25b99b681bfee23f99",
-                 "sha256:1f601fcd7f55b83b3e043240fec2b040c71edb7e863bdb3d9b5f2ce5ba1cb586"),
-                ("sha256:06044c38e4f37f6efa4d204ddb238e120d5c2516d16e09490ed84b19fdf19631",
-                 "sha256:1f601fcd7f55b83b3e043240fec2b040c71edb7e863bdb3d9b5f2ce5ba1cb586"),
-            } and all(
+            or (view in _RELEASE_200_MARKER_LINEAGE_LAUNCH_PREDECESSORS and all(
                 bytes_digest(pending_carry._read_review_source(root, path)) == digest
                 for path, digest, _, _ in marker_lineage_sources))):
         return _prepare_retained_harness_files(
@@ -4095,6 +4139,7 @@ def _retained_harness_compiler_row(document: dict, spec: object, files: dict[str
         _FIXTURE_ONLY_EXCHANGE_LF_LAUNCH_VIEW,
         _FIXTURE_ONLY_EXCHANGE_LF_PREDECESSOR_VIEW,
         _RELEASE_200_MARKER_LINEAGE_LAUNCH_VIEW,
+        _PACKAGE_POLISH_4_ADMISSION_LAUNCH_VIEW,
     ):
         raise ValueError("PACKAGE_MIGRATION_RETAINED_HARNESS_CARRY_DIFFERS")
     row, update = selected
@@ -5479,6 +5524,16 @@ _CORE_GRAPH_REVIEW_KINDS = (
     "OWNER", "POLICY", "RECEIPT", "SENSOR", "SIM", "SPACE", "TRAIN", "VERIFIER",
 )
 _CORE_GRAPH_PATH = "src/verifier/runtime/package_verifier_graph.py"
+# Reviewed retained-core source successors replayed together with the graph worker.
+# integration.py only raises the root reasons ledger byte cap from 32 MiB to 64 MiB,
+# which reopens the native FINBOT, LEDGER, MARKET, and ROBOT reviews it supports.
+_CORE_REVIEWED_SOURCE_SUCCESSORS = {
+    "src/verifier/runtime/tier_zero_reasoning/integration.py": (
+        "sha256:ac3af73b6d14d49cc045cf8a28635d0a934c232c1483c55d12db376d62abc1c2",
+        "sha256:aa4cb34cd7d6aa4f56d239c70e506620d7f182390f63ad3d0d78be6a8c62e691",
+    ),
+}
+_CORE_SUCCESSOR_REVIEW_KINDS = ("FINBOT", "LEDGER", "MARKET", "ROBOT")
 
 
 def _core_graph_source_answers(root, rows, previous, files):
@@ -5500,9 +5555,16 @@ def _core_graph_source_answers(root, rows, previous, files):
          "sha256:da83715a4c5337465d9005de5c1cbd1950f7147a85e205d85986c42069abeed1"),
         ("sha256:d28ef64715e846417f95ee085bbf835d78ab392c525f7ac56e16faa05e015132",
          "sha256:5e5cf5c39f67033a01f6e940f4e88282387a57bbf14f35e083066c42ef921f56"),
+        # The graph compiler admits requested tier 4 (CLOSURE); no other line changed.
+        ("sha256:b7f9394e1433eb0f6eb86473e3e95f14e544bf9633ee2baef62a901d10fb7694",
+         "sha256:b253fd5a3fe5800fe32525fcd17f8915f6d9c308949151c2455edd5b4eb74170"),
     }
     if (value_digest(old), files.get(_CORE_GRAPH_PATH)) not in reviewed_transitions:
         return {}, {}
+    successors = {path: pins for path, pins in _CORE_REVIEWED_SOURCE_SUCCESSORS.items()
+                  if files.get(path) == pins[1]}
+    rebound = {_CORE_GRAPH_PATH: None, **{path: pins[0] for path, pins in successors.items()}}
+    kinds = _CORE_GRAPH_REVIEW_KINDS + (_CORE_SUCCESSOR_REVIEW_KINDS if successors else ())
     owned = set(package_semantic_review_core.CORE_PATHS)
     if (any(record.get("object_id") != owner or record.get("kind") != "VERIFIER"
             or {s[5:] for s in record["surfaces"] if s.startswith("file:")} != owned
@@ -5515,17 +5577,20 @@ def _core_graph_source_answers(root, rows, previous, files):
     retained = apply_original_kind_profile(root, specimen, files, RETAINED_PARTIAL_PROFILE,
                                            selected_object_ids=(owner,))[owner]
     decisions = {}
-    for kind in _CORE_GRAPH_REVIEW_KINDS:
+    for kind in kinds:
         source = native if kind in package_semantic_review_core.REVIEW_KINDS else retained
         decisions[kind] = source["classification"][kind]
     bindings = {key: value for key, value in native["obligations"].items()
-                if key.split("-", 1)[0] in _CORE_GRAPH_REVIEW_KINDS}
-    for before, after in [(old[k], v) for k, v in decisions.items()] + [
+                if key.split("-", 1)[0] in kinds}
+    for before, after in [(prior["classification"].get(k), v) for k, v in decisions.items()] + [
         (prior["obligations"].get(k), v) for k, v in bindings.items()
     ]:
         if not before or before != {**after, "evidence": before["evidence"]}:
             return {}, {}
-        expected = [{**ref, "sha256": files[_CORE_GRAPH_PATH]} if ref["path"] == _CORE_GRAPH_PATH else ref
+        if any(ref["path"] in successors and ref["sha256"] != rebound[ref["path"]]
+               for ref in before["evidence"]):
+            return {}, {}
+        expected = [{**ref, "sha256": files[ref["path"]]} if ref["path"] in rebound else ref
                     for ref in before["evidence"]]
         if after["evidence"] != expected:
             return {}, {}
@@ -5534,27 +5599,36 @@ def _core_graph_source_answers(root, rows, previous, files):
 
 def _readopt_core_graph_source(root, rows, previous, files, gaps, reviewed):
     owner = package_semantic_review_core.CORE_OBJECT_ID
-    selected = [g for g in gaps if (g["object_id"], g["path"], g["stage"], g["gap"]) ==
-                (owner, _CORE_GRAPH_PATH, "source_semantics", "SOURCE_SEMANTICS_CHANGED")]
-    if len(selected) != 1:
+    paths = (_CORE_GRAPH_PATH, *_CORE_REVIEWED_SOURCE_SUCCESSORS)
+    selected = {path: [g for g in gaps if (g["object_id"], g["path"], g["stage"], g["gap"]) ==
+                       (owner, path, "source_semantics", "SOURCE_SEMANTICS_CHANGED")] for path in paths}
+    if len(selected[_CORE_GRAPH_PATH]) != 1 or any(len(found) > 1 for found in selected.values()):
         return
-    gap = selected[0]
+    selected = {path: found[0] for path, found in selected.items() if found}
     decisions, bindings = _core_graph_source_answers(root, rows, previous, files)
+    if set(selected) - {_CORE_GRAPH_PATH} - {path for path in _CORE_REVIEWED_SOURCE_SUCCESSORS
+                                            if files.get(path) == _CORE_REVIEWED_SOURCE_SUCCESSORS[path][1]}:
+        return
     row = rows[owner]
-    marker = {"status": "UNRESOLVED", "evidence": [], "reason": "Reopened: the semantics of "
-              + _CORE_GRAPH_PATH + " changed after this answer was reviewed, so it is not inherited and must be reviewed again."}
+    markers = [{"status": "UNRESOLVED", "evidence": [], "reason": "Reopened: the semantics of "
+                + path + " changed after this answer was reviewed, so it is not inherited and must be reviewed again."}
+               for path in selected]
     for kind, decision in decisions.items():
-        if kind in gap["classifications"] and row["classification"].get(kind) == marker:
+        holders = [gap for gap in selected.values() if kind in gap["classifications"]]
+        if holders and row["classification"].get(kind) in markers:
             row["classification"][kind] = decision
             _remember_reviewed_classification(reviewed, owner, kind, decision, "core graph source review")
-            gap["classifications"].remove(kind)
-            gap["readopted_classifications"] = sorted({*gap.get("readopted_classifications", ()), kind})
+            for gap in holders:
+                gap["classifications"].remove(kind)
+                gap["readopted_classifications"] = sorted({*gap.get("readopted_classifications", ()), kind})
     for key, binding in bindings.items():
         empty = {"reason": "", "evidence": [], "declaration": dict.fromkeys(binding["declaration"], "")}
-        if key in gap["obligations"] and row["obligations"].get(key) == empty:
+        holders = [gap for gap in selected.values() if key in gap["obligations"]]
+        if holders and row["obligations"].get(key) == empty:
             row["obligations"][key] = binding
-            gap["obligations"].remove(key)
-            gap["readopted_obligations"] = sorted({*gap.get("readopted_obligations", ()), key})
+            for gap in holders:
+                gap["obligations"].remove(key)
+                gap["readopted_obligations"] = sorted({*gap.get("readopted_obligations", ()), key})
 
 
 def _simulation_meter_evidence_transition(before, after):
@@ -8198,6 +8272,36 @@ _RELEASE_200_MARKER_LINEAGE_PRIMARY_TRANSITION = (
 )
 _RELEASE_200_MARKER_LINEAGE_CHANGED_PATHS = frozenset(('src/verifier/runtime/namespace_admission.py',))
 
+# Polish 4: namespace admission accepts the Tier 4 ledger epoch.  Only the
+# admission source digest changes; the reconciler roles and their reasons are
+# replayed unchanged against the current admission bytes.
+_PACKAGE_POLISH_4_ADMISSION_DISPATCH_TRANSITIONS = {
+    ('vstd-repository-admission-reconciler', 'MEASUREMENT'): (
+        'sha256:cae40bcea21c10f4b9265ebf333098964885f851c93aa7d239b0ae8c661cea35',
+        'sha256:bdac8cdcea605b543eaa13662f5fc241ecea5d72cbdb83cd264385b9e5914d12',
+    ),
+    ('vstd-repository-admission-reconciler', 'POLICY'): (
+        'sha256:77ba1ab36cb04a5a5bbefa7a9360afeba5a6fd28b5adc9f5736699fb9ed0e98c',
+        'sha256:6975279269bb731097d9f4ecb1bc724e3ddfcc16602814cf4db6d0d8afd256aa',
+    ),
+    ('vstd-repository-admission-reconciler', 'PROTOCOL'): (
+        'sha256:941d270a1d27f7017e16d5bc03bc9f688ef9593d61fd1d984bd91c66ed7f2345',
+        'sha256:d5cf27b02032bff22cb5f73bcc9370b648d44295f2d0b227ae9afe1125ed78a2',
+    ),
+    ('vstd-repository-admission-reconciler', 'SENSOR'): (
+        'sha256:dabc1d2a7d6d4f6071d57bf0cdcb012efcb8525766604cab986fb19706958154',
+        'sha256:10fef2aef2446a4b316bfc8f4582fe4553278cad86c0ef99181c2a5552c7cfae',
+    ),
+}
+_PACKAGE_POLISH_4_ADMISSION_SOURCES = {
+    **_RELEASE_200_MARKER_LINEAGE_SOURCES,
+    'src/verifier/runtime/namespace_admission.py': 'sha256:a06470ee962a81f287026ec914d714f6cb22242081c56fa70f9ba34d5ae0ea44',
+}
+_PACKAGE_POLISH_4_ADMISSION_PRIMARY_TRANSITION = (
+    'sha256:10dfe108359f88c60867cfce09defaad2dea9eca997366bbc1b1fc57009f08e3',
+    'sha256:8b6087dcb9c4a814add1740b0f47de9f28c0aca5c800aa3429de3774e0912ab2',
+)
+
 
 # Exact graph-contract policy successor after the admission source repair.
 _GRAPH_CONTRACT_ADMISSION_REPAIR_POLICY_TRANSITIONS = {
@@ -8270,6 +8374,9 @@ def _reviewed_dispatch_cells(root, previous, rows, files, *, publication=False):
         if (owner == "vstd-repository-admission-reconciler"
                 and all(files.get(path) == digest for path, digest in _RELEASE_200_MARKER_LINEAGE_SOURCES.items())):
             reviewed += (_RELEASE_200_MARKER_LINEAGE_DISPATCH_TRANSITIONS,)
+        if (owner == "vstd-repository-admission-reconciler"
+                and all(files.get(path) == digest for path, digest in _PACKAGE_POLISH_4_ADMISSION_SOURCES.items())):
+            reviewed += (_PACKAGE_POLISH_4_ADMISSION_DISPATCH_TRANSITIONS,)
         if (owner == "vstd-package-graph-contract"
                 and all(files.get(path) == digest for path, digest in _GRAPH_CONTRACT_ADMISSION_REPAIR_SOURCES.items())):
             reviewed += (_GRAPH_CONTRACT_ADMISSION_REPAIR_POLICY_TRANSITIONS,)
@@ -8512,6 +8619,11 @@ def _windows_reviewed_runtime_primary(root, prior, current, inventory):
             and all(inventory.get(name) == digest for name, digest in _RELEASE_200_MARKER_LINEAGE_SOURCES.items())):
         before, after = _RELEASE_200_MARKER_LINEAGE_PRIMARY_TRANSITION
         changed_paths = _RELEASE_200_MARKER_LINEAGE_CHANGED_PATHS
+    if (owner == "vstd-repository-admission-reconciler"
+            and value_digest(old) == _PACKAGE_POLISH_4_ADMISSION_PRIMARY_TRANSITION[0]
+            and all(inventory.get(name) == digest for name, digest in _PACKAGE_POLISH_4_ADMISSION_SOURCES.items())):
+        before, after = _PACKAGE_POLISH_4_ADMISSION_PRIMARY_TRANSITION
+        changed_paths = _RELEASE_200_MARKER_LINEAGE_CHANGED_PATHS
     if value_digest(old) != before or not isinstance(current["surfaces"], list):
         return None
     owned = {s[5:] for s in current["surfaces"] if s.startswith("file:")}
@@ -8646,6 +8758,10 @@ def _readopt_windows_runtime_primaries(root, previous, rows, files, gaps, review
         if (owner == "vstd-repository-admission-reconciler"
                 and value_digest(previous[owner]["classification"]["VERIFIER"]) == _RELEASE_200_MARKER_LINEAGE_PRIMARY_TRANSITION[0]
                 and all(files.get(name) == digest for name, digest in _RELEASE_200_MARKER_LINEAGE_SOURCES.items())):
+            paths = _RELEASE_200_MARKER_LINEAGE_CHANGED_PATHS
+        if (owner == "vstd-repository-admission-reconciler"
+                and value_digest(previous[owner]["classification"]["VERIFIER"]) == _PACKAGE_POLISH_4_ADMISSION_PRIMARY_TRANSITION[0]
+                and all(files.get(name) == digest for name, digest in _PACKAGE_POLISH_4_ADMISSION_SOURCES.items())):
             paths = _RELEASE_200_MARKER_LINEAGE_CHANGED_PATHS
         if (len(selected) != len(paths) or {gap["path"] for gap in selected} != paths
                 or any((gap["stage"], gap["gap"]) != ("source_semantics", "SOURCE_SEMANTICS_CHANGED") for gap in selected)):
@@ -10839,6 +10955,10 @@ _DOCUMENT_FACET_SOURCE_REVIEWS = {
          "sha256:a552bc9e37eb9fb9dad3ec81bb7f903bb326b3cbd06a6534641faf1a7b89631b"),
         ("sha256:a552bc9e37eb9fb9dad3ec81bb7f903bb326b3cbd06a6534641faf1a7b89631b",
          "sha256:032dce82b6c64840b901fea01534ac0655f2b3876ad204d6b206e30e82bf5434"),
+        # Polish 4: only the package contract coverage schema changed (clause and
+        # residual tiers admit 4).
+        ("sha256:55705d133832c99c61eec4cc78b9e2e7ffbd7a8df6cb3fd18659039e0b812e98",
+         "sha256:b4d77d42c131d716438d0c0596373be6f6f55cd9faef42975b3bf70a335a8914"),
     },
     "vstd-package-polish-assets": {
         ("sha256:04b3efb2b4c8f60c87f0c24569d0982a8eded90ced114828650bb0c1baecba6e",
@@ -10847,6 +10967,11 @@ _DOCUMENT_FACET_SOURCE_REVIEWS = {
          "sha256:426ca23b967112c08e08c3cc845a06bda337b40d419441e47ef40caefa74932c"),
         ("sha256:426ca23b967112c08e08c3cc845a06bda337b40d419441e47ef40caefa74932c",
          "sha256:4ac68dd2b3434c429d8017dffd0e71387380337771eefbb6532d8e7778b2391f"),
+        # Polish 4: only the package polish, capacity, publication-rejected and
+        # refresh-blocked schemas changed (Tier 4 CLOSURE enums, closure native
+        # diagnostics branches, and the bounded coarse machine_environment object).
+        ("sha256:4ac68dd2b3434c429d8017dffd0e71387380337771eefbb6532d8e7778b2391f",
+         "sha256:e15d6441256079fbeb436d3f09efb90c31ca33bba51a564cad549df5a18f0f44"),
     },
     "vstd-repository-release-procedure-policy": {
         ("sha256:d238dd6fdb3e4c95fb79f729520bf19c88232d6837a3ac45e206230d34a6811f",
@@ -11710,6 +11835,432 @@ def _readopt_polish_findings_projection(root, previous, rows, files, gaps, revie
         row["classification"][kind] = decision
         _remember_reviewed_classification(reviewed, owner, kind, decision, "polish findings symbol-closure review")
         gap["classifications"] = [k for k in gap["classifications"] if k != kind]
+        gap["readopted_classifications"] = sorted({*gap.get("readopted_classifications", ()), kind})
+
+
+
+# Answers reopened only by the reviewed Tier 4 (CLOSURE) admission, coarse machine-
+# environment and pin edits.  Each owner names the exact paths whose change may reopen
+# it and the kinds its installed semantic-review family still produces.  An answer is
+# readopted only when that family, replayed on the current bytes, yields the prior
+# answer's exact status, reason and evidence path set.  Reviewed deltas:
+# - fixture_recovery_inputs.py recognizes the Polish 1 and Tier 4 reasons-ledger epochs
+#   while normalizing the fixture ledger; it adds no participant, money, market or
+#   physical path.
+# - package_contract_coverage.py and package_contract_profiles.py admit tier 4, bound
+#   its required coordinates to tiers 1-3, read the coarse machine environment and add
+#   current source pins.
+# - package_kind_requirements.py keeps Tier 4 coordinates out of the citation BENCH
+#   seal and updates source pins.
+# - the original-kind catalogs enroll the Tier 4 reasons-ledger successor, the two
+#   schema revisions and the refreshed source pins.
+# - package_polish.py admits requested tier 4 (CLOSURE), records the coarse machine
+#   environment and adds a compact report fallback.
+# - self_polish_tiers.py adds the tier 4 CLOSURE branch, gated on a fresh tier 3 PASS.
+# - self_polish_estate.py raises the per-file byte cap from 32 MiB to 64 MiB.
+_SOURCE_SUCCESSOR_FAMILY_REVIEWS = {
+    "vstd-package-worker-exchange": (
+        package_semantic_review_operations, ("FINBOT", "MARKET", "PROTOCOL", "ROBOT"),
+        ("src/verifier/runtime/fixture_recovery_inputs.py",),
+    ),
+    "vstd-package-graph-contract": (
+        package_semantic_review_admission, ("POLICY",),
+        ("src/verifier/runtime/package_contract_coverage.py",
+         "src/verifier/runtime/package_contract_profiles.py"),
+    ),
+    "vstd-package-kind-requirements": (
+        package_semantic_review_admission, ("POLICY",),
+        ("src/verifier/runtime/package_kind_requirements.py",),
+    ),
+    "vstd-package-semantic-review-policy": (
+        package_semantic_review_admission, ("POLICY",),
+        ("src/verifier/runtime/package_original_kind_catalog.py",
+         "src/verifier/runtime/package_original_kind_catalog_experiments_hardware.py",
+         "src/verifier/runtime/package_original_kind_catalog_python_apps_public_cli.py",
+         "src/verifier/runtime/package_original_kind_catalog_repository_assets.py",
+         "src/verifier/runtime/package_original_kind_catalog_runtime.py",
+         "src/verifier/runtime/package_original_kind_catalog_scripts_examples.py"),
+    ),
+    "vstd-package-polish-controller": (
+        package_semantic_review_polish,
+        ("ACTUATOR", "CONTROLLER", "MEASUREMENT", "POLICY", "PROTOCOL", "SENSOR", "TRANSACTION"),
+        ("src/verifier/runtime/package_polish.py",),
+    ),
+    "vstd-self-polish-tier-controller": (
+        package_semantic_review_self_polish,
+        ("ACTUATOR", "CONTROLLER", "MEASUREMENT", "POLICY", "PROTOCOL", "SENSOR"),
+        ("src/verifier/runtime/self_polish_tiers.py",),
+    ),
+    "vstd-source-provenance-observer": (
+        package_semantic_review_verifier, ("MEASUREMENT", "PROTOCOL", "SENSOR"),
+        ("src/verifier/runtime/self_polish_estate.py",),
+    ),
+}
+_SOURCE_SUCCESSOR_FAMILY_PRODUCER = "source successor family review"
+
+
+def _source_successor_family_answers(root, previous, rows, files, owner, reopened_kinds):
+    """Replay one enrolled family; return only answers identical to the prior meaning."""
+    family, kinds, _ = _SOURCE_SUCCESSOR_FAMILY_REVIEWS[owner]
+    prior, row = previous.get(owner), rows.get(owner)
+    if prior is None or row is None or prior.get("kind") != row.get("kind"):
+        return {}, {}
+    paths = {surface[5:] for surface in row["surfaces"] if surface.startswith("file:")}
+    if (paths != {surface[5:] for surface in prior["surfaces"] if surface.startswith("file:")}
+            or any("file:" + path in other["surfaces"] for namespace in (previous, rows)
+                   for identifier, other in namespace.items() if identifier != owner for path in paths)):
+        return {}, {}
+    suffix = _PACKAGE_REVIEW_OBLIGATION_SUFFIXES[family]
+    decisions, bindings = {}, {}
+    for kind in kinds:
+        old = prior["classification"].get(kind)
+        if kind not in reopened_kinds or type(old) is not dict:
+            continue
+        proof = _canonical_review_selection(
+            root, {**row, "classification": {}, "obligations": {}},
+            files, family, kind, "PACKAGE_SOURCE_SUCCESSOR", refresh_reviewed=True,
+        )
+        decision = proof["decision"]
+        meaning = {**old, "evidence": [ref["path"] for ref in old["evidence"]]}
+        selected = None
+        for cell in (decision, {**decision, "reason": _compiled_classification_reason(
+                decision["status"], decision["reason"])}):
+            if {**cell, "evidence": [ref["path"] for ref in cell["evidence"]]} == meaning:
+                selected = cell
+        if (selected is None or not selected["evidence"]
+                or any(files.get(ref["path"]) != ref["sha256"] for ref in selected["evidence"])):
+            continue
+        decisions[kind] = deepcopy(selected)
+        for name, answer in proof["bindings"].items():
+            expected = {**answer, "reason": decision["reason"] + suffix}
+            previous_binding = prior["obligations"].get(name)
+            if (type(previous_binding) is dict
+                    and {**previous_binding, "evidence": [ref["path"] for ref in previous_binding.get("evidence", ())]}
+                    == {**expected, "evidence": [ref["path"] for ref in expected["evidence"]]}):
+                bindings[name] = deepcopy(expected)
+    return decisions, bindings
+
+
+def _readopt_source_successor_family_reviews(root, previous, rows, files, gaps, reviewed):
+    """Readopt enrolled family answers reopened only by their enrolled source paths."""
+    for owner, (_, kinds, enrolled_paths) in _SOURCE_SUCCESSOR_FAMILY_REVIEWS.items():
+        selected = [gap for gap in gaps if gap["object_id"] == owner]
+        if (not selected or any(gap["path"] not in enrolled_paths
+                                or (gap.get("stage"), gap.get("gap")) != ("source_semantics", "SOURCE_SEMANTICS_CHANGED")
+                                for gap in selected)):
+            continue
+        reopened_kinds = set().union(*(gap["classifications"] for gap in selected)) & set(kinds)
+        if not reopened_kinds:
+            continue
+        markers = [{"status": "UNRESOLVED", "evidence": [],
+                    "reason": f"Reopened: the semantics of {gap['path']} changed after this answer was reviewed, "
+                              "so it is not inherited and must be reviewed again."} for gap in selected]
+        row = rows[owner]
+        if any(row["classification"].get(kind) not in markers for kind in reopened_kinds):
+            continue
+        decisions, bindings = _source_successor_family_answers(root, previous, rows, files, owner, reopened_kinds)
+        reopened_names = set().union(*(gap["obligations"] for gap in selected))
+        for kind, decision in decisions.items():
+            row["classification"][kind] = decision
+            _remember_reviewed_classification(reviewed, owner, kind, decision, _SOURCE_SUCCESSOR_FAMILY_PRODUCER)
+        renewed = set()
+        for name, binding in bindings.items():
+            current = row["obligations"].get(name)
+            if (name in reopened_names and name.split("-", 1)[0] in decisions and type(current) is dict
+                    and current == {"reason": "", "evidence": [],
+                                    "declaration": dict.fromkeys(binding["declaration"], "")}):
+                row["obligations"][name] = binding
+                renewed.add(name)
+        for gap in selected:
+            restored = set(gap["classifications"]) & set(decisions)
+            gap["classifications"] = [kind for kind in gap["classifications"] if kind not in restored]
+            gap["readopted_classifications"] = sorted({*gap.get("readopted_classifications", ()), *restored})
+            gap["obligations"] = [name for name in gap["obligations"] if name not in renewed]
+            if renewed:
+                gap["readopted_obligations"] = sorted({*gap.get("readopted_obligations", ()), *renewed})
+
+
+# The generic accelerator sensor's hand-reviewed answers cite its three owned adapters.
+# base.py gained only coarse_machine_environment() and vendor_conditionality_for_object(),
+# which read PATH for vendor tools (shutil.which) and return a bounded descriptor; they
+# open no file, start no process, write nothing and add no new role vocabulary.  The
+# answers are readopted only while the owned closure still verifies exactly that.
+_ACCELERATOR_SENSOR_OWNER = "vstd-generic-accelerator-evidence-sensor"
+_ACCELERATOR_SENSOR_BASE = "src/verifier/hardware/adapters/base.py"
+_ACCELERATOR_SENSOR_BASE_TRANSITION = (
+    "sha256:75d5c45e782fb5a58bb2d1c77c1a552b05baedc048f5903f2a714b231509d2c9",
+    "sha256:47582378e558220436eaf616c78518ded3bc3d052d6f202fccccee4113a83728",
+)
+_ACCELERATOR_SENSOR_CLOSURE_VOCABULARY = frozenset({"ASSET", "SENSOR"})
+_ACCELERATOR_SENSOR_PRODUCER = "accelerator sensor symbol-closure review"
+
+
+def _accelerator_sensor_successor_answers(root, previous, rows, files, reopened_kinds):
+    owner, base = _ACCELERATOR_SENSOR_OWNER, _ACCELERATOR_SENSOR_BASE
+    old_sha, new_sha = _ACCELERATOR_SENSOR_BASE_TRANSITION
+    prior, row = previous.get(owner), rows.get(owner)
+    if prior is None or row is None or prior.get("kind") != row.get("kind"):
+        return {}
+    paths = tuple(sorted(surface[5:] for surface in row["surfaces"] if surface.startswith("file:")))
+    if (base not in paths or files.get(base) != new_sha
+            or bytes_digest((root / base).read_bytes()) != new_sha
+            or set(paths) != {surface[5:] for surface in prior["surfaces"] if surface.startswith("file:")}
+            or any("file:" + path in other["surfaces"] for namespace in (previous, rows)
+                   for identifier, other in namespace.items() if identifier != owner for path in paths)):
+        return {}
+    from verifier.runtime import package_kind_requirements as kinds_req
+    package_dirs: set[str] = set()
+    for rel in files:
+        for prefix, _top_pkg in kinds_req._SYMBOL_CLOSURE_PKG_ROOTS:
+            if rel.startswith(prefix):
+                base_depth = len(prefix.rstrip("/").split("/")) + 1
+                parts = rel.split("/")[:-1]
+                for idx in range(base_depth, len(parts) + 1):
+                    package_dirs.add("/".join(parts[:idx]))
+                break
+    closure = kinds_req._sc_build_symbol_closure(
+        root, paths, files, frozenset(package_dirs), package_semantic_review_records, fail_fast=True,
+    )
+    if (closure.get("status") != "CLOSED" or closure.get("write_sites")
+            or set(closure.get("vocab") or ()) != _ACCELERATOR_SENSOR_CLOSURE_VOCABULARY):
+        return {}
+    prior_evidence = [{"path": path, "sha256": old_sha if path == base else files[path]} for path in paths]
+    current_evidence = [{"path": path, "sha256": files[path]} for path in paths]
+    answers = {}
+    for kind in reopened_kinds:
+        old = prior["classification"].get(kind)
+        if (type(old) is dict and old.get("status") in ("APPLIES", "DOES_NOT_APPLY")
+                and sorted(old.get("evidence", ()), key=lambda ref: ref["path"]) == prior_evidence):
+            answers[kind] = {**deepcopy(old), "evidence": deepcopy(current_evidence)}
+    return answers
+
+
+def _readopt_accelerator_sensor_successor(root, previous, rows, files, gaps, reviewed):
+    owner = _ACCELERATOR_SENSOR_OWNER
+    selected = [gap for gap in gaps if gap["object_id"] == owner]
+    if (len(selected) != 1 or selected[0]["path"] != _ACCELERATOR_SENSOR_BASE
+            or (selected[0].get("stage"), selected[0].get("gap")) != ("source_semantics", "SOURCE_SEMANTICS_CHANGED")):
+        return
+    gap, row = selected[0], rows[owner]
+    marker = {"status": "UNRESOLVED", "evidence": [],
+              "reason": f"Reopened: the semantics of {_ACCELERATOR_SENSOR_BASE} changed after this answer was "
+                        "reviewed, so it is not inherited and must be reviewed again."}
+    reopened_kinds = [kind for kind in gap["classifications"] if row["classification"].get(kind) == marker]
+    answers = _accelerator_sensor_successor_answers(root, previous, rows, files, reopened_kinds)
+    for kind, answer in answers.items():
+        row["classification"][kind] = answer
+        _remember_reviewed_classification(reviewed, owner, kind, answer, _ACCELERATOR_SENSOR_PRODUCER)
+    gap["classifications"] = [kind for kind in gap["classifications"] if kind not in answers]
+    gap["readopted_classifications"] = sorted({*gap.get("readopted_classifications", ()), *answers})
+
+
+
+# Polish 4 partition source successors.  public_cli.py only admits tier "4" in its
+# three tier sets, and adapters/base.py only adds the bounded coarse machine-environment
+# descriptor reviewed above.  The partition reviews of both owners are source-role
+# answers bound to the exact owned path set; the authored Tier-0 declarations are
+# readopted only when every prior declaration is exactly that partition answer bound to
+# the predecessor bytes and every owned path other than the pinned one is unchanged.
+_PACKAGE_POLISH_4_PARTITION_SOURCE_SUCCESSORS = {
+    "vstd-public-cli-dispatch": {
+        "src/verifier/runtime/public_cli.py": (
+            "sha256:1b5989d1fe5bf5d17cd97fda4bd971e126dcf832ac94381ff8c7808260b834cd",
+            "sha256:a5846acb946586c5d2f97de3808f28c936562cfd85fb78f434ccd77d2c4658f0",
+        ),
+    },
+    _ACCELERATOR_SENSOR_OWNER: {_ACCELERATOR_SENSOR_BASE: _ACCELERATOR_SENSOR_BASE_TRANSITION},
+}
+_PACKAGE_POLISH_4_PARTITION_PRODUCER = "Polish 4 partition source successor review"
+
+
+def _readopt_polish4_partition_declarations(root, previous, rows, files, gaps, reviewed):
+    """Rebind reviewed partition declarations across the pinned Polish 4 source successors."""
+    partitions = package_semantic_review_partitions
+    suffix = _PACKAGE_REVIEW_OBLIGATION_SUFFIXES[partitions]
+    for owner, transitions in _PACKAGE_POLISH_4_PARTITION_SOURCE_SUCCESSORS.items():
+        prior, row = previous.get(owner), rows.get(owner)
+        if prior is None or row is None:
+            continue
+        spec, review = partitions._SPECS[owner], partitions._REVIEWS[owner]
+        owned = set(review.owned_paths)
+        if (prior.get("kind") != review.primary_kind or row.get("kind") != review.primary_kind
+                or any({s[5:] for s in item["surfaces"] if s.startswith("file:")} != owned for item in (prior, row))
+                or any("file:" + path in other["surfaces"] for oid, other in rows.items()
+                       if oid != owner for path in owned)):
+            raise ValueError("PACKAGE_POLISH4_PARTITION_OWNER_DIFFERS:" + owner)
+        physical = partitions._source_evidence(root, review.owned_paths)
+        if physical != [{"path": path, "sha256": files.get(path)} for path in review.owned_paths]:
+            raise ValueError("PACKAGE_POLISH4_PARTITION_SOURCE_DIFFERS:" + owner)
+        if any(files.get(path) != new for path, (_old, new) in transitions.items()):
+            continue
+        predecessor = [{"path": ref["path"], "sha256": transitions[ref["path"]][0]
+                        if ref["path"] in transitions else ref["sha256"]} for ref in physical]
+        refs = {ref["path"]: ref for ref in physical}
+        selected = [gap for gap in gaps if gap["object_id"] == owner
+                    and (gap["stage"], gap["gap"]) == ("source_semantics", "SOURCE_SEMANTICS_CHANGED")]
+        if not selected or {gap["path"] for gap in selected} != set(transitions):
+            continue
+        # A source-role cell is readopted only when the prior answer is exactly the
+        # partition answer for the predecessor bytes; a cell already rebound by
+        # another reviewed route must equal the same partition answer.
+        markers = [{"status": "UNRESOLVED", "evidence": [], "reason":
+                    f"Reopened: the semantics of {path} changed after this answer was reviewed, "
+                    "so it is not inherited and must be reviewed again."} for path in transitions]
+        old_refs = {ref["path"]: ref for ref in predecessor}
+        cells = {}
+        for kind in partitions.REVIEW_KINDS:
+            status, reason, ref_paths = partitions._cell(spec, review, kind)
+            expected = {"status": status, "reason": _compiled_classification_reason(status, reason),
+                        "evidence": [refs[path] for path in ref_paths]}
+            current = row["classification"].get(kind)
+            prior_answer = {**expected, "evidence": [old_refs[path] for path in ref_paths]}
+            raw_expected = {**expected, "reason": reason}
+            if (status not in ("APPLIES", "DOES_NOT_APPLY")
+                    or prior["classification"].get(kind) != prior_answer
+                    or (current not in (expected, raw_expected, prior_answer) and current not in markers)):
+                raise ValueError("PACKAGE_POLISH4_PARTITION_CLASSIFICATION_DIFFERS:" + owner + ":" + kind)
+            if current != expected:
+                cells[kind] = expected
+        reopened = set().union(*(gap["obligations"] for gap in selected))
+        bindings = {}
+        for name, declaration in partitions._declarations(spec, review).items():
+            kind = name.split("-", 1)[0]
+            expected = {"reason": partitions._reason(spec, review, kind) + suffix,
+                        "evidence": deepcopy(physical), "declaration": dict(declaration)}
+            blank = {"reason": "", "evidence": [], "declaration": dict.fromkeys(declaration, "")}
+            if (prior["obligations"].get(name) != {**expected, "evidence": predecessor}
+                    or row["obligations"].get(name) != blank or name not in reopened):
+                raise ValueError("PACKAGE_POLISH4_PARTITION_DECLARATION_DIFFERS:" + owner + ":" + name)
+            bindings[name] = expected
+        if partitions._source_evidence(root, review.owned_paths) != physical:
+            raise ValueError("PACKAGE_POLISH4_PARTITION_SOURCE_CHANGED:" + owner)
+        for kind, cell in cells.items():
+            row["classification"][kind] = cell
+            _remember_reviewed_classification(reviewed, owner, kind, cell, _PACKAGE_POLISH_4_PARTITION_PRODUCER)
+        row["obligations"].update(deepcopy(bindings))
+        for gap in selected:
+            gap["classifications"] = sorted(set(gap["classifications"]) - set(cells))
+            gap["readopted_classifications"] = sorted(set(gap.get("readopted_classifications", ())) | set(cells))
+            renewed = set(gap["obligations"]).intersection(bindings)
+            gap["obligations"] = sorted(set(gap["obligations"]) - renewed)
+            gap["readopted_obligations"] = sorted(set(gap.get("readopted_obligations", ())) | renewed)
+
+# Polish 4 semantic-ownership policy declarations.  The POLICY classification of this
+# owner is already rebound by the reviewed primary transition 9554f7e7 -> 9f07818f
+# (package_semantic_ownership.py ce67bff4 -> 4cab4a72).  Its three authored POLICY
+# declarations are carried only when each prior binding is complete, bound to exactly
+# the predecessor bytes of the one changed path and the current bytes of every other
+# evidence path, and the current row holds the blank reopening for that obligation.
+_PACKAGE_POLISH_4_POLICY_DECLARATION_SUCCESSOR = (
+    "vstd-package-semantic-ownership-policy",
+    "src/verifier/runtime/package_semantic_ownership.py",
+    ("sha256:ce67bff41f2c4d506348e6d25fefbd2437033d52d2bbadf5b0751949a0a8712b",
+     "sha256:4cab4a72fb5e958731e938d1191f9bbd1864ce14d10f3a96a3b38e402dee3ddb"),
+    ("sha256:9554f7e7f67942e8aad59a432774173691ab2cccb4bd2303c4ccbe2edb6cc72a",
+     "sha256:9f07818ff057b3ad153df2280fdd7a87ea151a5d87ab6736404dbb273661ea56"),
+)
+
+
+def _readopt_polish4_policy_declarations(root, previous, rows, files, gaps):
+    """Carry the reviewed POLICY declarations across the pinned ownership-policy successor."""
+    owner, path, (old_sha, new_sha), (old_cell, new_cell) = _PACKAGE_POLISH_4_POLICY_DECLARATION_SUCCESSOR
+    prior, row = previous.get(owner), rows.get(owner)
+    if prior is None or row is None or files.get(path) != new_sha:
+        return
+    if bytes_digest((root / path).read_bytes()) != new_sha:
+        raise ValueError("PACKAGE_POLISH4_POLICY_DECLARATION_SOURCE_CHANGED")
+    selected = [gap for gap in gaps if gap["object_id"] == owner
+                and (gap["stage"], gap["gap"]) == ("source_semantics", "SOURCE_SEMANTICS_CHANGED")]
+    if (len(selected) != 1 or selected[0]["path"] != path
+            or value_digest(prior["classification"].get("POLICY")) != old_cell
+            or value_digest(row["classification"].get("POLICY")) != new_cell
+            or prior.get("surfaces") != row.get("surfaces")):
+        return
+    gap = selected[0]
+    bindings = {}
+    for name in sorted(set(gap["obligations"])):
+        if not name.startswith("POLICY-"):
+            continue
+        binding = prior["obligations"].get(name)
+        current = row["obligations"].get(name)
+        if (type(binding) is not dict or set(binding) != {"reason", "evidence", "declaration"}
+                or type(binding["declaration"]) is not dict or not binding["declaration"]
+                or any(type(value) is not str or not value.strip() or value == "NOT_ESTABLISHED"
+                       for value in binding["declaration"].values())
+                or type(binding["reason"]) is not str or not binding["reason"].strip()
+                or binding["reason"].startswith("objects.vstd ")
+                or current != {"reason": "", "evidence": [],
+                               "declaration": dict.fromkeys(binding["declaration"], "")}):
+            raise ValueError("PACKAGE_POLISH4_POLICY_DECLARATION_DIFFERS:" + name)
+        evidence = []
+        for ref in binding["evidence"]:
+            expected = old_sha if ref["path"] == path else files.get(ref["path"])
+            if ref["sha256"] != expected or "file:" + ref["path"] not in row["surfaces"]:
+                raise ValueError("PACKAGE_POLISH4_POLICY_DECLARATION_EVIDENCE_DIFFERS:" + name)
+            evidence.append({"path": ref["path"], "sha256": files[ref["path"]]})
+        if path not in {ref["path"] for ref in evidence}:
+            raise ValueError("PACKAGE_POLISH4_POLICY_DECLARATION_EVIDENCE_DIFFERS:" + name)
+        bindings[name] = {**deepcopy(binding), "evidence": evidence}
+    if not bindings:
+        return
+    row["obligations"].update(bindings)
+    gap["obligations"] = sorted(set(gap["obligations"]) - set(bindings))
+    gap["readopted_obligations"] = sorted(set(gap.get("readopted_obligations", ())) | set(bindings))
+
+# A hand-reviewed line-cited answer whose cited span is byte-identical in the successor.
+# self_polish_estate.py changed only MAX_FILE_BYTES (32 MiB to 64 MiB) at line 45; the
+# cited validate_applicability_ledger span 1342-1416 is unchanged.
+_LINE_CITED_SOURCE_SUCCESSORS = {
+    ("vstd-source-provenance-observer", "VERIFIER"): (
+        "sha256:c2e3908068d52c56f688877fb5852e254f20743514ae257bf07dba5b814f3903",
+        "src/verifier/runtime/self_polish_estate.py",
+        ("sha256:48aa2fdc9ccc4c334f3512b38303ec08b95f0113dc7745c213808d73c579c7a2",
+         "sha256:1a26bc07350ef53ce9d656b0d320384b610084cefda3d7c023782086fbab0305"),
+        (1342, 1416, "sha256:166299d17a63cc3dc4c70d302382c5c164fd90b3376b11a6c9b8fe2aeaf1291a"),
+    ),
+}
+_LINE_CITED_SOURCE_SUCCESSOR_PRODUCER = "line-cited source successor review"
+
+
+def _line_cited_source_successor(root, prior_cell, files, key):
+    """Return the prior answer rebound to the reviewed successor, or None."""
+    entry = _LINE_CITED_SOURCE_SUCCESSORS.get(key)
+    if entry is None or type(prior_cell) is not dict or value_digest(prior_cell) != entry[0]:
+        return None
+    _, path, (old_sha, new_sha), (first, last, span_digest) = entry
+    raw = (root / path).read_bytes()
+    if (files.get(path) != new_sha or bytes_digest(raw) != new_sha
+            or bytes_digest(b"".join(raw.splitlines(keepends=True)[first - 1:last])) != span_digest):
+        return None
+    evidence = []
+    for ref in prior_cell["evidence"]:
+        expected = old_sha if ref["path"] == path else files.get(ref["path"])
+        if ref["sha256"] != expected:
+            return None
+        evidence.append({"path": ref["path"], "sha256": files[ref["path"]]})
+    return {**deepcopy(prior_cell), "evidence": evidence}
+
+
+def _readopt_line_cited_source_successors(root, previous, rows, files, gaps, reviewed):
+    for (owner, kind), entry in _LINE_CITED_SOURCE_SUCCESSORS.items():
+        path = entry[1]
+        selected = [gap for gap in gaps if gap["object_id"] == owner and kind in gap["classifications"]]
+        if (len(selected) != 1 or selected[0]["path"] != path
+                or (selected[0].get("stage"), selected[0].get("gap")) != ("source_semantics", "SOURCE_SEMANTICS_CHANGED")
+                or owner not in previous or owner not in rows):
+            continue
+        marker = {"status": "UNRESOLVED", "evidence": [],
+                  "reason": f"Reopened: the semantics of {path} changed after this answer was reviewed, "
+                            "so it is not inherited and must be reviewed again."}
+        if rows[owner]["classification"].get(kind) != marker:
+            continue
+        answer = _line_cited_source_successor(root, previous[owner]["classification"].get(kind), files, (owner, kind))
+        if answer is None:
+            continue
+        rows[owner]["classification"][kind] = answer
+        _remember_reviewed_classification(reviewed, owner, kind, answer, _LINE_CITED_SOURCE_SUCCESSOR_PRODUCER)
+        gap = selected[0]
+        gap["classifications"] = [item for item in gap["classifications"] if item != kind]
         gap["readopted_classifications"] = sorted({*gap.get("readopted_classifications", ()), kind})
 
 
@@ -12821,6 +13372,13 @@ def migrate(
         _readopt_self_polish_source_roles(root, previous, rows, files, reopened_gaps, reviewed_classifications)
         _readopt_partition_denial_rebindings(root, previous, rows, files, reopened_gaps, reviewed_classifications)
         _readopt_polish_findings_projection(root, previous, rows, files, reopened_gaps, reviewed_classifications)
+        _readopt_source_successor_family_reviews(root, previous, rows, files, reopened_gaps,
+                                                 reviewed_classifications)
+        _readopt_accelerator_sensor_successor(root, previous, rows, files, reopened_gaps, reviewed_classifications)
+        _readopt_polish4_partition_declarations(root, previous, rows, files, reopened_gaps,
+                                                reviewed_classifications)
+        _readopt_polish4_policy_declarations(root, previous, rows, files, reopened_gaps)
+        _readopt_line_cited_source_successors(root, previous, rows, files, reopened_gaps, reviewed_classifications)
     if reopened_gaps:
         for gap in reopened_gaps:
             reopened_obligations.setdefault(gap["object_id"], set()).update(

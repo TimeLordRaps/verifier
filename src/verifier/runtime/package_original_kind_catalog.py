@@ -72,6 +72,17 @@ _PARALLEL_AUDIT_THRESHOLD = 128
 _MAX_AUDIT_WORKERS = 8
 
 
+# Reviewed package consequence-graph successor (Polish 4): the edges are
+# unchanged; the only difference is the effect evidence digest of
+# src/verifier/runtime/tier_zero_reasoning/integration.py, whose sole change is
+# the root-reason ledger limit rising from 32 MiB to 64 MiB
+# (ac3af73b... -> aa4cb34c...). Both digests are bound to exact graph bytes.
+_REVIEWED_PACKAGE_CONSEQUENCE_GRAPHS = frozenset({
+    "sha256:a57cb33526603117b9ea7fa250979b8a8ea9474d1b3e626d0cdff298fe29f587",
+    "sha256:4c3ebb192253dc0a1b0018ab0a20530a4a13f60c7c47f0b2703c492b57ed0b67",
+})
+
+
 def _catalog_audit_task(
     task: tuple[str, tuple[str, ...], dict[str, str]],
 ) -> dict[str, Any]:
@@ -1824,6 +1835,7 @@ def _fixture_ledger_base_assignment(base: OriginalKindProfile) -> OriginalKindAs
         "sha256:fc1e5ce8e5d854712cf147b9a83a94efb0b9b8a2521e7f38d3bcce1ae9911ca4",
         "sha256:3b85884f5a31768b6b1c7e1d73e1ed8c4d5ba66f5fc1d131ba09f33f1f49e2f3",
         "sha256:43fc4ae07e78c38724b09beaaecc52a510b6c21ddfa8be522d2ffda87a32284e",
+        "sha256:00a1042288662ff0598492200ebc9c7d54494cf788b70e1a29d82b5cf783facd",
         "sha256:2b51492124643d27b96ca22ca9c96ca4d49b2a53b12a8289ecd7a579fc9f5d44",
         "sha256:a8d7019eb1fe16bbdebdfb7b915d0f30598e814610ce72ae3c505ff4d30e8b21",
         "sha256:ecc58ca5a77e80ba0bddad45077505fb35e0ec5db1a38d467fa11da71624553f",
@@ -2673,7 +2685,7 @@ def _registered_repository_overview_actor(document, rows, root, files, graph, se
     )
     if _value_digest(authored) != "sha256:95dd85f607fd348f5cafe8b88ae86901aaaaba10571b2eeae21845bedb3bf3b3":
         raise ValueError(code + "_LEDGER_DEMAND_DIFFERS")
-    if _value_digest(graph) != "sha256:a57cb33526603117b9ea7fa250979b8a8ea9474d1b3e626d0cdff298fe29f587":
+    if _value_digest(graph) not in _REVIEWED_PACKAGE_CONSEQUENCE_GRAPHS:
         raise ValueError(code + "_GRAPH_DIFFERS")
     namespace_consequences.validate_graph(graph, set(rows))
     membership = [(key, role) for key, obj in rows.items() for role, values in obj["operands"].items() if owner in values]

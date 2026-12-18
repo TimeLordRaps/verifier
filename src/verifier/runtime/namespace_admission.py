@@ -640,7 +640,7 @@ def _checked_marker_required_projection(manifest, represented, selection, observ
         (534, _REVIEWED_MARKER_REQUIRED_NUMBERED_SCOPE) if successor
         else (624, _MARKER_REQUIRED_NUMBERED_SCOPE)
     )
-    if selection.authority.get("sha256") in {_POLICY_REVIEWED_REASON_EPOCH, _LINEAGE_SOURCE_REVIEWED_REASON_EPOCH, _PACKAGE_POLISH_1_REASON_EPOCH}:
+    if selection.authority.get("sha256") in {_POLICY_REVIEWED_REASON_EPOCH, _LINEAGE_SOURCE_REVIEWED_REASON_EPOCH, _PACKAGE_POLISH_1_REASON_EPOCH, _PACKAGE_POLISH_4_REASON_EPOCH}:
         expected_count, expected_scope = (516, _POLICY_REVIEWED_MARKER_REQUIRED_SCOPE)
     if (chosen.keys() != roles or len(required) != expected_count
             or value_digest([chosen[key] for key in sorted(chosen)]) != _MARKER_REQUIRED_DENIAL_SCOPE
@@ -681,7 +681,7 @@ def _checked_documentary_required_projection(
     epoch = None if selection is None else selection.authority.get("sha256")
     if epoch is None or epoch not in {
         _DOCUMENTARY_REQUIRED_REASON_EPOCH, _MARKER_REQUIRED_REASON_EPOCH, _REVIEWED_NUMBERED_REASON_EPOCH,
-        _POLICY_REVIEWED_REASON_EPOCH, _LINEAGE_SOURCE_REVIEWED_REASON_EPOCH, _PACKAGE_POLISH_1_REASON_EPOCH,
+        _POLICY_REVIEWED_REASON_EPOCH, _LINEAGE_SOURCE_REVIEWED_REASON_EPOCH, _PACKAGE_POLISH_1_REASON_EPOCH, _PACKAGE_POLISH_4_REASON_EPOCH,
     }:
         return (), {}
     if (selection.authority.get("path") != "reasons.vstd"
@@ -715,7 +715,7 @@ def _checked_documentary_required_projection(
         and row["coordinate"].split("-", 1)[0] in kinds
     }
     expected_count, expected_scope = (
-        (27, _REVIEWED_DOCUMENTARY_REQUIRED_NUMBERED_SCOPE) if epoch in {_REVIEWED_NUMBERED_REASON_EPOCH, _POLICY_REVIEWED_REASON_EPOCH, _LINEAGE_SOURCE_REVIEWED_REASON_EPOCH, _PACKAGE_POLISH_1_REASON_EPOCH}
+        (27, _REVIEWED_DOCUMENTARY_REQUIRED_NUMBERED_SCOPE) if epoch in {_REVIEWED_NUMBERED_REASON_EPOCH, _POLICY_REVIEWED_REASON_EPOCH, _LINEAGE_SOURCE_REVIEWED_REASON_EPOCH, _PACKAGE_POLISH_1_REASON_EPOCH, _PACKAGE_POLISH_4_REASON_EPOCH}
         else (72, _DOCUMENTARY_REQUIRED_NUMBERED_SCOPE)
     )
     if (len(exact_numbered) != expected_count or _DOCUMENTARY_REQUIRED_ROLES.keys() != selected_denials.keys()
@@ -747,7 +747,7 @@ def _checked_documentary_required_projection(
         if receipt is None:
             raise ValueError("NAMESPACE_DOCUMENTARY_REQUIRED_SOURCE_RECEIPT_REFUSED")
         denials[owner, kind] = (receipt, "UNSUPPORTED_LANGUAGE")
-    if epoch in {_MARKER_REQUIRED_REASON_EPOCH, _REVIEWED_NUMBERED_REASON_EPOCH, _POLICY_REVIEWED_REASON_EPOCH, _LINEAGE_SOURCE_REVIEWED_REASON_EPOCH, _PACKAGE_POLISH_1_REASON_EPOCH}:
+    if epoch in {_MARKER_REQUIRED_REASON_EPOCH, _REVIEWED_NUMBERED_REASON_EPOCH, _POLICY_REVIEWED_REASON_EPOCH, _LINEAGE_SOURCE_REVIEWED_REASON_EPOCH, _PACKAGE_POLISH_1_REASON_EPOCH, _PACKAGE_POLISH_4_REASON_EPOCH}:
         marker_bindings, marker_denials = _checked_marker_required_projection(
             manifest, represented, selection, observed, context, consequence,
         )
@@ -1170,3 +1170,9 @@ def assess_gate(object_id: str, obligation_id: str, source_root: str | Path = ".
     report.pop("report_digest", None)
     report["report_digest"] = value_digest(report)
     return report
+
+
+# The Polish 4 ledger appends only REQUIRED obligation blocks (Tier 4
+# coordinates and the two live accelerator sensors) to the lineage epoch.
+# Its selected documentary and marker scopes are unchanged and still checked.
+_PACKAGE_POLISH_4_REASON_EPOCH = 'sha256:6f8ff406f5ca5a6fe9ebb0dfb9c8dbe71352c28c690fb12a359cf94141cc5b7a'

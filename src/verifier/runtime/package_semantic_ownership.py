@@ -1573,6 +1573,11 @@ def _harness_source_context(
                 migration._RELEASE_200_MARKER_LINEAGE_LAUNCH_VIEW,
             "sha256:7d0672f6250f7d0e31bb351558b2576c0edfe66c8767ad3a9d2d9a32a17e98fc":
                 migration._RELEASE_200_MARKER_LINEAGE_LAUNCH_VIEW,
+            # Polish 4: namespace admission accepts the Tier 4 ledger epoch and
+            # the fixture ledger read accepts the 64 MiB live root ledger; every
+            # launch call is unchanged and only the fixture git launch moved.
+            "sha256:9b80fdff89502f9a16fb6d822c9cbe8711740bdacde8af0274e6a3d9c2b572ad":
+                migration._PACKAGE_POLISH_4_ADMISSION_LAUNCH_VIEW,
         }.get(observed_launch_digest)
         if reviewed_successor is not None:
             selected = migration._selected_retained_harness(namespace_document)

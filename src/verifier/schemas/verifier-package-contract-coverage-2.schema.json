@@ -71,7 +71,7 @@
       "properties": {
         "obligation_id": {"$ref": "#/$defs/text"},
         "coordinate": {"$ref": "#/$defs/text"},
-        "tier": {"type": "integer", "enum": [1, 2, 3]},
+        "tier": {"type": "integer", "enum": [1, 2, 3, 4]},
         "semantic_version": {"$ref": "#/$defs/text"},
         "proposition_digest": {"$ref": "#/$defs/digest"},
         "reason": {"$ref": "#/$defs/text"},
@@ -102,7 +102,7 @@
         "question": {"$ref": "#/$defs/text"},
         "mechanism": {"type": ["string", "null"]},
         "boundary": {"$ref": "#/$defs/text"},
-        "tier": {"type": "integer", "enum": [1, 2, 3]},
+        "tier": {"type": "integer", "enum": [1, 2, 3, 4]},
         "next_action": {"$ref": "#/$defs/argv"}
       }
     },

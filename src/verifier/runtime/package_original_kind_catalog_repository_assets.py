@@ -270,6 +270,17 @@ class RepositoryAssetOriginalKindAudit:
     questions: tuple[RepositoryAssetOriginalKindQuestion, ...]
 
 
+# Reviewed package consequence-graph successor (Polish 4): the edges are
+# unchanged; the only difference is the effect evidence digest of
+# src/verifier/runtime/tier_zero_reasoning/integration.py, whose sole change is
+# the root-reason ledger limit rising from 32 MiB to 64 MiB
+# (ac3af73b... -> aa4cb34c...). Both digests are bound to exact graph bytes.
+_REVIEWED_PACKAGE_CONSEQUENCE_GRAPHS = frozenset({
+    "sha256:a57cb33526603117b9ea7fa250979b8a8ea9474d1b3e626d0cdff298fe29f587",
+    "sha256:4c3ebb192253dc0a1b0018ab0a20530a4a13f60c7c47f0b2703c492b57ed0b67",
+})
+
+
 def _canonical_digest(value: Any) -> str:
     return "sha256:" + sha256(
         json.dumps(
@@ -3660,6 +3671,7 @@ def _explanation_definition_reader_pins(files: Mapping[str, str]) -> dict[str, s
         "sha256:cda76be923fa5e967f9035f356d7717720d067409715ef60e6b3748ce5603800",
         "sha256:02a6fb293cd3879ade75087da396ea14b89b8da098dcfd8025e0d8efefc717eb",
         "sha256:2099d7844cea9569ca7892623e242aa74ca7469170a2b54a8b3dec4251308e99",
+        "sha256:b8a5d28326971bfa4cc79a16f163d578476dfb9cffdf11dac486475008452ea9",
     ):
         selected = {**successor, catalog: files[catalog]}
     current_gate = "sha256:352397a74e20f8c31f5c90fb9a70feb42cdd6f37d86999e6433c28b7adb9039b"
@@ -3842,6 +3854,7 @@ def _explanation_definition_reader_pins(files: Mapping[str, str]) -> dict[str, s
         "sha256:cda76be923fa5e967f9035f356d7717720d067409715ef60e6b3748ce5603800",
         "sha256:02a6fb293cd3879ade75087da396ea14b89b8da098dcfd8025e0d8efefc717eb",
         "sha256:2099d7844cea9569ca7892623e242aa74ca7469170a2b54a8b3dec4251308e99",
+        "sha256:b8a5d28326971bfa4cc79a16f163d578476dfb9cffdf11dac486475008452ea9",
     ):
         selected = {**successor, catalog: files[catalog]}
         selected[gate] = files[gate]
@@ -4523,6 +4536,38 @@ def _document_policy_require(condition: bool, code: str) -> None:
         raise ValueError(code)
 
 
+# One appended Tier 4 denominator block. Only these exact REQUIRED records are
+# removed from the ledger tail before a Tier 0-3 reviewed epoch is compared.
+_TIER_FOUR_REQUIRED_LEDGER_BLOCK = re.compile(
+    rb"\nreason tier4-current-required-[0-9a-f]{24}\n"
+    rb"  claim obligation [^\s]+ [A-Z][A-Z0-9_]*-4\.[0-9]+ REQUIRED\n"
+    rb"  basis declared objects\.vstd\n"
+    rb"  note Required by the selected package Tier 4 obligation denominator; "
+    rb"this reason does not assert checker PASS or whole-package conformance\.\n"
+)
+
+
+def _tier_zero_to_three_ledger_epoch(root: Path, ledger_digest: str) -> str:
+    """Return the ledger epoch with only its trailing Tier 4 REQUIRED blocks excluded.
+
+    The caller has already bound ``reasons.vstd`` to ``ledger_digest``. Tier 0-3
+    retained-reason reviews remain keyed to the exact prefix bytes, so any other
+    ledger change still opens the review.
+    """
+    raw = (root / "reasons.vstd").read_bytes()
+    _document_policy_require("sha256:" + sha256(raw).hexdigest() == ledger_digest,
+                             "DOCUMENT_POLICY_LEDGER_SCOPE_DIFFERS")
+    end = len(raw)
+    while True:
+        start = raw.rfind(b"\nreason ", 0, end)
+        if start < 0 or _TIER_FOUR_REQUIRED_LEDGER_BLOCK.fullmatch(raw, start, end) is None:
+            break
+        end = start
+    if end == len(raw):
+        return ledger_digest
+    return "sha256:" + sha256(raw[:end]).hexdigest()
+
+
 def _document_policy_bytes_digest(root: Path, relative: str) -> str:
     path = root / relative
     resolved = path.resolve(strict=True)
@@ -4856,6 +4901,7 @@ def _document_policy_owner_matches(row: Any, expected: tuple[str, ...]) -> bool:
                     enrolled.append("sha256:a80081e5603c7aac342a7c9042de670c29e93f3605dec6636e4a4d5ee1f6a20d")
                     enrolled.append("sha256:c2fa2c60bf523f6308176457ba3bd37f09254693cd5d217b7350fe643eca1299")
                     enrolled.append("sha256:2099d7844cea9569ca7892623e242aa74ca7469170a2b54a8b3dec4251308e99")
+                    enrolled.append("sha256:b8a5d28326971bfa4cc79a16f163d578476dfb9cffdf11dac486475008452ea9")
                 texts = [current, *(prefix + digest + body for digest in enrolled)]
                 if any(decision["reason"] in (text, compact(audited.status, text)) for text in texts):
                     classifications[audited.kind] = {
@@ -5947,6 +5993,13 @@ def _crosswalk_pages_reader_scope(root: Path, files: dict[str, str], record: dic
 def _policy_document_review_pins(scope: str, record: dict, files: Mapping[str, str]) -> dict:
     """Bind a qualified reader while preserving the original decision and its evidence."""
     pins = record["pins"]
+    estate = "src/verifier/runtime/self_polish_estate.py"
+    # The successor raises only MAX_FILE_BYTES from 32 MiB to 64 MiB so the
+    # sole reason ledger can carry the appended Tier 4 denominator. Every census,
+    # path and refusal rule is otherwise byte-identical.
+    if (pins.get(estate) == "sha256:48aa2fdc9ccc4c334f3512b38303ec08b95f0113dc7745c213808d73c579c7a2"
+            and files.get(estate) == "sha256:1a26bc07350ef53ce9d656b0d320384b610084cefda3d7c023782086fbab0305"):
+        pins = {**pins, estate: files[estate]}
     context_scopes = {"SPACE_TIME", "EVENT_GRAPH", "ACTOR_HYPER", "POLICY_TRAIN_TOKEN", "POLICY_ACTOR_HUMAN"}
     if scope not in context_scopes:
         return pins
@@ -5994,6 +6047,8 @@ def _policy_document_review_pins(scope: str, record: dict, files: Mapping[str, s
                 "sha256:009596fb5a79af95c357a6b17f94fcf3420abf444959a299dd5b925048f00490",
                 "sha256:d9d58e42ef77163ed65f56b3ebdf4cb89086449f9bbc05152c446cbcfe2912be",
                 "sha256:145191f5a32f659adff425e2084bf4c08b523f52796d841c824d85be2045a8a8",
+                # Accepts the cumulative Tier 4 (CLOSURE) report and denominator.
+                "sha256:877a1c26ad28752d2f96ce481b73d938a82140a023ef8f6e8ccca01d2645d6c6",
             }):
         pins = {**pins, coverage: files[coverage]}
     # The selected classification successor changes only the general admission
@@ -6048,7 +6103,7 @@ def _reviewed_strict_link_actor_reason(
             or authority.get("schema_version") != ROOT_REASON_AUTHORITY_SCHEMA
             or authority.get("authored_input_count") != 1
             or authority.get("objects_registry_path") != "objects.vstd"
-            or value_digest(graph) != "sha256:a57cb33526603117b9ea7fa250979b8a8ea9474d1b3e626d0cdff298fe29f587"
+            or value_digest(graph) not in _REVIEWED_PACKAGE_CONSEQUENCE_GRAPHS
             or rows[owner]["operands"]
             or [(source, slot) for source, row in rows.items() for slot, items in row["operands"].items()
                 if owner in items] != [("vstd-package-graph", "members")]
@@ -6144,7 +6199,7 @@ def _reviewed_no_link_actor_reasons(
             or authority.get("schema_version") != ROOT_REASON_AUTHORITY_SCHEMA
             or authority.get("authored_input_count") != 1
             or authority.get("objects_registry_path") != "objects.vstd"
-            or value_digest(graph) != "sha256:a57cb33526603117b9ea7fa250979b8a8ea9474d1b3e626d0cdff298fe29f587"):
+            or value_digest(graph) not in _REVIEWED_PACKAGE_CONSEQUENCE_GRAPHS):
         return False
     member_of = {}
     for source, row in rows.items():
@@ -6573,7 +6628,7 @@ def _reviewed_closed_documentary_roles(
             or authority.get("authored_input_count") != 1
             or authority.get("objects_registry_path") != "objects.vstd"
             or type(namespace) is not dict or namespace.get("consequence_graph") != graph
-            or value_digest(graph) != "sha256:a57cb33526603117b9ea7fa250979b8a8ea9474d1b3e626d0cdff298fe29f587"
+            or value_digest(graph) not in _REVIEWED_PACKAGE_CONSEQUENCE_GRAPHS
             or type(namespace.get("execution_checks")) is not list
             or any(item["object_id"] in roster for item in namespace["execution_checks"])
             or value_digest([scope, record]) != record_pin):
@@ -7074,7 +7129,9 @@ def compile_document_policy_denials(
     selected_reason_scope = value_digest(selected_reasons)
     # Exact reviewed guide, architecture and policy ledger epochs retain each
     # scope's independently checked source and numbered requirements.
-    reviewed_reason_successor = (scope, record["reason_scope"], selected_reason_scope, ledger_digest) in (
+    reviewed_reason_successor = (
+        scope, record["reason_scope"], selected_reason_scope, _tier_zero_to_three_ledger_epoch(root, ledger_digest),
+    ) in (
         ('DOC_POLICY_JSON_PRDEL_LANG_ASSETS', 'sha256:3576ac8555443797796c0a98a7ac888c6aec869dc6794a0c0937e7ed4942420a', 'sha256:2ce56e73163b2cd05fdcef043a6615fa7cdb2c3398b461b98aa4d941f971f475', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
         ('DOC_POLICY_JSON_PRDEL_LANG_ASSETS', 'sha256:3576ac8555443797796c0a98a7ac888c6aec869dc6794a0c0937e7ed4942420a', 'sha256:2ce56e73163b2cd05fdcef043a6615fa7cdb2c3398b461b98aa4d941f971f475', 'sha256:35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91'),
         ('SPACE_TIME', 'sha256:c068334ce5870b532501e7a98641846c8ca13754d8370285675bc26f0eb8000c', 'sha256:7cc10b472db63f447d7b50fb2eea95fbcd1d1524f2098f48cfa906072a54ae40', 'sha256:13be4e22546ebd7dbb65d35781b9fcb9ef2d04d335414f65c5785011a6c603a4'),
@@ -7732,8 +7789,10 @@ def compile_document_policy_denials(
         # Refuse a changed demand denominator even if every reviewed clause still binds.
         expected_coordinates = {(owner, coordinate) for owner in record["owned"]
                                 for group in record["coordinates"].values() for coordinate in group}
+        # The Tier 0-3 cohort denominator excludes the appended Tier 4 REQUIRED coordinates.
         active_coordinates = {(owner, coordinate) for owner, coordinate in required
-                              if owner in record["owned"] and coordinate.split("-", 1)[0] in record["coordinates"]}
+                              if owner in record["owned"] and coordinate.split("-", 1)[0] in record["coordinates"]
+                              and "-4." not in coordinate}
         _document_policy_require(active_coordinates == expected_coordinates,
                                  "DOCUMENT_POLICY_REQUIRED_COORDINATE_SCOPE_DIFFERS")
     context = namespace_classification.refutation_context(
@@ -24225,7 +24284,7 @@ def _register_standard_document_revision(reviews):
         publications[scope] = (prior, review)
         _DOCUMENT_POLICY_CASES[scope] = {
             **prior,
-            "pins": {**prior["pins"], review["path"]: review["pin"]},
+            "pins": {**prior["pins"], review["path"]: review["pin"], **review.get("extra_pins", {})},
             "screens": {**prior["screens"], review["owner"]: review["screen"]},
             "proofs": {**prior["proofs"], "reader_scope": review["reader"]},
             "owner_shapes": {owner: {**shapes, "prospective": review["after"][owner]}
@@ -24422,3 +24481,53 @@ _RELEASE_200_DOC_PUBLICATIONS = _register_standard_document_revision({
 _STANDARD_SOURCE_PUBLICATIONS[_LINKED_NORMATIVE_SCOPE] += (_RELEASE_200_DOC_PUBLICATIONS[_LINKED_NORMATIVE_SCOPE],)
 _STANDARD_SOURCE_PUBLICATIONS['DOC_POLICY_LINKED_REPO_POLICY_ROOT'] = (_RELEASE_200_DOC_PUBLICATIONS['DOC_POLICY_LINKED_REPO_POLICY_ROOT'],)
 _STANDARD_SOURCE_PUBLICATIONS['DOC_POLICY_LINKED_NORMATIVE_VERIFIERS'] = (_RELEASE_200_DOC_PUBLICATIONS['DOC_POLICY_LINKED_NORMATIVE_VERIFIERS'],)
+# Tier 4 (CLOSURE) admits only the next integer into the tier enums of the
+# package polish, capacity, publication-rejected, refresh-blocked and contract
+# coverage schemas; the Tier 4 PASS/COMPLETE and refresh-blocked branches require
+# closure native diagnostics (prerequisites 0..3, execution 4) and four tier
+# results; and the polish report carries the coarse AMD/NVIDIA machine
+# environment as exactly two vendor booleans. Each changed schema reopens only its
+# own owner on top of the release 200 rows. `reader` is the digest of the reviewed
+# [scope, owner, path, pin, screen] tuple.
+_TIER_FOUR_SCHEMA_REVIEWS = {
+    'DOC_POLICY_LINKED_NORMATIVE_STANDARD_POLICIES': {
+        'owner': 'vstd-repository-admission-assets',
+        'path': 'src/verifier/schemas/verifier-package-contract-coverage-2.schema.json',
+        'pin': 'sha256:bcabe39ed3dd1eba308f2925d5a901f5e06f3947b4dbf3e74f28a429a1112d4b',
+        'screen': 'sha256:67dad06eacf67d194972ac9f27542f46330574b88698bff300fa9ac905d630d7',
+        'reader': 'sha256:ae28caba1298b4e9eecc29b270fdee0ff2df1cff3739011360b09faa6bd6165f',
+        'before': dict(_RELEASE_200_DOC_PUBLICATIONS[_LINKED_NORMATIVE_SCOPE][1]['after']),
+        'after': {
+            'vstd-core-application-release-assets': 'sha256:751506d05fdc6f6b0c933413bb0369f02b1a194d4081cec8940a14ab69148dc9',
+            'vstd-current-identity-protocol-assets': 'sha256:97a6cafd5823589b6e5bb8eb50afb63afb7eedbdce4d1694041ff0619ea3d4bc',
+            'vstd-current-receipt-policy-assets': 'sha256:c9c444d4dfae1d46acb2b71b2159d84925c8d2da04ec4042b0a80b95c36b1f8b',
+            'vstd-current-sim-policy-assets': 'sha256:1d7038369a1ca3db1ee8f5742172028155948a3a3d3e722aa95e5cf4289a2595',
+            'vstd-repository-admission-assets': 'sha256:96253d39cd5960500e725e3898166eae2537a05236943aa5b6b61d9746159510',
+            'vstd-silo-protocol-assets': 'sha256:b77f65b7e19c51d2fd5c2e9f66476a5f5bc11a5556fa3c7bd580a6cfa4d09789',
+            'vstd-zero-identity-token-assets': 'sha256:1cfd4699550ffb4f4a373d3bbc1184a5b7a1ffe9ca25be3a9f6e7be42604baa9',
+        },
+        'opening': 'sha256:bd93b85b435125e0dfb1c219e2667655662f7da78fecd972720365c629f417f7',
+    },
+    'DOC_POLICY_MD_STANDARD_SPEC_ASSETS': {
+        'owner': 'vstd-package-polish-assets',
+        'path': 'src/verifier/schemas/verifier-manifest-package-polish-2.schema.json',
+        'pin': 'sha256:01ce08d28b4fca7efd02e423a4f697e639330c27b4de6f1cc7089dcc630fff4c',
+        'extra_pins': {
+            'src/verifier/schemas/verifier-manifest-package-polish-capacity-2.schema.json': 'sha256:ed4a8faa50a49013768b3c057fbacba76d4e604db3537d0ba56dc8dbcebccb2f',
+            'src/verifier/schemas/verifier-manifest-package-polish-publication-rejected-1.schema.json': 'sha256:800c4e209a605413a976c7c1217117015cd25181da89c8d7e76e941ee7aeca2b',
+            'src/verifier/schemas/verifier-polish-manifest-refresh-blocked-1.schema.json': 'sha256:beabb20047738dc67c80a5b86393c922236cd7cc7b801b20c5f9b6c05c5581eb',
+        },
+        'screen': 'sha256:04ff43b1ce607ddd3fc7d20e82095fa0f06c6609833df2d9e3c972af63b5dbb3',
+        'reader': 'sha256:8805536ceb585f361ecb21c0df7a2174fa5646cab8757e1d479c0e7b5cbff698',
+        'before': dict(_STANDARD_298_REVIEWS['DOC_POLICY_MD_STANDARD_SPEC_ASSETS']['after']),
+        'after': {
+            'vstd-domain-certification-assets': 'sha256:b420f9c5e6c1a4269e6ec9cc205686389da2b2618a263e51018dd13032feafcd',
+            'vstd-package-polish-assets': 'sha256:30489b4f7b32f2d283f22a11cd4a02997bab067b5f18af3735ead3d1c239e224',
+            'vstd-profile-architecture-assets': 'sha256:96f1af9df73d643d6c5b0708157f4438a290f2454f67a4dd9c0b0b98fbde9502',
+        },
+        'opening': 'sha256:fa40fa3695eed5ad3377c91fd8c3f037992c28d526282e2eb80e1be68ead8505',
+    },
+}
+_TIER_FOUR_SCHEMA_PUBLICATIONS = _register_standard_document_revision(_TIER_FOUR_SCHEMA_REVIEWS)
+for _scope, _publication in _TIER_FOUR_SCHEMA_PUBLICATIONS.items():
+    _STANDARD_SOURCE_PUBLICATIONS[_scope] = (*_STANDARD_SOURCE_PUBLICATIONS.get(_scope, ()), _publication)
