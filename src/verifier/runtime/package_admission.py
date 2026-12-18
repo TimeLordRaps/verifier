@@ -19,7 +19,7 @@ from verifier.runtime import (
     package_manifest,
 )
 from verifier.runtime import package_semantic_review_partitions
-from verifier.runtime import self_polish_estate, tier_zero, tier_zero_profile
+from verifier.runtime import self_polish_estate, tier_zero, tier_zero_manifest, tier_zero_profile
 
 
 LEGACY_REPORT_SCHEMA = "verifier-tier-zero-package-admission-report-3"
@@ -545,7 +545,7 @@ def assess(source_root: str | Path = ".", *, manifest_path: str | Path | None = 
     root = Path(source_root).resolve(strict=True)
     path = root / "objects.vstd" if manifest_path is None else Path(manifest_path).resolve(strict=True)
     raw, document = namespace_manifest.read_manifest(path)
-    coordinate = self_polish_estate._git_coordinate(root)
+    coordinate = tier_zero_manifest.source_content_coordinate(root)
     retained, _, objects = package_manifest.select(document,
         repository=coordinate["repository"], revision=coordinate["revision"])
     # Select the executor from the root's route and mechanism assignments. This
@@ -572,7 +572,7 @@ def assess(source_root: str | Path = ".", *, manifest_path: str | Path | None = 
     except (OSError, ValueError):
         closing_raw = None
     observed_unchanged = (closing_raw == raw and mechanism_digest() == opening_mechanism
-        and self_polish_estate._git_coordinate(root) == coordinate)
+        and tier_zero_manifest.source_content_coordinate(root) == coordinate)
     census_digests = (
         final_census.get("census_digest"),
         core["finalization"].get("source_census_digest"),

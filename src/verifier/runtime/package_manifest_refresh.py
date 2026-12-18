@@ -1415,6 +1415,8 @@ _RECORDED_REVIEW_PREDECESSORS = frozenset({
     "sha256:53ddb43f56121aefc0fc9dddc13daf08e8a0629d0bbf65afbc9ccba666110798",
     # Release-candidate registry before the Tier 4 (CLOSURE) reason blocks and source successors.
     "sha256:ec58d4f75b8cdf2f63c675f84b7344249dcecc416f866051059b946a8ef702a9",
+    # The committed Polish 4 registry (35a4701) before its manifest binds source content, not the commit.
+    "sha256:1e0876c21bd26c9acdc7cdf7c480e7447ce42be8a418f13355fd8198d7dd2f1b",
 })
 
 
@@ -1672,7 +1674,8 @@ def _reviewed_test_partition_evidence(root, prior_rows, current_rows, inventory)
                     and reviewed is not migration._RECIPROCAL_DOCUMENTARY_ADMISSION_TEST_SOURCES
                     and reviewed is not migration._RECIPROCAL_TEST_FIXTURE_ADMISSION_SOURCES
                     and reviewed is not migration._PAIRED_FIXTURE_LAUNCH_ADMISSION_SOURCES
-                    and reviewed is not migration._PAIRED_FIXTURE_LAUNCH_CENSUS_ADMISSION_SOURCES):
+                    and reviewed is not migration._PAIRED_FIXTURE_LAUNCH_CENSUS_ADMISSION_SOURCES
+                    and reviewed is not migration._CONTENT_COORDINATE_ADMISSION_TEST_SOURCES):
                 continue
             if any(migration._test_role_source_identity(path, (root / path).read_bytes()) != digest
                    for path, digest in reviewed.items()):
@@ -2315,7 +2318,7 @@ def _recorded_preimage_cells(root, before_bytes, after_bytes, *, inventory):
     census = package_manifest_migration._capture_source_inventory(root)
     if census["unavailable"] is not None or census["inventory"] != inventory:
         raise ManifestRefreshError("MANIFEST_REFRESH_RECORDED_CENSUS_DIFFERS", status="FAIL")
-    observed_repository = self_polish_estate._git_coordinate(root)
+    observed_repository = tier_zero_manifest.source_content_coordinate(root)
     repository = {"remote": observed_repository["repository"], "revision": observed_repository["revision"], "source_root": "."}
     if not _exact_revision_rebinding(before["repository"], repository, observed_repository):
         raise ManifestRefreshError("MANIFEST_REFRESH_REPOSITORY_BINDING_INVALID", status="FAIL")
@@ -3589,7 +3592,7 @@ def inspect_manifest_refresh(
     _require_installed_source_match(selected_root)
     opening_coordinate, _ = _source_coordinate(selected_root)
     try:
-        live_repository = self_polish_estate._git_coordinate(selected_root)
+        live_repository = tier_zero_manifest.source_content_coordinate(selected_root)
     except (self_polish_estate.EstateError, OSError, ValueError) as exc:
         raise ManifestRefreshError("MANIFEST_REFRESH_SOURCE_UNAVAILABLE") from exc
     selected_repository = {
@@ -4685,7 +4688,7 @@ def _require_plan_non_weakening(
     live_repository = None
     if before_repository != after_repository:
         try:
-            live_repository = self_polish_estate._git_coordinate(Path(plan["root"]))
+            live_repository = tier_zero_manifest.source_content_coordinate(Path(plan["root"]))
         except (self_polish_estate.EstateError, OSError, ValueError) as exc:
             raise ManifestRefreshError("MANIFEST_REFRESH_SOURCE_UNAVAILABLE") from exc
     if plan.get("review_policy") == "record":
@@ -6032,7 +6035,7 @@ def _inspect_pending_profile_operation(root: str | Path, *, operation: str,
     metadata = _target_is_safe(target)
     before, document = namespace_manifest.read_manifest(target)
     opening_coordinate, _ = _source_coordinate(selected_root)
-    live = self_polish_estate._git_coordinate(selected_root)
+    live = tier_zero_manifest.source_content_coordinate(selected_root)
     repository = {"remote": live["repository"], "revision": live["revision"], "source_root": "."}
     if not _exact_revision_rebinding(document.get("repository"), repository, live):
         raise ManifestRefreshError("MANIFEST_REFRESH_REPOSITORY_BINDING_INVALID", status="FAIL")
@@ -6262,7 +6265,7 @@ def _inspect_pending_profile_operation(root: str | Path, *, operation: str,
     closing_coordinate, _ = _source_coordinate(selected_root)
     closing_metadata = _target_is_safe(target)
     if (source_binding["status"] != "BOUND" or opening_coordinate != closing_coordinate
-            or before != namespace_manifest.read_manifest(target)[0] or live != self_polish_estate._git_coordinate(selected_root)
+            or before != namespace_manifest.read_manifest(target)[0] or live != tier_zero_manifest.source_content_coordinate(selected_root)
             or (metadata.st_dev, metadata.st_ino, metadata.st_mode)
             != (closing_metadata.st_dev, closing_metadata.st_ino, closing_metadata.st_mode)):
         raise ManifestRefreshError("MANIFEST_REFRESH_CONCURRENT_CHANGE")

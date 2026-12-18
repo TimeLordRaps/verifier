@@ -431,7 +431,8 @@ def test_worker_message_authority_binds_current_parent_and_sources():
 
     root = Path(__file__).resolve().parents[1]
     document = json.loads((root / "objects.vstd").read_bytes())
-    coordinate = package.self_polish_estate._git_coordinate(root)
+    # The manifest records the source content it describes, not a commit.
+    coordinate = package.tier_zero_manifest.source_content_coordinate(root)
     manifest, _, objects = package.package_manifest.select(
         document, repository=coordinate["repository"], revision=coordinate["revision"])
     namespace = package._semantic_namespace(document)

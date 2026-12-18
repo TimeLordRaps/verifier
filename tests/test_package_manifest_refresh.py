@@ -9,9 +9,12 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import stat
 import subprocess
+import sys
+import textwrap
 import time
 import threading
 from concurrent.futures import ThreadPoolExecutor
@@ -20,10 +23,15 @@ from typing import Callable
 import pytest
 
 from verifier.runtime import package_manifest_refresh as refresh
+from verifier.runtime import tier_zero_manifest
 
 
 def _digest(raw: bytes) -> str:
     return "sha256:" + hashlib.sha256(raw).hexdigest()
+
+
+_REAL_SOURCE_CONTENT_COORDINATE = refresh.tier_zero_manifest.source_content_coordinate
+_FP_REAL_GIT_COORDINATE = refresh.self_polish_estate._git_coordinate
 
 
 _CENSUS = "sha256:" + "a" * 64
@@ -56,38 +64,64 @@ def test_revision_rebinding_requires_exact_live_repository_and_revision() -> Non
     assert not refresh._exact_revision_rebinding(before, after, {**live, "revision": "invalid"})
 
 
-def test_refresh_source_coordinate_changes_when_head_changes(
-        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    migration = refresh.package_manifest_migration
-    status_raw = b""
+def _fixture_coordinate_providers(monkeypatch: pytest.MonkeyPatch, index: dict[str, bytes],
+                                  status_raw: bytes = b"") -> None:
+    """Drive the real content coordinate from fixture Git output, not a checkout."""
+
+    estate = refresh.package_manifest_migration.self_polish_estate
     census = {"schema_version": "fixture", "selection": "fixture", "git_index_digest": "a",
               "git_status_digest": _digest(status_raw), "files": [], "ignored_scan": {}}
-    monkeypatch.setattr(migration.self_polish_estate, "capture_candidate_source_census",
+    monkeypatch.setattr(estate, "capture_candidate_source_census",
                         lambda *args, **kwargs: census)
-    monkeypatch.setattr(migration.self_polish_estate, "_run_git",
-                        lambda root, *arguments: status_raw)
+    monkeypatch.setattr(
+        estate, "_run_git",
+        lambda root, *arguments: index["raw"] if arguments[:2] == ("ls-files", "--stage")
+        else status_raw)
+    # A fixture Git coordinate declares the remote; the content revision is the real one.
+    monkeypatch.setattr(refresh.tier_zero_manifest, "source_content_coordinate", _REAL_SOURCE_CONTENT_COORDINATE)
+
+
+def _index_record(path: str, blob: str = "a") -> bytes:
+    return b"100644 " + blob.encode() * 40 + b" 0\t" + path.encode() + b"\0"
+
+
+def test_refresh_source_coordinate_binds_content_and_not_the_commit(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    migration = refresh.package_manifest_migration
+    index = {"raw": _index_record("source.py") + _index_record("objects.vstd")}
+    _fixture_coordinate_providers(monkeypatch, index)
     selected = {"repository": refresh.VERIFIER_REMOTE, "revision": "1" * 40}
     monkeypatch.setattr(migration.self_polish_estate, "_git_coordinate", lambda root: dict(selected))
-    first, _ = migration.source_refresh_coordinate(tmp_path)
+    first, body = migration.source_refresh_coordinate(tmp_path)
+    assert "1" * 40 not in str(body)
+    # A new commit over the same tracked content, and the refreshed manifest's own blob id.
     selected["revision"] = "2" * 40
-    second, _ = migration.source_refresh_coordinate(tmp_path)
-    assert first != second
+    index["raw"] = _index_record("source.py") + _index_record("objects.vstd", "b")
+    assert migration.source_refresh_coordinate(tmp_path)[0] == first
+    # Any other tracked change moves it.
+    index["raw"] = _index_record("source.py", "b") + _index_record("objects.vstd")
+    assert migration.source_refresh_coordinate(tmp_path)[0] != first
 
 
-def test_refresh_source_coordinate_refuses_head_change_during_capture(
+def test_refresh_source_coordinate_refuses_content_change_during_capture(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     migration = refresh.package_manifest_migration
-    status_raw = b""
-    census = {"schema_version": "fixture", "selection": "fixture", "git_index_digest": "a",
-              "git_status_digest": _digest(status_raw), "files": [], "ignored_scan": {}}
-    monkeypatch.setattr(migration.self_polish_estate, "capture_candidate_source_census",
-                        lambda *args, **kwargs: census)
-    monkeypatch.setattr(migration.self_polish_estate, "_run_git",
-                        lambda root, *arguments: status_raw)
-    coordinates = iter(({"repository": refresh.VERIFIER_REMOTE, "revision": "1" * 40},
-                        {"repository": refresh.VERIFIER_REMOTE, "revision": "2" * 40}))
-    monkeypatch.setattr(migration.self_polish_estate, "_git_coordinate", lambda root: next(coordinates))
-    with pytest.raises(refresh.self_polish_estate.EstateError, match="GIT_COORDINATE_INVALID"):
+    estate = migration.self_polish_estate
+    index = {"raw": _index_record("source.py")}
+    _fixture_coordinate_providers(monkeypatch, index)
+    monkeypatch.setattr(estate, "_git_coordinate",
+                        lambda root: {"repository": refresh.VERIFIER_REMOTE, "revision": "1" * 40})
+    original = estate._run_git
+    reads = []
+
+    def moving(root: Path, *arguments: str) -> bytes:
+        if arguments[:2] == ("ls-files", "--stage"):
+            reads.append(arguments)
+            index["raw"] = _index_record("source.py", "abcdef"[min(len(reads), 5)])
+        return original(root, *arguments)
+
+    monkeypatch.setattr(estate, "_run_git", moving)
+    with pytest.raises(estate.EstateError, match="GIT_COORDINATE_INVALID"):
         migration.source_refresh_coordinate(tmp_path)
 
 
@@ -2051,6 +2085,7 @@ def test_refresh_source_coordinate_real_git_target_and_source_boundaries(
     # Undo only this file's autouse coordinate substitute. All census, status,
     # index, source and revision observations below use their real providers.
     monkeypatch.setattr(estate, "_git_coordinate", _isolated_fixture_git_coordinate)
+    monkeypatch.setattr(refresh.tier_zero_manifest, "source_content_coordinate", _REAL_SOURCE_CONTENT_COORDINATE)
     for name in tuple(os.environ):
         if name.upper().startswith("GIT_"):
             monkeypatch.delenv(name)
@@ -2098,7 +2133,7 @@ def test_refresh_source_coordinate_real_git_target_and_source_boundaries(
         assert time.monotonic() < deadline
         digest, body = migration.source_refresh_coordinate(fixture)
         assert time.monotonic() < deadline
-        assert body["git_coordinate"]["repository"] == refresh.VERIFIER_REMOTE
+        assert body["source_content_coordinate"]["repository"] == refresh.VERIFIER_REMOTE
         assert [entry["path"] for entry in body["files"]] == ["source.py"]
         captures[label] = (digest, body)
 
@@ -2127,9 +2162,9 @@ def test_refresh_source_coordinate_real_git_target_and_source_boundaries(
     assert staged[1]["git_index_digest"] != changed[1]["git_index_digest"]
     assert staged[1]["files"] == changed[1]["files"]
     assert captures["source_restored"] == clean
-    assert revision[0] != clean[0] and revision[1]["git_coordinate"] != clean[1]["git_coordinate"]
-    assert {key: value for key, value in revision[1].items() if key != "git_coordinate"} == {
-        key: value for key, value in clean[1].items() if key != "git_coordinate"}
+    # The coordinate names source content, not the commit: a commit that changes no tracked
+    # content leaves it, and the content revision inside it, exactly as it was.
+    assert revision == clean
     assert target.read_bytes() == target_before and source.read_bytes() == source_before
 
 
@@ -2340,3 +2375,242 @@ def test_lock_created_after_absence_observation_refuses_publication(monkeypatch,
     assert target.read_bytes() == b'before' and lock.read_bytes() == b'competing publisher lock'
     assert not (base/'backups').exists() and not list(base.rglob('prepared.json'))
     assert not list(base.rglob('committed.json'))
+
+
+# --- A refresh's own outputs sit outside the coordinate it records --------
+#
+# A refresh writes ``objects.vstd`` and the proposed marker-lineage evidence, and records a
+# coordinate of the source it read.  If that coordinate bound the Git commit id, or the Git
+# index entries of those outputs, committing the refreshed state would move the coordinate and
+# no committed revision could ever be current.  These tests commit a refresh's outputs and
+# require the recorded coordinate to still describe the committed tree, while any other source
+# edit, anywhere, still moves it.
+
+
+_FP_EVIDENCE = ".vstd/instance-evidence/proposed-marker-lineage/"
+_FP_ROOT = Path(__file__).resolve().parents[1]
+
+
+def _fp_git_program() -> str:
+    program = shutil.which("git")
+    if program is None:
+        pytest.skip("OS_CAPABILITY_GUARD: Git is unavailable")
+    return program
+
+
+@pytest.fixture
+def fp_real_git(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """A real repository observed through the real Git providers, without ambient Git state."""
+
+    program = _fp_git_program()
+    for name in tuple(os.environ):
+        if name.upper().startswith("GIT_"):
+            monkeypatch.delenv(name)
+    for name, value in {"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
+                        "GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0",
+                        "GIT_PAGER": "cat", "LC_ALL": "C", "LANG": "C"}.items():
+        monkeypatch.setenv(name, value)
+    # This module declares fixture Git coordinates for every test; these observe the real ones.
+    monkeypatch.setattr(refresh.self_polish_estate, "_git_coordinate", _FP_REAL_GIT_COORDINATE)
+    monkeypatch.setattr(tier_zero_manifest, "source_content_coordinate", _REAL_SOURCE_CONTENT_COORDINATE)
+    root = tmp_path / "repository"
+    root.mkdir()
+    hooks = tmp_path / "empty-hooks"
+    hooks.mkdir()
+    deadline = time.monotonic() + 90
+
+    def git(*arguments: str) -> bytes:
+        remaining = deadline - time.monotonic()
+        assert remaining > 0, "real Git regression budget exhausted"
+        result = subprocess.run(
+            [program, "--no-optional-locks", "-c", "core.longpaths=true",
+             "-c", "core.fsmonitor=false", "-c", "core.untrackedCache=false",
+             "-c", "core.autocrlf=false", "-c", "core.hooksPath=" + str(hooks),
+             "-c", "commit.gpgsign=false", "-C", str(root), *arguments],
+            cwd=root, capture_output=True, timeout=min(15, remaining),
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), shell=False)
+        assert result.returncode == 0, (arguments, result.returncode, result.stderr[:4096])
+        return result.stdout
+
+    git("init", "--quiet")
+    git("config", "user.name", "Refresh fixed point regression")
+    git("config", "user.email", "fixture" + "@" + "example.invalid")
+    git("config", "remote.origin.url", refresh.VERIFIER_REMOTE)
+    return root, git
+
+
+def _fp_write(root: Path, relative: str, content: bytes) -> None:
+    path = root / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(content)
+
+
+def _fp_baseline(root: Path, git) -> None:
+    _fp_write(root, "src/code.py", b"value = 1\n")
+    _fp_write(root, "docs/objects.vstd", b"not the refresh target\n")
+    _fp_write(root, "objects.vstd", b'{"manifest":0}\n')
+    for name in ("a", "b"):
+        _fp_write(root, f"{_FP_EVIDENCE}{name}.request.json", b'{"request":0}\n')
+        _fp_write(root, f"{_FP_EVIDENCE}{name}.certificate.json", b'{"certificate":0}\n')
+    git("add", "--all")
+    git("commit", "--quiet", "--no-gpg-sign", "-m", "baseline")
+    assert git("status", "--porcelain=v2", "-z") == b""
+
+
+def _fp_outputs(root: Path, generation: int) -> None:
+    """What a refresh publishes: the manifest and the evidence regenerated over it."""
+
+    _fp_write(root, "objects.vstd", b'{"manifest":%d}\n' % generation)
+    for name in ("a", "b"):
+        _fp_write(root, f"{_FP_EVIDENCE}{name}.request.json", b'{"request":%d}\n' % generation)
+        _fp_write(root, f"{_FP_EVIDENCE}{name}.certificate.json", b'{"certificate":%d}\n' % generation)
+
+
+def test_committing_the_refresh_outputs_leaves_the_recorded_coordinate_current(fp_real_git) -> None:
+    """Clean checkout, refresh, commit: the coordinate the refresh recorded still holds."""
+
+    root, git = fp_real_git
+    migration = refresh.package_manifest_migration
+    _fp_baseline(root, git)
+    recorded, _ = migration.source_refresh_coordinate(root)
+
+    _fp_outputs(root, 1)
+    assert migration.source_refresh_coordinate(root)[0] == recorded, "uncommitted outputs move it"
+
+    git("add", "--all")
+    git("commit", "--quiet", "--no-gpg-sign", "-m", "refreshed manifest and evidence")
+    committed, _ = migration.source_refresh_coordinate(root)
+    assert committed == recorded, (
+        "committing the refresh outputs moved the coordinate the refresh recorded; "
+        "a committed revision can never be current")
+
+    # The same holds across later commits that change only those outputs, and an empty one.
+    _fp_outputs(root, 2)
+    git("add", "--all")
+    git("commit", "--quiet", "--no-gpg-sign", "-m", "regenerated again")
+    git("commit", "--quiet", "--allow-empty", "--no-gpg-sign", "-m", "no content")
+    assert migration.source_refresh_coordinate(root)[0] == recorded
+
+
+@pytest.mark.parametrize("edit", [
+    pytest.param(lambda root, git: _fp_write(root, "src/code.py", b"value = 2\n"), id="source"),
+    pytest.param(lambda root, git: _fp_write(root, "docs/objects.vstd", b"edited\n"),
+                 id="same-name-elsewhere"),
+    pytest.param(lambda root, git: _fp_write(root, "README.md", b"new file\n"), id="new-file"),
+    pytest.param(lambda root, git: git("rm", "--quiet", "src/code.py"), id="removed-file"),
+    pytest.param(lambda root, git: _fp_write(root, _FP_EVIDENCE.rstrip("/") + "-other/x.json", b"{}\n"),
+                 id="sibling-of-the-evidence-directory"),
+])
+def test_any_other_committed_edit_still_moves_the_coordinate(fp_real_git, edit) -> None:
+    """Excluding the refresh's outputs must not exclude anything else, committed or not."""
+
+    root, git = fp_real_git
+    migration = refresh.package_manifest_migration
+    _fp_baseline(root, git)
+    recorded, _ = migration.source_refresh_coordinate(root)
+    edit(root, git)
+    assert migration.source_refresh_coordinate(root)[0] != recorded, "working tree edit"
+    git("add", "--all")
+    assert migration.source_refresh_coordinate(root)[0] != recorded, "staged edit"
+    git("commit", "--quiet", "--no-gpg-sign", "-m", "edit")
+    assert migration.source_refresh_coordinate(root)[0] != recorded, "committed edit"
+
+
+@pytest.mark.parametrize(("path", "written_by_a_refresh"), [
+    ("objects.vstd", True),
+    (_FP_EVIDENCE + "a.request.json", True),
+    (_FP_EVIDENCE + "nested/b.certificate.json", True),
+    ("docs/objects.vstd", False),
+    ("objects.vstd.bak", False),
+    ("objects.vstd/child", False),
+    (_FP_EVIDENCE.rstrip("/") + "-other/x.json", False),
+    (".vstd/instance-evidence/other/x.json", False),
+    ("", False),
+])
+def test_only_the_paths_a_refresh_writes_are_refresh_fp_outputs(path: str, written_by_a_refresh: bool) -> None:
+    assert tier_zero_manifest.is_refresh_output_path(path) is written_by_a_refresh
+
+
+def test_the_content_revision_names_content_and_no_commit(fp_real_git) -> None:
+    root, git = fp_real_git
+    _fp_baseline(root, git)
+    head = git("rev-parse", "HEAD").decode("ascii").strip()
+    before = tier_zero_manifest.source_content_coordinate(root)
+    assert before["repository"] == refresh.VERIFIER_REMOTE
+    assert re.fullmatch(r"[0-9a-f]{64}", before["revision"]) and before["revision"] != head
+    assert refresh.self_polish_estate._git_coordinate(root)["revision"] == head, "observing the commit is unchanged"
+
+    _fp_outputs(root, 1)
+    git("add", "--all")
+    git("commit", "--quiet", "--no-gpg-sign", "-m", "outputs")
+    assert refresh.self_polish_estate._git_coordinate(root)["revision"] != head
+    assert tier_zero_manifest.source_content_coordinate(root) == before
+
+    _fp_write(root, "src/code.py", b"value = 3\n")
+    git("add", "--all")
+    assert tier_zero_manifest.source_content_coordinate(root)["revision"] != before["revision"]
+
+
+_FP_SLOW = "VERIFIER_RUN_REAL_REPOSITORY_REFRESH_FIXED_POINT"
+
+# The same call and review policy as ``vstd polish --manifest-refresh``.
+_FP_REFRESH_SCRIPT = textwrap.dedent('''
+    import json, sys
+    from pathlib import Path
+    from verifier.runtime import package_manifest_refresh as refresh
+    root, mode, journal = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
+    outcome = refresh.ensure_current_manifest(
+        root, mode=mode, journal_root=journal, review_policy="record")
+    print(json.dumps({"mode": mode, "status": outcome["status"]}))
+''')
+
+
+@pytest.mark.skipif(
+    os.environ.get(_FP_SLOW) != "1",
+    reason=f"slow: clones this repository and refreshes its real manifest twice; set {_FP_SLOW}=1",
+)
+def test_real_repository_refresh_is_current_after_committing_it(tmp_path: Path) -> None:
+    """Clean checkout of this revision, refresh, commit, inspect: the plan is CURRENT."""
+
+    program = _fp_git_program()
+    clone = tmp_path / "checkout"
+    environment = {key: value for key, value in os.environ.items()
+                   if not key.upper().startswith("GIT_")}
+    environment.update(PYTHONPATH=str(clone / "src"), CUDA_VISIBLE_DEVICES="",
+                       PYTHONDONTWRITEBYTECODE="1")
+
+    def git(*arguments: str) -> str:
+        done = subprocess.run([program, "-c", "commit.gpgsign=false", "-C", str(clone), *arguments],
+                              capture_output=True, text=True, check=True, env=environment, timeout=600)
+        return done.stdout.strip()
+
+    subprocess.run([program, "clone", "--quiet", "--no-hardlinks", str(_FP_ROOT), str(clone)],
+                   check=True, env=environment, timeout=1800)
+    git("config", "user.name", "Refresh fixed point regression")
+    git("config", "user.email", "fixture" + "@" + "example.invalid")
+    git("remote", "set-url", "origin", refresh.VERIFIER_REMOTE)
+    assert git("status", "--porcelain") == ""
+
+    def run(mode: str) -> str:
+        done = subprocess.run(
+            [sys.executable, "-c", _FP_REFRESH_SCRIPT, str(clone), mode, str(tmp_path / "journal")],
+            capture_output=True, text=True, env=environment, timeout=3600)
+        assert done.returncode == 0, done.stderr[-4000:]
+        return done.stdout.strip().splitlines()[-1]
+
+    # Refresh needs work to do.  A revision whose committed manifest is already stale has some;
+    # otherwise commit a comment-only edit to a Python source, which refresh rebinds on its own.
+    if run("check") == '{"mode": "check", "status": "CURRENT"}':
+        probe = clone / "src" / "verifier" / "runtime" / "polish_invocation_ledger.py"
+        probe.write_text(probe.read_text(encoding="utf-8") + "\n# refresh fixed point probe\n",
+                         encoding="utf-8", newline="\n")
+        git("add", "--all")
+        git("commit", "--quiet", "--no-gpg-sign", "-m", "a source change")
+    assert run("check") == '{"mode": "check", "status": "REFRESH_REQUIRED"}'
+    assert run("auto") == '{"mode": "auto", "status": "REMIGRATED"}'
+    assert git("status", "--porcelain") == "M objects.vstd"
+    git("add", "--all")
+    git("commit", "--quiet", "--no-gpg-sign", "-m", "refreshed manifest")
+    assert git("status", "--porcelain") == ""
+    assert run("check") == '{"mode": "check", "status": "CURRENT"}', (
+        "the refreshed manifest is stale at the commit that contains it")

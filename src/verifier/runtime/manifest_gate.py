@@ -1050,7 +1050,7 @@ def assess_object_gate(object_id: str, obligation_id: str, source_root: str | Pa
         raw = package._read_manifest(root)
         report["manifest_digest"] = binding.bytes_digest(raw)
         document = package.tier_zero_manifest._strict_json_document(raw)
-        coordinate = package.self_polish_estate._git_coordinate(root)
+        coordinate = package.tier_zero_manifest.source_content_coordinate(root)
         manifest, _, objects = package.package_manifest.select(document,
             repository=coordinate["repository"], revision=coordinate["revision"])
         stage = "target-selection"

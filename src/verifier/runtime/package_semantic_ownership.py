@@ -1578,6 +1578,11 @@ def _harness_source_context(
             # launch call is unchanged and only the fixture git launch moved.
             "sha256:9b80fdff89502f9a16fb6d822c9cbe8711740bdacde8af0274e6a3d9c2b572ad":
                 migration._PACKAGE_POLISH_4_ADMISSION_LAUNCH_VIEW,
+            # The manifest names its source by content: tier-zero assessment validates it
+            # against that coordinate while the estate keeps observing the commit. Only
+            # tier_zero.py's syntax and bytes changed; its one launch call and line did not.
+            "sha256:77fad68f82faf968329c109af5f697a9baf26f43091ac66e6597482546c051f0":
+                migration._PACKAGE_CONTENT_COORDINATE_LAUNCH_VIEW,
         }.get(observed_launch_digest)
         if reviewed_successor is not None:
             selected = migration._selected_retained_harness(namespace_document)

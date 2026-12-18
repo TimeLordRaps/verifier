@@ -9908,7 +9908,7 @@ def capture_generated_metadata_rederivation(root, before, *, allowed_after=None)
     _need(live == before or (type(allowed_after) is bytes and live == allowed_after),
           "GENERATED_METADATA_LIVE_PREIMAGE_DIFFERS")
     document, rows, profile = _review_parts(before)
-    git_coordinate = self_polish_estate._git_coordinate(root)
+    git_coordinate = tier_zero_manifest.source_content_coordinate(root)
     live_repository = {"remote": git_coordinate["repository"], "revision": git_coordinate["revision"], "source_root": "."}
     _need(package_manifest_refresh._exact_revision_rebinding(document.get("repository"), live_repository, git_coordinate),
           "GENERATED_METADATA_REPOSITORY_COORDINATE_DIFFERS")
@@ -9973,7 +9973,7 @@ def capture_generated_metadata_rederivation(root, before, *, allowed_after=None)
           and next_logical == logical and next_physical == physical
           and _read_review_source(root, "reasons.vstd") == ledger
           and integration.select_root_reasons(root).ir_digest == selection.ir_digest
-          and self_polish_estate._git_coordinate(root) == git_coordinate
+          and tier_zero_manifest.source_content_coordinate(root) == git_coordinate
           and _read_review_regular(root / "objects.vstd", root=root, limit=32 * 1024**2) == live
           and catalog.owned_content_digest(spec.owned_paths, root) == _GENERATED_METADATA_CONTENT
           and all(_read_review_regular(path, root=root, limit=8 * 1024**2, target=root / "objects.vstd") == raw
@@ -10298,7 +10298,7 @@ def capture_asset_verifier_source_review(root, before, *, allowed_after=None):
     _need(selected == before or (type(allowed_after) is bytes and selected == allowed_after),
           "ASSET_VERIFIER_SELECTED_PREIMAGE_DIFFERS")
     context = _asset_verifier_context(before)
-    coordinate = self_polish_estate._git_coordinate(root)
+    coordinate = tier_zero_manifest.source_content_coordinate(root)
     live_repository = {"remote":coordinate["repository"],"revision":coordinate["revision"],"source_root":"."}
     _need(refresh._exact_revision_rebinding(context["document"].get("repository"),live_repository,coordinate),
           "ASSET_VERIFIER_REPOSITORY_DIFFERS")
@@ -10350,7 +10350,7 @@ def capture_asset_verifier_source_review(root, before, *, allowed_after=None):
     closing = migration._capture_source_inventory(root)
     _need(migration._bind_source_inventory(opening,closing)["status"] == "BOUND"
           and _owner_scope_physical_owners(root,owners,context["rows"]) == (logical,physical)
-          and self_polish_estate._git_coordinate(root) == coordinate
+          and tier_zero_manifest.source_content_coordinate(root) == coordinate
           and _read_review_source(root,"reasons.vstd") == reasons
           and integration.select_root_reasons(root).ir_digest == ledger.ir_digest
           and _read_review_regular(root / "objects.vstd", root=root, limit=32*1024**2) == selected
@@ -10563,7 +10563,7 @@ def capture_uv_lock_rederivation(root, before, *, allowed_after=None):
     _need(live == before or (type(allowed_after) is bytes and live == allowed_after),
           "UV_LOCK_LIVE_PREIMAGE_DIFFERS")
     document, rows, profile = _review_parts(before)
-    git_coordinate = self_polish_estate._git_coordinate(root)
+    git_coordinate = tier_zero_manifest.source_content_coordinate(root)
     live_repository = {"remote": git_coordinate["repository"], "revision": git_coordinate["revision"], "source_root": "."}
     _need(package_manifest_refresh._exact_revision_rebinding(document.get("repository"), live_repository, git_coordinate),
           "UV_LOCK_REPOSITORY_COORDINATE_DIFFERS")
@@ -10632,7 +10632,7 @@ def capture_uv_lock_rederivation(root, before, *, allowed_after=None):
           and next_logical == logical and next_physical == physical
           and _read_review_source(root, "reasons.vstd") == ledger
           and integration.select_root_reasons(root).ir_digest == selection.ir_digest
-          and self_polish_estate._git_coordinate(root) == git_coordinate
+          and tier_zero_manifest.source_content_coordinate(root) == git_coordinate
           and _read_review_regular(root / "objects.vstd", root=root, limit=32 * 1024**2) == live
           and catalog.owned_content_digest(spec.owned_paths, root) == _UV_LOCK_CONTENT
           and all(_read_review_regular(path, root=root, limit=8 * 1024**2, target=root / "objects.vstd") == raw
@@ -11155,7 +11155,7 @@ def capture_instance_source_review(root, before, *, allowed_after=None):
         "SELECTED_DOCUMENT",
     )
     context = _instance_source_context(before)
-    coordinate = self_polish_estate._git_coordinate(root)
+    coordinate = tier_zero_manifest.source_content_coordinate(root)
     repository = {
         "remote": coordinate["repository"],
         "revision": coordinate["revision"],
@@ -11262,7 +11262,7 @@ def capture_instance_source_review(root, before, *, allowed_after=None):
         migration._bind_source_inventory(opening, closing)["status"] == "BOUND"
         and _owner_scope_physical_owners(root, owners, context["rows"])
         == (logical, physical)
-        and self_polish_estate._git_coordinate(root) == coordinate
+        and tier_zero_manifest.source_content_coordinate(root) == coordinate
         and _read_review_source(root, "reasons.vstd") == ledger_raw
         and integration.select_root_reasons(root).ir_digest == ledger.ir_digest
         and _read_review_regular(root / "objects.vstd", root=root, limit=32 * 1024**2)
@@ -11562,7 +11562,7 @@ def capture_materializer_source_review(root, before, *, allowed_after=None):
     _need(live == before or (type(allowed_after) is bytes and live == allowed_after),
           "MATERIALIZER_LIVE_PREIMAGE_DIFFERS")
     document, rows, profile = _review_parts(before)
-    git_coordinate = self_polish_estate._git_coordinate(root)
+    git_coordinate = tier_zero_manifest.source_content_coordinate(root)
     live_repository = {"remote": git_coordinate["repository"], "revision": git_coordinate["revision"], "source_root": "."}
     _need(package_manifest_refresh._exact_revision_rebinding(document.get("repository"), live_repository, git_coordinate),
           "MATERIALIZER_REPOSITORY_COORDINATE_DIFFERS")
@@ -11639,7 +11639,7 @@ def capture_materializer_source_review(root, before, *, allowed_after=None):
           and next_logical == logical and next_physical == physical
           and _read_review_source(root, "reasons.vstd") == ledger
           and integration.select_root_reasons(root).ir_digest == selection.ir_digest
-          and self_polish_estate._git_coordinate(root) == git_coordinate
+          and tier_zero_manifest.source_content_coordinate(root) == git_coordinate
           and _read_review_regular(root / "objects.vstd", root=root, limit=32 * 1024**2) == live
           and self_polish_estate._run_git(root, "cat-file", "-s", historical_path) == prior_size
           and self_polish_estate._run_git(root, "show", historical_path) == prior
@@ -12101,7 +12101,7 @@ def capture_public_dispatch_source_review(root, before, *, allowed_after=None):
         "SELECTED_DOCUMENT",
     )
     context = _public_dispatch_context(before)
-    coordinate = self_polish_estate._git_coordinate(root)
+    coordinate = tier_zero_manifest.source_content_coordinate(root)
     live_repository = {
         "remote": coordinate["repository"],
         "revision": coordinate["revision"],
@@ -12205,7 +12205,7 @@ def capture_public_dispatch_source_review(root, before, *, allowed_after=None):
         migration._bind_source_inventory(opening, closing)["status"] == "BOUND"
         and _owner_scope_physical_owners(root, owners, context["rows"])
         == (logical, physical)
-        and self_polish_estate._git_coordinate(root) == coordinate
+        and tier_zero_manifest.source_content_coordinate(root) == coordinate
         and _read_review_source(root, "reasons.vstd") == ledger_bytes
         and integration.select_root_reasons(root).ir_digest == ledger.ir_digest
         and _read_review_regular(root / "objects.vstd", root=root, limit=32 * 1024**2)
@@ -12553,7 +12553,7 @@ def capture_policy_source_rederivation(root, before, *, allowed_after=None):
     live = _read_review_regular(root / "objects.vstd", root=root, limit=32 * 1024**2)
     _need(live == before or (type(allowed_after) is bytes and live == allowed_after), "POLICY_SOURCE_LIVE_PREIMAGE_DIFFERS")
     document, rows, profile = _review_parts(before)
-    git_coordinate = self_polish_estate._git_coordinate(root)
+    git_coordinate = tier_zero_manifest.source_content_coordinate(root)
     repository = {"remote": git_coordinate["repository"], "revision": git_coordinate["revision"], "source_root": "."}
     _need(package_manifest_refresh._exact_revision_rebinding(document.get("repository"), repository, git_coordinate),
           "POLICY_SOURCE_REPOSITORY_COORDINATE_DIFFERS")
@@ -12633,7 +12633,7 @@ def capture_policy_source_rederivation(root, before, *, allowed_after=None):
           and next_logical == logical and next_physical == physical
           and _read_review_source(root, "reasons.vstd") == ledger
           and integration.select_root_reasons(root).ir_digest == selection.ir_digest
-          and self_polish_estate._git_coordinate(root) == git_coordinate
+          and tier_zero_manifest.source_content_coordinate(root) == git_coordinate
           and _read_review_regular(root / "objects.vstd", root=root, limit=32 * 1024**2) == live
           and all(_read_review_regular(root / path, root=root, limit=8 * 1024**2, target=root / "objects.vstd") == raw
                   for path,raw in review_sources.items())
@@ -12872,7 +12872,7 @@ def capture_gate_source_rederivation(root, before, *, allowed_after=None):
     live = _read_review_regular(root / "objects.vstd", root=root, limit=32 * 1024**2)
     _need(live == before or (type(allowed_after) is bytes and live == allowed_after), "GATE_SOURCE_LIVE_PREIMAGE_DIFFERS")
     document, rows, profile = _review_parts(before)
-    git_coordinate = self_polish_estate._git_coordinate(root)
+    git_coordinate = tier_zero_manifest.source_content_coordinate(root)
     repository = {"remote": git_coordinate["repository"], "revision": git_coordinate["revision"], "source_root": "."}
     _need(package_manifest_refresh._exact_revision_rebinding(document.get("repository"), repository, git_coordinate),
           "GATE_SOURCE_REPOSITORY_COORDINATE_DIFFERS")
@@ -12946,7 +12946,7 @@ def capture_gate_source_rederivation(root, before, *, allowed_after=None):
           and next_logical == logical and next_physical == physical
           and _read_review_source(root, "reasons.vstd") == ledger
           and integration.select_root_reasons(root).ir_digest == selection.ir_digest
-          and self_polish_estate._git_coordinate(root) == git_coordinate
+          and tier_zero_manifest.source_content_coordinate(root) == git_coordinate
           and _read_review_regular(root / "objects.vstd", root=root, limit=32 * 1024**2) == live
           and all(_read_review_regular(root / path, root=root, limit=8 * 1024**2, target=root / "objects.vstd") == raw
                   for path,raw in review_sources.items())
@@ -13632,7 +13632,7 @@ def capture_tier_controller_source_review(root, before, *, allowed_after=None):
         "SELECTED_DOCUMENT",
     )
     context = _tier_controller_source_context(before)
-    coordinate = self_polish_estate._git_coordinate(root)
+    coordinate = tier_zero_manifest.source_content_coordinate(root)
     repository = {
         "remote": coordinate["repository"],
         "revision": coordinate["revision"],
@@ -13741,7 +13741,7 @@ def capture_tier_controller_source_review(root, before, *, allowed_after=None):
         migration._bind_source_inventory(opening, closing)["status"] == "BOUND"
         and _owner_scope_physical_owners(root, owners, context["rows"])
         == (logical, physical)
-        and self_polish_estate._git_coordinate(root) == coordinate
+        and tier_zero_manifest.source_content_coordinate(root) == coordinate
         and _read_review_source(root, "reasons.vstd") == ledger_raw
         and integration.select_root_reasons(root).ir_digest == ledger.ir_digest
         and _read_review_regular(root / "objects.vstd", root=root, limit=32 * 1024**2)
@@ -14316,7 +14316,7 @@ def capture_security_test_source_review(root, before, *, allowed_after=None):
     _security_test_source_need(selected == before or
         (type(allowed_after) is bytes and selected == allowed_after), "SELECTED_DOCUMENT")
     context = _security_test_source_context(before)
-    coordinate = self_polish_estate._git_coordinate(root)
+    coordinate = tier_zero_manifest.source_content_coordinate(root)
     repository = {"remote": coordinate["repository"], "revision": coordinate["revision"], "source_root": "."}
     _security_test_source_need(refresh._exact_revision_rebinding(
         context["document"].get("repository"), repository, coordinate), "REPOSITORY")
@@ -14386,7 +14386,7 @@ def capture_security_test_source_review(root, before, *, allowed_after=None):
     closing = migration._capture_source_inventory(root)
     _security_test_source_need(migration._bind_source_inventory(opening, closing)["status"] == "BOUND"
         and _owner_scope_physical_owners(root, owners, context["rows"]) == (logical, physical)
-        and self_polish_estate._git_coordinate(root) == coordinate
+        and tier_zero_manifest.source_content_coordinate(root) == coordinate
         and _read_review_source(root, "reasons.vstd") == ledger_raw
         and integration.select_root_reasons(root).ir_digest == ledger.ir_digest
         and _read_review_regular(root / "objects.vstd", root=root, limit=32 * 1024**2) == selected,
@@ -14664,7 +14664,7 @@ def capture_workflow_current_role_review(root, before, *, allowed_after=None):
     selected_digest = value_digest(selected)
     _workflow_current_role_need(selected_digest in {_WORKFLOW_ROLE_OLD_ROW, _WORKFLOW_ROLE_NEW_ROW}, "PREDECESSOR")
     is_current = selected_digest == _WORKFLOW_ROLE_NEW_ROW
-    coordinate = self_polish_estate._git_coordinate(root)
+    coordinate = tier_zero_manifest.source_content_coordinate(root)
     selected_repository = {
         "remote": coordinate["repository"], "revision": coordinate["revision"], "source_root": ".",
     }
@@ -14731,7 +14731,7 @@ def capture_workflow_current_role_review(root, before, *, allowed_after=None):
     _workflow_current_role_need(_read_review_source(root, "reasons.vstd") == reasons
          and integration.select_root_reasons(root).ir_digest == choice.ir_digest, "SOLE_LEDGER_MOVED")
     _workflow_current_role_need(_read_review_regular(root / "objects.vstd", root=root, limit=32 * 1024**2) == old
-         and self_polish_estate._git_coordinate(root) == coordinate, "SELECTION_MOVED")
+         and tier_zero_manifest.source_content_coordinate(root) == coordinate, "SELECTION_MOVED")
     body = {
         "schema_version": "verifier-workflow-current-role-review-1",
         "sources": _WORKFLOW_ROLE_EXPECTED_PATHS, "prior_owner": _WORKFLOW_ROLE_OLD_ROW, "current_owner": _WORKFLOW_ROLE_NEW_ROW,
@@ -15138,7 +15138,7 @@ def capture_polish_controller_source_review(root, before, *, allowed_after=None)
     from verifier.runtime import namespace_contracts, namespace_discovery, package_manifest_migration as migration
     from verifier.runtime import package_manifest_refresh, package_original_kind_catalog_retained as retained
     from verifier.runtime import package_semantic_ownership as ownership, package_semantic_review_admission as admission
-    from verifier.runtime import package_semantic_review_polish as polish, self_polish_estate
+    from verifier.runtime import package_semantic_review_polish as polish, self_polish_estate, tier_zero_manifest
     from verifier.runtime.tier_zero_reasoning import integration
     root = Path(root).resolve(strict=True)
     package = root / "src/verifier"
@@ -15150,7 +15150,7 @@ def capture_polish_controller_source_review(root, before, *, allowed_after=None)
     review_digest = value_digest(by_id[_PPC_REVIEW_OWNER])
     _polish_controller_capture_need((owner_digest, review_digest) in {(_PPC_OLD_OWNER, _PPC_OLD_REVIEW_OWNER),
          (_PPC_NEW_OWNER, _PPC_NEW_REVIEW_OWNER)}, "OWNER_PREIMAGE")
-    coordinate = self_polish_estate._git_coordinate(root)
+    coordinate = tier_zero_manifest.source_content_coordinate(root)
     repository = {"remote": coordinate["repository"], "revision": coordinate["revision"], "source_root": "."}
     _polish_controller_capture_need(package_manifest_refresh._exact_revision_rebinding(document["repository"], repository, coordinate), "REPOSITORY")
     opening = migration._capture_source_inventory(root)
@@ -15237,7 +15237,7 @@ def capture_polish_controller_source_review(root, before, *, allowed_after=None)
     _polish_controller_capture_need(_read_review_source(root, "reasons.vstd") == ledger
          and integration.select_root_reasons(root).ir_digest == choice.ir_digest, "LEDGER_MOVED")
     _polish_controller_capture_need(_read_review_regular(root / "objects.vstd", root=root, limit=32 * 1024**2) == selected
-         and self_polish_estate._git_coordinate(root) == coordinate, "SELECTION_MOVED")
+         and tier_zero_manifest.source_content_coordinate(root) == coordinate, "SELECTION_MOVED")
     body = {"schema_version": "verifier-polish-controller-current-source-review-1",
             "source_census": value_digest({path: pin for path, pin in files.items() if path != "objects.vstd"}),
             "owner": _PPC_NEW_OWNER, "review_owner": _PPC_NEW_REVIEW_OWNER,
@@ -15767,7 +15767,7 @@ def capture_current_test_owner_source_review(root, before, *, allowed_after=None
           "TEST_OWNER_SELECTED_DOCUMENT")
     document, rows, _ = _review_parts(before)
     by_id = {row["object_id"]: row for row in rows}
-    coordinate = self_polish_estate._git_coordinate(root)
+    coordinate = tier_zero_manifest.source_content_coordinate(root)
     repo = {"remote": coordinate["repository"], "revision": coordinate["revision"], "source_root": "."}
     _need(package_manifest_refresh._exact_revision_rebinding(document["repository"], repo, coordinate),
           "TEST_OWNER_REPOSITORY")
@@ -15940,7 +15940,7 @@ def capture_current_test_owner_source_review(root, before, *, allowed_after=None
           and _read_review_source(root, "reasons.vstd") == ledger
           and integration.select_root_reasons(root).ir_digest == choice.ir_digest
           and _read_review_regular(root / "objects.vstd", root=root, limit=32 * 1024**2) == current
-          and self_polish_estate._git_coordinate(root) == coordinate, "TEST_OWNER_CLOSING_SELECTION")
+          and tier_zero_manifest.source_content_coordinate(root) == coordinate, "TEST_OWNER_CLOSING_SELECTION")
     body = {
         "schema_version": "verifier-current-test-owner-source-review-1",
         "owners": {owner: value_digest(row) for owner, row in compiled.items()},

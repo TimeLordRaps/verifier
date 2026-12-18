@@ -279,7 +279,8 @@ def test_worker_transaction_authorization_joins_the_commissioned_owner_exchange(
 
     root = Path(exchange.__file__).resolve().parents[3]
     document = json.loads((root / "objects.vstd").read_bytes())
-    coordinate = package.self_polish_estate._git_coordinate(root)
+    # The manifest records the source content it describes, not a commit.
+    coordinate = package.tier_zero_manifest.source_content_coordinate(root)
     manifest, _, objects = package.package_manifest.select(
         document, repository=coordinate["repository"], revision=coordinate["revision"],
     )

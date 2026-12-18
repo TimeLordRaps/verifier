@@ -2080,10 +2080,15 @@ def _source_refresh_status_bytes(raw: bytes) -> bytes:
             cursor = original_end + 1
             continue
         fields = record.split(b" ", 8) if record.startswith(b"1 ") else []
-        is_target = len(fields) == 9 and fields[8] == b"objects.vstd"
+        is_target = (
+            len(fields) == 9
+            and fields[8] == tier_zero_manifest.REFRESH_OUTPUT_TARGET.encode("ascii")
+        )
         is_evidence_output = (
             len(fields) == 9
-            and fields[8].startswith(b".vstd/instance-evidence/proposed-marker-lineage/")
+            and fields[8].startswith(
+                tier_zero_manifest.REFRESH_OUTPUT_EVIDENCE_PREFIX.encode("ascii")
+            )
         )
         target_content_only = (
             (is_target or is_evidence_output)
@@ -2106,9 +2111,18 @@ def _source_refresh_status_bytes(raw: bytes) -> bytes:
 
 
 def source_refresh_coordinate(root: Path) -> tuple[str, dict]:
-    """Bind source inputs, excluding only transaction-target working content."""
+    """Bind the source a refresh reads, excluding exactly what a refresh writes.
 
-    git_coordinate = self_polish_estate._git_coordinate(root)
+    The transaction outputs (the manifest and the proposed marker-lineage
+    evidence) are outside the coordinate in every form they take: their working
+    bytes, their Git status records and their Git index records.  The Git
+    commit id is outside it too.  A coordinate that bound any of these would
+    be stale at the commit that contains the refreshed state, so no committed
+    revision could be current.  Every other tracked or untracked source byte,
+    index record and status record is bound.
+    """
+
+    live_coordinate = tier_zero_manifest.source_content_coordinate(root)
     census = self_polish_estate.capture_candidate_source_census(
         root, allow_untracked_only=True
     )
@@ -2117,20 +2131,18 @@ def source_refresh_coordinate(root: Path) -> tuple[str, dict]:
     )
     if bytes_digest(status_raw) != census.get("git_status_digest"):
         raise self_polish_estate.EstateError("GIT_STATUS_MOVED_DURING_REFRESH")
-    if self_polish_estate._git_coordinate(root) != git_coordinate:
+    index_digest = tier_zero_manifest.source_index_digest(root)
+    if tier_zero_manifest.source_content_coordinate(root) != live_coordinate:
         raise self_polish_estate.EstateError("GIT_COORDINATE_INVALID")
     body = {
         "schema_version": census.get("schema_version"),
         "selection": census.get("selection"),
-        "git_coordinate": git_coordinate,
-        "git_index_digest": census.get("git_index_digest"),
+        "source_content_coordinate": live_coordinate,
+        "git_index_digest": index_digest,
         "git_status_digest": bytes_digest(_source_refresh_status_bytes(status_raw)),
         "files": [
             row for row in census.get("files", [])
-            if row.get("path") != "objects.vstd"
-            and not str(row.get("path", "")).startswith(
-                ".vstd/instance-evidence/proposed-marker-lineage/"
-            )
+            if not tier_zero_manifest.is_refresh_output_path(str(row.get("path", "")))
         ],
         "ignored_scan": census.get("ignored_scan"),
     }
@@ -3521,6 +3533,15 @@ def _selected_primary_transition(owner, prior_decision, inventory):
         return ("POLICY", value_digest(prior_decision),
                 "sha256:9f07818ff057b3ad153df2280fdd7a87ea151a5d87ab6736404dbb273661ea56",
                 ("src/verifier/runtime/package_semantic_ownership.py",))
+    if (owner == "vstd-package-semantic-ownership-policy"
+            and value_digest(prior_decision) == "sha256:9f07818ff057b3ad153df2280fdd7a87ea151a5d87ab6736404dbb273661ea56"
+            and inventory.get("src/verifier/runtime/package_semantic_ownership.py") ==
+            "sha256:5555f388e658daef0fb5d2d661bc673c7d0097904a44c726e7fd824d3a7f0187"):
+        # Content-bound manifest: the harness owner accepts the tier-zero launch
+        # successor; the selected policy producer is replayed unchanged.
+        return ("POLICY", value_digest(prior_decision),
+                "sha256:aa668d5a439f16048c9bfa611b03afca21ad02aa7429a8d9adb38478f7ad995b",
+                ("src/verifier/runtime/package_semantic_ownership.py",))
     current = _REVIEWED_PRIMARY_TRANSITIONS.get(owner)
     if (owner == "vstd-package-semantic-ownership-policy" and
             inventory.get("src/verifier/runtime/package_semantic_ownership.py") ==
@@ -3622,6 +3643,7 @@ def _readopt_reviewed_harness_sources(
                 _RETAINED_HARNESS_LAUNCH_VIEWS["successor"][0],
                 _RELEASE_200_MARKER_LINEAGE_LAUNCH_VIEW[0],
                 _PACKAGE_POLISH_4_ADMISSION_LAUNCH_VIEW[0],
+                _PACKAGE_CONTENT_COORDINATE_LAUNCH_VIEW[0],
             )
             or any(other["object_id"] == owner and other["path"] != source
                    and kinds.intersection(other["classifications"] + other.get("readopted_classifications", []))
@@ -3807,6 +3829,21 @@ _PACKAGE_POLISH_4_ADMISSION_LAUNCH_SOURCES = (
      "sha256:c1e348c2512071d01e66f502ae9118d51bf7e1657ef82ab223b8bcc75cca4ef0", 573),
     *_RELEASE_200_MARKER_LINEAGE_LAUNCH_SOURCES[2:],
 )
+# The manifest names the source it describes by content (tier_zero_manifest.
+# source_content_coordinate), so tier-zero assessment validates it against that
+# coordinate while the estate and report keep observing the commit. Only
+# tier_zero.py's module syntax and bytes change: its one subprocess launch, the
+# call syntax and the line (356) stay exactly as reviewed.
+_PACKAGE_CONTENT_COORDINATE_LAUNCH_VIEW = (
+    "sha256:f6a1bbe238b16168ab96b63e860ebb61895b37c2a6014e1bef3dc3a00ab12b84",
+    "sha256:5480e7346bb2c872055cc43c62c6da9675a8213c3ea891851fe8fe7ef284cf6f",
+)
+_PACKAGE_CONTENT_COORDINATE_LAUNCH_SOURCES = (
+    *_PACKAGE_POLISH_4_ADMISSION_LAUNCH_SOURCES,
+    ("src/verifier/runtime/tier_zero.py",
+     "sha256:9f9838eca9a29c79da85713fe520e5332286b115b5c45e674c1515bbf0e7d06c",
+     "sha256:7c040869078b2157f7474409232929d6ce7a07809b34ef423b48e298e6e86993", 356),
+)
 
 
 def _prepare_windows_fixture_harness(root, document, prior, prior_update):
@@ -3856,7 +3893,8 @@ def _prepare_retained_harness_files(root, document, prior, prior_update, *,
         } != locations:
             raise ValueError(error_prefix + "_LOCATION_DIFFERS")
     row["payload"]["direct_launch_denominator"] = package_harness_applicability.denominator_document(checked)
-    if (sources is _RELEASE_200_MARKER_LINEAGE_LAUNCH_SOURCES or sources is _PACKAGE_POLISH_4_ADMISSION_LAUNCH_SOURCES) and isinstance(row.get("classification"), dict):
+    if (sources is _RELEASE_200_MARKER_LINEAGE_LAUNCH_SOURCES or sources is _PACKAGE_POLISH_4_ADMISSION_LAUNCH_SOURCES
+            or sources is _PACKAGE_CONTENT_COORDINATE_LAUNCH_SOURCES) and isinstance(row.get("classification"), dict):
         applicability_path = "src/verifier/runtime/package_harness_applicability.py"
         applicability_sha = bytes_digest((root / applicability_path).read_bytes())
         for cls_kind, cls_cell in list(row["classification"].items()):
@@ -3918,6 +3956,15 @@ def _prepare_retained_harness_refresh(root: Path, document: dict) -> tuple[dict,
         return document, False
     prior, prior_update = selected
     view = (value_digest(prior), value_digest(prior_update))
+    content_sources = _PACKAGE_CONTENT_COORDINATE_LAUNCH_SOURCES
+    if (view == _PACKAGE_CONTENT_COORDINATE_LAUNCH_VIEW
+            or (view in {_PACKAGE_POLISH_4_ADMISSION_LAUNCH_VIEW, _RELEASE_200_MARKER_LINEAGE_LAUNCH_VIEW,
+                         *_RELEASE_200_MARKER_LINEAGE_LAUNCH_PREDECESSORS} and all(
+                bytes_digest(pending_carry._read_review_source(root, path)) == digest
+                for path, digest, _, _ in content_sources))):
+        return _prepare_retained_harness_files(
+            root, document, prior, prior_update, sources=content_sources,
+            expected_view=_PACKAGE_CONTENT_COORDINATE_LAUNCH_VIEW, error_prefix="PACKAGE_CONTENT_COORDINATE_LAUNCH")
     polish_4_sources = _PACKAGE_POLISH_4_ADMISSION_LAUNCH_SOURCES
     if (view == _PACKAGE_POLISH_4_ADMISSION_LAUNCH_VIEW
             or (view in {_RELEASE_200_MARKER_LINEAGE_LAUNCH_VIEW, *_RELEASE_200_MARKER_LINEAGE_LAUNCH_PREDECESSORS} and all(
@@ -4140,6 +4187,7 @@ def _retained_harness_compiler_row(document: dict, spec: object, files: dict[str
         _FIXTURE_ONLY_EXCHANGE_LF_PREDECESSOR_VIEW,
         _RELEASE_200_MARKER_LINEAGE_LAUNCH_VIEW,
         _PACKAGE_POLISH_4_ADMISSION_LAUNCH_VIEW,
+        _PACKAGE_CONTENT_COORDINATE_LAUNCH_VIEW,
     ):
         raise ValueError("PACKAGE_MIGRATION_RETAINED_HARNESS_CARRY_DIFFERS")
     row, update = selected
@@ -6594,6 +6642,31 @@ _SEMANTIC_ADMISSION_REPAIR_TEST_SOURCES = {
 }
 
 
+# BEGIN content-coordinate test transitions (generated; every value is a digest of current bytes)
+_CONTENT_COORDINATE_CONFTEST = "sha256:1d4bdb24a2916b45d169c0deb2fb6269a4e623755723fe6d0ca281108a5bc7e1"
+_CONTENT_COORDINATE_ADMISSION_TEST_SOURCES = {
+    "tests/test_package_manifest_refresh.py":
+        "sha256:5e6cbd4b5da6465d8ec31bff54a11d0adabb8376ed1aad7ab98a04dbb3545f13",
+    "tests/test_package_polish_asset_source_review.py":
+        "sha256:4519183e6b44b953df8cb223de3ba1d83252a17334844976dec9621dab23432f",
+    "tests/test_package_semantic_ownership_tests_fixtures.py":
+        "sha256:201fb70365ddf53ab4e0bab4085f94860ffbaf3dcef5823b3a53537a210ecc3e",
+    "tests/test_package_semantic_review_partitions.py":
+        "sha256:4bc5d9d5e75006d3adb15a56c7b12eab5d3ec5897c528742352833f17ef4c525",
+    "tests/test_package_source_profile_pending.py":
+        "sha256:d2c89430703cde6c62ed3d4665f4713fa4f3cf255a3b0f90f3ce2faceaab06bb",
+    "tests/test_packaging_current_owner_source_review.py":
+        "sha256:db000e6bbf240475b2492f49eb594bdf1c098499486b2f3a8b0737413ef95b57",
+}
+_CONTENT_COORDINATE_RUNTIME_TEST_SOURCES = {
+    "tests/test_delegated_worker_exchange.py":
+        "sha256:ffbb945c4b4bb3e4168a1a67f14695e4976ad87141933a84be5d45e0f1465744",
+    "tests/test_package_protocol_execution.py":
+        "sha256:70930487586cd1aa63fbd74c60ec295bd3bab8890f56b719ea709798279244a3",
+}
+# END content-coordinate test transitions
+
+
 def _reviewed_test_primary_sources(owner, kind, prior, changed=None):
     if (owner == "vstd-test-namespace-admission-regressions" and kind == "VERIFIER"
             and prior == "sha256:1c47d1a423c0ddd20e63abb0dcc4ef4ade1ccd3bcb52a7eb4c472d51f7610672"
@@ -6715,7 +6788,14 @@ def _reviewed_test_primary_sources(owner, kind, prior, changed=None):
         }
         if changed == set(retained_context):
             return retained_context
+    if (owner == "vstd-test-namespace-admission-regressions" and kind == "VERIFIER"
+            and prior == "sha256:1936d83b573f92a923e06e2133eb614992e5c57d39d977989bd901a238124821"
+            and changed == set(_CONTENT_COORDINATE_ADMISSION_TEST_SOURCES)):
+        return _CONTENT_COORDINATE_ADMISSION_TEST_SOURCES
     if kind == "HARNESS" and owner == "vstd-test-fixture-harness":
+        if (prior == "sha256:e0856e2d6d43e38306c2c1666eef1ddf421125a0edbd7cf33fe7085a8c3004fe"
+                and changed in (None, {"tests/conftest.py"})):
+            return {"tests/conftest.py": _CONTENT_COORDINATE_CONFTEST}
         if prior == "sha256:7fff872636d0d7fb3e32c8820591c0f450e455d9b620b323e1a01f9a8a07d584" and changed in (None, {"tests/conftest.py"}):
             return {"tests/conftest.py": "sha256:08a496182295c0411b3af8514e9af54499ed6899dbd3badf989d235f2b62a7ad"}
         if prior == "sha256:65f3ddc3baf4adc4c8e537080a5875410662a4c458bad1310edb3b7c6ed5b1c0":
@@ -7010,6 +7090,8 @@ def _reviewed_test_verifier_sources(owner, prior):
         return _POLICY_SCOPE_CENSUS_TEST_SOURCES
     if owner == "vstd-test-namespace-admission-regressions" and prior == "sha256:8c80030d48c3bfde048663c9a108ba6db9fd4422bb5bb4c29f5d017e8809f5cf":
         return _MEASUREMENT_CENSUS_TEST_SOURCES
+    if owner == "vstd-test-runtime-execution-regressions" and prior == "sha256:30e04ea1c4be5819700272ec836b73d9cf7a30aaa9f8c88a4621ce8079e85b0d":
+        return _CONTENT_COORDINATE_RUNTIME_TEST_SOURCES
     if owner == "vstd-test-runtime-execution-regressions" and prior == "sha256:14e782e8bae02990fb707e427621c9c592e460a9aba7e02000e7080722bc4b05":
         return {"tests/test_delegated_worker_exchange.py": "sha256:263b2c14a0759d87def6fd0b02ba5ac40aa2a31fe691cd0ddb38cc45c173ef87"}
     if owner == "vstd-test-runtime-execution-regressions" and prior == "sha256:ac7049f53a06d159723944840b775ba3161cbd8a14db0e5053b0939571d9fe14":
@@ -11364,6 +11446,8 @@ def _readopt_partition_facet_declarations(root, previous, rows, files, *, owners
                 _WORKER_LEDGER_TEST_FACET_BASES.get(owner), _DOCUMENTARY_TEST_FACET_BASES.get(owner))
         if owner == "vstd-test-runtime-execution-regressions":
             new_review |= value_digest(prior["classification"]["ACTUATOR"]["evidence"]) == "sha256:2e76706f8f33b19865d115d61f2cf72eecfdf8300f122130b858ebf56f75a185"
+        if owner == "vstd-test-runtime-execution-regressions":
+            new_review |= value_digest(prior["classification"]["ACTUATOR"]["evidence"]) == "sha256:e410629813a196f40d3b036403df6f71962e07592f4ba2ebdfc45e18eeffc420"
         if owner == "vstd-test-namespace-admission-regressions":
             new_review |= value_digest(prior["classification"]["ACTUATOR"]["evidence"]) == "sha256:adb9d9518b5c26e01f75cf356f16a39381a236ffba04f9474d158a2d1694174a"
         if owner == "vstd-test-runtime-execution-regressions":
@@ -11411,7 +11495,13 @@ def _readopt_partition_facet_declarations(root, previous, rows, files, *, owners
         if owner == "vstd-test-governance-authority-regressions":
             new_review |= value_digest(prior["classification"]["ACTUATOR"]["evidence"]) == "sha256:fac6673e664af691a4b5c593bb85f41b2ef3eab4df6c0d371045ddd4dda7fce4"
         if owner == "vstd-test-fixture-harness":
-            new_review |= value_digest(prior["classification"]["ACTUATOR"]["evidence"]) == "sha256:cbd46713cc460c7c4147d3ecdd1623f01df6b937da7e214a2c46ec033112a2f4"
+            new_review |= value_digest(prior["classification"]["ACTUATOR"]["evidence"]) in (
+                "sha256:cbd46713cc460c7c4147d3ecdd1623f01df6b937da7e214a2c46ec033112a2f4",
+                # The manifest bound to the commit that preceded content-bound manifests.
+                "sha256:1eeb53aea98f61f5f1e546eecb271d8fc3d8145746d65502194b96af7c8b27bc")
+        if owner == "vstd-test-namespace-admission-regressions":
+            new_review |= value_digest(prior["classification"]["ACTUATOR"]["evidence"]) == (
+                "sha256:5ca487d7c1b3b9523b2c2d9d88148e5e6ef432d69edfc7fa02ebb2cbf9a035a4")
         if owner in _DOT_TEST_FACET_BASES:
             new_review |= value_digest(prior["classification"]["ACTUATOR"]["evidence"]) == _DOT_TEST_FACET_BASES[owner]
         if runtime_tests:
@@ -11894,6 +11984,26 @@ _SOURCE_SUCCESSOR_FAMILY_REVIEWS = {
     "vstd-source-provenance-observer": (
         package_semantic_review_verifier, ("MEASUREMENT", "PROTOCOL", "SENSOR"),
         ("src/verifier/runtime/self_polish_estate.py",),
+    ),
+    # The manifest binds the source content it describes, not the commit: the manifest
+    # coordinate is computed by tier_zero_manifest.source_content_coordinate and these four
+    # sources read it where they read the commit coordinate.  Each reviewed answer is
+    # replayed on the current bytes and must keep its exact prior meaning.
+    "vstd-manifest-admission": (
+        package_semantic_review_admission, ("POLICY",),
+        ("src/verifier/runtime/tier_zero_manifest.py",),
+    ),
+    "vstd-native-gate-suite": (
+        package_semantic_review_verifier, ("MEASUREMENT", "POLICY", "PROTOCOL", "SENSOR", "TRANSACTION"),
+        ("src/verifier/runtime/manifest_gate.py",),
+    ),
+    "vstd-repository-admission-reconciler": (
+        package_semantic_review_verifier, ("MEASUREMENT", "POLICY", "PROTOCOL", "SENSOR"),
+        ("src/verifier/runtime/package_admission.py",),
+    ),
+    "vstd-tier-zero-orchestrator": (
+        package_semantic_review_self_polish, ("ACTUATOR", "MEASUREMENT", "POLICY", "PROTOCOL", "SENSOR"),
+        ("src/verifier/runtime/tier_zero.py",),
     ),
 }
 _SOURCE_SUCCESSOR_FAMILY_PRODUCER = "source successor family review"

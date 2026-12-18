@@ -1836,6 +1836,7 @@ def _fixture_ledger_base_assignment(base: OriginalKindProfile) -> OriginalKindAs
         "sha256:3b85884f5a31768b6b1c7e1d73e1ed8c4d5ba66f5fc1d131ba09f33f1f49e2f3",
         "sha256:43fc4ae07e78c38724b09beaaecc52a510b6c21ddfa8be522d2ffda87a32284e",
         "sha256:00a1042288662ff0598492200ebc9c7d54494cf788b70e1a29d82b5cf783facd",
+        "sha256:eb014785a44a85c05039f99865dbf876adb231e9144b049b60de8451ec086c02",
         "sha256:2b51492124643d27b96ca22ca9c96ca4d49b2a53b12a8289ecd7a579fc9f5d44",
         "sha256:a8d7019eb1fe16bbdebdfb7b915d0f30598e814610ce72ae3c505ff4d30e8b21",
         "sha256:ecc58ca5a77e80ba0bddad45077505fb35e0ec5db1a38d467fa11da71624553f",

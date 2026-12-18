@@ -125,3 +125,27 @@ def historical_source_review_ledger():
     from verifier.runtime.fixture_recovery_inputs import historical_source_review_ledger as project_ledger
 
     return project_ledger(Path(__file__).resolve().parents[1])
+
+
+@pytest.fixture(autouse=True)
+def _fixture_git_coordinate_declares_the_manifest_coordinate(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A test that declares a fixture Git coordinate declares the manifest's source coordinate too.
+
+    A manifest binds ``source_content_coordinate`` (the remote and a digest of the tracked
+    content), while the estate and reports observe ``_git_coordinate`` (the remote and the
+    commit).  Fixtures without a checkout patch ``_git_coordinate`` to name the repository they
+    pretend to be; for those, the manifest coordinate is that same declared one.  A test that
+    exercises the real content coordinate leaves ``_git_coordinate`` alone, or restores
+    ``source_content_coordinate`` itself.
+    """
+    from verifier.runtime import self_polish_estate, tier_zero_manifest
+
+    git_coordinate = self_polish_estate._git_coordinate
+    content_coordinate = tier_zero_manifest.source_content_coordinate
+
+    def declared_or_observed(root: Path) -> dict[str, str]:
+        if self_polish_estate._git_coordinate is not git_coordinate:
+            return dict(self_polish_estate._git_coordinate(root))
+        return content_coordinate(root)
+
+    monkeypatch.setattr(tier_zero_manifest, "source_content_coordinate", declared_or_observed)

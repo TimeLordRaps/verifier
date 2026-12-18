@@ -56,6 +56,70 @@ class TierZeroManifestError(ValueError):
     """Stable fail-closed manifest refusal."""
 
 
+# A manifest refresh writes these paths: the manifest itself, and the proposed
+# marker-lineage evidence regenerated over the collection it publishes.  They
+# cannot be part of the source the manifest describes: the manifest records that
+# source, so a source that contained the manifest would have to contain its own
+# digest.  Every observation of "the source this manifest describes" therefore
+# leaves them out, and nothing else.
+REFRESH_OUTPUT_TARGET = "objects.vstd"
+REFRESH_OUTPUT_EVIDENCE_PREFIX = ".vstd/instance-evidence/proposed-marker-lineage/"
+SOURCE_CONTENT_REVISION_SCHEMA = "verifier-source-content-revision-1"
+
+
+def is_refresh_output_path(path: str) -> bool:
+    """Whether a repository-relative path is written by a manifest refresh."""
+
+    return (type(path) is str
+            and (path == REFRESH_OUTPUT_TARGET
+                 or path.startswith(REFRESH_OUTPUT_EVIDENCE_PREFIX)))
+
+
+def source_index_digest(root: Path) -> str:
+    """Digest the Git index records outside a refresh's own outputs.
+
+    ``git ls-files --stage`` names every tracked file with its mode and blob id.
+    The records of the refresh's outputs carry the blob ids of the very manifest
+    that binds this digest, so they are dropped; every other record, including
+    one for a same-named file elsewhere, is kept exactly.
+    """
+
+    raw = self_polish_estate._run_git(root, "ls-files", "--stage", "-z")
+    kept: list[bytes] = []
+    for record in raw.split(b"\0"):
+        if not record:
+            continue
+        try:
+            _, path = record.split(b"\t", 1)
+            relative = path.decode("utf-8")
+        except (ValueError, UnicodeError) as exc:
+            raise self_polish_estate.EstateError("GIT_INDEX_INVALID") from exc
+        if not is_refresh_output_path(relative):
+            kept.append(record)
+    return self_polish_estate.bytes_digest(b"".join(record + b"\0" for record in kept))
+
+
+def source_content_coordinate(root: Path) -> dict[str, str]:
+    """Name the source a manifest describes by its content, not by a commit.
+
+    A manifest cannot contain the id of the commit that contains it, and a
+    revision recorded one commit earlier is stale the moment the refreshed
+    manifest is committed.  The revision here is a domain-separated digest of
+    the tracked source records outside the refresh's own outputs, so it is the
+    same before and after those outputs are committed, and moves with any other
+    tracked change.  It is the manifest's ``repository.revision``; it is not a
+    Git object id and names no commit.  Observing the commit itself remains
+    ``self_polish_estate._git_coordinate``'s role.
+    """
+
+    repository = self_polish_estate._git_coordinate(root)["repository"]
+    revision = self_polish_estate.value_digest({
+        "schema_version": SOURCE_CONTENT_REVISION_SCHEMA,
+        "index_digest": source_index_digest(root),
+    }).removeprefix("sha256:")
+    return {"repository": repository, "revision": revision}
+
+
 def _require(condition: bool, code: str) -> None:
     if not condition:
         raise TierZeroManifestError(code)

@@ -655,6 +655,8 @@ def _install_fixture_transport(root: Path) -> None:
     refresh._source_coordinate = lambda selected: (_fixture_inventory(selected)["census_digest"], {})
     refresh.self_polish_estate._git_coordinate = lambda selected: {
         "repository": "https://github.com/TimeLordRaps/verifier.git", "revision": revision}
+    # The manifest binds the content coordinate; a child process has no conftest to follow the commit one.
+    refresh.tier_zero_manifest.source_content_coordinate = refresh.self_polish_estate._git_coordinate
     migration._capture_source_inventory = _fixture_inventory
 
 

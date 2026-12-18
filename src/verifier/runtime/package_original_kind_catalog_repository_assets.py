@@ -3672,6 +3672,7 @@ def _explanation_definition_reader_pins(files: Mapping[str, str]) -> dict[str, s
         "sha256:02a6fb293cd3879ade75087da396ea14b89b8da098dcfd8025e0d8efefc717eb",
         "sha256:2099d7844cea9569ca7892623e242aa74ca7469170a2b54a8b3dec4251308e99",
         "sha256:b8a5d28326971bfa4cc79a16f163d578476dfb9cffdf11dac486475008452ea9",
+        "sha256:969c58c1ceafeb888762ea390aab456ecc8ebc035e0d063576d207a9a855a062",
     ):
         selected = {**successor, catalog: files[catalog]}
     current_gate = "sha256:352397a74e20f8c31f5c90fb9a70feb42cdd6f37d86999e6433c28b7adb9039b"
@@ -3855,6 +3856,7 @@ def _explanation_definition_reader_pins(files: Mapping[str, str]) -> dict[str, s
         "sha256:02a6fb293cd3879ade75087da396ea14b89b8da098dcfd8025e0d8efefc717eb",
         "sha256:2099d7844cea9569ca7892623e242aa74ca7469170a2b54a8b3dec4251308e99",
         "sha256:b8a5d28326971bfa4cc79a16f163d578476dfb9cffdf11dac486475008452ea9",
+        "sha256:969c58c1ceafeb888762ea390aab456ecc8ebc035e0d063576d207a9a855a062",
     ):
         selected = {**successor, catalog: files[catalog]}
         selected[gate] = files[gate]
@@ -4902,6 +4904,8 @@ def _document_policy_owner_matches(row: Any, expected: tuple[str, ...]) -> bool:
                     enrolled.append("sha256:c2fa2c60bf523f6308176457ba3bd37f09254693cd5d217b7350fe643eca1299")
                     enrolled.append("sha256:2099d7844cea9569ca7892623e242aa74ca7469170a2b54a8b3dec4251308e99")
                     enrolled.append("sha256:b8a5d28326971bfa4cc79a16f163d578476dfb9cffdf11dac486475008452ea9")
+                    enrolled.append("sha256:969c58c1ceafeb888762ea390aab456ecc8ebc035e0d063576d207a9a855a062")
+                    enrolled.append("sha256:00a1042288662ff0598492200ebc9c7d54494cf788b70e1a29d82b5cf783facd")
                 texts = [current, *(prefix + digest + body for digest in enrolled)]
                 if any(decision["reason"] in (text, compact(audited.status, text)) for text in texts):
                     classifications[audited.kind] = {

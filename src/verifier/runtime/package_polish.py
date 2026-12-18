@@ -562,7 +562,7 @@ def _source_capacity_binding(
     captured_source = self_polish_statics._capture_coordinate(root)
     raw = _read_manifest(root)
     document = tier_zero_manifest._strict_json_document(raw)
-    coordinate = self_polish_estate._git_coordinate(root)
+    coordinate = tier_zero_manifest.source_content_coordinate(root)
     manifest, validation, objects, represented_subjects = _select_package_kind_context(
         document,
         repository=coordinate["repository"],
@@ -6945,7 +6945,7 @@ successful native controls cannot turn that package result into PASS.
             report["manifest_refresh"] = _initial_manifest_refresh_binding(
                 report["manifest"]["digest"]
             )
-        coordinate = self_polish_estate._git_coordinate(root)
+        coordinate = tier_zero_manifest.source_content_coordinate(root)
         manifest, validation, objects, represented_subjects = _select_package_kind_context(
             document, repository=coordinate["repository"], revision=coordinate["revision"],
         )

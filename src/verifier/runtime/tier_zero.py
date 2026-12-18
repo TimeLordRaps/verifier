@@ -411,15 +411,20 @@ def assess_legacy_tier_zero(source_root: str | Path = ".", *,
                             manifest_path: str | Path | None = None) -> dict[str, Any]:
     """Replay the retained version-1 contract, not current namespace admission."""
     root = Path(source_root).resolve(strict=True)
+    # Two coordinates, two roles.  The manifest names the source content it
+    # describes, so it is validated against the content coordinate.  The run
+    # observes the commit it executed on, so the estate and the report keep the
+    # Git coordinate that downstream binding compares with ``source_head``.
     coordinate = self_polish_estate._git_coordinate(root)
+    manifest_coordinate = tier_zero_manifest.source_content_coordinate(root)
     selected_manifest = (
         (root / "objects.vstd") if manifest_path is None
         else Path(manifest_path).resolve(strict=True)
     )
     manifest, manifest_result = tier_zero_manifest.load_manifest(
         selected_manifest,
-        expected_repository=coordinate["repository"],
-        expected_revision=coordinate["revision"],
+        expected_repository=manifest_coordinate["repository"],
+        expected_revision=manifest_coordinate["revision"],
     )
     estate = self_polish_estate.build_candidate_estate(
         root, expected_repository=coordinate["repository"],
@@ -429,12 +434,14 @@ def assess_legacy_tier_zero(source_root: str | Path = ".", *,
     denominator = _denominator_closure(estate)
     reasons = _reason_closure(root, estate, manifest)
     node = _node_structural_reconciliation(
-        root, selected_manifest, manifest, coordinate, manifest_result,
+        root, selected_manifest, manifest, manifest_coordinate, manifest_result,
     )
     closing_coordinate = self_polish_estate._git_coordinate(root)
+    closing_manifest_coordinate = tier_zero_manifest.source_content_coordinate(root)
     closing_census = self_polish_estate.capture_candidate_source_census(root)
     freshness_pass = (
         closing_coordinate == coordinate
+        and closing_manifest_coordinate == manifest_coordinate
         and closing_census == estate["post_source_census"]
     )
     profile = tier_zero_profile.installed_tier_zero_profile()
