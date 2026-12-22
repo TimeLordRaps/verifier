@@ -1175,7 +1175,7 @@ _UV_LOCK_INPUTS = {
 
 
 _UV_LOCK_CATALOG = "src/verifier/runtime/package_original_kind_catalog_repository_assets.py"
-_UV_LOCK_CATALOG_BASE = "sha256:99f70bea64eb2ffe358adea9ff3856b51e3cb4b879454ad27ff372914ed6bc84"
+_UV_LOCK_CATALOG_BASE = "sha256:8f377a5626f32db48f53a36e1b8da9558ee99f3390864e1fefea3114d2e8b109"
 _UV_LOCK_DOCUMENTATION_OWNER = "vstd-documentation-derived-metadata"
 _UV_LOCK_DOCUMENTATION_BASE = b"sha256:21b8402ce254179e848d6d38f7f5f72075f5e4978a70a6fe04dd1a96c40a82d1"
 _UV_LOCK_DOCUMENTATION_PATHS = (

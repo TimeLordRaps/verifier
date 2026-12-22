@@ -2471,6 +2471,9 @@ with missing evidence remains UNKNOWN. No optional-obligation disposition exists
                     for row in matrix_kinds.get(kind, {}).get("routes", [])
                     if row.get("tier") in range(1, tier + 1)
                 }
+                # The Tiers 1-3 matrix does not list the Tier 4 import-closure
+                # source route; a Tier 4 assessment requires it in addition.
+                | ({package_contract_profiles.tier_four_source_route(kind)} if tier >= 4 else set())
                 if profile is not None else set()
             )
             observed = {row["coordinate"] for row in selected}

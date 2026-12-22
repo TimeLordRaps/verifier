@@ -1913,9 +1913,31 @@ def required_coordinates(kind: str, tier: int) -> tuple[str, ...] | None:
         raise ValueError("PACKAGE_CONTRACT_PROFILE_TIER_INVALID")
     bounded = min(tier, 3)
     source = [selected["source_routes"][str(depth)] for depth in range(1, bounded + 1)]
+    # Tier 4 adds only the import-closure source route; the variant profile's
+    # behavioral routes stay bounded to Tiers 1-3.
+    source += [tier_four_source_route(kind)] if tier >= 4 else []
     behavior = [coordinate for depth in range(1, bounded + 1)
                 for coordinate in selected["behavioral_routes"][str(depth)]]
     return tuple(source + behavior)
+
+
+def tier_four_source_route(kind: str) -> str:
+    """Return the installed Tier 4 source-representation closure coordinate.
+
+    The Tiers 1-3 variant profile and its coverage matrix are unchanged.  A
+    Tier 4 assessment additionally requires this one installed source route,
+    so the route narrows closure; it never discharges another obligation.
+    """
+    from verifier.runtime import package_source_contracts
+
+    coordinate = f"{kind}-4.90"
+    route = package_source_contracts.source_route_for_obligation(
+        f"{coordinate}-{_SOURCE_ROUTE_OBLIGATION_SUFFIXES[4]}"
+    )
+    if (route is None or route.get("tier") != 4 or route.get("object_kind") != kind
+            or route.get("coordinate") != coordinate):
+        raise ValueError("PACKAGE_CONTRACT_PROFILE_TIER_FOUR_SOURCE_ROUTE_DIFFERS")
+    return coordinate
 
 
 def _semantic_mapping_evidence(
@@ -4175,4 +4197,5 @@ __all__ = [
     "reconcile_package_instance_applicability",
     "required_coordinates",
     "semantic_mapping_blocker",
+    "tier_four_source_route",
 ]

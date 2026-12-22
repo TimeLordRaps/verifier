@@ -3674,6 +3674,7 @@ def _explanation_definition_reader_pins(files: Mapping[str, str]) -> dict[str, s
         "sha256:b8a5d28326971bfa4cc79a16f163d578476dfb9cffdf11dac486475008452ea9",
         "sha256:969c58c1ceafeb888762ea390aab456ecc8ebc035e0d063576d207a9a855a062",
         "sha256:1b88acd38fc14bc099ff907434f52f62dc8923d79cf1385e080aac78e3d55042",
+        "sha256:26a20f034060035f582fd2b38e3f02a7465922082cf664782927febb820e2e1e",
     ):
         selected = {**successor, catalog: files[catalog]}
     current_gate = "sha256:352397a74e20f8c31f5c90fb9a70feb42cdd6f37d86999e6433c28b7adb9039b"
@@ -3859,6 +3860,7 @@ def _explanation_definition_reader_pins(files: Mapping[str, str]) -> dict[str, s
         "sha256:b8a5d28326971bfa4cc79a16f163d578476dfb9cffdf11dac486475008452ea9",
         "sha256:969c58c1ceafeb888762ea390aab456ecc8ebc035e0d063576d207a9a855a062",
         "sha256:1b88acd38fc14bc099ff907434f52f62dc8923d79cf1385e080aac78e3d55042",
+        "sha256:26a20f034060035f582fd2b38e3f02a7465922082cf664782927febb820e2e1e",
     ):
         selected = {**successor, catalog: files[catalog]}
         selected[gate] = files[gate]
@@ -4909,8 +4911,11 @@ def _document_policy_owner_matches(row: Any, expected: tuple[str, ...]) -> bool:
                     enrolled.append("sha256:969c58c1ceafeb888762ea390aab456ecc8ebc035e0d063576d207a9a855a062")
                     enrolled.append("sha256:00a1042288662ff0598492200ebc9c7d54494cf788b70e1a29d82b5cf783facd")
                     enrolled.append("sha256:1b88acd38fc14bc099ff907434f52f62dc8923d79cf1385e080aac78e3d55042")
+                    enrolled.append("sha256:26a20f034060035f582fd2b38e3f02a7465922082cf664782927febb820e2e1e")
                     # The content-bound refresh registry retains this reviewed script profile.
                     enrolled.append("sha256:eb014785a44a85c05039f99865dbf876adb231e9144b049b60de8451ec086c02")
+                    # The Tier 4 import-closure registry retains this reviewed script profile.
+                    enrolled.append("sha256:a5319f585b392fbb1b7a919f24c60538ece0d3f34d101e708da163cc0454e3cc")
                 texts = [current, *(prefix + digest + body for digest in enrolled)]
                 if any(decision["reason"] in (text, compact(audited.status, text)) for text in texts):
                     classifications[audited.kind] = {
@@ -6058,6 +6063,7 @@ def _policy_document_review_pins(scope: str, record: dict, files: Mapping[str, s
                 "sha256:145191f5a32f659adff425e2084bf4c08b523f52796d841c824d85be2045a8a8",
                 # Accepts the cumulative Tier 4 (CLOSURE) report and denominator.
                 "sha256:877a1c26ad28752d2f96ce481b73d938a82140a023ef8f6e8ccca01d2645d6c6",
+                "sha256:ff3933886f4811b9a84bd3b3c7f2b6aba7955aa4024d63c29c63063d1530c9cd",
             }):
         pins = {**pins, coverage: files[coverage]}
     # The selected classification successor changes only the general admission
