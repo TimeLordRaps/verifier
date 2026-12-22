@@ -912,6 +912,7 @@ def _normalize_fixture_ledger_epoch(raw: bytes) -> tuple[bytes, str]:
     if epoch in (
         "35942a2d809f5a70a8f0020d3f1ccca084fa21ebe5de84cec2b1ec3326e86d91",
         "6f8ff406f5ca5a6fe9ebb0dfb9c8dbe71352c28c690fb12a359cf94141cc5b7a",
+        "5f92a950389f67b8276ce1c343b0b0ed12fac4f841abea6ebe4d64fdeb168100",
     ):
         raw = raw[:32_771_137]
         epoch = _sha(raw)

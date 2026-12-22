@@ -1583,6 +1583,10 @@ def _harness_source_context(
             # tier_zero.py's syntax and bytes changed; its one launch call and line did not.
             "sha256:77fad68f82faf968329c109af5f697a9baf26f43091ac66e6597482546c051f0":
                 migration._PACKAGE_CONTENT_COORDINATE_LAUNCH_VIEW,
+            # The Tier 4 import-closure reasons epoch: namespace admission and the
+            # fixture ledger read accept it; every launch call and line is unchanged.
+            "sha256:a4dc75b884e4b652f93b8a196fad8e29fc1559586daae39e66a2039789041c96":
+                migration._PACKAGE_TIER4_CLOSURE_REASON_LAUNCH_VIEW,
         }.get(observed_launch_digest)
         if reviewed_successor is not None:
             selected = migration._selected_retained_harness(namespace_document)

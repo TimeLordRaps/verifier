@@ -1421,6 +1421,8 @@ _RECORDED_REVIEW_PREDECESSORS = frozenset({
     "sha256:67ac687ddc0a96437d7fdfe0b997ba15f4d29a1be9c0cdc4e2439c49a6e3e84b",
     # The Tier 4 import-closure registry before the contract profiles required its source route.
     "sha256:873011266bb64223114cb89bacf64eb2e56faae9093e7465e5a01bc53f31851d",
+    # The Tier 4 profile-requirement registry before the KIND-4.90 REQUIRED reasons.
+    "sha256:5a794c8db699ea0bd375c23b4c27168c39b218fbf98d5daa7a106f2c6573bbf8",
 })
 
 

@@ -3357,6 +3357,15 @@ _REVIEWED_PRIMARY_TRANSITIONS = {
 def _selected_primary_transition(owner, prior_decision, inventory):
     """Select the enrolled source transition by the complete prior decision."""
     if (owner == "vstd-package-semantic-ownership-policy"
+            and value_digest(prior_decision) == "sha256:aa668d5a439f16048c9bfa611b03afca21ad02aa7429a8d9adb38478f7ad995b"
+            and inventory.get("src/verifier/runtime/package_semantic_ownership.py") ==
+            "sha256:78696bc29285fd18b0bcbd4fe469b588110f82769e1c702d4049dc3e1ad3a3fc"):
+        # The harness owner accepts the Tier 4 import-closure reasons-epoch launch
+        # successor; the selected policy producer is replayed unchanged.
+        return ("POLICY", value_digest(prior_decision),
+                "sha256:53eb09abb9dcb2043bd4fbefb90be735e06c27dbc9e0d35054a1e09834d989c3",
+                ("src/verifier/runtime/package_semantic_ownership.py",))
+    if (owner == "vstd-package-semantic-ownership-policy"
             and value_digest(prior_decision) == "sha256:c0a95f05ef10dc2f89f1a20a72f9c00d24e7e222597864f66a1280a9e87a7dbd"
             and inventory.get("src/verifier/runtime/package_semantic_ownership.py") ==
             "sha256:d2e850227b49d28e7a4bc018621a27df701de0e9bde158c092ebd7016fccbf4a"):
@@ -3644,6 +3653,7 @@ def _readopt_reviewed_harness_sources(
                 _RELEASE_200_MARKER_LINEAGE_LAUNCH_VIEW[0],
                 _PACKAGE_POLISH_4_ADMISSION_LAUNCH_VIEW[0],
                 _PACKAGE_CONTENT_COORDINATE_LAUNCH_VIEW[0],
+                _PACKAGE_TIER4_CLOSURE_REASON_LAUNCH_VIEW[0],
             )
             or any(other["object_id"] == owner and other["path"] != source
                    and kinds.intersection(other["classifications"] + other.get("readopted_classifications", []))
@@ -3844,6 +3854,32 @@ _PACKAGE_CONTENT_COORDINATE_LAUNCH_SOURCES = (
      "sha256:9f9838eca9a29c79da85713fe520e5332286b115b5c45e674c1515bbf0e7d06c",
      "sha256:7c040869078b2157f7474409232929d6ce7a07809b34ef423b48e298e6e86993", 356),
 )
+# The Tier 4 import-closure ledger appends the KIND-4.90 REQUIRED reasons to the
+# trailing Tier 4 block, so namespace admission and the fixture ledger read accept
+# that one further reasons epoch. Only those two files' bytes and module syntax
+# change: all three launch identities, their call syntax and their lines stay
+# exactly as reviewed.
+# The committed Tier 4 import-closure manifest carries this exact HARNESS view.
+_PACKAGE_TIER4_CLOSURE_REASON_PREDECESSOR_VIEW = (
+    "sha256:ae201de09107bcc10bd02a06d3d97f3ea71d50d3f6f75f109d8ef4b0cd496b8f",
+    "sha256:5480e7346bb2c872055cc43c62c6da9675a8213c3ea891851fe8fe7ef284cf6f",
+)
+_PACKAGE_TIER4_CLOSURE_REASON_LAUNCH_VIEW = (
+    "sha256:6630d4a55c0d959a18c9cef86179b13753ebe4d307acb384fa3205067f9fa0c1",
+    "sha256:68b8a32068b766397f6d9bdb03fa79ea136b36530919326c5eb2f83875615e9c",
+)
+_PACKAGE_TIER4_CLOSURE_REASON_LAUNCH_SOURCES = (
+    ("src/verifier/runtime/namespace_admission.py",
+     "sha256:4357850da9c049bb72576341fcc7c15c92f3cc65b99e1e595e163c53b38f198a",
+     "sha256:cc6d34266db5d1d4eab6e518d64efbc143537b79bef39e96b964dfb3e7e61f2e", {
+        "src/verifier/runtime/namespace_admission.py|scope=<module>.<locals>._run_bounded_reconciler|callee=subprocess.Popen|ordinal=1": 315,
+        "src/verifier/runtime/namespace_admission.py|scope=<module>.<locals>._source_revision|callee=subprocess.run|ordinal=1": 391,
+    }),
+    ("src/verifier/runtime/fixture_recovery_inputs.py",
+     "sha256:154ead62aa7bac11d2a4194ed4723dffa2bf93d0319d83ca90fb13c1a05fe75e",
+     "sha256:2707c23bf0badcd39594edee78aa80734fc8dbc4e325718828e40a099627286d", 573),
+    *_PACKAGE_CONTENT_COORDINATE_LAUNCH_SOURCES[2:],
+)
 
 
 def _prepare_windows_fixture_harness(root, document, prior, prior_update):
@@ -3894,7 +3930,8 @@ def _prepare_retained_harness_files(root, document, prior, prior_update, *,
             raise ValueError(error_prefix + "_LOCATION_DIFFERS")
     row["payload"]["direct_launch_denominator"] = package_harness_applicability.denominator_document(checked)
     if (sources is _RELEASE_200_MARKER_LINEAGE_LAUNCH_SOURCES or sources is _PACKAGE_POLISH_4_ADMISSION_LAUNCH_SOURCES
-            or sources is _PACKAGE_CONTENT_COORDINATE_LAUNCH_SOURCES) and isinstance(row.get("classification"), dict):
+            or sources is _PACKAGE_CONTENT_COORDINATE_LAUNCH_SOURCES
+            or sources is _PACKAGE_TIER4_CLOSURE_REASON_LAUNCH_SOURCES) and isinstance(row.get("classification"), dict):
         applicability_path = "src/verifier/runtime/package_harness_applicability.py"
         applicability_sha = bytes_digest((root / applicability_path).read_bytes())
         for cls_kind, cls_cell in list(row["classification"].items()):
@@ -3956,6 +3993,14 @@ def _prepare_retained_harness_refresh(root: Path, document: dict) -> tuple[dict,
         return document, False
     prior, prior_update = selected
     view = (value_digest(prior), value_digest(prior_update))
+    closure_sources = _PACKAGE_TIER4_CLOSURE_REASON_LAUNCH_SOURCES
+    if (view == _PACKAGE_TIER4_CLOSURE_REASON_LAUNCH_VIEW
+            or (view in {_PACKAGE_CONTENT_COORDINATE_LAUNCH_VIEW, _PACKAGE_TIER4_CLOSURE_REASON_PREDECESSOR_VIEW} and all(
+                bytes_digest(pending_carry._read_review_source(root, path)) == digest
+                for path, digest, _, _ in closure_sources))):
+        return _prepare_retained_harness_files(
+            root, document, prior, prior_update, sources=closure_sources,
+            expected_view=_PACKAGE_TIER4_CLOSURE_REASON_LAUNCH_VIEW, error_prefix="PACKAGE_TIER4_CLOSURE_REASON_LAUNCH")
     content_sources = _PACKAGE_CONTENT_COORDINATE_LAUNCH_SOURCES
     if (view == _PACKAGE_CONTENT_COORDINATE_LAUNCH_VIEW
             or (view in {_PACKAGE_POLISH_4_ADMISSION_LAUNCH_VIEW, _RELEASE_200_MARKER_LINEAGE_LAUNCH_VIEW,
@@ -4188,6 +4233,7 @@ def _retained_harness_compiler_row(document: dict, spec: object, files: dict[str
         _RELEASE_200_MARKER_LINEAGE_LAUNCH_VIEW,
         _PACKAGE_POLISH_4_ADMISSION_LAUNCH_VIEW,
         _PACKAGE_CONTENT_COORDINATE_LAUNCH_VIEW,
+        _PACKAGE_TIER4_CLOSURE_REASON_LAUNCH_VIEW,
     ):
         raise ValueError("PACKAGE_MIGRATION_RETAINED_HARNESS_CARRY_DIFFERS")
     row, update = selected
@@ -8397,6 +8443,21 @@ _PACKAGE_POLISH_4_ADMISSION_PRIMARY_TRANSITION = (
     'sha256:8b6087dcb9c4a814add1740b0f47de9f28c0aca5c800aa3429de3774e0912ab2',
 )
 
+# The Tier 4 import-closure ledger adds one further reasons epoch to namespace
+# admission.  Only the admission source digest changes; the reconciler's
+# VERIFIER primary is replayed unchanged (its other roles are replayed by the
+# source-successor family review).
+_PACKAGE_TIER4_CLOSURE_ADMISSION_SOURCES = {
+    'src/verifier/runtime/namespace_admission.py': 'sha256:4357850da9c049bb72576341fcc7c15c92f3cc65b99e1e595e163c53b38f198a',
+    'src/verifier/runtime/namespace_reconcile.mjs': 'sha256:36c44bbd4d140d4762f872815885d186c9cd4f3fa48d9ec5fd4f1857f2429d82',
+    'src/verifier/runtime/package_admission.py': 'sha256:47ecadcc9d641429a7550319e4641f74cad5ca8758e3f70541ade2c260c25184',
+    'src/verifier/runtime/tier_zero_reconcile.mjs': 'sha256:9854c6bbdba01b75b62aebac39a6c20a00287932ef2feb9d860909a5dfbf3f24',
+}
+_PACKAGE_TIER4_CLOSURE_ADMISSION_PRIMARY_TRANSITION = (
+    'sha256:eaba187c7046cfe33de491c875e4fead856ff3c101a83418c79495a374a7fbd8',
+    'sha256:53eb8c7a8e800e27d4d61c118ddb362929c08623533c615699c6ad216d0ea598',
+)
+
 
 # Exact graph-contract policy successor after the admission source repair.
 _GRAPH_CONTRACT_ADMISSION_REPAIR_POLICY_TRANSITIONS = {
@@ -8719,6 +8780,11 @@ def _windows_reviewed_runtime_primary(root, prior, current, inventory):
             and all(inventory.get(name) == digest for name, digest in _PACKAGE_POLISH_4_ADMISSION_SOURCES.items())):
         before, after = _PACKAGE_POLISH_4_ADMISSION_PRIMARY_TRANSITION
         changed_paths = _RELEASE_200_MARKER_LINEAGE_CHANGED_PATHS
+    if (owner == "vstd-repository-admission-reconciler"
+            and value_digest(old) == _PACKAGE_TIER4_CLOSURE_ADMISSION_PRIMARY_TRANSITION[0]
+            and all(inventory.get(name) == digest for name, digest in _PACKAGE_TIER4_CLOSURE_ADMISSION_SOURCES.items())):
+        before, after = _PACKAGE_TIER4_CLOSURE_ADMISSION_PRIMARY_TRANSITION
+        changed_paths = _RELEASE_200_MARKER_LINEAGE_CHANGED_PATHS
     if value_digest(old) != before or not isinstance(current["surfaces"], list):
         return None
     owned = {s[5:] for s in current["surfaces"] if s.startswith("file:")}
@@ -8922,6 +8988,10 @@ def _readopt_windows_runtime_primaries(root, previous, rows, files, gaps, review
         if (owner == "vstd-repository-admission-reconciler"
                 and value_digest(previous[owner]["classification"]["VERIFIER"]) == _PACKAGE_POLISH_4_ADMISSION_PRIMARY_TRANSITION[0]
                 and all(files.get(name) == digest for name, digest in _PACKAGE_POLISH_4_ADMISSION_SOURCES.items())):
+            paths = _RELEASE_200_MARKER_LINEAGE_CHANGED_PATHS
+        if (owner == "vstd-repository-admission-reconciler"
+                and value_digest(previous[owner]["classification"]["VERIFIER"]) == _PACKAGE_TIER4_CLOSURE_ADMISSION_PRIMARY_TRANSITION[0]
+                and all(files.get(name) == digest for name, digest in _PACKAGE_TIER4_CLOSURE_ADMISSION_SOURCES.items())):
             paths = _RELEASE_200_MARKER_LINEAGE_CHANGED_PATHS
         if (len(selected) != len(paths) or {gap["path"] for gap in selected} != paths
                 or any((gap["stage"], gap["gap"]) != ("source_semantics", "SOURCE_SEMANTICS_CHANGED") for gap in selected)):
@@ -12088,7 +12158,9 @@ _SOURCE_SUCCESSOR_FAMILY_REVIEWS = {
     ),
     "vstd-repository-admission-reconciler": (
         package_semantic_review_verifier, ("MEASUREMENT", "POLICY", "PROTOCOL", "SENSOR"),
-        ("src/verifier/runtime/package_admission.py",),
+        ("src/verifier/runtime/package_admission.py",
+         # The Tier 4 import-closure reasons epoch is accepted by namespace admission.
+         "src/verifier/runtime/namespace_admission.py"),
     ),
     "vstd-tier-zero-orchestrator": (
         package_semantic_review_self_polish, ("ACTUATOR", "MEASUREMENT", "POLICY", "PROTOCOL", "SENSOR"),
@@ -12360,9 +12432,31 @@ _PACKAGE_POLISH_4_POLICY_DECLARATION_SUCCESSOR = (
 )
 
 
+# The Tier 4 import-closure reasons epoch: package_semantic_ownership.py maps the
+# successor launch denominator (5555f388 -> 78696bc2) and the POLICY classification
+# is rebound by the reviewed primary transition aa668d5a -> 53eb09ab.  The same
+# complete-prior-binding rules carry its three authored POLICY declarations.
+_PACKAGE_TIER4_CLOSURE_POLICY_DECLARATION_SUCCESSOR = (
+    "vstd-package-semantic-ownership-policy",
+    "src/verifier/runtime/package_semantic_ownership.py",
+    ("sha256:5555f388e658daef0fb5d2d661bc673c7d0097904a44c726e7fd824d3a7f0187",
+     "sha256:78696bc29285fd18b0bcbd4fe469b588110f82769e1c702d4049dc3e1ad3a3fc"),
+    ("sha256:aa668d5a439f16048c9bfa611b03afca21ad02aa7429a8d9adb38478f7ad995b",
+     "sha256:53eb09abb9dcb2043bd4fbefb90be735e06c27dbc9e0d35054a1e09834d989c3"),
+)
+_PACKAGE_POLICY_DECLARATION_SUCCESSORS = (
+    _PACKAGE_POLISH_4_POLICY_DECLARATION_SUCCESSOR,
+    _PACKAGE_TIER4_CLOSURE_POLICY_DECLARATION_SUCCESSOR,
+)
+
+
 def _readopt_polish4_policy_declarations(root, previous, rows, files, gaps):
     """Carry the reviewed POLICY declarations across the pinned ownership-policy successor."""
-    owner, path, (old_sha, new_sha), (old_cell, new_cell) = _PACKAGE_POLISH_4_POLICY_DECLARATION_SUCCESSOR
+    successor = next((entry for entry in _PACKAGE_POLICY_DECLARATION_SUCCESSORS
+                      if files.get(entry[1]) == entry[2][1]), None)
+    if successor is None:
+        return
+    owner, path, (old_sha, new_sha), (old_cell, new_cell) = successor
     prior, row = previous.get(owner), rows.get(owner)
     if prior is None or row is None or files.get(path) != new_sha:
         return
