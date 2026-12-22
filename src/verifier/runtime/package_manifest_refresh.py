@@ -1417,6 +1417,8 @@ _RECORDED_REVIEW_PREDECESSORS = frozenset({
     "sha256:ec58d4f75b8cdf2f63c675f84b7344249dcecc416f866051059b946a8ef702a9",
     # The committed Polish 4 registry (35a4701) before its manifest binds source content, not the commit.
     "sha256:1e0876c21bd26c9acdc7cdf7c480e7447ce42be8a418f13355fd8198d7dd2f1b",
+    # The content-bound refresh registry (adeebb95) before the Tier 4 import-closure source route.
+    "sha256:67ac687ddc0a96437d7fdfe0b997ba15f4d29a1be9c0cdc4e2439c49a6e3e84b",
 })
 
 

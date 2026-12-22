@@ -777,7 +777,7 @@ vstd-test-simulation-model-regressions	tests/test_vstd200_tesla_cage.py	22871	5d
 vstd-test-simulation-model-regressions	tests/test_vstd200_time_comb.py	6622	872f1c22932bffdd1769f19f6822a6e05f2bbee67c60d250ce5b56c32af28131
 vstd-test-spacetime-extension-schema	tests/spacetime-context-extension-1.schema.json	20430	97345bb1997b9abeaae4b5048de4f748cc5ab24a303638cbd1f38412c056b9b6
 """
-CURRENT_SOURCE_ROWS_SHA256 = "30ea52260ceb2babc46507c047727a57777e1bb77f0a1f3768e3c3bd4599ad75"
+CURRENT_SOURCE_ROWS_SHA256 = "9d94b0cb3a8759b58042997ce9ff612af64262dbd1de54dfbcdea8320e6c3d89"
 
 def _check_current_source_rows(table: str, expected_digest: str, actual: str) -> None:
     assert hashlib.sha256(table.encode("utf-8")).hexdigest() == expected_digest

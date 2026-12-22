@@ -477,7 +477,7 @@ _BEHAVIORAL_EVIDENCE = (
         'RECEIPT',
         'src/verifier/runtime/package_polish_schema_validation.py',
         'def validate_publication_rejection_receipt(',
-        'sha256:a6685a83cd5c034c57e96427079bb55d05954b03835cce2171aa743a2b81e4a7',
+        'sha256:fb687061db7cf623f771c7aca606c1b716a5b87926118359585dc6fc3585e127',
         'The package polish controller emits structured assessment reports. Its validator checks the retained publication rejection receipt and its digest.',
     ),
     BehavioralEvidence(

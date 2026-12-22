@@ -56,6 +56,7 @@ _SOURCE_ADAPTATION_SLUGS = {
     1: "source-representation-facets",
     2: "source-representation-dynamics",
     3: "source-representation-statics",
+    4: "source-representation-closure",
 }
 _SOURCE_CHECKING_MECHANISM = (
     "verifier.runtime.package_source_contracts.SourceContractAssessment.evaluate"

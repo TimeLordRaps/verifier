@@ -6666,8 +6666,21 @@ _CONTENT_COORDINATE_RUNTIME_TEST_SOURCES = {
 }
 # END content-coordinate test transitions
 
+# The Tier 4 import-closure source route grows the source-route catalog, so the
+# fixture test's recorded current-source-rows digest constant is updated.  No
+# test case, selection or assertion changes, so the census-normalized test-role
+# identity is the one already reviewed for the content-coordinate transition.
+_TIER4_CLOSURE_ADMISSION_TEST_SOURCES = {
+    "tests/test_package_semantic_ownership_tests_fixtures.py":
+        "sha256:201fb70365ddf53ab4e0bab4085f94860ffbaf3dcef5823b3a53537a210ecc3e",
+}
+
 
 def _reviewed_test_primary_sources(owner, kind, prior, changed=None):
+    if (owner == "vstd-test-namespace-admission-regressions" and kind == "VERIFIER"
+            and prior == "sha256:d5c53ae33c597e92145e0c598a9851d6c0a7de695556fd7b3d246ec8b268f10a"
+            and changed in (None, set(_TIER4_CLOSURE_ADMISSION_TEST_SOURCES))):
+        return _TIER4_CLOSURE_ADMISSION_TEST_SOURCES
     if (owner == "vstd-test-namespace-admission-regressions" and kind == "VERIFIER"
             and prior == "sha256:1c47d1a423c0ddd20e63abb0dcc4ef4ade1ccd3bcb52a7eb4c472d51f7610672"
             and changed == set(_SEMANTIC_ADMISSION_REPAIR_TEST_SOURCES)):
@@ -8820,6 +8833,71 @@ def _readopt_portable_reader_runtime_roles(root, prior, row, files, gap, reviewe
         _remember_reviewed_classification(reviewed, owner, kind, supplied[kind], profile.profile_id)
     gap["classifications"] = []
     gap["readopted_classifications"] = sorted(set(gap["readopted_classifications"]).union(roles))
+
+def _readopt_polish_controller_runtime_receipt(root, rows, previous, files, gaps, reviewed):
+    """Readopt the polish controller RECEIPT after exact behavioral re-audit.
+
+    The Tier 4 source-representation closure route admits a tier-4 slug for
+    conditional source bindings in the report validator.  The validator's
+    publication rejection receipt check, the behavioral anchor and the reviewed
+    runtime decision are unchanged; only the validator's bytes moved.
+    """
+    from verifier.runtime import package_original_kind_catalog_runtime as rt
+    from verifier.runtime.package_original_kind_review import apply_original_kind_profile
+
+    owner = "vstd-package-polish-controller"
+    kind = "RECEIPT"
+    path = "src/verifier/runtime/package_polish_schema_validation.py"
+    selected = [g for g in gaps if g["object_id"] == owner and kind in g["classifications"]]
+    if not selected:
+        return
+    prior, row = previous.get(owner), rows.get(owner)
+    if (prior is None or row is None or prior.get("object_id") != owner or row.get("object_id") != owner
+            or prior.get("kind") != row.get("kind")):
+        raise ValueError("PACKAGE_POLISH_RUNTIME_RECEIPT_OWNER_DIFFERS")
+    reviewed_pair = {
+        "sha256:6e58b7cdfbb22b1cda793e309889443c9a928723d71595224f582b13c190ea06": (
+            "sha256:fb687061db7cf623f771c7aca606c1b716a5b87926118359585dc6fc3585e127",
+            "sha256:04e56b86109bdc7273c1fbe9a6769a82bc0caddda712d8759e883f6d89e2f2b3",
+        ),
+    }.get(value_digest(prior["classification"].get(kind)))
+    if reviewed_pair is None:
+        return
+    expected_sha, expected_decision = reviewed_pair
+    if (len(selected) != 1 or selected[0].get("path") != path
+            or (selected[0].get("stage"), selected[0].get("gap")) != ("source_semantics", "SOURCE_SEMANTICS_CHANGED")
+            or files.get(path) != expected_sha):
+        raise ValueError("PACKAGE_POLISH_RUNTIME_RECEIPT_SCOPE_DIFFERS")
+    raw = (root / path).read_bytes()
+    if bytes_digest(raw) != expected_sha:
+        raise ValueError("PACKAGE_POLISH_RUNTIME_RECEIPT_SOURCE_DIFFERS")
+    if ("file:" + path not in prior.get("surfaces", ())
+            or "file:" + path not in row.get("surfaces", ())
+            or any("file:" + path in other.get("surfaces", ())
+                   for key, other in (*previous.items(), *rows.items()) if key != owner)):
+        raise ValueError("PACKAGE_POLISH_RUNTIME_RECEIPT_OWNERSHIP_DIFFERS")
+    marker = {"status": "UNRESOLVED", "evidence": [], "reason":
+              f"Reopened: the semantics of {path} changed after this answer was reviewed, "
+              "so it is not inherited and must be reviewed again."}
+    if row["classification"].get(kind) != marker:
+        raise ValueError("PACKAGE_POLISH_RUNTIME_RECEIPT_REOPENING_DIFFERS")
+    record = rt._BEHAVIORAL_BY_CELL.get((owner, kind))
+    if (record is None or record.path != path or record.sha256 != expected_sha
+            or record.anchor not in raw.decode("utf-8")):
+        raise ValueError("PACKAGE_POLISH_RUNTIME_RECEIPT_EVIDENCE_DIFFERS")
+    decision = apply_original_kind_profile(
+        root, {owner: {**row, "classification": {}, "obligations": {}}},
+        files, rt.RUNTIME_PARTIAL_PROFILE, selected_object_ids=(owner,),
+    )[owner]["classification"][kind]
+    if (decision.get("status") != "APPLIES"
+            or decision.get("evidence") != [{"path": path, "sha256": expected_sha}]
+            or value_digest(decision) != expected_decision):
+        raise ValueError("PACKAGE_POLISH_RUNTIME_RECEIPT_REPLAY_DIFFERS")
+    row["classification"][kind] = decision
+    _remember_reviewed_classification(reviewed, owner, kind, decision, rt.RUNTIME_PARTIAL_PROFILE.profile_id)
+    selected[0]["classifications"].remove(kind)
+    selected[0]["readopted_classifications"] = sorted({*selected[0].get("readopted_classifications", ()), kind})
+
 
 def _readopt_windows_runtime_primaries(root, previous, rows, files, gaps, reviewed):
     from verifier.runtime import package_original_kind_catalog_runtime as catalog
@@ -11502,6 +11580,11 @@ def _readopt_partition_facet_declarations(root, previous, rows, files, *, owners
         if owner == "vstd-test-namespace-admission-regressions":
             new_review |= value_digest(prior["classification"]["ACTUATOR"]["evidence"]) == (
                 "sha256:5ca487d7c1b3b9523b2c2d9d88148e5e6ef432d69edfc7fa02ebb2cbf9a035a4")
+        if owner == "vstd-test-namespace-admission-regressions":
+            # The content-bound manifest (adeebb95) before the fixture test's
+            # current-source-rows constant followed the Tier 4 source route.
+            new_review |= value_digest(prior["classification"]["ACTUATOR"]["evidence"]) == (
+                "sha256:d09697d8e5f9eee8acb1bc56f6b26f138b3f85c98fa20c4461e5fdb9452167fa")
         if owner in _DOT_TEST_FACET_BASES:
             new_review |= value_digest(prior["classification"]["ACTUATOR"]["evidence"]) == _DOT_TEST_FACET_BASES[owner]
         if runtime_tests:
@@ -11948,6 +12031,10 @@ def _readopt_polish_findings_projection(root, previous, rows, files, gaps, revie
 #   environment and adds a compact report fallback.
 # - self_polish_tiers.py adds the tier 4 CLOSURE branch, gated on a fresh tier 3 PASS.
 # - self_polish_estate.py raises the per-file byte cap from 32 MiB to 64 MiB.
+# - package_source_contracts.py adds the Tier 4 source-representation closure route
+#   (a static, parse-only import closure over the reviewed owned source) and
+#   package_polish_schema_validation.py admits its tier-4 slug for conditional
+#   source bindings; the polish controller's reviewed roles are unchanged.
 _SOURCE_SUCCESSOR_FAMILY_REVIEWS = {
     "vstd-package-worker-exchange": (
         package_semantic_review_operations, ("FINBOT", "MARKET", "PROTOCOL", "ROBOT"),
@@ -11974,7 +12061,9 @@ _SOURCE_SUCCESSOR_FAMILY_REVIEWS = {
     "vstd-package-polish-controller": (
         package_semantic_review_polish,
         ("ACTUATOR", "CONTROLLER", "MEASUREMENT", "POLICY", "PROTOCOL", "SENSOR", "TRANSACTION"),
-        ("src/verifier/runtime/package_polish.py",),
+        ("src/verifier/runtime/package_polish.py",
+         "src/verifier/runtime/package_polish_schema_validation.py",
+         "src/verifier/runtime/package_source_contracts.py"),
     ),
     "vstd-self-polish-tier-controller": (
         package_semantic_review_self_polish,
@@ -13476,6 +13565,7 @@ def migrate(
         _readopt_dispatch_cells(root, previous, rows, files, reopened_gaps, reviewed_classifications)
         _readopt_graph_contract_verifier(root, previous, rows, files, reopened_gaps, reviewed_classifications)
         _readopt_worker_runtime_verifier(root, rows, previous, files, reopened_gaps, reviewed_classifications)
+        _readopt_polish_controller_runtime_receipt(root, rows, previous, files, reopened_gaps, reviewed_classifications)
         _readopt_windows_runtime_primaries(root, previous, rows, files, reopened_gaps, reviewed_classifications)
         _readopt_test_and_materializer_classifications(root, rows, previous, files, reopened_gaps, reviewed_classifications)
         _readopt_manifest_write_source(root, previous, rows, files, reopened_gaps, reviewed_classifications)

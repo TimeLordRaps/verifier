@@ -1848,6 +1848,7 @@ def _fixture_ledger_base_assignment(base: OriginalKindProfile) -> OriginalKindAs
         "sha256:409655799dcd0079b5ec24ae1703a526c677b97f878e96fe9d377dfdee4e8d83",
         "sha256:f9084605805d66f1f662f3b2ac8265401e42417160a63d99e66bf10179e0dcd0",
         "sha256:5e2cee694f6965a53ef1f1e4164f4ccff735256dbffb3a6e16aa33dad4211016",
+        "sha256:a5319f585b392fbb1b7a919f24c60538ece0d3f34d101e708da163cc0454e3cc",
         "sha256:2057549560fac8832fa9bca89a0870258755de529f798db36aeec2f21f309d74",
         "sha256:542832746f9360d59d515aed20c186f0e8c6c72e16fac8c4e43c89d63e7f1b89",
         "sha256:bfe6d8fe4fcd999ece7897059acdfd47dff0a554c1cba63bad7b37287b7683b8",
@@ -2169,7 +2170,7 @@ _EXPLANATION_SCHEMA_REASON = "tier0-actor-vstd-explanation-definition-data-asset
 _EXPLANATION_SCHEMA_SOURCES = {
     _EXPLANATION_SCHEMA_PATH: "sha256:8bf994c3f4f66ba8afeb43d7b0e9069e05fe37855e74d8f1c40a1f09b39bb8bf",
     "src/verifier/runtime/package_polish_schema_validation.py":
-        "sha256:a6685a83cd5c034c57e96427079bb55d05954b03835cce2171aa743a2b81e4a7",
+        "sha256:fb687061db7cf623f771c7aca606c1b716a5b87926118359585dc6fc3585e127",
     "src/verifier/runtime/explanation_projection.py":
         "sha256:bacaae61fcb927d78018366d66a1ff7d7936f1dd4bcb6c5ea6fb099d2337d91c",
 }
@@ -2202,7 +2203,7 @@ _COMPONENT_INDEX_SCHEMA_SOURCES = {
     "src/verifier/interoperability/storage.py":
         "sha256:d61ef07e4634a031089c5d2704914ddb4dda4cce157999d642e03e8dc9c9d02a",
     "src/verifier/runtime/package_polish_schema_validation.py":
-        "sha256:a6685a83cd5c034c57e96427079bb55d05954b03835cce2171aa743a2b81e4a7",
+        "sha256:fb687061db7cf623f771c7aca606c1b716a5b87926118359585dc6fc3585e127",
 }
 _COMPONENT_INDEX_SCHEMA_SOURCE_REASON = (
     "This exact source is an inert local-reference schema for the stored component index. "

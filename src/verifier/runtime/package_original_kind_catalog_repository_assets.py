@@ -3461,7 +3461,7 @@ _EXPLANATION_DEFINITION_BENCH_REVIEW = {'boundary': 'The exact explanation-defin
                  'src/verifier/runtime/gate.py': 'sha256:944105d4c12e4a0465301e7c52717a4042ab167e6139d231db6e96dab5d60f67',
                  'src/verifier/runtime/gate_pipeline.py': 'sha256:1f1d8fa869a6efe40a84ab9ab46aae3e79eebbf75458d6b47f3fde73184c41cf',
                  'src/verifier/runtime/package_original_kind_catalog.py': 'sha256:dda1a426d68228c03799ed7168d84d921a83448af4e2d8d1606f93b8a4efcb8b',
-                 'src/verifier/runtime/package_polish_schema_validation.py': 'sha256:a6685a83cd5c034c57e96427079bb55d05954b03835cce2171aa743a2b81e4a7',
+                 'src/verifier/runtime/package_polish_schema_validation.py': 'sha256:fb687061db7cf623f771c7aca606c1b716a5b87926118359585dc6fc3585e127',
                  'src/verifier/runtime/polish_workflow.py': 'sha256:0db51c4925733988e402cfa591bd6ac1747752eeb57b911821822d6c1c5eb02f',
                  'src/verifier/runtime/prdel.py': 'sha256:3cbee89fc9fa6c7372b7a90bfa98b90b2717e4436ec87e82cd27faa937efdd0b',
                  'src/verifier/runtime/prdel_graph.py': 'sha256:5e18b7f2e5b0b9e47e211ae72ae2fc1cd68df6845d5610f03684beba1dcde4cc',
@@ -3673,6 +3673,7 @@ def _explanation_definition_reader_pins(files: Mapping[str, str]) -> dict[str, s
         "sha256:2099d7844cea9569ca7892623e242aa74ca7469170a2b54a8b3dec4251308e99",
         "sha256:b8a5d28326971bfa4cc79a16f163d578476dfb9cffdf11dac486475008452ea9",
         "sha256:969c58c1ceafeb888762ea390aab456ecc8ebc035e0d063576d207a9a855a062",
+        "sha256:1b88acd38fc14bc099ff907434f52f62dc8923d79cf1385e080aac78e3d55042",
     ):
         selected = {**successor, catalog: files[catalog]}
     current_gate = "sha256:352397a74e20f8c31f5c90fb9a70feb42cdd6f37d86999e6433c28b7adb9039b"
@@ -3857,6 +3858,7 @@ def _explanation_definition_reader_pins(files: Mapping[str, str]) -> dict[str, s
         "sha256:2099d7844cea9569ca7892623e242aa74ca7469170a2b54a8b3dec4251308e99",
         "sha256:b8a5d28326971bfa4cc79a16f163d578476dfb9cffdf11dac486475008452ea9",
         "sha256:969c58c1ceafeb888762ea390aab456ecc8ebc035e0d063576d207a9a855a062",
+        "sha256:1b88acd38fc14bc099ff907434f52f62dc8923d79cf1385e080aac78e3d55042",
     ):
         selected = {**successor, catalog: files[catalog]}
         selected[gate] = files[gate]
@@ -4288,7 +4290,7 @@ _TEST_SPACETIME_TRAIN_REVIEW = {
         "tests/test_private_prdel_schema_admission.py": "sha256:cad375816680b447085587b777c1bbecc0ddce94c6efa5b33df4bff5bce48b12",
         "src/verifier/profiles/prdel-manifest-2-selection.json": "sha256:41a9387521882b91e736079172cc42d1570841cbb530165cb7939db237ec4875",
         "scripts/release_artifacts.py": "sha256:804a8d7b98402678b620ecb3b54159585de561ae5398be18607f55eff489715e",
-        "src/verifier/runtime/package_polish_schema_validation.py": "sha256:a6685a83cd5c034c57e96427079bb55d05954b03835cce2171aa743a2b81e4a7"
+        "src/verifier/runtime/package_polish_schema_validation.py": "sha256:fb687061db7cf623f771c7aca606c1b716a5b87926118359585dc6fc3585e127"
     },
     "seal": "sha256:66c10f67e9e21e4468857848c2caab8b498cb29b63368a2d9acd2e0a15150d36",
     "coordinate": "sha256:25a37c38eb7206ad05339181d0f8cb3555bba2c7f5e652b57abcb4b232769ee9",
@@ -4906,6 +4908,9 @@ def _document_policy_owner_matches(row: Any, expected: tuple[str, ...]) -> bool:
                     enrolled.append("sha256:b8a5d28326971bfa4cc79a16f163d578476dfb9cffdf11dac486475008452ea9")
                     enrolled.append("sha256:969c58c1ceafeb888762ea390aab456ecc8ebc035e0d063576d207a9a855a062")
                     enrolled.append("sha256:00a1042288662ff0598492200ebc9c7d54494cf788b70e1a29d82b5cf783facd")
+                    enrolled.append("sha256:1b88acd38fc14bc099ff907434f52f62dc8923d79cf1385e080aac78e3d55042")
+                    # The content-bound refresh registry retains this reviewed script profile.
+                    enrolled.append("sha256:eb014785a44a85c05039f99865dbf876adb231e9144b049b60de8451ec086c02")
                 texts = [current, *(prefix + digest + body for digest in enrolled)]
                 if any(decision["reason"] in (text, compact(audited.status, text)) for text in texts):
                     classifications[audited.kind] = {

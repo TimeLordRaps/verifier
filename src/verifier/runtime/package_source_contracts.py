@@ -17,9 +17,13 @@ are not waived.  JavaScript Object Notation (JSON); Secure Hash Algorithm
 """
 from __future__ import annotations
 
+import ast
 from copy import deepcopy
-from pathlib import Path
-from typing import Any, Mapping, TYPE_CHECKING
+import hashlib
+from pathlib import Path, PurePosixPath
+import re
+import sys
+from typing import Any, Iterable, Mapping, TYPE_CHECKING
 
 from verifier.core.namespace import NamespaceObject, composition_digest
 from verifier.runtime import (
@@ -69,6 +73,7 @@ _TIERS = {
     1: ("source-representation-facets", "Source representation facets"),
     2: ("source-representation-dynamics", "Source representation dynamics"),
     3: ("source-representation-statics", "Source representation statics"),
+    4: ("source-representation-closure", "Source representation closure"),
 }
 _REVIEW_MODULES = (
     package_namespace_review,
@@ -708,6 +713,12 @@ _TIER_SCOPE = {
         "scope, the full owned-source denominator, specialization set after projecting "
         "exact compiler-owned whole-graph consequence roles, and live negative "
         "controls, cumulative with the Tier 2 interfaces"),
+    4: ("the static Python import closure of the reviewed owned source: every "
+        "import resolves to current census source owned by a reviewed package "
+        "object, to the Python standard library, to a distribution declared or "
+        "locked by a tracked pyproject.toml, requirements file or uv.lock, or is an "
+        "ImportError-guarded "
+        "optional import, cumulative with the Tier 3 classification review"),
 }
 
 
@@ -717,7 +728,8 @@ def _route_reason(kind: str, tier: int) -> str:
         f"The {kind} source-representation route establishes only {_TIER_SCOPE[tier]} "
         "for the selected package object. It does not establish typed composition, "
         "which the package graph gate checks separately, nor the Facets, Dynamics, or "
-        f"Statics behavior or the {kind} kind semantics. Behavioral applicability "
+        f"Statics{' or Closure' if tier >= 4 else ''} behavior or the {kind} kind "
+        "semantics. Behavioral applicability "
         "remains an independent necessary or conditional route."
     )
 
@@ -741,6 +753,15 @@ def _route(kind: str, tier: int) -> dict[str, Any]:
             "The complete installed scoped kind/refutation review, full owned-source "
             "denominator, specialization set, consequence selection, and live "
             "omission/substitution controls agree for this exact source-owned object."
+        ),
+        4: (
+            "Every static import in the object's owned Python source, read at its "
+            "current census digest, resolves to census source owned by a reviewed "
+            "package object, to the Python standard library, to a distribution "
+            "declared or locked by a tracked pyproject.toml, requirements file or "
+            "uv.lock, or sits in "
+            "an ImportError-guarded optional block, cumulative with the Tier 3 "
+            "review of this exact source-owned object."
         ),
     }
     reason = _route_reason(kind, tier)
@@ -938,7 +959,8 @@ def _documented_obligation_retention_keys(
 def _is_unestablished(error: str) -> bool:
     """Return whether an error names missing evidence rather than a contradiction."""
     return error == _OWNED_GAPS_UNRESOLVED or error.startswith(
-        (_UNADOPTED_ANSWER, _UNADOPTED_LABEL)
+        (_UNADOPTED_ANSWER, _UNADOPTED_LABEL,
+         _CLOSURE_UNRESOLVED_PREFIX)
     )
 
 
@@ -1238,6 +1260,7 @@ class SourceContractAssessment:
             path = self.discovered[row["surface_id"]]["path"]
             self.exports_by_path.setdefault(path, []).append(row)
         self._cache: dict[tuple[str, str, int], dict[str, Any]] = {}
+        self._closure_owned: frozenset[str] | None = None
         # Native route declarations are installed-process state for the life of
         # this immutable source snapshot.  Build their validated index lazily:
         # source-only routes never need it, while package replay may ask the
@@ -1583,6 +1606,16 @@ class SourceContractAssessment:
                 errors.append("reviewed obligation differs: " + obligation.id)
         return covered
 
+    def _reviewed_owned_paths(self) -> frozenset[str]:
+        """Return every path owned by an installed object review, computed once."""
+        if self._closure_owned is None:
+            self._closure_owned = frozenset(
+                path
+                for review in self.reviews.values() if type(review) is dict
+                for path in (_unique_strings(review.get("owned_paths")) or ())
+            )
+        return self._closure_owned
+
     def _interfaces(self, declaration: Mapping[str, Any], paths: set[str],
                     errors: list[str]) -> dict[str, int]:
         expected = _expected_declared_surfaces(
@@ -1730,6 +1763,9 @@ class SourceContractAssessment:
         if route["tier"] >= 3:
             observations.update(self._statics(declaration, review, paths,
                                               route["object_kind"], errors))
+        if route["tier"] >= 4:
+            observations.update(_import_closure(
+                self.root, paths, self.files, self._reviewed_owned_paths(), errors))
         # An unresolved discovery gap means the census cannot enumerate what
         # dynamic construction might expose: the claim is unestablished, not
         # refuted. It stays UNKNOWN unless a different error actually refutes
@@ -1997,3 +2033,260 @@ __all__ = [
     "can_refute_native_runtime_variant", "catalog", "coverage_satisfies",
     "source_prefix_satisfies", "source_route_for_obligation", "is_route",
 ]
+
+
+# Tier 4 source-representation closure.  The route asks one bounded question of
+# the exact current bytes an installed object review owns: does every static
+# import resolve inside the reviewed package, to the Python standard library,
+# or to a distribution the repository declares or locks?  It parses source; it
+# never imports or executes it, and it does not claim that a resolved target is
+# correct, that an installed distribution matches its declaration, or that a
+# dynamic import (which Tier 2 reports as a discovery gap) is closed.
+
+_CLOSURE_UNRESOLVED_PREFIX = "import _import_closure unresolved: "
+_CLOSURE_CHANGED = "import _import_closure source bytes differ from the census"
+_CLOSURE_STDLIB = frozenset(sys.stdlib_module_names) | {"__future__"}
+_CLOSURE_REQUIREMENT_NAME = re.compile(r"\s*([A-Za-z0-9][A-Za-z0-9._-]*)")
+# A distribution's import name differs from its normalized project name only in
+# these reviewed cases.  Every other declared distribution imports under its
+# normalized name; an undeclared mapping stays unresolved rather than guessed.
+_CLOSURE_IMPORT_ALIASES = {
+    "pyyaml": ("yaml",),
+    "python_sat": ("pysat",),
+    "scitt_cose": ("scitt_cose", "pycose"),
+}
+
+
+def _closure_normalized(name: str) -> str:
+    return re.sub(r"[-_.]+", "_", name).lower()
+
+
+def _closure_requirement_names(lines: Iterable[str]) -> set[str]:
+    names: set[str] = set()
+    for raw in lines:
+        line = raw.split("#", 1)[0].strip()
+        if not line or line.startswith(("-", "git+", "http:", "https:")):
+            continue
+        match = _CLOSURE_REQUIREMENT_NAME.match(line)
+        if match:
+            names.add(_closure_normalized(match.group(1)))
+    return names
+
+
+def _closure_pyproject_names(raw: bytes) -> set[str]:
+    try:
+        import tomllib
+    except ModuleNotFoundError:  # Python 3.10: _import_closure needs a TOML reader.
+        return set()
+    try:
+        document = tomllib.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, tomllib.TOMLDecodeError):
+        return set()
+    project = document.get("project")
+    entries: list[str] = []
+    if type(project) is dict:
+        dependencies = project.get("dependencies")
+        if type(dependencies) is list:
+            entries.extend(item for item in dependencies if type(item) is str)
+        optional = project.get("optional-dependencies")
+        if type(optional) is dict:
+            for values in optional.values():
+                if type(values) is list:
+                    entries.extend(item for item in values if type(item) is str)
+    groups = document.get("dependency-groups")
+    if type(groups) is dict:
+        for values in groups.values():
+            if type(values) is list:
+                entries.extend(item for item in values if type(item) is str)
+    return _closure_requirement_names(entries)
+
+
+def _closure_lock_names(raw: bytes) -> set[str]:
+    """Every distribution a tracked uv.lock resolves for this project."""
+    try:
+        import tomllib
+    except ModuleNotFoundError:
+        return set()
+    try:
+        document = tomllib.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, tomllib.TOMLDecodeError):
+        return set()
+    packages = document.get("package")
+    if type(packages) is not list:
+        return set()
+    return {_closure_normalized(row["name"]) for row in packages
+            if type(row) is dict and type(row.get("name")) is str}
+
+
+def _closure_digest(raw: bytes) -> str:
+    return "sha256:" + hashlib.sha256(raw).hexdigest()
+
+
+class _ClosureIndex:
+    """Census-bound declarations and module paths, read once per assessment."""
+
+    def __init__(self, root: Path, files: Mapping[str, str]) -> None:
+        self.files = files
+        self.errors: list[str] = []
+        declared: set[str] = set()
+        for path in sorted(files):
+            name = PurePosixPath(path).name
+            if name in {"pyproject.toml", "uv.lock"} or (
+                    name.startswith("requirements") and name.endswith(".txt")):
+                raw = (root / path).read_bytes()
+                if _closure_digest(raw) != files[path]:
+                    self.errors.append(_CLOSURE_CHANGED)
+                    continue
+                declared |= (_closure_pyproject_names(raw) if name == "pyproject.toml"
+                             else _closure_lock_names(raw) if name == "uv.lock"
+                             else _closure_requirement_names(raw.decode("utf-8", "replace").splitlines()))
+        self.distributions = frozenset(sorted(declared))
+        imports: set[str] = set()
+        for name in declared:
+            imports.update(_CLOSURE_IMPORT_ALIASES.get(name, (name,)))
+        self.import_names = frozenset(imports)
+        self.extension_roots = tuple(sorted(
+            str(PurePosixPath(path).parent / "src")
+            for path in files
+            if PurePosixPath(path).name == "pyproject.toml" and "/" in path
+        ))
+        self.directories = frozenset(
+            str(parent) for path in files
+            for parent in PurePosixPath(path).parents if str(parent) != "."
+        )
+
+    def roots(self, importer: str) -> tuple[str, ...]:
+        """The search roots a static import may name, nearest ancestor first."""
+        ancestors = [str(parent) for parent in PurePosixPath(importer).parents
+                     if str(parent) != "."]
+        return tuple(dict.fromkeys([*ancestors, "src", "scripts",
+                                    *self.extension_roots, ""]))
+
+    def module(self, root: str, parts: list[str]) -> str | None:
+        base = PurePosixPath(root).joinpath(*parts) if root else PurePosixPath(*parts)
+        for candidate in (f"{base}.py", f"{base}/__init__.py"):
+            if candidate in self.files:
+                return candidate
+        return f"{base}/" if str(base) in self.directories else None
+
+
+def _closure_guarded(tree: ast.AST) -> set[int]:
+    """Imports inside a try body whose handler names ImportError or its subclass."""
+    guarded: set[int] = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Try):
+            continue
+        handles = any(
+            handler.type is not None and any(
+                isinstance(name, ast.Name)
+                and name.id in {"ImportError", "ModuleNotFoundError"}
+                for name in ast.walk(handler.type)
+            )
+            for handler in node.handlers
+        )
+        if handles:
+            for statement in node.body:
+                for inner in ast.walk(statement):
+                    if isinstance(inner, (ast.Import, ast.ImportFrom)):
+                        guarded.add(id(inner))
+    return guarded
+
+
+def _closure_resolve(index: _ClosureIndex, importer: str, module: str,
+             names: list[str], owned: frozenset[str]) -> tuple[str, str]:
+    parts = module.split(".")
+    for root in index.roots(importer):
+        for length in range(len(parts), 0, -1):
+            target = index.module(root, parts[:length])
+            if target is None:
+                continue
+            if length < len(parts) and not target.endswith("/__init__.py"):
+                break  # a module file cannot contain the remaining dotted name
+            if target.endswith("/"):
+                members = [index.module(root, parts + [name]) for name in names]
+                if not names or any(member is None for member in members):
+                    if length == len(parts) and not names:
+                        return "internal", target
+                    break
+                target = next(member for member in members if member is not None)
+            if not target.endswith("/") and target not in owned:
+                return "unowned", target
+            return "internal", target
+    top = parts[0]
+    if top in _CLOSURE_STDLIB:
+        return "stdlib", top
+    if top in index.import_names:
+        return "declared", top
+    return "unresolved", module
+
+
+def _import_closure(root: Path, paths: Iterable[str], files: Mapping[str, str],
+            owned: frozenset[str], errors: list[str]) -> dict[str, Any]:
+    """Check every static import of the owned Python files; append bounded errors."""
+    index = _ClosureIndex(root, files)
+    errors.extend(index.errors)
+    counts = {"internal": 0, "stdlib": 0, "declared": 0, "guarded_optional": 0}
+    unresolved: list[str] = []
+    python = sorted(path for path in paths if path.endswith(".py"))
+    for path in python:
+        raw = (root / path).read_bytes()
+        if path not in files or _closure_digest(raw) != files[path]:
+            errors.append(_CLOSURE_CHANGED)
+            continue
+        try:
+            tree = ast.parse(raw, filename=path)
+        except (SyntaxError, ValueError):
+            errors.append(_CLOSURE_UNRESOLVED_PREFIX + path + " does not parse")
+            continue
+        guarded = _closure_guarded(tree)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                requests = [(alias.name, []) for alias in node.names]
+            elif isinstance(node, ast.ImportFrom):
+                if node.level:
+                    base = PurePosixPath(path).parent
+                    for _ in range(node.level - 1):
+                        base = base.parent
+                    parts = node.module.split(".") if node.module else []
+                    names = [alias.name for alias in node.names]
+                    if parts:
+                        target = index.module(str(base), parts)
+                    else:
+                        # ``from . import name`` names a sibling module or an
+                        # attribute of the enclosing package's __init__.
+                        package = f"{base}/__init__.py"
+                        members = [index.module(str(base), [name]) for name in names]
+                        target = next((member for member in members
+                                       if member is not None and not member.endswith("/")),
+                                      package if package in files else None)
+                    if target is None:
+                        unresolved.append(f"{path}: relative {'.' * node.level}{node.module or ''}")
+                    elif not target.endswith("/") and target not in owned:
+                        unresolved.append(f"{path}: {target} is not reviewed source")
+                    else:
+                        counts["internal"] += 1
+                    continue
+                requests = [(node.module or "", [alias.name for alias in node.names])]
+            else:
+                continue
+            for module, names in requests:
+                status, target = _closure_resolve(index, path, module, names, owned)
+                if status in {"unresolved", "unowned"} and id(node) in guarded:
+                    counts["guarded_optional"] += 1
+                elif status == "unresolved":
+                    unresolved.append(f"{path}: {module}")
+                elif status == "unowned":
+                    unresolved.append(f"{path}: {target} is not reviewed source")
+                else:
+                    counts[status] += 1
+    for item in sorted(set(unresolved)):
+        errors.append(_CLOSURE_UNRESOLVED_PREFIX + item)
+    return {
+        "closure_python_file_count": len(python),
+        "closure_internal_import_count": counts["internal"],
+        "closure_stdlib_import_count": counts["stdlib"],
+        "closure_declared_import_count": counts["declared"],
+        "closure_guarded_optional_import_count": counts["guarded_optional"],
+        "closure_unresolved_import_count": len(set(unresolved)),
+        "closure_declared_distributions": sorted(index.distributions),
+    }
