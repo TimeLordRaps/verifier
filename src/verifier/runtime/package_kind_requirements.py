@@ -1169,13 +1169,13 @@ _UV_LOCK_INPUTS = {
     "src/verifier/runtime/package_source_profile_carry.py": "sha256:685b898f53cfd208f76c35b8a36407910d01d0d4207f3299017a0c655c4b71ed",
     "src/verifier/runtime/package_semantic_ownership_repository_assets.py": "sha256:105e0037735a133f2fb1edbae9634b1ac8e58b5436401af72294c60b094438ff",
     "src/verifier/runtime/package_semantic_review_partitions.py": "sha256:9bd32aa7539981390000ff59e4f43cb3b60740b9661898674dd059efdde6d22a",
-    "src/verifier/runtime/package_manifest_migration.py": "sha256:a635a9399c04c786dd14e840672201c0acfe44db298e00f373eceb31864fa5e4",
+    "src/verifier/runtime/package_manifest_migration.py": "sha256:aec9ca4ca4eb4a9b826a579a4d44355bb0cc4ead4b2b2b7285db2ba16100e34d",
     "src/verifier/runtime/self_polish_estate.py": "sha256:48aa2fdc9ccc4c334f3512b38303ec08b95f0113dc7745c213808d73c579c7a2",
 }
 
 
 _UV_LOCK_CATALOG = "src/verifier/runtime/package_original_kind_catalog_repository_assets.py"
-_UV_LOCK_CATALOG_BASE = "sha256:3e25f2552c514cd6ae664b70faf772cb40465bfb59c15895ad542dde92ba3d09"
+_UV_LOCK_CATALOG_BASE = "sha256:df32c666912861d941003ca2701f334b0d19441bfeeeeba045be4bcc04560fc4"
 _UV_LOCK_DOCUMENTATION_OWNER = "vstd-documentation-derived-metadata"
 _UV_LOCK_DOCUMENTATION_BASE = b"sha256:21b8402ce254179e848d6d38f7f5f72075f5e4978a70a6fe04dd1a96c40a82d1"
 _UV_LOCK_DOCUMENTATION_PATHS = (

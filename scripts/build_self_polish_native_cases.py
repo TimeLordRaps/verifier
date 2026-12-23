@@ -63,10 +63,24 @@ MAX_LEDGER_BYTES = 8 * 1024 * 1024
 
 # Independently selected committed specimen images. Requalification never derives
 # these coordinates from the candidate or the current installation.
-REFERENCE_NATIVE_SOURCE = "sha256:1693bf1142ad9b657185d94492bdd84b790383435f3319819f5e870c86b8156d"
-REFERENCE_SIM_SOURCE = "sha256:3098f57651cdd84bc47e2d3ffbeb19d1f62766f2b968890dc5ad477ce7dd8ee1"
-REFERENCE_SEED = "sha256:0de1070ce6b69193c064b96380778da63a9315ccfc60a29171722938dcecbd76"
-REFERENCE_REVIEW = "sha256:4b8a06160f06df84e9c59c43e092f24ccf06f07bc0c9cfa71501759dfd4f6c0c"
+REFERENCE_NATIVE_SOURCE = "sha256:1f2a49cbdda49a3b8230b80a13a7060d5a29e3953a7953c810269682a86421c4"
+REFERENCE_SIM_SOURCE = "sha256:96ce5fd24c228d2e1a15bd108ea860fa941661131d4fc17f9ac30bfe0ed22e6c"
+REFERENCE_SEED = "sha256:bfcb8bfeb5728081657bbb272d676ba270ae06bd03da679f02e6a8887812fc6c"
+REFERENCE_REVIEW = "sha256:e40d20353b8847321317553c4595d298d24b9af0dbe1c26b2256452a35c504ba"
+# The declared reference runtime whose regeneration must reproduce the committed
+# specimen images byte for byte.  Some checkers bind the exact interpreter build,
+# so the reference is one reproducible build rather than a machine: the
+# standalone CPython 3.12.10 that ``uv python install 3.12.10`` provides on
+# Linux x86-64, the interpreter the repository's CI declares, with the locked
+# cryptography backend.  Any other runtime qualifies as a host candidate whose
+# changed cases stay UNKNOWN until reviewed.
+REFERENCE_RUNTIME = {
+    "implementation": "cpython",
+    "python_build": "3.12.10 (main, May 30 2025, 05:37:37) [Clang 20.1.4 ]",
+    "platform": "linux",
+    "machine": "x86_64",
+    "cryptography": "50.0.0",
+}
 SOURCE_REVIEW_SCHEMA = "verifier-self-polish-native-source-review-1"
 HISTORICAL_FIXTURE_COMMIT = "NON_AUTHORITATIVE_HISTORICAL_FIXTURE"
 ROOT = Path(__file__).resolve().parents[1]
@@ -839,8 +853,28 @@ def _require_exact_reference(
     })
 
 
-def qualify_host_sources() -> tuple[dict[str, bytes], dict[str, Any]]:
-    """Rebuild all native controls locally and retain independent review boundaries."""
+def _is_reference_runtime(crypto_version: str) -> bool:
+    import platform
+
+    return {
+        "implementation": sys.implementation.name,
+        "python_build": sys.version,
+        "platform": sys.platform,
+        "machine": platform.machine().lower(),
+        "cryptography": crypto_version,
+    } == REFERENCE_RUNTIME
+
+
+def qualify_host_sources(*, rebase_reference: bool = False) -> tuple[dict[str, bytes], dict[str, Any]]:
+    """Rebuild all native controls locally and retain independent review boundaries.
+
+    ``rebase_reference`` moves the committed specimen images to the declared
+    reference runtime.  It is accepted only on that runtime, and only for rows
+    whose reviewed mechanism, closure, refusal codes, verified triad, prior pin
+    and stored policy are all unchanged, so the only difference is the case
+    bytes the runtime-bound checkers derive.  Those rows keep their reviewed
+    disposition and are listed in the receipt as rebased.
+    """
     import platform
     from verifier.runtime import self_polish_native_sim_case_patch as installed_patch
 
@@ -865,6 +899,7 @@ def qualify_host_sources() -> tuple[dict[str, bytes], dict[str, Any]]:
     cases = _installed_cases_view(base_raw, patch)
     ledger = build_source_review(cases, triads, seed)
     changed = []
+    rebased = []
     if {row["identifier"] for row in ledger["rows"]} != set(reference_rows):
         raise RuntimeError("native qualification denominator differs")
     for row in ledger["rows"]:
@@ -877,6 +912,10 @@ def qualify_host_sources() -> tuple[dict[str, bytes], dict[str, Any]]:
         if row["case_digest"] == old["case_digest"] and row["triad_cases"] == old["triad_cases"]:
             if row["disposition"] != old["disposition"]:
                 raise RuntimeError("native qualification prior disposition differs: " + identifier)
+        elif rebase_reference:
+            if row["disposition"] != old["disposition"]:
+                raise RuntimeError("native reference rebase disposition differs: " + identifier)
+            rebased.append(identifier)
         else:
             changed.append(identifier)
             row.update(disposition="UNKNOWN_HOST_REVIEW", baseline_status="HOST_REPLAYED_REVIEW_PENDING",
@@ -904,9 +943,10 @@ def qualify_host_sources() -> tuple[dict[str, bytes], dict[str, Any]]:
     if crypto_version != "50.0.0":
         raise RuntimeError("native qualification cryptography backend differs")
     source_digests = {name: digest(raw) for name, raw in sources.items()}
-    reference_runtime = (interpreter == ["cpython", 3, 12, 8] and sys.platform == "win32"
-                         and platform.machine().lower() in {"amd64", "x86_64"})
-    if reference_runtime:
+    reference_runtime = _is_reference_runtime(crypto_version)
+    if rebase_reference and not reference_runtime:
+        raise RuntimeError("native reference rebase requires the declared reference runtime")
+    if reference_runtime and not rebase_reference:
         _require_exact_reference(
             {"native_cases": REFERENCE_NATIVE_SOURCE, "sim_patch": REFERENCE_SIM_SOURCE},
             source_digests, changed, interpreter,
@@ -924,6 +964,8 @@ def qualify_host_sources() -> tuple[dict[str, bytes], dict[str, Any]]:
         "changed_case_ids": sorted(changed), "changed_case_review": "UNKNOWN" if changed else "NOT_APPLICABLE",
         "release_authorized": False,
     }
+    if rebase_reference:
+        receipt["rebased_case_ids"] = sorted(rebased)
     return sources, receipt
 
 
@@ -1256,12 +1298,18 @@ def main() -> int:
     outputs = parser.add_mutually_exclusive_group()
     outputs.add_argument("--output-dir", type=Path)
     outputs.add_argument("--qualify-dir", type=Path, help="Write a new host-qualified candidate and its qualification receipt.")
+    parser.add_argument("--rebase-reference", action="store_true",
+                        help="On the declared reference runtime, rebuild the committed images there.")
     args = parser.parse_args()
     try:
         if args.qualify_dir is not None:
             print(json.dumps(write_qualified_host_sources(args.qualify_dir), sort_keys=True))
             return 0
-        sources = build_installed_sources()
+        if args.rebase_reference:
+            sources, receipt = qualify_host_sources(rebase_reference=True)
+            print(json.dumps(receipt, sort_keys=True), file=sys.stderr)
+        else:
+            sources = build_installed_sources()
     except NativeReferenceMismatch as exc:
         print(json.dumps(exc.diagnostic, sort_keys=True), file=sys.stderr)
         return 1

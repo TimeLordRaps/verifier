@@ -7177,6 +7177,17 @@ _CASE_MATERIALIZER_REOPENINGS = {
     "TRANSACTION": ("sha256:d69d0615e3e650775cfe250f4939c875dc552f0a3d437f6bc2c80c3a768125e0", "sha256:d65657bc1d26ae49d697c54491fb5985f7a39acdf2e03f48c2730601bc3511da"),
 }
 
+# The native reference runtime moved to the standalone CPython 3.12.10 build:
+# build_self_polish_native_cases.py gained the declared REFERENCE_RUNTIME, a
+# reviewed rebase rule and new reference pins.  Each materializer answer replays
+# with the same status, reason and evidence paths on the new bytes.
+_CASE_MATERIALIZER_REFERENCE_RUNTIME_SUCCESSORS = {
+    "ACTUATOR": ("sha256:a871adecc983678558cae4fd5553b8885138f7f721f454bae45541dee7dea092", "sha256:ac4ef35e41783a351ac12f9e3318c324627355558ec020900bd4a021284d0ad0"),
+    "MEASUREMENT": ("sha256:4e4103d8743e48b8df5fdd573eb88584ea2228a3fd3e50ada030e21657632f7d", "sha256:1d8d4c03d5ea4a8cd0b8427e7a0c0c6e887f4f5894d057da2415b260dd36dece"),
+    "POLICY": ("sha256:b3d26e39b141b219f483fbdd8f18025c7ed51f52946e35e01582a8854442735a", "sha256:cb0e50acfc9f621f382d63b138e554464788e468f55a9d0562943e7cd1acb879"),
+    "TRANSACTION": ("sha256:d65657bc1d26ae49d697c54491fb5985f7a39acdf2e03f48c2730601bc3511da", "sha256:96f0823d11df2bd398e2b8b4bb1b5797138f253c42841819f25e7968e0de3c4c"),
+}
+
 _CASE_CORPUS_REOPENINGS = {
     "MEASUREMENT": ("sha256:615afb66d77e594cf3c628aae354c0ac0183caeebcd94da4055fe22862e4bf96", "sha256:a317cf4397a8bdf0c7da72d71fef482c62eed7f42ac61840997f5843ab145fca"),
     "POLICY": ("sha256:176976146c36b1c1b4eca9cba18d25f5320c44366735e82ccc5f5ebbbbf9c04d", "sha256:e32cfc1bd0f7afc914517a44cac20047a4ed2c12dd6e17625fdff8b6204b5e0f"),
@@ -9500,8 +9511,11 @@ def _readopt_test_and_materializer_classifications(root, rows, previous, files, 
             if successors is None:
                 continue
         else:
-            expected, successors = script_reopenings[owner][kind]
-            if value_digest(old) != expected:
+            pairs = [script_reopenings[owner][kind]]
+            if owner == "vstd-self-polish-case-materializer":
+                pairs.append(_CASE_MATERIALIZER_REFERENCE_RUNTIME_SUCCESSORS[kind])
+            successors = next((after for before, after in pairs if value_digest(old) == before), None)
+            if successors is None:
                 continue
         changed = {r["path"] for r in old["evidence"] if files.get(r["path"]) != r["sha256"]}
         # This reviewed emulator test changed only a comment and line endings, so
@@ -11366,6 +11380,7 @@ def _readopt_materializer_facet_declarations(root, previous, rows, files):
     marker = "objects.vstd APPLIES; fulfillment NOT_ESTABLISHED."
     for owner, reopenings in (
         ("vstd-self-polish-case-materializer", _CASE_MATERIALIZER_REOPENINGS),
+        ("vstd-self-polish-case-materializer", _CASE_MATERIALIZER_REFERENCE_RUNTIME_SUCCESSORS),
         ("vstd-self-polish-native-case-corpus", _CASE_CORPUS_REOPENINGS),
     ):
         prior, row = previous.get(owner), rows.get(owner)
@@ -12165,6 +12180,14 @@ _SOURCE_SUCCESSOR_FAMILY_REVIEWS = {
     "vstd-tier-zero-orchestrator": (
         package_semantic_review_self_polish, ("ACTUATOR", "MEASUREMENT", "POLICY", "PROTOCOL", "SENSOR"),
         ("src/verifier/runtime/tier_zero.py",),
+    ),
+    # The native specimen images were rebuilt on the declared reference runtime
+    # (standalone CPython 3.12.10).  Only payload literals moved; each reviewed
+    # registry answer is replayed on the new bytes and must keep its meaning.
+    "vstd-self-polish-native-case-registry": (
+        package_semantic_review_self_polish, ("POLICY",),
+        ("src/verifier/runtime/self_polish_native_cases.py",
+         "src/verifier/runtime/self_polish_native_sim_case_patch.py"),
     ),
 }
 _SOURCE_SUCCESSOR_FAMILY_PRODUCER = "source successor family review"

@@ -2140,7 +2140,7 @@ _CLOSURE_GENERATED_PACKAGES: dict[str, dict[str, Any]] = {
         "consumer": "tests/test_build_self_polish_native_cases.py",
         "generator": "scripts/build_self_polish_native_cases.py",
         # The reviewed generator bytes; any edit needs a new review first.
-        "generator_digest": "sha256:c286245bd5eff0122fbcfab2d119f177536b455db57c1428bf21b4bb73f76f14",
+        "generator_digest": "sha256:41b50e726b1c2b30f119d7a2d7c7846b9a2f68561bba3f9adb555e14ae00c758",
         "generator_call": "write_qualified_host_sources",
         "members": {
             "self_polish_native_cases": "src/verifier/runtime/self_polish_native_cases.py",

@@ -1425,6 +1425,8 @@ _RECORDED_REVIEW_PREDECESSORS = frozenset({
     "sha256:5a794c8db699ea0bd375c23b4c27168c39b218fbf98d5daa7a106f2c6573bbf8",
     # The Tier 4 route reasons before the auto-derived generated-package closure.
     "sha256:3328128c30c036cba600e7078829c4c5e5ad0cbd6a98705cb0e01ce8bc0d9219",
+    # The generated-package closure before the native reference runtime moved.
+    "sha256:9c643342ff9c83ecc65f6ea20c152993293287c8f91796ecd24e4a7875c058ab",
 })
 
 
@@ -1973,9 +1975,11 @@ def _reviewed_recorded_classifications(root, prior_rows, current_rows, inventory
                         selected.add(key)
                     continue
                 if (owner in ("vstd-self-polish-case-materializer", "vstd-self-polish-native-case-corpus")
-                        and (migration._CASE_MATERIALIZER_REOPENINGS if owner == "vstd-self-polish-case-materializer"
-                             else migration._CASE_CORPUS_REOPENINGS).get(kind) ==
-                            (migration.value_digest(prior), migration.value_digest(current))
+                        and (migration.value_digest(prior), migration.value_digest(current)) in (
+                            (migration._CASE_MATERIALIZER_REOPENINGS.get(kind),
+                             migration._CASE_MATERIALIZER_REFERENCE_RUNTIME_SUCCESSORS.get(kind))
+                            if owner == "vstd-self-polish-case-materializer"
+                            else (migration._CASE_CORPUS_REOPENINGS.get(kind),))
                         and producer == ("materializer script review", migration.value_digest(current))
                         and _bound_to_source(current, inventory)):
                     selected.add(key)
