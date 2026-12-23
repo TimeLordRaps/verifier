@@ -48,10 +48,13 @@ application dependency graph. Report output is bounded to 32 MiB (mebibytes).
   relation. Physical law truth, dimensional correctness, physical applicability,
   historical simulation correspondence and law independence are not established.
 - `MODEL:MODEL-3.2` freshly observes a selected dense-model workload exhausting
-  one enforced Windows committed-memory cap and completing under a larger cap.
-  An unavailable Windows Job Object backend blocks PASS; it is not an exemption.
-  This is not a universal minimum, authenticated physical device or portable
-  cross-runtime result. No memory cap or tolerance is widened by this profile.
+  one enforced memory cap and completing under a larger cap, on the process
+  backend that the selected HARDWARE operand declares: a Windows Job Object
+  committed-memory cap or a Linux address-space limit. The installed specimen
+  declares the Linux backend of the reference runtime. An unavailable declared
+  backend blocks PASS; it is not an exemption. This is not a universal minimum,
+  authenticated physical device or portable cross-runtime result. No memory cap
+  or tolerance is widened by this profile.
 - The Dynamics prerequisite retains the fresh-execution `SIM:SIM-2.4` variant.
   Historical signed resource records do not acquire execution provenance.
 

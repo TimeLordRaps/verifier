@@ -1045,6 +1045,18 @@ def _frozen(path: str, embedded_name: str | None, scope: str, callee: str,
 # the PRDEL Git launch identity and call AST while making the wrapper's accepted output
 # ceiling an explicit finite argument.  The corresponding closed source-only transition
 # in package_manifest_migration binds that exact wrapper successor.
+# 47th row, reviewed 2026-12-23: model_hardware_observation.py _run_linux, the Linux
+# backend of MODEL-3.2.  Launcher: fixed argv [sys.executable, -I, -S, -B, -u, -c,
+# gate + installed worker, source root, operation bound] with no shell, close_fds,
+# start_new_session and an environment reduced to PATH, LANG, LC_ALL and TMPDIR.  The
+# fixed gate sets the parent-death kill signal and stops the child before the worker
+# reads input; the parent then applies RLIMIT_AS and a zero core limit with prlimit,
+# reads both back from /proc, resumes, enforces the wall and output bounds, kills the
+# whole process group and requires it empty.  The worker is the module's installed
+# _WORKER literal, the same source the Windows backend runs.  The same review rebinds
+# the bytes, lines and source ASTs of four rows whose launch calls and annotations are
+# unchanged and whose live bindings the manifest already carries: fixture_recovery_inputs,
+# namespace_admission (2) and tier_zero.
 PACKAGE_LAUNCH_DECLARATIONS: tuple[dict[str, Any], ...] = (
     _frozen("extensions/languages/src/vstd_languages/__init__.py", "WORKER",
         "<module>", "subprocess.run", 1, 30,
@@ -1151,6 +1163,14 @@ PACKAGE_LAUNCH_DECLARATIONS: tuple[dict[str, Any], ...] = (
         source_ast_sha256="sha256:9f37fd6105203f2aab21b2721609100eda7e0a7b2c78c66b198a64c50ebce7c1",
         unobserved_gaps=("reachability", "resolved-arguments", "runtime-outcome", "child-effects", "descendants", "sandboxing", "process-apis-outside-vocabulary", "inherited-environment", "worker-source-not-bound-by-this-row"),
     ),
+    _frozen("src/verifier/domains/contracts/model_hardware_observation.py", None,
+        "<module>.<locals>._run_linux", "subprocess.Popen", 1, 264,
+        "sha256:d31ba36bf877020af2fe7613071ba87d15f50dbd8958327bd6d8a47d0800eb6a",
+        "sha256:c78db48c67c37a1b69faa3d31c78e5bb11fdafad4f0c3f5dc851069b792fe4e1",
+        "MODEL-3.2 Linux observation must launch the installed fixed dense-model worker in a fresh isolated interpreter (-I -S -B -u, no shell, a new session, an environment reduced to PATH, locale and TMPDIR) whose fixed first statements stop it before input is read, so the parent can apply and read back the selected address-space and core-file limits before resume; the wall bound, output bound and whole-group kill bound the observation.",
+        source_ast_sha256="sha256:3931e0eb749b9f3ba87e06f961954b882b3d16ce8bfe7c933484a276fb52f25f",
+        unobserved_gaps=("reachability", "resolved-arguments", "runtime-outcome", "child-effects", "descendants", "sandboxing", "process-apis-outside-vocabulary", "inherited-environment"),
+    ),
     _frozen("src/verifier/domains/contracts/sim_resource.py", None,
         "<module>.<locals>.assess_fresh_sim_resource", "subprocess.run", 1, 434,
         "sha256:838da6f7729ff4559bd13163ab2bb2586059750ecc113b9037d6746cca3dfde1",
@@ -1209,11 +1229,11 @@ PACKAGE_LAUNCH_DECLARATIONS: tuple[dict[str, Any], ...] = (
         source_ast_sha256="sha256:01d0ad415a8f2148dfe790a6bce18d9bcb0e44d11bfe440156e6b2af4803b732",
     ),
     _frozen("src/verifier/runtime/fixture_recovery_inputs.py", None,
-        "<module>.<locals>.stage.<locals>.git", "subprocess.run", 1, 568,
-        "sha256:e103bfbc8feaf4d5a6eceabd1834f0fe0dfc0137d6e6d6592c1f34a9fe6d55a9",
+        "<module>.<locals>.stage.<locals>.git", "subprocess.run", 1, 573,
+        "sha256:154ead62aa7bac11d2a4194ed4723dffa2bf93d0319d83ca90fb13c1a05fe75e",
         "sha256:79da0f077ca80b1e95e39d2c649e6dcb3864b078687099b3941cc1ae36b60743",
         "Initialize the private fixture Git repository, record the selected input tree, and read its local commit identity under one cumulative deadline.",
-        source_ast_sha256="sha256:1673f4413ab657638de0994ef343f845f590274423ac8d811eac2e851599cc4b",
+        source_ast_sha256="sha256:2707c23bf0badcd39594edee78aa80734fc8dbc4e325718828e40a099627286d",
     ),
     _frozen("src/verifier/runtime/gate.py", None,
         "<module>.<locals>.run_pr_gate", "subprocess.run", 1, 525,
@@ -1238,17 +1258,17 @@ PACKAGE_LAUNCH_DECLARATIONS: tuple[dict[str, Any], ...] = (
     ),
     _frozen("src/verifier/runtime/namespace_admission.py", None,
         "<module>.<locals>._run_bounded_reconciler", "subprocess.Popen", 1, 315,
-        "sha256:d06db9e76beb8152440bd3ac0186a3d498f89e12448fc4cb54f825070fd3e893",
+        "sha256:4357850da9c049bb72576341fcc7c15c92f3cc65b99e1e595e163c53b38f198a",
         "sha256:288a9016396a98bed557a6110c085d2956fb6c50387276f1891e491e1d31122c",
         "Namespace admission requires the independent Node reconciler under bounded input, output, error, and deadline controls for its cross-runtime comparison.",
-        source_ast_sha256="sha256:f556d265de356598e0aea77109db230a8c2048be474735073f198aad8ace8c7b",
+        source_ast_sha256="sha256:cc6d34266db5d1d4eab6e518d64efbc143537b79bef39e96b964dfb3e7e61f2e",
     ),
     _frozen("src/verifier/runtime/namespace_admission.py", None,
         "<module>.<locals>._source_revision", "subprocess.run", 1, 391,
-        "sha256:d06db9e76beb8152440bd3ac0186a3d498f89e12448fc4cb54f825070fd3e893",
+        "sha256:4357850da9c049bb72576341fcc7c15c92f3cc65b99e1e595e163c53b38f198a",
         "sha256:b4fa577ea2b5c26b7be4e46ab75140952aa6f91a18e7f13a2c01ef08b3b990dc",
         "Namespace admission queries the selected source revision to bind the admission record.",
-        source_ast_sha256="sha256:f556d265de356598e0aea77109db230a8c2048be474735073f198aad8ace8c7b",
+        source_ast_sha256="sha256:cc6d34266db5d1d4eab6e518d64efbc143537b79bef39e96b964dfb3e7e61f2e",
     ),
     _frozen("src/verifier/runtime/namespace_javascript.py", None,
         "<module>.<locals>._run", "subprocess.run", 1, 31,
@@ -1339,10 +1359,10 @@ PACKAGE_LAUNCH_DECLARATIONS: tuple[dict[str, Any], ...] = (
     ),
     _frozen("src/verifier/runtime/tier_zero.py", None,
         "<module>.<locals>._node_structural_reconciliation", "subprocess.run", 1, 356,
-        "sha256:9ce77839d879f60d476051cc3c49b4611d882aae3252d43474046e9e85b85cc7",
+        "sha256:9f9838eca9a29c79da85713fe520e5332286b115b5c45e674c1515bbf0e7d06c",
         "sha256:107329286e428cc7af69aaf409b103ae6b4179e714649552c083cad67e915790",
         "Tier-zero structural reconciliation requires the independent Node implementation.",
-        source_ast_sha256="sha256:8d340038ea21a9c99c0e3be9e4724cb9830c4f3b4b666dda1cf9d70dbb468b74",
+        source_ast_sha256="sha256:7c040869078b2157f7474409232929d6ce7a07809b34ef423b48e298e6e86993",
     ),
     _frozen("src/verifier/runtime/tier_zero_reasoning/conditional_dispatch.py", None,
         "<module>.<locals>._git_python_files", "subprocess.run", 1, 33,

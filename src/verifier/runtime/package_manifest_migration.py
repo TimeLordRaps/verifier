@@ -1021,7 +1021,28 @@ _PACKAGE_HARNESS_GATE_WORKER_SOURCE_TRANSITION = {
         "src/verifier/runtime/package_execution.py|scope=<module>.<locals>._run_package_worker|callee=subprocess.run|ordinal=1": "sha256:bfc3dfe2a4d59a8051ca8de00d7dbf4168739ffcda8cdbc480e18175da3f228a"
     }
 }
+# The MODEL-3.2 Linux backend adds one reviewed launch: the gated, isolated
+# fixed-worker child in model_hardware_observation._run_linux (the 47th catalog
+# row; see the 2026-12-23 note in package_harness_applicability).  The four
+# rows whose live bindings the manifest already carried are rebound in the
+# catalog to those same values, so the manifest predecessor and the catalog
+# differ only by that addition.  Bind this exact predecessor, catalog and live
+# discovery; it is not permission for any other launch-set change.
+_PACKAGE_HARNESS_MODEL_HARDWARE_LINUX_TRANSITION = {
+    "added": {
+        "src/verifier/domains/contracts/model_hardware_observation.py|scope=<module>.<locals>._run_linux|callee=subprocess.Popen|ordinal=1": "sha256:c3711894649bfab6c44d3841a6c39ce74c0d9d3d5aba28e652d65fc30909e7d2"
+    },
+    "annotation_changed": {},
+    "call_changed": {},
+    "catalog": "sha256:b15055a92f0c0a5d79cd110b0632ab6a54bfec10373d1e1be0e2d01bc95b255a",
+    "observed": "sha256:670c9525509870720810ed71706d649ceaaa8e726439f4051dc3f03b7d4ceb26",
+    "prior": "sha256:b3cc45ea856a52a4eb8091bb2b6d1199c49b55fd86e178c2fe72e2d5484b723f",
+    "refreshed": "sha256:b15055a92f0c0a5d79cd110b0632ab6a54bfec10373d1e1be0e2d01bc95b255a",
+    "removed": {},
+    "source_only": {}
+}
 _PACKAGE_HARNESS_SCOPE_TRANSITIONS = (
+    _PACKAGE_HARNESS_MODEL_HARDWARE_LINUX_TRANSITION,
     _PACKAGE_HARNESS_GATE_WORKER_SOURCE_TRANSITION,
     _PACKAGE_HARNESS_PEER_RECOVERY_TRANSITION,
     _PACKAGE_HARNESS_FIXTURE_RECOVERY_TRANSITION,
@@ -1928,6 +1949,61 @@ def _pre_applicability_tier_zero_profile_digest(profile: dict) -> str:
     return value_digest(body)
 
 
+# The MODEL-3.2 proposition now names the process backend that its HARDWARE
+# operand declares (a Windows Job Object or a Linux address-space limit), and
+# its scope drops the Windows qualifier.  That one route's proposition digest
+# and scope are the only family-cell change: slot and route counts and route
+# identities are unchanged.  Bind this exact predecessor and successor; any
+# other denominator change still refuses.
+_TIER_ZERO_OBLIGATION_DENOMINATOR_TRANSITIONS = (
+    {
+        "prior": {
+            "route_count": 408,
+            "route_identity_digest": "sha256:2c100177a41b4968b5e26d0b636fc4dcc99cc68564ce72e32782562f83bf3335",
+            "semantic_version": "verifier-current-object-obligations-1",
+            "slot_count": 234,
+            "slot_digest": "sha256:1567402834fe4b4c395d81e6291d2d91b54065127c9cb74c722b2bc42238ea8e",
+        },
+        "successor": {
+            "route_count": 408,
+            "route_identity_digest": "sha256:2c100177a41b4968b5e26d0b636fc4dcc99cc68564ce72e32782562f83bf3335",
+            "semantic_version": "verifier-current-object-obligations-1",
+            "slot_count": 234,
+            "slot_digest": "sha256:4ed25df8c43df7694d6337076d20e4ed46797f66a2281c773cd5ee8ae4232037",
+        },
+    },
+)
+
+
+def _upgrade_reviewed_obligation_denominator(retained: dict) -> dict | None:
+    """Advance only an exact reviewed Tier-zero denominator predecessor."""
+
+    installed = tier_zero_manifest.installed_obligation_denominator()
+    for transition in _TIER_ZERO_OBLIGATION_DENOMINATOR_TRANSITIONS:
+        if (retained.get("obligation_denominator") == transition["prior"]
+                and installed == transition["successor"]):
+            upgraded = deepcopy(retained)
+            upgraded["obligation_denominator"] = deepcopy(transition["successor"])
+            return upgraded
+    return None
+
+
+def _is_reviewed_obligation_denominator_transition(prior: dict, successor: dict) -> bool:
+    """Recognize the retained contract advancing exactly one reviewed denominator."""
+
+    if type(prior) is not dict or type(successor) is not dict:
+        return False
+    installed = tier_zero_manifest.installed_obligation_denominator()
+    return any(
+        prior.get("obligation_denominator") == transition["prior"]
+        and successor.get("obligation_denominator") == transition["successor"]
+        and installed == transition["successor"]
+        and {key: value for key, value in prior.items() if key != "obligation_denominator"}
+        == {key: value for key, value in successor.items() if key != "obligation_denominator"}
+        for transition in _TIER_ZERO_OBLIGATION_DENOMINATOR_TRANSITIONS
+    )
+
+
 def _validate_current_or_pre_applicability_profile(
     retained: dict,
     *,
@@ -1944,6 +2020,15 @@ def _validate_current_or_pre_applicability_profile(
         )
         return retained
     except tier_zero_manifest.TierZeroManifestError as exc:
+        if str(exc) == "TIER_ZERO_OBLIGATION_DENOMINATOR_DIFFERS":
+            upgraded = _upgrade_reviewed_obligation_denominator(retained)
+            if upgraded is None:
+                raise
+            return _validate_current_or_pre_applicability_profile(
+                upgraded,
+                expected_repository=expected_repository,
+                expected_revision=expected_revision,
+            )
         if str(exc) != "TIER_ZERO_MANIFEST_PROFILE_DIFFERS":
             raise
 
@@ -3357,6 +3442,19 @@ _REVIEWED_PRIMARY_TRANSITIONS = {
 def _selected_primary_transition(owner, prior_decision, inventory):
     """Select the enrolled source transition by the complete prior decision."""
     if (owner == "vstd-package-semantic-ownership-policy"
+            and value_digest(prior_decision) == "sha256:53eb09abb9dcb2043bd4fbefb90be735e06c27dbc9e0d35054a1e09834d989c3"
+            and inventory.get("src/verifier/runtime/package_semantic_ownership.py") ==
+            "sha256:c851a04af5b94e42f935d80f7de6c54074b32f25698be4540fca4891c806e95f"
+            and inventory.get("src/verifier/runtime/package_semantic_ownership_domains_sim_model.py") ==
+            "sha256:c8a64fefdc7eef6ed4099beaf26a5a9849aeb3f4078f72d05a770363341e3f47"):
+        # The harness owner accepts the MODEL-3.2 Linux launch successor and the
+        # MODEL hardware owner text names both backends; the selected policy
+        # producer is replayed unchanged.
+        return ("POLICY", value_digest(prior_decision),
+                "sha256:6021ecc36fb7616dc2ffa7dc0eeccc7d2988d32d7b39e3ca363bc837122119cc",
+                ("src/verifier/runtime/package_semantic_ownership.py",
+                 "src/verifier/runtime/package_semantic_ownership_domains_sim_model.py"))
+    if (owner == "vstd-package-semantic-ownership-policy"
             and value_digest(prior_decision) == "sha256:aa668d5a439f16048c9bfa611b03afca21ad02aa7429a8d9adb38478f7ad995b"
             and inventory.get("src/verifier/runtime/package_semantic_ownership.py") ==
             "sha256:78696bc29285fd18b0bcbd4fe469b588110f82769e1c702d4049dc3e1ad3a3fc"):
@@ -3654,6 +3752,7 @@ def _readopt_reviewed_harness_sources(
                 _PACKAGE_POLISH_4_ADMISSION_LAUNCH_VIEW[0],
                 _PACKAGE_CONTENT_COORDINATE_LAUNCH_VIEW[0],
                 _PACKAGE_TIER4_CLOSURE_REASON_LAUNCH_VIEW[0],
+                _PACKAGE_MODEL_HARDWARE_LINUX_LAUNCH_VIEW[0],
             )
             or any(other["object_id"] == owner and other["path"] != source
                    and kinds.intersection(other["classifications"] + other.get("readopted_classifications", []))
@@ -3868,6 +3967,12 @@ _PACKAGE_TIER4_CLOSURE_REASON_LAUNCH_VIEW = (
     "sha256:6630d4a55c0d959a18c9cef86179b13753ebe4d307acb384fa3205067f9fa0c1",
     "sha256:68b8a32068b766397f6d9bdb03fa79ea136b36530919326c5eb2f83875615e9c",
 )
+# The retained HARNESS selection after the MODEL-3.2 Linux backend adds its one
+# reviewed launch to the Tier-4 closure view above.
+_PACKAGE_MODEL_HARDWARE_LINUX_LAUNCH_VIEW = (
+    "sha256:ef80cab652ae572f294b2630f2fc8fef05a7b3f096dbcb2421fab5a61c5ced99",
+    "sha256:e17b2bfacbdd5782445d6d2736a39648e057590beb3333b8896e798f6ac6d3fc",
+)
 _PACKAGE_TIER4_CLOSURE_REASON_LAUNCH_SOURCES = (
     ("src/verifier/runtime/namespace_admission.py",
      "sha256:4357850da9c049bb72576341fcc7c15c92f3cc65b99e1e595e163c53b38f198a",
@@ -3888,6 +3993,29 @@ def _prepare_windows_fixture_harness(root, document, prior, prior_update):
         path=_WINDOWS_FIXTURE_SOURCE_PATH, source_digest=_WINDOWS_FIXTURE_SOURCE_DIGEST,
         ast_digest="sha256:2218b482bc5ef41122d68684f566968ad090d1641da7c18b8f48b82920d47299",
         line=322, expected_view=_WINDOWS_FIXTURE_LAUNCH_VIEW, error_prefix="PACKAGE_WINDOWS_FIXTURE_LAUNCH")
+
+
+# Only the MODEL-3.2 Linux backend transition adds a launch to a retained
+# selection: the retained recapture otherwise requires an unchanged identity set.
+_RETAINED_HARNESS_LAUNCH_ADDITIONS = ("_PACKAGE_HARNESS_MODEL_HARDWARE_LINUX_TRANSITION",)
+
+
+def _apply_reviewed_harness_launch_addition(root, launches: list) -> list:
+    """Replace a retained denominator by its catalog only through an exact reviewed addition."""
+    prior_digest = value_digest(list(launches))
+    catalog = list(package_harness_applicability.PACKAGE_LAUNCH_DECLARATIONS)
+    for name in _RETAINED_HARNESS_LAUNCH_ADDITIONS:
+        spec = globals()[name]
+        if spec["prior"] != prior_digest:
+            continue
+        if (value_digest(catalog) != spec["catalog"]
+                or not _is_exact_harness_scope_transition(
+                    list(launches), catalog,
+                    package_harness_applicability.discover_repository(root),
+                    transition=spec)):
+            raise ValueError("PACKAGE_HARNESS_SCOPE_TRANSITION_DIFFERS")
+        return [dict(row) for row in catalog]
+    return launches
 
 
 def _prepare_retained_harness_file(root, document, prior, prior_update, *, path,
@@ -3922,6 +4050,7 @@ def _prepare_retained_harness_files(root, document, prior, prior_update, *,
         for index, selected_line in selected_locations:
             launches[index] = {**launches[index], "source_sha256": source_digest,
                                "source_ast_sha256": ast_digest, "line": selected_line}
+    launches = _apply_reviewed_harness_launch_addition(root, launches)
     checked = package_harness_applicability.refresh_source_bindings(root, launches)
     for path, _, _, locations in sources:
         if type(locations) is dict and {
@@ -3994,13 +4123,17 @@ def _prepare_retained_harness_refresh(root: Path, document: dict) -> tuple[dict,
     prior, prior_update = selected
     view = (value_digest(prior), value_digest(prior_update))
     closure_sources = _PACKAGE_TIER4_CLOSURE_REASON_LAUNCH_SOURCES
-    if (view == _PACKAGE_TIER4_CLOSURE_REASON_LAUNCH_VIEW
+    linux_added = (value_digest(list(package_harness_applicability.PACKAGE_LAUNCH_DECLARATIONS))
+                   == _PACKAGE_HARNESS_MODEL_HARDWARE_LINUX_TRANSITION["catalog"])
+    if (view in {_PACKAGE_TIER4_CLOSURE_REASON_LAUNCH_VIEW, _PACKAGE_MODEL_HARDWARE_LINUX_LAUNCH_VIEW}
             or (view in {_PACKAGE_CONTENT_COORDINATE_LAUNCH_VIEW, _PACKAGE_TIER4_CLOSURE_REASON_PREDECESSOR_VIEW} and all(
                 bytes_digest(pending_carry._read_review_source(root, path)) == digest
                 for path, digest, _, _ in closure_sources))):
         return _prepare_retained_harness_files(
             root, document, prior, prior_update, sources=closure_sources,
-            expected_view=_PACKAGE_TIER4_CLOSURE_REASON_LAUNCH_VIEW, error_prefix="PACKAGE_TIER4_CLOSURE_REASON_LAUNCH")
+            expected_view=(_PACKAGE_MODEL_HARDWARE_LINUX_LAUNCH_VIEW if linux_added
+                           else _PACKAGE_TIER4_CLOSURE_REASON_LAUNCH_VIEW),
+            error_prefix="PACKAGE_TIER4_CLOSURE_REASON_LAUNCH")
     content_sources = _PACKAGE_CONTENT_COORDINATE_LAUNCH_SOURCES
     if (view == _PACKAGE_CONTENT_COORDINATE_LAUNCH_VIEW
             or (view in {_PACKAGE_POLISH_4_ADMISSION_LAUNCH_VIEW, _RELEASE_200_MARKER_LINEAGE_LAUNCH_VIEW,
@@ -4234,6 +4367,7 @@ def _retained_harness_compiler_row(document: dict, spec: object, files: dict[str
         _PACKAGE_POLISH_4_ADMISSION_LAUNCH_VIEW,
         _PACKAGE_CONTENT_COORDINATE_LAUNCH_VIEW,
         _PACKAGE_TIER4_CLOSURE_REASON_LAUNCH_VIEW,
+        _PACKAGE_MODEL_HARDWARE_LINUX_LAUNCH_VIEW,
     ):
         raise ValueError("PACKAGE_MIGRATION_RETAINED_HARNESS_CARRY_DIFFERS")
     row, update = selected
@@ -5857,7 +5991,7 @@ def _readopt_package_object_retention(root, rows, previous, files, gaps, reviewe
     from verifier.runtime.package_original_kind_catalog_retained import RETAINED_PARTIAL_PROFILE
     from verifier.runtime.package_original_kind_review import apply_original_kind_profile
 
-    if owner not in ("vstd-package-object", "vstd-simulation"):
+    if owner not in ("vstd-package-object", "vstd-simulation", _MODEL_HARDWARE_BACKEND_OWNER):
         return
     row, prior = rows.get(owner), previous.get(owner)
     if row is None or prior is None:
@@ -5938,6 +6072,15 @@ def _readopt_package_object_retention(root, rows, previous, files, gaps, reviewe
                     "sha256:666643d7b383d459d6865ba760e7336bbbe96ad61189b55095e6ae7540e123f2",
                 ) for ref in before["evidence"]):
             allowed_paths.add(census_test)
+        # The sim/model ownership census test re-pins only the model hardware
+        # contract digest and its census aggregate for the Linux backend.
+        sim_model_census_test = "tests/test_package_semantic_ownership_domains_sim_model.py"
+        if owner == "vstd-package-object" and any(
+                ref["path"] == sim_model_census_test and (ref["sha256"], files.get(sim_model_census_test)) == (
+                    "sha256:79706b7c614c1342dd3fc024b2c437e95b6dbc90b42f9e2562cec3493eb25934",  # predecessor pin
+                    "sha256:c4de2816d935fdda392ad972a19413641450725e96ec89c9c597dcb62836491e",
+                ) for ref in before["evidence"]):
+            allowed_paths.add(sim_model_census_test)
         ordering_test = "tests/test_package_source_answer_reopening.py"
         if owner == "vstd-package-object" and any(
                 ref["path"] == ordering_test and (ref["sha256"], files.get(ordering_test)) == (
@@ -5963,6 +6106,15 @@ def _readopt_package_object_retention(root, rows, previous, files, gaps, reviewe
             if not _simulation_meter_evidence_transition(before["evidence"], answer["evidence"]):
                 continue
             allowed_paths = {"src/verifier/domains/contracts/sim_resource_fresh.py"}
+        if owner == _MODEL_HARDWARE_BACKEND_OWNER:
+            # The retained MODEL answers are reproduced unchanged by the audited
+            # profile over the Linux-backend revision of the hardware contract.
+            backend = _MODEL_HARDWARE_BACKEND_PATH
+            if not any(ref["path"] == backend
+                       and (ref["sha256"], files.get(backend)) == _MODEL_HARDWARE_BACKEND_TRANSITION
+                       for ref in before["evidence"]):
+                continue
+            allowed_paths = {backend}
         if (not changed or not gap_paths <= changed
                 or not changed <= allowed_paths
                 or any((g["stage"], g["gap"]) != ("source_semantics", "SOURCE_SEMANTICS_CHANGED") for g in selected)):
@@ -6535,7 +6687,7 @@ _TRANSACTION_TEST_VERIFIER_SOURCES = {
 
 
 _HARNESS_ADMISSION_TEST_SOURCES = {
-    "tests/test_package_harness_applicability.py": "sha256:9e0c96394c423947f40526a7366d6a7f5b58868efdb0734b1716198079aa9870",
+    "tests/test_package_harness_applicability.py": "sha256:a4b68dc9970790745c313632d49a9f863a9f7056ca821520c5410133a2929d9a",
     "tests/test_package_original_kind_catalog_scripts_examples.py": "sha256:6401cf1faa40bf449f4abd70df8b9aa36c9e6197a36866001fd6f4ee4e588d39",
     "tests/test_package_semantic_ownership_scripts_examples.py": "sha256:e801f2c550ad68ccde0df08a14c09dd7c6e55ed41cdd822cd8a43932b22ca56c",
     "tests/test_package_semantic_ownership_tests_fixtures.py": "sha256:201fb70365ddf53ab4e0bab4085f94860ffbaf3dcef5823b3a53537a210ecc3e",
@@ -6607,6 +6759,21 @@ _REVIEWED_PACKAGE_REPAIR_TEST_SOURCES = {
     },
     ("vstd-package-self-polish-assets", "sha256:5a9991e91eadfe29b42af1492180a4f5bb10b30e28bbd201ec31176f9871661c"): {
         "src/verifier/standard/SELF_POLISH_TIERS.md": "sha256:d4ddd9df7cdf52a47a253f66a942e370c04c49cde5834f5db106e39476c69895",
+    },
+    # The Tier 3 specimen test expects the MODEL-3.2 positive case to follow the
+    # declared Linux backend's availability; the VERIFIER answer is unchanged.
+    ("vstd-test-polish-regressions", "sha256:94b2ec1ac1a5017212c97e3a5c99b678f55380f75893257e9a9de62be2da70ca"): {
+        "tests/test_self_polish_native_tier3_cases.py": "sha256:977047781cbd97ae834c514e67d8ded614ba73970f86de513f25c209a82bc4a8",
+    },
+    # The MODEL-3.2 hardware tests add the Linux address-space backend cases and
+    # make the Windows-logic cases portable; the VERIFIER answer is unchanged.
+    ("vstd-test-current-object-regressions", "sha256:96d6c716f772fe9c2f870bb2786c963115a9d8b6b342d60f65fe043117232257"): {
+        "tests/test_current_model_hardware_observation.py": "sha256:b2636e41fe0ea18620ac1688f4667d019426cbc34b439f8bb9a9262d4bf516e9",
+    },
+    # The MODEL-3.2 statics bullet now names the declared Windows or Linux
+    # backend; the owner's VERIFIER answer and evidence set are unchanged.
+    ("vstd-package-self-polish-assets", "sha256:f21ef3c589fc6dd1c07dae928b299f9ffe68f562a2f05f840443b1fe18912a7f"): {
+        "src/verifier/standard/SELF_POLISH_STATICS.md": "sha256:45f2dadad1966d48213322ef785aa1b03d18f398decad7a7096157c65951a1f5",
     },
     ("vstd-test-namespace-admission-regressions", "sha256:6331feea4c205bd1bc215bbb0a63691f6c7f93292c27887f2859e540e9cfcfa3"): {
         "tests/test_namespace_closure.py": "sha256:883bcef76cc9e91f7b63ce9857c9bbc461ba15d4aa3cc423f6b650d1615dc35d",
@@ -6680,6 +6847,19 @@ _PAIRED_FIXTURE_LAUNCH_CENSUS_ADMISSION_SOURCES = {
 }
 
 
+# The MODEL-3.2 Linux backend adds one reviewed child launch (the harness test
+# now counts 47 rows and names it) and re-pins two census tests.  The
+# admission-test VERIFIER answer is unchanged.
+_MODEL_HARDWARE_LINUX_ADMISSION_TEST_SOURCES = {
+    "tests/test_package_harness_applicability.py":
+        "sha256:a4b68dc9970790745c313632d49a9f863a9f7056ca821520c5410133a2929d9a",
+    "tests/test_package_semantic_ownership_tests_fixtures.py":
+        "sha256:201fb70365ddf53ab4e0bab4085f94860ffbaf3dcef5823b3a53537a210ecc3e",
+    "tests/test_package_semantic_review_partitions.py":
+        "sha256:4bc5d9d5e75006d3adb15a56c7b12eab5d3ec5897c528742352833f17ef4c525",
+}
+
+
 _SEMANTIC_ADMISSION_REPAIR_TEST_SOURCES = {
     **_RECIPROCAL_DOCUMENTARY_ADMISSION_TEST_SOURCES,
     "tests/test_package_admission_semantic_review_replay.py": "sha256:779901a58578f87f7f8f3726607934c5209310b8229de5749fe4e7a71b1252e5",
@@ -6723,6 +6903,10 @@ _TIER4_CLOSURE_ADMISSION_TEST_SOURCES = {
 
 
 def _reviewed_test_primary_sources(owner, kind, prior, changed=None):
+    if (owner == "vstd-test-namespace-admission-regressions" and kind == "VERIFIER"
+            and prior == "sha256:7a197be7c93aac031fec3e0e42a1b6f93b0bb9661bb2f00b136a03ecbbfbeb71"
+            and changed in (None, set(_MODEL_HARDWARE_LINUX_ADMISSION_TEST_SOURCES))):
+        return _MODEL_HARDWARE_LINUX_ADMISSION_TEST_SOURCES
     if (owner == "vstd-test-namespace-admission-regressions" and kind == "VERIFIER"
             and prior == "sha256:d5c53ae33c597e92145e0c598a9851d6c0a7de695556fd7b3d246ec8b268f10a"
             and changed in (None, set(_TIER4_CLOSURE_ADMISSION_TEST_SOURCES))):
@@ -7193,6 +7377,16 @@ _CASE_CORPUS_REOPENINGS = {
     "POLICY": ("sha256:176976146c36b1c1b4eca9cba18d25f5320c44366735e82ccc5f5ebbbbf9c04d", "sha256:e32cfc1bd0f7afc914517a44cac20047a4ed2c12dd6e17625fdff8b6204b5e0f"),
     "SENSOR": ("sha256:9a74c9464a4b36daa6a62bd15521f84509b21dba788fd21ba39873dc423f81e6", "sha256:287d6c80732fcf1cc6f34d7251d66a8253536e953da1a7ef3f7c6aa0d5586c03"),
     "TRANSACTION": ("sha256:f509f9844f12d1c63b3fc27e65319555f057a00ea19fff8dba55c2bd2a7d8d8f", "sha256:751c4fe59ecf37a9c89f6e95ca3ae184297fe10ddb16966ebf324307992c341c"),
+}
+
+# The Tier 3 case builder now emits the MODEL-3.2 specimen for the declared
+# Linux reference backend.  The corpus roles' reasons and evidence path are
+# unchanged; only the builder's bytes move.
+_CASE_CORPUS_LINUX_BACKEND_SUCCESSORS = {
+    "MEASUREMENT": ("sha256:a317cf4397a8bdf0c7da72d71fef482c62eed7f42ac61840997f5843ab145fca", "sha256:11d39965f0bcc1686c2d8cd6f52794badc17526cbb08b360762f9b1bf41153e2"),
+    "POLICY": ("sha256:e32cfc1bd0f7afc914517a44cac20047a4ed2c12dd6e17625fdff8b6204b5e0f", "sha256:cfb7ea466a0a8a303cda791958b4b5d816c1ff1fc04d6212eb82287d4251ffca"),
+    "SENSOR": ("sha256:287d6c80732fcf1cc6f34d7251d66a8253536e953da1a7ef3f7c6aa0d5586c03", "sha256:aff1fffadb7cf311792ae6aacc01332349fd6e6fd819ad008d4640f3567199b4"),
+    "TRANSACTION": ("sha256:751c4fe59ecf37a9c89f6e95ca3ae184297fe10ddb16966ebf324307992c341c", "sha256:3715e1017ce3b794634d410800bd22c659d85564a13ef49ee4124164c0840480"),
 }
 
 _SELF_POLISH_ROLE_REOPENINGS = {
@@ -9514,6 +9708,8 @@ def _readopt_test_and_materializer_classifications(root, rows, previous, files, 
             pairs = [script_reopenings[owner][kind]]
             if owner == "vstd-self-polish-case-materializer":
                 pairs.append(_CASE_MATERIALIZER_REFERENCE_RUNTIME_SUCCESSORS[kind])
+            if owner == "vstd-self-polish-native-case-corpus" and kind in _CASE_CORPUS_LINUX_BACKEND_SUCCESSORS:
+                pairs.append(_CASE_CORPUS_LINUX_BACKEND_SUCCESSORS[kind])
             successors = next((after for before, after in pairs if value_digest(old) == before), None)
             if successors is None:
                 continue
@@ -12140,8 +12336,12 @@ _SOURCE_SUCCESSOR_FAMILY_REVIEWS = {
          "src/verifier/runtime/package_original_kind_catalog_experiments_hardware.py",
          "src/verifier/runtime/package_original_kind_catalog_python_apps_public_cli.py",
          "src/verifier/runtime/package_original_kind_catalog_repository_assets.py",
+         "src/verifier/runtime/package_original_kind_catalog_retained.py",
          "src/verifier/runtime/package_original_kind_catalog_runtime.py",
-         "src/verifier/runtime/package_original_kind_catalog_scripts_examples.py"),
+         "src/verifier/runtime/package_original_kind_catalog_scripts_examples.py",
+         # The MODEL-3.2 backend rewords the computation review's MODEL declarations
+         # and re-pins the retained profile's sources; the policy role is unchanged.
+         "src/verifier/runtime/package_original_review_computation.py"),
     ),
     "vstd-package-polish-controller": (
         package_semantic_review_polish,
@@ -12273,6 +12473,107 @@ def _readopt_source_successor_family_reviews(root, previous, rows, files, gaps, 
             gap["obligations"] = [name for name in gap["obligations"] if name not in renewed]
             if renewed:
                 gap["readopted_obligations"] = sorted({*gap.get("readopted_obligations", ()), *renewed})
+
+
+# MODEL-3.2 gained a Linux address-space backend beside the Windows Job Object.
+# The exact-source computation review was re-read for the new contract bytes:
+# MEASUREMENT, SENSOR and ACTUATOR now name the declared backend, the TRANSACTION,
+# POLICY and PROTOCOL declarations name both backends, and every status and
+# evidence denominator is unchanged.  Only answers reopened solely by this one
+# reviewed source transition are re-derived from the installed review.
+_MODEL_HARDWARE_BACKEND_OWNER = "vstd-model"
+_MODEL_HARDWARE_BACKEND_PATH = "src/verifier/domains/contracts/model_hardware_observation.py"
+_MODEL_HARDWARE_BACKEND_TRANSITION = (
+    "sha256:10b569f2098caf2d89abe2b882b6243275b89ec587630f2f73e583e293e0f97b",  # predecessor pin
+    "sha256:d31ba36bf877020af2fe7613071ba87d15f50dbd8958327bd6d8a47d0800eb6a",
+)
+_MODEL_HARDWARE_BACKEND_REVIEW_KINDS = frozenset({
+    "ACTUATOR", "ASSET", "CONTROLLER", "FINBOT", "LEDGER", "MARKET",
+    "MEASUREMENT", "POLICY", "PROTOCOL", "SENSOR", "TRANSACTION",
+})
+_MODEL_HARDWARE_BACKEND_PRODUCER = "model hardware backend source review"
+
+
+def _readopt_model_hardware_backend_review(root, previous, rows, files, gaps, reviewed):
+    """Re-derive computation-review answers reopened only by the backend transition."""
+    owner, path = _MODEL_HARDWARE_BACKEND_OWNER, _MODEL_HARDWARE_BACKEND_PATH
+    old_sha, new_sha = _MODEL_HARDWARE_BACKEND_TRANSITION
+    row, prior = rows.get(owner), previous.get(owner)
+    if row is None or prior is None or row.get("kind") != prior.get("kind"):
+        return
+    selected = [gap for gap in gaps if gap["object_id"] == owner]
+    if (not selected
+            or any(gap["path"] != path
+                   or (gap.get("stage"), gap.get("gap")) != ("source_semantics", "SOURCE_SEMANTICS_CHANGED")
+                   for gap in selected)
+            or files.get(path) != new_sha or bytes_digest((root / path).read_bytes()) != new_sha
+            or not any(ref["path"] == path and ref["sha256"] == old_sha
+                       for cell in prior["classification"].values() for ref in cell.get("evidence", ()))):
+        return
+    paths = {surface[5:] for surface in row["surfaces"] if surface.startswith("file:")}
+    if (paths != {surface[5:] for surface in prior["surfaces"] if surface.startswith("file:")}
+            or any("file:" + owned in other["surfaces"] for identifier, other in rows.items()
+                   if identifier != owner for owned in paths)):
+        return
+    marker = {"status": "UNRESOLVED", "evidence": [],
+              "reason": f"Reopened: the semantics of {path} changed after this answer was reviewed, "
+                        "so it is not inherited and must be reviewed again."}
+    reopened_kinds = set().union(*(gap["classifications"] for gap in selected)) & _MODEL_HARDWARE_BACKEND_REVIEW_KINDS
+    reopened_names = set().union(*(gap["obligations"] for gap in selected))
+    # An earlier carry-over may already have restored a reopened role with its
+    # prior wording.  Those cells are re-derived too, because the prior wording
+    # named only the Windows backend; only an exact prior-meaning cell qualifies.
+    carried = set().union(*(gap.get("readopted_classifications", ()) for gap in selected)) & _MODEL_HARDWARE_BACKEND_REVIEW_KINDS
+    carried_names = set().union(*(gap.get("readopted_obligations", ()) for gap in selected))
+
+    def _meaning(cell):
+        return {**cell, "evidence": [ref["path"] for ref in cell.get("evidence", ())]}
+    family = package_original_review_computation
+    suffix = _PACKAGE_REVIEW_OBLIGATION_SUFFIXES[family]
+    seed = {**row, "classification": {}, "obligations": {}}
+    restored, renewed = set(), set()
+    for kind in sorted(reopened_kinds | carried):
+        old = prior["classification"].get(kind)
+        if type(old) is not dict:
+            continue
+        current_cell = row["classification"].get(kind)
+        proof = _canonical_review_selection(root, seed, files, family, kind,
+                                            "PACKAGE_MODEL_HARDWARE_BACKEND", refresh_reviewed=True)
+        decision = proof["decision"]
+        # A carried cell qualifies only with its exact prior meaning, or as the
+        # exact re-derived answer an earlier source review already installed.
+        if current_cell != marker and not (kind in carried and type(current_cell) is dict
+                                           and (_meaning(current_cell) == _meaning(old)
+                                                or current_cell == decision)):
+            continue
+        if (decision["status"] != old.get("status")
+                or [ref["path"] for ref in decision["evidence"]] != [ref["path"] for ref in old.get("evidence", ())]
+                or any(files.get(ref["path"]) != ref["sha256"] for ref in decision["evidence"])):
+            continue
+        row["classification"][kind] = deepcopy(decision)
+        _remember_reviewed_classification(reviewed, owner, kind, decision, _MODEL_HARDWARE_BACKEND_PRODUCER)
+        restored.add(kind)
+        for name, answer in proof["bindings"].items():
+            current = row["obligations"].get(name)
+            earlier = prior["obligations"].get(name)
+            blank = {"reason": "", "evidence": [], "declaration": dict.fromkeys(answer["declaration"], "")}
+            renewed_binding = {**answer, "reason": decision["reason"] + suffix}
+            if (name in carried_names and current == renewed_binding):
+                renewed.add(name)
+                continue
+            if ((name in reopened_names and type(current) is dict and current == blank)
+                    or (name in carried_names and type(current) is dict and type(earlier) is dict
+                        and _meaning(current) == _meaning(earlier))):
+                row["obligations"][name] = {**deepcopy(answer), "reason": decision["reason"] + suffix}
+                renewed.add(name)
+    for gap in selected:
+        back = set(gap["classifications"]) & restored
+        gap["classifications"] = [kind for kind in gap["classifications"] if kind not in back]
+        if back:
+            gap["readopted_classifications"] = sorted({*gap.get("readopted_classifications", ()), *back})
+        gap["obligations"] = [name for name in gap["obligations"] if name not in renewed]
+        if renewed:
+            gap["readopted_obligations"] = sorted({*gap.get("readopted_obligations", ()), *renewed})
 
 
 # The generic accelerator sensor's hand-reviewed answers cite its three owned adapters.
@@ -13677,6 +13978,9 @@ def migrate(
         _readopt_package_object_retention(root, rows, previous, files, reopened_gaps, reviewed_classifications)
         _readopt_package_object_retention(root, rows, previous, files, reopened_gaps, reviewed_classifications,
                                          owner="vstd-simulation")
+        _readopt_package_object_retention(root, rows, previous, files, reopened_gaps, reviewed_classifications,
+                                         owner=_MODEL_HARDWARE_BACKEND_OWNER)
+        _readopt_model_hardware_backend_review(root, previous, rows, files, reopened_gaps, reviewed_classifications)
         _readopt_controller_source_roles(root, rows, previous, files, reopened_gaps, reviewed_classifications)
         _readopt_semantic_review_policy_primary(root, rows, previous, files, reopened_gaps, reviewed_classifications)
         _readopt_sim_measurement_sources(root, previous, rows, files, reopened_gaps, reviewed_classifications)

@@ -5,6 +5,7 @@ import base64
 import hashlib
 import json
 import pathlib
+import platform
 import zlib
 from collections.abc import Callable
 from copy import deepcopy
@@ -55,6 +56,10 @@ from verifier.runtime import self_polish_native_adapters as adapters
 from verifier.runtime import self_polish_native_tier3_cases as tier3_cases
 
 
+_MODEL_HARDWARE_POSITIVE = (
+    "UNKNOWN" if not model_hardware_observation._supported_linux_platform()
+    else "PASS" if platform.machine() == "x86_64" else "FAIL"
+)
 _MECHANISM_MODULES = {
     module.__name__: module
     for module in (
@@ -388,7 +393,10 @@ def test_tier3_extension_reproduces_native_triads() -> None:
         assert statuses["NEGATIVE"] == "FAIL"
         assert statuses["UNKNOWN"] == "UNKNOWN"
         if identifier == "MODEL:MODEL-3.2":
-            assert statuses["POSITIVE"] in {"PASS", "UNKNOWN"}
+            # The installed specimen declares the Linux x86_64 reference
+            # backend: elsewhere that backend is unavailable (UNKNOWN), and a
+            # Linux host on another machine contradicts the declaration.
+            assert statuses["POSITIVE"] == _MODEL_HARDWARE_POSITIVE
         else:
             assert statuses["POSITIVE"] == "PASS"
 

@@ -1394,7 +1394,7 @@ _HARNESS_REVIEWED_SURFACE_VECTOR = ('file:extensions/languages/pyproject.toml', 
 # The current source adds two definitions at the existing call-digest boundary.
 # Preserve every earlier surface in its original order for historical review.
 _HARNESS_AST_SOURCE = "src/verifier/runtime/package_harness_applicability.py"
-_HARNESS_AST_SOURCE_DIGEST = "sha256:af475d3394da0475c799dcff561acb5be06750d6e86cd94810881b900a6509bc"
+_HARNESS_AST_SOURCE_DIGEST = "sha256:57a0da17cfeb5570cef4cf8cb23fb717405a4a182fdc66b32b955ddf3e8178be"
 _HARNESS_AST_ANCHOR = _HARNESS_REVIEWED_SURFACE_VECTOR.index("python:" + _HARNESS_AST_SOURCE + ":_call_digest")
 _HARNESS_CURRENT_APPLICABILITY_SURFACES = (
     *_HARNESS_REVIEWED_SURFACE_VECTOR[:_HARNESS_AST_ANCHOR],
@@ -1517,8 +1517,10 @@ def _harness_source_context(
             or payload["representation_role"] != "verification-harness"):
         raise ValueError("HARNESS_OWNER_PROTECTED_LAYOUT_DIFFERS")
     declarations = package_harness_applicability.declarations_from_manifest_owner(row)
-    expected_count = 45 if current_applicability_root is None else 46
-    if (declarations is None or len(declarations) != expected_count
+    # The current path admits the 46-row denominator and, only through its exact
+    # reviewed successor digest below, the 47-row MODEL-3.2 Linux addition.
+    expected_counts = {45} if current_applicability_root is None else {46, 47}
+    if (declarations is None or len(declarations) not in expected_counts
             or package_harness_applicability.denominator_document(declarations) != payload["direct_launch_denominator"]):
         raise ValueError("HARNESS_OWNER_LAUNCH_DENOMINATOR_DIFFERS")
     protected = json.dumps(payload["direct_launch_denominator"], sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
@@ -1587,6 +1589,10 @@ def _harness_source_context(
             # fixture ledger read accept it; every launch call and line is unchanged.
             "sha256:a4dc75b884e4b652f93b8a196fad8e29fc1559586daae39e66a2039789041c96":
                 migration._PACKAGE_TIER4_CLOSURE_REASON_LAUNCH_VIEW,
+            # The MODEL-3.2 Linux backend adds its one reviewed launch (47 rows);
+            # every other launch identity, call and annotation is unchanged.
+            "sha256:d995fee6838ce3911327b0fdbc39baf36322df72c03a409b54581ad83002056a":
+                migration._PACKAGE_MODEL_HARDWARE_LINUX_LAUNCH_VIEW,
         }.get(observed_launch_digest)
         if reviewed_successor is not None:
             selected = migration._selected_retained_harness(namespace_document)

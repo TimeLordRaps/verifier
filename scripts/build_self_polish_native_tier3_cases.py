@@ -823,7 +823,10 @@ def gen_model_3_1() -> tuple[dict[str, Any], dict[str, Any], bytes]:
 
 # 17. MODEL:MODEL-3.2
 def gen_model_3_2() -> tuple[dict[str, Any], dict[str, Any], bytes]:
-    width = 512
+    # The reference runtime's Linux address-space cap also counts about 42 MiB
+    # of interpreter mappings; this width exhausts 48 MiB after admission and
+    # completes under 64 MiB, inside the admitted 8-64 MiB range.
+    width = 576
     arch = canonical_bytes({
         "input_size": width,
         "layers": [{"outputs": width, "activation": "relu"}, {"outputs": 1, "activation": "linear"}],
@@ -855,13 +858,13 @@ def gen_model_3_2() -> tuple[dict[str, Any], dict[str, Any], bytes]:
         NamespaceObject.create("space", "SPACE", {}),
         NamespaceObject.create("meaning", "OBJECT", {}),
         NamespaceObject.create("environment", "ENV", {}),
-        # The installed specimen is a Windows x64 fixture.  Binding generator
-        # bytes to the host running this script would make the registry differ
-        # across the Linux, macOS, and Windows reproduction gates.
+        # The installed specimen declares the Linux x86_64 reference runtime.
+        # Binding generator bytes to the host running this script would make
+        # the registry differ across the Linux, macOS, and Windows gates.
         NamespaceObject.create(
             "hardware", "HARDWARE", {
-                "process_backend": model_hardware_observation.BACKEND,
-                "machine": "AMD64",
+                "process_backend": model_hardware_observation.LINUX_BACKEND,
+                "machine": "x86_64",
             },
         ),
     ]
@@ -872,7 +875,7 @@ def gen_model_3_2() -> tuple[dict[str, Any], dict[str, Any], bytes]:
             "architecture_b64": base64.b64encode(arch).decode("ascii"),
             "weights_b64": base64.b64encode(weights).decode("ascii"),
             "input": [1.0] * width,
-            "expected_output": [64.0],
+            "expected_output": [width / 8],
         },
     })
     policy = model_hardware_observation.model_hardware_policy(trust_roots=["selected-open-model-and-local-job"])
@@ -882,8 +885,8 @@ def gen_model_3_2() -> tuple[dict[str, Any], dict[str, Any], bytes]:
         collection_digest=composition_digest(objects),
         evidence_ref=_digest(evidence),
         policy=policy,
-        lower_memory_bytes=18 * 1024 * 1024,
-        upper_memory_bytes=40 * 1024 * 1024,
+        lower_memory_bytes=48 * 1024 * 1024,
+        upper_memory_bytes=64 * 1024 * 1024,
         wall_seconds=5,
         trials=2,
         max_native_operations=1000000,
@@ -1788,9 +1791,9 @@ SOURCE_REVIEW_LEDGER: dict[str, dict[str, Any]] = {
     },
     "MODEL:MODEL-3.2": {
         "disposition": "ACCEPT_REPIN",
-        "change_class": ["DOC_ONLY:DOMAIN_OBLIGATIONS.md", "DOC_ONLY:NAMESPACE_OBJECTS.md", "NAMESPACE_LAYOUT_VALIDATION"],
-        "prior_mechanism_digest": "sha256:9a2ae029a09a2c39eb2bae7c6b41cb4ffa8b6caaf359db1ba9c4c928eb038ac0",
-        "reviewed_mechanism_digest": "sha256:d02939a564cb5a50d7ec212ee9ae5136d1f783ca421971647ac3840933ebd067",
+        "change_class": ["DOC_ONLY:CURRENT_MODEL_HARDWARE_OBSERVATION.md", "LINUX_ADDRESS_SPACE_BACKEND"],
+        "prior_mechanism_digest": "sha256:d02939a564cb5a50d7ec212ee9ae5136d1f783ca421971647ac3840933ebd067",
+        "reviewed_mechanism_digest": "sha256:15c3a1effd3cdef7b5795a3b39fcfa4c1f3db163a2ff0d3600995c53fd37b6ad",
     },
     "MODEL:MODEL-3.3": {
         "disposition": "ACCEPT_REPIN",

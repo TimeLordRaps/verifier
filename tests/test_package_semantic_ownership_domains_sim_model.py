@@ -51,7 +51,7 @@ EXPECTED_SHA256 = {
     "src/verifier/domains/contracts/model_checks.py": "832c411794f580e69626c88a71c0c1b4a451ea87c0429a3ffcad6ca1616c8e03",
     "src/verifier/domains/contracts/model_data_citation.py": "062b90e5764905e745e996012574631b413cefc96622e33ab1edf2f6f5c18bb2",
     "src/verifier/domains/contracts/model_data_lineage.py": "eb59369693ce9bcd6f338eacb880580f93b922276619a65179c73b695a7adf4a",
-    "src/verifier/domains/contracts/model_hardware_observation.py": "10b569f2098caf2d89abe2b882b6243275b89ec587630f2f73e583e293e0f97b",
+    "src/verifier/domains/contracts/model_hardware_observation.py": "d31ba36bf877020af2fe7613071ba87d15f50dbd8958327bd6d8a47d0800eb6a",
     "src/verifier/domains/contracts/model_quantization.py": "da17938ca763368bb31046c3d97272fb1ccc3f592804b7f3265f5bbf5080925a",
     "src/verifier/domains/contracts/model_train_citation.py": "14c25e1ded33ac0a481f02a91478f4402196296f02ac408f1adfad2962c60796",
     "src/verifier/domains/contracts/sim_checker.py": "8500764157b9af0ebf2643a09a41f0a2755fcb91a30fb525ad6724fefc7da2aa",
@@ -75,7 +75,7 @@ EXPECTED_SHA256 = {
     "src/verifier/domains/sim.py": "f47eb43833c249869416e6b6e88456e3b4712bf53e9e17eff7d7ac6b29d8fc70",
 }
 # sha256 over the sorted lines "<path> <sha256>\n" for the 26 owned paths.
-EXPECTED_CENSUS_SHA256 = "c84d834ce3e6466f068210b0cd1ea036c302f76e7a3ff5bb2d6f97086d3aa559"
+EXPECTED_CENSUS_SHA256 = "571671ae0c914622b5c5512701a0f8c654d032c487fd0c3c5ccdf2c995824e01"
 
 # object_id: (owned path, primary kind, accumulated roles, root decisions).
 GOLDEN = {

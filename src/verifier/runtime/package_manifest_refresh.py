@@ -1429,6 +1429,8 @@ _RECORDED_REVIEW_PREDECESSORS = frozenset({
     "sha256:9c643342ff9c83ecc65f6ea20c152993293287c8f91796ecd24e4a7875c058ab",
     # The native reference move before the Tier 3 specimen rebase.
     "sha256:8e736eca2cf694262334a6673b7cd6d4336526db7a2b5cd4df658feeb6969c39",
+    # The Tier 3 specimen rebase before the MODEL-3.2 Linux backend.
+    "sha256:25ff6abc46d8dcff48601bae2b26a20ffd95393de5b811219769461e4c0a5672",
 })
 
 
@@ -1606,14 +1608,20 @@ def _reviewed_standard_evidence_rebindings(root, prior_rows, current_rows, inven
     """Retain the non-documentary decisions whose sole changed input is the reviewed standard."""
     assets = package_manifest_migration.package_original_kind_catalog.repository_assets
     selected = set()
-    for scope, (owner, _, final_pin) in assets._SOURCE_REBOUND_DOCUMENT_ROWS.items():
+    rebound = dict(assets._SOURCE_REBOUND_DOCUMENT_ROWS)
+    # A reviewed standard revision registered for a scope without an earlier
+    # rebound owner reopens only its own owner; it starts from that review.
+    for scope, (_, review) in assets._MODEL_HARDWARE_LINUX_DOC_PUBLICATIONS.items():
+        rebound.setdefault(scope, (review["owner"], review["opening"], review["after"][review["owner"]]))
+    for scope, (owner, _, final_pin) in rebound.items():
         old, new = prior_rows.get(owner), current_rows.get(owner)
         if not old or not new:
             continue
         prior = (assets._PUBLISHED_STANDARD_SPEC_RECORD if scope == assets._STANDARD_SPEC_SCOPE
                  else assets._document_policy_predecessor(scope))
         prior_pin = (assets._PUBLISHED_STANDARD_SPEC_ROWS[owner] if scope == assets._STANDARD_SPEC_SCOPE
-                     else prior["owner_shapes"][owner]["prospective"])
+                     else prior["owner_shapes"][owner]["prospective"]
+                     if prior is not None and owner in prior["owner_shapes"] else None)
         publications = assets._STANDARD_SOURCE_PUBLICATIONS[scope]
         current = publications[0][0]
         for index, (descriptor, review) in enumerate(publications):
@@ -1623,7 +1631,8 @@ def _reviewed_standard_evidence_rebindings(root, prior_rows, current_rows, inven
                            else assets._document_policy_record(scope))
                 prior_pin, final_pin = review["before"][owner], review["after"][owner]
                 break
-        if not (assets._document_policy_owner_matches(old, (prior_pin,))
+        if not (prior is not None and prior_pin is not None
+                and assets._document_policy_owner_matches(old, (prior_pin,))
                 and assets._document_policy_owner_matches(new, (final_pin,))):
             continue
         paths = current["owned"][owner]
@@ -1687,7 +1696,8 @@ def _reviewed_test_partition_evidence(root, prior_rows, current_rows, inventory)
                     and reviewed is not migration._RECIPROCAL_TEST_FIXTURE_ADMISSION_SOURCES
                     and reviewed is not migration._PAIRED_FIXTURE_LAUNCH_ADMISSION_SOURCES
                     and reviewed is not migration._PAIRED_FIXTURE_LAUNCH_CENSUS_ADMISSION_SOURCES
-                    and reviewed is not migration._CONTENT_COORDINATE_ADMISSION_TEST_SOURCES):
+                    and reviewed is not migration._CONTENT_COORDINATE_ADMISSION_TEST_SOURCES
+                    and reviewed is not migration._MODEL_HARDWARE_LINUX_ADMISSION_TEST_SOURCES):
                 continue
             if any(migration._test_role_source_identity(path, (root / path).read_bytes()) != digest
                    for path, digest in reviewed.items()):
@@ -1868,6 +1878,26 @@ def _reviewed_recorded_classifications(root, prior_rows, current_rows, inventory
         for kind, prior in row["classification"].items():
             current = current_row["classification"][kind]
             key = (owner, kind)
+            if (owner == migration._MODEL_HARDWARE_BACKEND_OWNER
+                    and kind in migration._MODEL_HARDWARE_BACKEND_REVIEW_KINDS
+                    and kind in reopened.get(owner, ((), ()))[0]
+                    and producers.get(key) == (migration._MODEL_HARDWARE_BACKEND_PRODUCER, migration.value_digest(
+                        {**current, "reason": migration._compiled_classification_reason(current["status"], current["reason"])}))
+                    and inventory.get(migration._MODEL_HARDWARE_BACKEND_PATH) == migration._MODEL_HARDWARE_BACKEND_TRANSITION[1]
+                    and prior["status"] == current["status"]
+                    and _evidence_paths(prior["evidence"]) == _evidence_paths(current["evidence"])
+                    and _bound_to_source(current, inventory)):
+                # The installed computation review must reproduce every byte of
+                # the re-derived answer from current sources.
+                answer = migration._canonical_review_selection(
+                    root, {**current_row, "classification": {}, "obligations": {}},
+                    inventory, migration.package_original_review_computation, kind,
+                    "RECORDED_MODEL_HARDWARE_BACKEND", refresh_reviewed=True,
+                )["decision"]
+                if current in (answer, {**answer, "reason": migration._compiled_classification_reason(
+                        answer["status"], answer["reason"])}):
+                    selected.add(key)
+                continue
             if (prdel_partition_successor
                     and kind not in prdel_scope["role_boundaries"]
                     and kind in reopened.get(owner, ((), ()))[0]
@@ -1981,7 +2011,8 @@ def _reviewed_recorded_classifications(root, prior_rows, current_rows, inventory
                             (migration._CASE_MATERIALIZER_REOPENINGS.get(kind),
                              migration._CASE_MATERIALIZER_REFERENCE_RUNTIME_SUCCESSORS.get(kind))
                             if owner == "vstd-self-polish-case-materializer"
-                            else (migration._CASE_CORPUS_REOPENINGS.get(kind),))
+                            else (migration._CASE_CORPUS_REOPENINGS.get(kind),
+                                  migration._CASE_CORPUS_LINUX_BACKEND_SUCCESSORS.get(kind)))
                         and producer == ("materializer script review", migration.value_digest(current))
                         and _bound_to_source(current, inventory)):
                     selected.add(key)
@@ -2539,6 +2570,7 @@ def _reviewed_recorded_obligations(root, prior_rows, current_rows, inventory, re
         "vstd-core-mechanism-executor": operations,
         "vstd-package-worker-exchange": operations,
         "vstd-transaction-execution-coordinator": operations,
+        migration._MODEL_HARDWARE_BACKEND_OWNER: migration.package_original_review_computation,
     }
     prdel_owner = migration.package_original_kind_catalog.repository_assets._PRDEL_PROFILE_OWNER
     if (prdel_owner in prior_rows and prdel_owner in current_rows
@@ -2849,6 +2881,15 @@ def _require_non_weakening(
                     "harness_object_id": "vstd-harness",
                 }
             )
+    if package_manifest_migration._is_reviewed_obligation_denominator_transition(
+        prior_retained, next_retained
+    ):
+        # Only the reviewed Tier-zero obligation denominator successor may
+        # replace its exact predecessor; every other retained field still
+        # has to be identical.
+        prior_retained["obligation_denominator"] = deepcopy(
+            next_retained["obligation_denominator"]
+        )
     if prior_retained != next_retained:
         raise ManifestRefreshError(
             "MANIFEST_REFRESH_RETAINED_CONTRACT_CHANGED", status="FAIL"

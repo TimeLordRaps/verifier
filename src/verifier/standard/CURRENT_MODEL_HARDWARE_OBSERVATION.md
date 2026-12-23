@@ -17,10 +17,18 @@ network checker. The selected input vector and expected output are retained.
 The canonical certificate also retains the raw weight bytes, so only models
 independently authorized for this disclosure belong on a public surface.
 
-On Windows CPython, the installed fixed worker executes this one selected
-workload in a child process under an operating-system Job Object. The job-wide
-committed-memory caps are queried before the suspended child is resumed;
-the wall deadline and owned-job cleanup are observed. A selected lower cap
+The selected HARDWARE operand declares one process backend, and only that
+backend is used. On Windows CPython, the installed fixed worker executes this
+one selected workload in a child process under an operating-system Job Object.
+The job-wide committed-memory caps are queried before the suspended child is
+resumed; the wall deadline and owned-job cleanup are observed. On Linux
+CPython, the child is forked into a new session, limited by the kernel's
+per-process virtual address-space limit (`RLIMIT_AS`) with core files
+disabled, and stopped before it starts the worker. The applied limits are read
+from `/proc/<pid>/limits` before the child is resumed; the wall deadline and
+cleanup of the child's whole process group are observed. An address-space cap
+also counts the interpreter's own mappings, so a Linux lower cap must leave
+room to start the worker. A selected lower cap
 must produce a structured resource-exhaustion result after worker admission,
 while a selected higher cap must complete with the exact selected output.
 Each pair is repeated the selected finite number of trials. Lower and higher
@@ -31,14 +39,15 @@ at most three trials and five seconds per child are admitted.
 `PASS` establishes that this exact installed source, runtime, input and
 fixed worker reproduced the selected observed bracket. A lower cap that
 completes the workload or an upper-cap output that differs refutes the
-selected bracket. Missing evidence, unsupported platforms, ambiguous child
-failure, missing resource-limit confirmation or interrupted cleanup remains
-`UNKNOWN`. Recheck reruns the child and requires exact canonical certificate
+selected bracket. Missing evidence, an unavailable declared backend,
+unsupported platforms, ambiguous child failure, missing resource-limit
+confirmation or interrupted cleanup remains `UNKNOWN`. Recheck reruns the child and requires exact canonical certificate
 reproduction; another machine or changed runtime may not reproduce it.
 
 The observation is an empirical bracket for the whole Python replay process,
 including imports and JSON parsing. It is neither the model's intrinsic
-minimum memory nor an allocator-independent byte threshold. The selected
+minimum memory nor an allocator-independent byte threshold, and the two
+backends' byte counts are not comparable. The selected
 HARDWARE operand is compared with the local backend and machine declaration,
 but no physical-device identity or sensor authenticity is established.
 Resident memory, storage, graphics processors, quantum processors, other

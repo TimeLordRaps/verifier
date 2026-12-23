@@ -2,8 +2,9 @@
 
 MODEL is the model reproducibility object. Verifier Standard (VSTD);
 JavaScript Object Notation (JSON); Secure Hash Algorithm 256-bit (SHA-256).
-MiB means 1,048,576 bytes. Memory caps count committed job bytes; wall caps
-count seconds. This is not a minimum or cross-runtime hardware claim.
+MiB means 1,048,576 bytes. Windows memory caps count committed job bytes;
+Linux memory caps count the child's virtual address space; wall caps count
+seconds. This is not a minimum or cross-runtime hardware claim.
 """
 from __future__ import annotations
 
@@ -24,18 +25,30 @@ from verifier.domains.contracts import model_hardware_observation as observation
 
 # Keep import admission below the selected lower cap; the larger workload
 # must exhaust within the admitted worker rather than during Python imports.
+def dense_model(width: int) -> tuple[bytes, bytes]:
+    return canonical_bytes({
+        "input_size": width,
+        "layers": [{"outputs": width, "activation": "relu"},
+                   {"outputs": 1, "activation": "linear"}],
+        "arithmetic": "python-binary64",
+    }), canonical_bytes([
+        {"weight": [[0.125] * width for _ in range(width)],
+         "bias": [0.0] * width},
+        {"weight": [[1.0 / width] * width], "bias": [0.0]},
+    ])
+
+
 WIDTH = 512
-ARCHITECTURE = canonical_bytes({
-    "input_size": WIDTH,
-    "layers": [{"outputs": WIDTH, "activation": "relu"},
-               {"outputs": 1, "activation": "linear"}],
-    "arithmetic": "python-binary64",
-})
-WEIGHTS = canonical_bytes([
-    {"weight": [[0.125] * WIDTH for _ in range(WIDTH)],
-     "bias": [0.0] * WIDTH},
-    {"weight": [[1.0 / WIDTH] * WIDTH], "bias": [0.0]},
-])
+ARCHITECTURE, WEIGHTS = dense_model(WIDTH)
+# A Linux address-space cap also counts the interpreter's own mappings, which
+# need about 42 MiB before the worker is admitted. This wider workload keeps
+# the selected 48 MiB lower cap above that floor and still exhausts it.
+LINUX_WIDTH = 576
+LINUX_ARCHITECTURE, LINUX_WEIGHTS = dense_model(LINUX_WIDTH)
+LINUX_ONLY = pytest.mark.skipif(
+    not observation._supported_linux_platform(),
+    reason="OS_CAPABILITY_GUARD: Linux address-space process containment unavailable on this host",
+)
 
 
 def digest(data: bytes) -> str:
@@ -47,10 +60,18 @@ def selected(*, lower_mib: int = 18, upper_mib: int = 40,
              retained_weights: bytes = WEIGHTS,
              expected_output: list[float] | None = None,
              inputs_present: bool = True,
-             hardware_machine: str | None = None):
+             hardware_machine: str | None = None,
+             backend: str | None = None):
+    linux = backend == observation.LINUX_BACKEND
+    width = LINUX_WIDTH if linux else WIDTH
+    architecture = LINUX_ARCHITECTURE if linux else ARCHITECTURE
+    if linux and declared_weights is WEIGHTS:
+        declared_weights = LINUX_WEIGHTS
+    if linux and retained_weights is WEIGHTS:
+        retained_weights = LINUX_WEIGHTS
     subject = NamespaceObject.create("model-root", "MODEL", {
-        "architecture_bytes_sha256": digest(ARCHITECTURE),
-        "architecture_byte_length": len(ARCHITECTURE),
+        "architecture_bytes_sha256": digest(architecture),
+        "architecture_byte_length": len(architecture),
         "weights_bytes_sha256": digest(declared_weights),
         "weights_byte_length": len(declared_weights),
     }, {
@@ -62,7 +83,7 @@ def selected(*, lower_mib: int = 18, upper_mib: int = 40,
     objects = [
         subject,
         NamespaceObject.create("architecture", "ARCH", {
-            "artifact_bytes_sha256": digest(ARCHITECTURE),
+            "artifact_bytes_sha256": digest(architecture),
         }),
         NamespaceObject.create("dataset", "DATA", {}),
         NamespaceObject.create("benchmark", "BENCH", {}, {
@@ -82,7 +103,7 @@ def selected(*, lower_mib: int = 18, upper_mib: int = 40,
         NamespaceObject.create("meaning", "OBJECT", {}),
         NamespaceObject.create("environment", "ENV", {}),
         NamespaceObject.create("hardware", "HARDWARE", {
-            "process_backend": observation.BACKEND,
+            "process_backend": observation.BACKEND if backend is None else backend,
             "machine": platform.machine() if hardware_machine is None else hardware_machine,
         }),
     ]
@@ -90,10 +111,11 @@ def selected(*, lower_mib: int = 18, upper_mib: int = 40,
         "schema_version": observation.EVIDENCE_VERSION,
         "objects": [item.to_dict() for item in objects],
         "inputs": {
-            "architecture_b64": base64.b64encode(ARCHITECTURE).decode("ascii"),
+            "architecture_b64": base64.b64encode(architecture).decode("ascii"),
             "weights_b64": base64.b64encode(retained_weights).decode("ascii"),
-            "input": [1.0] * WIDTH,
-            "expected_output": [64.0] if expected_output is None else expected_output,
+            "input": [1.0] * width,
+            "expected_output": ([width / 8] if expected_output is None
+                                else expected_output),
         } if inputs_present else None,
     })
     policy = observation.model_hardware_policy(
@@ -277,6 +299,7 @@ def test_unestablished_enforcement_never_passes(monkeypatch, change):
         }
         value.update(change)
         return value
+    monkeypatch.setattr(observation, "_supported_platform", lambda: True)
     monkeypatch.setattr(observation, "_run_windows", unverified)
     assert replay(request, policy, evidence)[1]["status"] == "UNKNOWN"
     # Build and independent recheck each stop after the first invalid job.
@@ -285,8 +308,118 @@ def test_unestablished_enforcement_never_passes(monkeypatch, change):
 
 def test_selected_hardware_declaration_mismatch_fails_before_dispatch(monkeypatch):
     request, policy, evidence = selected(hardware_machine="different-machine")
+    monkeypatch.setattr(observation, "_supported_platform", lambda: True)
     monkeypatch.setattr(observation, "_run_windows", lambda *a, **k: pytest.fail("dispatched"))
     assert replay(request, policy, evidence)[1]["status"] == "FAIL"
+
+
+def test_undeclared_process_backend_fails_before_dispatch(monkeypatch):
+    request, policy, evidence = selected(backend="other-native-kernel-1")
+    monkeypatch.setattr(observation, "_supported_platform", lambda: True)
+    monkeypatch.setattr(observation, "_supported_linux_platform", lambda: True)
+    monkeypatch.setattr(observation, "_run_windows", lambda *a, **k: pytest.fail("dispatched"))
+    monkeypatch.setattr(observation, "_run_linux", lambda *a, **k: pytest.fail("dispatched"))
+    assert replay(request, policy, evidence)[1]["status"] == "FAIL"
+
+
+def test_declared_linux_backend_unavailable_remains_unknown(monkeypatch):
+    request, policy, evidence = selected(
+        backend=observation.LINUX_BACKEND, lower_mib=48, upper_mib=64,
+    )
+    monkeypatch.setattr(observation, "_supported_linux_platform", lambda: False)
+    monkeypatch.setattr(observation, "_run_windows", lambda *a, **k: pytest.fail("dispatched"))
+    monkeypatch.setattr(observation, "_run_linux", lambda *a, **k: pytest.fail("dispatched"))
+    assert replay(request, policy, evidence)[1]["status"] == "UNKNOWN"
+
+
+@pytest.mark.parametrize("change", [
+    {"limits_verified_before_resume": False},
+    {"owned_group_empty": False},
+    {"output_exhausted": True},
+    {"applied_limits": {"address_space_bytes": 1, "core_file_bytes": 0}},
+    {"applied_limits": {"job_committed_memory_bytes": 48 * 1024 * 1024,
+                        "job_limit_flags": 0x2200}},
+])
+def test_unestablished_linux_enforcement_never_passes(monkeypatch, change):
+    request, policy, evidence = selected(
+        backend=observation.LINUX_BACKEND, lower_mib=48, upper_mib=64,
+    )
+    calls = []
+    def unverified(*args, **kwargs):
+        calls.append(args[2])
+        value = {
+            "applied_limits": {"address_space_bytes": args[2], "core_file_bytes": 0},
+            "limits_verified_before_resume": True,
+            "owned_group_empty": True,
+            "timed_out": False, "output_exhausted": False,
+            "exit_code": 0,
+            "stdout": b'{"status":"RESOURCE_EXHAUSTED"}',
+            "stderr": b"",
+        }
+        value.update(change)
+        return value
+    monkeypatch.setattr(observation, "_supported_linux_platform", lambda: True)
+    monkeypatch.setattr(observation, "_run_windows", lambda *a, **k: pytest.fail("dispatched"))
+    monkeypatch.setattr(observation, "_run_linux", unverified)
+    assert replay(request, policy, evidence)[1]["status"] == "UNKNOWN"
+    assert calls == [request["lower_memory_bytes"]] * 2
+
+
+@LINUX_ONLY
+def test_real_linux_execution_observes_one_selected_memory_bracket():
+    request, policy, evidence = selected(
+        backend=observation.LINUX_BACKEND, lower_mib=48, upper_mib=64,
+    )
+    certificate, result = replay(request, policy, evidence)
+    assert result["status"] == "PASS"
+    assert result["evaluation"]["observations"]["backend"] == observation.LINUX_BACKEND
+    assert result["minimum_required_memory"] == "NOT_ESTABLISHED"
+    assert certificate == observation.build_model_hardware_certificate(
+        request, evidence, policy=policy,
+    )
+
+
+@LINUX_ONLY
+def test_real_linux_lower_cap_that_succeeds_refutes_selected_bracket():
+    result = replay(*selected(
+        backend=observation.LINUX_BACKEND, lower_mib=60, upper_mib=64,
+    ))[1]
+    assert result["status"] == "FAIL"
+    assert "lower cap did not exhaust" in result["evaluation"]["details"]
+
+
+@LINUX_ONLY
+def test_real_linux_output_disagreement_refutes_selected_run():
+    assert replay(*selected(
+        backend=observation.LINUX_BACKEND, lower_mib=48, upper_mib=64,
+        expected_output=[0.0],
+    ))[1]["status"] == "FAIL"
+
+
+@LINUX_ONLY
+def test_real_linux_cap_below_interpreter_admission_is_not_a_refutation():
+    # Too small to start the interpreter: ambiguous, never a resource bracket.
+    result = replay(*selected(
+        backend=observation.LINUX_BACKEND, lower_mib=8, upper_mib=64,
+    ))[1]
+    assert result["status"] == "UNKNOWN"
+
+
+@LINUX_ONLY
+def test_linux_runner_verifies_limits_and_kills_the_whole_group():
+    import sys
+    run = observation._run_linux(
+        [sys.executable, "-I", "-S", "-B", "-u", "-c",
+         "import subprocess,time;subprocess.Popen(['sleep','30']);time.sleep(30)"],
+        b"", 64 * 1024 * 1024, 0.5,
+    )
+    assert run["timed_out"] is True
+    assert run["limits_verified_before_resume"] is True
+    assert run["applied_limits"] == {
+        "address_space_bytes": 64 * 1024 * 1024, "core_file_bytes": 0,
+    }
+    assert run["owned_group_empty"] is True
+    assert run["lifetime_process_identity_census"] == "NOT_ESTABLISHED"
 
 
 @pytest.mark.parametrize("change", [

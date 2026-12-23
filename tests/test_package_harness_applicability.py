@@ -106,6 +106,12 @@ REASONING_LAUNCH_IDS = frozenset({
 })
 
 
+MODEL_HARDWARE_LINUX_LAUNCH_ID = (
+    "src/verifier/domains/contracts/model_hardware_observation.py|"
+    "scope=<module>.<locals>._run_linux|callee=subprocess.Popen|ordinal=1"
+)
+
+
 def _catalog_by_id() -> dict[str, dict]:
     return {row["launch_id"]: row for row in harness.PACKAGE_LAUNCH_DECLARATIONS}
 
@@ -140,15 +146,15 @@ def _mutant_tree(tmp_path: Path, relative: str, old: str, new: str) -> tuple[Pat
     return root, scoped
 
 
-def test_current_package_has_exact_reviewed_46_direct_launch_denominator() -> None:
+def test_current_package_has_exact_reviewed_47_direct_launch_denominator() -> None:
     report = harness.assess_repository(ROOT)
     assert report["status"] == "PASS", report["findings"]
-    assert report["declared_launch_count"] == report["discovered_launch_count"] == 46
-    assert report["ordinary_launch_count"] == 40
+    assert report["declared_launch_count"] == report["discovered_launch_count"] == 47
+    assert report["ordinary_launch_count"] == 41
     assert report["embedded_launch_count"] == 6
     assert report["profile"] == "verifier-self-direct-python-launches-1"
     assert report["applicability"] == "VERIFIER_SELF_ONLY"
-    assert len(harness.PACKAGE_LAUNCH_DECLARATIONS) == 46
+    assert len(harness.PACKAGE_LAUNCH_DECLARATIONS) == 47
     assert all(row["necessity_reason"].strip() for row in harness.PACKAGE_LAUNCH_DECLARATIONS)
     assert all(row["unobserved_gaps"] for row in harness.PACKAGE_LAUNCH_DECLARATIONS)
     # The removed capture_run row was the only PARENT_INTERFACE_OBSERVED row; it is not
@@ -163,21 +169,24 @@ def test_current_package_has_exact_reviewed_46_direct_launch_denominator() -> No
     assert "not a generic third-party package requirement" in report["claim_boundary"]
 
 
-def test_reviewed_denominator_is_exactly_the_live_46_identity_set() -> None:
+def test_reviewed_denominator_is_exactly_the_live_47_identity_set() -> None:
     discovery = harness.discover_repository(ROOT)
     assert discovery["status"] == "PASS", discovery["issues"]
     live = {row["launch_id"] for row in discovery["launches"]}
     catalog = _catalog_by_id()
-    assert len(harness.PACKAGE_LAUNCH_DECLARATIONS) == len(catalog) == len(live) == 46
+    assert len(harness.PACKAGE_LAUNCH_DECLARATIONS) == len(catalog) == len(live) == 47
     assert set(catalog) == live
+    assert MODEL_HARDWARE_LINUX_LAUNCH_ID in live
     assert ADDED_LAUNCH_IDS <= live
     assert len(ADDED_LAUNCH_IDS) == 10
     assert REASONING_LAUNCH_IDS <= live
     assert len(REASONING_LAUNCH_IDS) == 5
     assert not (REMOVED_LAUNCH_IDS & live)
-    # 32 prior - 2 removed = 30 retained; 10 earlier and 5 reasoning additions.
+    # 32 prior - 2 removed = 30 retained; 10 earlier and 5 reasoning additions,
+    # the fixture-recovery launch and the MODEL-3.2 Linux backend.
     fixture, = (key for key in live if "/fixture_recovery_inputs.py|" in key)
-    assert len(live - ADDED_LAUNCH_IDS - REASONING_LAUNCH_IDS - {fixture}) == 30
+    assert len(live - ADDED_LAUNCH_IDS - REASONING_LAUNCH_IDS - {
+        fixture, MODEL_HARDWARE_LINUX_LAUNCH_ID}) == 30
 
 
 def test_removed_capture_run_launch_is_absent_because_it_routes_through_owned_process() -> None:
@@ -325,7 +334,7 @@ def test_policy_repository_state_same_call_semantics_mutant_is_refuted(tmp_path:
     assert "DIRECT_LAUNCH_CALL_CHANGED" not in codes
 
 
-def test_reviewed_46_denominator_round_trips_through_the_manifest_owner() -> None:
+def test_reviewed_47_denominator_round_trips_through_the_manifest_owner() -> None:
     catalog = tuple(dict(row) for row in harness.PACKAGE_LAUNCH_DECLARATIONS)
     owner = {
         "surfaces": [harness.SELECTION_SURFACE],
@@ -343,7 +352,7 @@ def test_reviewed_46_denominator_round_trips_through_the_manifest_owner() -> Non
     report = harness.assess_selected_repository(ROOT, declaration)
     assert report["status"] == "PASS", report["findings"]
     assert report["owner_object_id"] == "vstd-harness"
-    assert report["declared_launch_count"] == 46
+    assert report["declared_launch_count"] == 47
 
 
 @pytest.mark.parametrize(("select_profile", "refresh_reviewed"), [

@@ -3676,17 +3676,17 @@ def _explanation_definition_reader_pins(files: Mapping[str, str]) -> dict[str, s
         "sha256:1b88acd38fc14bc099ff907434f52f62dc8923d79cf1385e080aac78e3d55042",
         "sha256:26a20f034060035f582fd2b38e3f02a7465922082cf664782927febb820e2e1e",
         "sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1",
-        "sha256:f9d259ae8dca983b0ffaaaaef15a1b1474d96fc04f2e0cacac0622740f0a5495",
+        "sha256:b6ad4d2b2c163e3f527db938c61d1105937b445b8e5aace03f7eb8d06d232439",
         "sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1",
-        "sha256:f9d259ae8dca983b0ffaaaaef15a1b1474d96fc04f2e0cacac0622740f0a5495",
+        "sha256:b6ad4d2b2c163e3f527db938c61d1105937b445b8e5aace03f7eb8d06d232439",
         "sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1",
-        "sha256:f9d259ae8dca983b0ffaaaaef15a1b1474d96fc04f2e0cacac0622740f0a5495",
+        "sha256:b6ad4d2b2c163e3f527db938c61d1105937b445b8e5aace03f7eb8d06d232439",
         "sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1",
-        "sha256:f9d259ae8dca983b0ffaaaaef15a1b1474d96fc04f2e0cacac0622740f0a5495",
+        "sha256:b6ad4d2b2c163e3f527db938c61d1105937b445b8e5aace03f7eb8d06d232439",
         "sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1",
-        "sha256:f9d259ae8dca983b0ffaaaaef15a1b1474d96fc04f2e0cacac0622740f0a5495",
+        "sha256:b6ad4d2b2c163e3f527db938c61d1105937b445b8e5aace03f7eb8d06d232439",
         "sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1",
-        "sha256:f9d259ae8dca983b0ffaaaaef15a1b1474d96fc04f2e0cacac0622740f0a5495",
+        "sha256:b6ad4d2b2c163e3f527db938c61d1105937b445b8e5aace03f7eb8d06d232439",
     ):
         selected = {**successor, catalog: files[catalog]}
     current_gate = "sha256:352397a74e20f8c31f5c90fb9a70feb42cdd6f37d86999e6433c28b7adb9039b"
@@ -3874,17 +3874,17 @@ def _explanation_definition_reader_pins(files: Mapping[str, str]) -> dict[str, s
         "sha256:1b88acd38fc14bc099ff907434f52f62dc8923d79cf1385e080aac78e3d55042",
         "sha256:26a20f034060035f582fd2b38e3f02a7465922082cf664782927febb820e2e1e",
         "sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1",
-        "sha256:f9d259ae8dca983b0ffaaaaef15a1b1474d96fc04f2e0cacac0622740f0a5495",
+        "sha256:b6ad4d2b2c163e3f527db938c61d1105937b445b8e5aace03f7eb8d06d232439",
         "sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1",
-        "sha256:f9d259ae8dca983b0ffaaaaef15a1b1474d96fc04f2e0cacac0622740f0a5495",
+        "sha256:b6ad4d2b2c163e3f527db938c61d1105937b445b8e5aace03f7eb8d06d232439",
         "sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1",
-        "sha256:f9d259ae8dca983b0ffaaaaef15a1b1474d96fc04f2e0cacac0622740f0a5495",
+        "sha256:b6ad4d2b2c163e3f527db938c61d1105937b445b8e5aace03f7eb8d06d232439",
         "sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1",
-        "sha256:f9d259ae8dca983b0ffaaaaef15a1b1474d96fc04f2e0cacac0622740f0a5495",
+        "sha256:b6ad4d2b2c163e3f527db938c61d1105937b445b8e5aace03f7eb8d06d232439",
         "sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1",
-        "sha256:f9d259ae8dca983b0ffaaaaef15a1b1474d96fc04f2e0cacac0622740f0a5495",
+        "sha256:b6ad4d2b2c163e3f527db938c61d1105937b445b8e5aace03f7eb8d06d232439",
         "sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1",
-        "sha256:f9d259ae8dca983b0ffaaaaef15a1b1474d96fc04f2e0cacac0622740f0a5495",
+        "sha256:b6ad4d2b2c163e3f527db938c61d1105937b445b8e5aace03f7eb8d06d232439",
     ):
         selected = {**successor, catalog: files[catalog]}
         selected[gate] = files[gate]
@@ -4937,17 +4937,17 @@ def _document_policy_owner_matches(row: Any, expected: tuple[str, ...]) -> bool:
                     enrolled.append("sha256:1b88acd38fc14bc099ff907434f52f62dc8923d79cf1385e080aac78e3d55042")
                     enrolled.append("sha256:26a20f034060035f582fd2b38e3f02a7465922082cf664782927febb820e2e1e")
                     enrolled.append("sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1")
-                    enrolled.append("sha256:f9d259ae8dca983b0ffaaaaef15a1b1474d96fc04f2e0cacac0622740f0a5495")
+                    enrolled.append("sha256:b6ad4d2b2c163e3f527db938c61d1105937b445b8e5aace03f7eb8d06d232439")
                     enrolled.append("sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1")
-                    enrolled.append("sha256:f9d259ae8dca983b0ffaaaaef15a1b1474d96fc04f2e0cacac0622740f0a5495")
+                    enrolled.append("sha256:b6ad4d2b2c163e3f527db938c61d1105937b445b8e5aace03f7eb8d06d232439")
                     enrolled.append("sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1")
-                    enrolled.append("sha256:f9d259ae8dca983b0ffaaaaef15a1b1474d96fc04f2e0cacac0622740f0a5495")
+                    enrolled.append("sha256:b6ad4d2b2c163e3f527db938c61d1105937b445b8e5aace03f7eb8d06d232439")
                     enrolled.append("sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1")
-                    enrolled.append("sha256:f9d259ae8dca983b0ffaaaaef15a1b1474d96fc04f2e0cacac0622740f0a5495")
+                    enrolled.append("sha256:b6ad4d2b2c163e3f527db938c61d1105937b445b8e5aace03f7eb8d06d232439")
                     enrolled.append("sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1")
-                    enrolled.append("sha256:f9d259ae8dca983b0ffaaaaef15a1b1474d96fc04f2e0cacac0622740f0a5495")
+                    enrolled.append("sha256:b6ad4d2b2c163e3f527db938c61d1105937b445b8e5aace03f7eb8d06d232439")
                     enrolled.append("sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1")
-                    enrolled.append("sha256:f9d259ae8dca983b0ffaaaaef15a1b1474d96fc04f2e0cacac0622740f0a5495")
+                    enrolled.append("sha256:b6ad4d2b2c163e3f527db938c61d1105937b445b8e5aace03f7eb8d06d232439")
                     # The content-bound refresh registry retains this reviewed script profile.
                     enrolled.append("sha256:eb014785a44a85c05039f99865dbf876adb231e9144b049b60de8451ec086c02")
                     # The Tier 4 import-closure registry retains this reviewed script profile.
@@ -4960,6 +4960,8 @@ def _document_policy_owner_matches(row: Any, expected: tuple[str, ...]) -> bool:
                     enrolled.append("sha256:6733deefbf192056db0b242ac2696b3ee9b2942a45a23877c80ce6cc85905797")
                     # The Tier 3 specimen rebase registry retains this reviewed script profile.
                     enrolled.append("sha256:1e0b876c704aead02c73e2b7910ace2af39a8b483c0d11334ab0d2dd883261a7")
+                    # The MODEL-3.2 Linux specimen retains this reviewed script profile.
+                    enrolled.append("sha256:83eefc37a6d4f39157374ab633fb4ca1519a281a4c655500cfadb734db20eca7")
                 texts = [current, *(prefix + digest + body for digest in enrolled)]
                 if any(decision["reason"] in (text, compact(audited.status, text)) for text in texts):
                     classifications[audited.kind] = {
@@ -10293,7 +10295,7 @@ _DOCUMENT_POLICY_CASES['POLICY_ACTOR_HUMAN'] = {'owned': {'vstd-current-bench-po
           'src/verifier/domains/contracts/model_checks.py': 'sha256:832c411794f580e69626c88a71c0c1b4a451ea87c0429a3ffcad6ca1616c8e03',
           'src/verifier/domains/contracts/model_data_citation.py': 'sha256:062b90e5764905e745e996012574631b413cefc96622e33ab1edf2f6f5c18bb2',
           'src/verifier/domains/contracts/model_data_lineage.py': 'sha256:eb59369693ce9bcd6f338eacb880580f93b922276619a65179c73b695a7adf4a',
-          'src/verifier/domains/contracts/model_hardware_observation.py': 'sha256:10b569f2098caf2d89abe2b882b6243275b89ec587630f2f73e583e293e0f97b',
+          'src/verifier/domains/contracts/model_hardware_observation.py': 'sha256:10b569f2098caf2d89abe2b882b6243275b89ec587630f2f73e583e293e0f97b',  # predecessor pin
           'src/verifier/domains/contracts/model_quantization.py': 'sha256:da17938ca763368bb31046c3d97272fb1ccc3f592804b7f3265f5bbf5080925a',
           'src/verifier/domains/contracts/model_train_citation.py': 'sha256:14c25e1ded33ac0a481f02a91478f4402196296f02ac408f1adfad2962c60796',
           'src/verifier/domains/contracts/retained_selection.py': 'sha256:a6d4fbbebe7dec3d69b3eab0cc9a8110661fea0087ee20edbe285075608cd77a',
@@ -10324,7 +10326,7 @@ _DOCUMENT_POLICY_CASES['POLICY_ACTOR_HUMAN'] = {'owned': {'vstd-current-bench-po
           'src/verifier/standard/CURRENT_MODEL_CHECKS.md': 'sha256:76429f9d215fcf0c57861cf0a487fe129597ded9b7ddd8b735908ce5ff0e18ac',
           'src/verifier/standard/CURRENT_MODEL_DATA_CITATION.md': 'sha256:67b2f7edc76ef42342dceca04a089ddf2f65ca907f23126a0ecd09ed8b9570cd',
           'src/verifier/standard/CURRENT_MODEL_DATA_LINEAGE.md': 'sha256:3e06d53e0f9b968be40920faf7b7330e8fd6d9d71e6cfdfa03b837e09a1d8cfa',
-          'src/verifier/standard/CURRENT_MODEL_HARDWARE_OBSERVATION.md': 'sha256:c1d42f4befb405a26a33a6fc7548a92157f1a74eb401b9084ebb15563be2d4ef',
+          'src/verifier/standard/CURRENT_MODEL_HARDWARE_OBSERVATION.md': 'sha256:c1d42f4befb405a26a33a6fc7548a92157f1a74eb401b9084ebb15563be2d4ef',  # predecessor pin
           'src/verifier/standard/CURRENT_MODEL_QUANTIZATION.md': 'sha256:a0358bcdfbd5af4b4f7ca79471102b3deadac71d6f036c2d6d8fe3f456730680',
           'src/verifier/standard/CURRENT_MODEL_TRAIN_CITATION.md': 'sha256:c648e740ed7b452f1c1827c2d00f19246bb11fdac63b01bf7e04fdab384a160b',
           'src/verifier/standard/CURRENT_TRAIN_CHECKS.md': 'sha256:5d4079b5d7002de58fcbeccc4e14363a5a57a0f2377d8e3a2d2eaaa2557e0718',
@@ -23601,7 +23603,7 @@ _DOCUMENT_POLICY_CASES['DOC_POLICY_LINKED_NORMATIVE_STANDARD_POLICIES'] = _build
 
 _DOCUMENT_POLICY_CASES['DOC_POLICY_LINKED_NORMATIVE_VERIFIERS'] = _build_static_link_policy_case(
     owned={'vstd-dangerous-pathway-assets': ('src/verifier/schemas/claim-garden-dangerous-pathway-assessment-1.schema.json', 'src/verifier/schemas/claim-garden-dangerous-pathway-assessment-2.schema.json', 'src/verifier/schemas/verifier-dangerous-pathway-certificate-1.schema.json', 'src/verifier/schemas/verifier-dangerous-pathway-request-1.schema.json', 'src/verifier/standard/DANGEROUS_PATHWAY_SECURITY.md'), 'vstd-package-self-polish-assets': ('src/verifier/schemas/verifier-package-graph-self-polish-assessment-1.schema.json', 'src/verifier/schemas/verifier-package-graph-self-polish-recheck-1.schema.json', 'src/verifier/schemas/verifier-self-derivation-mechanism-1.schema.json', 'src/verifier/schemas/verifier-self-polish-native-replay-manifest-2.schema.json', 'src/verifier/schemas/verifier-self-polish-native-replay-receipt-2.schema.json', 'src/verifier/standard/CURRENT_TEN_TIER_PROGRESSION.md', 'src/verifier/standard/PACKAGE_SELF_POLISH.md', 'src/verifier/standard/SELF_POLISH_ESTATE.md', 'src/verifier/standard/SELF_POLISH_EVIDENCE.md', 'src/verifier/standard/SELF_POLISH_FACET_REASONS.md', 'src/verifier/standard/SELF_POLISH_STATICS.md', 'src/verifier/standard/SELF_POLISH_TIERS.md')},
-    pins={'src/verifier/schemas/claim-garden-dangerous-pathway-assessment-1.schema.json': 'sha256:fb55a592073df1565f3fb618d53c6e2f983f4103aa8b8d833cf00078be3966d0', 'src/verifier/schemas/claim-garden-dangerous-pathway-assessment-2.schema.json': 'sha256:464f2d5c58c71f2176a7ea23009036203d445c5f8c43b49e7096d36576172e74', 'src/verifier/schemas/verifier-dangerous-pathway-certificate-1.schema.json': 'sha256:b998fd465e02ebe2abb698569a382594cdee90a9ba0afefe3d043f77057f2ff2', 'src/verifier/schemas/verifier-dangerous-pathway-request-1.schema.json': 'sha256:0556ad502a928db02f557c60685a512868e5e31f3dc4a41aeff19b2d95d911dc', 'src/verifier/standard/DANGEROUS_PATHWAY_SECURITY.md': 'sha256:83d0b92c18eff4d1c7956f919a36630a5b8241668401a56617239212325181d1', 'src/verifier/schemas/verifier-package-graph-self-polish-assessment-1.schema.json': 'sha256:81cf7e37a97ee58fb4f40800fb476b5dbc917307f43d72507aea7f250f5f6f16', 'src/verifier/schemas/verifier-package-graph-self-polish-recheck-1.schema.json': 'sha256:7e8a3fd42ba5fc48c61be14fc58e4a124e42dc22e2c47520f3511a69ec5df6f0', 'src/verifier/schemas/verifier-self-derivation-mechanism-1.schema.json': 'sha256:58f46bac893068738cc97cde8c701c3c1415a1bac322f2cbc0a5f802b5eb9447', 'src/verifier/schemas/verifier-self-polish-native-replay-manifest-2.schema.json': 'sha256:27afa84665704855e5157b4955383668b0f54b0ba295d28562e49d07451541b8', 'src/verifier/schemas/verifier-self-polish-native-replay-receipt-2.schema.json': 'sha256:6a8d915d89a69933f489ff4ab0f5ef6d482f60856508384c4e12be361e9b1a5c', 'src/verifier/standard/CURRENT_TEN_TIER_PROGRESSION.md': 'sha256:d9c568154ae6e67eb039c4c05b0c677a18a594144f0372d3397730c02a7b8c1f', 'src/verifier/standard/PACKAGE_SELF_POLISH.md': 'sha256:d3ec843afd0a19953cd2ce1dc63a6140b8851d3b0cfa54a3e0d30b8417a9780b', 'src/verifier/standard/SELF_POLISH_ESTATE.md': 'sha256:cf62c0b528270886553982b0a6e5d2098bf9c7797f0c5efe65375a964e867ddc', 'src/verifier/standard/SELF_POLISH_EVIDENCE.md': 'sha256:4bd97293bb8bf90345f6079fa9cc0810743416634e2c6ac0a5a6bfdbfcb2cd71', 'src/verifier/standard/SELF_POLISH_FACET_REASONS.md': 'sha256:03e1c09ed9ef28fe7d58e23e8e141b890716925586f76f10ecbf5e80fa776e99', 'src/verifier/standard/SELF_POLISH_STATICS.md': 'sha256:a30c93fc4900a977fa84a6864eaa8b797857192ee8398384de0e8b29baf748da', 'src/verifier/standard/SELF_POLISH_TIERS.md': 'sha256:d141e7618a049698ba22e615d2452ffd7ac7ee9f7ab97345bed1d500d323b33e'},
+    pins={'src/verifier/schemas/claim-garden-dangerous-pathway-assessment-1.schema.json': 'sha256:fb55a592073df1565f3fb618d53c6e2f983f4103aa8b8d833cf00078be3966d0', 'src/verifier/schemas/claim-garden-dangerous-pathway-assessment-2.schema.json': 'sha256:464f2d5c58c71f2176a7ea23009036203d445c5f8c43b49e7096d36576172e74', 'src/verifier/schemas/verifier-dangerous-pathway-certificate-1.schema.json': 'sha256:b998fd465e02ebe2abb698569a382594cdee90a9ba0afefe3d043f77057f2ff2', 'src/verifier/schemas/verifier-dangerous-pathway-request-1.schema.json': 'sha256:0556ad502a928db02f557c60685a512868e5e31f3dc4a41aeff19b2d95d911dc', 'src/verifier/standard/DANGEROUS_PATHWAY_SECURITY.md': 'sha256:83d0b92c18eff4d1c7956f919a36630a5b8241668401a56617239212325181d1', 'src/verifier/schemas/verifier-package-graph-self-polish-assessment-1.schema.json': 'sha256:81cf7e37a97ee58fb4f40800fb476b5dbc917307f43d72507aea7f250f5f6f16', 'src/verifier/schemas/verifier-package-graph-self-polish-recheck-1.schema.json': 'sha256:7e8a3fd42ba5fc48c61be14fc58e4a124e42dc22e2c47520f3511a69ec5df6f0', 'src/verifier/schemas/verifier-self-derivation-mechanism-1.schema.json': 'sha256:58f46bac893068738cc97cde8c701c3c1415a1bac322f2cbc0a5f802b5eb9447', 'src/verifier/schemas/verifier-self-polish-native-replay-manifest-2.schema.json': 'sha256:27afa84665704855e5157b4955383668b0f54b0ba295d28562e49d07451541b8', 'src/verifier/schemas/verifier-self-polish-native-replay-receipt-2.schema.json': 'sha256:6a8d915d89a69933f489ff4ab0f5ef6d482f60856508384c4e12be361e9b1a5c', 'src/verifier/standard/CURRENT_TEN_TIER_PROGRESSION.md': 'sha256:d9c568154ae6e67eb039c4c05b0c677a18a594144f0372d3397730c02a7b8c1f', 'src/verifier/standard/PACKAGE_SELF_POLISH.md': 'sha256:d3ec843afd0a19953cd2ce1dc63a6140b8851d3b0cfa54a3e0d30b8417a9780b', 'src/verifier/standard/SELF_POLISH_ESTATE.md': 'sha256:cf62c0b528270886553982b0a6e5d2098bf9c7797f0c5efe65375a964e867ddc', 'src/verifier/standard/SELF_POLISH_EVIDENCE.md': 'sha256:4bd97293bb8bf90345f6079fa9cc0810743416634e2c6ac0a5a6bfdbfcb2cd71', 'src/verifier/standard/SELF_POLISH_FACET_REASONS.md': 'sha256:03e1c09ed9ef28fe7d58e23e8e141b890716925586f76f10ecbf5e80fa776e99', 'src/verifier/standard/SELF_POLISH_STATICS.md': 'sha256:a30c93fc4900a977fa84a6864eaa8b797857192ee8398384de0e8b29baf748da', 'src/verifier/standard/SELF_POLISH_TIERS.md': 'sha256:d141e7618a049698ba22e615d2452ffd7ac7ee9f7ab97345bed1d500d323b33e'},  # predecessor pin
     payloads={'vstd-dangerous-pathway-assets': 'sha256:4300055adf7e70f43e7b2661d07b64aa373606ae9e46242404b9ab7169064d43', 'vstd-package-self-polish-assets': 'sha256:03c8594482665a3b3543ff6e895efe6550d89b19a5da865c2e931cb54aac943a'},
     screens={'vstd-dangerous-pathway-assets': 'sha256:e2c3bc61c347e108d4a8782f428632f0764b9c70931829fca4be44f72e98d2ec', 'vstd-package-self-polish-assets': 'sha256:af8b780d0f555842ce24436a5cf3300e14bf8200bf777ca7370e4847059c9c91'},
     specializations={'vstd-dangerous-pathway-assets': ['POLICY', 'PROTOCOL'], 'vstd-package-self-polish-assets': ['POLICY', 'PROTOCOL']},
@@ -24589,4 +24591,54 @@ _TIER_FOUR_SCHEMA_REVIEWS = {
 }
 _TIER_FOUR_SCHEMA_PUBLICATIONS = _register_standard_document_revision(_TIER_FOUR_SCHEMA_REVIEWS)
 for _scope, _publication in _TIER_FOUR_SCHEMA_PUBLICATIONS.items():
+    _STANDARD_SOURCE_PUBLICATIONS[_scope] = (*_STANDARD_SOURCE_PUBLICATIONS.get(_scope, ()), _publication)
+# MODEL-3.2 names the process backend its HARDWARE operand declares: the model
+# hardware contract and its standard document now cover a Linux address-space
+# limit beside the Windows Job Object, and the statics profile says the
+# installed specimen declares the Linux reference runtime.  Each changed
+# document reopens only its own owner on top of the rows above.  `reader` is the
+# digest of the reviewed [scope, owner, path, pin, screen] tuple.
+_MODEL_HARDWARE_LINUX_DOC_REVIEWS = {
+    'POLICY_ACTOR_HUMAN': {
+        'owner': 'vstd-current-model-policy-assets',
+        'path': 'src/verifier/standard/CURRENT_MODEL_HARDWARE_OBSERVATION.md',
+        'pin': 'sha256:80f8bfacbd227b371bfa8d96777d33867daa826538c1a94191bb88eb3f425cfd',
+        'extra_pins': {
+            'src/verifier/domains/contracts/model_hardware_observation.py': 'sha256:d31ba36bf877020af2fe7613071ba87d15f50dbd8958327bd6d8a47d0800eb6a',
+        },
+        'screen': 'sha256:87a9a9ee5e324af8bf5278cc27d908ff9e6244d28a9b2ff61a269ae1849d47a5',
+        'reader': 'sha256:f88eea69052919c34a210220ed26014ed2b6b82d937a4ef269b1cb3a265591ae',
+        'before': {
+            'vstd-current-bench-policy-assets': 'sha256:f7e03fbde6202c9037b22020f197b46683d2d3bc733ea08654a12039a3255900',
+            'vstd-current-data-policy-assets': 'sha256:69b918a3a3ebcdadf6536af49ae882e35809ffa7f3fa951a610ca9df4b9cf08a',
+            'vstd-current-env-policy-assets': 'sha256:85288dba8e2b82c9f2065a8b690e5c27bb098771f346881c647055072da16fac',
+            'vstd-current-model-policy-assets': 'sha256:a169f9ed29153f55826f86fb29eb97d15a7285f6c50a41c19b600e7a1f4e582d',
+        },
+        'after': {
+            'vstd-current-bench-policy-assets': 'sha256:7a23845b4cd95ef728e727d5bb93108a1a0e10fe7059bf5384273c5e70c70941',
+            'vstd-current-data-policy-assets': 'sha256:7c9c0777183c914dc7720000026cdb0e97682c678f0c2c407fdd012a77a373b9',
+            'vstd-current-env-policy-assets': 'sha256:31c59faddad505138fe4b91dd9c4d0495a40063f965283fc01b80ea5e6ae8e00',
+            'vstd-current-model-policy-assets': 'sha256:708d606ef8d3b13811fb30782eddf60ecd97e02fe10ff9292b563e05369c9076',
+        },
+        'opening': 'sha256:4587902f2b709c57b0e76ef378c48d5228959f2a9d9343cf7687ef32c21a5064',
+    },
+    'DOC_POLICY_LINKED_NORMATIVE_VERIFIERS': {
+        'owner': 'vstd-package-self-polish-assets',
+        'path': 'src/verifier/standard/SELF_POLISH_STATICS.md',
+        'pin': 'sha256:45f2dadad1966d48213322ef785aa1b03d18f398decad7a7096157c65951a1f5',
+        'screen': 'sha256:96f63f694b04a50f6131e5ffc7dd6a5b2ae81ff5467d6cd87822d2e0184a7be8',
+        'reader': 'sha256:1dae61db0e9d670d2a0375fde8e3e140305dc1c1af803968884bd3c9c97743d1',
+        'before': {
+            'vstd-dangerous-pathway-assets': 'sha256:39bed17db26736c718730b5f00585778a914e2618b3a999edfcb118874ff6a65',
+            'vstd-package-self-polish-assets': 'sha256:ea3e31079aa43df999134e065802d340d442f12aab8cea762b502f229242109c',
+        },
+        'after': {
+            'vstd-dangerous-pathway-assets': 'sha256:e3cc3835478ff7adda2c520e4c782bc4a45f58b2b9a18efc715460064fd714f9',
+            'vstd-package-self-polish-assets': 'sha256:30721a22de7362752a4654a13f74f7b4402f5a1777cb6c2c4bfb434423594e65',
+        },
+        'opening': 'sha256:a776f7bd9dfdacb589cc6b1af3c09b4e617c38d22c9cbd21ca460869d81d5f30',
+    },
+}
+_MODEL_HARDWARE_LINUX_DOC_PUBLICATIONS = _register_standard_document_revision(_MODEL_HARDWARE_LINUX_DOC_REVIEWS)
+for _scope, _publication in _MODEL_HARDWARE_LINUX_DOC_PUBLICATIONS.items():
     _STANDARD_SOURCE_PUBLICATIONS[_scope] = (*_STANDARD_SOURCE_PUBLICATIONS.get(_scope, ()), _publication)

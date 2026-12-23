@@ -1,10 +1,23 @@
-"""Observed bounded MODEL execution on one installed Windows processor runtime.
+"""Observed bounded MODEL execution on one installed Windows or Linux processor runtime.
 
 Verifier Standard (VSTD); MODEL names the model reproducibility object;
 JavaScript Object Notation (JSON); Secure Hash Algorithm 256-bit (SHA-256).
-central processing unit (CPU); graphics processing unit (GPU).
-MiB means 1,048,576 bytes. Job memory limits count committed bytes, not
-resident bytes. The observed bracket is not a universal hardware minimum.
+central processing unit (CPU); graphics processing unit (GPU); operating
+system (OS); process identifier (PID).
+MiB means 1,048,576 bytes. A Windows Job Object limit counts committed bytes;
+a Linux ``RLIMIT_AS`` limit counts the child's virtual address space. Neither
+counts resident bytes. The selected HARDWARE operand names the backend; the
+observed bracket is not a universal hardware minimum.
+
+The Linux backend starts the child in a new session; the child's fixed first
+statements ask the kernel to kill it if this parent exits and stop it before
+the worker reads input. The parent applies the address-space and zero
+core-file limits to the stopped child, reads both from ``/proc/<pid>/limits``
+and resumes the child only when soft and hard limits equal the selected
+values. Interpreter start-up mappings made before the stop still count
+against the address-space limit. Cleanup kills the child's process group and
+requires that no live member remains after a bounded wait; ``owned_group_empty``
+names that bounded observation, not a lifetime process identity census.
 """
 from __future__ import annotations
 
@@ -14,7 +27,11 @@ import hashlib
 import os
 from pathlib import Path
 import platform
+import signal
+import subprocess
 import sys
+import tempfile
+import time
 from typing import Any, Sequence
 
 from verifier.core import certificate as certificate_module
@@ -43,8 +60,9 @@ POLICY_VERSION = "verifier-current-model-hardware-policy-1"
 CERTIFICATE_VERSION = "verifier-current-model-hardware-certificate-1"
 EVIDENCE_VERSION = "verifier-current-model-hardware-evidence-1"
 MECHANISM_ID = "verifier.current-model.observed-hardware-bracket.1"
-SCOPE = "finite_windows_cpu_model_memory_bracket"
+SCOPE = "finite_local_cpu_model_memory_bracket"
 BACKEND = execution_module.MECHANISM
+LINUX_BACKEND = "linux-rlimit-native-kernel-1"
 _CEILINGS = {
     "max_objects": 256,
     "max_operations": 100000,
@@ -60,6 +78,8 @@ _MIN_MEMORY_BYTES = 8 * 1024 * 1024
 _MAX_NATIVE_OPERATIONS = 1_000_000
 _MAX_TRIALS = 3
 _MAX_WALL_SECONDS = 5
+_MAX_OUTPUT_BYTES = 4 * 1024 * 1024
+_CLEANUP_SECONDS = 5.0
 
 # This is fixed installed source, never caller-supplied code. The selected
 # payload is only bounded canonical JSON for the supported dense model.
@@ -98,15 +118,18 @@ def registration() -> dict[str, Any]:
         "scope": SCOPE,
         "proposition": (
             "For the externally selected exact MODEL, raw artifact bytes and "
-            "typed HARDWARE operand, a fixed installed Windows CPU dense-model "
-            "worker observes resource exhaustion under one selected enforced "
-            "committed-memory cap and the selected output under a larger cap, "
-            "with both Job Object limits verified before child resume."
+            "typed HARDWARE operand naming its process backend, a fixed "
+            "installed CPU dense-model worker observes resource exhaustion "
+            "under one selected enforced memory cap and the selected output "
+            "under a larger cap, with both limits verified before child "
+            "resume: Windows Job Object committed-memory caps or Linux "
+            "address-space limits."
         ),
         "prerequisites": [
             "independently selected MODEL and HARDWARE records, retained open "
             "architecture and weight bytes, finite selected input/output, "
-            "Windows CPython Job Object enforcement and installed checker source"
+            "Windows CPython Job Object or Linux CPython address-space "
+            "enforcement matching the declared backend and installed checker source"
         ],
         "exclusions": [
             "model-intrinsic minimum memory or every input/runtime",
@@ -151,6 +174,153 @@ def mechanism_digest() -> str:
 
 def _supported_platform() -> bool:
     return os.name == "nt" and sys.implementation.name == "cpython"
+
+
+def _supported_linux_platform() -> bool:
+    return (sys.platform.startswith("linux")
+            and sys.implementation.name == "cpython"
+            and hasattr(os, "waitid")
+            and Path("/proc/self/limits").is_file())
+
+
+def _proc_limit(pid: int, label: str) -> tuple[int, int]:
+    for line in Path(f"/proc/{pid}/limits").read_text(encoding="ascii").splitlines():
+        if line.startswith(label):
+            fields = line[len(label):].split()
+            if len(fields) >= 2 and fields[0].isdigit() and fields[1].isdigit():
+                return int(fields[0]), int(fields[1])
+            break
+    raise OSError("applied native child limit could not be read")
+
+
+def _live_group_members(group: int) -> list[int]:
+    members = []
+    for entry in Path("/proc").iterdir():
+        if not entry.name.isdigit():
+            continue
+        try:
+            stat = (entry / "stat").read_text(encoding="ascii", errors="replace")
+        except OSError:
+            continue
+        fields = stat[stat.rfind(")") + 2:].split()
+        if len(fields) > 2 and fields[2] == str(group) and fields[0] != "Z":
+            members.append(int(entry.name))
+    return members
+
+
+# Fixed first statements of the Linux child, before the worker reads input: ask
+# the kernel to kill the child if this parent exits, then stop for inspection.
+_LINUX_GATE = (
+    "import ctypes, os, signal\n"
+    "if ctypes.CDLL(None).prctl(1, int(signal.SIGKILL), 0, 0, 0) != 0:\n"
+    "    raise SystemExit(126)\n"
+    "os.kill(os.getpid(), signal.SIGSTOP)\n"
+)
+
+
+def _await_gate_stop(pid: int) -> None:
+    deadline = time.monotonic() + _CLEANUP_SECONDS
+    while True:
+        info = os.waitid(os.P_PID, pid, os.WSTOPPED | os.WEXITED | os.WNOHANG | os.WNOWAIT)
+        if info is not None:
+            if info.si_code != os.CLD_STOPPED or info.si_status != signal.SIGSTOP:
+                raise OSError("native child did not stop before worker admission")
+            return
+        if time.monotonic() >= deadline:
+            raise OSError("native child did not reach its admission stop")
+        time.sleep(0.005)
+
+
+def _run_linux(argv: list[str], payload: bytes, memory_bytes: int,
+               wall_seconds: float) -> dict[str, Any]:
+    """Private process primitive; the caller supplies only the fixed worker.
+
+    ``argv`` names a ``-c`` program; the fixed admission gate is prepended so the
+    child stops before the worker reads input. The limits are applied to the
+    stopped child with ``prlimit`` and read back before it is resumed.
+    """
+    import resource
+    if not _supported_linux_platform():
+        raise OSError("Linux CPython address-space enforcement unavailable")
+    if len(argv) < 7 or argv[5] != "-c":
+        raise OSError("fixed native worker argv required")
+    gated = [*argv[:6], _LINUX_GATE + argv[6], *argv[7:]]
+    result: dict[str, Any] = {
+        "timed_out": False,
+        "output_exhausted": False,
+        "owned_group_empty": False,
+        "lifetime_process_identity_census": "NOT_ESTABLISHED",
+    }
+    environment = {key: value for key, value in os.environ.items()
+                   if key in {"PATH", "LANG", "LC_ALL", "TMPDIR"}}
+    with tempfile.TemporaryDirectory(prefix="vstd-native-replay-") as folder:
+        root = Path(folder)
+        with (root / "input").open("w+b") as incoming, \
+                (root / "output").open("w+b") as outgoing, \
+                (root / "error").open("w+b") as errors:
+            incoming.write(payload)
+            incoming.flush()
+            incoming.seek(0)
+            process = subprocess.Popen(
+                gated, stdin=incoming, stdout=outgoing, stderr=errors,
+                cwd=folder, env=environment, shell=False, close_fds=True,
+                start_new_session=True,
+            )
+            try:
+                _await_gate_stop(process.pid)
+                resource.prlimit(process.pid, resource.RLIMIT_CORE, (0, 0))
+                resource.prlimit(process.pid, resource.RLIMIT_AS,
+                                 (memory_bytes, memory_bytes))
+                if (os.getpgid(process.pid) != process.pid
+                        or _proc_limit(process.pid, "Max address space")
+                        != (memory_bytes, memory_bytes)
+                        or _proc_limit(process.pid, "Max core file size") != (0, 0)):
+                    raise OSError("applied native child limits differ")
+                result["applied_limits"] = {
+                    "address_space_bytes": memory_bytes, "core_file_bytes": 0,
+                }
+                result["limits_verified_before_resume"] = True
+                deadline = time.monotonic() + wall_seconds
+                os.kill(process.pid, signal.SIGCONT)
+                while True:
+                    # A late observation never becomes a pass.
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        result["timed_out"] = True
+                        break
+                    if (os.fstat(outgoing.fileno()).st_size
+                            + os.fstat(errors.fileno()).st_size) > _MAX_OUTPUT_BYTES:
+                        result["output_exhausted"] = True
+                        break
+                    if process.poll() is not None:
+                        if time.monotonic() >= deadline:
+                            result["timed_out"] = True
+                        break
+                    time.sleep(min(0.01, remaining))
+            finally:
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                try:
+                    process.wait(timeout=_CLEANUP_SECONDS)
+                except subprocess.TimeoutExpired as exc:
+                    raise OSError("owned native child termination could not be observed") from exc
+                cleanup = time.monotonic() + _CLEANUP_SECONDS
+                while _live_group_members(process.pid):
+                    if time.monotonic() >= cleanup:
+                        raise OSError(
+                            "owned native process group cleanup could not be observed")
+                    time.sleep(0.01)
+                result["owned_group_empty"] = True
+            result["exit_code"] = process.returncode
+            outgoing.seek(0)
+            errors.seek(0)
+            result["stdout"] = outgoing.read(_MAX_OUTPUT_BYTES + 1)
+            result["stderr"] = errors.read(_MAX_OUTPUT_BYTES + 1)
+            if len(result["stdout"]) + len(result["stderr"]) > _MAX_OUTPUT_BYTES:
+                result["output_exhausted"] = True
+    return result
 
 
 def _policy(value: Any) -> dict[str, Any]:
@@ -247,22 +417,29 @@ def model_hardware_request(*, subject_id: str, object_digest: str,
 
 
 def _native_observation(data: bytes, cap: int, request: dict[str, Any],
-                        expected_output: list[float]) -> tuple[str, str]:
+                        expected_output: list[float],
+                        backend: str = BACKEND) -> tuple[str, str]:
     source = str(Path(__file__).resolve().parents[3])
     argv = [
         sys.executable, "-I", "-S", "-B", "-u", "-c", _WORKER, source,
         str(request["max_native_operations"]),
     ]
+    if backend == LINUX_BACKEND:
+        runner, cleaned, applied = _run_linux, "owned_group_empty", {
+            "address_space_bytes": cap, "core_file_bytes": 0,
+        }
+    else:
+        runner, cleaned, applied = _run_windows, "owned_job_empty", {
+            "job_committed_memory_bytes": cap, "job_limit_flags": 0x2200,
+        }
     try:
-        run = _run_windows(argv, data, cap, float(request["wall_seconds"]))
+        run = runner(argv, data, cap, float(request["wall_seconds"]))
     except OSError as exc:
         raise Unavailable("native hardware enforcement unavailable: " + str(exc)) from exc
     if (run.get("timed_out") or run.get("output_exhausted")
-            or run.get("owned_job_empty") is not True
+            or run.get(cleaned) is not True
             or run.get("limits_verified_before_resume") is not True
-            or run.get("applied_limits") != {
-                "job_committed_memory_bytes": cap, "job_limit_flags": 0x2200,
-            }):
+            or run.get("applied_limits") != applied):
         raise Unavailable("verified native resource bounds or cleanup unavailable")
     if (run.get("exit_code") != 0 or run.get("stderr")
             or type(run.get("stdout")) is not bytes):
@@ -374,10 +551,13 @@ def _evaluate(data: bytes, request: dict[str, Any],
         )
         if hardware is None or hardware.kind.value != "HARDWARE":
             raise Refuted("selected HARDWARE operand differs")
-        if not _supported_platform():
+        backend = (hardware.payload.get("process_backend")
+                   if type(hardware.payload) is dict else None)
+        if backend == BACKEND and not _supported_platform():
             raise Unavailable("Windows CPython Job Object observation unavailable")
-        if (type(hardware.payload) is not dict
-                or hardware.payload.get("process_backend") != BACKEND
+        if backend == LINUX_BACKEND and not _supported_linux_platform():
+            raise Unavailable("Linux CPython address-space observation unavailable")
+        if (backend not in (BACKEND, LINUX_BACKEND)
                 or hardware.payload.get("machine") != platform.machine()):
             raise Refuted("selected HARDWARE declaration differs from local runtime")
         try:
@@ -412,11 +592,13 @@ def _evaluate(data: bytes, request: dict[str, Any],
         for trial in range(request["trials"]):
             low, _ = _native_observation(
                 packet, request["lower_memory_bytes"], request, expected_output,
+                backend,
             )
             if low != "RESOURCE_EXHAUSTED":
                 raise Refuted("selected lower cap did not exhaust this workload")
             high, _ = _native_observation(
                 packet, request["upper_memory_bytes"], request, expected_output,
+                backend,
             )
             if high != "PASS":
                 raise Unavailable("selected upper cap did not complete this workload")
@@ -425,14 +607,14 @@ def _evaluate(data: bytes, request: dict[str, Any],
             })
         return MechanismDecision(
             MechanismOutcome.PASS,
-            "selected workload resource bracket reproduced on local Windows CPU",
+            "selected workload resource bracket reproduced on local CPU",
             {
                 "lower_memory_bytes": request["lower_memory_bytes"],
                 "upper_memory_bytes": request["upper_memory_bytes"],
                 "trials": observations,
                 "machine": platform.machine(),
                 "python": list(sys.version_info[:3]),
-                "backend": BACKEND,
+                "backend": backend,
                 "model_3_1_prerequisite": "REPLAYED_LOCAL",
             },
         )
@@ -569,7 +751,7 @@ def recheck_model_hardware_certificate(certificate_bytes: bytes, *,
 
 __all__ = [
     "SEMANTIC_VERSION", "COORDINATE", "CERTIFICATE_VERSION",
-    "EVIDENCE_VERSION", "PROPOSITION_DIGEST", "BACKEND",
+    "EVIDENCE_VERSION", "PROPOSITION_DIGEST", "BACKEND", "LINUX_BACKEND",
     "ModelHardwareDescriptor", "ModelHardwareError", "registration",
     "model_hardware_policy", "model_hardware_request",
     "build_model_hardware_certificate", "recheck_model_hardware_certificate",
