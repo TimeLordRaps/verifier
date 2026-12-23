@@ -1464,3 +1464,128 @@ def test_protocol_source_absence_discharges_only_omitted_source_routes(tmp_path,
     assert bound_residual["source"] == "admission-contract-semantic-remainder"
     assert not any(residual["source_id"] == bound_id for row in without_requirements["contracts"]
                    for residual in row["residual_requirements"])
+
+
+def test_proven_absence_closes_a_ledger_retained_role_only_with_its_replayed_receipt(tmp_path, monkeypatch):
+    subject = NamespaceObject.create("wire-assets", "DATA", {})
+    verifier = NamespaceObject.create("self", "VERIFIER", {})
+    objects = (subject, verifier)
+    owner = subject.object_id
+    registry = namespace_registry()
+    roles = set(package_contract_profiles.accumulated_roles(registry, "PROTOCOL"))
+    census = "sha256:" + "1" * 64
+    receipt = "sha256:" + "2" * 64
+    receipts = {}
+
+    kinds = SimpleNamespace(
+        registry=registry, objects={obj.object_id: obj for obj in objects},
+        declarations={obj.object_id: {"kind": obj.kind.value, "surfaces": [], "classification": {}} for obj in objects},
+        execution_mechanisms={obj.object_id: frozenset() for obj in objects},
+        kinds=lambda identifier: roles if identifier == owner else {"VERIFIER", "OBJECT"},
+        basis=lambda identifier, kind: {"kind": kind, "declared": False, "necessity": "NECESSARY",
+                                      "reasons": ["Selected fixture role."], "source_census_digest": census},
+        report={"source_census_digest": census},
+        documented_source_kind_absence=lambda identifier, kind: deepcopy(receipts.get((identifier, kind))),
+    )
+    native = [r for r in manifest_gate.obligation_catalog() if r["object_kind"] == "PROTOCOL"
+              and r["tier"] == 1 and not package_source_contracts.is_route(r)]
+    assert native
+    monkeypatch.setattr(manifest_gate, "obligation_catalog", lambda: native)
+    matrix = _consequence_matrix({})
+    monkeypatch.setattr(package_contract_profiles, "contract_coverage_matrix", lambda: matrix)
+    source_route = next(r for r in package_source_contracts.catalog() if r["coordinate"] == "DATA-1.90")
+
+    def instances(classification="CONDITION_NOT_MET"):
+        rows = []
+        for route in native:
+            coordinate = route["coordinate"]
+            identity = dict(object_id=owner, object_digest=subject.digest, coordinate=coordinate,
+                            tier=1, proposition_digest=route["proposition_digest"])
+            selected = dict(status="PASS", evidence_origin="INSTALLED_SOURCE_VARIANT_APPLICABILITY_REVIEW",
+                            applicability_established=True, applicability_classification=classification,
+                            fulfillment_required=False, object_id=owner, object_digest=subject.digest,
+                            collection_digest=composition_digest(objects), native_coordinate=coordinate,
+                            conditional_coordinate=coordinate, adaptation_obligation_id=source_route["obligation_id"],
+                            adaptation_result_digest=census, condition=route["applicability"]["condition"],
+                            applicability_digest=route["applicability_digest"], condition_status="NOT_TRIGGERED")
+            selected["result_digest"] = value_digest(selected)
+            rows.append(dict(**identity, instance_digest=value_digest(identity), object_kind="PROTOCOL",
+                verifier_id=verifier.object_id, checking_mechanism=route["checking_mechanism"], scope=route["scope"],
+                native_specimen_is_instance_evidence=False, status="PASS", checker_status="NOT_REQUIRED", blockers=[],
+                applicability=dict(status="PASS", classification="CONDITION_NOT_MET", assessment_required=True,
+                                   reason="The selected native variant condition is refuted."),
+                selected_package_check=selected))
+        return rows
+
+    from verifier.runtime.tier_zero_reasoning.integration import select_root_reasons
+
+    (tmp_path / "objects.vstd").write_text("{}", encoding="utf-8")
+    ledger = tmp_path / "reasons.vstd"
+    retained = (
+        "reason retained-protocol\n"
+        f"  about {owner}\n"
+        f"  claim applies {owner} PROTOCOL\n"
+        "  basis declared objects.vstd\n"
+        "  note APPLIES conservatively keeps PROTOCOL obligations required in this fixture.\n"
+    )
+    ledger.write_text(retained, encoding="utf-8")
+    selection = select_root_reasons(tmp_path)
+    assert [row["decision"] for row in selection.classification_decisions
+            if (row["object_id"], row["object_kind"]) == (owner, "PROTOCOL")] == ["APPLIES"]
+
+    def assess(rows=None, selected=selection):
+        result = coverage_checker.assess(1, objects, kinds, instances() if rows is None else rows,
+                                         verifier_id=verifier.object_id, reason_selection=selected)
+        validate_coverage(result)
+        return next(row for row in result["contracts"] if row["object_id"] == owner and row["kind"] == "PROTOCOL")
+
+    def proof(**changes):
+        return {"kind": "PROTOCOL", "status": "DOCUMENTED", "refutation_receipt_digest": receipt,
+                "source_census_digest": census, **changes}
+
+    # Without a replayed refutation the retained role stays open.
+    opening = assess()
+    assert opening["finite_check_status"] == "PASS" and opening["status"] == "UNKNOWN"
+    assert opening["residual_requirements"]
+    assert not any("Proven absence" in text for text in opening["bounded_exclusions"])
+
+    # The replayed refutation closes it, and the exclusion keeps the ledger
+    # retention and the receipt visible.
+    receipts[owner, "PROTOCOL"] = proof()
+    closed = assess()
+    assert closed["status"] == "PASS" and closed["residual_requirements"] == []
+    [exclusion] = [text for text in closed["bounded_exclusions"] if text.startswith("Proven absence of PROTOCOL")]
+    assert receipt in exclusion and census in exclusion and "reasons.vstd retains APPLIES" in exclusion
+    assert "no behavior of the role is established" in exclusion
+    assert closed["clauses"] == opening["clauses"]
+
+    # A receipt bound to another census, of another status, or missing a field does not close it.
+    for stale in (proof(source_census_digest="sha256:" + "3" * 64), proof(status="REFUTED"),
+                  {key: value for key, value in proof().items() if key != "kind"}):
+        receipts[owner, "PROTOCOL"] = stale
+        reopened = assess()
+        assert reopened["status"] == "UNKNOWN"
+        # The older source-scope route may still drop its omitted source
+        # routes; every other retained requirement stays open.
+        assert ({(r["source"], r["source_id"]) for r in opening["residual_requirements"]}
+                - {(r["source"], r["source_id"]) for r in reopened["residual_requirements"]}
+                <= {("installed-package-variant-profile", "PROTOCOL-1.90")})
+        assert not any("Proven absence" in text for text in reopened["bounded_exclusions"])
+
+    # A role the ledger does not retain as APPLIES takes no part in this path.
+    receipts[owner, "PROTOCOL"] = proof()
+    ledger.write_text("", encoding="utf-8")
+    unretained = assess(selected=select_root_reasons(tmp_path))
+    assert not any("Proven absence" in text for text in unretained["bounded_exclusions"])
+    ledger.write_text(retained, encoding="utf-8")
+
+    # A clause that is not an exact non-trigger keeps the role open.
+    rows = instances()
+    rows[0]["selected_package_check"]["condition_status"] = "TRIGGERED"
+    rows[0]["selected_package_check"]["result_digest"] = value_digest(
+        {key: value for key, value in rows[0]["selected_package_check"].items() if key != "result_digest"})
+    triggered = coverage_checker.assess(1, objects, kinds, rows, verifier_id=verifier.object_id,
+                                        reason_selection=selection)
+    row = next(row for row in triggered["contracts"] if row["object_id"] == owner and row["kind"] == "PROTOCOL")
+    assert row["status"] != "PASS"
+    assert not any("Proven absence" in text for text in row["bounded_exclusions"])

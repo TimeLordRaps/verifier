@@ -2207,6 +2207,28 @@ def _checked_untriggered_required_family(
     return checked["refutation_receipt_digest"]
 
 
+def _proven_owned_source_absence(kinds: KindRequirements, identifier: str, kind: str) -> str | None:
+    """Return the replayed owned-source refutation receipt for one role, or None.
+
+    The receipt is the installed documentary refutation that
+    ``documented_source_kind_absence`` replays against the current source
+    census.  It exists only where the role is neither adopted nor required by
+    the consequence graph, the manifest answer is a source-bound
+    DOES_NOT_APPLY and the refutation verdict is DOCUMENTED.
+    """
+    replay = getattr(kinds, "documented_source_kind_absence", None)
+    if not callable(replay):
+        return None
+    checked = replay(identifier, kind)
+    if (type(checked) is not dict
+            or set(checked) != {"kind", "status", "refutation_receipt_digest", "source_census_digest"}
+            or checked["kind"] != kind or checked["status"] != "DOCUMENTED"
+            or checked["source_census_digest"] != kinds.report["source_census_digest"]
+            or not _is_digest(checked["refutation_receipt_digest"])):
+        return None
+    return checked["refutation_receipt_digest"]
+
+
 def assess(tier: int, objects: tuple[NamespaceObject, ...], kinds: KindRequirements,
            instances: list[dict[str, Any]], *, verifier_id: str,
            reason_selection: RootReasonSelection | None = None, instance_evidence=None) -> dict[str, Any]:
@@ -2610,6 +2632,30 @@ with missing evidence remains UNKNOWN. No optional-obligation disposition exists
                             if residual["source"] != "installed-package-variant-profile"
                             or residual["source_id"] not in omitted
                         ]
+            # Proven absence counts.  The root ledger conservatively retains
+            # APPLIES for a role whose current owned-source review refutes it.
+            # That ledger line stays recorded; the role closes only when every
+            # selected clause is an exact non-trigger and the refutation replays
+            # against this source census.  No behavior of the role is claimed.
+            proven_absence = None
+            if (source_classified and residuals
+                    and finite == "PASS" and selected
+                    and authored_family_role_decisions.get((identifier, kind)) == ["APPLIES"]
+                    and all(row["closure_status"] == "PASS"
+                            and row["condition_status"] == "NOT_TRIGGERED"
+                            and row["fulfillment_required"] is False for row in selected)):
+                proven_absence = _proven_owned_source_absence(kinds, identifier, kind)
+                if proven_absence is not None:
+                    closed = sorted({str(residual.get("source_id")) for residual in residuals})
+                    proven_absence_exclusion = (
+                        "Proven absence of " + kind + " on " + identifier + ": reasons.vstd retains "
+                        "APPLIES and that ledger line stays recorded, but the current owned-source "
+                        "review refutes this role under receipt " + proven_absence + " for source census "
+                        + kinds.report["source_census_digest"] + ". Its " + str(len(closed))
+                        + " retained requirements (" + ", ".join(closed) + ") are counted as closed by "
+                        "that refutation and its exact non-trigger clauses; no behavior of the role is established."
+                    )
+                    residuals = []
             if not source_classified:
                 residuals.extend(
                     _required_family_scope_residual(family, tier)
@@ -2622,6 +2668,8 @@ with missing evidence remains UNKNOWN. No optional-obligation disposition exists
                         and row["closure_status"] == "PASS" for row in selected)
             )
             exclusions = list(installed_profile["bounded_exclusions"]) if installed_profile is not None else []
+            if proven_absence is not None:
+                exclusions.append(proven_absence_exclusion)
             if identifier == "vstd-invocation-ledger" and kind == "LEDGER":
                 family = "LEDGER-0.3-correction-and-recovery"
                 fields = matrix_obligations.get(family, {}).get("unmapped_declaration_fields", [])
@@ -2660,6 +2708,7 @@ with missing evidence remains UNKNOWN. No optional-obligation disposition exists
                 "status": ("FAIL" if finite == "FAIL" else "PASS"
                            if (authored_conditions_closed
                                or (source_scope_absence is not None and not residuals)
+                               or (proven_absence is not None and not residuals)
                                or (profile_status == "PASS" and not residuals))
                            else "UNKNOWN")})
     package_global_residuals = _package_global_applicability_residuals(

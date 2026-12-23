@@ -1431,6 +1431,8 @@ _RECORDED_REVIEW_PREDECESSORS = frozenset({
     "sha256:8e736eca2cf694262334a6673b7cd6d4336526db7a2b5cd4df658feeb6969c39",
     # The Tier 3 specimen rebase before the MODEL-3.2 Linux backend.
     "sha256:25ff6abc46d8dcff48601bae2b26a20ffd95393de5b811219769461e4c0a5672",
+    # The MODEL-3.2 Linux backend manifest (d1b1fa8) before proven absence counted.
+    "sha256:c881bad2c9e5505f8d245bc97d6cf743060ab5173cdcd739a3e69012d5721be3",
 })
 
 
@@ -1697,7 +1699,8 @@ def _reviewed_test_partition_evidence(root, prior_rows, current_rows, inventory)
                     and reviewed is not migration._PAIRED_FIXTURE_LAUNCH_ADMISSION_SOURCES
                     and reviewed is not migration._PAIRED_FIXTURE_LAUNCH_CENSUS_ADMISSION_SOURCES
                     and reviewed is not migration._CONTENT_COORDINATE_ADMISSION_TEST_SOURCES
-                    and reviewed is not migration._MODEL_HARDWARE_LINUX_ADMISSION_TEST_SOURCES):
+                    and reviewed is not migration._MODEL_HARDWARE_LINUX_ADMISSION_TEST_SOURCES
+                    and reviewed is not migration._PROVEN_ABSENCE_ADMISSION_TEST_SOURCES):
                 continue
             if any(migration._test_role_source_identity(path, (root / path).read_bytes()) != digest
                    for path, digest in reviewed.items()):

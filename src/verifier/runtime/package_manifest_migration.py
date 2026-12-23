@@ -6811,7 +6811,7 @@ _R8_REQUIRED_FAMILY_ADMISSION_TEST_SOURCES = {
 
 _AUTHORED_FAMILY_VISIBILITY_ADMISSION_TEST_SOURCES = {
     **_B4C_ADMISSION_TEST_SOURCES,
-    "tests/test_package_contract_coverage.py": "sha256:31fad274dd8222809502ca1d2f9a27ce491d3e9fc0faadde85eb57f7c74c4ef8",
+    "tests/test_package_contract_coverage.py": "sha256:3664d63c6c4e839fb42fce2b1175f6694e525e888f05f12b206f7109154a51ef",
 }
 
 
@@ -6850,6 +6850,18 @@ _PAIRED_FIXTURE_LAUNCH_CENSUS_ADMISSION_SOURCES = {
 # The MODEL-3.2 Linux backend adds one reviewed child launch (the harness test
 # now counts 47 rows and names it) and re-pins two census tests.  The
 # admission-test VERIFIER answer is unchanged.
+# Proven absence counts: the coverage test adds one closure case; the two census
+# tests only re-pin.  The admission-test VERIFIER answer is unchanged.
+_PROVEN_ABSENCE_ADMISSION_TEST_SOURCES = {
+    "tests/test_package_contract_coverage.py":
+        "sha256:3664d63c6c4e839fb42fce2b1175f6694e525e888f05f12b206f7109154a51ef",
+    "tests/test_package_semantic_ownership_tests_fixtures.py":
+        "sha256:201fb70365ddf53ab4e0bab4085f94860ffbaf3dcef5823b3a53537a210ecc3e",
+    "tests/test_package_semantic_review_partitions.py":
+        "sha256:4bc5d9d5e75006d3adb15a56c7b12eab5d3ec5897c528742352833f17ef4c525",
+}
+
+
 _MODEL_HARDWARE_LINUX_ADMISSION_TEST_SOURCES = {
     "tests/test_package_harness_applicability.py":
         "sha256:a4b68dc9970790745c313632d49a9f863a9f7056ca821520c5410133a2929d9a",
@@ -6903,6 +6915,10 @@ _TIER4_CLOSURE_ADMISSION_TEST_SOURCES = {
 
 
 def _reviewed_test_primary_sources(owner, kind, prior, changed=None):
+    if (owner == "vstd-test-namespace-admission-regressions" and kind == "VERIFIER"
+            and prior == "sha256:35483dad1a680944a255473e58eb6c4f359eb14e6cbd89ddffc6878f5a0262b4"
+            and changed in (None, set(_PROVEN_ABSENCE_ADMISSION_TEST_SOURCES))):
+        return _PROVEN_ABSENCE_ADMISSION_TEST_SOURCES
     if (owner == "vstd-test-namespace-admission-regressions" and kind == "VERIFIER"
             and prior == "sha256:7a197be7c93aac031fec3e0e42a1b6f93b0bb9661bb2f00b136a03ecbbfbeb71"
             and changed in (None, set(_MODEL_HARDWARE_LINUX_ADMISSION_TEST_SOURCES))):
@@ -12699,11 +12715,11 @@ _MODEL_HARDWARE_LINUX_DECLARATION_CARRIES = {
         ),
         "tests/test_package_semantic_ownership_tests_fixtures.py": (
             "sha256:24e70fcbb0c6e6c839e47ed012b7e64e2eb86c675df70bba00658a582e0df020",  # predecessor pin
-            "sha256:1293f06fa128d1b338c3e4543e3d5cc8cdeae846fbf6169d95cb40ae7e278c26",
+            "sha256:1293f06fa128d1b338c3e4543e3d5cc8cdeae846fbf6169d95cb40ae7e278c26",  # predecessor pin
         ),
         "tests/test_package_semantic_review_partitions.py": (
             "sha256:37149e0f152238ab1041cf0978b8e9a08a80c50c577b44ae786fda325f41c740",  # predecessor pin
-            "sha256:f4d74caf6ebc1ce2834bc9f923b80f86208ec775a6fb617e37e140450b932cdf",
+            "sha256:f4d74caf6ebc1ce2834bc9f923b80f86208ec775a6fb617e37e140450b932cdf",  # predecessor pin
         ),
     },
     "vstd-test-polish-regressions": {
@@ -12741,13 +12757,40 @@ _MODEL_HARDWARE_LINUX_DECLARATION_CARRIES = {
         ),
     },
 }
+# Proven absence counts re-pins these owned tests; their authored declarations
+# are carried by the same rules.
+_PROVEN_ABSENCE_DECLARATION_CARRIES = {
+    "vstd-test-namespace-admission-regressions": {
+        "tests/test_package_contract_coverage.py": (
+            "sha256:31fad274dd8222809502ca1d2f9a27ce491d3e9fc0faadde85eb57f7c74c4ef8",  # predecessor pin
+            "sha256:3664d63c6c4e839fb42fce2b1175f6694e525e888f05f12b206f7109154a51ef",
+        ),
+        "tests/test_package_semantic_ownership_tests_fixtures.py": (
+            "sha256:1293f06fa128d1b338c3e4543e3d5cc8cdeae846fbf6169d95cb40ae7e278c26",  # predecessor pin
+            "sha256:c27db98a7471abcfedfd50f65b2b0188adc5ce2e5e474ffa6e376001273b677c",
+        ),
+        "tests/test_package_semantic_review_partitions.py": (
+            "sha256:f4d74caf6ebc1ce2834bc9f923b80f86208ec775a6fb617e37e140450b932cdf",  # predecessor pin
+            "sha256:6d146c89a6fbfb15cb9b204ad551787f4a754d98695bb41325817d654fccff63",
+        ),
+    },
+}
+_DECLARATION_CARRY_EPOCHS = (_MODEL_HARDWARE_LINUX_DECLARATION_CARRIES, _PROVEN_ABSENCE_DECLARATION_CARRIES)
+
 _MODEL_HARDWARE_LINUX_DECLARATION_PRODUCER = "MODEL-3.2 Linux backend declaration carry"
 _GENERATED_DECLARATION_REASON = "objects.vstd APPLIES; fulfillment NOT_ESTABLISHED."
 
 
+def _declaration_carry_transitions(owner, files):
+    """Return the one reviewed carry epoch whose successor bytes are all current."""
+    matches = [epoch[owner] for epoch in _DECLARATION_CARRY_EPOCHS
+               if owner in epoch and all(files.get(path) == new for path, (_old, new) in epoch[owner].items())]
+    return matches[0] if len(matches) == 1 else None
+
+
 def _model_hardware_linux_carried_binding(prior_row, row, name, files):
     """Return the carried authored binding, or None when it does not qualify."""
-    transitions = _MODEL_HARDWARE_LINUX_DECLARATION_CARRIES.get(row.get("object_id"))
+    transitions = _declaration_carry_transitions(row.get("object_id"), files)
     earlier = prior_row["obligations"].get(name) if prior_row else None
     if (transitions is None or type(earlier) is not dict or prior_row.get("object_id") != row.get("object_id")
             or type(earlier.get("reason")) is not str or not earlier["reason"]
@@ -12785,13 +12828,16 @@ def _model_hardware_linux_carried_binding(prior_row, row, name, files):
 
 def _readopt_model_hardware_linux_declarations(root, previous, rows, files, gaps):
     """Carry authored declarations across the reviewed MODEL-3.2 source transitions."""
-    for owner in _MODEL_HARDWARE_LINUX_DECLARATION_CARRIES:
+    for owner in sorted({owner for epoch in _DECLARATION_CARRY_EPOCHS for owner in epoch}):
+        transitions = _declaration_carry_transitions(owner, files)
+        if transitions is None:
+            continue
         prior, row = previous.get(owner), rows.get(owner)
         if prior is None or row is None:
             continue
         selected = [gap for gap in gaps if gap["object_id"] == owner
                     and (gap.get("stage"), gap.get("gap")) == ("source_semantics", "SOURCE_SEMANTICS_CHANGED")]
-        if not selected or any(gap["path"] not in _MODEL_HARDWARE_LINUX_DECLARATION_CARRIES[owner] for gap in selected):
+        if not selected or any(gap["path"] not in transitions for gap in selected):
             continue
         renewed = set()
         for name in set().union(*(gap["obligations"] for gap in selected)):

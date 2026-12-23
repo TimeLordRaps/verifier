@@ -445,7 +445,7 @@ vstd-test-namespace-admission-regressions	tests/test_namespace_source_imports.py
 vstd-test-namespace-admission-regressions	tests/test_namespace_systems.py	22315	6fd29422072a2b5d027654d28edfc4d3cb8ee7d7ff208a315b62710d0d6a30bb
 vstd-test-namespace-admission-regressions	tests/test_object_context_closure.py	17022	eb148c48255f04a5182c84c4266fff5819bf640f52f40bc715260c04aa4d8a29
 vstd-test-namespace-admission-regressions	tests/test_package_admission_semantic_review_replay.py	29115	779901a58578f87f7f8f3726607934c5209310b8229de5749fe4e7a71b1252e5
-vstd-test-namespace-admission-regressions	tests/test_package_contract_coverage.py	68629	31fad274dd8222809502ca1d2f9a27ce491d3e9fc0faadde85eb57f7c74c4ef8
+vstd-test-namespace-admission-regressions	tests/test_package_contract_coverage.py	68629	3664d63c6c4e839fb42fce2b1175f6694e525e888f05f12b206f7109154a51ef
 vstd-test-namespace-admission-regressions	tests/test_package_contract_profiles.py	103306	413da6e19bc3fcd08b67492175ca82899105af9896278025e929ded99e56c702
 vstd-test-namespace-admission-regressions	tests/test_package_harness_applicability.py	62650	a4b68dc9970790745c313632d49a9f863a9f7056ca821520c5410133a2929d9a
 vstd-test-namespace-admission-regressions	tests/test_package_instance_evidence.py	15192	211fd4dac5da3bc01d39df5d4f4925799bc5ecbe35fc73f22570be3947d7b78e
@@ -777,7 +777,7 @@ vstd-test-simulation-model-regressions	tests/test_vstd200_tesla_cage.py	22871	5d
 vstd-test-simulation-model-regressions	tests/test_vstd200_time_comb.py	6622	872f1c22932bffdd1769f19f6822a6e05f2bbee67c60d250ce5b56c32af28131
 vstd-test-spacetime-extension-schema	tests/spacetime-context-extension-1.schema.json	20430	97345bb1997b9abeaae4b5048de4f748cc5ab24a303638cbd1f38412c056b9b6
 """
-CURRENT_SOURCE_ROWS_SHA256 = "3c4ba644e134e2467928fbf883c6559e50272d610da43bda9f54a019005203b0"
+CURRENT_SOURCE_ROWS_SHA256 = "028fb112a6b812a43f6c801508a34201da100ea34eb179edf374358df0ada4e4"
 
 def _check_current_source_rows(table: str, expected_digest: str, actual: str) -> None:
     assert hashlib.sha256(table.encode("utf-8")).hexdigest() == expected_digest
