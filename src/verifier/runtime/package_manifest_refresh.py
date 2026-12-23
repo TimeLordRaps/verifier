@@ -1423,6 +1423,8 @@ _RECORDED_REVIEW_PREDECESSORS = frozenset({
     "sha256:873011266bb64223114cb89bacf64eb2e56faae9093e7465e5a01bc53f31851d",
     # The Tier 4 profile-requirement registry before the KIND-4.90 REQUIRED reasons.
     "sha256:5a794c8db699ea0bd375c23b4c27168c39b218fbf98d5daa7a106f2c6573bbf8",
+    # The Tier 4 route reasons before the auto-derived generated-package closure.
+    "sha256:3328128c30c036cba600e7078829c4c5e5ad0cbd6a98705cb0e01ce8bc0d9219",
 })
 
 
