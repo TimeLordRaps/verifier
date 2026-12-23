@@ -3676,17 +3676,17 @@ def _explanation_definition_reader_pins(files: Mapping[str, str]) -> dict[str, s
         "sha256:1b88acd38fc14bc099ff907434f52f62dc8923d79cf1385e080aac78e3d55042",
         "sha256:26a20f034060035f582fd2b38e3f02a7465922082cf664782927febb820e2e1e",
         "sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1",
-        "sha256:b6ad4d2b2c163e3f527db938c61d1105937b445b8e5aace03f7eb8d06d232439",
+        "sha256:328947d43ce9ae06d435a690747447e3a0b87268d68be9e7339a8716053cca38",
         "sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1",
-        "sha256:b6ad4d2b2c163e3f527db938c61d1105937b445b8e5aace03f7eb8d06d232439",
+        "sha256:328947d43ce9ae06d435a690747447e3a0b87268d68be9e7339a8716053cca38",
         "sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1",
-        "sha256:b6ad4d2b2c163e3f527db938c61d1105937b445b8e5aace03f7eb8d06d232439",
+        "sha256:328947d43ce9ae06d435a690747447e3a0b87268d68be9e7339a8716053cca38",
         "sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1",
-        "sha256:b6ad4d2b2c163e3f527db938c61d1105937b445b8e5aace03f7eb8d06d232439",
+        "sha256:328947d43ce9ae06d435a690747447e3a0b87268d68be9e7339a8716053cca38",
         "sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1",
-        "sha256:b6ad4d2b2c163e3f527db938c61d1105937b445b8e5aace03f7eb8d06d232439",
+        "sha256:328947d43ce9ae06d435a690747447e3a0b87268d68be9e7339a8716053cca38",
         "sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1",
-        "sha256:b6ad4d2b2c163e3f527db938c61d1105937b445b8e5aace03f7eb8d06d232439",
+        "sha256:328947d43ce9ae06d435a690747447e3a0b87268d68be9e7339a8716053cca38",
     ):
         selected = {**successor, catalog: files[catalog]}
     current_gate = "sha256:352397a74e20f8c31f5c90fb9a70feb42cdd6f37d86999e6433c28b7adb9039b"
@@ -3874,17 +3874,17 @@ def _explanation_definition_reader_pins(files: Mapping[str, str]) -> dict[str, s
         "sha256:1b88acd38fc14bc099ff907434f52f62dc8923d79cf1385e080aac78e3d55042",
         "sha256:26a20f034060035f582fd2b38e3f02a7465922082cf664782927febb820e2e1e",
         "sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1",
-        "sha256:b6ad4d2b2c163e3f527db938c61d1105937b445b8e5aace03f7eb8d06d232439",
+        "sha256:328947d43ce9ae06d435a690747447e3a0b87268d68be9e7339a8716053cca38",
         "sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1",
-        "sha256:b6ad4d2b2c163e3f527db938c61d1105937b445b8e5aace03f7eb8d06d232439",
+        "sha256:328947d43ce9ae06d435a690747447e3a0b87268d68be9e7339a8716053cca38",
         "sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1",
-        "sha256:b6ad4d2b2c163e3f527db938c61d1105937b445b8e5aace03f7eb8d06d232439",
+        "sha256:328947d43ce9ae06d435a690747447e3a0b87268d68be9e7339a8716053cca38",
         "sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1",
-        "sha256:b6ad4d2b2c163e3f527db938c61d1105937b445b8e5aace03f7eb8d06d232439",
+        "sha256:328947d43ce9ae06d435a690747447e3a0b87268d68be9e7339a8716053cca38",
         "sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1",
-        "sha256:b6ad4d2b2c163e3f527db938c61d1105937b445b8e5aace03f7eb8d06d232439",
+        "sha256:328947d43ce9ae06d435a690747447e3a0b87268d68be9e7339a8716053cca38",
         "sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1",
-        "sha256:b6ad4d2b2c163e3f527db938c61d1105937b445b8e5aace03f7eb8d06d232439",
+        "sha256:328947d43ce9ae06d435a690747447e3a0b87268d68be9e7339a8716053cca38",
     ):
         selected = {**successor, catalog: files[catalog]}
         selected[gate] = files[gate]
@@ -4937,17 +4937,17 @@ def _document_policy_owner_matches(row: Any, expected: tuple[str, ...]) -> bool:
                     enrolled.append("sha256:1b88acd38fc14bc099ff907434f52f62dc8923d79cf1385e080aac78e3d55042")
                     enrolled.append("sha256:26a20f034060035f582fd2b38e3f02a7465922082cf664782927febb820e2e1e")
                     enrolled.append("sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1")
-                    enrolled.append("sha256:b6ad4d2b2c163e3f527db938c61d1105937b445b8e5aace03f7eb8d06d232439")
+                    enrolled.append("sha256:328947d43ce9ae06d435a690747447e3a0b87268d68be9e7339a8716053cca38")
                     enrolled.append("sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1")
-                    enrolled.append("sha256:b6ad4d2b2c163e3f527db938c61d1105937b445b8e5aace03f7eb8d06d232439")
+                    enrolled.append("sha256:328947d43ce9ae06d435a690747447e3a0b87268d68be9e7339a8716053cca38")
                     enrolled.append("sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1")
-                    enrolled.append("sha256:b6ad4d2b2c163e3f527db938c61d1105937b445b8e5aace03f7eb8d06d232439")
+                    enrolled.append("sha256:328947d43ce9ae06d435a690747447e3a0b87268d68be9e7339a8716053cca38")
                     enrolled.append("sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1")
-                    enrolled.append("sha256:b6ad4d2b2c163e3f527db938c61d1105937b445b8e5aace03f7eb8d06d232439")
+                    enrolled.append("sha256:328947d43ce9ae06d435a690747447e3a0b87268d68be9e7339a8716053cca38")
                     enrolled.append("sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1")
-                    enrolled.append("sha256:b6ad4d2b2c163e3f527db938c61d1105937b445b8e5aace03f7eb8d06d232439")
+                    enrolled.append("sha256:328947d43ce9ae06d435a690747447e3a0b87268d68be9e7339a8716053cca38")
                     enrolled.append("sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1")
-                    enrolled.append("sha256:b6ad4d2b2c163e3f527db938c61d1105937b445b8e5aace03f7eb8d06d232439")
+                    enrolled.append("sha256:328947d43ce9ae06d435a690747447e3a0b87268d68be9e7339a8716053cca38")
                     # The content-bound refresh registry retains this reviewed script profile.
                     enrolled.append("sha256:eb014785a44a85c05039f99865dbf876adb231e9144b049b60de8451ec086c02")
                     # The Tier 4 import-closure registry retains this reviewed script profile.
@@ -24618,9 +24618,9 @@ _MODEL_HARDWARE_LINUX_DOC_REVIEWS = {
             'vstd-current-bench-policy-assets': 'sha256:7a23845b4cd95ef728e727d5bb93108a1a0e10fe7059bf5384273c5e70c70941',
             'vstd-current-data-policy-assets': 'sha256:7c9c0777183c914dc7720000026cdb0e97682c678f0c2c407fdd012a77a373b9',
             'vstd-current-env-policy-assets': 'sha256:31c59faddad505138fe4b91dd9c4d0495a40063f965283fc01b80ea5e6ae8e00',
-            'vstd-current-model-policy-assets': 'sha256:708d606ef8d3b13811fb30782eddf60ecd97e02fe10ff9292b563e05369c9076',
+            'vstd-current-model-policy-assets': 'sha256:2943cbda1b879f57b42c0c81f228a6a100d66549bc0a7d18fd896ef74bbcd89f',
         },
-        'opening': 'sha256:4587902f2b709c57b0e76ef378c48d5228959f2a9d9343cf7687ef32c21a5064',
+        'opening': 'sha256:e74c6b1c52044b56e727f4a067bfb0ac40b01912ab65fa19e5e327c14deb523e',
     },
     'DOC_POLICY_LINKED_NORMATIVE_VERIFIERS': {
         'owner': 'vstd-package-self-polish-assets',
@@ -24634,9 +24634,9 @@ _MODEL_HARDWARE_LINUX_DOC_REVIEWS = {
         },
         'after': {
             'vstd-dangerous-pathway-assets': 'sha256:e3cc3835478ff7adda2c520e4c782bc4a45f58b2b9a18efc715460064fd714f9',
-            'vstd-package-self-polish-assets': 'sha256:30721a22de7362752a4654a13f74f7b4402f5a1777cb6c2c4bfb434423594e65',
+            'vstd-package-self-polish-assets': 'sha256:daecf3e9c20a3047121edd1e2aa1fd2d8c72d45877c56bca84ac7256a47285e9',
         },
-        'opening': 'sha256:a776f7bd9dfdacb589cc6b1af3c09b4e617c38d22c9cbd21ca460869d81d5f30',
+        'opening': 'sha256:1107ac575a82634490c9aa92807acc82ebc815b65bebc139b38eaf4ee545203b',
     },
 }
 _MODEL_HARDWARE_LINUX_DOC_PUBLICATIONS = _register_standard_document_revision(_MODEL_HARDWARE_LINUX_DOC_REVIEWS)

@@ -25,7 +25,7 @@ const OBLIGATION_DENOMINATOR = {
   semantic_version: "verifier-current-object-obligations-1",
   slot_count: 234,
   route_count: 408,
-  slot_digest: "sha256:1567402834fe4b4c395d81e6291d2d91b54065127c9cb74c722b2bc42238ea8e",
+  slot_digest: "sha256:4ed25df8c43df7694d6337076d20e4ed46797f66a2281c773cd5ee8ae4232037",
   route_identity_digest: "sha256:2c100177a41b4968b5e26d0b636fc4dcc99cc68564ce72e32782562f83bf3335",
 };
 const CLAIM_BOUNDARY = "Tier-0 PASS admits one exact repository declaration at one source coordinate. It does not establish a Tier-1-plus obligation, full package polish, release authority, publication, or deployment.";

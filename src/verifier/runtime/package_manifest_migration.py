@@ -3997,15 +3997,15 @@ def _prepare_windows_fixture_harness(root, document, prior, prior_update):
 
 # Only the MODEL-3.2 Linux backend transition adds a launch to a retained
 # selection: the retained recapture otherwise requires an unchanged identity set.
-_RETAINED_HARNESS_LAUNCH_ADDITIONS = ("_PACKAGE_HARNESS_MODEL_HARDWARE_LINUX_TRANSITION",)
+def _retained_harness_launch_additions() -> tuple:
+    return (_PACKAGE_HARNESS_MODEL_HARDWARE_LINUX_TRANSITION,)
 
 
 def _apply_reviewed_harness_launch_addition(root, launches: list) -> list:
     """Replace a retained denominator by its catalog only through an exact reviewed addition."""
     prior_digest = value_digest(list(launches))
     catalog = list(package_harness_applicability.PACKAGE_LAUNCH_DECLARATIONS)
-    for name in _RETAINED_HARNESS_LAUNCH_ADDITIONS:
-        spec = globals()[name]
+    for spec in _retained_harness_launch_additions():
         if spec["prior"] != prior_digest:
             continue
         if (value_digest(catalog) != spec["catalog"]
@@ -8569,7 +8569,7 @@ _RECONCILER_NUMBERED_BINDING_DISPATCH_TRANSITIONS = {('vstd-repository-admission
 _RECONCILER_NUMBERED_BINDING_DISPATCH_SOURCES = {'src/verifier/runtime/namespace_admission.py': 'sha256:566d3286d0175a60fbcd9205831bfb79ce1ad06bd4d3bc551ab6a0a8e76bde7c',
  'src/verifier/runtime/namespace_reconcile.mjs': 'sha256:36c44bbd4d140d4762f872815885d186c9cd4f3fa48d9ec5fd4f1857f2429d82',
  'src/verifier/runtime/package_admission.py': 'sha256:aa838a2fcf8f0c2032fe9f129b9e3db235295e6452e764ac80e20fe6dea488f2',
- 'src/verifier/runtime/tier_zero_reconcile.mjs': 'sha256:9854c6bbdba01b75b62aebac39a6c20a00287932ef2feb9d860909a5dfbf3f24'}
+ 'src/verifier/runtime/tier_zero_reconcile.mjs': 'sha256:9854c6bbdba01b75b62aebac39a6c20a00287932ef2feb9d860909a5dfbf3f24'}  # predecessor pin
 
 
 # Exact successor selected after the current admission-owner source review.
@@ -8584,7 +8584,7 @@ _ADMISSION_REPAIR_DISPATCH_TRANSITIONS = {('vstd-repository-admission-reconciler
 _ADMISSION_REPAIR_SOURCES = {'src/verifier/runtime/namespace_admission.py': 'sha256:c519cf69878120924221c5263c063c142663ad673263088e37d0de784d37e2f6',
  'src/verifier/runtime/namespace_reconcile.mjs': 'sha256:36c44bbd4d140d4762f872815885d186c9cd4f3fa48d9ec5fd4f1857f2429d82',
  'src/verifier/runtime/package_admission.py': 'sha256:3ad3a8c4b5b140cbcb3c82fd8197ca8f78dd87499c40399e0d2b8d75ecb6ceca',
- 'src/verifier/runtime/tier_zero_reconcile.mjs': 'sha256:9854c6bbdba01b75b62aebac39a6c20a00287932ef2feb9d860909a5dfbf3f24'}
+ 'src/verifier/runtime/tier_zero_reconcile.mjs': 'sha256:9854c6bbdba01b75b62aebac39a6c20a00287932ef2feb9d860909a5dfbf3f24'}  # predecessor pin
 _ADMISSION_REPAIR_PRIMARY_TRANSITION = ('sha256:d0bd694933c8eeec342c2b11e2d7c29bcc5ae8eaee2765529295303d688b20f7', 'sha256:53d03ee18e88062a589bd78b036953757199a93fb76981edb766083720f4b788')
 _ADMISSION_REPAIR_CHANGED_PATHS = frozenset(('src/verifier/runtime/namespace_admission.py', 'src/verifier/runtime/package_admission.py'))
 
@@ -8610,7 +8610,7 @@ _RELEASE_200_MARKER_LINEAGE_SOURCES = {
     'src/verifier/runtime/namespace_admission.py': 'sha256:ff21a89e3fb37e5a065f70fd74bfb8625d1459d5579c68b73587a471182e5288',
     'src/verifier/runtime/namespace_reconcile.mjs': 'sha256:36c44bbd4d140d4762f872815885d186c9cd4f3fa48d9ec5fd4f1857f2429d82',
     'src/verifier/runtime/package_admission.py': 'sha256:3ad3a8c4b5b140cbcb3c82fd8197ca8f78dd87499c40399e0d2b8d75ecb6ceca',
-    'src/verifier/runtime/tier_zero_reconcile.mjs': 'sha256:9854c6bbdba01b75b62aebac39a6c20a00287932ef2feb9d860909a5dfbf3f24',
+    'src/verifier/runtime/tier_zero_reconcile.mjs': 'sha256:9854c6bbdba01b75b62aebac39a6c20a00287932ef2feb9d860909a5dfbf3f24',  # predecessor pin
 }
 _RELEASE_200_MARKER_LINEAGE_PRIMARY_TRANSITION = (
     'sha256:ca1d187e4dee2597057b83173fb9f7ad4d15a7216affe9a14a8cc06770ec4024',
@@ -8656,12 +8656,30 @@ _PACKAGE_TIER4_CLOSURE_ADMISSION_SOURCES = {
     'src/verifier/runtime/namespace_admission.py': 'sha256:4357850da9c049bb72576341fcc7c15c92f3cc65b99e1e595e163c53b38f198a',
     'src/verifier/runtime/namespace_reconcile.mjs': 'sha256:36c44bbd4d140d4762f872815885d186c9cd4f3fa48d9ec5fd4f1857f2429d82',
     'src/verifier/runtime/package_admission.py': 'sha256:47ecadcc9d641429a7550319e4641f74cad5ca8758e3f70541ade2c260c25184',
-    'src/verifier/runtime/tier_zero_reconcile.mjs': 'sha256:9854c6bbdba01b75b62aebac39a6c20a00287932ef2feb9d860909a5dfbf3f24',
+    'src/verifier/runtime/tier_zero_reconcile.mjs': 'sha256:9854c6bbdba01b75b62aebac39a6c20a00287932ef2feb9d860909a5dfbf3f24',  # predecessor pin
 }
 _PACKAGE_TIER4_CLOSURE_ADMISSION_PRIMARY_TRANSITION = (
     'sha256:eaba187c7046cfe33de491c875e4fead856ff3c101a83418c79495a374a7fbd8',
     'sha256:53eb8c7a8e800e27d4d61c118ddb362929c08623533c615699c6ad216d0ea598',
 )
+
+
+# The MODEL-3.2 Linux backend rewords one proposition, so the reconciler's copy of
+# the obligation denominator moves to the reviewed successor slot digest.  Only
+# tier_zero_reconcile.mjs changes; the reconciler's VERIFIER primary is replayed
+# unchanged against the current bytes (its other roles are replayed by the
+# source-successor family review).
+_MODEL_HARDWARE_LINUX_ADMISSION_SOURCES = {
+    'src/verifier/runtime/namespace_admission.py': 'sha256:4357850da9c049bb72576341fcc7c15c92f3cc65b99e1e595e163c53b38f198a',
+    'src/verifier/runtime/namespace_reconcile.mjs': 'sha256:36c44bbd4d140d4762f872815885d186c9cd4f3fa48d9ec5fd4f1857f2429d82',
+    'src/verifier/runtime/package_admission.py': 'sha256:47ecadcc9d641429a7550319e4641f74cad5ca8758e3f70541ade2c260c25184',
+    'src/verifier/runtime/tier_zero_reconcile.mjs': 'sha256:8fca45534dbbb1705ceea7cef204524774e6c092bbfabc8a24d413e125acf89e',
+}
+_MODEL_HARDWARE_LINUX_ADMISSION_PRIMARY_TRANSITION = (
+    'sha256:53eb8c7a8e800e27d4d61c118ddb362929c08623533c615699c6ad216d0ea598',
+    'sha256:123c0fad7a34e30fffd97a44dba0328252eb6fba3d4d2f717526e26ee67ef814',
+)
+_MODEL_HARDWARE_LINUX_ADMISSION_CHANGED_PATHS = frozenset(('src/verifier/runtime/tier_zero_reconcile.mjs',))
 
 
 # Exact graph-contract policy successor after the admission source repair.
@@ -8990,6 +9008,11 @@ def _windows_reviewed_runtime_primary(root, prior, current, inventory):
             and all(inventory.get(name) == digest for name, digest in _PACKAGE_TIER4_CLOSURE_ADMISSION_SOURCES.items())):
         before, after = _PACKAGE_TIER4_CLOSURE_ADMISSION_PRIMARY_TRANSITION
         changed_paths = _RELEASE_200_MARKER_LINEAGE_CHANGED_PATHS
+    if (owner == "vstd-repository-admission-reconciler"
+            and value_digest(old) == _MODEL_HARDWARE_LINUX_ADMISSION_PRIMARY_TRANSITION[0]
+            and all(inventory.get(name) == digest for name, digest in _MODEL_HARDWARE_LINUX_ADMISSION_SOURCES.items())):
+        before, after = _MODEL_HARDWARE_LINUX_ADMISSION_PRIMARY_TRANSITION
+        changed_paths = _MODEL_HARDWARE_LINUX_ADMISSION_CHANGED_PATHS
     if value_digest(old) != before or not isinstance(current["surfaces"], list):
         return None
     owned = {s[5:] for s in current["surfaces"] if s.startswith("file:")}
@@ -9198,6 +9221,10 @@ def _readopt_windows_runtime_primaries(root, previous, rows, files, gaps, review
                 and value_digest(previous[owner]["classification"]["VERIFIER"]) == _PACKAGE_TIER4_CLOSURE_ADMISSION_PRIMARY_TRANSITION[0]
                 and all(files.get(name) == digest for name, digest in _PACKAGE_TIER4_CLOSURE_ADMISSION_SOURCES.items())):
             paths = _RELEASE_200_MARKER_LINEAGE_CHANGED_PATHS
+        if (owner == "vstd-repository-admission-reconciler"
+                and value_digest(previous[owner]["classification"]["VERIFIER"]) == _MODEL_HARDWARE_LINUX_ADMISSION_PRIMARY_TRANSITION[0]
+                and all(files.get(name) == digest for name, digest in _MODEL_HARDWARE_LINUX_ADMISSION_SOURCES.items())):
+            paths = _MODEL_HARDWARE_LINUX_ADMISSION_CHANGED_PATHS
         if (len(selected) != len(paths) or {gap["path"] for gap in selected} != paths
                 or any((gap["stage"], gap["gap"]) != ("source_semantics", "SOURCE_SEMANTICS_CHANGED") for gap in selected)):
             continue
@@ -12375,7 +12402,9 @@ _SOURCE_SUCCESSOR_FAMILY_REVIEWS = {
         package_semantic_review_verifier, ("MEASUREMENT", "POLICY", "PROTOCOL", "SENSOR"),
         ("src/verifier/runtime/package_admission.py",
          # The Tier 4 import-closure reasons epoch is accepted by namespace admission.
-         "src/verifier/runtime/namespace_admission.py"),
+         "src/verifier/runtime/namespace_admission.py",
+         # The MODEL-3.2 Linux backend moves the reconciler's denominator copy.
+         "src/verifier/runtime/tier_zero_reconcile.mjs"),
     ),
     "vstd-tier-zero-orchestrator": (
         package_semantic_review_self_polish, ("ACTUATOR", "MEASUREMENT", "POLICY", "PROTOCOL", "SENSOR"),
@@ -12649,6 +12678,136 @@ def _readopt_accelerator_sensor_successor(root, previous, rows, files, gaps, rev
     gap["classifications"] = [kind for kind in gap["classifications"] if kind not in answers]
     gap["readopted_classifications"] = sorted({*gap.get("readopted_classifications", ()), *answers})
 
+
+
+# The MODEL-3.2 Linux backend re-pins or rewords these owned sources.  Each
+# owner's answers are readopted unchanged by their own reviewed routes; its
+# authored Tier-0 declarations are carried only while the role answer keeps
+# its prior meaning, the prior binding is that authored declaration, and every
+# moved evidence path is exactly one of the reviewed transitions below.
+_MODEL_HARDWARE_LINUX_DECLARATION_CARRIES = {
+    "vstd-test-current-object-regressions": {
+        "tests/test_current_model_hardware_observation.py": (
+            "sha256:e14ec89d7d138acb135ae4dd4b620f6bdce9c4c0a7a9beb95fb360dfed1ae1de",  # predecessor pin
+            "sha256:b2636e41fe0ea18620ac1688f4667d019426cbc34b439f8bb9a9262d4bf516e9",
+        ),
+    },
+    "vstd-test-namespace-admission-regressions": {
+        "tests/test_package_harness_applicability.py": (
+            "sha256:9e0c96394c423947f40526a7366d6a7f5b58868efdb0734b1716198079aa9870",  # predecessor pin
+            "sha256:a4b68dc9970790745c313632d49a9f863a9f7056ca821520c5410133a2929d9a",
+        ),
+        "tests/test_package_semantic_ownership_tests_fixtures.py": (
+            "sha256:24e70fcbb0c6e6c839e47ed012b7e64e2eb86c675df70bba00658a582e0df020",  # predecessor pin
+            "sha256:1293f06fa128d1b338c3e4543e3d5cc8cdeae846fbf6169d95cb40ae7e278c26",
+        ),
+        "tests/test_package_semantic_review_partitions.py": (
+            "sha256:37149e0f152238ab1041cf0978b8e9a08a80c50c577b44ae786fda325f41c740",  # predecessor pin
+            "sha256:f4d74caf6ebc1ce2834bc9f923b80f86208ec775a6fb617e37e140450b932cdf",
+        ),
+    },
+    "vstd-test-polish-regressions": {
+        "tests/test_self_polish_native_tier3_cases.py": (
+            "sha256:4090b7124104cacea68c2f365d92c6c1aea4b6960c38f46a4ecdf5b096eaae08",  # predecessor pin
+            "sha256:977047781cbd97ae834c514e67d8ded614ba73970f86de513f25c209a82bc4a8",
+        ),
+    },
+    "vstd-self-polish-native-case-corpus": {
+        "scripts/build_self_polish_native_tier3_cases.py": (
+            "sha256:c002ce6348571c57d998ea24d2ab5f2998a12000a198d57c5b8be036f93d43e6",  # predecessor pin
+            "sha256:0cd35f10e3ace177cb4ce6b3285cd9b52eaa520ad1442f853816d6cd1c743a3e",
+        ),
+    },
+    "vstd-package-self-polish-assets": {
+        "src/verifier/standard/SELF_POLISH_STATICS.md": (
+            "sha256:a30c93fc4900a977fa84a6864eaa8b797857192ee8398384de0e8b29baf748da",  # predecessor pin
+            "sha256:45f2dadad1966d48213322ef785aa1b03d18f398decad7a7096157c65951a1f5",
+        ),
+    },
+    "vstd-current-model-policy-assets": {
+        "src/verifier/standard/CURRENT_MODEL_HARDWARE_OBSERVATION.md": (
+            "sha256:c1d42f4befb405a26a33a6fc7548a92157f1a74eb401b9084ebb15563be2d4ef",  # predecessor pin
+            "sha256:80f8bfacbd227b371bfa8d96777d33867daa826538c1a94191bb88eb3f425cfd",
+        ),
+    },
+    "vstd-package-semantic-ownership-policy": {
+        "src/verifier/runtime/package_semantic_ownership.py": (
+            "sha256:78696bc29285fd18b0bcbd4fe469b588110f82769e1c702d4049dc3e1ad3a3fc",  # predecessor pin
+            "sha256:c851a04af5b94e42f935d80f7de6c54074b32f25698be4540fca4891c806e95f",
+        ),
+        "src/verifier/runtime/package_semantic_ownership_domains_sim_model.py": (
+            "sha256:1d5febbc92fc250eca351e4fd3d74d2c12c8dc419a05d4d4e6708121f8941779",  # predecessor pin
+            "sha256:c8a64fefdc7eef6ed4099beaf26a5a9849aeb3f4078f72d05a770363341e3f47",
+        ),
+    },
+}
+_MODEL_HARDWARE_LINUX_DECLARATION_PRODUCER = "MODEL-3.2 Linux backend declaration carry"
+_GENERATED_DECLARATION_REASON = "objects.vstd APPLIES; fulfillment NOT_ESTABLISHED."
+
+
+def _model_hardware_linux_carried_binding(prior_row, row, name, files):
+    """Return the carried authored binding, or None when it does not qualify."""
+    transitions = _MODEL_HARDWARE_LINUX_DECLARATION_CARRIES.get(row.get("object_id"))
+    earlier = prior_row["obligations"].get(name) if prior_row else None
+    if (transitions is None or type(earlier) is not dict or prior_row.get("object_id") != row.get("object_id")
+            or type(earlier.get("reason")) is not str or not earlier["reason"]
+            or earlier["reason"] == _GENERATED_DECLARATION_REASON
+            or earlier["reason"].startswith("reasons.vstd:")
+            or type(earlier.get("declaration")) is not dict or not earlier["declaration"]
+            or any(type(value) is not str or not value or value == "NOT_ESTABLISHED"
+                   for value in earlier["declaration"].values())
+            or any(files.get(path) != new for path, (_old, new) in transitions.items())):
+        return None
+    kind = name.split("-", 1)[0]
+    before, after = prior_row["classification"].get(kind), row["classification"].get(kind)
+    if (type(before) is not dict or type(after) is not dict or before.get("status") != "APPLIES"
+            or after.get("status") != "APPLIES" or type(before.get("reason")) is not str
+            or type(after.get("reason")) is not str
+            or _compiled_classification_reason("APPLIES", before["reason"])
+            != _compiled_classification_reason("APPLIES", after["reason"])
+            or [ref.get("path") for ref in before.get("evidence", ())]
+            != [ref.get("path") for ref in after.get("evidence", ())]
+            or any(files.get(ref["path"]) != ref["sha256"] for ref in after["evidence"])):
+        return None
+    moved = []
+    for ref in earlier.get("evidence", ()):
+        path, digest = ref.get("path"), ref.get("sha256")
+        if path in transitions:
+            if digest != transitions[path][0]:
+                return None
+        elif files.get(path) != digest:
+            return None
+        moved.append({"path": path, "sha256": files.get(path)})
+    if not moved or not any(ref["path"] in transitions for ref in earlier["evidence"]):
+        return None
+    return {**deepcopy(earlier), "evidence": moved}
+
+
+def _readopt_model_hardware_linux_declarations(root, previous, rows, files, gaps):
+    """Carry authored declarations across the reviewed MODEL-3.2 source transitions."""
+    for owner in _MODEL_HARDWARE_LINUX_DECLARATION_CARRIES:
+        prior, row = previous.get(owner), rows.get(owner)
+        if prior is None or row is None:
+            continue
+        selected = [gap for gap in gaps if gap["object_id"] == owner
+                    and (gap.get("stage"), gap.get("gap")) == ("source_semantics", "SOURCE_SEMANTICS_CHANGED")]
+        if not selected or any(gap["path"] not in _MODEL_HARDWARE_LINUX_DECLARATION_CARRIES[owner] for gap in selected):
+            continue
+        renewed = set()
+        for name in set().union(*(gap["obligations"] for gap in selected)):
+            current = row["obligations"].get(name)
+            carried = _model_hardware_linux_carried_binding(prior, row, name, files)
+            if (carried is None or type(current) is not dict
+                    or current != {"reason": "", "evidence": [],
+                                    "declaration": dict.fromkeys(carried["declaration"], "")}):
+                continue
+            row["obligations"][name] = carried
+            renewed.add(name)
+        for gap in selected:
+            back = set(gap["obligations"]) & renewed
+            gap["obligations"] = [name for name in gap["obligations"] if name not in back]
+            if back:
+                gap["readopted_obligations"] = sorted({*gap.get("readopted_obligations", ()), *back})
 
 
 # Polish 4 partition source successors.  public_cli.py only admits tier "4" in its
@@ -14001,6 +14160,7 @@ def migrate(
                                                 reviewed_classifications)
         _readopt_polish4_policy_declarations(root, previous, rows, files, reopened_gaps)
         _readopt_line_cited_source_successors(root, previous, rows, files, reopened_gaps, reviewed_classifications)
+        _readopt_model_hardware_linux_declarations(root, previous, rows, files, reopened_gaps)
     if reopened_gaps:
         for gap in reopened_gaps:
             reopened_obligations.setdefault(gap["object_id"], set()).update(

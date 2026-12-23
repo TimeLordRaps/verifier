@@ -2628,6 +2628,12 @@ def _reviewed_recorded_obligations(root, prior_rows, current_rows, inventory, re
                                     decision["status"], decision["reason"])})):
                         checked.add((owner, name))
                         continue
+            if (name in reopened_ids
+                    and cell == migration._model_hardware_linux_carried_binding(previous, row, name, inventory)):
+                # An authored declaration carried across a reviewed MODEL-3.2
+                # source transition with its role answer unchanged.
+                checked.add((owner, name))
+                continue
             # A refutation released by the execution-closure witness writes
             # the canonical blank binding carrying the owned evidence refs.
             # Authorize it only for an enrolled restored role whose current

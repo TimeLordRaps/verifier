@@ -82,12 +82,12 @@ REVIEWED_SOURCE_PINS = (
     (
         "vstd-package-manifest-migration-controller",
         "src/verifier/runtime/package_manifest_migration.py",
-        "sha256:95572f0a9f9b986da6186edb74a5971407517bb1de4f9ae954c78971445303a0",
+        "sha256:16a15d8ff68ef28d1d6d45d6c0b6b9754473a734a2c05b7bb95c12a47583cd2e",
     ),
     (
         "vstd-package-manifest-migration-controller",
         "src/verifier/runtime/package_manifest_refresh.py",
-        'sha256:009121a974bed94f91907bf03836921c31174e732ad6eef90d0653e2c0ffe213',
+        'sha256:ecba5726c27f1e4de6ec6ec10bc98ea4fd06b148d9dc6620c48bfc982070b671',
     ),
 )
 REVIEWED_SOURCE_BINDING_DIGEST = "sha256:" + sha256(
