@@ -12187,7 +12187,8 @@ _SOURCE_SUCCESSOR_FAMILY_REVIEWS = {
     "vstd-self-polish-native-case-registry": (
         package_semantic_review_self_polish, ("POLICY",),
         ("src/verifier/runtime/self_polish_native_cases.py",
-         "src/verifier/runtime/self_polish_native_sim_case_patch.py"),
+         "src/verifier/runtime/self_polish_native_sim_case_patch.py",
+         "src/verifier/runtime/self_polish_native_tier3_cases.py"),
     ),
 }
 _SOURCE_SUCCESSOR_FAMILY_PRODUCER = "source successor family review"

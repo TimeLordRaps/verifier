@@ -1427,6 +1427,8 @@ _RECORDED_REVIEW_PREDECESSORS = frozenset({
     "sha256:3328128c30c036cba600e7078829c4c5e5ad0cbd6a98705cb0e01ce8bc0d9219",
     # The generated-package closure before the native reference runtime moved.
     "sha256:9c643342ff9c83ecc65f6ea20c152993293287c8f91796ecd24e4a7875c058ab",
+    # The native reference move before the Tier 3 specimen rebase.
+    "sha256:8e736eca2cf694262334a6673b7cd6d4336526db7a2b5cd4df658feeb6969c39",
 })
 
 
