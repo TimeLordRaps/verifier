@@ -559,3 +559,107 @@ def test_native_focus_cost_is_linear_in_findings_and_records(monkeypatch) -> Non
     _focused(monkeypatch, findings, records)
     # A scan per finding compares ~n/2 record paths each: over a million comparisons.
     assert _CountingPath.comparisons < 20 * len(records)
+
+
+def _synthetic_native_tier3(manifest_digest: str) -> dict:
+    """A sealed Tier 0-3 native report: real records, synthetic lower bodies."""
+    coordinate = {"source_head": "1" * 40, "source_tree": "2" * 40,
+                  "source_manifest_digest": DIGEST, "source_worktree_status_digest": DIGEST}
+    coordinate_digest = binding.value_digest(coordinate)
+    zero = {
+        "status": "PASS", "manifest_digest": manifest_digest, "obligation_count": 9,
+        "obligation_status_counts": {"PASS": 9, "FAIL": 0, "UNKNOWN": 0},
+        "obligations": [{"coordinate": f"VSTD-T0.{index}", "status": "PASS",
+                         "assessment_reason": "Synthetic repository admission passed."}
+                        for index in range(1, 10)],
+    }
+    prerequisites = {"0": {**zero, "report_digest": binding.value_digest(zero)}}
+    for depth in (1, 2):
+        lower = {"schema_version": package_polish.self_polish_tiers.REPORT_SCHEMA, "tier": depth,
+                 "status": "PASS", "source_coordinate": coordinate,
+                 "source_coordinate_digest": coordinate_digest,
+                 "post_replay_full_source_recapture": "PASS"}
+        prerequisites[str(depth)] = {**lower, "report_digest": binding.value_digest(lower)}
+    replay = {"status": "PASS", "blockers": [], "receipt_digest": "sha256:" + "b" * 64}
+    execution = {
+        str(depth): package_polish._native_execution_record(
+            depth, execution_status="EXECUTED", status="PASS",
+            reason=f"Synthetic native Tier {depth} execution passed.",
+            evidence_digest=(prerequisites[str(depth)]["report_digest"] if depth <= 2
+                             else replay["receipt_digest"]))
+        for depth in range(4)
+    }
+    body = {"tier": 3, "status": "PASS", "source_coordinate": coordinate,
+            "source_coordinate_digest": coordinate_digest,
+            "post_replay_full_source_recapture": "PASS", "prerequisites": prerequisites,
+            "tier_execution": execution, "complete_tier_evidence_replay": replay,
+            "claim_scope": "SOURCE_NATIVE_DIAGNOSTICS_NOT_PACKAGE_INSTANCES"}
+    return {**body, "report_digest": binding.value_digest(body)}
+
+
+def test_tier4_native_execution_prefix_binds_fresh_closure_replay() -> None:
+    import json
+    from copy import deepcopy
+
+    import jsonschema
+    from verifier.runtime import self_polish_native_extension_replay as extension_replay
+
+    root = Path(__file__).resolve().parents[1]
+    tier3 = _synthetic_native_tier3(DIGEST)
+    assert package_polish._native_execution_prefix_complete(
+        tier3, requested_tier=3, source_coordinate_digest=tier3["source_coordinate_digest"],
+        manifest_digest=DIGEST)
+    # A fresh replay of every installed Tier 4 triad on this source tree.
+    closure = extension_replay.replay_closure(
+        root, source_coordinate_digest=tier3["source_coordinate_digest"])
+    assert closure["status"] == "PASS" and closure["blockers"] == []
+    assert closure["membership_count"] == 32 and closure["case_count"] == 96
+    assert all([case["status"] for case in row["cases"]] == ["PASS"] * 3
+               for row in closure["memberships"])
+
+    def assembled(replay: dict, *, evidence: str | None = None) -> dict:
+        body = {key: value for key, value in tier3.items() if key != "report_digest"}
+        body["tier"] = 4
+        body["prerequisites"] = {**tier3["prerequisites"], "3": tier3}
+        body["tier_execution"] = {**tier3["tier_execution"], "4": package_polish._native_execution_record(
+            4, execution_status="EXECUTED", status=replay["status"],
+            reason="Synthetic Tier 4 CLOSURE execution.",
+            evidence_digest=evidence or replay["receipt_digest"])}
+        body["tier4_closure_replay"] = replay
+        body["tier4_extension_case_count"] = replay["membership_count"]
+        return {**body, "report_digest": binding.value_digest(body)}
+
+    def accepted(report: dict) -> bool:
+        return package_polish._native_execution_prefix_complete(
+            report, requested_tier=4,
+            source_coordinate_digest=report["source_coordinate_digest"],
+            manifest_digest=DIGEST,
+        )
+
+    diagnostic = assembled(closure)
+    assert accepted(diagnostic)
+    # The record must bind the replay receipt, not the static membership list.
+    assert not accepted(assembled(closure, evidence=binding.value_digest(
+        closure["registry"]["memberships"])))
+    # A replay whose content no longer matches its receipt is refused.
+    tampered = deepcopy(closure)
+    tampered["memberships"][0]["cases"][0]["status"] = "FAIL"
+    assert not accepted(assembled(tampered, evidence=closure["receipt_digest"]))
+    # A Tier 4 record without its replay is refused.
+    missing = deepcopy(diagnostic)
+    missing.pop("tier4_closure_replay")
+    missing.pop("report_digest")
+    missing["report_digest"] = binding.value_digest(missing)
+    assert not accepted(missing)
+
+    package_schema = json.loads((
+        root / "src/verifier/schemas/verifier-manifest-package-polish-2.schema.json"
+    ).read_bytes())
+    native_schema = {
+        "$schema": package_schema["$schema"],
+        "$defs": package_schema["$defs"],
+        "$ref": "#/$defs/closureNativeDiagnostics",
+    }
+    jsonschema.Draft202012Validator(native_schema).validate(
+        package_polish._native_diagnostic_reference(diagnostic)
+    )

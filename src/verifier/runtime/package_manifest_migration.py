@@ -6862,6 +6862,25 @@ _PROVEN_ABSENCE_ADMISSION_TEST_SOURCES = {
 }
 
 
+# The Tier 4 CLOSURE replay re-pins the two census tests only.  The
+# admission-test VERIFIER answer is unchanged.
+_TIER4_CLOSURE_REPLAY_ADMISSION_TEST_SOURCES = {
+    "tests/test_package_semantic_ownership_tests_fixtures.py":
+        "sha256:201fb70365ddf53ab4e0bab4085f94860ffbaf3dcef5823b3a53537a210ecc3e",
+    "tests/test_package_semantic_review_partitions.py":
+        "sha256:4bc5d9d5e75006d3adb15a56c7b12eab5d3ec5897c528742352833f17ef4c525",
+}
+
+
+# The cumulative polish-prefix test adds the Tier 4 execution-prefix case: a
+# fresh CLOSURE replay is accepted and static, tampered or missing replays are
+# refused.  The polish-test VERIFIER answer is unchanged.
+_TIER4_CLOSURE_REPLAY_POLISH_TEST_SOURCES = {
+    "tests/test_package_polish_cumulative_graph.py":
+        "sha256:c64a7b74e1378f269dee59418a65081e45ef127c726ab1e0a2630e012a8b6d1c",
+}
+
+
 _MODEL_HARDWARE_LINUX_ADMISSION_TEST_SOURCES = {
     "tests/test_package_harness_applicability.py":
         "sha256:a4b68dc9970790745c313632d49a9f863a9f7056ca821520c5410133a2929d9a",
@@ -6915,6 +6934,14 @@ _TIER4_CLOSURE_ADMISSION_TEST_SOURCES = {
 
 
 def _reviewed_test_primary_sources(owner, kind, prior, changed=None):
+    if (owner == "vstd-test-polish-regressions" and kind == "VERIFIER"
+            and prior == "sha256:9a64577a218a8c390c261a49c3820e7eb3dd5530ce2212dbaec8e227b497a1a5"
+            and changed in (None, set(_TIER4_CLOSURE_REPLAY_POLISH_TEST_SOURCES))):
+        return _TIER4_CLOSURE_REPLAY_POLISH_TEST_SOURCES
+    if (owner == "vstd-test-namespace-admission-regressions" and kind == "VERIFIER"
+            and prior == "sha256:46f55aa5e0c5848648a5cd18e1d26cc0e92e84956f933200820dce1811d562c9"
+            and changed in (None, set(_TIER4_CLOSURE_REPLAY_ADMISSION_TEST_SOURCES))):
+        return _TIER4_CLOSURE_REPLAY_ADMISSION_TEST_SOURCES
     if (owner == "vstd-test-namespace-admission-regressions" and kind == "VERIFIER"
             and prior == "sha256:35483dad1a680944a255473e58eb6c4f359eb14e6cbd89ddffc6878f5a0262b4"
             and changed in (None, set(_PROVEN_ABSENCE_ADMISSION_TEST_SOURCES))):
@@ -7251,7 +7278,7 @@ _DOT_TEST_VERIFIER_SOURCES = {'vstd-test-namespace-admission-regressions': ('sha
                                                 'tests/test_package_semantic_review_partitions.py': 'sha256:4bc5d9d5e75006d3adb15a56c7b12eab5d3ec5897c528742352833f17ef4c525'}),
  'vstd-test-polish-regressions': ('sha256:cc71bc40da2e46f7ec043e4334ba13e06068eb6bc5e188229a222ea17a984224',
                                   {'tests/test_build_self_polish_tier1_ledger.py': 'sha256:bf9afd821dc3f2e8155ad8f3813af43ac0d7c93569ab9502c538d63627e6482a',
-                                   'tests/test_package_polish_cumulative_graph.py': 'sha256:fa7b88f2c1a7b0c71a51bafd6da3eb7c5284f22f4f23069a67a0cf6a4d5aea34'}),
+                                   'tests/test_package_polish_cumulative_graph.py': 'sha256:c64a7b74e1378f269dee59418a65081e45ef127c726ab1e0a2630e012a8b6d1c'}),
  'vstd-test-release-publication-regressions': ('sha256:84278069c888698c6d6437f84a1e3ed6fce50580593d9ffa660ad0de54707e08',
                                                {'tests/test_collected_test_ids_public_safe.py': 'sha256:a914e9bfc16110845889077b9469639613ceddfa6f0a70bdc0d0c8dd210a53c1'})}
 _DOT_TEST_FACET_BASES = {'vstd-test-namespace-admission-regressions': 'sha256:d0507d254558d2d267f30051c55636ab0ddaebbab8b86f12c4d1c39388f8474e',
@@ -12433,7 +12460,18 @@ _SOURCE_SUCCESSOR_FAMILY_REVIEWS = {
         package_semantic_review_self_polish, ("POLICY",),
         ("src/verifier/runtime/self_polish_native_cases.py",
          "src/verifier/runtime/self_polish_native_sim_case_patch.py",
-         "src/verifier/runtime/self_polish_native_tier3_cases.py"),
+         "src/verifier/runtime/self_polish_native_tier3_cases.py",
+         # The TRAIN-4.1 Tier 4 specimen was rebuilt on the same reference
+         # runtime; the registry answers must again keep their meaning.
+         "src/verifier/runtime/self_polish_native_tier4_cases.py"),
+    ),
+    # The extension replay gains the installed Tier 4 CLOSURE replay beside the
+    # prepared Tier 5-9 replay: the same replay, execution and recheck roles,
+    # appended after the reviewed anchors.  Each answer must keep its meaning.
+    "vstd-self-polish-native-replay-controller": (
+        package_semantic_review_self_polish,
+        ("TRANSACTION", "MEASUREMENT", "SENSOR", "ACTUATOR", "PROTOCOL", "POLICY"),
+        ("src/verifier/runtime/self_polish_native_extension_replay.py",),
     ),
 }
 _SOURCE_SUCCESSOR_FAMILY_PRODUCER = "source successor family review"
@@ -12767,30 +12805,62 @@ _PROVEN_ABSENCE_DECLARATION_CARRIES = {
         ),
         "tests/test_package_semantic_ownership_tests_fixtures.py": (
             "sha256:1293f06fa128d1b338c3e4543e3d5cc8cdeae846fbf6169d95cb40ae7e278c26",  # predecessor pin
-            "sha256:c27db98a7471abcfedfd50f65b2b0188adc5ce2e5e474ffa6e376001273b677c",
+            "sha256:c27db98a7471abcfedfd50f65b2b0188adc5ce2e5e474ffa6e376001273b677c",  # predecessor pin
         ),
         "tests/test_package_semantic_review_partitions.py": (
             "sha256:f4d74caf6ebc1ce2834bc9f923b80f86208ec775a6fb617e37e140450b932cdf",  # predecessor pin
-            "sha256:6d146c89a6fbfb15cb9b204ad551787f4a754d98695bb41325817d654fccff63",
+            "sha256:6d146c89a6fbfb15cb9b204ad551787f4a754d98695bb41325817d654fccff63",  # predecessor pin
         ),
     },
 }
-_DECLARATION_CARRY_EPOCHS = (_MODEL_HARDWARE_LINUX_DECLARATION_CARRIES, _PROVEN_ABSENCE_DECLARATION_CARRIES)
+# The Tier 4 CLOSURE replay re-pins the same two census tests and adds one
+# cumulative polish-prefix case; their authored declarations are carried by the same rules.
+_TIER4_CLOSURE_REPLAY_DECLARATION_CARRIES = {
+    "vstd-test-namespace-admission-regressions": {
+        "tests/test_package_semantic_ownership_tests_fixtures.py": (
+            "sha256:c27db98a7471abcfedfd50f65b2b0188adc5ce2e5e474ffa6e376001273b677c",  # predecessor pin
+            "sha256:cbbbbdcd61986cd63c3df5fc891f6d48cce6bba9c3c619e9c6611718d6a4a949",
+        ),
+        "tests/test_package_semantic_review_partitions.py": (
+            "sha256:6d146c89a6fbfb15cb9b204ad551787f4a754d98695bb41325817d654fccff63",  # predecessor pin
+            "sha256:212c6a7381eb9b406f6d7c4834dd7fd5242414607d5ad0d50ae76bd607010fd4",
+        ),
+    },
+    "vstd-test-polish-regressions": {
+        "tests/test_package_polish_cumulative_graph.py": (
+            "sha256:fa7b88f2c1a7b0c71a51bafd6da3eb7c5284f22f4f23069a67a0cf6a4d5aea34",  # predecessor pin
+            "sha256:c64a7b74e1378f269dee59418a65081e45ef127c726ab1e0a2630e012a8b6d1c",
+        ),
+    },
+}
+_DECLARATION_CARRY_EPOCHS = (_MODEL_HARDWARE_LINUX_DECLARATION_CARRIES, _PROVEN_ABSENCE_DECLARATION_CARRIES,
+                             _TIER4_CLOSURE_REPLAY_DECLARATION_CARRIES)
 
 _MODEL_HARDWARE_LINUX_DECLARATION_PRODUCER = "MODEL-3.2 Linux backend declaration carry"
 _GENERATED_DECLARATION_REASON = "objects.vstd APPLIES; fulfillment NOT_ESTABLISHED."
 
 
-def _declaration_carry_transitions(owner, files):
-    """Return the one reviewed carry epoch whose successor bytes are all current."""
+def _declaration_carry_transitions(owner, files, prior_row=None):
+    """Return the one reviewed carry epoch whose successor bytes are all current.
+
+    An owner can appear in several epochs whose successors are all still
+    current; only the epoch whose predecessors are the prior row's primary
+    evidence describes the transition being carried.
+    """
     matches = [epoch[owner] for epoch in _DECLARATION_CARRY_EPOCHS
                if owner in epoch and all(files.get(path) == new for path, (_old, new) in epoch[owner].items())]
+    if len(matches) > 1 and type(prior_row) is dict:
+        primary = (prior_row.get("classification") or {}).get(prior_row.get("kind"))
+        recorded = {ref.get("path"): ref.get("sha256")
+                    for ref in (primary.get("evidence", ()) if type(primary) is dict else ())}
+        matches = [epoch for epoch in matches
+                   if all(recorded.get(path) == old for path, (old, _new) in epoch.items())]
     return matches[0] if len(matches) == 1 else None
 
 
 def _model_hardware_linux_carried_binding(prior_row, row, name, files):
     """Return the carried authored binding, or None when it does not qualify."""
-    transitions = _declaration_carry_transitions(row.get("object_id"), files)
+    transitions = _declaration_carry_transitions(row.get("object_id"), files, prior_row)
     earlier = prior_row["obligations"].get(name) if prior_row else None
     if (transitions is None or type(earlier) is not dict or prior_row.get("object_id") != row.get("object_id")
             or type(earlier.get("reason")) is not str or not earlier["reason"]
@@ -12829,11 +12899,11 @@ def _model_hardware_linux_carried_binding(prior_row, row, name, files):
 def _readopt_model_hardware_linux_declarations(root, previous, rows, files, gaps):
     """Carry authored declarations across the reviewed MODEL-3.2 source transitions."""
     for owner in sorted({owner for epoch in _DECLARATION_CARRY_EPOCHS for owner in epoch}):
-        transitions = _declaration_carry_transitions(owner, files)
-        if transitions is None:
-            continue
         prior, row = previous.get(owner), rows.get(owner)
         if prior is None or row is None:
+            continue
+        transitions = _declaration_carry_transitions(owner, files, prior)
+        if transitions is None:
             continue
         selected = [gap for gap in gaps if gap["object_id"] == owner
                     and (gap.get("stage"), gap.get("gap")) == ("source_semantics", "SOURCE_SEMANTICS_CHANGED")]

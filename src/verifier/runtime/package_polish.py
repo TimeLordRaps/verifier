@@ -3508,6 +3508,29 @@ def _native_execution_record(
     )
 
 
+def _tier4_blocking_anchor(record: Any, tier3: dict[str, Any]) -> dict[str, Any]:
+    """Carry the one cumulative blocking anchor into the dependent Tier 4 record.
+
+    A Tier 3 record that was itself NOT_RUN keeps the earlier anchor; an
+    executed non-PASS Tier 3 becomes the anchor with its replay evidence.
+    """
+    if type(record) is dict and record.get("execution_status") == "NOT_RUN" \
+            and type(record.get("blocking_prerequisite")) is dict:
+        return dict(record["blocking_prerequisite"])
+    replay = tier3.get("complete_tier_evidence_replay")
+    blockers = replay.get("blockers") if type(replay) is dict else None
+    if not (type(blockers) is list and blockers and all(type(item) is str and item for item in blockers)):
+        blockers = ["TIER3_FRESH_PASS_REQUIRED"]
+    return {
+        "tier": 3,
+        "tier_name": _NATIVE_TIER_NAMES[3],
+        "required_status": "PASS",
+        "observed_status": tier3.get("status") if tier3.get("status") in {"FAIL", "UNKNOWN"} else "UNKNOWN",
+        "report_digest": record.get("evidence_digest") if type(record) is dict else None,
+        "blockers": list(blockers),
+    }
+
+
 def _run_native_diagnostics(tier: int, root: Path) -> dict[str, Any]:
     """Fresh cumulative controls, never package-instance fulfillment."""
     if tier == 3:
@@ -3521,11 +3544,6 @@ def _run_native_diagnostics(tier: int, root: Path) -> dict[str, Any]:
         execution = dict(tier3.get("tier_execution") or {})
         tier4_cases = self_polish_native_extensions._membership_rows(4)
         if tier3.get("status") != "PASS":
-            blockers = tier3.get("blockers")
-            selected_blockers = (
-                [item for item in blockers if type(item) is str and item]
-                if type(blockers) is list and blockers else ["STATICS_NOT_PASS"]
-            )
             execution["4"] = _native_execution_record(
                 4,
                 execution_status="NOT_RUN",
@@ -3534,28 +3552,29 @@ def _run_native_diagnostics(tier: int, root: Path) -> dict[str, Any]:
                     "CLOSURE was not executed because fresh Tier 3 STATICS "
                     f"status was {tier3.get('status')}; dependent execution requires PASS."
                 ),
-                blocking_prerequisite={
-                    "tier": 3,
-                    "tier_name": _NATIVE_TIER_NAMES[3],
-                    "required_status": "PASS",
-                    "observed_status": tier3.get("status"),
-                    "report_digest": tier3.get("report_digest"),
-                    "blockers": selected_blockers,
-                },
+                blocking_prerequisite=_tier4_blocking_anchor(execution.get("3"), tier3),
             )
             status = tier3.get("status", "UNKNOWN")
         else:
+            # Execute every installed Tier-4 CLOSURE triad fresh.  The record
+            # binds the replay receipt, never only the static membership list.
+            from verifier.runtime import self_polish_native_extension_replay
+
+            closure = self_polish_native_extension_replay.replay_closure(
+                root, source_coordinate_digest=tier3.get("source_coordinate_digest"),
+            )
+            closure_status = closure.get("status") if closure.get("status") in {"PASS", "FAIL", "UNKNOWN"} else "FAIL"
             execution["4"] = _native_execution_record(
                 4,
                 execution_status="EXECUTED",
-                status="PASS",
+                status=closure_status,
                 reason=(
-                    "Fresh Tier 4 CLOSURE native extension controls executed cleanly "
+                    "The complete fresh Tier 4 CLOSURE native triads were executed "
                     "for this source coordinate."
                 ),
-                evidence_digest=binding.value_digest(tier4_cases),
+                evidence_digest=closure.get("receipt_digest"),
             )
-            status = "PASS"
+            status = closure_status
         body = {
             "schema_version": tier3.get("schema_version"),
             "tier": 4,
@@ -3568,8 +3587,10 @@ def _run_native_diagnostics(tier: int, root: Path) -> dict[str, Any]:
             "tier_execution": execution,
             "complete_tier_evidence_replay": tier3.get("complete_tier_evidence_replay"),
             "post_replay_full_source_recapture": tier3.get("post_replay_full_source_recapture"),
-            "blockers": list(tier3.get("blockers") or []),
+            "blockers": sorted(set(list(tier3.get("blockers") or [])
+                                   + (list(closure.get("blockers") or []) if tier3.get("status") == "PASS" else []))),
             "tier4_extension_case_count": len(tier4_cases),
+            **({"tier4_closure_replay": closure} if tier3.get("status") == "PASS" else {}),
         }
         body["report_digest"] = binding.value_digest(body)
         return body
@@ -3742,6 +3763,35 @@ def _native_execution_prefix_complete(
         if record["execution_status"] == "EXECUTED":
             if executed_nonpass is not None or retained_blocking_anchor is not None:
                 return False
+            if depth == 4:
+                from verifier.runtime import self_polish_native_extension_replay
+                closure = native.get("tier4_closure_replay")
+                if not (
+                    type(closure) is dict
+                    and closure.get("schema_version") == self_polish_native_extension_replay.CLOSURE_REPLAY_SCHEMA
+                    and closure.get("tier") == 4
+                    and closure.get("status") in {"PASS", "FAIL", "UNKNOWN"}
+                    and closure.get("source_coordinate_digest") == source_coordinate_digest
+                    and _is_digest(closure.get("receipt_digest"))
+                    and closure["receipt_digest"] == binding.value_digest({
+                        key: value for key, value in closure.items() if key != "receipt_digest"})
+                    and record.get("evidence_digest") == closure["receipt_digest"]
+                    and record.get("blocking_prerequisite") is None
+                    and record["status"] == closure["status"]
+                    and native.get("tier4_extension_case_count") == closure.get("membership_count")
+                    and (record["status"] != "PASS" or (
+                        closure.get("blockers") == []
+                        and closure.get("membership_count") == 32
+                        and closure.get("case_count") == 96))
+                ):
+                    return False
+                if record["status"] != "PASS":
+                    blockers = closure.get("blockers")
+                    if not (type(blockers) is list and blockers
+                            and all(type(item) is str and bool(item) for item in blockers)):
+                        blockers = ["TIER4_FRESH_PASS_REQUIRED"]
+                    executed_nonpass = (4, record["status"], record["evidence_digest"], list(blockers))
+                continue
             if depth == 3:
                 replay_digest = _tier3_replay_evidence_digest(replay)
                 if not (
@@ -3897,6 +3947,20 @@ def _native_execution_prefix_complete(
         elif blocking != retained_blocking_anchor:
             return False
 
+    if requested_tier == 4 and "3" in prerequisites:
+        tier3 = prerequisites["3"]
+        if not (
+            type(tier3) is dict
+            and _is_digest(tier3.get("report_digest"))
+            and tier3["report_digest"] == binding.value_digest({
+                key: value for key, value in tier3.items() if key != "report_digest"})
+            and type(tier3.get("tier_execution")) is dict
+            and tier3["tier_execution"].get("3") == execution["3"]
+            and tier3.get("complete_tier_evidence_replay") == replay
+            and tier3.get("source_coordinate_digest") == source_coordinate_digest
+        ):
+            return False
+        expected_prerequisites.add("3")
     if set(prerequisites) != expected_prerequisites:
         return False
     execution_outcome = (
