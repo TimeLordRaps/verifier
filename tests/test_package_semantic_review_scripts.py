@@ -236,7 +236,9 @@ def test_role_evidence_preserves_live_observation_and_legacy_boundaries():
         Path(__file__).resolve().parents[1] / tier3[0]
     ).read_text(encoding="utf-8")
     assert "platform." not in tier3_source and "subprocess" not in tier3_source
-    assert "AMD64" in tier3_source
+    # The generator declares its reference machine as a literal (75f7a0e moved it
+    # to the Linux x86_64 reference runtime); it never reads the host platform.
+    assert '"machine": "x86_64"' in tier3_source
     assert "residual" in cases["classification"]["MEASUREMENT"]["reason"]
     assert "residual" in cases["classification"]["SENSOR"]["reason"]
 

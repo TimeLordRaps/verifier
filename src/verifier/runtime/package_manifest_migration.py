@@ -6947,6 +6947,24 @@ _CLOSURE_MEMO_POLISH_TEST_SOURCES = {
 }
 
 
+# The gate catalog and source-route tests expect the 152 source routes of Tiers
+# 1 to 4 (aa0796b added the Tier 4 route), the native-case review test expects
+# the generator's literal x86_64 reference machine (75f7a0e), and the two census
+# tests are re-pinned.  The admission-test VERIFIER answer is unchanged.
+_TIER4_COUNT_ADMISSION_TEST_SOURCES = {
+    "tests/test_manifest_gate.py":
+        "sha256:c531f9f1a390975e075fd7ff58add58c360c1fcc7524e8855470ea231f23c3e1",
+    "tests/test_package_semantic_ownership_tests_fixtures.py":
+        "sha256:201fb70365ddf53ab4e0bab4085f94860ffbaf3dcef5823b3a53537a210ecc3e",
+    "tests/test_package_semantic_review_partitions.py":
+        "sha256:4bc5d9d5e75006d3adb15a56c7b12eab5d3ec5897c528742352833f17ef4c525",
+    "tests/test_package_semantic_review_scripts.py":
+        "sha256:cb44fd376b50006b23ff46a9a0375ed7adbdc597cc4ea1296d17658d0f731897",
+    "tests/test_package_source_contracts.py":
+        "sha256:987a9ea2755c6d2f562eeedb78df8be9db4e1758f9dd2de12f9cabc0d6537536",
+}
+
+
 _MODEL_HARDWARE_LINUX_ADMISSION_TEST_SOURCES = {
     "tests/test_package_harness_applicability.py":
         "sha256:a4b68dc9970790745c313632d49a9f863a9f7056ca821520c5410133a2929d9a",
@@ -7000,6 +7018,10 @@ _TIER4_CLOSURE_ADMISSION_TEST_SOURCES = {
 
 
 def _reviewed_test_primary_sources(owner, kind, prior, changed=None):
+    if (owner == "vstd-test-namespace-admission-regressions" and kind == "VERIFIER"
+            and prior == "sha256:254489e13be46a233c1afbfa1e2ddcc9f570245b96e1f4c32e2b1f7c2bca2770"
+            and changed in (None, set(_TIER4_COUNT_ADMISSION_TEST_SOURCES))):
+        return _TIER4_COUNT_ADMISSION_TEST_SOURCES
     if (owner == "vstd-test-polish-regressions" and kind == "VERIFIER"
             and prior == "sha256:6cbec3a94495d570e041faf7369b361f9f2e8d65ae608f5088d76290cfe1c2ee"
             and changed in (None, set(_CLOSURE_MEMO_POLISH_TEST_SOURCES))):
@@ -13007,9 +13029,36 @@ _CLOSURE_MEMO_DECLARATION_CARRIES = {
         ),
     },
 }
+# The Tier 4 count corrections change three admission tests and re-pin the two
+# census tests.
+_TIER4_COUNT_DECLARATION_CARRIES = {
+    "vstd-test-namespace-admission-regressions": {
+        "tests/test_manifest_gate.py": (
+            "sha256:44dacd1b8b00e9afdc8d24506169a2dff9f0a09a03ee89fedfd271cde289eb67",  # predecessor pin
+            "sha256:c531f9f1a390975e075fd7ff58add58c360c1fcc7524e8855470ea231f23c3e1",
+        ),
+        "tests/test_package_semantic_ownership_tests_fixtures.py": (
+            "sha256:fed696d8e8523c5159023f874799dd3945eacf0887659492add5c51e68969a6a",  # predecessor pin
+            "sha256:644ced826c6d55e8398cddb5a3065500ffba88172ea1441d13cbb22465922324",
+        ),
+        "tests/test_package_semantic_review_partitions.py": (
+            "sha256:103121a7156ef17c575e0eddd9c76ad83427dc208e460795031f9551a9cce144",  # predecessor pin
+            "sha256:ba4fc5ae101e6bbd56e98c7999c1633448a8b3d74dbc519e0ae6c6a30e084e0c",
+        ),
+        "tests/test_package_semantic_review_scripts.py": (
+            "sha256:1d9f14015110f7ff19496e018da54fec81b71f0ef810d1f2a90362d6927a83f3",  # predecessor pin
+            "sha256:cb44fd376b50006b23ff46a9a0375ed7adbdc597cc4ea1296d17658d0f731897",
+        ),
+        "tests/test_package_source_contracts.py": (
+            "sha256:12654a8a8f43eb79e71020d6668cf02bd5fd579fb9ed7721c9b18f254e0b7f96",  # predecessor pin
+            "sha256:987a9ea2755c6d2f562eeedb78df8be9db4e1758f9dd2de12f9cabc0d6537536",
+        ),
+    },
+}
 _DECLARATION_CARRY_EPOCHS = (_MODEL_HARDWARE_LINUX_DECLARATION_CARRIES, _PROVEN_ABSENCE_DECLARATION_CARRIES,
                              _TIER4_CLOSURE_REPLAY_DECLARATION_CARRIES, _POLISH_REUSE_DECLARATION_CARRIES,
-                             _SCOPED_POLISH_DECLARATION_CARRIES, _CLOSURE_MEMO_DECLARATION_CARRIES)
+                             _SCOPED_POLISH_DECLARATION_CARRIES, _CLOSURE_MEMO_DECLARATION_CARRIES,
+                             _TIER4_COUNT_DECLARATION_CARRIES)
 
 _MODEL_HARDWARE_LINUX_DECLARATION_PRODUCER = "MODEL-3.2 Linux backend declaration carry"
 _GENERATED_DECLARATION_REASON = "objects.vstd APPLIES; fulfillment NOT_ESTABLISHED."

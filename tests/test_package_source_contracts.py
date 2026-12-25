@@ -1,6 +1,7 @@
 # Terminology: identifier (ID).
 from __future__ import annotations
 
+from collections import Counter
 from copy import deepcopy
 from types import SimpleNamespace
 
@@ -96,10 +97,11 @@ def _fixture(monkeypatch: pytest.MonkeyPatch, *, added: bool = False,
 
 def test_catalog_has_one_reasoned_source_route_for_every_installed_kind_and_tier() -> None:
     rows = contracts.catalog()
-    assert len(rows) == 38 * 3
+    # Tiers 1 to 4 for each of the 38 kinds; aa0796b added the Tier 4 route.
+    assert len(rows) == 38 * 4
     assert len({row["coordinate"] for row in rows}) == len(rows)
     assert all(row["reason"] and row["exact_claim"] for row in rows)
-    assert {row["tier"] for row in rows} == {1, 2, 3}
+    assert Counter(row["tier"] for row in rows) == {1: 38, 2: 38, 3: 38, 4: 38}
     for row in rows:
         covered = row["covered_admission_obligations"]
         assert covered

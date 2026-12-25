@@ -134,20 +134,21 @@ def test_catalog_has_readable_unique_version_bound_names() -> None:
         "core": 408,
         "package_execution": 50,
         "added_kind_behavioral": 21,
-        "source": 114,
+        # Tiers 1 to 4 for each of the 38 kinds; aa0796b added the Tier 4 route.
+        "source": 152,
     }
     producer_coordinates = [
         route["coordinate"]
         for routes in producer_routes.values()
         for route in routes
     ]
-    assert len(producer_coordinates) == len(set(producer_coordinates)) == 593
+    assert len(producer_coordinates) == len(set(producer_coordinates)) == 631
     assert Counter(row["semantic_version"] for row in rows) == Counter(
         route["semantic_version"]
         for routes in producer_routes.values()
         for route in routes
     )
-    assert len(rows) == len({r["obligation_id"] for r in rows}) == sum(producer_counts.values()) == 593
+    assert len(rows) == len({r["obligation_id"] for r in rows}) == sum(producer_counts.values()) == 631
     assert all(r["obligation_id"].startswith(r["coordinate"] + "-")
                and r["obligation_name"] and r["exact_claim"] and r["semantic_version"] for r in rows)
 
