@@ -1263,6 +1263,9 @@ class SourceContractAssessment:
             self.exports_by_path.setdefault(path, []).append(row)
         self._cache: dict[tuple[str, str, int], dict[str, Any]] = {}
         self._closure_owned: frozenset[str] | None = None
+        # One closure memo for this fixed census: its path layout and each owned
+        # file's parse per exact digest (bytes are still checked on every call).
+        self._closure_memo: dict[str, Any] = {}
         # Native route declarations are installed-process state for the life of
         # this immutable source snapshot.  Build their validated index lazily:
         # source-only routes never need it, while package replay may ask the
@@ -1767,7 +1770,8 @@ class SourceContractAssessment:
                                               route["object_kind"], errors))
         if route["tier"] >= 4:
             observations.update(_import_closure(
-                self.root, paths, self.files, self._reviewed_owned_paths(), errors))
+                self.root, paths, self.files, self._reviewed_owned_paths(), errors,
+                self._closure_memo))
         # An unresolved discovery gap means the census cannot enumerate what
         # dynamic construction might expose: the claim is unestablished, not
         # refuted. It stays UNKNOWN unless a different error actually refutes
@@ -2241,36 +2245,54 @@ def _closure_declared_names(name: str, raw: bytes, digest: str) -> frozenset[str
     return names
 
 
+def _closure_layout(files: Mapping[str, str]) -> tuple[
+        tuple[str, ...], tuple[str, ...], frozenset[str]]:
+    """The declaration files, extension roots and directories of one census path set.
+
+    These depend only on the census paths, not on any bytes, so one assessment
+    computes them once for its fixed census instead of once per selected row.
+    """
+    declarations = tuple(
+        path for path in sorted(files)
+        if (name := PurePosixPath(path).name) in {"pyproject.toml", "uv.lock"}
+        or (name.startswith("requirements") and name.endswith(".txt"))
+    )
+    extension_roots = tuple(sorted(
+        str(PurePosixPath(path).parent / "src")
+        for path in files
+        if PurePosixPath(path).name == "pyproject.toml" and "/" in path
+    ))
+    directories = frozenset(
+        str(parent) for path in files
+        for parent in PurePosixPath(path).parents if str(parent) != "."
+    )
+    return declarations, extension_roots, directories
+
+
 class _ClosureIndex:
     """Census-bound declarations and module paths, read once per assessment."""
 
-    def __init__(self, root: Path, files: Mapping[str, str]) -> None:
+    def __init__(self, root: Path, files: Mapping[str, str],
+                 layout: tuple[tuple[str, ...], tuple[str, ...], frozenset[str]] | None = None,
+                 ) -> None:
         self.files = files
         self.errors: list[str] = []
+        declarations, self.extension_roots, self.directories = (
+            layout if layout is not None else _closure_layout(files))
         declared: set[str] = set()
-        for path in sorted(files):
+        # Declaration bytes are read and matched against the census on every build.
+        for path in declarations:
             name = PurePosixPath(path).name
-            if name in {"pyproject.toml", "uv.lock"} or (
-                    name.startswith("requirements") and name.endswith(".txt")):
-                raw = (root / path).read_bytes()
-                if _closure_digest(raw) != files[path]:
-                    self.errors.append(_CLOSURE_CHANGED)
-                    continue
-                declared |= _closure_declared_names(name, raw, files[path])
+            raw = (root / path).read_bytes()
+            if _closure_digest(raw) != files[path]:
+                self.errors.append(_CLOSURE_CHANGED)
+                continue
+            declared |= _closure_declared_names(name, raw, files[path])
         self.distributions = frozenset(sorted(declared))
         imports: set[str] = set()
         for name in declared:
             imports.update(_CLOSURE_IMPORT_ALIASES.get(name, (name,)))
         self.import_names = frozenset(imports)
-        self.extension_roots = tuple(sorted(
-            str(PurePosixPath(path).parent / "src")
-            for path in files
-            if PurePosixPath(path).name == "pyproject.toml" and "/" in path
-        ))
-        self.directories = frozenset(
-            str(parent) for path in files
-            for parent in PurePosixPath(path).parents if str(parent) != "."
-        )
 
     def roots(self, importer: str) -> tuple[str, ...]:
         """The search roots a static import may name, nearest ancestor first."""
@@ -2338,9 +2360,22 @@ def _closure_resolve(index: _ClosureIndex, importer: str, module: str,
 
 
 def _import_closure(root: Path, paths: Iterable[str], files: Mapping[str, str],
-            owned: frozenset[str], errors: list[str]) -> dict[str, Any]:
-    """Check every static import of the owned Python files; append bounded errors."""
-    index = _ClosureIndex(root, files)
+            owned: frozenset[str], errors: list[str],
+            memo: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Check every static import of the owned Python files; append bounded errors.
+
+    ``memo`` belongs to one assessment and its fixed census.  It keeps the census
+    path layout, and each owned file's parse per exact path and census digest.
+    Every file's bytes are still read and matched against the census on each
+    call, so a changed file is refused exactly as without the memo.
+    """
+    if memo is None:
+        memo = {}
+    layout = memo.get("layout")
+    if layout is None:
+        layout = memo["layout"] = _closure_layout(files)
+    parsed: dict[tuple[str, str], tuple[ast.AST, set[int]]] = memo.setdefault("parsed", {})
+    index = _ClosureIndex(root, files, layout)
     errors.extend(index.errors)
     counts = {"internal": 0, "stdlib": 0, "declared": 0, "guarded_optional": 0}
     unresolved: list[str] = []
@@ -2350,12 +2385,15 @@ def _import_closure(root: Path, paths: Iterable[str], files: Mapping[str, str],
         if path not in files or _closure_digest(raw) != files[path]:
             errors.append(_CLOSURE_CHANGED)
             continue
-        try:
-            tree = ast.parse(raw, filename=path)
-        except (SyntaxError, ValueError):
-            errors.append(_CLOSURE_UNRESOLVED_PREFIX + path + " does not parse")
-            continue
-        guarded = _closure_guarded(tree)
+        cached = parsed.get((path, files[path]))
+        if cached is None:
+            try:
+                tree = ast.parse(raw, filename=path)
+            except (SyntaxError, ValueError):
+                errors.append(_CLOSURE_UNRESOLVED_PREFIX + path + " does not parse")
+                continue
+            cached = parsed[(path, files[path])] = (tree, _closure_guarded(tree))
+        tree, guarded = cached
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 requests = [(alias.name, []) for alias in node.names]

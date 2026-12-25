@@ -863,3 +863,41 @@ def test_closure_declared_names_are_kept_only_per_exact_bytes(tmp_path) -> None:
     rebuilt = contracts._ClosureIndex(tmp_path, files)
     assert rebuilt.errors == [contracts._CLOSURE_CHANGED]
     assert rebuilt.distributions == frozenset()
+
+
+def test_import_closure_memo_keeps_answers_and_still_refuses_changed_bytes(tmp_path) -> None:
+    from verifier.runtime import package_source_contracts as contracts
+
+    (tmp_path / "src" / "pkg").mkdir(parents=True)
+    sources = {
+        "pyproject.toml": b'[project]\nname = "pkg"\ndependencies = ["requests"]\n',
+        "src/pkg/__init__.py": b"",
+        "src/pkg/a.py": b"import os\nimport requests\nfrom pkg import b\nfrom . import b as c\n",
+        "src/pkg/b.py": b"try:\n    import missing_optional\nexcept ImportError:\n    pass\nimport absent\n",
+    }
+    for path, raw in sources.items():
+        (tmp_path / path).write_bytes(raw)
+    files = {path: contracts._closure_digest(raw) for path, raw in sources.items()}
+    owned = frozenset(files)
+    paths = sorted(files)
+
+    def closure(memo):
+        errors: list[str] = []
+        return contracts._import_closure(tmp_path, paths, files, owned, errors, memo), errors
+
+    fresh = closure(None)
+    memo: dict = {}
+    assert closure(memo) == fresh
+    # The second call reuses the layout and the parses, and answers the same.
+    assert set(memo) == {"layout", "parsed"} and len(memo["parsed"]) == 3
+    assert closure(memo) == fresh
+    assert fresh[0]["closure_guarded_optional_import_count"] == 1
+    assert any("absent" in error for error in fresh[1])
+
+    # A byte changed after the census is still refused with the memo in place.
+    (tmp_path / "src/pkg/a.py").write_bytes(b"import os\n")
+    changed_result, changed_errors = closure(memo)
+    assert changed_errors == closure(None)[1]
+    assert contracts._CLOSURE_CHANGED in changed_errors
+    (tmp_path / "pyproject.toml").write_bytes(b"[project]\n")
+    assert contracts._CLOSURE_CHANGED in closure(memo)[1]

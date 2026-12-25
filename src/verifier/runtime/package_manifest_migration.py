@@ -6928,6 +6928,25 @@ _SCOPED_POLISH_POLISH_TEST_SOURCES = {
 }
 
 
+# The per-census import-closure memo re-pins the two census tests only.  The
+# admission-test VERIFIER answer is unchanged.
+_CLOSURE_MEMO_ADMISSION_TEST_SOURCES = {
+    "tests/test_package_semantic_ownership_tests_fixtures.py":
+        "sha256:201fb70365ddf53ab4e0bab4085f94860ffbaf3dcef5823b3a53537a210ecc3e",
+    "tests/test_package_semantic_review_partitions.py":
+        "sha256:4bc5d9d5e75006d3adb15a56c7b12eab5d3ec5897c528742352833f17ef4c525",
+}
+
+
+# The cumulative polish-prefix test adds the import-closure memo case: the
+# memo keeps every answer and a changed byte is still refused.  The
+# polish-test VERIFIER answer is unchanged.
+_CLOSURE_MEMO_POLISH_TEST_SOURCES = {
+    "tests/test_package_polish_cumulative_graph.py":
+        "sha256:aace6dc986f61a7aaa6b221f7d54510e1f3f9cfa90ddce62e1e15c870c9b3fb5",
+}
+
+
 _MODEL_HARDWARE_LINUX_ADMISSION_TEST_SOURCES = {
     "tests/test_package_harness_applicability.py":
         "sha256:a4b68dc9970790745c313632d49a9f863a9f7056ca821520c5410133a2929d9a",
@@ -6981,6 +7000,14 @@ _TIER4_CLOSURE_ADMISSION_TEST_SOURCES = {
 
 
 def _reviewed_test_primary_sources(owner, kind, prior, changed=None):
+    if (owner == "vstd-test-polish-regressions" and kind == "VERIFIER"
+            and prior == "sha256:6cbec3a94495d570e041faf7369b361f9f2e8d65ae608f5088d76290cfe1c2ee"
+            and changed in (None, set(_CLOSURE_MEMO_POLISH_TEST_SOURCES))):
+        return _CLOSURE_MEMO_POLISH_TEST_SOURCES
+    if (owner == "vstd-test-namespace-admission-regressions" and kind == "VERIFIER"
+            and prior == "sha256:ba9a616bba7ac8e7265349c4881807df69974aba3caba946da28e1b890376c20"
+            and changed in (None, set(_CLOSURE_MEMO_ADMISSION_TEST_SOURCES))):
+        return _CLOSURE_MEMO_ADMISSION_TEST_SOURCES
     if (owner == "vstd-test-polish-regressions" and kind == "VERIFIER"
             and prior == "sha256:3361a44ca0a671f2cb5095b1918765d1292d8f2b02efcb87c4c333db2cbb3bcc"
             and changed in (None, set(_SCOPED_POLISH_POLISH_TEST_SOURCES))):
@@ -12960,9 +12987,29 @@ _SCOPED_POLISH_DECLARATION_CARRIES = {
         ),
     },
 }
+# The per-census import-closure memo re-pins the two census tests and adds one
+# case to the cumulative polish-prefix test.
+_CLOSURE_MEMO_DECLARATION_CARRIES = {
+    "vstd-test-namespace-admission-regressions": {
+        "tests/test_package_semantic_ownership_tests_fixtures.py": (
+            "sha256:b2798a091a7004f66a26e0c2033a291b49ba1b4260ed0bf4bd6ba2c9105c24f0",  # predecessor pin
+            "sha256:fed696d8e8523c5159023f874799dd3945eacf0887659492add5c51e68969a6a",
+        ),
+        "tests/test_package_semantic_review_partitions.py": (
+            "sha256:fb5a7bb22162468dcca81325fbd7e00d72b69660cfb77cdd7a263d4bd4599943",  # predecessor pin
+            "sha256:103121a7156ef17c575e0eddd9c76ad83427dc208e460795031f9551a9cce144",
+        ),
+    },
+    "vstd-test-polish-regressions": {
+        "tests/test_package_polish_cumulative_graph.py": (
+            "sha256:5ecef426610defc66bdc1662234aa0a0439e984c75fc6ec3998b1dc590fe4636",  # predecessor pin
+            "sha256:aace6dc986f61a7aaa6b221f7d54510e1f3f9cfa90ddce62e1e15c870c9b3fb5",
+        ),
+    },
+}
 _DECLARATION_CARRY_EPOCHS = (_MODEL_HARDWARE_LINUX_DECLARATION_CARRIES, _PROVEN_ABSENCE_DECLARATION_CARRIES,
                              _TIER4_CLOSURE_REPLAY_DECLARATION_CARRIES, _POLISH_REUSE_DECLARATION_CARRIES,
-                             _SCOPED_POLISH_DECLARATION_CARRIES)
+                             _SCOPED_POLISH_DECLARATION_CARRIES, _CLOSURE_MEMO_DECLARATION_CARRIES)
 
 _MODEL_HARDWARE_LINUX_DECLARATION_PRODUCER = "MODEL-3.2 Linux backend declaration carry"
 _GENERATED_DECLARATION_REASON = "objects.vstd APPLIES; fulfillment NOT_ESTABLISHED."
