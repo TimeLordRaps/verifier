@@ -1451,6 +1451,8 @@ _RECORDED_REVIEW_PREDECESSORS = frozenset({
     "sha256:487d30cbc58176527081910fa858d6297915f441d8b7d6548ecf11a0923ece63",
     # The census re-pin manifest (8eb2b7c) before the symbol-closure import index.
     "sha256:07268989bd39af23f83012dda1d11051509e717302d3d847fbdb60c25bfebcc6",
+    # The symbol-closure import index manifest (7ee5fd9) before the duplicate pin removal.
+    "sha256:5f500d079818663f441f2051418fceb0a6dfed54fe41b6d9ec46e78eb4e8630f",
 })
 
 
