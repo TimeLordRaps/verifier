@@ -6971,9 +6971,11 @@ def _assess_package_polish_fresh(tier: int, source_root: str | Path = ".", *,
     try:
         from verifier.runtime import (
             namespace_discovery,
+            namespace_manifest,
             package_contract_profiles,
             package_semantic_review_admission,
         )
+        from verifier.runtime.tier_zero_reasoning import reasons_dsl
     except (ImportError, AssertionError, SyntaxError):
         return _assess_package_polish_unscoped(
             tier, source_root, cancelled=cancelled,
@@ -6982,6 +6984,8 @@ def _assess_package_polish_fresh(tier: int, source_root: str | Path = ".", *,
         namespace_discovery.discovery_scope(),
         package_contract_profiles.document_scope(),
         package_semantic_review_admission.analysis_scope(),
+        namespace_manifest.normalization_scope(),
+        reasons_dsl.parse_scope(),
     ):
         return _assess_package_polish_unscoped(
             tier, source_root, cancelled=cancelled,

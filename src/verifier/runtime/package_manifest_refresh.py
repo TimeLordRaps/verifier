@@ -1453,6 +1453,8 @@ _RECORDED_REVIEW_PREDECESSORS = frozenset({
     "sha256:07268989bd39af23f83012dda1d11051509e717302d3d847fbdb60c25bfebcc6",
     # The symbol-closure import index manifest (7ee5fd9) before the duplicate pin removal.
     "sha256:5f500d079818663f441f2051418fceb0a6dfed54fe41b6d9ec46e78eb4e8630f",
+    # The duplicate pin removal manifest (b33d578) before the run-scoped parse and normalization memos.
+    "sha256:5a8f7ac0be32656cf26b1275a291eeefcc04a5ec60dcb5fc6c2aebb7009bdd11",
 })
 
 
@@ -1782,6 +1784,29 @@ def _recorded_core_graph_source_cells(root, prior_rows, current_rows, inventory,
         obligations.update((core, key) for key, binding in bindings.items()
                            if current_rows[core]["obligations"].get(key) == binding
                            and (core, key.split("-", 1)[0]) in classes)
+    return classes, obligations
+
+
+def _recorded_core_agent_successor_cells(root, prior_rows, current_rows, inventory, producers):
+    """Independently replay the agent-rechecked retained-core successor answers."""
+    migration = package_manifest_migration
+    core = migration.package_semantic_review_core.CORE_OBJECT_ID
+    kinds = {kind for (owner, kind), producer in producers.items()
+             if owner == core and producer[0] == migration._CORE_AGENT_RECHECK_PRODUCER}
+    if not kinds or core not in prior_rows or core not in current_rows:
+        return set(), set()
+    keys = {key for key in prior_rows[core]["obligations"] if key.split("-", 1)[0] in kinds
+            and current_rows[core]["obligations"].get(key) != prior_rows[core]["obligations"][key]}
+    decisions, bindings = migration._core_agent_successor_answers(
+        root, current_rows, prior_rows, inventory, kinds, keys)
+    classes = {(core, kind) for kind, answer in decisions.items()
+               if producers.get((core, kind)) == (migration._CORE_AGENT_RECHECK_PRODUCER, migration.value_digest(
+                   {**answer, "reason": migration._compiled_classification_reason(answer["status"], answer["reason"])}))
+               and current_rows[core]["classification"].get(kind) in (
+                   answer, {**answer, "reason": migration._compiled_classification_reason(answer["status"], answer["reason"])})}
+    obligations = {(core, key) for key, binding in bindings.items()
+                   if current_rows[core]["obligations"].get(key) == binding
+                   and (core, key.split("-", 1)[0]) in classes}
     return classes, obligations
 
 
@@ -2421,6 +2446,9 @@ def _recorded_preimage_cells(root, before_bytes, after_bytes, *, inventory):
     obligations = _reviewed_recorded_obligations(root, prior_rows, current_rows, inventory, reopened)
     core_classes, core_obligations = _recorded_core_graph_source_cells(
         root, prior_rows, current_rows, inventory, producers)
+    agent_classes, agent_obligations = _recorded_core_agent_successor_cells(
+        root, prior_rows, current_rows, inventory, producers)
+    core_classes, core_obligations = core_classes | agent_classes, core_obligations | agent_obligations
     role_classes, role_obligations = _recorded_reopened_role_cells(root, prior_rows, current_rows, inventory)
     controller_classes, controller_obligations = _recorded_controller_source_cells(
         root, prior_rows, current_rows, inventory, deltas, producers,

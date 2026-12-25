@@ -5859,6 +5859,114 @@ def _readopt_core_graph_source(root, rows, previous, files, gaps, reviewed):
                 gap["readopted_obligations"] = sorted({*gap.get("readopted_obligations", ()), key})
 
 
+# Agent-rechecked source successors of the retained core (Claude, 2026-12-25), not yet
+# read by Tyler.  Each pair is (reviewed bytes, current bytes) of one owned file whose
+# change adds only a run-scoped memo.  Readoption replays the same native and retained
+# reviews on the current bytes, and keeps the reopened answers only when every one of
+# them equals its reviewed answer in everything but that file's evidence digest.
+_CORE_AGENT_RECHECKED_SUCCESSORS = {
+    "src/verifier/runtime/tier_zero_reasoning/reasons_dsl.py": (
+        "sha256:a042726d2186ce13f67db564f7551ac3c4b15a6424d54375dbc3d359fcaba905",
+        "sha256:455fd0a650b3f75c5b2ce57ad3e1b759322e2d826644dc141f03e4574b0b2b4b",
+    ),
+}
+
+
+_CORE_AGENT_RECHECK_PRODUCER = "agent-rechecked core source successor"
+
+
+def _core_agent_successor_answers(root, rows, previous, files, kinds, keys):
+    """Replay the retained-core reviews on agent-rechecked successor bytes.
+
+    Returns the answers for ``kinds`` and bindings for ``keys`` only when every one
+    equals its reviewed answer in ``previous`` in everything but the successor files'
+    evidence digests; otherwise returns two empty mappings.
+    """
+    from verifier.runtime.package_original_kind_catalog_retained import RETAINED_PARTIAL_PROFILE
+    from verifier.runtime.package_original_kind_review import apply_original_kind_profile
+
+    owner = package_semantic_review_core.CORE_OBJECT_ID
+    row, prior = rows.get(owner), previous.get(owner)
+    paths = {path for path, (_, new) in _CORE_AGENT_RECHECKED_SUCCESSORS.items() if files.get(path) == new}
+    owned = set(package_semantic_review_core.CORE_PATHS)
+    if (not row or not prior or not paths or not kinds or not paths <= owned
+            or any(record.get("object_id") != owner or record.get("kind") != "VERIFIER"
+                   or {s[5:] for s in record["surfaces"] if s.startswith("file:")} != owned
+                   for record in (row, prior))
+            or any(s[5:] in owned for other, record in rows.items() if other != owner
+                   for s in record["surfaces"] if s.startswith("file:"))):
+        return {}, {}
+    specimen = {owner: {**row, "classification": {}, "obligations": {}}}
+    native = package_semantic_review_core.apply_package_semantic_review_core(root, specimen, files)[owner]
+    retained = apply_original_kind_profile(root, specimen, files, RETAINED_PARTIAL_PROFILE,
+                                           selected_object_ids=(owner,))[owner]
+
+    def rebound(before, after):
+        if type(before) is not dict or type(after) is not dict or before != {**after, "evidence": before["evidence"]}:
+            return False
+        if not any(ref["path"] in paths for ref in before["evidence"]) or any(
+                ref["path"] in paths and ref["sha256"] != _CORE_AGENT_RECHECKED_SUCCESSORS[ref["path"]][0]
+                for ref in before["evidence"]):
+            return False
+        return after["evidence"] == [
+            {**ref, "sha256": files[ref["path"]]} if ref["path"] in paths else ref
+            for ref in before["evidence"]]
+
+    decisions, bindings = {}, {}
+    for kind in sorted(kinds):
+        source = native if kind in package_semantic_review_core.REVIEW_KINDS else retained
+        after = source["classification"].get(kind)
+        if not rebound(prior["classification"].get(kind), after):
+            return {}, {}
+        decisions[kind] = after
+    for key in sorted(keys):
+        source = native if key.split("-", 1)[0] in package_semantic_review_core.REVIEW_KINDS else retained
+        after = source.get("obligations", {}).get(key)
+        if not rebound(prior["obligations"].get(key), after):
+            return {}, {}
+        bindings[key] = after
+    return decisions, bindings
+
+
+def _readopt_core_agent_rechecked_successor(root, rows, previous, files, gaps, reviewed):
+    """Carry the retained-core answers across an agent-rechecked memo-only source successor."""
+    owner = package_semantic_review_core.CORE_OBJECT_ID
+    row = rows.get(owner)
+    selected = [gap for gap in gaps if gap["object_id"] == owner]
+    if (not row or not selected or len({gap["path"] for gap in selected}) != len(selected)
+            or any((gap["stage"], gap["gap"]) != ("source_semantics", "SOURCE_SEMANTICS_CHANGED")
+                   or gap["path"] not in _CORE_AGENT_RECHECKED_SUCCESSORS
+                   or files.get(gap["path"]) != _CORE_AGENT_RECHECKED_SUCCESSORS[gap["path"]][1]
+                   for gap in selected)):
+        return
+    markers = [{"status": "UNRESOLVED", "evidence": [], "reason": "Reopened: the semantics of "
+                + gap["path"] + " changed after this answer was reviewed, so it is not inherited and must be reviewed again."}
+               for gap in selected]
+    kinds = {kind for gap in selected for kind in gap["classifications"]}
+    keys = {key for gap in selected for key in gap["obligations"]}
+    if any(row["classification"].get(kind) not in markers for kind in kinds):
+        return
+    decisions, bindings = _core_agent_successor_answers(root, rows, previous, files, kinds, keys)
+    if set(decisions) != kinds or set(bindings) != keys:
+        return
+    if any(row["obligations"].get(key) != {"reason": "", "evidence": [],
+                                           "declaration": dict.fromkeys(binding.get("declaration", {}), "")}
+           for key, binding in bindings.items()):
+        return
+    for kind, decision in decisions.items():
+        row["classification"][kind] = decision
+        _remember_reviewed_classification(reviewed, owner, kind, decision, _CORE_AGENT_RECHECK_PRODUCER)
+    for key, binding in bindings.items():
+        row["obligations"][key] = binding
+    for gap in selected:
+        gap["readopted_classifications"] = sorted({*gap.get("readopted_classifications", ()),
+                                                   *(set(gap["classifications"]) & kinds)})
+        gap["classifications"] = sorted(set(gap["classifications"]) - kinds)
+        gap["readopted_obligations"] = sorted({*gap.get("readopted_obligations", ()),
+                                               *(set(gap["obligations"]) & keys)})
+        gap["obligations"] = sorted(set(gap["obligations"]) - keys)
+
+
 def _simulation_meter_evidence_transition(before, after):
     """Bind the reviewed 18-source simulation preimage to the measured-resource revision."""
     return (value_digest(before), value_digest(after)) == (
@@ -9115,6 +9223,15 @@ _WINDOWS_REVIEWED_RUNTIME_PRIMARIES = {
         "sha256:be5f99442dbe58a64dacac39567c64ddd848068c0c08f928fd72ce484187c04f",
         "sha256:e646b91e5de12bda15d1d1f32a6f481f1587b40cab3a4c8cd5ec559dc666e585",
         "src/verifier/runtime/package_admission.py",
+    ),
+    # Agent update (Claude, 2026-12-25), not yet read by Tyler: the run-scoped
+    # normalization memo in namespace_manifest.py.  The audited runtime profile,
+    # replayed on the new bytes, gives this exact VERIFIER answer with only that
+    # file's evidence digest moved.
+    "vstd-manifest-admission": (
+        "sha256:3881c59ec403a574356b25f54693503d62992830caea8e3a27a91e5ba2864c39",
+        "sha256:eca11c891bd740207889f806234eac4e5dd614ac6412255f946c986346f25fd3",
+        "src/verifier/runtime/namespace_manifest.py",
     ),
 }
 
@@ -12587,9 +12704,15 @@ _SOURCE_SUCCESSOR_FAMILY_REVIEWS = {
     # coordinate is computed by tier_zero_manifest.source_content_coordinate and these four
     # sources read it where they read the commit coordinate.  Each reviewed answer is
     # replayed on the current bytes and must keep its exact prior meaning.
+    # Agent update (Claude, 2026-12-25), not yet read by Tyler: namespace_manifest.py
+    # gains a run-scoped normalization memo (same validated result, a fresh copy per
+    # caller, nothing kept outside the scope), so its POLICY answer is replayed on the
+    # new bytes the same way and must keep its exact prior meaning.  Its VERIFIER
+    # primary is replayed by the audited runtime profile (_WINDOWS_REVIEWED_RUNTIME_PRIMARIES).
     "vstd-manifest-admission": (
         package_semantic_review_admission, ("POLICY",),
-        ("src/verifier/runtime/tier_zero_manifest.py",),
+        ("src/verifier/runtime/tier_zero_manifest.py",
+         "src/verifier/runtime/namespace_manifest.py"),
     ),
     "vstd-native-gate-suite": (
         package_semantic_review_verifier, ("MEASUREMENT", "POLICY", "PROTOCOL", "SENSOR", "TRANSACTION"),
@@ -14590,6 +14713,8 @@ def migrate(
         _readopt_ledger_and_coordinator_roles(root, rows, files, reopened_gaps)
         _review_coordinator_receipt_and_verifier(root, rows, files, reviewed_classifications)
         _readopt_core_graph_source(root, rows, previous, files, reopened_gaps, reviewed_classifications)
+        _readopt_core_agent_rechecked_successor(root, rows, previous, files, reopened_gaps,
+                                                reviewed_classifications)
         _readopt_package_object_retention(root, rows, previous, files, reopened_gaps, reviewed_classifications)
         _readopt_package_object_retention(root, rows, previous, files, reopened_gaps, reviewed_classifications,
                                          owner="vstd-simulation")

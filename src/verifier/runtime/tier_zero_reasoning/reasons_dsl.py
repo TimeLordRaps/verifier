@@ -33,11 +33,14 @@ the IR's "malformed" list.  Lines that belong to no reason are counted in "unatt
 from __future__ import annotations
 
 import ast
+from contextlib import contextmanager
+from copy import deepcopy
 import hashlib
 import json
 import re
 import sys
 from pathlib import Path
+from typing import Iterator
 
 OBLIGATION_DECISIONS = frozenset({"REQUIRED"})
 
@@ -261,8 +264,38 @@ def _empty(identifier: str) -> dict:
             "bound": None, "note": None}
 
 
+# One Polish run parses the same reasons ledger several times.  Inside
+# ``parse_scope`` the result is kept per exact text and source name, and every
+# caller gets its own copy.  Outside a scope nothing is kept.
+_SCOPE_DEPTH = 0
+_SCOPED_PARSES: dict[tuple[str, str], dict] = {}
+
+
+@contextmanager
+def parse_scope() -> Iterator[None]:
+    """Parse each distinct reasons text once for the enclosed command."""
+    global _SCOPE_DEPTH
+    _SCOPE_DEPTH += 1
+    try:
+        yield
+    finally:
+        _SCOPE_DEPTH -= 1
+        if _SCOPE_DEPTH == 0:
+            _SCOPED_PARSES.clear()
+
+
 def parse(text: str, source: str = "<reasons>") -> dict:
     """Text -> {"ir": canonical IR, "errors": [file-level messages], "malformed": {id: [messages]}}."""
+    if not _SCOPE_DEPTH or type(text) is not str or type(source) is not str:
+        return _parse(text, source)
+    key = (hashlib.sha256(text.encode("utf-8", "surrogatepass")).hexdigest(), source)
+    cached = _SCOPED_PARSES.get(key)
+    if cached is None:
+        cached = _SCOPED_PARSES[key] = _parse(text, source)
+    return deepcopy(cached)
+
+
+def _parse(text: str, source: str = "<reasons>") -> dict:
     reasons: dict[str, dict] = {}
     malformed: dict[str, list[str]] = {}
     errors: list[str] = []

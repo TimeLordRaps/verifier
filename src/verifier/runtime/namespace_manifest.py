@@ -7,10 +7,11 @@ namespace_admission. Missing text is a useful draft, not a hidden default PASS.
 """
 from __future__ import annotations
 
+from contextlib import contextmanager
 from copy import deepcopy
 from pathlib import Path
 import re
-from typing import Any
+from typing import Any, Iterator
 
 from verifier.core.namespace import NamespaceObject, assess_composition, composition_digest
 from verifier.runtime.namespace_contracts import (
@@ -478,6 +479,27 @@ def compact_manifest(value: dict[str, Any]) -> dict[str, Any]:
     return compact
 
 
+# One Polish run normalizes the same manifest document many times.  Inside
+# ``normalization_scope`` a validated result is kept per exact canonical bytes of
+# the input and every caller gets its own copy; a refused document is never kept.
+# Outside a scope nothing is kept.
+_SCOPE_DEPTH = 0
+_SCOPED_NORMALIZED: dict[str, dict[str, Any]] = {}
+
+
+@contextmanager
+def normalization_scope() -> Iterator[None]:
+    """Normalize each distinct manifest document once for the enclosed command."""
+    global _SCOPE_DEPTH
+    _SCOPE_DEPTH += 1
+    try:
+        yield
+    finally:
+        _SCOPE_DEPTH -= 1
+        if _SCOPE_DEPTH == 0:
+            _SCOPED_NORMALIZED.clear()
+
+
 def normalize_manifest(value: dict[str, Any]) -> dict[str, Any]:
     """Return a validated, independent version-2 inline semantic document.
 
@@ -485,6 +507,19 @@ def normalize_manifest(value: dict[str, Any]) -> dict[str, Any]:
     replaced with a deep copy of its ordered evidence array before semantic
     consumers receive the manifest.
     """
+    if not _SCOPE_DEPTH:
+        return _normalize_manifest(value)
+    try:
+        key = value_digest(value)
+    except (TypeError, ValueError, OverflowError, RecursionError):
+        return _normalize_manifest(value)
+    cached = _SCOPED_NORMALIZED.get(key)
+    if cached is None:
+        cached = _SCOPED_NORMALIZED[key] = _normalize_manifest(value)
+    return deepcopy(cached)
+
+
+def _normalize_manifest(value: dict[str, Any]) -> dict[str, Any]:
     if type(value) is dict and value.get("schema_version") == COMPACT_SCHEMA:
         normalized = _normalize_compact_manifest(value)
         _validate_manifest_v2(normalized)
