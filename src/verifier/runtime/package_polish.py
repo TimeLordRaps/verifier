@@ -6958,8 +6958,9 @@ def _root_obligation_reason_reconciliation(
     }
 
 
-def assess_package_polish(tier: int, source_root: str | Path = ".", *,
-                          cancelled: bool = False, worker_authority=None) -> dict[str, Any]:
+def _assess_package_polish_fresh(tier: int, source_root: str | Path = ".", *,
+                          cancelled: bool = False, worker_authority=None,
+                          closing: dict[str, Any] | None = None) -> dict[str, Any]:
     """Evaluate the selected root manifest as a package through the requested tier.
 
 The current manifest describes layouts, not all per-instance evidence. This
@@ -7364,6 +7365,10 @@ successful native controls cannot turn that package result into PASS.
             and report["post_replay_source_recapture"] == "PASS"
             and report["post_replay_manifest_recapture"] == "PASS"):
         report.update(status="PASS", whole_package_conformance="PASS", polished=True)
+    if closing is not None:
+        closing.update(blockers=list(report["blockers"]),
+                       post_replay_source_recapture=report["post_replay_source_recapture"],
+                       post_replay_manifest_recapture=report["post_replay_manifest_recapture"])
     return _seal(report, source_root=root, worker_authority=worker_authority)
 
 
@@ -7418,3 +7423,211 @@ def _compile_package_self_polish(
         requested_tier=tier,
         subject_scope=scope,
     )
+
+
+# Exact-input reuse of a completed package polish report.
+#
+# A report is a deterministic function of its requested tier, the complete
+# candidate source (every tracked working byte and every nonignored untracked
+# file, bound by the source coordinate), the evaluator mechanism, the
+# interpreter and coarse machine environment, and the host worker authority.
+# When every one of those is byte-identical to a retained run, the retained
+# report is returned unchanged and nothing is re-executed.  Any difference, an
+# unreadable or altered retained entry, or authority outside its validity window
+# reruns the full assessment.  Reports that depend on a transient condition
+# (cancellation, unavailable resources, a failed recapture or a concurrent
+# change) are never retained.
+REUSE_SCHEMA = "verifier-package-polish-reuse-1"
+REUSE_STORE_ENVIRONMENT = "VSTD_POLISH_REUSE_STORE"
+# A retained report must be the deterministic answer of this code to these
+# inputs.  A run that crashed, timed out, was interrupted or met a changing
+# source is not, so any blocker anywhere in the report that is free text or
+# names such an event keeps the report out of the store.  The list errs wide:
+# a false match only costs one fresh run.
+_NONREUSABLE_BLOCKER_MARKERS = (
+    "UNAVAILABLE", "CANCELLED", "RECAPTURE", "CHANGED_DURING", "MECHANISM_CHANGED",
+    "CONCURRENT", "SOURCE_DRIFT", "NOT_RUN", "NOT_EXECUTED", "TIMEOUT", "TIMED_OUT",
+    "ERROR", "EXCEPTION", "CRASH", "INTERRUPT", "KILLED", "LAUNCH", "RESOURCE_FAULT",
+    "SPAWN", "BOOTSTRAP",
+)
+_REUSABLE_BLOCKER_FORM = re.compile(r"[A-Z][A-Z0-9_]*(?::[A-Za-z0-9_.:/@+-]+)*")
+
+
+def _reuse_store_path(root: Path, reuse_store: str | Path | None) -> Path | None:
+    import os
+
+    selected = reuse_store if reuse_store is not None else os.environ.get(REUSE_STORE_ENVIRONMENT)
+    if selected in (None, ""):
+        return None
+    store = Path(selected).resolve()
+    # A store inside the source would itself change the bound source coordinate.
+    _require(store != root and not store.is_relative_to(root), "PACKAGE_REUSE_STORE_INSIDE_SOURCE")
+    return store
+
+
+def _reuse_authority_binding(worker_authority) -> dict[str, Any] | None:
+    """Bind the exact host authority, and refuse reuse outside its lifecycle window."""
+    if worker_authority is None:
+        return {"status": "NONE"}
+    exchange = getattr(worker_authority, "exchange", None)
+    read = getattr(exchange, "read_current_lifecycle", None)
+    if read is None:
+        return None
+    lifecycle, expected_lifecycle, evaluation_time = read()
+    life = json.loads(lifecycle)
+    start, end = life.get("valid_from"), life.get("valid_until")
+    if (type(start) is not int or type(end) is not int or type(evaluation_time) is not int
+            or not start <= evaluation_time < end
+            or binding.bytes_digest(lifecycle) != expected_lifecycle):
+        return None
+    return {
+        "status": "SELECTED",
+        "verifier_id": worker_authority.verifier_id,
+        "verifier_digest": worker_authority.verifier_digest,
+        "collection_digest": worker_authority.collection_digest,
+        "parent_digest": binding.bytes_digest(exchange.parent_bytes),
+        "expected_parent_digest": exchange.expected_parent_digest,
+        "lifecycle_digest": expected_lifecycle,
+        "fixture_only": bool(getattr(exchange, "fixture_only", False)),
+    }
+
+
+def _reuse_key(tier: Any, root: Path, worker_authority) -> dict[str, Any] | None:
+    import sys
+    from verifier.hardware.adapters.base import coarse_machine_environment
+
+    authority = _reuse_authority_binding(worker_authority)
+    if authority is None:
+        return None
+    reasons = root / "reasons.vstd"
+    return {
+        "schema_version": REUSE_SCHEMA,
+        "requested_tier": tier,
+        "source_coordinate": self_polish_statics._capture_coordinate(root),
+        "manifest_digest": binding.bytes_digest(_read_manifest(root)),
+        "reasons_digest": binding.bytes_digest(reasons.read_bytes()) if reasons.is_file() else None,
+        "mechanism_digest": mechanism_digest(),
+        "interpreter": {"implementation": sys.implementation.name, "version": sys.version},
+        "machine_environment": coarse_machine_environment(),
+        "worker_authority": authority,
+    }
+
+
+def _reuse_entry_path(store: Path, key: dict[str, Any]) -> Path:
+    return store / (binding.value_digest(key).removeprefix("sha256:") + ".json")
+
+
+def _load_reused_report(store: Path, key: dict[str, Any]) -> dict[str, Any] | None:
+    from verifier.core.receipt import strict_json_loads
+
+    path = _reuse_entry_path(store, key)
+    try:
+        raw = path.read_bytes()
+        entry = strict_json_loads(raw.decode("utf-8"))
+    except (OSError, UnicodeError, ValueError, RecursionError):
+        return None
+    if (type(entry) is not dict or set(entry) != {"schema_version", "key", "key_digest", "report", "report_bytes_digest"}
+            or entry["schema_version"] != REUSE_SCHEMA or entry["key"] != key
+            or entry["key_digest"] != binding.value_digest(key)
+            or type(entry["report"]) is not dict
+            or entry["report_bytes_digest"] != binding.bytes_digest(binding.canonical_bytes(entry["report"]))
+            or raw != binding.canonical_bytes(entry) + b"\n"):
+        return None
+    return entry["report"]
+
+
+def _report_blockers(value: Any, inside: bool = False) -> list[Any]:
+    found: list[Any] = []
+    if isinstance(value, dict):
+        for key, item in value.items():
+            found.extend(_report_blockers(item, inside or "blocker" in str(key).lower()))
+    elif isinstance(value, (list, tuple)):
+        for item in value:
+            found.extend(_report_blockers(item, inside))
+    elif inside:
+        found.append(value)
+    return found
+
+
+def _reusable(report: dict[str, Any], fresh: dict[str, Any]) -> bool:
+    if (report.get("post_replay_source_recapture") != "PASS"
+            or report.get("post_replay_manifest_recapture") != "PASS"):
+        return False
+    for code in (*_report_blockers(report), *_report_blockers(fresh)):
+        if not isinstance(code, str) or _REUSABLE_BLOCKER_FORM.fullmatch(code) is None:
+            return False
+        if any(marker in code for marker in _NONREUSABLE_BLOCKER_MARKERS):
+            return False
+    return True
+
+
+def _retain_report(store: Path, key: dict[str, Any], report: dict[str, Any]) -> None:
+    import os
+    import tempfile
+
+    entry = {
+        "schema_version": REUSE_SCHEMA, "key": key, "key_digest": binding.value_digest(key),
+        "report": report, "report_bytes_digest": binding.bytes_digest(binding.canonical_bytes(report)),
+    }
+    store.mkdir(parents=True, exist_ok=True)
+    target = _reuse_entry_path(store, key)
+    handle, temporary = tempfile.mkstemp(dir=store, prefix=".entry-", suffix=".tmp")
+    try:
+        with os.fdopen(handle, "wb") as stream:
+            stream.write(binding.canonical_bytes(entry) + b"\n")
+        # Same key, same complete inputs: concurrent writers publish equal bytes.
+        os.replace(temporary, target)
+    except BaseException:
+        Path(temporary).unlink(missing_ok=True)
+        raise
+
+
+def assess_package_polish(tier: int, source_root: str | Path = ".", *,
+                          cancelled: bool = False, worker_authority=None,
+                          reuse_store: str | Path | None = None) -> dict[str, Any]:
+    """Evaluate package polish, reusing a retained report only for byte-identical inputs.
+
+    ``reuse_store`` (or the ``VSTD_POLISH_REUSE_STORE`` environment variable)
+    names a directory outside the source. Without one, every call is fresh.
+    """
+    import sys
+
+    if cancelled or type(tier) is not int:
+        return _assess_package_polish_fresh(tier, source_root, cancelled=cancelled,
+                                            worker_authority=worker_authority)
+    try:
+        root = Path(source_root).resolve(strict=True)
+        store = _reuse_store_path(root, reuse_store)
+        key = _reuse_key(tier, root, worker_authority) if store is not None else None
+    except (OSError, ValueError, TypeError, KeyError, UnicodeError,
+            self_polish_estate.EstateError, *_RESOURCE_ERRORS):
+        store, key = None, None
+    if store is not None and key is not None:
+        retained = _load_reused_report(store, key)
+        if retained is not None:
+            try:
+                unchanged = _reuse_key(tier, root, worker_authority) == key
+            except (OSError, ValueError, TypeError, KeyError, UnicodeError,
+                    self_polish_estate.EstateError, *_RESOURCE_ERRORS):
+                unchanged = False
+            if unchanged:
+                print("vstd polish reuse: " + json.dumps({
+                    "schema_version": REUSE_SCHEMA, "status": "REUSED",
+                    "key_digest": binding.value_digest(key),
+                    "report_digest": retained.get("report_digest"),
+                }, sort_keys=True, separators=(",", ":")), file=sys.stderr)
+                return retained
+    if store is None or key is None:
+        return _assess_package_polish_fresh(tier, source_root, cancelled=cancelled,
+                                            worker_authority=worker_authority)
+    observed: dict[str, Any] = {}
+    report = _assess_package_polish_fresh(tier, source_root, cancelled=cancelled,
+                                          worker_authority=worker_authority, closing=observed)
+    try:
+        if _reusable(observed, report) and _reuse_key(tier, root, worker_authority) == key:
+            _retain_report(store, key, report)
+    except (OSError, ValueError, TypeError, KeyError, UnicodeError,
+            self_polish_estate.EstateError, *_RESOURCE_ERRORS):
+        pass
+    return report
+

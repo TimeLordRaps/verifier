@@ -552,7 +552,7 @@ vstd-test-polish-regressions	tests/test_package_graph_fresh_adapter_adversarial.
 vstd-test-polish-regressions	tests/test_package_polish.py	123916	957a0387cba14391067314cafa1b547bd40027f05c509fcad764d648790f77bd
 vstd-test-polish-regressions	tests/test_package_polish_capacity_invariants.py	122127	340025ef9da0e5c0b95aaa43fffddf373549157755ad51620c8681eac8de940c
 vstd-test-polish-regressions	tests/test_package_polish_coordinate_commitments.py	3635	4c9943e5825bff57c444642bde5ad68e2322ad648514b6fb19f90d8797f437ca
-vstd-test-polish-regressions	tests/test_package_polish_cumulative_graph.py	20161	c64a7b74e1378f269dee59418a65081e45ef127c726ab1e0a2630e012a8b6d1c
+vstd-test-polish-regressions	tests/test_package_polish_cumulative_graph.py	20161	590910868cadc279dd39febc186e6aeca68713611b9246d9f8dfc53f674a6879
 vstd-test-polish-regressions	tests/test_package_polish_cumulative_schema.py	120841	96cd6ef6c71847f5291d3d4f8342938d043c28f685205cc88eceb4935239f513
 vstd-test-polish-regressions	tests/test_package_polish_human_output.py	27564	fb3203a5bd31e6e1f566e04af67140866b380d0f3a5b4f00d630dde90caac102
 vstd-test-polish-regressions	tests/test_package_polish_refresh_binding.py	14119	c47fefdd3f01f12ecf9190b688f4981ba21ff2f549d923fd97da1e17b1929f89
@@ -777,7 +777,7 @@ vstd-test-simulation-model-regressions	tests/test_vstd200_tesla_cage.py	22871	5d
 vstd-test-simulation-model-regressions	tests/test_vstd200_time_comb.py	6622	872f1c22932bffdd1769f19f6822a6e05f2bbee67c60d250ce5b56c32af28131
 vstd-test-spacetime-extension-schema	tests/spacetime-context-extension-1.schema.json	20430	97345bb1997b9abeaae4b5048de4f748cc5ab24a303638cbd1f38412c056b9b6
 """
-CURRENT_SOURCE_ROWS_SHA256 = "a0ce35f19d6b9404d8bc5af1fcb76f519a57f00f603a5d0b88d23199f3b4be03"
+CURRENT_SOURCE_ROWS_SHA256 = "90cf405a4219fa3581e1c402b1ec2e14ef8ef23e885ac64e3c0f37ab6502fcf2"
 
 def _check_current_source_rows(table: str, expected_digest: str, actual: str) -> None:
     assert hashlib.sha256(table.encode("utf-8")).hexdigest() == expected_digest

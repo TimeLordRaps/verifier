@@ -6877,7 +6877,28 @@ _TIER4_CLOSURE_REPLAY_ADMISSION_TEST_SOURCES = {
 # refused.  The polish-test VERIFIER answer is unchanged.
 _TIER4_CLOSURE_REPLAY_POLISH_TEST_SOURCES = {
     "tests/test_package_polish_cumulative_graph.py":
-        "sha256:c64a7b74e1378f269dee59418a65081e45ef127c726ab1e0a2630e012a8b6d1c",
+        "sha256:c64a7b74e1378f269dee59418a65081e45ef127c726ab1e0a2630e012a8b6d1c",  # predecessor pin
+}
+
+
+# Exact-input polish reuse re-pins the two census tests only.  The
+# admission-test VERIFIER answer is unchanged.
+_POLISH_REUSE_ADMISSION_TEST_SOURCES = {
+    "tests/test_package_semantic_ownership_tests_fixtures.py":
+        "sha256:201fb70365ddf53ab4e0bab4085f94860ffbaf3dcef5823b3a53537a210ecc3e",
+    "tests/test_package_semantic_review_partitions.py":
+        "sha256:4bc5d9d5e75006d3adb15a56c7b12eab5d3ec5897c528742352833f17ef4c525",
+}
+
+
+# The cumulative polish-prefix test adds the exact-input reuse cases: an
+# unchanged rerun returns the retained report without executing, changed
+# inputs, altered entries, inner stores, transient or free-text blockers and
+# an expired worker authority all run fresh.  The polish-test VERIFIER answer
+# is unchanged.
+_POLISH_REUSE_POLISH_TEST_SOURCES = {
+    "tests/test_package_polish_cumulative_graph.py":
+        "sha256:590910868cadc279dd39febc186e6aeca68713611b9246d9f8dfc53f674a6879",
 }
 
 
@@ -6934,6 +6955,14 @@ _TIER4_CLOSURE_ADMISSION_TEST_SOURCES = {
 
 
 def _reviewed_test_primary_sources(owner, kind, prior, changed=None):
+    if (owner == "vstd-test-polish-regressions" and kind == "VERIFIER"
+            and prior == "sha256:0b6a56f0526ff1f271de900e10c0618ac8512137239bb886a6e6d190a5a79b97"
+            and changed in (None, set(_POLISH_REUSE_POLISH_TEST_SOURCES))):
+        return _POLISH_REUSE_POLISH_TEST_SOURCES
+    if (owner == "vstd-test-namespace-admission-regressions" and kind == "VERIFIER"
+            and prior == "sha256:8a74ebfcd58a63182d0c7dfe5b0029d30f201fa561322d01fa3703d81b5c9874"
+            and changed in (None, set(_POLISH_REUSE_ADMISSION_TEST_SOURCES))):
+        return _POLISH_REUSE_ADMISSION_TEST_SOURCES
     if (owner == "vstd-test-polish-regressions" and kind == "VERIFIER"
             and prior == "sha256:9a64577a218a8c390c261a49c3820e7eb3dd5530ce2212dbaec8e227b497a1a5"
             and changed in (None, set(_TIER4_CLOSURE_REPLAY_POLISH_TEST_SOURCES))):
@@ -7278,7 +7307,7 @@ _DOT_TEST_VERIFIER_SOURCES = {'vstd-test-namespace-admission-regressions': ('sha
                                                 'tests/test_package_semantic_review_partitions.py': 'sha256:4bc5d9d5e75006d3adb15a56c7b12eab5d3ec5897c528742352833f17ef4c525'}),
  'vstd-test-polish-regressions': ('sha256:cc71bc40da2e46f7ec043e4334ba13e06068eb6bc5e188229a222ea17a984224',
                                   {'tests/test_build_self_polish_tier1_ledger.py': 'sha256:bf9afd821dc3f2e8155ad8f3813af43ac0d7c93569ab9502c538d63627e6482a',
-                                   'tests/test_package_polish_cumulative_graph.py': 'sha256:c64a7b74e1378f269dee59418a65081e45ef127c726ab1e0a2630e012a8b6d1c'}),
+                                   'tests/test_package_polish_cumulative_graph.py': 'sha256:fa7b88f2c1a7b0c71a51bafd6da3eb7c5284f22f4f23069a67a0cf6a4d5aea34'}),  # predecessor pin
  'vstd-test-release-publication-regressions': ('sha256:84278069c888698c6d6437f84a1e3ed6fce50580593d9ffa660ad0de54707e08',
                                                {'tests/test_collected_test_ids_public_safe.py': 'sha256:a914e9bfc16110845889077b9469639613ceddfa6f0a70bdc0d0c8dd210a53c1'})}
 _DOT_TEST_FACET_BASES = {'vstd-test-namespace-admission-regressions': 'sha256:d0507d254558d2d267f30051c55636ab0ddaebbab8b86f12c4d1c39388f8474e',
@@ -12819,22 +12848,42 @@ _TIER4_CLOSURE_REPLAY_DECLARATION_CARRIES = {
     "vstd-test-namespace-admission-regressions": {
         "tests/test_package_semantic_ownership_tests_fixtures.py": (
             "sha256:c27db98a7471abcfedfd50f65b2b0188adc5ce2e5e474ffa6e376001273b677c",  # predecessor pin
-            "sha256:cbbbbdcd61986cd63c3df5fc891f6d48cce6bba9c3c619e9c6611718d6a4a949",
+            "sha256:cbbbbdcd61986cd63c3df5fc891f6d48cce6bba9c3c619e9c6611718d6a4a949",  # predecessor pin
         ),
         "tests/test_package_semantic_review_partitions.py": (
             "sha256:6d146c89a6fbfb15cb9b204ad551787f4a754d98695bb41325817d654fccff63",  # predecessor pin
-            "sha256:212c6a7381eb9b406f6d7c4834dd7fd5242414607d5ad0d50ae76bd607010fd4",
+            "sha256:212c6a7381eb9b406f6d7c4834dd7fd5242414607d5ad0d50ae76bd607010fd4",  # predecessor pin
         ),
     },
     "vstd-test-polish-regressions": {
         "tests/test_package_polish_cumulative_graph.py": (
             "sha256:fa7b88f2c1a7b0c71a51bafd6da3eb7c5284f22f4f23069a67a0cf6a4d5aea34",  # predecessor pin
-            "sha256:c64a7b74e1378f269dee59418a65081e45ef127c726ab1e0a2630e012a8b6d1c",
+            "sha256:c64a7b74e1378f269dee59418a65081e45ef127c726ab1e0a2630e012a8b6d1c",  # predecessor pin
+        ),
+    },
+}
+# Exact-input polish reuse re-pins the same two census tests and adds three
+# reuse cases to the cumulative polish-prefix test.
+_POLISH_REUSE_DECLARATION_CARRIES = {
+    "vstd-test-namespace-admission-regressions": {
+        "tests/test_package_semantic_ownership_tests_fixtures.py": (
+            "sha256:cbbbbdcd61986cd63c3df5fc891f6d48cce6bba9c3c619e9c6611718d6a4a949",  # predecessor pin
+            "sha256:1742fce348bab7f75cf0f21fd58ce12bf0743d0f59a6fbe42ad8206992b913a2",
+        ),
+        "tests/test_package_semantic_review_partitions.py": (
+            "sha256:212c6a7381eb9b406f6d7c4834dd7fd5242414607d5ad0d50ae76bd607010fd4",  # predecessor pin
+            "sha256:695560aeeb7491f48b76b65fb43e8c3a7b2cdd36a509972f430c5b49c1242def",
+        ),
+    },
+    "vstd-test-polish-regressions": {
+        "tests/test_package_polish_cumulative_graph.py": (
+            "sha256:c64a7b74e1378f269dee59418a65081e45ef127c726ab1e0a2630e012a8b6d1c",  # predecessor pin
+            "sha256:590910868cadc279dd39febc186e6aeca68713611b9246d9f8dfc53f674a6879",
         ),
     },
 }
 _DECLARATION_CARRY_EPOCHS = (_MODEL_HARDWARE_LINUX_DECLARATION_CARRIES, _PROVEN_ABSENCE_DECLARATION_CARRIES,
-                             _TIER4_CLOSURE_REPLAY_DECLARATION_CARRIES)
+                             _TIER4_CLOSURE_REPLAY_DECLARATION_CARRIES, _POLISH_REUSE_DECLARATION_CARRIES)
 
 _MODEL_HARDWARE_LINUX_DECLARATION_PRODUCER = "MODEL-3.2 Linux backend declaration carry"
 _GENERATED_DECLARATION_REASON = "objects.vstd APPLIES; fulfillment NOT_ESTABLISHED."

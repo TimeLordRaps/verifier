@@ -663,3 +663,130 @@ def test_tier4_native_execution_prefix_binds_fresh_closure_replay() -> None:
     jsonschema.Draft202012Validator(native_schema).validate(
         package_polish._native_diagnostic_reference(diagnostic)
     )
+
+
+def _reuse_fixture(tmp_path, monkeypatch):
+    """A source tree whose coordinate is its exact bytes, and a counting fresh run."""
+    source = tmp_path / "source"
+    source.mkdir(parents=True)
+    (source / "objects.vstd").write_bytes(b"{}\n")
+    (source / "reasons.vstd").write_bytes(b"# reasons\n")
+    (source / "a.py").write_bytes(b"A = 1\n")
+    store = tmp_path / "store"
+
+    def coordinate(root):
+        files = sorted(path for path in Path(root).rglob("*") if path.is_file())
+        return {"source_manifest_digest": binding.value_digest(
+            {path.relative_to(root).as_posix(): binding.bytes_digest(path.read_bytes())
+             for path in files})}
+
+    monkeypatch.setattr(package_polish.self_polish_statics, "_capture_coordinate", coordinate)
+    calls = []
+
+    def fresh(tier, source_root=".", *, cancelled=False, worker_authority=None, closing=None,
+              blockers=(), extra=None):
+        calls.append(tier)
+        digest = coordinate(Path(source_root))["source_manifest_digest"]
+        if closing is not None:
+            closing.update(blockers=list(blockers), post_replay_source_recapture="PASS",
+                           post_replay_manifest_recapture="PASS")
+        body = {"requested_tier": tier, "status": "UNKNOWN", "blockers": list(blockers),
+                "evaluated_source": digest, "run": len(calls), **(extra or {})}
+        return {**body, "report_digest": binding.value_digest(body)}
+
+    monkeypatch.setattr(package_polish, "_assess_package_polish_fresh", fresh)
+    return source, store, calls
+
+
+def test_polish_reuse_returns_the_retained_report_only_for_identical_inputs(
+        tmp_path, monkeypatch) -> None:
+    source, store, calls = _reuse_fixture(tmp_path, monkeypatch)
+    first = package_polish.assess_package_polish(4, source, reuse_store=store)
+    assert calls == [4] and len(list(store.glob("*.json"))) == 1
+    # Nothing changed: the retained report is returned and nothing re-executes.
+    second = package_polish.assess_package_polish(4, source, reuse_store=store)
+    assert calls == [4] and second == first
+    # Another tier is another input.
+    package_polish.assess_package_polish(3, source, reuse_store=store)
+    assert calls == [4, 3]
+    # One changed byte anywhere in the source reruns the assessment.
+    (source / "a.py").write_bytes(b"A = 2\n")
+    third = package_polish.assess_package_polish(4, source, reuse_store=store)
+    assert calls == [4, 3, 4] and third["evaluated_source"] != first["evaluated_source"]
+    # Restoring the bytes reuses the first retained report again.
+    (source / "a.py").write_bytes(b"A = 1\n")
+    assert package_polish.assess_package_polish(4, source, reuse_store=store) == first
+    assert calls == [4, 3, 4]
+    # Without a store every call is fresh.
+    package_polish.assess_package_polish(4, source)
+    assert calls == [4, 3, 4, 4]
+
+
+def test_polish_reuse_refuses_altered_entries_inner_stores_and_transient_reports(
+        tmp_path, monkeypatch) -> None:
+    source, store, calls = _reuse_fixture(tmp_path, monkeypatch)
+    first = package_polish.assess_package_polish(4, source, reuse_store=store)
+    entry, = store.glob("*.json")
+    # An altered retained report is never returned.
+    entry.write_bytes(entry.read_bytes().replace(b'"run":1', b'"run":9'))
+    again = package_polish.assess_package_polish(4, source, reuse_store=store)
+    assert calls == [4, 4] and again["run"] == 2 and again != first
+    # A store inside the source would move its own coordinate: no reuse.
+    inner = source / "store"
+    package_polish.assess_package_polish(4, source, reuse_store=inner)
+    package_polish.assess_package_polish(4, source, reuse_store=inner)
+    assert calls == [4, 4, 4, 4] and not inner.exists()
+
+    # A report that depends on a transient condition, or carries a blocker
+    # that is free text rather than a code, is not retained, wherever in the
+    # report the blocker sits.  The second case is the report a crashed
+    # worker start produced in the first real-repository trial.
+    cases = (
+        {"blockers": ["PACKAGE_ASSESSMENT_UNAVAILABLE"]},
+        {"blockers": ["\n An attempt has been made to start a new process ...\n",
+                      "PACKAGE_NATIVE_DIAGNOSTICS_NOT_RUN"]},
+        {"blockers": ["PACKAGE_NATIVE_DIAGNOSTICS_NOT_RUN"]},
+        {"extra": {"native": {"tier_blockers": ["RUNNER_EXTENSION_EXIT_TIMEOUT"]}}},
+        {"extra": {"stage": {"blocker": None}}},
+    )
+    for index, case in enumerate(cases):
+        other, other_store, other_calls = _reuse_fixture(tmp_path / f"t{index}", monkeypatch)
+        real = package_polish._assess_package_polish_fresh
+        monkeypatch.setattr(package_polish, "_assess_package_polish_fresh",
+                            lambda *args, _real=real, _case=case, **kwargs: _real(*args, **kwargs, **_case))
+        package_polish.assess_package_polish(4, other, reuse_store=other_store)
+        package_polish.assess_package_polish(4, other, reuse_store=other_store)
+        assert other_calls == [4, 4] and not list(other_store.glob("*.json")), case
+    # A deterministic coded verdict is still retained.
+    kept, kept_store, kept_calls = _reuse_fixture(tmp_path / "kept", monkeypatch)
+    real = package_polish._assess_package_polish_fresh
+    monkeypatch.setattr(package_polish, "_assess_package_polish_fresh",
+                        lambda *args, **kwargs: real(*args, **kwargs, blockers=[
+                            "REPORT_CAPACITY_EXHAUSTED", "PACKAGE_ORIGINAL_KIND_CATALOG_REFUSED:X"]))
+    package_polish.assess_package_polish(4, kept, reuse_store=kept_store)
+    package_polish.assess_package_polish(4, kept, reuse_store=kept_store)
+    assert kept_calls == [4] and len(list(kept_store.glob("*.json"))) == 1
+
+
+def test_polish_reuse_requires_worker_authority_inside_its_lifecycle(
+        tmp_path, monkeypatch) -> None:
+    import json
+
+    source, store, calls = _reuse_fixture(tmp_path, monkeypatch)
+    window = {"now": 100}
+    lifecycle = json.dumps({"valid_from": 50, "valid_until": 200}).encode()
+
+    authority = SimpleNamespace(
+        verifier_id="v", verifier_digest=DIGEST, collection_digest=DIGEST,
+        exchange=SimpleNamespace(
+            parent_bytes=b"parent", expected_parent_digest=binding.bytes_digest(b"parent"),
+            read_current_lifecycle=lambda: (lifecycle, binding.bytes_digest(lifecycle), window["now"]),
+            fixture_only=True))
+    first = package_polish.assess_package_polish(4, source, worker_authority=authority, reuse_store=store)
+    assert package_polish.assess_package_polish(
+        4, source, worker_authority=authority, reuse_store=store) == first
+    assert calls == [4]
+    # After the lifecycle window a fresh run decides the authority again.
+    window["now"] = 250
+    package_polish.assess_package_polish(4, source, worker_authority=authority, reuse_store=store)
+    assert calls == [4, 4]
