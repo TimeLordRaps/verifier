@@ -6951,6 +6951,17 @@ _CLOSURE_MEMO_POLISH_TEST_SOURCES = {
 # 1 to 4 (aa0796b added the Tier 4 route), the native-case review test expects
 # the generator's literal x86_64 reference machine (75f7a0e), and the two census
 # tests are re-pinned.  The admission-test VERIFIER answer is unchanged.
+# The reviewed census re-pin moves the test-fixture census test's exact-byte
+# inventory and current-row table to the bytes reviewed in
+# verifier-pr53/census-drift-review.md (no owner, kind, mapping or declaration
+# changed).  The admission-test VERIFIER
+# answer is unchanged.
+_CENSUS_REPIN_ADMISSION_TEST_SOURCES = {
+    "tests/test_package_semantic_ownership_tests_fixtures.py":
+        "sha256:201fb70365ddf53ab4e0bab4085f94860ffbaf3dcef5823b3a53537a210ecc3e",
+}
+
+
 _TIER4_COUNT_ADMISSION_TEST_SOURCES = {
     "tests/test_manifest_gate.py":
         "sha256:c531f9f1a390975e075fd7ff58add58c360c1fcc7524e8855470ea231f23c3e1",
@@ -7018,6 +7029,10 @@ _TIER4_CLOSURE_ADMISSION_TEST_SOURCES = {
 
 
 def _reviewed_test_primary_sources(owner, kind, prior, changed=None):
+    if (owner == "vstd-test-namespace-admission-regressions" and kind == "VERIFIER"
+            and prior == "sha256:a8dfdfeaa8cc0295b0d3e1bd7798dd45f1b4755a99d25ed1ba0376655a368f61"
+            and changed in (None, set(_CENSUS_REPIN_ADMISSION_TEST_SOURCES))):
+        return _CENSUS_REPIN_ADMISSION_TEST_SOURCES
     if (owner == "vstd-test-namespace-admission-regressions" and kind == "VERIFIER"
             and prior == "sha256:254489e13be46a233c1afbfa1e2ddcc9f570245b96e1f4c32e2b1f7c2bca2770"
             and changed in (None, set(_TIER4_COUNT_ADMISSION_TEST_SOURCES))):
@@ -13055,10 +13070,19 @@ _TIER4_COUNT_DECLARATION_CARRIES = {
         ),
     },
 }
+# The reviewed census re-pin changes the test-fixture census test only.
+_CENSUS_REPIN_DECLARATION_CARRIES = {
+    "vstd-test-namespace-admission-regressions": {
+        "tests/test_package_semantic_ownership_tests_fixtures.py": (
+            "sha256:644ced826c6d55e8398cddb5a3065500ffba88172ea1441d13cbb22465922324",  # predecessor pin
+            "sha256:6715d2e5aa779c5be7ef39fb981e75e9bf9e759ae4178e66b950bd8cf5e3de1e",
+        ),
+    },
+}
 _DECLARATION_CARRY_EPOCHS = (_MODEL_HARDWARE_LINUX_DECLARATION_CARRIES, _PROVEN_ABSENCE_DECLARATION_CARRIES,
                              _TIER4_CLOSURE_REPLAY_DECLARATION_CARRIES, _POLISH_REUSE_DECLARATION_CARRIES,
                              _SCOPED_POLISH_DECLARATION_CARRIES, _CLOSURE_MEMO_DECLARATION_CARRIES,
-                             _TIER4_COUNT_DECLARATION_CARRIES)
+                             _TIER4_COUNT_DECLARATION_CARRIES, _CENSUS_REPIN_DECLARATION_CARRIES)
 
 _MODEL_HARDWARE_LINUX_DECLARATION_PRODUCER = "MODEL-3.2 Linux backend declaration carry"
 _GENERATED_DECLARATION_REASON = "objects.vstd APPLIES; fulfillment NOT_ESTABLISHED."
