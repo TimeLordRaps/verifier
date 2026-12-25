@@ -1435,8 +1435,12 @@ _RECORDED_REVIEW_PREDECESSORS = frozenset({
     "sha256:c881bad2c9e5505f8d245bc97d6cf743060ab5173cdcd739a3e69012d5721be3",
     # The counted proven-absence manifest (5aa2fd5) before the Tier 4 CLOSURE replay.
     "sha256:877527f606452de3131d579a45bc307654f60bd19c63c78a75e16eb70e92b564",
-    # The executed Tier 4 CLOSURE manifest (e6f90b4) before exact-input polish reuse.
+    # The executed Tier 4 CLOSURE manifest (e6f90b4) before exact-input polish reuse,
+    # and before the fail-closed FINBOT endpoint on the other merged branch.
     "sha256:9890a2863200deecba8aee38a48745dec358fc3922be0bc96a5406d51c89a8a5",
+    # The exact-input polish reuse manifest (a877225), first parent of the merge with the
+    # fail-closed FINBOT endpoint branch.
+    "sha256:cfa96124478d98bea7879cd0285875239552e58c73edf0e02e4c05c3661ffa55",
 })
 
 
