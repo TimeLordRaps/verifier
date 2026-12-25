@@ -12473,6 +12473,16 @@ _SOURCE_SUCCESSOR_FAMILY_REVIEWS = {
         ("TRANSACTION", "MEASUREMENT", "SENSOR", "ACTUATOR", "PROTOCOL", "POLICY"),
         ("src/verifier/runtime/self_polish_native_extension_replay.py",),
     ),
+    # The consequence graph is fail-closed again: a structurally financial
+    # endpoint leaves the typed REAL_FINANCIAL set only on an explicit
+    # DOES_NOT_APPLY FINBOT answer, not on an unresolved or missing one, in the
+    # Python graph and its Node mirror.  The cited line ranges are unchanged;
+    # each answer must keep its meaning.
+    "vstd-namespace-rule-engine": (
+        package_semantic_review_admission, ("POLICY",),
+        ("src/verifier/runtime/namespace_consequences.py",
+         "src/verifier/runtime/namespace_consequences.mjs"),
+    ),
 }
 _SOURCE_SUCCESSOR_FAMILY_PRODUCER = "source successor family review"
 
@@ -13111,6 +13121,33 @@ _LINE_CITED_SOURCE_SUCCESSORS = {
          "sha256:1a26bc07350ef53ce9d656b0d320384b610084cefda3d7c023782086fbab0305"),
         (1342, 1416, "sha256:166299d17a63cc3dc4c70d302382c5c164fd90b3376b11a6c9b8fe2aeaf1291a"),
     ),
+    # The fail-closed FINBOT endpoint changes one condition in each consequence
+    # graph (namespace_consequences.py line 557, its Node mirror line 101); the
+    # line count is unchanged.  GRAPH cites namespace_consequences.py 22-28,
+    # 413-444 and 685, which are byte-identical; RECEIPT cites only
+    # namespace_refutation.py, which did not change.  Neither answer depends on
+    # which endpoints are typed financial.
+    ("vstd-namespace-rule-engine", "GRAPH"): (
+        "sha256:41ac9bfd25e2d0574ecbc7859f0340fcb470836e6ff052afdadf890d6941c692",
+        (("src/verifier/runtime/namespace_consequences.py",
+          "sha256:ab4f3117aa3e4ab5911b38e0541b01a859dda0af50ea4b6393b6116f94e5a993",  # predecessor pin
+          "sha256:b7d6970ae65d17f4d693b295022383d934493da797c4da8166dd720fe5be3c72",
+          ((22, 28, "sha256:f056ddfa5db0f1aa556b3e40c9af6ad68e963c0ded32c473310693e444f0a08a"),
+           (413, 444, "sha256:7d2d836f2d8a7d4cb4f56db292e5f6181c5a752620244efcf960aca55bd9be6d"),
+           (685, 685, "sha256:55032e964d0932351e5d185269281b171a3a09b08b286e661ea470323c82eb4d"))),
+         ("src/verifier/runtime/namespace_consequences.mjs",
+          "sha256:7f9bcaf6caf8ee27c0ef7b351706e344345f9729589c138dc8790fdbf7e19f82",  # predecessor pin
+          "sha256:c31b93f5b32bbcb935649b29ef284b2e2a41290cc91f200f91ed9a432e7444e3", ())),
+    ),
+    ("vstd-namespace-rule-engine", "RECEIPT"): (
+        "sha256:a051edd87c04ed9b85ab7ef9ec294ac74f483d665bf17ce40528fe9111180a4b",
+        (("src/verifier/runtime/namespace_consequences.py",
+          "sha256:ab4f3117aa3e4ab5911b38e0541b01a859dda0af50ea4b6393b6116f94e5a993",  # predecessor pin
+          "sha256:b7d6970ae65d17f4d693b295022383d934493da797c4da8166dd720fe5be3c72", ()),
+         ("src/verifier/runtime/namespace_consequences.mjs",
+          "sha256:7f9bcaf6caf8ee27c0ef7b351706e344345f9729589c138dc8790fdbf7e19f82",  # predecessor pin
+          "sha256:c31b93f5b32bbcb935649b29ef284b2e2a41290cc91f200f91ed9a432e7444e3", ())),
+    ),
 }
 _LINE_CITED_SOURCE_SUCCESSOR_PRODUCER = "line-cited source successor review"
 
@@ -13120,41 +13157,58 @@ def _line_cited_source_successor(root, prior_cell, files, key):
     entry = _LINE_CITED_SOURCE_SUCCESSORS.get(key)
     if entry is None or type(prior_cell) is not dict or value_digest(prior_cell) != entry[0]:
         return None
-    _, path, (old_sha, new_sha), (first, last, span_digest) = entry
-    raw = (root / path).read_bytes()
-    if (files.get(path) != new_sha or bytes_digest(raw) != new_sha
-            or bytes_digest(b"".join(raw.splitlines(keepends=True)[first - 1:last])) != span_digest):
-        return None
+    changes = _line_cited_source_changes(entry)
+    old_by_path = {}
+    for path, old_sha, new_sha, spans in changes:
+        raw = (root / path).read_bytes()
+        if files.get(path) != new_sha or bytes_digest(raw) != new_sha:
+            return None
+        lines = raw.splitlines(keepends=True)
+        if any(bytes_digest(b"".join(lines[first - 1:last])) != span_digest
+               for first, last, span_digest in spans):
+            return None
+        old_by_path[path] = old_sha
     evidence = []
     for ref in prior_cell["evidence"]:
-        expected = old_sha if ref["path"] == path else files.get(ref["path"])
+        expected = old_by_path.get(ref["path"], files.get(ref["path"]))
         if ref["sha256"] != expected:
             return None
         evidence.append({"path": ref["path"], "sha256": files[ref["path"]]})
+    if not set(old_by_path) <= {ref["path"] for ref in evidence}:
+        return None
     return {**deepcopy(prior_cell), "evidence": evidence}
+
+
+def _line_cited_source_changes(entry):
+    """Normalize one entry to (path, old, new, spans) tuples."""
+    if len(entry) == 4:
+        _, path, (old_sha, new_sha), span = entry
+        return ((path, old_sha, new_sha, (span,)),)
+    return entry[1]
 
 
 def _readopt_line_cited_source_successors(root, previous, rows, files, gaps, reviewed):
     for (owner, kind), entry in _LINE_CITED_SOURCE_SUCCESSORS.items():
-        path = entry[1]
+        paths = {change[0] for change in _line_cited_source_changes(entry)}
         selected = [gap for gap in gaps if gap["object_id"] == owner and kind in gap["classifications"]]
-        if (len(selected) != 1 or selected[0]["path"] != path
-                or (selected[0].get("stage"), selected[0].get("gap")) != ("source_semantics", "SOURCE_SEMANTICS_CHANGED")
+        if (not selected or len(selected) != len(paths) or {gap["path"] for gap in selected} != paths
+                or any((gap.get("stage"), gap.get("gap")) != ("source_semantics", "SOURCE_SEMANTICS_CHANGED")
+                       for gap in selected)
                 or owner not in previous or owner not in rows):
             continue
-        marker = {"status": "UNRESOLVED", "evidence": [],
-                  "reason": f"Reopened: the semantics of {path} changed after this answer was reviewed, "
-                            "so it is not inherited and must be reviewed again."}
-        if rows[owner]["classification"].get(kind) != marker:
+        markers = [{"status": "UNRESOLVED", "evidence": [],
+                    "reason": f"Reopened: the semantics of {gap['path']} changed after this answer was reviewed, "
+                              "so it is not inherited and must be reviewed again."} for gap in selected]
+        if rows[owner]["classification"].get(kind) not in markers:
             continue
         answer = _line_cited_source_successor(root, previous[owner]["classification"].get(kind), files, (owner, kind))
         if answer is None:
             continue
         rows[owner]["classification"][kind] = answer
         _remember_reviewed_classification(reviewed, owner, kind, answer, _LINE_CITED_SOURCE_SUCCESSOR_PRODUCER)
-        gap = selected[0]
-        gap["classifications"] = [item for item in gap["classifications"] if item != kind]
-        gap["readopted_classifications"] = sorted({*gap.get("readopted_classifications", ()), kind})
+        for gap in selected:
+            gap["classifications"] = [item for item in gap["classifications"] if item != kind]
+            gap["readopted_classifications"] = sorted({*gap.get("readopted_classifications", ()), kind})
 
 
 def _apply_registered_document_policy_denials(

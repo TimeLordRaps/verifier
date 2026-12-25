@@ -555,7 +555,7 @@ def _derive_state(rows: list[dict[str, Any]], registry: dict[str, KindContract],
     typed_financial = {
         identifier for identifier in financial_reachable
         if structural[identifier] & FINANCIAL
-        and (by_id[identifier].get("classification", {}).get("FINBOT") or {}).get("status") == "APPLIES"
+        and (by_id[identifier].get("classification", {}).get("FINBOT") or {}).get("status") != "DOES_NOT_APPLY"
         and not is_nonstructural_role_decision(
             identifier,
             "FINBOT",

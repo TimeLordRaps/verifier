@@ -1435,6 +1435,8 @@ _RECORDED_REVIEW_PREDECESSORS = frozenset({
     "sha256:c881bad2c9e5505f8d245bc97d6cf743060ab5173cdcd739a3e69012d5721be3",
     # The counted proven-absence manifest (5aa2fd5) before the Tier 4 CLOSURE replay.
     "sha256:877527f606452de3131d579a45bc307654f60bd19c63c78a75e16eb70e92b564",
+    # The executed Tier 4 CLOSURE manifest (e6f90b4) before the fail-closed FINBOT endpoint.
+    "sha256:9890a2863200deecba8aee38a48745dec358fc3922be0bc96a5406d51c89a8a5",
 })
 
 
