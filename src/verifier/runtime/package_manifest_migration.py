@@ -6962,6 +6962,25 @@ _CENSUS_REPIN_ADMISSION_TEST_SOURCES = {
 }
 
 
+# The symbol-closure import index re-pins the two census tests only.  The
+# admission-test VERIFIER answer is unchanged.
+_IMPORT_INDEX_ADMISSION_TEST_SOURCES = {
+    "tests/test_package_semantic_ownership_tests_fixtures.py":
+        "sha256:201fb70365ddf53ab4e0bab4085f94860ffbaf3dcef5823b3a53537a210ecc3e",
+    "tests/test_package_semantic_review_partitions.py":
+        "sha256:4bc5d9d5e75006d3adb15a56c7b12eab5d3ec5897c528742352833f17ef4c525",
+}
+
+
+# The cumulative polish-prefix test adds the symbol-closure cases: every indexed
+# import answer equals the full module walk on every source, and the kept inert
+# class answer equals a fresh one.  The polish-test VERIFIER answer is unchanged.
+_IMPORT_INDEX_POLISH_TEST_SOURCES = {
+    "tests/test_package_polish_cumulative_graph.py":
+        "sha256:f3170fee16381acb0af10171703a71b9a920678a850fba87b70084fa37de8113",
+}
+
+
 _TIER4_COUNT_ADMISSION_TEST_SOURCES = {
     "tests/test_manifest_gate.py":
         "sha256:c531f9f1a390975e075fd7ff58add58c360c1fcc7524e8855470ea231f23c3e1",
@@ -7029,6 +7048,14 @@ _TIER4_CLOSURE_ADMISSION_TEST_SOURCES = {
 
 
 def _reviewed_test_primary_sources(owner, kind, prior, changed=None):
+    if (owner == "vstd-test-namespace-admission-regressions" and kind == "VERIFIER"
+            and prior == "sha256:150532ebb25b993e56b5e78859cbb3c8bcef1c78ec41d2346930f1a1cea42734"
+            and changed in (None, set(_IMPORT_INDEX_ADMISSION_TEST_SOURCES))):
+        return _IMPORT_INDEX_ADMISSION_TEST_SOURCES
+    if (owner == "vstd-test-polish-regressions" and kind == "VERIFIER"
+            and prior == "sha256:da62e79551ea053fa42ccd7f441934b765c953b0be90784a8abb63a8069cb7f6"
+            and changed in (None, set(_IMPORT_INDEX_POLISH_TEST_SOURCES))):
+        return _IMPORT_INDEX_POLISH_TEST_SOURCES
     if (owner == "vstd-test-namespace-admission-regressions" and kind == "VERIFIER"
             and prior == "sha256:a8dfdfeaa8cc0295b0d3e1bd7798dd45f1b4755a99d25ed1ba0376655a368f61"
             and changed in (None, set(_CENSUS_REPIN_ADMISSION_TEST_SOURCES))):
@@ -13079,10 +13106,31 @@ _CENSUS_REPIN_DECLARATION_CARRIES = {
         ),
     },
 }
+# The symbol-closure import index re-pins the two census tests and adds two
+# cases to the cumulative polish-prefix test.
+_IMPORT_INDEX_DECLARATION_CARRIES = {
+    "vstd-test-namespace-admission-regressions": {
+        "tests/test_package_semantic_ownership_tests_fixtures.py": (
+            "sha256:6715d2e5aa779c5be7ef39fb981e75e9bf9e759ae4178e66b950bd8cf5e3de1e",  # predecessor pin
+            "sha256:6fa483685a4e4ff45cdd4df9a4bb2b15e997e8e187c1d90199e8542854c0b2ff",
+        ),
+        "tests/test_package_semantic_review_partitions.py": (
+            "sha256:ba4fc5ae101e6bbd56e98c7999c1633448a8b3d74dbc519e0ae6c6a30e084e0c",  # predecessor pin
+            "sha256:5c01bd90be32dbab115f33c394975e162a079746595fca90246ec495fb064c3d",
+        ),
+    },
+    "vstd-test-polish-regressions": {
+        "tests/test_package_polish_cumulative_graph.py": (
+            "sha256:aace6dc986f61a7aaa6b221f7d54510e1f3f9cfa90ddce62e1e15c870c9b3fb5",  # predecessor pin
+            "sha256:f3170fee16381acb0af10171703a71b9a920678a850fba87b70084fa37de8113",
+        ),
+    },
+}
 _DECLARATION_CARRY_EPOCHS = (_MODEL_HARDWARE_LINUX_DECLARATION_CARRIES, _PROVEN_ABSENCE_DECLARATION_CARRIES,
                              _TIER4_CLOSURE_REPLAY_DECLARATION_CARRIES, _POLISH_REUSE_DECLARATION_CARRIES,
                              _SCOPED_POLISH_DECLARATION_CARRIES, _CLOSURE_MEMO_DECLARATION_CARRIES,
-                             _TIER4_COUNT_DECLARATION_CARRIES, _CENSUS_REPIN_DECLARATION_CARRIES)
+                             _TIER4_COUNT_DECLARATION_CARRIES, _CENSUS_REPIN_DECLARATION_CARRIES,
+                             _IMPORT_INDEX_DECLARATION_CARRIES)
 
 _MODEL_HARDWARE_LINUX_DECLARATION_PRODUCER = "MODEL-3.2 Linux backend declaration carry"
 _GENERATED_DECLARATION_REASON = "objects.vstd APPLIES; fulfillment NOT_ESTABLISHED."

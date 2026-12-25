@@ -3683,6 +3683,9 @@ def _explanation_definition_reader_pins(files: Mapping[str, str]) -> dict[str, s
         "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
         "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
         "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23",
+        "sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23",
+        "sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23",
         "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
         "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
         "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
@@ -3761,10 +3764,13 @@ def _explanation_definition_reader_pins(files: Mapping[str, str]) -> dict[str, s
         "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
         "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
         "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23",
         "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23",
         "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
         "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
         "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23",
         "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
         "sha256:1e3ceb3bb443658b58c929db2fdd55dd3fccfca735c74d399f875e429df7dd06",
         "sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223",
@@ -3785,6 +3791,69 @@ def _explanation_definition_reader_pins(files: Mapping[str, str]) -> dict[str, s
         "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
         "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
         "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223",
+        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
+        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
+        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:9471f745e7e8fbda747ed8a2a2470fbe13a0cabca265e782ea1f8c9bdf6f282d",
+        "sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1",
+        "sha256:86873d369578ba3398c2077ccb996d94ddad64680632da0469176792e13dbae8",
+        "sha256:33048ba8b67b93e92c6a9a9eb6ea6e400094f5758b5f67669d4cf1c03ce1fe94",
+        "sha256:1e3ceb3bb443658b58c929db2fdd55dd3fccfca735c74d399f875e429df7dd06",
+        "sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223",
+        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
+        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
+        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223",
+        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
+        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
+        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223",
+        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
+        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
+        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:1e3ceb3bb443658b58c929db2fdd55dd3fccfca735c74d399f875e429df7dd06",
+        "sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223",
+        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
+        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
+        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223",
+        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
+        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23",
+        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
+        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23",
         "sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223",
         "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
         "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
@@ -3863,10 +3932,13 @@ def _explanation_definition_reader_pins(files: Mapping[str, str]) -> dict[str, s
         "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
         "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
         "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23",
+        "sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23",
         "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
         "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
         "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
         "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23",
         "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
         "sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223",
         "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
@@ -3941,7 +4013,9 @@ def _explanation_definition_reader_pins(files: Mapping[str, str]) -> dict[str, s
         "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
         "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
         "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23",
         "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23",
         "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
         "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
         "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
@@ -3951,66 +4025,7 @@ def _explanation_definition_reader_pins(files: Mapping[str, str]) -> dict[str, s
         "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
         "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
         "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
-        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223",
-        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
-        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
-        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223",
-        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
-        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
-        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:9471f745e7e8fbda747ed8a2a2470fbe13a0cabca265e782ea1f8c9bdf6f282d",
-        "sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1",
-        "sha256:86873d369578ba3398c2077ccb996d94ddad64680632da0469176792e13dbae8",
-        "sha256:33048ba8b67b93e92c6a9a9eb6ea6e400094f5758b5f67669d4cf1c03ce1fe94",
-        "sha256:1e3ceb3bb443658b58c929db2fdd55dd3fccfca735c74d399f875e429df7dd06",
-        "sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223",
-        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
-        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
-        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223",
-        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
-        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
-        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223",
-        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
-        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
-        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:1e3ceb3bb443658b58c929db2fdd55dd3fccfca735c74d399f875e429df7dd06",
-        "sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223",
-        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
-        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23",
         "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
         "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
         "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
@@ -4229,6 +4244,9 @@ def _explanation_definition_reader_pins(files: Mapping[str, str]) -> dict[str, s
         "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
         "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
         "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23",
+        "sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23",
+        "sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23",
         "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
         "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
         "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
@@ -4307,10 +4325,13 @@ def _explanation_definition_reader_pins(files: Mapping[str, str]) -> dict[str, s
         "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
         "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
         "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23",
         "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23",
         "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
         "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
         "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23",
         "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
         "sha256:1e3ceb3bb443658b58c929db2fdd55dd3fccfca735c74d399f875e429df7dd06",
         "sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223",
@@ -4331,6 +4352,69 @@ def _explanation_definition_reader_pins(files: Mapping[str, str]) -> dict[str, s
         "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
         "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
         "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223",
+        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
+        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
+        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:9471f745e7e8fbda747ed8a2a2470fbe13a0cabca265e782ea1f8c9bdf6f282d",
+        "sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1",
+        "sha256:86873d369578ba3398c2077ccb996d94ddad64680632da0469176792e13dbae8",
+        "sha256:33048ba8b67b93e92c6a9a9eb6ea6e400094f5758b5f67669d4cf1c03ce1fe94",
+        "sha256:1e3ceb3bb443658b58c929db2fdd55dd3fccfca735c74d399f875e429df7dd06",
+        "sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223",
+        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
+        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
+        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223",
+        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
+        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
+        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223",
+        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
+        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
+        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:1e3ceb3bb443658b58c929db2fdd55dd3fccfca735c74d399f875e429df7dd06",
+        "sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223",
+        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
+        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
+        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223",
+        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
+        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23",
+        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
+        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23",
         "sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223",
         "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
         "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
@@ -4409,10 +4493,13 @@ def _explanation_definition_reader_pins(files: Mapping[str, str]) -> dict[str, s
         "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
         "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
         "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23",
+        "sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23",
         "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
         "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
         "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
         "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23",
         "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
         "sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223",
         "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
@@ -4487,7 +4574,9 @@ def _explanation_definition_reader_pins(files: Mapping[str, str]) -> dict[str, s
         "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
         "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
         "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23",
         "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23",
         "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
         "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
         "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
@@ -4497,66 +4586,7 @@ def _explanation_definition_reader_pins(files: Mapping[str, str]) -> dict[str, s
         "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
         "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
         "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
-        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223",
-        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
-        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
-        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223",
-        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
-        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
-        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:9471f745e7e8fbda747ed8a2a2470fbe13a0cabca265e782ea1f8c9bdf6f282d",
-        "sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1",
-        "sha256:86873d369578ba3398c2077ccb996d94ddad64680632da0469176792e13dbae8",
-        "sha256:33048ba8b67b93e92c6a9a9eb6ea6e400094f5758b5f67669d4cf1c03ce1fe94",
-        "sha256:1e3ceb3bb443658b58c929db2fdd55dd3fccfca735c74d399f875e429df7dd06",
-        "sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223",
-        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
-        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
-        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223",
-        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
-        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
-        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223",
-        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
-        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
-        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
-        "sha256:1e3ceb3bb443658b58c929db2fdd55dd3fccfca735c74d399f875e429df7dd06",
-        "sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223",
-        "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
-        "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
-        "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
+        "sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23",
         "sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7",
         "sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595",
         "sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c",
@@ -5640,6 +5670,9 @@ def _document_policy_owner_matches(row: Any, expected: tuple[str, ...]) -> bool:
                     enrolled.append("sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595")
                     enrolled.append("sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c")
                     enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
+                    enrolled.append("sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23")
+                    enrolled.append("sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23")
+                    enrolled.append("sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23")
                     enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
                     enrolled.append("sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595")
                     enrolled.append("sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c")
@@ -5718,10 +5751,13 @@ def _document_policy_owner_matches(row: Any, expected: tuple[str, ...]) -> bool:
                     enrolled.append("sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595")
                     enrolled.append("sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c")
                     enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
+                    enrolled.append("sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23")
                     enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
+                    enrolled.append("sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23")
                     enrolled.append("sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595")
                     enrolled.append("sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c")
                     enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
+                    enrolled.append("sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23")
                     enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
                     enrolled.append("sha256:1e3ceb3bb443658b58c929db2fdd55dd3fccfca735c74d399f875e429df7dd06")
                     enrolled.append("sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223")
@@ -5742,6 +5778,69 @@ def _document_policy_owner_matches(row: Any, expected: tuple[str, ...]) -> bool:
                     enrolled.append("sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c")
                     enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
                     enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
+                    enrolled.append("sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223")
+                    enrolled.append("sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595")
+                    enrolled.append("sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c")
+                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
+                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
+                    enrolled.append("sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595")
+                    enrolled.append("sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c")
+                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
+                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
+                    enrolled.append("sha256:9471f745e7e8fbda747ed8a2a2470fbe13a0cabca265e782ea1f8c9bdf6f282d")
+                    enrolled.append("sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1")
+                    enrolled.append("sha256:86873d369578ba3398c2077ccb996d94ddad64680632da0469176792e13dbae8")
+                    enrolled.append("sha256:33048ba8b67b93e92c6a9a9eb6ea6e400094f5758b5f67669d4cf1c03ce1fe94")
+                    enrolled.append("sha256:1e3ceb3bb443658b58c929db2fdd55dd3fccfca735c74d399f875e429df7dd06")
+                    enrolled.append("sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223")
+                    enrolled.append("sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595")
+                    enrolled.append("sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c")
+                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
+                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
+                    enrolled.append("sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595")
+                    enrolled.append("sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c")
+                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
+                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
+                    enrolled.append("sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223")
+                    enrolled.append("sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595")
+                    enrolled.append("sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c")
+                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
+                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
+                    enrolled.append("sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595")
+                    enrolled.append("sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c")
+                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
+                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
+                    enrolled.append("sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223")
+                    enrolled.append("sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595")
+                    enrolled.append("sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c")
+                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
+                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
+                    enrolled.append("sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595")
+                    enrolled.append("sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c")
+                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
+                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
+                    enrolled.append("sha256:1e3ceb3bb443658b58c929db2fdd55dd3fccfca735c74d399f875e429df7dd06")
+                    enrolled.append("sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223")
+                    enrolled.append("sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595")
+                    enrolled.append("sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c")
+                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
+                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
+                    enrolled.append("sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595")
+                    enrolled.append("sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c")
+                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
+                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
+                    enrolled.append("sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223")
+                    enrolled.append("sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595")
+                    enrolled.append("sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c")
+                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
+                    enrolled.append("sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23")
+                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
+                    enrolled.append("sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23")
+                    enrolled.append("sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595")
+                    enrolled.append("sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c")
+                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
+                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
+                    enrolled.append("sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23")
                     enrolled.append("sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223")
                     enrolled.append("sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595")
                     enrolled.append("sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c")
@@ -5820,10 +5919,13 @@ def _document_policy_owner_matches(row: Any, expected: tuple[str, ...]) -> bool:
                     enrolled.append("sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595")
                     enrolled.append("sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c")
                     enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
+                    enrolled.append("sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23")
+                    enrolled.append("sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23")
                     enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
                     enrolled.append("sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595")
                     enrolled.append("sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c")
                     enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
+                    enrolled.append("sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23")
                     enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
                     enrolled.append("sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223")
                     enrolled.append("sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595")
@@ -5898,7 +6000,9 @@ def _document_policy_owner_matches(row: Any, expected: tuple[str, ...]) -> bool:
                     enrolled.append("sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595")
                     enrolled.append("sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c")
                     enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
+                    enrolled.append("sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23")
                     enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
+                    enrolled.append("sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23")
                     enrolled.append("sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595")
                     enrolled.append("sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c")
                     enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
@@ -5908,66 +6012,7 @@ def _document_policy_owner_matches(row: Any, expected: tuple[str, ...]) -> bool:
                     enrolled.append("sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595")
                     enrolled.append("sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c")
                     enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
-                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
-                    enrolled.append("sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595")
-                    enrolled.append("sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c")
-                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
-                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
-                    enrolled.append("sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223")
-                    enrolled.append("sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595")
-                    enrolled.append("sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c")
-                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
-                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
-                    enrolled.append("sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595")
-                    enrolled.append("sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c")
-                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
-                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
-                    enrolled.append("sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223")
-                    enrolled.append("sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595")
-                    enrolled.append("sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c")
-                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
-                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
-                    enrolled.append("sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595")
-                    enrolled.append("sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c")
-                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
-                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
-                    enrolled.append("sha256:9471f745e7e8fbda747ed8a2a2470fbe13a0cabca265e782ea1f8c9bdf6f282d")
-                    enrolled.append("sha256:0891d09caba951ff585fde396863406ad93c6335aa4d252be081fb320f6734c1")
-                    enrolled.append("sha256:86873d369578ba3398c2077ccb996d94ddad64680632da0469176792e13dbae8")
-                    enrolled.append("sha256:33048ba8b67b93e92c6a9a9eb6ea6e400094f5758b5f67669d4cf1c03ce1fe94")
-                    enrolled.append("sha256:1e3ceb3bb443658b58c929db2fdd55dd3fccfca735c74d399f875e429df7dd06")
-                    enrolled.append("sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223")
-                    enrolled.append("sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595")
-                    enrolled.append("sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c")
-                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
-                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
-                    enrolled.append("sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595")
-                    enrolled.append("sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c")
-                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
-                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
-                    enrolled.append("sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223")
-                    enrolled.append("sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595")
-                    enrolled.append("sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c")
-                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
-                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
-                    enrolled.append("sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595")
-                    enrolled.append("sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c")
-                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
-                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
-                    enrolled.append("sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223")
-                    enrolled.append("sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595")
-                    enrolled.append("sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c")
-                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
-                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
-                    enrolled.append("sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595")
-                    enrolled.append("sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c")
-                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
-                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
-                    enrolled.append("sha256:1e3ceb3bb443658b58c929db2fdd55dd3fccfca735c74d399f875e429df7dd06")
-                    enrolled.append("sha256:5fcc2a7f1ff28410e427642aa9d61faad38b1ebbd81fa7a86782a604bc5dc223")
-                    enrolled.append("sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595")
-                    enrolled.append("sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c")
-                    enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
+                    enrolled.append("sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23")
                     enrolled.append("sha256:74b0c59cd319e2609a7bf27a0d41a30e0a59f7ff9afa18102fceac69557302f7")
                     enrolled.append("sha256:7df17d78c16e3aa3d58ecef7ea64051b7fab082fe9a90bc1e170b2a32ac3d595")
                     enrolled.append("sha256:8a72795693ee11f5c0659fdff3b651194fa78af6f92a4df8f747dda9dae73d4c")
@@ -6022,6 +6067,8 @@ def _document_policy_owner_matches(row: Any, expected: tuple[str, ...]) -> bool:
                     enrolled.append("sha256:c7e6c2ce3223ae37bd6b08585e691e24d7b23a7e3558b152de8d6a14ef6c3c30")  # predecessor pin
                     # The Tier 4 test-count registry (0b45599) retains this reviewed script profile.
                     enrolled.append("sha256:a32f16e56096c5acd516d5eda56a51dab261d10581ad08cf686a98001f9841d4")  # predecessor pin
+                    # The census re-pin registry (8eb2b7c) retains this reviewed script profile.
+                    enrolled.append("sha256:4ffce00529fb68200a7d71875d79a102d542a80d62f9676cc5c9c79722a034ed")  # predecessor pin
                 texts = [current, *(prefix + digest + body for digest in enrolled)]
                 if any(decision["reason"] in (text, compact(audited.status, text)) for text in texts):
                     classifications[audited.kind] = {

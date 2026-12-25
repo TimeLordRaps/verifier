@@ -1449,6 +1449,8 @@ _RECORDED_REVIEW_PREDECESSORS = frozenset({
     "sha256:d30283cb33d574c6eaf43d5d227b23d5e58875e8ff409e227f1b26c757bad4ab",
     # The Tier 4 test-count manifest (0b45599) before the reviewed census re-pin.
     "sha256:487d30cbc58176527081910fa858d6297915f441d8b7d6548ecf11a0923ece63",
+    # The census re-pin manifest (8eb2b7c) before the symbol-closure import index.
+    "sha256:07268989bd39af23f83012dda1d11051509e717302d3d847fbdb60c25bfebcc6",
 })
 
 
@@ -1726,7 +1728,9 @@ def _reviewed_test_partition_evidence(root, prior_rows, current_rows, inventory)
                     and reviewed is not migration._CLOSURE_MEMO_ADMISSION_TEST_SOURCES
                     and reviewed is not migration._CLOSURE_MEMO_POLISH_TEST_SOURCES
                     and reviewed is not migration._TIER4_COUNT_ADMISSION_TEST_SOURCES
-                    and reviewed is not migration._CENSUS_REPIN_ADMISSION_TEST_SOURCES):
+                    and reviewed is not migration._CENSUS_REPIN_ADMISSION_TEST_SOURCES
+                    and reviewed is not migration._IMPORT_INDEX_ADMISSION_TEST_SOURCES
+                    and reviewed is not migration._IMPORT_INDEX_POLISH_TEST_SOURCES):
                 continue
             if any(migration._test_role_source_identity(path, (root / path).read_bytes()) != digest
                    for path, digest in reviewed.items()):

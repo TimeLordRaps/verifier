@@ -901,3 +901,89 @@ def test_import_closure_memo_keeps_answers_and_still_refuses_changed_bytes(tmp_p
     assert contracts._CLOSURE_CHANGED in changed_errors
     (tmp_path / "pyproject.toml").write_bytes(b"[project]\n")
     assert contracts._CLOSURE_CHANGED in closure(memo)[1]
+
+
+def _reference_unshadowed_import_target(head, tree, aliases, params, local_assigned, expected_targets):
+    import ast as _ast
+    from verifier.runtime import package_kind_requirements as kinds_req
+
+    target = aliases.get(head)
+    if (target not in expected_targets or head in params or head in local_assigned
+            or kinds_req._sc_name_rebound_at_module_level(tree, head)):
+        return None
+    seen_targets = set()
+    for sub in _ast.walk(tree):
+        if isinstance(sub, _ast.Import):
+            for alias in sub.names:
+                bound = alias.asname or alias.name.split(".")[0]
+                if bound == head:
+                    seen_targets.add(alias.name if alias.asname else alias.name.split(".")[0])
+        elif isinstance(sub, _ast.ImportFrom):
+            for alias in sub.names:
+                bound = alias.asname or alias.name
+                if bound == head:
+                    if sub.level or not sub.module or alias.name == "*":
+                        return None
+                    seen_targets.add(sub.module + "." + alias.name)
+    return target if seen_targets == {target} else None
+
+
+def test_indexed_import_targets_answer_as_the_full_walk_does_on_every_source() -> None:
+    import ast as _ast
+    from verifier.runtime import package_kind_requirements as kinds_req
+
+    root = Path(__file__).resolve().parents[1]
+    checked = 0
+    sources = sorted((root / "src").rglob("*.py")) + [None]
+    for path in sources:
+        if path is None:
+            text = (
+                "from . import enum\nimport enum as e\nfrom enum import Enum\n"
+                "from os import *\nimport os.path\nimport os\n"
+                "def f():\n    from dataclasses import dataclass\n"
+            )
+        else:
+            text = path.read_text(encoding="utf-8")
+        tree = _ast.parse(text)
+        aliases = {}
+        for sub in _ast.walk(tree):
+            if isinstance(sub, _ast.Import):
+                for alias in sub.names:
+                    aliases.setdefault(alias.asname or alias.name.split(".")[0],
+                                       alias.name if alias.asname else alias.name.split(".")[0])
+            elif isinstance(sub, _ast.ImportFrom):
+                for alias in sub.names:
+                    aliases.setdefault(alias.asname or alias.name,
+                                       f"{sub.module}.{alias.name}")
+        heads = sorted(set(aliases) | {"enum", "os", "*", "missing"})
+        for head in heads:
+            for expected in (frozenset({aliases.get(head)}), frozenset({"enum", "os"})):
+                for params in (set(), {head}):
+                    assert kinds_req._sc_unshadowed_import_target(
+                        head, tree, aliases, params, set(), expected,
+                    ) == _reference_unshadowed_import_target(
+                        head, tree, aliases, params, set(), expected,
+                    ), (path, head, expected)
+                    checked += 1
+    assert checked > 1000
+
+
+def test_inert_class_vocab_answer_is_kept_on_the_cached_module_load() -> None:
+    import hashlib
+
+    from verifier.runtime import package_kind_requirements as kinds_req
+    from verifier.runtime import package_semantic_review_records as records_review
+
+    root = Path(__file__).resolve().parents[1]
+    rel = "src/verifier/runtime/package_contract_profiles.py"
+    raw = (root / rel).read_bytes()
+    digest = "sha256:" + hashlib.sha256(raw).hexdigest()
+    info = kinds_req._sc_load_module(root, rel, digest, records_review._PRIVATE_CALLABLE_NAMES)
+    assert info is not None
+    fresh = kinds_req._sc_unreferenced_inert_class_vocab_targets_uncached(info)
+    assert kinds_req._sc_unreferenced_inert_class_vocab_targets(info) == fresh
+    assert info["_sc_unreferenced_inert_class_vocab_targets"] == fresh
+    assert kinds_req._sc_unreferenced_inert_class_vocab_targets(info) is (
+        info["_sc_unreferenced_inert_class_vocab_targets"])
+    # Changed bytes never reach the kept load.
+    assert kinds_req._sc_load_module(root, rel, "sha256:" + "0" * 64, frozenset()) is None

@@ -16,6 +16,7 @@ import io
 from pathlib import Path
 import re
 import tokenize
+import weakref
 from typing import Any
 
 from verifier.core.receipt import strict_json_loads
@@ -1169,13 +1170,13 @@ _UV_LOCK_INPUTS = {
     "src/verifier/runtime/package_source_profile_carry.py": "sha256:685b898f53cfd208f76c35b8a36407910d01d0d4207f3299017a0c655c4b71ed",
     "src/verifier/runtime/package_semantic_ownership_repository_assets.py": "sha256:105e0037735a133f2fb1edbae9634b1ac8e58b5436401af72294c60b094438ff",
     "src/verifier/runtime/package_semantic_review_partitions.py": "sha256:9bd32aa7539981390000ff59e4f43cb3b60740b9661898674dd059efdde6d22a",
-    "src/verifier/runtime/package_manifest_migration.py": "sha256:2ab17ef8c1be57dde1c3e42fb36b239d0f2b582bad9d8a60fd75c27145b4ccfd",
+    "src/verifier/runtime/package_manifest_migration.py": "sha256:9d69ad29e32b14d304c522cdac2a10607f07448c49bb1ed08e7d1a1fdf22d5fa",
     "src/verifier/runtime/self_polish_estate.py": "sha256:48aa2fdc9ccc4c334f3512b38303ec08b95f0113dc7745c213808d73c579c7a2",
 }
 
 
 _UV_LOCK_CATALOG = "src/verifier/runtime/package_original_kind_catalog_repository_assets.py"
-_UV_LOCK_CATALOG_BASE = "sha256:1b99faa9e377bb3cc4b0838e33d164983b41117dbd9d7a630478a35eaebf522e"
+_UV_LOCK_CATALOG_BASE = "sha256:f46dda84be2633426b4b5227fc01344a7bc7db333b50d71d638fd66099228563"
 _UV_LOCK_DOCUMENTATION_OWNER = "vstd-documentation-derived-metadata"
 _UV_LOCK_DOCUMENTATION_BASE = b"sha256:21b8402ce254179e848d6d38f7f5f72075f5e4978a70a6fe04dd1a96c40a82d1"
 _UV_LOCK_DOCUMENTATION_PATHS = (
@@ -4985,6 +4986,19 @@ def _sc_unreferenced_inert_class_vocab_targets(
     the class itself so every field and member name is still scanned for
     vocabulary.
     """
+    # ``info`` is the cached, unchanged load of one module's exact bytes, so the
+    # answer is kept on it and computed once per load.
+    cached = info.get("_sc_unreferenced_inert_class_vocab_targets")
+    if cached is not None:
+        return cached
+    result = _sc_unreferenced_inert_class_vocab_targets_uncached(info)
+    info["_sc_unreferenced_inert_class_vocab_targets"] = result
+    return result
+
+
+def _sc_unreferenced_inert_class_vocab_targets_uncached(
+    info: dict[str, Any],
+) -> frozenset[int]:
     tree = info["tree"]
     aliases = info["aliases"]
     top_map = info["toplevel"]
@@ -5239,21 +5253,46 @@ def _sc_unshadowed_import_target(
     if (target not in expected_targets or head in params or head in local_assigned
             or _sc_name_rebound_at_module_level(tree, head)):
         return None
-    seen_targets: set[str] = set()
+    seen_targets = _sc_import_bindings(tree).get(head, frozenset())
+    if seen_targets is None:
+        return None
+    return target if seen_targets == {target} else None
+
+
+# Every import binding in a module tree, by the name it binds: the set of import
+# targets that bind it, or None when any binding of it is relative, has no module
+# or is a star import.  Trees are kept unchanged for as long as they are cached,
+# so the index is built once per tree object and dropped with the tree.
+_SC_IMPORT_BINDINGS: "weakref.WeakKeyDictionary[ast.Module, dict[str, frozenset[str] | None]]" = (
+    weakref.WeakKeyDictionary()
+)
+
+
+def _sc_import_bindings(tree: ast.Module) -> dict[str, frozenset[str] | None]:
+    cached = _SC_IMPORT_BINDINGS.get(tree)
+    if cached is not None:
+        return cached
+    targets: dict[str, set[str]] = {}
+    refused: set[str] = set()
     for sub in ast.walk(tree):
         if isinstance(sub, ast.Import):
             for alias in sub.names:
                 bound = alias.asname or alias.name.split(".")[0]
-                if bound == head:
-                    seen_targets.add(alias.name if alias.asname else alias.name.split(".")[0])
+                targets.setdefault(bound, set()).add(
+                    alias.name if alias.asname else alias.name.split(".")[0])
         elif isinstance(sub, ast.ImportFrom):
             for alias in sub.names:
                 bound = alias.asname or alias.name
-                if bound == head:
-                    if sub.level or not sub.module or alias.name == "*":
-                        return None
-                    seen_targets.add(sub.module + "." + alias.name)
-    return target if seen_targets == {target} else None
+                if sub.level or not sub.module or alias.name == "*":
+                    refused.add(bound)
+                else:
+                    targets.setdefault(bound, set()).add(sub.module + "." + alias.name)
+    index: dict[str, frozenset[str] | None] = {
+        name: frozenset(found) for name, found in targets.items()}
+    for name in refused:
+        index[name] = None
+    _SC_IMPORT_BINDINGS[tree] = index
+    return index
 
 
 def _sc_is_pure_ast_dump_call(
