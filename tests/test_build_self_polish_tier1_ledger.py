@@ -19,7 +19,7 @@ from verifier.runtime.core_tier_progression import installed_core_route_inventor
 
 ROOT = Path(__file__).parents[1]
 EXPECTED_INVENTORY_DIGEST = (
-    "sha256:674bab9a72bb4e94103c0f582f3fc1e32c87d6a73747400de5e8e9ca792fa07f"
+    "sha256:48151839ada420020d5c8bd612a50f72ca3d3d0f485f2cca35f083d36ae039dd"
 )
 EXPECTED_TIER1_IDENTITY_DIGEST = (
     "sha256:c7206a2c3efd9af4c52590ea7d700bb6f6e56d748e888e6e27f42dfedc6d0b95"

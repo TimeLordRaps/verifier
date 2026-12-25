@@ -1441,6 +1441,8 @@ _RECORDED_REVIEW_PREDECESSORS = frozenset({
     # The exact-input polish reuse manifest (a877225), first parent of the merge with the
     # fail-closed FINBOT endpoint branch.
     "sha256:cfa96124478d98bea7879cd0285875239552e58c73edf0e02e4c05c3661ffa55",
+    # The merged reuse and fail-closed FINBOT manifest (d86285d) before scoped polish runs.
+    "sha256:9b05d67071b83ca91e710559df6f4f1aa562933779654118c6352ac5ef98b6ba",
 })
 
 
@@ -1712,7 +1714,9 @@ def _reviewed_test_partition_evidence(root, prior_rows, current_rows, inventory)
                     and reviewed is not migration._TIER4_CLOSURE_REPLAY_ADMISSION_TEST_SOURCES
                     and reviewed is not migration._TIER4_CLOSURE_REPLAY_POLISH_TEST_SOURCES
                     and reviewed is not migration._POLISH_REUSE_ADMISSION_TEST_SOURCES
-                    and reviewed is not migration._POLISH_REUSE_POLISH_TEST_SOURCES):
+                    and reviewed is not migration._POLISH_REUSE_POLISH_TEST_SOURCES
+                    and reviewed is not migration._SCOPED_POLISH_ADMISSION_TEST_SOURCES
+                    and reviewed is not migration._SCOPED_POLISH_POLISH_TEST_SOURCES):
                 continue
             if any(migration._test_role_source_identity(path, (root / path).read_bytes()) != digest
                    for path, digest in reviewed.items()):

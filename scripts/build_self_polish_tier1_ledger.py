@@ -42,8 +42,11 @@ from verifier.runtime.core_tier_progression import (  # noqa: E402
 
 LEDGER_SCHEMA = self_polish_tiers.TIER_LEDGER_SCHEMA
 INVENTORY_SCHEMA = "verifier-current-nine-core-installed-route-inventory-1"
+# The MODEL-3.2 Linux backend (75f7a0e) renamed that route's scope from
+# finite_windows_cpu_model_memory_bracket to finite_local_cpu_model_memory_bracket
+# and moved its proposition digest; every count and every other row is unchanged.
 EXPECTED_INVENTORY_DIGEST = (
-    "sha256:674bab9a72bb4e94103c0f582f3fc1e32c87d6a73747400de5e8e9ca792fa07f"
+    "sha256:48151839ada420020d5c8bd612a50f72ca3d3d0f485f2cca35f083d36ae039dd"
 )
 EXPECTED_TIER1_IDENTITY_DIGEST = (
     "sha256:c7206a2c3efd9af4c52590ea7d700bb6f6e56d748e888e6e27f42dfedc6d0b95"

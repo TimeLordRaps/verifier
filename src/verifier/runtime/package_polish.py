@@ -6961,6 +6961,36 @@ def _root_obligation_reason_reconciliation(
 def _assess_package_polish_fresh(tier: int, source_root: str | Path = ".", *,
                           cancelled: bool = False, worker_authority=None,
                           closing: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Run one fresh assessment inside the same exact-input scopes self-polish uses.
+
+    A Polish 4 run otherwise rebuilds the installed contract-profile document for
+    every one of its tens of thousands of profile lookups.  Each scope keys on the
+    installed code or on exact source bytes and keeps nothing past the call, so a
+    changed byte is a new key and the report is the one an unscoped run produces.
+    """
+    try:
+        from verifier.runtime import (
+            namespace_discovery,
+            package_contract_profiles,
+            package_semantic_review_admission,
+        )
+    except (ImportError, AssertionError, SyntaxError):
+        return _assess_package_polish_unscoped(
+            tier, source_root, cancelled=cancelled,
+            worker_authority=worker_authority, closing=closing)
+    with (
+        namespace_discovery.discovery_scope(),
+        package_contract_profiles.document_scope(),
+        package_semantic_review_admission.analysis_scope(),
+    ):
+        return _assess_package_polish_unscoped(
+            tier, source_root, cancelled=cancelled,
+            worker_authority=worker_authority, closing=closing)
+
+
+def _assess_package_polish_unscoped(tier: int, source_root: str | Path = ".", *,
+                          cancelled: bool = False, worker_authority=None,
+                          closing: dict[str, Any] | None = None) -> dict[str, Any]:
     """Evaluate the selected root manifest as a package through the requested tier.
 
 The current manifest describes layouts, not all per-instance evidence. This

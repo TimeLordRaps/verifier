@@ -2215,6 +2215,32 @@ def _closure_generated(root: Path, path: str, tree: ast.AST, node: ast.ImportFro
     return None
 
 
+# A Polish 4 run builds one closure index per selected row, and every index
+# parses the same few declaration files again.  The names a file declares are a
+# pure function of its kind and bytes, so they are kept per exact content
+# digest, which ``_ClosureIndex`` has already matched against the bytes it just
+# read.  A changed byte is a different digest and is parsed afresh.
+_CLOSURE_DECLARED_MEMO: dict[tuple[str, str], frozenset[str]] = {}
+_CLOSURE_DECLARED_MEMO_LIMIT = 256
+
+
+def _closure_declared_names(name: str, raw: bytes, digest: str) -> frozenset[str]:
+    kind = ("pyproject" if name == "pyproject.toml"
+            else "lock" if name == "uv.lock" else "requirements")
+    key = (kind, digest)
+    cached = _CLOSURE_DECLARED_MEMO.get(key)
+    if cached is not None:
+        return cached
+    names = frozenset(
+        _closure_pyproject_names(raw) if kind == "pyproject"
+        else _closure_lock_names(raw) if kind == "lock"
+        else _closure_requirement_names(raw.decode("utf-8", "replace").splitlines()))
+    if len(_CLOSURE_DECLARED_MEMO) >= _CLOSURE_DECLARED_MEMO_LIMIT:
+        _CLOSURE_DECLARED_MEMO.clear()
+    _CLOSURE_DECLARED_MEMO[key] = names
+    return names
+
+
 class _ClosureIndex:
     """Census-bound declarations and module paths, read once per assessment."""
 
@@ -2230,9 +2256,7 @@ class _ClosureIndex:
                 if _closure_digest(raw) != files[path]:
                     self.errors.append(_CLOSURE_CHANGED)
                     continue
-                declared |= (_closure_pyproject_names(raw) if name == "pyproject.toml"
-                             else _closure_lock_names(raw) if name == "uv.lock"
-                             else _closure_requirement_names(raw.decode("utf-8", "replace").splitlines()))
+                declared |= _closure_declared_names(name, raw, files[path])
         self.distributions = frozenset(sorted(declared))
         imports: set[str] = set()
         for name in declared:

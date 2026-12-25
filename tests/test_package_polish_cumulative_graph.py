@@ -790,3 +790,76 @@ def test_polish_reuse_requires_worker_authority_inside_its_lifecycle(
     window["now"] = 250
     package_polish.assess_package_polish(4, source, worker_authority=authority, reuse_store=store)
     assert calls == [4, 4]
+
+
+def test_fresh_polish_runs_inside_exact_input_scopes_and_releases_them(
+    monkeypatch,
+) -> None:
+    from verifier.runtime import (
+        namespace_discovery,
+        package_contract_profiles,
+        package_semantic_review_admission,
+    )
+
+    seen = []
+
+    def unscoped(tier, source_root=".", *, cancelled=False, worker_authority=None,
+                 closing=None):
+        seen.append((
+            namespace_discovery._SCOPE_DEPTH,
+            package_contract_profiles._SCOPE_DEPTH,
+            package_semantic_review_admission._SCOPE_DEPTH,
+        ))
+        # Inside the scope every lookup is the document an unscoped call builds,
+        # and a caller's edit to its copy never reaches the next caller.
+        kind = sorted(package_contract_profiles.document()["profiles"])[0]
+        first = package_contract_profiles.profile(kind)
+        first["source_routes"] = {}
+        assert package_contract_profiles.profile(kind) \
+            == package_contract_profiles._build_document()["profiles"][kind]
+        if tier == 9:
+            raise RuntimeError("stopped")
+        return {"requested_tier": tier}
+
+    monkeypatch.setattr(package_polish, "_assess_package_polish_unscoped", unscoped)
+    assert package_polish._assess_package_polish_fresh(4, ".") == {"requested_tier": 4}
+    with pytest.raises(RuntimeError, match="stopped"):
+        package_polish._assess_package_polish_fresh(9, ".")
+    assert seen == [(1, 1, 1), (1, 1, 1)]
+    # Nothing is kept once the command ends, whether it returned or raised.
+    assert namespace_discovery._SCOPE_DEPTH == 0
+    assert package_contract_profiles._SCOPE_DEPTH == 0
+    assert package_contract_profiles._SCOPED_DOCUMENT is None
+    assert package_semantic_review_admission._SCOPE_DEPTH == 0
+    assert package_semantic_review_admission._SCOPED_ANALYSES == {}
+
+
+def test_closure_declared_names_are_kept_only_per_exact_bytes(tmp_path) -> None:
+    from verifier.runtime import package_source_contracts as contracts
+
+    lock = b'version = 1\n[[package]]\nname = "Alpha_Pkg"\n[[package]]\nname = "beta"\n'
+    changed = lock.replace(b'"beta"', b'"gamma"')
+    pyproject = b'[project]\ndependencies = ["Delta>=1"]\n'
+    for name, raw, direct in (
+        ("uv.lock", lock, contracts._closure_lock_names(lock)),
+        ("uv.lock", changed, contracts._closure_lock_names(changed)),
+        ("pyproject.toml", pyproject, contracts._closure_pyproject_names(pyproject)),
+    ):
+        digest = contracts._closure_digest(raw)
+        assert contracts._closure_declared_names(name, raw, digest) == frozenset(direct)
+        # A second lookup returns the same names without parsing again.
+        assert contracts._closure_declared_names(name, raw, digest) == frozenset(direct)
+    assert contracts._closure_declared_names(
+        "uv.lock", lock, contracts._closure_digest(lock)) \
+        != contracts._closure_declared_names(
+            "uv.lock", changed, contracts._closure_digest(changed))
+
+    # The index still reads and matches the bytes on every build, so a file that
+    # changed after its census was taken is refused even when its old names are kept.
+    (tmp_path / "uv.lock").write_bytes(lock)
+    files = {"uv.lock": contracts._closure_digest(lock)}
+    assert contracts._ClosureIndex(tmp_path, files).errors == []
+    (tmp_path / "uv.lock").write_bytes(changed)
+    rebuilt = contracts._ClosureIndex(tmp_path, files)
+    assert rebuilt.errors == [contracts._CLOSURE_CHANGED]
+    assert rebuilt.distributions == frozenset()

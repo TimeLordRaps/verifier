@@ -6687,7 +6687,9 @@ _TRANSACTION_TEST_VERIFIER_SOURCES = {
 
 
 _HARNESS_ADMISSION_TEST_SOURCES = {
-    "tests/test_package_harness_applicability.py": "sha256:a4b68dc9970790745c313632d49a9f863a9f7056ca821520c5410133a2929d9a",
+    # Historical record: the re-pin helper moved this to the MODEL-3.2 bytes in
+    # 75f7a0e; it is restored to the value this transition was reviewed at.
+    "tests/test_package_harness_applicability.py": "sha256:9e0c96394c423947f40526a7366d6a7f5b58868efdb0734b1716198079aa9870",  # predecessor pin
     "tests/test_package_original_kind_catalog_scripts_examples.py": "sha256:6401cf1faa40bf449f4abd70df8b9aa36c9e6197a36866001fd6f4ee4e588d39",
     "tests/test_package_semantic_ownership_scripts_examples.py": "sha256:e801f2c550ad68ccde0df08a14c09dd7c6e55ed41cdd822cd8a43932b22ca56c",
     "tests/test_package_semantic_ownership_tests_fixtures.py": "sha256:201fb70365ddf53ab4e0bab4085f94860ffbaf3dcef5823b3a53537a210ecc3e",
@@ -6811,7 +6813,9 @@ _R8_REQUIRED_FAMILY_ADMISSION_TEST_SOURCES = {
 
 _AUTHORED_FAMILY_VISIBILITY_ADMISSION_TEST_SOURCES = {
     **_B4C_ADMISSION_TEST_SOURCES,
-    "tests/test_package_contract_coverage.py": "sha256:3664d63c6c4e839fb42fce2b1175f6694e525e888f05f12b206f7109154a51ef",
+    # Historical record: the re-pin helper moved this in 249ef16; restored to
+    # the value this transition was reviewed at.
+    "tests/test_package_contract_coverage.py": "sha256:31fad274dd8222809502ca1d2f9a27ce491d3e9fc0faadde85eb57f7c74c4ef8",  # predecessor pin
 }
 
 
@@ -6902,6 +6906,28 @@ _POLISH_REUSE_POLISH_TEST_SOURCES = {
 }
 
 
+# Scoped polish runs re-pin the two census tests only.  The admission-test
+# VERIFIER answer is unchanged.
+_SCOPED_POLISH_ADMISSION_TEST_SOURCES = {
+    "tests/test_package_semantic_ownership_tests_fixtures.py":
+        "sha256:201fb70365ddf53ab4e0bab4085f94860ffbaf3dcef5823b3a53537a210ecc3e",
+    "tests/test_package_semantic_review_partitions.py":
+        "sha256:4bc5d9d5e75006d3adb15a56c7b12eab5d3ec5897c528742352833f17ef4c525",
+}
+
+
+# The cumulative polish-prefix test adds the scoped-run and exact-bytes
+# closure-name cases; the Tier 1 ledger test expects the installed route
+# inventory after the MODEL-3.2 Linux backend renamed one route's scope.  The
+# polish-test VERIFIER answer is unchanged.
+_SCOPED_POLISH_POLISH_TEST_SOURCES = {
+    "tests/test_build_self_polish_tier1_ledger.py":
+        "sha256:38b180db2a51b64d23fafd5b86ec734f76d712614d65cd560279377006f6be1a",
+    "tests/test_package_polish_cumulative_graph.py":
+        "sha256:5ecef426610defc66bdc1662234aa0a0439e984c75fc6ec3998b1dc590fe4636",
+}
+
+
 _MODEL_HARDWARE_LINUX_ADMISSION_TEST_SOURCES = {
     "tests/test_package_harness_applicability.py":
         "sha256:a4b68dc9970790745c313632d49a9f863a9f7056ca821520c5410133a2929d9a",
@@ -6955,6 +6981,14 @@ _TIER4_CLOSURE_ADMISSION_TEST_SOURCES = {
 
 
 def _reviewed_test_primary_sources(owner, kind, prior, changed=None):
+    if (owner == "vstd-test-polish-regressions" and kind == "VERIFIER"
+            and prior == "sha256:3361a44ca0a671f2cb5095b1918765d1292d8f2b02efcb87c4c333db2cbb3bcc"
+            and changed in (None, set(_SCOPED_POLISH_POLISH_TEST_SOURCES))):
+        return _SCOPED_POLISH_POLISH_TEST_SOURCES
+    if (owner == "vstd-test-namespace-admission-regressions" and kind == "VERIFIER"
+            and prior == "sha256:4637bedbf2bb15cc3d07c1bfed662b0d970f3a9d8f808fcb4a8779dd1029890f"
+            and changed in (None, set(_SCOPED_POLISH_ADMISSION_TEST_SOURCES))):
+        return _SCOPED_POLISH_ADMISSION_TEST_SOURCES
     if (owner == "vstd-test-polish-regressions" and kind == "VERIFIER"
             and prior == "sha256:0b6a56f0526ff1f271de900e10c0618ac8512137239bb886a6e6d190a5a79b97"
             and changed in (None, set(_POLISH_REUSE_POLISH_TEST_SOURCES))):
@@ -12512,6 +12546,15 @@ _SOURCE_SUCCESSOR_FAMILY_REVIEWS = {
         ("src/verifier/runtime/namespace_consequences.py",
          "src/verifier/runtime/namespace_consequences.mjs"),
     ),
+    # The Tier 1 ledger builder's expected installed route inventory digest moves to
+    # the inventory after the MODEL-3.2 Linux backend renamed one route's scope; every
+    # count and every other row is unchanged.  Each answer must keep its meaning.
+    "vstd-tier1-evidence-ledger": (
+        package_semantic_review_scripts,
+        ("LEDGER", "ACTUATOR", "CONTROLLER", "MEASUREMENT", "SENSOR", "PROTOCOL",
+         "POLICY", "TRANSACTION"),
+        ("scripts/build_self_polish_tier1_ledger.py",),
+    ),
 }
 _SOURCE_SUCCESSOR_FAMILY_PRODUCER = "source successor family review"
 
@@ -12892,8 +12935,34 @@ _POLISH_REUSE_DECLARATION_CARRIES = {
         ),
     },
 }
+# Scoped polish runs re-pin the two census tests, add two cases to the
+# cumulative polish-prefix test and move the Tier 1 ledger test's expected
+# inventory digest.
+_SCOPED_POLISH_DECLARATION_CARRIES = {
+    "vstd-test-namespace-admission-regressions": {
+        "tests/test_package_semantic_ownership_tests_fixtures.py": (
+            "sha256:1742fce348bab7f75cf0f21fd58ce12bf0743d0f59a6fbe42ad8206992b913a2",  # predecessor pin
+            "sha256:b2798a091a7004f66a26e0c2033a291b49ba1b4260ed0bf4bd6ba2c9105c24f0",
+        ),
+        "tests/test_package_semantic_review_partitions.py": (
+            "sha256:695560aeeb7491f48b76b65fb43e8c3a7b2cdd36a509972f430c5b49c1242def",  # predecessor pin
+            "sha256:fb5a7bb22162468dcca81325fbd7e00d72b69660cfb77cdd7a263d4bd4599943",
+        ),
+    },
+    "vstd-test-polish-regressions": {
+        "tests/test_build_self_polish_tier1_ledger.py": (
+            "sha256:bf9afd821dc3f2e8155ad8f3813af43ac0d7c93569ab9502c538d63627e6482a",  # predecessor pin
+            "sha256:38b180db2a51b64d23fafd5b86ec734f76d712614d65cd560279377006f6be1a",
+        ),
+        "tests/test_package_polish_cumulative_graph.py": (
+            "sha256:590910868cadc279dd39febc186e6aeca68713611b9246d9f8dfc53f674a6879",  # predecessor pin
+            "sha256:5ecef426610defc66bdc1662234aa0a0439e984c75fc6ec3998b1dc590fe4636",
+        ),
+    },
+}
 _DECLARATION_CARRY_EPOCHS = (_MODEL_HARDWARE_LINUX_DECLARATION_CARRIES, _PROVEN_ABSENCE_DECLARATION_CARRIES,
-                             _TIER4_CLOSURE_REPLAY_DECLARATION_CARRIES, _POLISH_REUSE_DECLARATION_CARRIES)
+                             _TIER4_CLOSURE_REPLAY_DECLARATION_CARRIES, _POLISH_REUSE_DECLARATION_CARRIES,
+                             _SCOPED_POLISH_DECLARATION_CARRIES)
 
 _MODEL_HARDWARE_LINUX_DECLARATION_PRODUCER = "MODEL-3.2 Linux backend declaration carry"
 _GENERATED_DECLARATION_REASON = "objects.vstd APPLIES; fulfillment NOT_ESTABLISHED."
