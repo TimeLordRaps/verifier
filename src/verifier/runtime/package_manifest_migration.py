@@ -7123,6 +7123,20 @@ _JOINED_AUDIT_ADMISSION_TEST_SOURCES = {
 }
 
 
+# Agent update (Claude, 2026-12-26), not yet read by Tyler.  The joined audit's soundness
+# repair and presets append their cases to the admission refutation test and change one
+# existing case, whose new twin keeps the property it guarded (a call inside an inert
+# constructor's arguments still runs); the two census tests are re-pinned.  No test is
+# removed or weakened, and the admission-test VERIFIER answer is unchanged.
+_PRESET_ADMISSION_TEST_SOURCES = {
+    "tests/test_namespace_refutation_admission.py":
+        "sha256:148ff9d8554d7065d706d268064b66aaa8c7b9ea45355cbeaa4c66ce9703f567",
+    "tests/test_package_semantic_ownership_tests_fixtures.py":
+        "sha256:201fb70365ddf53ab4e0bab4085f94860ffbaf3dcef5823b3a53537a210ecc3e",
+    "tests/test_package_semantic_review_partitions.py":
+        "sha256:4bc5d9d5e75006d3adb15a56c7b12eab5d3ec5897c528742352833f17ef4c525",
+}
+
 _TIER4_COUNT_ADMISSION_TEST_SOURCES = {
     "tests/test_manifest_gate.py":
         "sha256:c531f9f1a390975e075fd7ff58add58c360c1fcc7524e8855470ea231f23c3e1",
@@ -7202,6 +7216,10 @@ def _reviewed_test_primary_sources(owner, kind, prior, changed=None):
             and prior == "sha256:95c66f245d36e65cb78ffa3ac0a212d3d8ca726466393170eb59640886dffb34"
             and changed in (None, set(_JOINED_AUDIT_ADMISSION_TEST_SOURCES))):
         return _JOINED_AUDIT_ADMISSION_TEST_SOURCES
+    if (owner == "vstd-test-namespace-admission-regressions" and kind == "VERIFIER"
+            and prior == "sha256:3f2c156c2fc2283068eb5e3a77ca501cd2c00197dd3ed120c6cc877cc9607a7c"
+            and changed in (None, set(_PRESET_ADMISSION_TEST_SOURCES))):
+        return _PRESET_ADMISSION_TEST_SOURCES
     if (owner == "vstd-test-namespace-admission-regressions" and kind == "VERIFIER"
             and prior == "sha256:6d9736deafc4257087603b6a97d0e3b8edbeebb7e4275d334fac10ff586959f8"
             and changed in (None, set(_ABSENCE_REPLAY_ADMISSION_TEST_SOURCES))):
@@ -8469,6 +8487,29 @@ _JOINED_AUDIT_RULE_ENGINE_LINE_TRANSITIONS = {
 }
 
 
+# Agent update (Claude, 2026-12-26), not yet read by Tyler.  The joined audit's soundness
+# repair (reflective reads, __all__ exports) and its presets again add code to
+# namespace_classification.py only.  The rule engine's three APPLIES answers are carried
+# from the joined-audit generation with only their evidence rebound to the current bytes.
+_PRESET_RULE_ENGINE_SOURCE_PINS = {
+    **_JOINED_AUDIT_RULE_ENGINE_SOURCE_PINS,
+    "src/verifier/runtime/namespace_classification.py": "sha256:acc1170a5c5c01b204d0a416cfcebd4645ba817cbf6ff738c864ba2265e8de10",
+}
+_PRESET_RULE_ENGINE_POLICY_TRANSITIONS = {("vstd-namespace-rule-engine", "POLICY"): (
+    "sha256:d5d9cb7dce8b54c7cfd726be19d2e299d8d7c8439855b9bc4175158951f8c049",
+    "sha256:557987efaac8092b1472bb62251e64c88330a38c4a1a17d08c6b6fef7fe7ad6d",
+)}
+_PRESET_RULE_ENGINE_LINE_TRANSITIONS = {
+    ("vstd-namespace-rule-engine", "RECEIPT"): (
+        "sha256:fc8128d68d1a230c515675fbbea953020eb7af58bb251e96e601e7ef773525a6",
+        "sha256:03bbbc309bfefb8c42462cc284bcb6bedddde8cba7c6e365967ffbde57232587",
+    ),
+    ("vstd-namespace-rule-engine", "GRAPH"): (
+        "sha256:8f2195ed9e6356361a64d7e1b83d57f20231083ac8b1129d1f369a2e959e3c96",
+        "sha256:b780ea97ecab09f4efb3151fc743d95be58dfd9b5d6276f136be6477559ce9b4",
+    ),
+}
+
 _GRAPH_CONTRACT_PROFILE_POLICY_TRANSITIONS = {
     ("vstd-package-graph-contract", "POLICY"): (
         "sha256:cc9ecc90ac670b9219c29ef78916054ff03cd3b944a884c9dfb5216bd6ae2c63",
@@ -9151,6 +9192,9 @@ def _reviewed_dispatch_cells(root, previous, rows, files, *, publication=False):
         if (owner == "vstd-namespace-rule-engine"
                 and all(files.get(path) == digest for path, digest in _JOINED_AUDIT_RULE_ENGINE_SOURCE_PINS.items())):
             reviewed += (_JOINED_AUDIT_RULE_ENGINE_POLICY_TRANSITIONS,)
+        if (owner == "vstd-namespace-rule-engine"
+                and all(files.get(path) == digest for path, digest in _PRESET_RULE_ENGINE_SOURCE_PINS.items())):
+            reviewed += (_PRESET_RULE_ENGINE_POLICY_TRANSITIONS,)
         roles = [(kind, table) for table in reviewed for key, kind in table if key == owner
                  and value_digest(prior["classification"].get(kind)) == table[key, kind][0]]
         if not roles:
@@ -9227,6 +9271,8 @@ def _reviewed_dispatch_cells(root, previous, rows, files, *, publication=False):
             line_tables.append(_NAMESPACE_RULE_ENGINE_LINE_TRANSITIONS)
         if (owner, "POLICY") in _JOINED_AUDIT_RULE_ENGINE_POLICY_TRANSITIONS and (owner, "POLICY") in expected:
             line_tables.append(_JOINED_AUDIT_RULE_ENGINE_LINE_TRANSITIONS)
+        if (owner, "POLICY") in _PRESET_RULE_ENGINE_POLICY_TRANSITIONS and (owner, "POLICY") in expected:
+            line_tables.append(_PRESET_RULE_ENGINE_LINE_TRANSITIONS)
         for line_table in line_tables:
             for (role_owner, kind), (opening_digest, successor_digest) in line_table.items():
                 opening = prior["classification"].get(kind)
@@ -13357,6 +13403,25 @@ _JOINED_AUDIT_DECLARATION_CARRIES = {
 }
 
 
+# The joined audit's soundness repair and presets change the admission refutation test and
+# re-pin the two census tests (agent-added, Claude 2026-12-26, not yet read by Tyler).
+_PRESET_DECLARATION_CARRIES = {
+    "vstd-test-namespace-admission-regressions": {
+        "tests/test_namespace_refutation_admission.py": (
+            "sha256:592a03d97a05b52f1e665ce17b793cce33892faea9373f52e6a495949e8dce66",  # predecessor pin
+            "sha256:148ff9d8554d7065d706d268064b66aaa8c7b9ea45355cbeaa4c66ce9703f567",
+        ),
+        "tests/test_package_semantic_ownership_tests_fixtures.py": (
+            "sha256:dd0a123411f6268c98159f9fc3f17fbc990eaf01ff9c421c5fb4ffeb7af15019",  # predecessor pin
+            "sha256:8ab6a8763649ebb8cf0f45492bab3e4117cc2972e4cd31f406e232c00dc65cfe",
+        ),
+        "tests/test_package_semantic_review_partitions.py": (
+            "sha256:eae6e6c385db70dd32eb3bfb0a5fdccdc1d482fcacda4cc13d87b3ec358a28a6",  # predecessor pin
+            "sha256:350469c7bd86d2b241ac01cdca10bb2154a6506e7d09918b7f21168b964ab5a0",
+        ),
+    },
+}
+
 _IMPORT_INDEX_DECLARATION_CARRIES = {
     "vstd-test-namespace-admission-regressions": {
         "tests/test_package_semantic_ownership_tests_fixtures.py": (
@@ -13380,7 +13445,7 @@ _DECLARATION_CARRY_EPOCHS = (_MODEL_HARDWARE_LINUX_DECLARATION_CARRIES, _PROVEN_
                              _SCOPED_POLISH_DECLARATION_CARRIES, _CLOSURE_MEMO_DECLARATION_CARRIES,
                              _TIER4_COUNT_DECLARATION_CARRIES, _CENSUS_REPIN_DECLARATION_CARRIES,
                              _IMPORT_INDEX_DECLARATION_CARRIES, _ABSENCE_REPLAY_DECLARATION_CARRIES,
-                             _JOINED_AUDIT_DECLARATION_CARRIES)
+                             _JOINED_AUDIT_DECLARATION_CARRIES, _PRESET_DECLARATION_CARRIES)
 
 _MODEL_HARDWARE_LINUX_DECLARATION_PRODUCER = "MODEL-3.2 Linux backend declaration carry"
 _GENERATED_DECLARATION_REASON = "objects.vstd APPLIES; fulfillment NOT_ESTABLISHED."

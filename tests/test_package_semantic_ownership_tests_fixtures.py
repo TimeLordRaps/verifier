@@ -88,7 +88,7 @@ EXPECTED_ID_DIGEST = '391fba58609ec932d29f4a23cf30c2a68638f53f5b1fae88f678f218b5
 EXPECTED_PATH_DIGEST = '043eb138f28be6f02a5b2a6a1733d03b0ad37d3ef5c332ceaa2b961e00cbf7d9'
 EXPECTED_MAPPING_DIGEST = 'f436399653e12fbb7bc3d979b77af57f094160afde2d606e54fd30f04ca9ed14'
 EXPECTED_DECLARATION_DIGEST = '9ac09da153b5cbf4c16d157391b091bb88ccff7c0e3598271bc17adbf7715095'
-EXPECTED_SOURCE_INVENTORY_DIGEST = "406e6d426bea65c9194d2da49857355550d88541fbef53cbbbfa10c19865be28"
+EXPECTED_SOURCE_INVENTORY_DIGEST = "76083308b65ab1b543de0b966f0adcd25a33b90986586b996fa9d1c707ab10f8"
 # Foreign owned test whose bytes were strengthened after the partition pin was
 # first taken. Recording its digest here names the drifted file explicitly.
 FOREIGN_PINNED_TEST_SHA256 = {'tests/test_package_semantic_ownership_repository_assets.py': 'ae890e3cc43174ea291c3f94a7dd2fd8abeead97702253e8a52166371e131863'}
@@ -440,7 +440,7 @@ vstd-test-namespace-admission-regressions	tests/test_namespace_metadata_inventor
 vstd-test-namespace-admission-regressions	tests/test_namespace_objects.py	17616	554320e1daa54af075fb5f23a6a4295443374b9faf6de902b2de06718b91c5bc
 vstd-test-namespace-admission-regressions	tests/test_namespace_reconciliation_capacity_v5.py	28305	f1dfa69a27878252620e60972e2573e9d21956cae7add24ac8ba1d545e6319fd
 vstd-test-namespace-admission-regressions	tests/test_namespace_refutation.py	67770	2e3eadc9aa65b28cfc800f8c18ae816e4d76190e06646583a0bb88cf225c0a9b
-vstd-test-namespace-admission-regressions	tests/test_namespace_refutation_admission.py	98179	592a03d97a05b52f1e665ce17b793cce33892faea9373f52e6a495949e8dce66
+vstd-test-namespace-admission-regressions	tests/test_namespace_refutation_admission.py	108507	148ff9d8554d7065d706d268064b66aaa8c7b9ea45355cbeaa4c66ce9703f567
 vstd-test-namespace-admission-regressions	tests/test_namespace_source_imports.py	31116	9d137fde08ab67bde2fb7aa73542af5b0c6d718efc338e95da0d575d8448ec71
 vstd-test-namespace-admission-regressions	tests/test_namespace_systems.py	22315	6fd29422072a2b5d027654d28edfc4d3cb8ee7d7ff208a315b62710d0d6a30bb
 vstd-test-namespace-admission-regressions	tests/test_object_context_closure.py	17022	eb148c48255f04a5182c84c4266fff5819bf640f52f40bc715260c04aa4d8a29
@@ -777,7 +777,7 @@ vstd-test-simulation-model-regressions	tests/test_vstd200_tesla_cage.py	22871	5d
 vstd-test-simulation-model-regressions	tests/test_vstd200_time_comb.py	6622	872f1c22932bffdd1769f19f6822a6e05f2bbee67c60d250ce5b56c32af28131
 vstd-test-spacetime-extension-schema	tests/spacetime-context-extension-1.schema.json	20430	97345bb1997b9abeaae4b5048de4f748cc5ab24a303638cbd1f38412c056b9b6
 """
-CURRENT_SOURCE_ROWS_SHA256 = "eb89f63f2ca79a099cb75d2e64115a0267380a3b0f391356cfdf9f4cf348602a"
+CURRENT_SOURCE_ROWS_SHA256 = "0e1c3a8667a4731018615f0c9a7de8c65dde0095bc4ff951157b47892d2883f6"
 
 def _check_current_source_rows(table: str, expected_digest: str, actual: str) -> None:
     assert hashlib.sha256(table.encode("utf-8")).hexdigest() == expected_digest

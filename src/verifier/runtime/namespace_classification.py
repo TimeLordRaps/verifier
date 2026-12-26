@@ -12,6 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 import hashlib
+import sys
 import os
 import re
 import stat
@@ -393,6 +394,32 @@ def _footprint_reference(context: dict[str, Any], root: Path, known: dict[str, s
         if match is not None:
             return "JOINED_FOOTPRINT_REFERENCES:" + path + ":" + match.group(0)
     return None
+
+
+# Agent update (Claude, 2026-12-26), not yet read by Tyler.  The owned audit does not see a
+# read of a reflective attribute such as ``fn.__globals__``, which reaches another module's
+# state or code without a call; the word-level gate names only some of them.  The composed
+# audit refuses the set the symbol-closure check refuses (package_kind_requirements'
+# _SYMBOL_CLOSURE_DUNDER_DYNAMIC; a test keeps the two equal) wherever code runs: in every
+# owned file whole, in import-time code as it runs, and in each definition whose summary
+# is used.  ``__setattr__`` and
+# ``__delattr__`` are left to the owned audit, which already judges the frozen-dataclass
+# ``object.__setattr__`` idiom as a write to the object being built.
+_REFLECTIVE_ATTRIBUTES = frozenset({
+    "__dict__", "__globals__", "__builtins__", "__subclasses__",
+    "__bases__", "__mro__", "__code__", "__closure__",
+    "__getattribute__", "__setattr__", "__delattr__", "__import__",
+    "__loader__", "__spec__",
+})
+_REFLECTIVE_REFUSED = _REFLECTIVE_ATTRIBUTES - {"__setattr__", "__delattr__"}
+
+
+def _reflective_hits(tree: ast.AST) -> list[tuple[int, str]]:
+    """Reads of a reflective attribute or name in ``tree``, by line."""
+    return sorted({(n.lineno, n.attr) for n in ast.walk(tree)
+                   if isinstance(n, ast.Attribute) and n.attr in _REFLECTIVE_REFUSED}
+                  | {(n.lineno, n.id) for n in ast.walk(tree)
+                     if isinstance(n, ast.Name) and n.id in _REFLECTIVE_REFUSED})
 
 
 def _joined_effect_audit(root: Path, files: dict[str, str], code: dict[str, str], owned: Any) -> Any:
@@ -1267,6 +1294,119 @@ _BUILTIN_CONSTRUCTORS: dict[str, type] = {
     "tuple": tuple, "frozenset": frozenset,
 }
 _PATTERN_METHODS = frozenset({"match", "fullmatch", "search", "findall", "finditer", "sub", "subn", "split"})
+
+# Agent update (Claude, 2026-12-26), not yet read by Tyler.  Standard-library callables that
+# compute their result from their arguments alone: no file, process, network, clock,
+# randomness or environment access and no callback argument.  Like the pure builtins the
+# owned audit already accepts, they may use an argument's own data protocol (iteration,
+# buffer, index); that is the same bar.  A call counts only when its spelling resolves to
+# one of these through a single import of the standard module (or, for the builtin
+# classmethods, an unbound builtin name) and no census module shadows that module.
+# gzip.compress is left out: without an explicit mtime it reads the clock.
+_PURE_STDLIB_FUNCTIONS = frozenset({
+    "base64.b16decode", "base64.b16encode", "base64.b32decode", "base64.b32encode",
+    "base64.b64decode", "base64.b64encode", "base64.b85decode", "base64.b85encode",
+    "base64.urlsafe_b64decode", "base64.urlsafe_b64encode",
+    "binascii.crc32", "binascii.hexlify", "binascii.unhexlify",
+    "gzip.decompress", "hmac.compare_digest", "html.escape",
+    "pathlib.PurePosixPath", "struct.calcsize", "struct.pack", "struct.unpack",
+    "types.MappingProxyType", "zlib.adler32", "zlib.compress", "zlib.crc32", "zlib.decompress",
+    "hashlib.blake2b", "hashlib.blake2s", "hashlib.md5", "hashlib.sha1", "hashlib.sha224",
+    "hashlib.sha256", "hashlib.sha384", "hashlib.sha3_256", "hashlib.sha3_512", "hashlib.sha512",
+})
+_PURE_BUILTIN_CLASSMETHODS = frozenset({
+    "bytearray.fromhex", "bytes.fromhex", "dict.fromkeys", "int.from_bytes", "str.maketrans",
+})
+# Methods of exact builtin values that read only the value and their arguments, beyond the
+# owned audit's own pure-method table.
+_EXTRA_PURE_BUILTIN_METHODS = frozenset({
+    "bit_length", "center", "difference", "expandtabs", "hex", "isdisjoint", "issubset",
+    "issuperset", "ljust", "removeprefix", "removesuffix", "symmetric_difference",
+})
+# The exact type a pathlib.Path(...) call returns, and what its methods touch.  The read
+# methods are carried as filesystem_read consequences, never treated as pure.
+_HASH_PURE_METHODS = frozenset({"copy", "digest", "hexdigest", "update"})
+_HASH_CONSTRUCTORS = frozenset({
+    "hashlib.blake2b", "hashlib.blake2s", "hashlib.md5", "hashlib.sha1", "hashlib.sha224",
+    "hashlib.sha256", "hashlib.sha384", "hashlib.sha3_256", "hashlib.sha3_512", "hashlib.sha512",
+})
+_PATH_TYPE = type(Path())
+_PATH_PURE_METHODS = frozenset({
+    "as_posix", "is_absolute", "is_relative_to", "joinpath", "match", "relative_to",
+    "with_name", "with_stem", "with_suffix",
+})
+_PATH_READ_METHODS = frozenset({
+    "absolute", "exists", "glob", "is_dir", "is_file", "is_symlink", "iterdir", "lstat",
+    "read_bytes", "read_text", "resolve", "rglob", "samefile", "stat",
+})
+_GUARD_TYPES: dict[str, type] = {
+    "bool": bool, "bytes": bytes, "dict": dict, "float": float, "frozenset": frozenset,
+    "int": int, "list": list, "set": set, "str": str, "tuple": tuple,
+}
+
+
+def _module_binding_counts(tree: ast.AST) -> dict[str, int]:
+    """How often each name is bound anywhere in a module: an import counts 1, any other binding 2."""
+    counts: dict[str, int] = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del)):
+            counts[node.id] = counts.get(node.id, 0) + 2
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            counts[node.name] = counts.get(node.name, 0) + 2
+        elif isinstance(node, ast.arg):
+            counts[node.arg] = counts.get(node.arg, 0) + 2
+        elif isinstance(node, (ast.Global, ast.Nonlocal)):
+            for name in node.names:
+                counts[name] = counts.get(name, 0) + 2
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            for alias in node.names:
+                key = alias.asname or alias.name.partition(".")[0]
+                counts[key] = counts.get(key, 0) + 1
+        elif isinstance(node, ast.MatchAs) and node.name:
+            counts[node.name] = counts.get(node.name, 0) + 2
+        elif isinstance(node, ast.MatchStar) and node.name:
+            counts[node.name] = counts.get(node.name, 0) + 2
+        elif isinstance(node, ast.MatchMapping) and node.rest:
+            counts[node.rest] = counts.get(node.rest, 0) + 2
+    return counts
+
+
+def _standard_spelling(tree: ast.AST, dotted: str, census: Mapping[str, str],
+                       counts: dict[str, int]) -> str | None:
+    """The standard-library name ``dotted`` resolves to through one top-level import, or None.
+
+    ``import m`` (``import m as a``) binds the module; ``from m import n`` (``as a``) binds one
+    name.  The bound name must be bound exactly once in the whole module, the module must be
+    a standard module and no census module may have that name.
+    """
+    head, _, tail = dotted.partition(".")
+    if counts.get(head) != 1:
+        return None
+    for node in getattr(tree, "body", ()):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if (alias.asname or alias.name.partition(".")[0]) == head:
+                    module = alias.name if alias.asname else head
+                    resolved = ".".join(filter(None, (module, tail)))
+                    break
+            else:
+                continue
+            break
+        if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+            for alias in node.names:
+                if (alias.asname or alias.name) == head and alias.name != "*":
+                    module = node.module
+                    resolved = ".".join(filter(None, (node.module, alias.name, tail)))
+                    break
+            else:
+                continue
+            break
+    else:
+        return None
+    top = module.partition(".")[0]
+    if top not in sys.stdlib_module_names or _module_path(top, census) is not None:
+        return None
+    return resolved
 _ATTRIBUTE_HOOKS = frozenset({"__getattr__", "__getattribute__", "__new__"})
 
 
@@ -2008,6 +2148,17 @@ class Composer:
 
     def _import_time_blockers(self, path: str) -> list[str]:
         """Decorators and class bases that run code at import time and are not proven."""
+        # Agent update (Claude, 2026-12-26), not yet read by Tyler.  The answer depends only on
+        # the census bytes of ``path`` and the census class index, which never change inside one
+        # composer, so it is computed once per path.  Each import-time proof walks a module's
+        # whole import closure, and recomputing this for every file it visits was most of the
+        # joined audit's run time.  A copy is returned so no caller can change the kept answer.
+        cache = self.__dict__.setdefault("_import_time_blocker_cache", {})
+        if path not in cache:
+            cache[path] = tuple(self._import_time_blockers_uncached(path))
+        return list(cache[path])
+
+    def _import_time_blockers_uncached(self, path: str) -> list[str]:
         tree = self._tree(path)
         if tree is None:
             return ["IMPORT_TIME_SOURCE_UNPARSED:" + path]
@@ -2194,30 +2345,76 @@ class Composer:
         parts = blocker.split(":")
         if len(parts) != 4 or not parts[2].isdigit():
             return False
-        path, line = parts[1], int(parts[2])
+        # Agent update (Claude, 2026-12-26), not yet read by Tyler.  The answer depends only on
+        # the census tree of the path and the import's line, fixed inside one composer: computed
+        # once per (path, line).
+        cache = self.__dict__.setdefault("_only_called_cache", {})
+        key = (parts[1], int(parts[2]))
+        if key not in cache:
+            cache[key] = self._only_called_or_reexported_uncached(*key)
+        return cache[key]
+
+    def _only_called_or_reexported_uncached(self, path: str, line: int) -> bool:
+        facts = self.__dict__.setdefault("_only_called_facts", {})
+        if path not in facts:
+            facts[path] = self._only_called_facts_of(path)
+        found = facts[path]
+        if found is None:
+            return False
+        imports, called_only = found
+        bound = imports.get(line)
+        if bound is None or "*" in bound or not bound:
+            return False
+        return all(called_only.get(name, True) for name in bound)
+
+    def _only_called_facts_of(self, path: str) -> tuple[dict[int, set[str]], dict[str, bool]] | None:
+        """Per file: the names each import line binds, and for each name whether every use of it
+        is a load that is (through attribute reads only) the target of a direct call.
+
+        Agent update (Claude, 2026-12-26), not yet read by Tyler.  One walk of the census tree
+        per file replaces a walk and a parent map per import line; the answer for an import
+        line is the same conjunction over its bound names that the per-line walk computed.
+        """
         tree = self._tree(path)
         if tree is None:
-            return False
-        bound: set[str] = set()
+            return None
+        imports: dict[int, set[str]] = {}
         for node in ast.walk(tree):
-            if isinstance(node, (ast.Import, ast.ImportFrom)) and node.lineno == line:
+            if isinstance(node, (ast.Import, ast.ImportFrom)):
+                names = imports.setdefault(node.lineno, set())
                 for item in node.names:
-                    if item.name == "*":
-                        return False
-                    bound.add(item.asname or item.name.partition(".")[0])
-        if not bound:
-            return False
+                    names.add("*" if item.name == "*" else item.asname or item.name.partition(".")[0])
         parents = {child: parent for parent in ast.walk(tree) for child in ast.iter_child_nodes(parent)}
+        called_only: dict[str, bool] = {}
         for node in ast.walk(tree):
-            if isinstance(node, ast.Name) and node.id in bound:
+            if isinstance(node, ast.Name):
+                if called_only.get(node.id, True) is False:
+                    continue
                 if not isinstance(node.ctx, ast.Load):
-                    return False
+                    called_only[node.id] = False
+                    continue
                 current, parent = node, parents.get(node)
                 while isinstance(parent, ast.Attribute) and parent.value is current:
                     current, parent = parent, parents.get(parent)
-                if not (isinstance(parent, ast.Call) and parent.func is current):
-                    return False
-        return True
+                called_only[node.id] = isinstance(parent, ast.Call) and parent.func is current
+        # Agent update (Claude, 2026-12-26), not yet read by Tyler.  A name the module exports
+        # through ``__all__`` is handed to every importer uncalled, so it is not only called.
+        # An ``__all__`` that is not a literal list or tuple of strings may export any name.
+        for node in ast.walk(tree):
+            targets = (node.targets if isinstance(node, ast.Assign) else
+                       [node.target] if isinstance(node, (ast.AugAssign, ast.AnnAssign)) else [])
+            if not any(isinstance(t, ast.Name) and t.id == "__all__" for t in targets):
+                continue
+            value = node.value
+            if isinstance(value, (ast.List, ast.Tuple)) and all(
+                    isinstance(e, ast.Constant) and isinstance(e.value, str) for e in value.elts):
+                for element in value.elts:
+                    called_only[element.value] = False
+            else:
+                for names in imports.values():
+                    for name in names:
+                        called_only[name] = False
+        return imports, called_only
 
     # -- PEP 562 module __getattr__ -------------------------------------------------------
 
@@ -2637,11 +2834,17 @@ class Composer:
         parts = blocker.split(":")
         if len(parts) != 4 or not parts[2].isdigit() or parts[2] == "0":
             return False
-        tree = self._tree(parts[1])
-        if tree is None:
+        # Agent update (Claude, 2026-12-26), not yet read by Tyler.  The spans depend only on the
+        # census tree of the path, which never changes inside one composer: computed once per path.
+        cache = self.__dict__.setdefault("_type_checking_span_cache", {})
+        if parts[1] not in cache:
+            tree = self._tree(parts[1])
+            cache[parts[1]] = None if tree is None else tuple(_type_checking_spans(tree))
+        spans = cache[parts[1]]
+        if spans is None:
             return False
         line = int(parts[2])
-        return any(start <= line <= end for start, end in _type_checking_spans(tree))
+        return any(start <= line <= end for start, end in spans)
 
     def _import_time_closed(self, unit: tuple[str, ...]) -> bool:
         """True when importing ``unit`` runs only proven code (see the module docstring)."""
@@ -2790,6 +2993,22 @@ class Composer:
         channels = review._effect_channels(probe, probe, call)
         if channels and "dynamic_import_eval_exec_reflection" not in channels:
             return frozenset((channel, path, line, column, "<expression>." + method) for channel in channels)
+        # Agent update (Claude, 2026-12-26), not yet read by Tyler.  A method on the value a
+        # standard hashlib constructor or pathlib.Path returns, spelled through one import:
+        # hash methods are pure; a Path method is pure or a filesystem read, which is carried.
+        receiver = call.func.value
+        if isinstance(receiver, ast.Call) and (spelled := _dotted(receiver.func)) is not None:
+            counts = self.__dict__.setdefault("_binding_counts", {})
+            if path not in counts:
+                counts[path] = _module_binding_counts(tree)
+            standard = _standard_spelling(tree, spelled, self.census, counts[path])
+            if standard in _HASH_CONSTRUCTORS and method in _HASH_PURE_METHODS:
+                return frozenset()
+            if standard == "pathlib.Path":
+                if method in _PATH_PURE_METHODS:
+                    return frozenset()
+                if method in _PATH_READ_METHODS:
+                    return frozenset({("filesystem_read", path, line, column, "<expression>." + method)})
         kind = _Types(tree, path, self.classes(), self._function_def).of(call.func.value, func)
         if kind is PATTERN and method in _PATTERN_METHODS:
             return frozenset()
@@ -2797,7 +3016,264 @@ class Composer:
             return frozenset()
         return None
 
+    # -- Agent update (Claude, 2026-12-26), not yet read by Tyler: three presets -----------
+
+    def _pure_stdlib_call(self, blocker: str) -> bool:
+        """A call whose spelling resolves to a standard function that computes from its arguments.
+
+        The call at the blocker's exact position must be spelled by a plain dotted name.  For a
+        standard module the name must resolve through one top-level import (see
+        ``_standard_spelling``); for a builtin classmethod the builtin's name must be bound
+        nowhere in the module.  Its arguments are audited where they stand.
+        """
+        cache = self.__dict__.setdefault("_pure_stdlib_cache", {})
+        if blocker in cache:
+            return cache[blocker]
+        cache[blocker] = False
+        parts = blocker.split(":")
+        if not (len(parts) == 5 and parts[0] == "CALL_TARGET_UNRESOLVED" and parts[2].isdigit()
+                and parts[3].isdigit() and parts[1] in self.census):
+            return False
+        target = parts[4]
+        if target not in _PURE_STDLIB_FUNCTIONS and target not in _PURE_BUILTIN_CLASSMETHODS:
+            return False
+        tree = self._tree(parts[1])
+        if tree is None:
+            return False
+        line, column = int(parts[2]), int(parts[3])
+        # A call on a call's result starts at the same position, so take the calls there that
+        # a plain dotted name spells; one must resolve to the target and none may differ.
+        spelled = {_dotted(n.func) for n in ast.walk(tree) if isinstance(n, ast.Call) and n.lineno == line
+                   and n.col_offset == column} - {None}
+        if not spelled:
+            return False
+        counts = self.__dict__.setdefault("_binding_counts", {})
+        if parts[1] not in counts:
+            counts[parts[1]] = _module_binding_counts(tree)
+
+        def resolves(dotted: str) -> bool:
+            if target in _PURE_BUILTIN_CLASSMETHODS:
+                return dotted == target and counts[parts[1]].get(dotted.partition(".")[0], 0) == 0
+            return _standard_spelling(tree, dotted, self.census, counts[parts[1]]) == target
+
+        proven = any(resolves(dotted) for dotted in spelled)
+        cache[blocker] = proven
+        return proven
+
+    def _reflective_reads(self, path: str) -> list[tuple[int, str]]:
+        """Reflective reads in the code of ``path`` that this world runs (an import world's
+        trees keep only import-time code).  Bytes that do not parse or do not match the census
+        are left to the owned audit of the same bytes, which blocks them itself."""
+        cache = self.__dict__.setdefault("_reflective_cache", {})
+        if path not in cache:
+            tree = self._tree(path)
+            cache[path] = [] if tree is None else _reflective_hits(tree)
+        return cache[path]
+
+    def _parents(self, path: str) -> dict[ast.AST, ast.AST]:
+        maps = self.__dict__.setdefault("_parent_maps", {})
+        if path not in maps:
+            tree = self._tree(path)
+            maps[path] = {} if tree is None else {
+                child: parent for parent in ast.walk(tree) for child in ast.iter_child_nodes(parent)}
+        return maps[path]
+
+    def _exact_type_guard(self, blocker: str) -> bool:
+        """A method call on a local name that an exact ``type(name) is T`` test has just proven.
+
+        ``type(x) is T`` is true only when ``x`` is exactly the builtin ``T``, never a subclass,
+        so the method is the builtin's own.  The test must govern the call: an earlier
+        conjunct of an ``and``, an earlier ``type(x) is not T`` disjunct of an ``or``, the test
+        of the ``if`` or conditional expression whose branch holds the call, or an earlier
+        ``if type(x) is not T ...: <exit>`` in the same block whose body always ends by
+        returning, raising, continuing or breaking.  Between the test and the call ``x`` must
+        not be rebound, and the call must not sit in a lambda, generator expression or nested
+        definition that could run later.  ``x`` must be a local of the enclosing function
+        that no nested scope declares nonlocal and the function does not declare global, and
+        ``type`` and ``T`` must be bound nowhere in the module.
+        """
+        cache = self.__dict__.setdefault("_exact_guard_cache", {})
+        if blocker in cache:
+            return cache[blocker]
+        cache[blocker] = False
+        if blocker.startswith("INJECTED_CALLABLE_UNRESOLVED:"):
+            cache[blocker] = self._guarded_injected_line(blocker)
+            return cache[blocker]
+        found = self._receiver_call(blocker)
+        if found is None:
+            return False
+        path, tree, func, call = found
+        cache[blocker] = self._guarded_method(path, tree, func, call)
+        return cache[blocker]
+
+    def _guarded_injected_line(self, blocker: str) -> bool:
+        """Every reason the owned audit names a parameter on a line as an injected callable is
+        a method call on it that an exact type test governs.
+
+        The owned audit reports one blocker per line and name for two reasons: a call whose
+        callee is rooted at the name, and the name passed where a callback goes.  So every
+        call starting on the line must either call ``name.method(...)`` (one attribute, a
+        governed pure method) or not be rooted at the name, and no call there may take the
+        bare name, or an attribute of it, as an argument, except ``type(name)`` itself.
+        """
+        parts = blocker.split(":")
+        if not (len(parts) == 4 and parts[2].isdigit() and parts[1] in self.census and parts[3].isidentifier()):
+            return False
+        path, line, name = parts[1], int(parts[2]), parts[3]
+        tree = self._tree(path)
+        if tree is None:
+            return False
+        _cls, func = _enclosing(tree, line)
+        if func is None:
+            return False
+        calls = [n for n in ast.walk(func) if isinstance(n, ast.Call) and n.lineno == line]
+        governed = False
+        for call in calls:
+            callee = _dotted(call.func)
+            if callee is not None and callee.partition(".")[0] == name:
+                if not (isinstance(call.func, ast.Attribute) and isinstance(call.func.value, ast.Name)
+                        and call.func.value.id == name and self._guarded_method(path, tree, func, call)):
+                    return False
+                governed = True
+            elif callee is None and any(isinstance(n, ast.Name) and n.id == name for n in ast.walk(call.func)):
+                return False
+            is_type_test = isinstance(call.func, ast.Name) and call.func.id == "type"
+            for argument in (*call.args, *(k.value for k in call.keywords)):
+                if isinstance(argument, ast.Starred):
+                    argument = argument.value
+                passed = _dotted(argument)
+                if passed is not None and passed.partition(".")[0] == name and not is_type_test:
+                    return False
+        return governed
+
+    def _guarded_method(self, path: str, tree: ast.AST, func: ast.AST | None, call: ast.Call) -> bool:
+        if func is None:
+            return False
+        name, method = call.func.value.id, call.func.attr
+        counts = self.__dict__.setdefault("_binding_counts", {})
+        if path not in counts:
+            counts[path] = _module_binding_counts(tree)
+        if counts[path].get("type", 0) != 0:
+            return False
+        args = func.args
+        params = {a.arg for a in (*args.posonlyargs, *args.args, *args.kwonlyargs)}
+        params |= {a.arg for a in (args.vararg, args.kwarg) if a is not None}
+        local = name in params or any(isinstance(n, ast.Name) and n.id == name and isinstance(n.ctx, ast.Store)
+                                      for n in ast.walk(func))
+        if not local or name in ("self", "cls") or any(
+                isinstance(n, (ast.Global, ast.Nonlocal)) and name in n.names for n in ast.walk(func)):
+            return False
+        kind = self._governing_type(path, func, call, name, counts[path])
+        return kind is not None and (method in review._PURE_METHODS or method in _EXTRA_PURE_BUILTIN_METHODS) \
+            and hasattr(kind, method)
+
+    def _governing_type(self, path: str, func: ast.AST, call: ast.Call, name: str,
+                        counts: dict[str, int]) -> type | None:
+        parents = self._parents(path)
+
+        def guard(test: ast.AST, positive: bool) -> type | None:
+            if not (isinstance(test, ast.Compare) and len(test.ops) == 1 and len(test.comparators) == 1
+                    and isinstance(test.ops[0], ast.Is if positive else ast.IsNot)):
+                return None
+            left, right = test.left, test.comparators[0]
+            if not (isinstance(left, ast.Call) and isinstance(left.func, ast.Name) and left.func.id == "type"
+                    and len(left.args) == 1 and not left.keywords and isinstance(left.args[0], ast.Name)
+                    and left.args[0].id == name and isinstance(right, ast.Name) and right.id in _GUARD_TYPES
+                    and counts.get(right.id, 0) == 0):
+                return None
+            return _GUARD_TYPES[right.id]
+
+        def conjunct(test: ast.AST) -> type | None:
+            if isinstance(test, ast.BoolOp) and isinstance(test.op, ast.And):
+                for value in test.values:
+                    if (kind := conjunct(value)) is not None:
+                        return kind
+                return None
+            return guard(test, True)
+
+        def negated(test: ast.AST) -> type | None:
+            if isinstance(test, ast.BoolOp) and isinstance(test.op, ast.Or):
+                for value in test.values:
+                    if (kind := negated(value)) is not None:
+                        return kind
+                return None
+            return guard(test, False)
+
+        def binds(node: ast.AST) -> bool:
+            for n in ast.walk(node):
+                if isinstance(n, ast.Name) and n.id == name and not isinstance(n.ctx, ast.Load):
+                    return True
+                if isinstance(n, ast.ExceptHandler) and n.name == name:
+                    return True
+                if isinstance(n, (ast.Import, ast.ImportFrom)) and any(
+                        (a.asname or a.name.partition(".")[0]) == name for a in n.names):
+                    return True
+                if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and n.name == name:
+                    return True
+                if isinstance(n, (ast.MatchAs, ast.MatchStar)) and n.name == name:
+                    return True
+                if isinstance(n, ast.MatchMapping) and n.rest == name:
+                    return True
+                if isinstance(n, (ast.Global, ast.Nonlocal)) and name in n.names:
+                    return True
+            return False
+
+        def exits(body: list[ast.stmt]) -> bool:
+            return bool(body) and isinstance(body[-1], (ast.Return, ast.Raise, ast.Continue, ast.Break))
+
+        child: ast.AST = call
+        node = parents.get(call)
+        while node is not None:
+            if node is not func and isinstance(node, (ast.Lambda, ast.GeneratorExp, ast.FunctionDef,
+                                                      ast.AsyncFunctionDef, ast.ClassDef)):
+                return None
+            if isinstance(node, (ast.ListComp, ast.SetComp, ast.DictComp)) and any(
+                    binds(generator.target) for generator in node.generators):
+                return None
+            if isinstance(node, ast.BoolOp):
+                index = node.values.index(child)
+                pick = conjunct if isinstance(node.op, ast.And) else negated
+                for at in range(index):
+                    kind = pick(node.values[at])
+                    if kind is not None and not any(binds(v) for v in node.values[at:index + 1]):
+                        return kind
+            if isinstance(node, ast.IfExp) and child is not node.test:
+                kind = conjunct(node.test) if child is node.body else negated(node.test)
+                if kind is not None and not binds(node.test) and not binds(child):
+                    return kind
+            if isinstance(node, ast.If) and child is not node.test:
+                kind = conjunct(node.test) if child in node.body else negated(node.test)
+                block = node.body if child in node.body else node.orelse
+                index = block.index(child)
+                if kind is not None and not binds(node.test) and not any(binds(s) for s in block[:index + 1]):
+                    return kind
+            for field in ("body", "orelse", "finalbody"):
+                block = getattr(node, field, None)
+                if isinstance(block, list) and child in block:
+                    index = block.index(child)
+                    for at in range(index - 1, -1, -1):
+                        statement = block[at]
+                        if isinstance(statement, ast.If) and not statement.orelse and exits(statement.body):
+                            kind = negated(statement.test)
+                            if kind is not None and not binds(statement.test) \
+                                    and not any(binds(s) for s in block[at + 1:index + 1]):
+                                return kind
+                        if binds(statement):
+                            break
+            if node is func:
+                return None
+            child, node = node, parents.get(node)
+        return None
+
     def _typed_builtin_receiver(self, blocker: str) -> bool:
+        # Agent update (Claude, 2026-12-26), not yet read by Tyler.  The answer depends only on
+        # the census tree named in the blocker and the fixed class index: computed once per blocker.
+        cache = self.__dict__.setdefault("_typed_receiver_cache", {})
+        if blocker not in cache:
+            cache[blocker] = self._typed_builtin_receiver_uncached(blocker)
+        return cache[blocker]
+
+    def _typed_builtin_receiver_uncached(self, blocker: str) -> bool:
         found = self._receiver_call(blocker)
         if found is None:
             return False
@@ -3199,6 +3675,8 @@ class Composer:
         if span is None:
             return None
         start, end = span
+        if any(start <= line <= end for line, _name in self._reflective_reads(path)):
+            return None
         base = self._audit((path,))
         tree = self._tree(path)
         effects = {(c.channel, c.path, c.line, c.column, c.operation) for c in base.consequences if start <= c.line <= end}
@@ -3296,9 +3774,11 @@ class Composer:
             CLAIM_BOUNDARY, "")
         base = self._audit(owned)
         units: dict[tuple[str, ...], None] = {owned: None}
+        reflective = {f"REFLECTIVE_ATTRIBUTE_READ:{path}:{hits[0][0]}:{hits[0][1]}"
+                      for path in owned if path.endswith(".py") and (hits := self._reflective_reads(path))}
         consequences = {(c.channel, c.path, c.line, c.column, c.operation) for c in base.consequences}
         discharged: list[Discharge] = []
-        blockers: set[str] = set()
+        blockers: set[str] = set(reflective)
         pending = list(base.blockers)
         if self.import_time:
             # The base audit resolves a call between members of this unit to the member's
@@ -3352,6 +3832,12 @@ class Composer:
                 continue
             if self._typed_builtin_receiver(blocker):
                 discharged.append(Discharge(blocker, "TYPED_BUILTIN_RECEIVER", owned))
+                continue
+            if self._pure_stdlib_call(blocker):
+                discharged.append(Discharge(blocker, "PURE_STDLIB_FUNCTION", owned))
+                continue
+            if self._exact_type_guard(blocker):
+                discharged.append(Discharge(blocker, "EXACT_TYPE_GUARD_RECEIVER", owned))
                 continue
             expression = self._expression_receiver(blocker)
             if expression is not None:

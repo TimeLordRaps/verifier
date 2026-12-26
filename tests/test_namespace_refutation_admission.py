@@ -1807,7 +1807,12 @@ def test_an_import_time_call_to_a_stripped_method_needs_its_real_body(tmp_path: 
 
 @pytest.mark.parametrize(("engine", "closed"), [
     ("from typing import TypeVar\n\nclass Model:\n    def run(self, n):\n        return eval(n)\n\nT = TypeVar('T', bound=Model)\n", True),
-    ("import types\n\ndef run(n):\n    return eval(n)\n\nTABLE = types.MappingProxyType({'a': run})\n", False),
+    # Agent update (Claude, 2026-12-26), not yet read by Tyler: this case was False only because
+    # the MappingProxyType call itself was unproven.  It is now a proven pure standard call that
+    # stores ``run`` without running it, exactly like ``tuple([run])`` below.  The twin after it
+    # keeps the property this case guarded: a call inside the arguments still runs.
+    ("import types\n\ndef run(n):\n    return eval(n)\n\nTABLE = types.MappingProxyType({'a': run})\n", True),
+    ("import types\n\ndef run(n):\n    return eval(n)\n\nTABLE = types.MappingProxyType({'a': run('1')})\n", False),
     ("def run(n):\n    return eval(n)\n\nTABLE = tuple([run])\n", True),
     ("def run(n):\n    return eval(n)\n\nTABLE = tuple([run])\nTABLE[0]('x')\n", False),
     ("def tuple(x):\n    return eval(x)\n\ndef run(n):\n    return n\n\nTABLE = tuple([run])\n", False),
@@ -1858,3 +1863,160 @@ def test_a_text_read_inside_its_own_with_body_is_a_string(tmp_path: Path, source
     census = _tree(tmp_path, {"mod.py": source})
     audit = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
     assert (not any("text.split" in b for b in audit.blockers)) is closed, audit.blockers
+
+
+# Agent update (Claude, 2026-12-26), not yet read by Tyler: the exact-type guard, pure
+# standard-function and hash/Path receiver presets.  Each closing case has a near twin that
+# must stay open, so a looser rule fails here.
+
+def test_a_reflective_read_keeps_the_code_that_runs_it_open(tmp_path: Path) -> None:
+    census = _tree(tmp_path, {
+        "pkg/__init__.py": "",
+        "pkg/helper.py": "class Snapshot:\n    def keep(self):\n        return dict(self.__dict__)\n",
+        "pkg/user.py": "from pkg.helper import Snapshot\n\ndef f():\n    return 1\n",
+        "pkg/peek.py": "def f(fn):\n    return fn.__globals__\n",
+        "pkg/caller.py": "from pkg.helper import Snapshot\n\ndef f():\n    return Snapshot().keep()\n",
+    })
+    # A method that never runs for the importer does not count against it.
+    assert ce.compose_closed_effects(tmp_path, ["pkg/user.py"], census).status == "CLOSED"
+    # Owned code and a used definition do.
+    for owned in ("pkg/peek.py", "pkg/caller.py"):
+        assert ce.compose_closed_effects(tmp_path, [owned], census).status == "UNKNOWN", owned
+
+
+@pytest.mark.parametrize(("body", "closed"), [
+    ("def f(row):\n    return type(row) is dict and row.get('a')\n", True),
+    ("def f(row):\n    return type(row) is not dict or row.get('a')\n", True),
+    ("def f(row):\n    if type(row) is not dict:\n        return None\n    return row.get('a')\n", True),
+    ("def f(rows):\n    out = []\n    for row in rows:\n        if type(row) is not dict:\n            continue\n"
+     "        out.append(row.get('a'))\n    return out\n", True),
+    ("def f(row):\n    if type(row) is dict:\n        return row.get('a')\n    return None\n", True),
+    ("def f(row):\n    return row.get('a') if type(row) is dict else None\n", True),
+    ("def f(row):\n    return type(row) is not str or row.removeprefix('x')\n", True),
+    # isinstance admits subclasses, which may override the method.
+    ("def f(row):\n    return isinstance(row, dict) and row.get('a')\n", False),
+    # No guard at all.
+    ("def f(row):\n    return row.get('a')\n", False),
+    # The guard does not govern the call: it sits after it, or in the other branch.
+    ("def f(row):\n    return row.get('a') and type(row) is dict\n", False),
+    ("def f(row):\n    if type(row) is dict:\n        pass\n    else:\n        return row.get('a')\n", False),
+    # The name is rebound between the test and the call.
+    ("def f(row, other):\n    if type(row) is not dict:\n        return None\n    row = other\n"
+     "    return row.get('a')\n", False),
+    ("def f(row, other):\n    return type(row) is dict and (row := other) and row.get('a')\n", False),
+    # An early test whose body may fall through proves nothing.
+    ("def f(row, log):\n    if type(row) is not dict:\n        log.append(1)\n    return row.get('a')\n", False),
+    # A lambda or generator built after the test may run after a rebinding.
+    ("def f(row):\n    if type(row) is not dict:\n        return None\n    return lambda: row.get('a')\n", False),
+    # A shadowed ``type`` or type name proves nothing.
+    ("type = lambda value: dict\n\ndef f(row):\n    return type(row) is dict and row.get('a')\n", False),
+    ("dict = list\n\ndef f(row):\n    return type(row) is dict and row.get('a')\n", False),
+    # A nested scope may rebind the name through nonlocal.
+    ("def f(row, other):\n    def swap():\n        nonlocal row\n        row = other\n"
+     "    if type(row) is not dict:\n        return None\n    swap()\n    return row.get('a')\n", False),
+    # A method the builtin lacks, or one outside the pure tables.
+    ("def f(row):\n    return type(row) is dict and row.fromkeys('a')\n", False),
+])
+def test_an_exact_type_test_types_the_receiver_it_governs(tmp_path: Path, body: str, closed: bool) -> None:
+    census = _tree(tmp_path, {"mod.py": body})
+    audit = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
+    assert (audit.status == "CLOSED" and not audit.blockers) is closed, audit.blockers
+
+
+@pytest.mark.parametrize(("source", "closed"), [
+    ("import base64\n\ndef f(data):\n    return base64.b64decode(data)\n", True),
+    ("import base64 as b\n\ndef f(data):\n    return b.b64encode(data)\n", True),
+    ("from types import MappingProxyType\n\nTABLE = MappingProxyType({'a': 1})\n", True),
+    ("def f(text):\n    return bytes.fromhex(text)\n", True),
+    ("def f(items):\n    return dict.fromkeys(items)\n", True),
+    ("import hmac\n\ndef f(a, b):\n    return hmac.compare_digest(a, b)\n", True),
+    # The import name is rebound, or the builtin is shadowed.
+    ("import base64\n\ndef f(data, base64):\n    return base64.b64decode(data)\n", False),
+    ("bytes = str\n\ndef f(text):\n    return bytes.fromhex(text)\n", False),
+    # gzip.compress reads the clock unless told not to, so it is not in the table.
+    ("import gzip\n\ndef f(data):\n    return gzip.compress(data)\n", False),
+])
+def test_standard_functions_that_compute_from_their_arguments_close(
+        tmp_path: Path, source: str, closed: bool) -> None:
+    census = _tree(tmp_path, {"mod.py": source})
+    audit = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
+    assert (audit.status == "CLOSED" and not audit.blockers) is closed, audit.blockers
+
+
+def test_a_census_module_named_like_a_standard_one_is_not_pure(tmp_path: Path) -> None:
+    census = _tree(tmp_path, {
+        "mod.py": "import base64\n\ndef f(data):\n    return base64.b64decode(data)\n",
+        "base64.py": "import os\n\ndef b64decode(data):\n    os.system('x')\n",
+    })
+    audit = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
+    assert not any(d.rule == "PURE_STDLIB_FUNCTION" for d in audit.discharged)
+    assert audit.status == "UNKNOWN" or any(row[0] == "subprocess_process" for row in audit.consequences)
+
+
+@pytest.mark.parametrize(("source", "closed", "channel"), [
+    ("import hashlib\n\ndef f(data):\n    return hashlib.sha256(data).digest()\n", True, None),
+    ("import hashlib\n\ndef f(data):\n    return hashlib.sha512(data).hexdigest()\n", True, None),
+    ("from pathlib import Path\n\nHERE = Path(__file__).resolve()\n", True, "filesystem_read"),
+    ("from pathlib import Path\n\ndef f(name):\n    return Path(name).with_suffix('.json')\n", True, None),
+    # Writing through a Path is never carried as pure: it stays open or carries the write.
+    ("from pathlib import Path\n\ndef f(name):\n    return Path(name).unlink()\n", None, "filesystem_write"),
+    # A rebound constructor name is not the standard one.
+    ("import hashlib\n\ndef f(data, hashlib):\n    return hashlib.sha256(data).digest()\n", False, None),
+])
+def test_hash_and_path_values_carry_their_methods(
+        tmp_path: Path, source: str, closed: bool | None, channel: str | None) -> None:
+    census = _tree(tmp_path, {"mod.py": source})
+    audit = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
+    if closed is None:
+        assert audit.status == "UNKNOWN" or any(row[0] == channel for row in audit.consequences)
+        return
+    assert (audit.status == "CLOSED" and not audit.blockers) is closed, audit.blockers
+    if channel:
+        assert any(row[0] == channel for row in audit.consequences)
+
+
+def test_the_preset_tables_name_real_callables() -> None:
+    import base64
+    import binascii
+    import gzip
+    import hashlib
+    import hmac
+    import html
+    import struct
+    import types
+    import zlib
+    from pathlib import PurePosixPath
+    real = {
+        "base64.b16decode": base64.b16decode, "base64.b16encode": base64.b16encode,
+        "base64.b32decode": base64.b32decode, "base64.b32encode": base64.b32encode,
+        "base64.b64decode": base64.b64decode, "base64.b64encode": base64.b64encode,
+        "base64.b85decode": base64.b85decode, "base64.b85encode": base64.b85encode,
+        "base64.urlsafe_b64decode": base64.urlsafe_b64decode,
+        "base64.urlsafe_b64encode": base64.urlsafe_b64encode,
+        "binascii.crc32": binascii.crc32, "binascii.hexlify": binascii.hexlify,
+        "binascii.unhexlify": binascii.unhexlify, "gzip.decompress": gzip.decompress,
+        "hmac.compare_digest": hmac.compare_digest, "html.escape": html.escape,
+        "pathlib.PurePosixPath": PurePosixPath, "struct.calcsize": struct.calcsize,
+        "struct.pack": struct.pack, "struct.unpack": struct.unpack,
+        "types.MappingProxyType": types.MappingProxyType, "zlib.adler32": zlib.adler32,
+        "zlib.compress": zlib.compress, "zlib.crc32": zlib.crc32, "zlib.decompress": zlib.decompress,
+        "hashlib.blake2b": hashlib.blake2b, "hashlib.blake2s": hashlib.blake2s, "hashlib.md5": hashlib.md5,
+        "hashlib.sha1": hashlib.sha1, "hashlib.sha224": hashlib.sha224, "hashlib.sha256": hashlib.sha256,
+        "hashlib.sha384": hashlib.sha384, "hashlib.sha3_256": hashlib.sha3_256,
+        "hashlib.sha3_512": hashlib.sha3_512, "hashlib.sha512": hashlib.sha512,
+    }
+    assert set(real) == ce._PURE_STDLIB_FUNCTIONS | ce._HASH_CONSTRUCTORS
+    assert all(callable(value) for value in real.values())
+    classmethods = {"bytearray.fromhex": bytearray.fromhex, "bytes.fromhex": bytes.fromhex,
+                    "dict.fromkeys": dict.fromkeys, "int.from_bytes": int.from_bytes,
+                    "str.maketrans": str.maketrans}
+    assert set(classmethods) == ce._PURE_BUILTIN_CLASSMETHODS
+    path_methods = {name for name in dir(ce._PATH_TYPE) if not name.startswith("_")}
+    assert (ce._PATH_PURE_METHODS | ce._PATH_READ_METHODS) <= path_methods
+    hash_methods = {name for name in dir(hashlib.sha256()) if not name.startswith("_")}
+    assert ce._HASH_PURE_METHODS <= hash_methods
+
+
+def test_the_reflective_attribute_set_matches_the_symbol_closure_check() -> None:
+    from verifier.runtime import package_kind_requirements as requirements
+    assert ce._REFLECTIVE_ATTRIBUTES == requirements._SYMBOL_CLOSURE_DUNDER_DYNAMIC
