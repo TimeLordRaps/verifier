@@ -1457,6 +1457,8 @@ _RECORDED_REVIEW_PREDECESSORS = frozenset({
     "sha256:5a8f7ac0be32656cf26b1275a291eeefcc04a5ec60dcb5fc6c2aebb7009bdd11",
     # The run-scoped parse memo manifest (77d36da) before the unreviewed proven-absence replay.
     "sha256:f7e0c968273ece8b5f7441656a95f03f7d38d9b7c5b4a18be488e3fd06cd767e",
+    # The unreviewed proven-absence replay manifest (996590b) before the agent MODEL audit digest update.
+    "sha256:a8335a64076ea826000293957463326ab6b929819f77e17fbae9c9849d10b18a",
 })
 
 
