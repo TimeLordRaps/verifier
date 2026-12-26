@@ -3686,6 +3686,7 @@ def _explanation_definition_reader_pins(files: Mapping[str, str]) -> dict[str, s
         "sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23",
         "sha256:5ca4c0e01971c5ce311d33a892b41cc269dbaeef993d35560dbe39dce424ad11",
         "sha256:403989129dadbf70c9cc9ee2c09d3c3ec38840595d2ed51dd831fae5f9df8f03",
+        "sha256:859e4ed0b61511e53e95dbb9892718462be2ca0ca81ce1d58da72ce78d02c94f",
         "sha256:403989129dadbf70c9cc9ee2c09d3c3ec38840595d2ed51dd831fae5f9df8f03",
         "sha256:403989129dadbf70c9cc9ee2c09d3c3ec38840595d2ed51dd831fae5f9df8f03",
         "sha256:9471f745e7e8fbda747ed8a2a2470fbe13a0cabca265e782ea1f8c9bdf6f282d",
@@ -3886,6 +3887,7 @@ def _explanation_definition_reader_pins(files: Mapping[str, str]) -> dict[str, s
         "sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23",
         "sha256:5ca4c0e01971c5ce311d33a892b41cc269dbaeef993d35560dbe39dce424ad11",
         "sha256:403989129dadbf70c9cc9ee2c09d3c3ec38840595d2ed51dd831fae5f9df8f03",
+        "sha256:859e4ed0b61511e53e95dbb9892718462be2ca0ca81ce1d58da72ce78d02c94f",
         "sha256:403989129dadbf70c9cc9ee2c09d3c3ec38840595d2ed51dd831fae5f9df8f03",
         "sha256:403989129dadbf70c9cc9ee2c09d3c3ec38840595d2ed51dd831fae5f9df8f03",
         "sha256:9471f745e7e8fbda747ed8a2a2470fbe13a0cabca265e782ea1f8c9bdf6f282d",
@@ -4951,6 +4953,7 @@ def _document_policy_owner_matches(row: Any, expected: tuple[str, ...]) -> bool:
                     enrolled.append("sha256:d068e859b49f5f79ba8b791aa37dddb61d78d790cfe3d2b93aac181966c11f23")
                     enrolled.append("sha256:5ca4c0e01971c5ce311d33a892b41cc269dbaeef993d35560dbe39dce424ad11")
                     enrolled.append("sha256:403989129dadbf70c9cc9ee2c09d3c3ec38840595d2ed51dd831fae5f9df8f03")
+                    enrolled.append("sha256:859e4ed0b61511e53e95dbb9892718462be2ca0ca81ce1d58da72ce78d02c94f")
                     enrolled.append("sha256:403989129dadbf70c9cc9ee2c09d3c3ec38840595d2ed51dd831fae5f9df8f03")
                     enrolled.append("sha256:403989129dadbf70c9cc9ee2c09d3c3ec38840595d2ed51dd831fae5f9df8f03")
                     enrolled.append("sha256:9471f745e7e8fbda747ed8a2a2470fbe13a0cabca265e782ea1f8c9bdf6f282d")
@@ -4990,6 +4993,8 @@ def _document_policy_owner_matches(row: Any, expected: tuple[str, ...]) -> bool:
                     enrolled.append("sha256:2ea8e9585c30b56dae031b8a9d44b18adf888b74ba5a4d7de8a7c2af34bc3464")  # predecessor pin
                     # The duplicate pin removal registry (b33d578) retains this reviewed script profile.
                     enrolled.append("sha256:67921a23d81690aa3fbaa9da1a1823df9321bd2488be14b139e6c93d93ee486a")  # predecessor pin
+                    # The run-scoped parse memo registry (77d36da) retains this reviewed script profile.
+                    enrolled.append("sha256:4f4b4a6b3c152c4c2b0f92ca9a7b1cf900636729523e1d068a2d77b13f604535")  # predecessor pin
                 texts = [current, *(prefix + digest + body for digest in enrolled)]
                 if any(decision["reason"] in (text, compact(audited.status, text)) for text in texts):
                     classifications[audited.kind] = {
@@ -6139,6 +6144,7 @@ def _policy_document_review_pins(scope: str, record: dict, files: Mapping[str, s
                 "sha256:877a1c26ad28752d2f96ce481b73d938a82140a023ef8f6e8ccca01d2645d6c6",
                 "sha256:ff3933886f4811b9a84bd3b3c7f2b6aba7955aa4024d63c29c63063d1530c9cd",
                 "sha256:0e060aeb472552cf13ac43d39214a4a00cf77c4fd899b029445df8589f10704f",
+                "sha256:881431bba89126a1b1350ef05926273b6c3408e16aeaee6cc810bf0474206332",
             }):
         pins = {**pins, coverage: files[coverage]}
     # The selected classification successor changes only the general admission

@@ -987,3 +987,68 @@ def test_inert_class_vocab_answer_is_kept_on_the_cached_module_load() -> None:
         info["_sc_unreferenced_inert_class_vocab_targets"])
     # Changed bytes never reach the kept load.
     assert kinds_req._sc_load_module(root, rel, "sha256:" + "0" * 64, frozenset()) is None
+
+
+def _unreviewed_absence_stub(decision):
+    import json
+
+    from verifier.runtime.package_kind_requirements import KindRequirements
+
+    stub = object.__new__(KindRequirements)
+    row = {"object_id": "obj", "surfaces": ["file:src/a.py", "file:src/b.py"],
+           "classification": {} if decision is None else {"ROBOT": decision}}
+    stub.declarations = {"obj": row}
+    stub._discovered_surface_paths = {"file:src/a.py": "src/a.py", "file:src/b.py": "src/b.py"}
+    stub._current_refutation_context = {"files": {"src/a.py": "sha256:" + "a" * 64,
+                                                  "src/b.py": "sha256:" + "b" * 64}}
+    seen = []
+
+    def replay(object_id, kind):
+        seen.append((object_id, kind, json.loads(json.dumps(row["classification"].get(kind)))))
+        return {"kind": kind, "status": "DOCUMENTED",
+                "refutation_receipt_digest": "sha256:" + "c" * 64, "source_census_digest": "sha256:" + "d" * 64}
+
+    stub.documented_source_kind_absence = replay
+    return stub, row, seen
+
+
+def test_unreviewed_absence_replays_only_an_unanswered_role_and_restores_the_row() -> None:
+    import copy
+
+    for decision in (None, {"status": "UNRESOLVED", "reason": "UNRESOLVED.", "evidence": []}):
+        stub, row, seen = _unreviewed_absence_stub(decision)
+        before = copy.deepcopy(row)
+        assert stub.unreviewed_source_kind_absence("obj", "ROBOT")["status"] == "DOCUMENTED"
+        assert row == before
+        assert seen[0][2]["status"] == "DOES_NOT_APPLY"
+        assert seen[0][2]["evidence"] == [{"path": "src/a.py", "sha256": "sha256:" + "a" * 64},
+                                          {"path": "src/b.py", "sha256": "sha256:" + "b" * 64}]
+    for status in ("APPLIES", "DOES_NOT_APPLY"):
+        stub, row, seen = _unreviewed_absence_stub({"status": status, "reason": "x", "evidence": []})
+        assert stub.unreviewed_source_kind_absence("obj", "ROBOT") is None
+        assert seen == []
+    stub, row, seen = _unreviewed_absence_stub(None)
+    stub._current_refutation_context = {"files": {"src/a.py": "sha256:" + "a" * 64}}
+    assert stub.unreviewed_source_kind_absence("obj", "ROBOT") is None
+    assert seen == []
+
+
+def test_unreviewed_absence_counts_only_a_documented_receipt_for_this_census() -> None:
+    from verifier.runtime import package_contract_coverage as coverage
+
+    class Kinds:
+        report = {"source_census_digest": "sha256:" + "d" * 64}
+
+        def __init__(self, answer):
+            self.answer = answer
+
+        def unreviewed_source_kind_absence(self, object_id, kind):
+            return self.answer
+
+    good = {"kind": "ROBOT", "status": "DOCUMENTED",
+            "refutation_receipt_digest": "sha256:" + "c" * 64, "source_census_digest": "sha256:" + "d" * 64}
+    assert coverage._proven_unreviewed_owned_source_absence(Kinds(good), "obj", "ROBOT") == "sha256:" + "c" * 64
+    for bad in (None, {**good, "status": "UNKNOWN"}, {**good, "kind": "MARKET"},
+                {**good, "source_census_digest": "sha256:" + "e" * 64}, {**good, "extra": 1},
+                {**good, "refutation_receipt_digest": "c"}):
+        assert coverage._proven_unreviewed_owned_source_absence(Kinds(bad), "obj", "ROBOT") is None

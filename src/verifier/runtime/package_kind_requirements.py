@@ -1170,13 +1170,13 @@ _UV_LOCK_INPUTS = {
     "src/verifier/runtime/package_source_profile_carry.py": "sha256:685b898f53cfd208f76c35b8a36407910d01d0d4207f3299017a0c655c4b71ed",
     "src/verifier/runtime/package_semantic_ownership_repository_assets.py": "sha256:105e0037735a133f2fb1edbae9634b1ac8e58b5436401af72294c60b094438ff",
     "src/verifier/runtime/package_semantic_review_partitions.py": "sha256:9bd32aa7539981390000ff59e4f43cb3b60740b9661898674dd059efdde6d22a",
-    "src/verifier/runtime/package_manifest_migration.py": "sha256:7ed35a9bc5168f9289154b84de70b25308e69b3bd7a8d5b016c3b7d3e496c846",
+    "src/verifier/runtime/package_manifest_migration.py": "sha256:c243160f024edc2595b0bea4f7617847efc8576936ed49e3a52564f3911d27cb",
     "src/verifier/runtime/self_polish_estate.py": "sha256:48aa2fdc9ccc4c334f3512b38303ec08b95f0113dc7745c213808d73c579c7a2",
 }
 
 
 _UV_LOCK_CATALOG = "src/verifier/runtime/package_original_kind_catalog_repository_assets.py"
-_UV_LOCK_CATALOG_BASE = "sha256:10e6304d4c9512529a2a66f8313fe49e8cee7bf3b49b1cd202248c620e6f19f4"
+_UV_LOCK_CATALOG_BASE = "sha256:c8cc81f7138fe8169aafb3dd6751cbed18bcb1a6af130957bc13926c417564a6"
 _UV_LOCK_DOCUMENTATION_OWNER = "vstd-documentation-derived-metadata"
 _UV_LOCK_DOCUMENTATION_BASE = b"sha256:21b8402ce254179e848d6d38f7f5f72075f5e4978a70a6fe04dd1a96c40a82d1"
 _UV_LOCK_DOCUMENTATION_PATHS = (
@@ -6208,6 +6208,45 @@ class KindRequirements:
             "necessity": "NECESSARY" if kind in row["necessary_kinds"] else "CONDITIONAL_UNRESOLVED",
             "reasons": row["kind_reasons"][kind],
             "source_census_digest": self.report["source_census_digest"]}
+
+    def unreviewed_source_kind_absence(self, object_id: str, kind: str) -> dict[str, Any] | None:
+        """Replay the owned-source refutation for a role that has no reviewed answer yet.
+
+        Agent-added (Claude, 2026-12-25), not yet read by Tyler.  Only a manifest
+        answer that is still UNRESOLVED qualifies.  The candidate answer binds every
+        owned file at its current census digest; it is checked by exactly the replay
+        that ``documented_source_kind_absence`` applies to a reviewed DOES_NOT_APPLY,
+        and it is never written to the manifest or the reasons ledger.
+        """
+        row = self.declarations.get(object_id)
+        if row is None or type(row.get("classification")) is not dict:
+            return None
+        decision = row["classification"].get(kind)
+        if decision is not None and (type(decision) is not dict or decision.get("status") != "UNRESOLVED"):
+            return None
+        context = getattr(self, "_current_refutation_context", None)
+        if context is None:
+            return None
+        paths = sorted({
+            self._discovered_surface_paths[surface] for surface in row["surfaces"]
+            if surface in self._discovered_surface_paths
+        })
+        if not paths or any(path not in context["files"] for path in paths):
+            return None
+        candidate = {
+            "status": "DOES_NOT_APPLY",
+            "reason": "No reviewed answer; the installed owned-source refutation is replayed on the current bytes.",
+            "evidence": [{"path": path, "sha256": context["files"][path]} for path in paths],
+        }
+        had = kind in row["classification"]
+        row["classification"][kind] = candidate
+        try:
+            return self.documented_source_kind_absence(object_id, kind)
+        finally:
+            if had:
+                row["classification"][kind] = decision
+            else:
+                del row["classification"][kind]
 
     def documented_source_kind_absence(self, object_id: str, kind: str) -> dict[str, Any] | None:
         """Replay the owned-source refutation without changing selected obligations."""

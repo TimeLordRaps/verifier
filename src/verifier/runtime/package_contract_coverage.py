@@ -2229,6 +2229,26 @@ def _proven_owned_source_absence(kinds: KindRequirements, identifier: str, kind:
     return checked["refutation_receipt_digest"]
 
 
+def _proven_unreviewed_owned_source_absence(kinds: KindRequirements, identifier: str, kind: str) -> str | None:
+    """Return the replayed refutation receipt for a role with no reviewed answer, or None.
+
+    Agent-added (Claude, 2026-12-25), not yet read by Tyler: the same four-key
+    DOCUMENTED receipt as ``_proven_owned_source_absence``, for a role whose
+    manifest answer is still UNRESOLVED.
+    """
+    replay = getattr(kinds, "unreviewed_source_kind_absence", None)
+    if not callable(replay):
+        return None
+    checked = replay(identifier, kind)
+    if (type(checked) is not dict
+            or set(checked) != {"kind", "status", "refutation_receipt_digest", "source_census_digest"}
+            or checked["kind"] != kind or checked["status"] != "DOCUMENTED"
+            or checked["source_census_digest"] != kinds.report["source_census_digest"]
+            or not _is_digest(checked["refutation_receipt_digest"])):
+        return None
+    return checked["refutation_receipt_digest"]
+
+
 def assess(tier: int, objects: tuple[NamespaceObject, ...], kinds: KindRequirements,
            instances: list[dict[str, Any]], *, verifier_id: str,
            reason_selection: RootReasonSelection | None = None, instance_evidence=None) -> dict[str, Any]:
@@ -2645,12 +2665,18 @@ with missing evidence remains UNKNOWN. No optional-obligation disposition exists
                             and row["condition_status"] == "NOT_TRIGGERED"
                             and row["fulfillment_required"] is False for row in selected)):
                 proven_absence = _proven_owned_source_absence(kinds, identifier, kind)
+                unreviewed_absence = proven_absence is None
+                if unreviewed_absence:
+                    proven_absence = _proven_unreviewed_owned_source_absence(kinds, identifier, kind)
                 if proven_absence is not None:
                     closed = sorted({str(residual.get("source_id")) for residual in residuals})
                     proven_absence_exclusion = (
                         "Proven absence of " + kind + " on " + identifier + ": reasons.vstd retains "
                         "APPLIES and that ledger line stays recorded, but the current owned-source "
-                        "review refutes this role under receipt " + proven_absence + " for source census "
+                        + ("refutation, replayed on these bytes for a role the manifest has not yet answered "
+                           "(an agent-added path, not yet read by Tyler), documents its absence"
+                           if unreviewed_absence else "review refutes this role")
+                        + " under receipt " + proven_absence + " for source census "
                         + kinds.report["source_census_digest"] + ". Its " + str(len(closed))
                         + " retained requirements (" + ", ".join(closed) + ") are counted as closed by "
                         "that refutation and its exact non-trigger clauses; no behavior of the role is established."

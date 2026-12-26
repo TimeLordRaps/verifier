@@ -88,7 +88,7 @@ EXPECTED_ID_DIGEST = '391fba58609ec932d29f4a23cf30c2a68638f53f5b1fae88f678f218b5
 EXPECTED_PATH_DIGEST = '043eb138f28be6f02a5b2a6a1733d03b0ad37d3ef5c332ceaa2b961e00cbf7d9'
 EXPECTED_MAPPING_DIGEST = 'f436399653e12fbb7bc3d979b77af57f094160afde2d606e54fd30f04ca9ed14'
 EXPECTED_DECLARATION_DIGEST = '9ac09da153b5cbf4c16d157391b091bb88ccff7c0e3598271bc17adbf7715095'
-EXPECTED_SOURCE_INVENTORY_DIGEST = "1919160f58b7bf52ae458a334f061dbcfd2fd0bba998eba79d66b562df0e7ea6"
+EXPECTED_SOURCE_INVENTORY_DIGEST = "5e2623233c06046bab01f4a8a517b7aede2f6905a33c62512db304c512f9f363"
 # Foreign owned test whose bytes were strengthened after the partition pin was
 # first taken. Recording its digest here names the drifted file explicitly.
 FOREIGN_PINNED_TEST_SHA256 = {'tests/test_package_semantic_ownership_repository_assets.py': 'ae890e3cc43174ea291c3f94a7dd2fd8abeead97702253e8a52166371e131863'}
@@ -552,7 +552,7 @@ vstd-test-polish-regressions	tests/test_package_graph_fresh_adapter_adversarial.
 vstd-test-polish-regressions	tests/test_package_polish.py	123916	8b1d8022c4e1f566c7c6139bed9b24885cf738a93360cba211d06cc07d75a3eb
 vstd-test-polish-regressions	tests/test_package_polish_capacity_invariants.py	122127	340025ef9da0e5c0b95aaa43fffddf373549157755ad51620c8681eac8de940c
 vstd-test-polish-regressions	tests/test_package_polish_coordinate_commitments.py	3635	4c9943e5825bff57c444642bde5ad68e2322ad648514b6fb19f90d8797f437ca
-vstd-test-polish-regressions	tests/test_package_polish_cumulative_graph.py	41750	f3170fee16381acb0af10171703a71b9a920678a850fba87b70084fa37de8113
+vstd-test-polish-regressions	tests/test_package_polish_cumulative_graph.py	44957	21efd4e173a7972d92c853ef7c5f4803f68b2e70fb3cf8b079c597b8728c11bb
 vstd-test-polish-regressions	tests/test_package_polish_cumulative_schema.py	120841	96cd6ef6c71847f5291d3d4f8342938d043c28f685205cc88eceb4935239f513
 vstd-test-polish-regressions	tests/test_package_polish_human_output.py	27564	fb3203a5bd31e6e1f566e04af67140866b380d0f3a5b4f00d630dde90caac102
 vstd-test-polish-regressions	tests/test_package_polish_refresh_binding.py	14119	c47fefdd3f01f12ecf9190b688f4981ba21ff2f549d923fd97da1e17b1929f89
@@ -777,7 +777,7 @@ vstd-test-simulation-model-regressions	tests/test_vstd200_tesla_cage.py	22871	5d
 vstd-test-simulation-model-regressions	tests/test_vstd200_time_comb.py	6622	872f1c22932bffdd1769f19f6822a6e05f2bbee67c60d250ce5b56c32af28131
 vstd-test-spacetime-extension-schema	tests/spacetime-context-extension-1.schema.json	20430	97345bb1997b9abeaae4b5048de4f748cc5ab24a303638cbd1f38412c056b9b6
 """
-CURRENT_SOURCE_ROWS_SHA256 = "da4ef0dac196f328ef12b2f2352c524d3ee9160695d1dd161e02ce77c037e770"
+CURRENT_SOURCE_ROWS_SHA256 = "fae12ba79d045d9ab482bbcf55152eab054477aeb3cca9ffce8c383fe32a8f39"
 
 def _check_current_source_rows(table: str, expected_digest: str, actual: str) -> None:
     assert hashlib.sha256(table.encode("utf-8")).hexdigest() == expected_digest

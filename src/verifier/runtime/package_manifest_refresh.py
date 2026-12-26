@@ -1455,6 +1455,8 @@ _RECORDED_REVIEW_PREDECESSORS = frozenset({
     "sha256:5f500d079818663f441f2051418fceb0a6dfed54fe41b6d9ec46e78eb4e8630f",
     # The duplicate pin removal manifest (b33d578) before the run-scoped parse and normalization memos.
     "sha256:5a8f7ac0be32656cf26b1275a291eeefcc04a5ec60dcb5fc6c2aebb7009bdd11",
+    # The run-scoped parse memo manifest (77d36da) before the unreviewed proven-absence replay.
+    "sha256:f7e0c968273ece8b5f7441656a95f03f7d38d9b7c5b4a18be488e3fd06cd767e",
 })
 
 
@@ -1734,7 +1736,9 @@ def _reviewed_test_partition_evidence(root, prior_rows, current_rows, inventory)
                     and reviewed is not migration._TIER4_COUNT_ADMISSION_TEST_SOURCES
                     and reviewed is not migration._CENSUS_REPIN_ADMISSION_TEST_SOURCES
                     and reviewed is not migration._IMPORT_INDEX_ADMISSION_TEST_SOURCES
-                    and reviewed is not migration._IMPORT_INDEX_POLISH_TEST_SOURCES):
+                    and reviewed is not migration._IMPORT_INDEX_POLISH_TEST_SOURCES
+                    and reviewed is not migration._ABSENCE_REPLAY_ADMISSION_TEST_SOURCES
+                    and reviewed is not migration._ABSENCE_REPLAY_POLISH_TEST_SOURCES):
                 continue
             if any(migration._test_role_source_identity(path, (root / path).read_bytes()) != digest
                    for path, digest in reviewed.items()):

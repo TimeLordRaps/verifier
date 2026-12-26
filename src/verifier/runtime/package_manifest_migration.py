@@ -7089,6 +7089,26 @@ _IMPORT_INDEX_POLISH_TEST_SOURCES = {
 }
 
 
+# The unreviewed proven-absence replay (agent-added, Claude 2026-12-25, not yet read
+# by Tyler) re-pins the test-fixture census row of the cumulative test only.  The
+# admission-test VERIFIER answer is unchanged.
+_ABSENCE_REPLAY_ADMISSION_TEST_SOURCES = {
+    "tests/test_package_semantic_ownership_tests_fixtures.py":
+        "sha256:201fb70365ddf53ab4e0bab4085f94860ffbaf3dcef5823b3a53537a210ecc3e",
+    "tests/test_package_semantic_review_partitions.py":
+        "sha256:4bc5d9d5e75006d3adb15a56c7b12eab5d3ec5897c528742352833f17ef4c525",
+}
+
+
+# The cumulative polish-prefix test adds the unreviewed proven-absence cases: only an
+# unanswered role is replayed and the selected row is restored, and only a
+# DOCUMENTED receipt for this census counts.  The polish-test VERIFIER answer is unchanged.
+_ABSENCE_REPLAY_POLISH_TEST_SOURCES = {
+    "tests/test_package_polish_cumulative_graph.py":
+        "sha256:21efd4e173a7972d92c853ef7c5f4803f68b2e70fb3cf8b079c597b8728c11bb",
+}
+
+
 _TIER4_COUNT_ADMISSION_TEST_SOURCES = {
     "tests/test_manifest_gate.py":
         "sha256:c531f9f1a390975e075fd7ff58add58c360c1fcc7524e8855470ea231f23c3e1",
@@ -7164,6 +7184,14 @@ def _reviewed_test_primary_sources(owner, kind, prior, changed=None):
             and prior == "sha256:da62e79551ea053fa42ccd7f441934b765c953b0be90784a8abb63a8069cb7f6"
             and changed in (None, set(_IMPORT_INDEX_POLISH_TEST_SOURCES))):
         return _IMPORT_INDEX_POLISH_TEST_SOURCES
+    if (owner == "vstd-test-namespace-admission-regressions" and kind == "VERIFIER"
+            and prior == "sha256:6d9736deafc4257087603b6a97d0e3b8edbeebb7e4275d334fac10ff586959f8"
+            and changed in (None, set(_ABSENCE_REPLAY_ADMISSION_TEST_SOURCES))):
+        return _ABSENCE_REPLAY_ADMISSION_TEST_SOURCES
+    if (owner == "vstd-test-polish-regressions" and kind == "VERIFIER"
+            and prior == "sha256:655eb1461804f68e340b09d69174c3f264317f8e518c29e08e1bc1f1a9dfe6ad"
+            and changed in (None, set(_ABSENCE_REPLAY_POLISH_TEST_SOURCES))):
+        return _ABSENCE_REPLAY_POLISH_TEST_SOURCES
     if (owner == "vstd-test-namespace-admission-regressions" and kind == "VERIFIER"
             and prior == "sha256:a8dfdfeaa8cc0295b0d3e1bd7798dd45f1b4755a99d25ed1ba0376655a368f61"
             and changed in (None, set(_CENSUS_REPIN_ADMISSION_TEST_SOURCES))):
@@ -13231,6 +13259,28 @@ _CENSUS_REPIN_DECLARATION_CARRIES = {
 }
 # The symbol-closure import index re-pins the two census tests and adds two
 # cases to the cumulative polish-prefix test.
+# The unreviewed proven-absence replay re-pins the test-fixture census and adds two
+# cases to the cumulative polish-prefix test.
+_ABSENCE_REPLAY_DECLARATION_CARRIES = {
+    "vstd-test-namespace-admission-regressions": {
+        "tests/test_package_semantic_ownership_tests_fixtures.py": (
+            "sha256:6fa483685a4e4ff45cdd4df9a4bb2b15e997e8e187c1d90199e8542854c0b2ff",  # predecessor pin
+            "sha256:6512cf436faff923e06cf0c63170b60e14978ec4d1f8c902c1fb7ed8d34ab0a8",
+        ),
+        "tests/test_package_semantic_review_partitions.py": (
+            "sha256:5c01bd90be32dbab115f33c394975e162a079746595fca90246ec495fb064c3d",  # predecessor pin
+            "sha256:07087bebb0840229c7653b00db998499f29979e4c8d38e1eada6a36df0950798",
+        ),
+    },
+    "vstd-test-polish-regressions": {
+        "tests/test_package_polish_cumulative_graph.py": (
+            "sha256:f3170fee16381acb0af10171703a71b9a920678a850fba87b70084fa37de8113",  # predecessor pin
+            "sha256:21efd4e173a7972d92c853ef7c5f4803f68b2e70fb3cf8b079c597b8728c11bb",
+        ),
+    },
+}
+
+
 _IMPORT_INDEX_DECLARATION_CARRIES = {
     "vstd-test-namespace-admission-regressions": {
         "tests/test_package_semantic_ownership_tests_fixtures.py": (
@@ -13253,7 +13303,7 @@ _DECLARATION_CARRY_EPOCHS = (_MODEL_HARDWARE_LINUX_DECLARATION_CARRIES, _PROVEN_
                              _TIER4_CLOSURE_REPLAY_DECLARATION_CARRIES, _POLISH_REUSE_DECLARATION_CARRIES,
                              _SCOPED_POLISH_DECLARATION_CARRIES, _CLOSURE_MEMO_DECLARATION_CARRIES,
                              _TIER4_COUNT_DECLARATION_CARRIES, _CENSUS_REPIN_DECLARATION_CARRIES,
-                             _IMPORT_INDEX_DECLARATION_CARRIES)
+                             _IMPORT_INDEX_DECLARATION_CARRIES, _ABSENCE_REPLAY_DECLARATION_CARRIES)
 
 _MODEL_HARDWARE_LINUX_DECLARATION_PRODUCER = "MODEL-3.2 Linux backend declaration carry"
 _GENERATED_DECLARATION_REASON = "objects.vstd APPLIES; fulfillment NOT_ESTABLISHED."
