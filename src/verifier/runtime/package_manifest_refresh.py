@@ -1459,6 +1459,8 @@ _RECORDED_REVIEW_PREDECESSORS = frozenset({
     "sha256:f7e0c968273ece8b5f7441656a95f03f7d38d9b7c5b4a18be488e3fd06cd767e",
     # The unreviewed proven-absence replay manifest (996590b) before the agent MODEL audit digest update.
     "sha256:a8335a64076ea826000293957463326ab6b929819f77e17fbae9c9849d10b18a",
+    # The agent MODEL audit digest update manifest (e408d5a) before the joined closed-effect audit.
+    "sha256:c6634371bc9c65cd37441cb2c3e65829a96c2b92114b9451274a4d77f3f61d03",
 })
 
 
@@ -1740,7 +1742,8 @@ def _reviewed_test_partition_evidence(root, prior_rows, current_rows, inventory)
                     and reviewed is not migration._IMPORT_INDEX_ADMISSION_TEST_SOURCES
                     and reviewed is not migration._IMPORT_INDEX_POLISH_TEST_SOURCES
                     and reviewed is not migration._ABSENCE_REPLAY_ADMISSION_TEST_SOURCES
-                    and reviewed is not migration._ABSENCE_REPLAY_POLISH_TEST_SOURCES):
+                    and reviewed is not migration._ABSENCE_REPLAY_POLISH_TEST_SOURCES
+                    and reviewed is not migration._JOINED_AUDIT_ADMISSION_TEST_SOURCES):
                 continue
             if any(migration._test_role_source_identity(path, (root / path).read_bytes()) != digest
                    for path, digest in reviewed.items()):

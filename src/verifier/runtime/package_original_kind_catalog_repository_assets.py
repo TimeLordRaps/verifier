@@ -3688,6 +3688,7 @@ def _explanation_definition_reader_pins(files: Mapping[str, str]) -> dict[str, s
         "sha256:403989129dadbf70c9cc9ee2c09d3c3ec38840595d2ed51dd831fae5f9df8f03",
         "sha256:859e4ed0b61511e53e95dbb9892718462be2ca0ca81ce1d58da72ce78d02c94f",
         "sha256:c546289b2894d80b47cd1911c09f91fb2de39eae95ec6c2c40d08246da76d74d",
+        "sha256:fb24758d48447637bfde5a61176f94fac17202a5485f980ca6c0d83cf203f702",
         "sha256:403989129dadbf70c9cc9ee2c09d3c3ec38840595d2ed51dd831fae5f9df8f03",
         "sha256:403989129dadbf70c9cc9ee2c09d3c3ec38840595d2ed51dd831fae5f9df8f03",
         "sha256:9471f745e7e8fbda747ed8a2a2470fbe13a0cabca265e782ea1f8c9bdf6f282d",
@@ -3890,6 +3891,7 @@ def _explanation_definition_reader_pins(files: Mapping[str, str]) -> dict[str, s
         "sha256:403989129dadbf70c9cc9ee2c09d3c3ec38840595d2ed51dd831fae5f9df8f03",
         "sha256:859e4ed0b61511e53e95dbb9892718462be2ca0ca81ce1d58da72ce78d02c94f",
         "sha256:c546289b2894d80b47cd1911c09f91fb2de39eae95ec6c2c40d08246da76d74d",
+        "sha256:fb24758d48447637bfde5a61176f94fac17202a5485f980ca6c0d83cf203f702",
         "sha256:403989129dadbf70c9cc9ee2c09d3c3ec38840595d2ed51dd831fae5f9df8f03",
         "sha256:403989129dadbf70c9cc9ee2c09d3c3ec38840595d2ed51dd831fae5f9df8f03",
         "sha256:9471f745e7e8fbda747ed8a2a2470fbe13a0cabca265e782ea1f8c9bdf6f282d",
@@ -4957,6 +4959,7 @@ def _document_policy_owner_matches(row: Any, expected: tuple[str, ...]) -> bool:
                     enrolled.append("sha256:403989129dadbf70c9cc9ee2c09d3c3ec38840595d2ed51dd831fae5f9df8f03")
                     enrolled.append("sha256:859e4ed0b61511e53e95dbb9892718462be2ca0ca81ce1d58da72ce78d02c94f")
                     enrolled.append("sha256:c546289b2894d80b47cd1911c09f91fb2de39eae95ec6c2c40d08246da76d74d")
+                    enrolled.append("sha256:fb24758d48447637bfde5a61176f94fac17202a5485f980ca6c0d83cf203f702")
                     enrolled.append("sha256:403989129dadbf70c9cc9ee2c09d3c3ec38840595d2ed51dd831fae5f9df8f03")
                     enrolled.append("sha256:403989129dadbf70c9cc9ee2c09d3c3ec38840595d2ed51dd831fae5f9df8f03")
                     enrolled.append("sha256:9471f745e7e8fbda747ed8a2a2470fbe13a0cabca265e782ea1f8c9bdf6f282d")
@@ -5000,6 +5003,8 @@ def _document_policy_owner_matches(row: Any, expected: tuple[str, ...]) -> bool:
                     enrolled.append("sha256:4f4b4a6b3c152c4c2b0f92ca9a7b1cf900636729523e1d068a2d77b13f604535")  # predecessor pin
                     # The unreviewed proven-absence replay seal (996590b) before the agent MODEL audit digest update.
                     enrolled.append("sha256:3f4c213316aaa91686b678aa2974b7fbb192268b1fa35466b99084ec7f91faad")  # predecessor pin
+                    # The agent MODEL audit digest update seal (e408d5a) before the joined closed-effect audit.
+                    enrolled.append("sha256:18a927597b9fc1676fc4064dcc17ce765c94ed77debea69e3e000fa80cce9239")  # predecessor pin
                 texts = [current, *(prefix + digest + body for digest in enrolled)]
                 if any(decision["reason"] in (text, compact(audited.status, text)) for text in texts):
                     classifications[audited.kind] = {
@@ -6156,9 +6161,18 @@ def _policy_document_review_pins(scope: str, record: dict, files: Mapping[str, s
     # projection; both functions used by this documentary reader are unchanged.
     # Keep the historical descriptor and its enrollment marker byte-exact.
     classification = "src/verifier/runtime/namespace_classification.py"
+    # Agent update (Claude, 2026-12-26), not yet read by Tyler: the joined closed-effect audit
+    # changes only the code-file branch of the owned effect audit.  Every owner of this
+    # scope owns Markdown documents alone, which that branch never reads, so the reader's
+    # verdicts come from the same unchanged steps.
     if (scope == "POLICY_ACTOR_HUMAN"
             and pins.get(classification) == "sha256:038a85b46fad2072259a99cf7c9e99258797df76b72259f6ba2c171cce73fe00"
-            and files.get(classification) == "sha256:40767214326e0de15d8a875f4a31a6ab08bbe144718ff53411fd77976ff4ddf2"):
+            and files.get(classification) in {
+                "sha256:40767214326e0de15d8a875f4a31a6ab08bbe144718ff53411fd77976ff4ddf2",
+                "sha256:7c27fc127fe22a79e6995a9d0addea37e9fc2dc1c4a75a32c41655dfa176afe6",
+            }
+            and all(path.endswith(".md") for paths in _DOCUMENT_POLICY_CASES[scope]["owned"].values()
+                    for path in paths)):
         pins = {**pins, classification: files[classification]}
     return pins
 

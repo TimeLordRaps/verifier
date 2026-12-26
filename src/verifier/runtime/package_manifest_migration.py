@@ -7109,6 +7109,20 @@ _ABSENCE_REPLAY_POLISH_TEST_SOURCES = {
 }
 
 
+# The joined closed-effect audit (agent-added, Claude 2026-12-26, not yet read by Tyler)
+# appends its cases to the admission refutation test and updates one assertion there to
+# name the helper's LEDGER boundary call; the two census tests are re-pinned.  No test
+# is removed or weakened, and the admission-test VERIFIER answer is unchanged.
+_JOINED_AUDIT_ADMISSION_TEST_SOURCES = {
+    "tests/test_namespace_refutation_admission.py":
+        "sha256:592a03d97a05b52f1e665ce17b793cce33892faea9373f52e6a495949e8dce66",
+    "tests/test_package_semantic_ownership_tests_fixtures.py":
+        "sha256:201fb70365ddf53ab4e0bab4085f94860ffbaf3dcef5823b3a53537a210ecc3e",
+    "tests/test_package_semantic_review_partitions.py":
+        "sha256:4bc5d9d5e75006d3adb15a56c7b12eab5d3ec5897c528742352833f17ef4c525",
+}
+
+
 _TIER4_COUNT_ADMISSION_TEST_SOURCES = {
     "tests/test_manifest_gate.py":
         "sha256:c531f9f1a390975e075fd7ff58add58c360c1fcc7524e8855470ea231f23c3e1",
@@ -7184,6 +7198,10 @@ def _reviewed_test_primary_sources(owner, kind, prior, changed=None):
             and prior == "sha256:da62e79551ea053fa42ccd7f441934b765c953b0be90784a8abb63a8069cb7f6"
             and changed in (None, set(_IMPORT_INDEX_POLISH_TEST_SOURCES))):
         return _IMPORT_INDEX_POLISH_TEST_SOURCES
+    if (owner == "vstd-test-namespace-admission-regressions" and kind == "VERIFIER"
+            and prior == "sha256:95c66f245d36e65cb78ffa3ac0a212d3d8ca726466393170eb59640886dffb34"
+            and changed in (None, set(_JOINED_AUDIT_ADMISSION_TEST_SOURCES))):
+        return _JOINED_AUDIT_ADMISSION_TEST_SOURCES
     if (owner == "vstd-test-namespace-admission-regressions" and kind == "VERIFIER"
             and prior == "sha256:6d9736deafc4257087603b6a97d0e3b8edbeebb7e4275d334fac10ff586959f8"
             and changed in (None, set(_ABSENCE_REPLAY_ADMISSION_TEST_SOURCES))):
@@ -8420,6 +8438,36 @@ _NAMESPACE_RULE_ENGINE_SOURCE_PINS = {'src/verifier/runtime/namespace_classifica
  'src/verifier/runtime/namespace_dominance.py': 'sha256:7f2e41764716a46e7d83b356fc38fc67047cb451639e826f03cd7e13cc0077ee',
  'src/verifier/runtime/namespace_refutation.py': 'sha256:31e404c5e6f27bddcded32757f5eb26835e283ba507c73b2b94527fae7f85285'}
 
+# Agent update (Claude, 2026-12-26), not yet read by Tyler.  The joined closed-effect audit
+# adds code to namespace_classification.py only.  The rule engine's three reviewed roles
+# all say APPLIES; RECEIPT and GRAPH cite lines in namespace_refutation.py,
+# namespace_consequences.py and namespace_dominance.py, which did not change, and POLICY's
+# reviewed statement (it validates classification decisions) still describes the file.
+# Each answer is carried with only its evidence rebound to the current bytes.  Carrying an
+# APPLIES answer keeps every obligation it already selects.
+_JOINED_AUDIT_RULE_ENGINE_SOURCE_PINS = {
+    "src/verifier/runtime/namespace_classification.py": "sha256:7c27fc127fe22a79e6995a9d0addea37e9fc2dc1c4a75a32c41655dfa176afe6",
+    "src/verifier/runtime/namespace_consequences.mjs": "sha256:c31b93f5b32bbcb935649b29ef284b2e2a41290cc91f200f91ed9a432e7444e3",
+    "src/verifier/runtime/namespace_consequences.py": "sha256:b7d6970ae65d17f4d693b295022383d934493da797c4da8166dd720fe5be3c72",
+    "src/verifier/runtime/namespace_contracts.py": "sha256:acd60dc68b87188790a50bd20ba548955dd581e87396c23d3c07c0f73f36470f",
+    "src/verifier/runtime/namespace_dominance.py": "sha256:7f2e41764716a46e7d83b356fc38fc67047cb451639e826f03cd7e13cc0077ee",
+    "src/verifier/runtime/namespace_refutation.py": "sha256:31e404c5e6f27bddcded32757f5eb26835e283ba507c73b2b94527fae7f85285",
+}
+_JOINED_AUDIT_RULE_ENGINE_POLICY_TRANSITIONS = {("vstd-namespace-rule-engine", "POLICY"): (
+    "sha256:ab590d4825ff78cb10506ed332fff95d9dcbb4f11b31ba8eb120215694052ecd",
+    "sha256:d5d9cb7dce8b54c7cfd726be19d2e299d8d7c8439855b9bc4175158951f8c049",
+)}
+_JOINED_AUDIT_RULE_ENGINE_LINE_TRANSITIONS = {
+    ("vstd-namespace-rule-engine", "RECEIPT"): (
+        "sha256:998c49009234eed4a19b7564af1167d3d1f4acbf0cd8b249865c30b037c18b23",
+        "sha256:fc8128d68d1a230c515675fbbea953020eb7af58bb251e96e601e7ef773525a6",
+    ),
+    ("vstd-namespace-rule-engine", "GRAPH"): (
+        "sha256:fa8a5a6b00e16f5dc1e29ef7232be70168bc6777944681a63ad69d51b6c33ea2",
+        "sha256:8f2195ed9e6356361a64d7e1b83d57f20231083ac8b1129d1f369a2e959e3c96",
+    ),
+}
+
 
 _GRAPH_CONTRACT_PROFILE_POLICY_TRANSITIONS = {
     ("vstd-package-graph-contract", "POLICY"): (
@@ -9100,6 +9148,9 @@ def _reviewed_dispatch_cells(root, previous, rows, files, *, publication=False):
         if (owner == "vstd-namespace-rule-engine"
                 and all(files.get(path) == digest for path, digest in _NAMESPACE_RULE_ENGINE_SOURCE_PINS.items())):
             reviewed += (_NAMESPACE_RULE_ENGINE_POLICY_TRANSITIONS,)
+        if (owner == "vstd-namespace-rule-engine"
+                and all(files.get(path) == digest for path, digest in _JOINED_AUDIT_RULE_ENGINE_SOURCE_PINS.items())):
+            reviewed += (_JOINED_AUDIT_RULE_ENGINE_POLICY_TRANSITIONS,)
         roles = [(kind, table) for table in reviewed for key, kind in table if key == owner
                  and value_digest(prior["classification"].get(kind)) == table[key, kind][0]]
         if not roles:
@@ -9171,8 +9222,13 @@ def _reviewed_dispatch_cells(root, previous, rows, files, *, publication=False):
                 decision = {**opening, "evidence": [by_path[ref["path"]] for ref in opening["evidence"]]}
                 if value_digest(decision) == current_digest:
                     expected[owner, kind] = (decision, {})
+        line_tables = []
         if (owner, "POLICY") in _NAMESPACE_RULE_ENGINE_POLICY_TRANSITIONS and (owner, "POLICY") in expected:
-            for (role_owner, kind), (opening_digest, successor_digest) in _NAMESPACE_RULE_ENGINE_LINE_TRANSITIONS.items():
+            line_tables.append(_NAMESPACE_RULE_ENGINE_LINE_TRANSITIONS)
+        if (owner, "POLICY") in _JOINED_AUDIT_RULE_ENGINE_POLICY_TRANSITIONS and (owner, "POLICY") in expected:
+            line_tables.append(_JOINED_AUDIT_RULE_ENGINE_LINE_TRANSITIONS)
+        for line_table in line_tables:
+            for (role_owner, kind), (opening_digest, successor_digest) in line_table.items():
                 opening = prior["classification"].get(kind)
                 if (role_owner != owner or value_digest(opening) != opening_digest
                         or any(key.startswith(kind + "-") for key in prior["obligations"])
@@ -13281,6 +13337,26 @@ _ABSENCE_REPLAY_DECLARATION_CARRIES = {
 }
 
 
+# The joined closed-effect audit appends its cases to the admission refutation test and
+# re-pins the two census tests.
+_JOINED_AUDIT_DECLARATION_CARRIES = {
+    "vstd-test-namespace-admission-regressions": {
+        "tests/test_namespace_refutation_admission.py": (
+            "sha256:8f730216ba2eb8a68dfc3be46d4238d6e32f744ac7a51cfb4b2b1bd525a2ab42",  # predecessor pin
+            "sha256:592a03d97a05b52f1e665ce17b793cce33892faea9373f52e6a495949e8dce66",
+        ),
+        "tests/test_package_semantic_ownership_tests_fixtures.py": (
+            "sha256:6512cf436faff923e06cf0c63170b60e14978ec4d1f8c902c1fb7ed8d34ab0a8",  # predecessor pin
+            "sha256:dd0a123411f6268c98159f9fc3f17fbc990eaf01ff9c421c5fb4ffeb7af15019",
+        ),
+        "tests/test_package_semantic_review_partitions.py": (
+            "sha256:07087bebb0840229c7653b00db998499f29979e4c8d38e1eada6a36df0950798",  # predecessor pin
+            "sha256:eae6e6c385db70dd32eb3bfb0a5fdccdc1d482fcacda4cc13d87b3ec358a28a6",
+        ),
+    },
+}
+
+
 _IMPORT_INDEX_DECLARATION_CARRIES = {
     "vstd-test-namespace-admission-regressions": {
         "tests/test_package_semantic_ownership_tests_fixtures.py": (
@@ -13303,7 +13379,8 @@ _DECLARATION_CARRY_EPOCHS = (_MODEL_HARDWARE_LINUX_DECLARATION_CARRIES, _PROVEN_
                              _TIER4_CLOSURE_REPLAY_DECLARATION_CARRIES, _POLISH_REUSE_DECLARATION_CARRIES,
                              _SCOPED_POLISH_DECLARATION_CARRIES, _CLOSURE_MEMO_DECLARATION_CARRIES,
                              _TIER4_COUNT_DECLARATION_CARRIES, _CENSUS_REPIN_DECLARATION_CARRIES,
-                             _IMPORT_INDEX_DECLARATION_CARRIES, _ABSENCE_REPLAY_DECLARATION_CARRIES)
+                             _IMPORT_INDEX_DECLARATION_CARRIES, _ABSENCE_REPLAY_DECLARATION_CARRIES,
+                             _JOINED_AUDIT_DECLARATION_CARRIES)
 
 _MODEL_HARDWARE_LINUX_DECLARATION_PRODUCER = "MODEL-3.2 Linux backend declaration carry"
 _GENERATED_DECLARATION_REASON = "objects.vstd APPLIES; fulfillment NOT_ESTABLISHED."

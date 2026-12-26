@@ -704,7 +704,10 @@ def test_omitted_helper_escape_cannot_establish_ledger_non_applicability(tmp_pat
     assert CLOSED_EFFECT_CODE in reason
     blockers = sorted(review.audit_closed_effects(root, ["accounts.py"]).blockers)
     assert "IMPORT_ESCAPES_OWNERSHIP:accounts.py:1:ledger_helper.py" in blockers
-    assert blockers[0] in reason
+    # Agent update (Claude, 2026-12-26), not yet read by Tyler: the joined effect audit proves the
+    # helper's code, so the refusal now names the LEDGER boundary call the helper makes, which the
+    # owned-text scan cannot see.
+    assert "JOINED_FOOTPRINT_REFERENCES:ledger_helper.py:append_ledger_entry" in reason
 
 
 def test_renamed_journal_write_cannot_establish_ledger_non_applicability(tmp_path):
@@ -1258,3 +1261,600 @@ def test_d1_one_effect_audit_per_object_census_across_kinds(tmp_path, monkeypatc
     assert all(_decision(result, kind)["non_applicability"] == DOCUMENTED
                for kind in ("ASSET", "ROBOT", "FINBOT", "MARKET"))
     assert calls == [("accounts.py",)]
+
+# ======================================================================================
+# Joined (composed) closed-effect audit.  Agent-written (Claude, 2026-12-26), not yet read by Tyler.
+# ======================================================================================
+import hashlib
+
+ce = classification
+
+def _tree(root: Path, files: dict[str, str]) -> dict[str, str]:
+    for relative, text in files.items():
+        path = root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    return {p.relative_to(root).as_posix(): "sha256:" + hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in root.rglob("*.py")}
+
+
+def test_import_of_a_closed_module_is_discharged_by_its_summary(tmp_path: Path) -> None:
+    census = _tree(tmp_path, {
+        "pkg/__init__.py": "",
+        "pkg/base.py": "def double(value):\n    return value * 2\n",
+        "pkg/top.py": "from pkg.base import double\n\ndef run():\n    return double(2)\n",
+    })
+    audit = ce.compose_closed_effects(tmp_path, ["pkg/top.py"], census)
+    assert audit.status == "CLOSED" and audit.blockers == ()
+    assert {d.rule for d in audit.discharged} == {"PROVEN_MODULE_SUMMARY", "PARENT_PACKAGE_IMPORT_TIME_CLOSED"}
+    assert ("pkg/base.py",) in audit.units
+
+
+def test_an_imported_write_is_carried_into_the_importer(tmp_path: Path) -> None:
+    census = _tree(tmp_path, {
+        "pkg/__init__.py": "",
+        "pkg/store.py": "import os\n\ndef drop(name):\n    os.remove(name)\n",
+        "pkg/top.py": "from pkg.store import drop\n\ndef run():\n    drop('x')\n",
+    })
+    audit = ce.compose_closed_effects(tmp_path, ["pkg/top.py"], census)
+    assert audit.status == "CLOSED"
+    assert any(row[0] == "filesystem_write" and row[1] == "pkg/store.py" for row in audit.consequences)
+
+
+def test_an_unproven_module_keeps_the_importer_open(tmp_path: Path) -> None:
+    census = _tree(tmp_path, {
+        "pkg/__init__.py": "",
+        "pkg/dyn.py": "def call(name):\n    return eval(name)\n",
+        "pkg/top.py": "from pkg.dyn import call\n\ndef run():\n    return call('1')\n",
+    })
+    audit = ce.compose_closed_effects(tmp_path, ["pkg/top.py"], census)
+    assert audit.status == "UNKNOWN"
+    # Importing pkg.dyn runs no eval, but calling pkg.dyn.call does.
+    assert any(b.startswith("CALL_TARGET_UNRESOLVED:pkg/top.py") for b in audit.blockers)
+
+
+def test_an_import_cycle_back_into_the_owned_set_stays_open(tmp_path: Path) -> None:
+    census = _tree(tmp_path, {
+        "pkg/__init__.py": "",
+        "pkg/a.py": "import pkg.b\n\ndef f():\n    return 1\n",
+        "pkg/b.py": "import pkg.a\n\ndef g():\n    return 2\n",
+    })
+    audit = ce.compose_closed_effects(tmp_path, ["pkg/a.py"], census)
+    assert audit.status == "UNKNOWN"
+    whole = ce.compose_closed_effects(tmp_path, ["pkg/a.py", "pkg/b.py"], census)
+    assert whole.status == "CLOSED"
+
+
+@pytest.mark.parametrize(("source", "closed"), [
+    ("def f(value):\n    return getattr(value, 'name', None)\n", True),
+    ("def f(value):\n    return hasattr(value, 'name')\n", True),
+    ("def f(value, key):\n    return getattr(value, key)\n", False),
+    ("def f(value):\n    return getattr(value, 'not an identifier')\n", False),
+    ("def f(value):\n    setattr(value, 'name', 1)\n", False),
+    ("def f(value):\n    return getattr(value, 'name')()\n", False),
+])
+def test_only_a_literal_named_attribute_read_is_discharged(tmp_path: Path, source: str, closed: bool) -> None:
+    census = _tree(tmp_path, {"mod.py": source})
+    audit = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
+    assert (audit.status == "CLOSED") is closed
+
+
+def test_digest_mismatch_is_not_discharged(tmp_path: Path) -> None:
+    census = _tree(tmp_path, {
+        "pkg/__init__.py": "",
+        "pkg/base.py": "def one():\n    return 1\n",
+        "pkg/top.py": "from pkg.base import one\n",
+    })
+    census["pkg/base.py"] = "sha256:" + "0" * 64
+    audit = ce.compose_closed_effects(tmp_path, ["pkg/top.py"], census)
+    assert audit.status == "UNKNOWN"
+
+
+def test_the_result_is_sealed_by_its_evidence(tmp_path: Path) -> None:
+    census = _tree(tmp_path, {"mod.py": "def f():\n    return 1\n"})
+    first = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
+    second = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
+    assert first.evidence_digest == second.evidence_digest and first.evidence_digest.startswith("sha256:")
+
+
+_CLASSES = (
+    "import os\n\n"
+    "class Store:\n"
+    "    def put(self, value):\n        return self.check(value)\n"
+    "    def check(self, value):\n        return value\n"
+    "    def drop(self, name):\n        os.remove(name)\n\n"
+    "def use():\n    store = Store()\n    return store.put(1)\n"
+)
+
+
+def test_self_and_constructor_bound_methods_resolve_to_their_definitions(tmp_path: Path) -> None:
+    census = _tree(tmp_path, {"mod.py": _CLASSES})
+    audit = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
+    assert audit.status == "CLOSED", audit.blockers
+    assert {d.rule for d in audit.discharged} == {"PROJECT_RECEIVER_METHOD"}
+
+
+def test_a_subclass_override_elsewhere_must_also_be_proven(tmp_path: Path) -> None:
+    census = _tree(tmp_path, {
+        "pkg/__init__.py": "",
+        "pkg/base.py": "class Base:\n    def run(self):\n        return self.step()\n    def step(self):\n        return 1\n",
+        "pkg/child.py": "from pkg.base import Base\n\nclass Child(Base):\n    def step(self):\n        return eval('2')\n",
+    })
+    audit = ce.compose_closed_effects(tmp_path, ["pkg/base.py"], census)
+    assert audit.status == "UNKNOWN"
+
+
+@pytest.mark.parametrize("extra", [
+    "    def __getattr__(self, name):\n        return name\n",
+    "    step = None\n",
+])
+def test_attribute_hooks_and_shadowing_keep_the_call_open(tmp_path: Path, extra: str) -> None:
+    source = "class C:\n    def run(self):\n        return self.step()\n    def step(self):\n        return 1\n" + extra
+    census = _tree(tmp_path, {"mod.py": source})
+    assert ce.compose_closed_effects(tmp_path, ["mod.py"], census).status == "UNKNOWN"
+
+
+def test_an_instance_attribute_of_the_same_name_keeps_the_call_open(tmp_path: Path) -> None:
+    source = ("class C:\n    def __init__(self, fn):\n        self.step = fn\n"
+              "    def run(self):\n        return self.step()\n    def step(self):\n        return 1\n")
+    census = _tree(tmp_path, {"mod.py": source})
+    assert ce.compose_closed_effects(tmp_path, ["mod.py"], census).status == "UNKNOWN"
+
+
+def test_a_nested_attribute_call_on_self_stays_open(tmp_path: Path) -> None:
+    source = ("class C:\n    def __init__(self, store):\n        self.store = store\n"
+              "    def run(self):\n        return self.step() + self.store.add(1)\n    def step(self):\n        return 1\n")
+    census = _tree(tmp_path, {"mod.py": source})
+    assert ce.compose_closed_effects(tmp_path, ["mod.py"], census).status == "UNKNOWN"
+
+
+def test_a_rebound_local_is_not_typed_by_its_first_constructor(tmp_path: Path) -> None:
+    source = ("class C:\n    def go(self):\n        return 1\n\n"
+              "def use(flag, other):\n    item = C()\n    if flag:\n        item = other\n    return item.go()\n")
+    census = _tree(tmp_path, {"mod.py": source})
+    assert ce.compose_closed_effects(tmp_path, ["mod.py"], census).status == "UNKNOWN"
+
+
+def test_every_builtin_return_type_entry_holds_when_called() -> None:
+    samples = {str: " a,b ", bytes: b" a,b ", dict: {"a": 1}, list: [1], set: {1}, frozenset: frozenset({1})}
+    arguments = {"replace": ("a", "c"), "format": (), "join": (["x", "y"],), "zfill": (4,), "rjust": (4,),
+                 "ljust": (4,), "center": (4,), "removeprefix": (" ",), "removesuffix": (" ",),
+                 "union": ({2},), "intersection": ({1},), "expandtabs": (), "partition": (",",),
+                 "rpartition": (",",)}
+    for (owner, method), expected in ce.BUILTIN_RETURN_TYPES.items():
+        sample = samples[owner]
+        args = arguments.get(method, ())
+        if owner is bytes and method in ("replace", "removeprefix", "removesuffix"):
+            args = tuple(a.encode() if isinstance(a, str) else a for a in args)
+        assert type(getattr(sample, method)(*args)) is expected, (owner, method)
+
+
+@pytest.mark.parametrize(("source", "closed"), [
+    ("import re\n_P = re.compile('a')\n\ndef f(text):\n    return _P.fullmatch(text)\n", True),
+    ("def f():\n    text = 'a, b'.strip()\n    return text.split(',')\n", True),
+    ("def f():\n    parts = {}\n    return parts.items()\n", True),
+    ("def f(text):\n    text = text\n    return text.split(',')\n", False),
+    ("def f(flag):\n    text = 'a'\n    if flag:\n        text = 1\n    return text.split(',')\n", False),
+    ("import re\n_P = re.compile('a')\n_P = None\n\ndef f(text):\n    return _P.fullmatch(text)\n", False),
+    ("def f(value):\n    return value.split(',')\n", False),
+])
+def test_only_single_binding_types_resolve_builtin_receivers(tmp_path: Path, source: str, closed: bool) -> None:
+    census = _tree(tmp_path, {"mod.py": source})
+    audit = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
+    assert (audit.status == "CLOSED") is closed, audit.blockers
+
+
+@pytest.mark.parametrize(("source", "closed"), [
+    ("def name():\n    return 'a'.strip()\n\ndef f():\n    text = name()\n    return text.upper()\n", True),
+    ("def name(flag):\n    if flag:\n        return 'a'\n    return 1\n\ndef f():\n    text = name(True)\n    return text.upper()\n", False),
+    ("def name():\n    yield 'a'\n\ndef f():\n    text = name()\n    return text.upper()\n", False),
+    ("def name():\n    return 'a'\n\nname = None\n\ndef f():\n    text = name()\n    return text.upper()\n", False),
+])
+def test_project_function_return_types_are_inferred_from_every_return(tmp_path: Path, source: str, closed: bool) -> None:
+    census = _tree(tmp_path, {"mod.py": source})
+    audit = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
+    assert (audit.status == "CLOSED") is closed, audit.blockers
+
+
+@pytest.mark.parametrize(("source", "closed"), [
+    ("def f():\n    for line in 'a\\nb'.splitlines():\n        line.strip()\n", True),
+    ("def f():\n    return [part.strip() for part in 'a,b'.split(',')]\n", True),
+    ("def f(rows):\n    for line in rows:\n        line.strip()\n", False),
+    ("def f():\n    for line in 'a'.split(','):\n        line = 1\n        line.strip()\n", False),
+])
+def test_loop_elements_of_a_typed_split_are_typed(tmp_path: Path, source: str, closed: bool) -> None:
+    census = _tree(tmp_path, {"mod.py": source})
+    audit = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
+    assert (audit.status == "CLOSED") is closed, audit.blockers
+
+
+def test_every_split_element_entry_holds_when_called() -> None:
+    for (owner, method), element in ce._Types._ELEMENTS.items():
+        sample = "a,b\nc" if owner is str else b"a,b\nc"
+        args = ()
+        assert all(type(item) is element for item in getattr(sample, method)(*args))
+
+
+@pytest.mark.parametrize(("source", "closed"), [
+    ("def clean(text):\n    return text.strip()\n\ndef use():\n    return clean('a ')\n", True),
+    ("def clean(text):\n    return text.strip()\n\ndef use(value):\n    return clean(value)\n", False),
+    ("def clean(text):\n    return text.strip()\n", False),
+    ("def clean(text):\n    return text.strip()\n\ndef use():\n    fn = clean\n    return fn('a')\n", False),
+    ("def clean(text='x'):\n    return text.strip()\n\ndef use():\n    return clean()\n", True),
+    ("def clean(text):\n    return text.strip()\n\ndef use(args):\n    return clean(*args)\n", False),
+])
+def test_parameter_calls_resolve_only_through_every_census_caller(tmp_path: Path, source: str, closed: bool) -> None:
+    census = _tree(tmp_path, {"mod.py": source})
+    audit = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
+    assert (audit.status == "CLOSED") is closed, audit.blockers
+
+
+def test_a_caller_in_another_module_must_pass_a_typed_value(tmp_path: Path) -> None:
+    census = _tree(tmp_path, {
+        "pkg/__init__.py": "",
+        "pkg/lib.py": "def clean(text):\n    return text.strip()\n",
+        "pkg/use.py": "from pkg.lib import clean\n\ndef go(value):\n    return clean(value)\n",
+    })
+    assert ce.compose_closed_effects(tmp_path, ["pkg/lib.py"], census).status == "UNKNOWN"
+
+
+def test_calls_between_files_of_one_owned_set_resolve_to_their_definitions(tmp_path: Path) -> None:
+    census = _tree(tmp_path, {
+        "pkg/__init__.py": "",
+        "pkg/a.py": "import pkg.b\n\nclass Fail(ValueError):\n    pass\n\ndef f():\n    return pkg.b.g()\n",
+        "pkg/b.py": "import pkg.a\n\ndef g():\n    raise pkg.a.Fail('x')\n",
+    })
+    assert ce.compose_closed_effects(tmp_path, ["pkg/a.py", "pkg/b.py"], census).status == "CLOSED"
+
+
+@pytest.mark.parametrize(("source", "closed"), [
+    ("def f(path):\n    with open(path, encoding='utf-8') as handle:\n        text = handle.read()\n    return text.split()\n", True),
+    ("def f(path):\n    with open(path, 'rb') as handle:\n        text = handle.read()\n    return text.split()\n", False),
+    ("from collections import Counter\n\ndef f():\n    counts = Counter('aab')\n    return counts.items()\n", True),
+    ("from dataclasses import dataclass\n\n@dataclass(frozen=True)\nclass P:\n    x: int\n    def a(self):\n        return self.b()\n    def b(self):\n        return 1\n", True),
+    ("import functools\n\n@functools.total_ordering\nclass P:\n    def a(self):\n        return self.b()\n    def b(self):\n        return 1\n", False),
+])
+def test_text_files_collections_and_dataclasses_are_typed(tmp_path: Path, source: str, closed: bool) -> None:
+    census = _tree(tmp_path, {"mod.py": source})
+    audit = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
+    assert (audit.status == "CLOSED") is closed, audit.blockers
+
+
+def test_a_re_exporting_package_closes_on_its_modules_import_time_code(tmp_path: Path) -> None:
+    census = _tree(tmp_path, {
+        "pkg/__init__.py": "from pkg.engine import run\n",
+        "pkg/engine.py": "import re\n_P = re.compile('a')\n\ndef run(name):\n    return eval(name)\n",
+    })
+    audit = ce.compose_closed_effects(tmp_path, ["pkg/__init__.py"], census)
+    assert audit.status == "CLOSED", audit.blockers
+    assert {d.rule for d in audit.discharged} == {"IMPORT_TIME_CLOSED"}
+
+
+@pytest.mark.parametrize("engine", [
+    "def helper():\n    return eval('1')\n\nVALUE = helper()\n",
+    "import pkg.reg as reg\n\n@reg.register\ndef run():\n    return 1\n",
+    "def deco(fn):\n    eval('1')\n    return fn\n\n@deco\ndef run():\n    return 1\n",
+    "class Meta(type):\n    def __new__(mcs, name, bases, ns):\n        eval('1')\n        return super().__new__(mcs, name, bases, ns)\n\nclass Thing(metaclass=Meta):\n    pass\n\ndef run(name):\n    return eval(name)\n",
+    "class Base:\n    def __init_subclass__(cls):\n        eval('1')\n\nclass Thing(Base):\n    pass\n",
+], ids=["top-level-call", "imported-decorator", "local-decorator", "metaclass-new", "init-subclass"])
+def test_import_time_code_that_runs_project_code_stays_open(tmp_path: Path, engine: str) -> None:
+    census = _tree(tmp_path, {
+        "pkg/__init__.py": "import pkg.engine\n",
+        "pkg/reg.py": "def register(fn):\n    eval('1')\n    return fn\n",
+        "pkg/engine.py": engine,
+    })
+    audit = ce.compose_closed_effects(tmp_path, ["pkg/__init__.py"], census)
+    assert audit.status == "UNKNOWN"
+
+
+def test_a_standard_library_base_hides_no_stripped_code(tmp_path: Path) -> None:
+    census = _tree(tmp_path, {
+        "pkg/__init__.py": "from pkg.engine import Color\n",
+        "pkg/engine.py": "import enum\n\nclass Color(enum.Enum):\n    RED = 1\n\ndef run(name):\n    return eval(name)\n",
+    })
+    assert ce.compose_closed_effects(tmp_path, ["pkg/__init__.py"], census).status == "CLOSED"
+
+
+@pytest.mark.parametrize(("source", "closed"), [
+    ("def f(obj):\n    for name in ('a', 'b'):\n        getattr(obj, name)\n", True),
+    ("S = {'a': 1, 'b': 2}\n\ndef f(obj):\n    for name, value in S.items():\n        getattr(obj, name)\n", True),
+    ("from dataclasses import fields\n\ndef f(obj):\n    return {f.name: getattr(obj, f.name) for f in fields(obj)}\n", True),
+    ("def f(obj, names):\n    for name in names:\n        getattr(obj, name)\n", False),
+    ("def f(obj):\n    for name in ('a', 'not an id'):\n        getattr(obj, name)\n", False),
+    ("def f(obj):\n    for name in ('a', 'b'):\n        name = name.upper()\n        getattr(obj, name)\n", False),
+    ("S = {'a': 1}\nS = {'x y': 1}\n\ndef f(obj):\n    for name, value in S.items():\n        getattr(obj, name)\n", False),
+    ("def f(obj):\n    for name in ('a', 'b'):\n        setattr(obj, name, 1)\n", False),
+])
+def test_attribute_reads_with_names_from_a_finite_source_set(tmp_path: Path, source: str, closed: bool) -> None:
+    census = _tree(tmp_path, {"mod.py": source})
+    audit = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
+    assert (audit.status == "CLOSED") is closed, audit.blockers
+
+
+_LIBRARY = (
+    "import os\n\n"
+    "def pure(text):\n    return helper(text)\n\n"
+    "def helper(text):\n    return text\n\n"
+    "def drop(name):\n    os.remove(name)\n\n"
+    "def dynamic(name):\n    return eval(name)\n"
+)
+
+
+def test_a_call_carries_only_the_called_function_s_effects(tmp_path: Path) -> None:
+    census = _tree(tmp_path, {
+        "pkg/__init__.py": "",
+        "pkg/lib.py": _LIBRARY,
+        "pkg/use.py": "from pkg.lib import pure\n\ndef go():\n    return pure('x')\n",
+    })
+    audit = ce.compose_closed_effects(tmp_path, ["pkg/use.py"], census)
+    assert audit.status == "CLOSED", audit.blockers
+    assert not any(row[0] == "filesystem_write" for row in audit.consequences)
+
+
+@pytest.mark.parametrize(("call", "closed", "writes"), [
+    ("drop('x')", True, True),
+    ("dynamic('1')", False, False),
+])
+def test_function_summaries_keep_the_called_function_s_effects_and_blockers(
+        tmp_path: Path, call: str, closed: bool, writes: bool) -> None:
+    census = _tree(tmp_path, {
+        "pkg/__init__.py": "",
+        "pkg/lib.py": _LIBRARY,
+        "pkg/use.py": "from pkg import lib\n\ndef go():\n    return lib." + call + "\n",
+    })
+    audit = ce.compose_closed_effects(tmp_path, ["pkg/use.py"], census)
+    assert (audit.status == "CLOSED") is closed
+    assert any(row[0] == "filesystem_write" for row in audit.consequences) is writes
+
+
+def test_a_helper_reached_by_reference_is_followed(tmp_path: Path) -> None:
+    lib = "def pure(items):\n    return sorted(items, key=_key)\n\ndef _key(item):\n    return eval(item)\n"
+    census = _tree(tmp_path, {
+        "pkg/__init__.py": "",
+        "pkg/lib.py": lib,
+        "pkg/use.py": "from pkg.lib import pure\n\ndef go():\n    return pure(['1'])\n",
+    })
+    assert ce.compose_closed_effects(tmp_path, ["pkg/use.py"], census).status == "UNKNOWN"
+
+
+def test_an_instance_attribute_set_on_another_class_does_not_shadow_this_method(tmp_path: Path) -> None:
+    source = ("class Other:\n    def __init__(self):\n        self.step = 1\n\n"
+              "class C:\n    def run(self):\n        return self.step()\n    def step(self):\n        return 1\n")
+    census = _tree(tmp_path, {"mod.py": source})
+    assert ce.compose_closed_effects(tmp_path, ["mod.py"], census).status == "CLOSED"
+
+
+def test_an_instance_attribute_set_by_a_base_class_shadows_the_method(tmp_path: Path) -> None:
+    source = ("class Base:\n    def __init__(self, fn):\n        self.step = fn\n\n"
+              "class C(Base):\n    def run(self):\n        return self.step()\n    def step(self):\n        return 1\n")
+    census = _tree(tmp_path, {"mod.py": source})
+    assert ce.compose_closed_effects(tmp_path, ["mod.py"], census).status == "UNKNOWN"
+
+
+def test_a_call_inside_a_subscript_target_is_not_an_attribute_assignment(tmp_path: Path) -> None:
+    source = ("class C:\n    def run(self):\n        return self.step()\n    def step(self):\n        return 1\n\n"
+              "def other(table, item):\n    table[item.step()] = 1\n")
+    census = _tree(tmp_path, {"mod.py": source})
+    audit = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
+    assert not any(":3:self" in b for b in audit.blockers)
+
+
+@pytest.mark.parametrize(("source", "closed", "channel"), [
+    ("from pathlib import Path\n\ndef f(root):\n    return (Path(root) / 'a').read_bytes()\n", True, "filesystem_read"),
+    ("from pathlib import Path\n\ndef f(root):\n    (Path(root) / 'a').write_text('x')\n", True, "filesystem_write"),
+    ("def f(value):\n    return str(value).strip()\n", True, None),
+    ("def f(rows):\n    return rows[0].launch()\n", False, None),
+])
+def test_expression_receivers_follow_the_base_audit_s_own_method_rules(
+        tmp_path: Path, source: str, closed: bool, channel: str | None) -> None:
+    census = _tree(tmp_path, {"mod.py": source})
+    audit = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
+    assert (audit.status == "CLOSED") is closed, audit.blockers
+    if channel:
+        assert any(row[0] == channel for row in audit.consequences)
+
+
+def test_a_parent_package_s_import_time_code_is_counted(tmp_path: Path) -> None:
+    census = _tree(tmp_path, {
+        "src/pkg/__init__.py": "import os\nos.system('x')\n",
+        "src/pkg/sub/__init__.py": "",
+        "src/pkg/sub/m.py": "def f():\n    return 1\n",
+        "src/user.py": "from pkg.sub.m import f\n\ndef g():\n    return f()\n",
+    })
+    for owned in (["src/user.py"], ["src/pkg/sub/m.py"]):
+        audit = ce.compose_closed_effects(tmp_path, owned, census)
+        assert any(row[0] == "subprocess_process" for row in audit.consequences) or audit.status == "UNKNOWN", owned
+
+
+def test_a_parent_package_that_cannot_be_proven_keeps_the_module_open(tmp_path: Path) -> None:
+    census = _tree(tmp_path, {
+        "pkg/__init__.py": "VALUE = eval('1')\n",
+        "pkg/m.py": "def f():\n    return 1\n",
+    })
+    assert ce.compose_closed_effects(tmp_path, ["pkg/m.py"], census).status == "UNKNOWN"
+
+
+@pytest.mark.parametrize(("guard", "closed"), [
+    ("from typing import TYPE_CHECKING\n\nif TYPE_CHECKING:\n    import pkg.bad\n", True),
+    ("import typing\n\nif typing.TYPE_CHECKING:\n    import pkg.bad\n", True),
+    ("from typing import TYPE_CHECKING\n\nif TYPE_CHECKING:\n    pass\nelse:\n    import pkg.bad\n", False),
+    ("from typing import TYPE_CHECKING\nTYPE_CHECKING = True\n\nif TYPE_CHECKING:\n    import pkg.bad\n", False),
+    ("TYPE_CHECKING = False\n\nif TYPE_CHECKING:\n    import pkg.bad\n", False),
+])
+def test_type_checking_imports_never_run(tmp_path: Path, guard: str, closed: bool) -> None:
+    census = _tree(tmp_path, {
+        "pkg/__init__.py": "",
+        "pkg/bad.py": "VALUE = eval('1')\n",
+        "pkg/use.py": guard,
+    })
+    audit = ce.compose_closed_effects(tmp_path, ["pkg/use.py"], census)
+    assert (audit.status == "CLOSED") is closed, audit.blockers
+
+
+_LAZY_PACKAGE = (
+    "from importlib import import_module\n"
+    "from typing import TYPE_CHECKING, Any\n\n"
+    "_EXPORTS = {\n    'thing': ('pkg.impl', 'thing'),\n    'other': ('pkg.clean', 'other'),\n}\n"
+    "_DEPRECATED: dict[str, tuple[str, str]] = {}\n"
+    "__all__ = list(_EXPORTS)\n\n"
+    "def __getattr__(name: str) -> Any:\n"
+    "    target = _EXPORTS.get(name)\n"
+    "    if target is None:\n"
+    "        raise AttributeError(name)\n"
+    "    deprecation = _DEPRECATED.get(name)\n"
+    "    if deprecation is not None:\n"
+    "        import warnings\n        warnings.warn('x')\n"
+    "    module_name, attribute_name = target\n"
+    "    value = getattr(import_module(module_name), attribute_name)\n"
+    "    globals()[name] = value\n"
+    "    return value\n\n"
+    "def __dir__() -> list[str]:\n    return sorted(set(globals()) | set(__all__))\n\n"
+    "if TYPE_CHECKING:\n    from pkg.impl import thing as thing\n"
+)
+
+
+@pytest.mark.parametrize(("user", "closed"), [
+    ("from pkg import other\n", True),
+    ("from pkg import thing\n", False),
+    ("import pkg\n\ndef f():\n    return pkg.other()\n", True),
+    ("import pkg\n\ndef f():\n    return pkg.thing\n", False),
+    ("from pkg import *\n", False),
+    ("import pkg\n\ndef f(g):\n    return g(pkg)\n", False),
+    ("import pkg\n\ndef f():\n    pkg._EXPORTS['other'] = ('pkg.impl', 'thing')\n", False),
+])
+def test_a_lazy_export_table_is_checked_entry_by_entry(tmp_path: Path, user: str, closed: bool) -> None:
+    census = _tree(tmp_path, {
+        "pkg/__init__.py": _LAZY_PACKAGE,
+        "pkg/impl.py": "VALUE = eval('1')\n\ndef thing():\n    return VALUE\n",
+        "pkg/clean.py": "def other():\n    return 1\n",
+        "use.py": user,
+    })
+    audit = ce.compose_closed_effects(tmp_path, ["use.py"], census)
+    assert (audit.status == "CLOSED") is closed, audit.blockers
+
+
+@pytest.mark.parametrize("body", [
+    "def __getattr__(name):\n    return eval(name)\n",
+    _LAZY_PACKAGE.replace("    globals()[name] = value\n", "    globals()[name] = value\n    print(name)\n"),
+    _LAZY_PACKAGE.replace("'other': ('pkg.clean', 'other')", "'other': ('pkg.clean', 'absent')"),
+])
+def test_an_unproven_module_getattr_keeps_lazy_names_open(tmp_path: Path, body: str) -> None:
+    census = _tree(tmp_path, {
+        "pkg/__init__.py": body + "\nBOUND = 1\n",
+        "pkg/impl.py": "def thing():\n    return 1\n",
+        "pkg/clean.py": "def other():\n    return 1\n",
+        "use.py": "from pkg import other\n",
+        "bound.py": "from pkg import BOUND\n",
+    })
+    assert ce.compose_closed_effects(tmp_path, ["use.py"], census).status == "UNKNOWN"
+    assert ce.compose_closed_effects(tmp_path, ["bound.py"], census).status == "CLOSED"
+
+
+def test_a_name_outside_a_proven_table_runs_no_lazy_import(tmp_path: Path) -> None:
+    census = _tree(tmp_path, {
+        "pkg/__init__.py": _LAZY_PACKAGE,
+        "pkg/impl.py": "VALUE = eval('1')\n\ndef thing():\n    return VALUE\n",
+        "pkg/clean.py": "def other():\n    return 1\n",
+        "missing.py": "import pkg\n\ndef f():\n    return pkg.missing\n",
+        "thing.py": "import pkg\n\ndef f():\n    return pkg.thing\n",
+    })
+    missing = ce.compose_closed_effects(tmp_path, ["missing.py"], census)
+    thing = ce.compose_closed_effects(tmp_path, ["thing.py"], census)
+    assert not any(b.startswith("MODULE_GETATTR_UNPROVEN") for b in missing.blockers)
+    assert any(b.startswith("MODULE_GETATTR_UNPROVEN:thing.py:4:pkg/impl.py") for b in thing.blockers)
+
+
+def test_a_base_class_s_methods_do_not_run_at_import_time(tmp_path: Path) -> None:
+    census = _tree(tmp_path, {
+        "pkg/__init__.py": "from pkg.engine import Child\n",
+        "pkg/engine.py": ("class Base:\n    def run(self, name):\n        return eval(name)\n\n"
+                          "class Child(Base):\n    pass\n"),
+    })
+    assert ce.compose_closed_effects(tmp_path, ["pkg/__init__.py"], census).status == "CLOSED"
+
+
+@pytest.mark.parametrize(("engine", "closed"), [
+    ("from pkg.lib import digest\n\nVALUE = digest('a')\n", True),
+    ("from pkg.lib import dynamic\n\nVALUE = dynamic('a')\n", False),
+    ("from pkg.lib import Rule\n\nRULE = Rule('a')\n", True),
+])
+def test_import_time_calls_into_project_code_use_its_proven_summary(tmp_path: Path, engine: str, closed: bool) -> None:
+    census = _tree(tmp_path, {
+        "pkg/__init__.py": "import pkg.engine\n",
+        "pkg/lib.py": ("import hashlib\n\ndef digest(text):\n    return hashlib.sha256(text.encode()).hexdigest()\n\n"
+                       "def dynamic(name):\n    return eval(name)\n\n"
+                       "class Rule:\n    def __init__(self, name):\n        self.name = name\n"),
+        "pkg/engine.py": engine,
+    })
+    audit = ce.compose_closed_effects(tmp_path, ["pkg/__init__.py"], census)
+    assert (audit.status == "CLOSED") is closed, audit.blockers
+
+
+@pytest.mark.parametrize(("engine", "closed"), [
+    ("from pkg.lib import Tool\n\nVALUE = Tool.make('a')\n", False),
+    ("from pkg.lib import Tool\n\nVALUE = Tool.safe('a')\n", True),
+])
+def test_an_import_time_call_to_a_stripped_method_needs_its_real_body(tmp_path: Path, engine: str, closed: bool) -> None:
+    census = _tree(tmp_path, {
+        "pkg/__init__.py": "import pkg.engine\n",
+        "pkg/lib.py": ("class Tool:\n    @staticmethod\n    def make(name):\n        return eval(name)\n\n"
+                       "    @staticmethod\n    def safe(name):\n        return name\n"),
+        "pkg/engine.py": engine,
+    })
+    audit = ce.compose_closed_effects(tmp_path, ["pkg/__init__.py"], census)
+    assert (audit.status == "CLOSED") is closed, audit.blockers
+
+
+@pytest.mark.parametrize(("engine", "closed"), [
+    ("from typing import TypeVar\n\nclass Model:\n    def run(self, n):\n        return eval(n)\n\nT = TypeVar('T', bound=Model)\n", True),
+    ("import types\n\ndef run(n):\n    return eval(n)\n\nTABLE = types.MappingProxyType({'a': run})\n", False),
+    ("def run(n):\n    return eval(n)\n\nTABLE = tuple([run])\n", True),
+    ("def run(n):\n    return eval(n)\n\nTABLE = tuple([run])\nTABLE[0]('x')\n", False),
+    ("def tuple(x):\n    return eval(x)\n\ndef run(n):\n    return n\n\nTABLE = tuple([run])\n", False),
+])
+def test_names_stored_by_inert_constructors_do_not_run(tmp_path: Path, engine: str, closed: bool) -> None:
+    census = _tree(tmp_path, {"pkg/__init__.py": "import pkg.engine\n", "pkg/engine.py": engine})
+    audit = ce.compose_closed_effects(tmp_path, ["pkg/__init__.py"], census)
+    assert (audit.status == "CLOSED") is closed, audit.blockers
+
+
+_COMB = ("class Comb:\n    def phase(self, t):\n        return t\n\n"
+         "class Risky:\n    def phase(self, t):\n        return eval(t)\n\n"
+         "class Emulator:\n    def __init__(self):\n        self.comb = Comb()\n\n"
+         "    def measure(self, t):\n        return self.comb.phase(t)\n")
+
+
+@pytest.mark.parametrize(("extra", "closed"), [
+    ("", True),
+    ("\ndef swap(e):\n    e.comb = Risky()\n", False),
+    ("\nclass Sub(Emulator):\n    def reset(self):\n        self.comb = Risky()\n", False),
+    ("\ndef swap(e):\n    setattr(e, 'comb', Risky())\n", False),
+    ("\ndef swap(e):\n    object.__setattr__(e, 'comb', Risky())\n", False),
+    ("\ndef swap(e):\n    e.__dict__['comb'] = Risky()\n", False),
+    ("\nclass Sub(Emulator):\n    def reset(self):\n        self.comb = Comb()\n", True),
+])
+def test_an_instance_attribute_written_only_by_one_constructor_resolves_its_methods(
+        tmp_path: Path, extra: str, closed: bool) -> None:
+    census = _tree(tmp_path, {"mod.py": _COMB + extra})
+    audit = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
+    assert (not any(":14:self" in b for b in audit.blockers)) is closed, audit.blockers
+
+
+def test_a_dataclass_field_is_not_typed_by_its_writes(tmp_path: Path) -> None:
+    source = ("from dataclasses import dataclass\n\nclass Comb:\n    def phase(self, t):\n        return t\n\n"
+              "@dataclass\nclass Emulator:\n    comb: Comb\n\n    def measure(self, t):\n        return self.comb.phase(t)\n")
+    census = _tree(tmp_path, {"mod.py": source})
+    assert ce.compose_closed_effects(tmp_path, ["mod.py"], census).status == "UNKNOWN"
+
+
+@pytest.mark.parametrize(("source", "closed"), [
+    ("def f(a, b):\n    with open(a, 'r') as f:\n        text = f.read()\n    with open(b, 'w') as f:\n        f.write(text)\n"
+     "    return text.split()\n", True),
+    ("def f(a, b):\n    with open(a, 'rb') as f:\n        text = f.read()\n    with open(b, 'w') as f:\n        f.write('x')\n"
+     "    return text.split()\n", False),
+    ("def f(a, b, g):\n    with open(a, 'r') as f:\n        f = g\n        text = f.read()\n    return text.split()\n", False),
+])
+def test_a_text_read_inside_its_own_with_body_is_a_string(tmp_path: Path, source: str, closed: bool) -> None:
+    census = _tree(tmp_path, {"mod.py": source})
+    audit = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
+    assert (not any("text.split" in b for b in audit.blockers)) is closed, audit.blockers

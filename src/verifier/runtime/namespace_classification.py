@@ -9,6 +9,7 @@ but do not prove arbitrary program semantics or independent decision authority.
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 import hashlib
 import os
@@ -257,7 +258,7 @@ def _closed_effect_unknown(code: str, detail: str) -> refutation.Verdict:
 
 
 def _closed_effect_blocker(context: dict[str, Any], module: str | None,
-                           owned_paths: set[str]) -> refutation.Verdict | None:
+                           owned_paths: set[str], kind: str | None = None) -> refutation.Verdict | None:
     """Return the typed UNKNOWN that keeps a clean closure scan from being admitted.
 
     The closure scans only owned text, so a helper that escapes the census or a
@@ -295,6 +296,14 @@ def _closed_effect_blocker(context: dict[str, Any], module: str | None,
         if audit.status != "CLOSED" or audit.blockers:
             first = min(audit.blockers) if audit.blockers else "STATUS:" + str(audit.status)
             return _closed_effect_unknown(_CLOSED_EFFECT_NOT_CLOSED, first)
+        outside = sorted(set(getattr(audit, "footprint", ())) - set(census))
+        if outside:
+            # Agent update (Claude, 2026-12-26), not yet read by Tyler.  The joined audit relied
+            # on code outside the owned census.  The kind's boundary names must not occur in it
+            # either, or a helper could carry the kind past the owned-text scan.
+            refused = _footprint_reference(context, root, known, outside, kind)
+            if refused is not None:
+                return _closed_effect_unknown(_CLOSED_EFFECT_NOT_CLOSED, refused)
         writes = sorted((row for row in audit.consequences if row.channel in _EXTERNAL_WRITE_CHANNELS),
                         key=lambda row: (row.path, row.line, row.column, row.channel))
         if writes:
@@ -321,11 +330,84 @@ def _audit_code_census(context: dict[str, Any], root: Path, code: dict[str, str]
         return memo[key]
     try:
         outcome: Any = effects.audit_closed_effects(root, sorted(code), expected_source_digests=dict(code))
+        files = context.get("files")
+        if files is not None:
+            outcome = _joined_effect_audit(root, files, code, outcome)
     except (OSError, ValueError) as exc:
         outcome = str(exc) or type(exc).__name__
     if memo is not None:
         memo[key] = outcome
     return outcome
+
+
+# Agent update (Claude, 2026-12-26), not yet read by Tyler.  The owned audit above sees only
+# the owned files.  Importing an owned module also runs every parent package __init__ and
+# the import-time code of what it imports, which that audit does not count.  The joined
+# audit (the Joined closed-effect audit section below) starts from the same owned audit, adds those, and
+# discharges a blocker only by a proven summary of the code it names; its result replaces
+# the owned one, so a clean owned audit under an unproven parent package stays UNKNOWN.
+_JOINED_COMPOSERS: dict[tuple[str, str], Any] = {}
+
+
+@dataclass(frozen=True, slots=True)
+class _JoinedConsequence:
+    channel: str
+    path: str
+    line: int
+    column: int
+    operation: str
+
+
+@dataclass(frozen=True, slots=True)
+class _JoinedAudit:
+    status: str
+    blockers: tuple[str, ...]
+    consequences: tuple[_JoinedConsequence, ...]
+    sources: Any
+    evidence_digest: str
+    footprint: tuple[str, ...] = ()
+
+
+def _footprint_reference(context: dict[str, Any], root: Path, known: dict[str, str], paths: list[str],
+                         kind: str | None) -> str | None:
+    """The first reason the joined footprint cannot stand beside an owned-text scan, or None."""
+    closure = refutation._CLOSURES.get(kind) if kind is not None else None
+    if closure is None:
+        return "JOINED_FOOTPRINT_UNSCANNED:" + paths[0]
+    read = context.get("read")
+    if read is None:
+        return "JOINED_FOOTPRINT_UNREADABLE:" + paths[0]
+    pattern = refutation._identifier_pattern(closure.identifiers)
+    for path in paths:
+        try:
+            raw = read(path)
+        except OSError as exc:
+            return "JOINED_FOOTPRINT_UNREADABLE:" + path + ":" + str(exc)
+        if "sha256:" + hashlib.sha256(raw).hexdigest() != known.get(path):
+            return "JOINED_FOOTPRINT_STALE:" + path
+        try:
+            text = refutation._normalized_for_scan(raw.decode("utf-8"))
+        except UnicodeDecodeError:
+            return "JOINED_FOOTPRINT_UNREADABLE:" + path
+        match = pattern.search(text)
+        if match is not None:
+            return "JOINED_FOOTPRINT_REFERENCES:" + path + ":" + match.group(0)
+    return None
+
+
+def _joined_effect_audit(root: Path, files: dict[str, str], code: dict[str, str], owned: Any) -> Any:
+    key = (str(Path(root).resolve()), value_digest(sorted(files.items())))
+    composer = _JOINED_COMPOSERS.get(key)
+    if composer is None:
+        _JOINED_COMPOSERS.clear()
+        composer = _JOINED_COMPOSERS[key] = Composer(root, files)
+    composer._base.setdefault(tuple(sorted(code)), owned)  # the same audit over the same bytes
+    joined = composer.compose(sorted(code))
+    if joined.base_evidence_digest != owned.evidence_digest:
+        raise ValueError("JOINED_EFFECT_AUDIT_BASE_DIFFERS")
+    rows = tuple(_JoinedConsequence(*row) for row in joined.consequences)
+    return _JoinedAudit(joined.status, tuple(joined.blockers), rows, owned.sources, joined.evidence_digest,
+                        tuple(joined.footprint))
 
 
 def _census_verdict(identifier: str, kind: str, decision: dict[str, Any], owned_paths: set[str],
@@ -355,7 +437,7 @@ def _census_verdict(identifier: str, kind: str, decision: dict[str, Any], owned_
     if (verdict.code != refutation.BOUNDED_ABSENCE_CODE or receipt is None
             or receipt["status"] != refutation.CLOSURE_PASS):
         return verdict
-    blocker = _closed_effect_blocker(context, None, owned_paths)
+    blocker = _closed_effect_blocker(context, None, owned_paths, kind)
     if blocker is not None:
         # Keep the fresh receipt, so the blocker still names the bounded scan it demoted.
         return refutation.Verdict(blocker.status, blocker.code, blocker.detail, receipt=receipt)
@@ -400,7 +482,7 @@ def _non_applicability_verdict(identifier: str, kind: str, decision: dict[str, A
     )
     audited = (type(witness) is dict and basis == refutation.BASIS_EXECUTABLE_CLOSURE
                and context.get("read") is not None)
-    closed_effect = _closed_effect_blocker(context, module, owned_paths) if audited else None
+    closed_effect = _closed_effect_blocker(context, module, owned_paths, kind) if audited else None
     verdict = refutation.establish_dne_witness(
         witness, expected=expected, inventory=context["inventory"], read=context.get("read"))
     if closed_effect is not None and verdict.status != refutation.FAIL:
@@ -989,3 +1071,2402 @@ def assess_classification(rows: list[dict[str, Any]], registry: dict[str, KindCo
     if len(canonical_bytes(result)) > derived_byte_limit:
         raise ValueError("NAMESPACE_DERIVATION_OUTPUT_CAPACITY")
     return result
+
+# ======================================================================================
+# Joined (composed) closed-effect audit.
+# Compose closed-effect audits along project imports (meta-verified module summaries).
+#
+# Agent-written (Claude, 2026-12-26), not yet read by Tyler.
+#
+# ``package_original_kind_review.audit_closed_effects`` judges one explicit owned path set
+# and treats every project import outside it as a blocker.  This module reuses that exact
+# audit, unchanged, as a once-proven summary of each imported module and composes the
+# summaries:
+#
+# * A project module that an owned file imports, or whose definitions an owned file calls,
+#   is audited by the same function over its own unit: the module itself, or the whole
+#   import cycle it belongs to.  The unit's audit is bound to the census digest of every
+#   file in it.
+# * An import or call into that unit is discharged only when the unit's own composed audit
+#   is CLOSED with no blocker.  Its consequences are then carried into the importer's
+#   consequences, so a write anywhere in the unit is still a write of the importer.  The
+#   union over-approximates what any one call can do.
+# * ``getattr(value, "name"[, default])`` and ``hasattr(value, "name")`` with a literal
+#   identifier name read one named attribute, which the audit already treats as plain
+#   attribute access.  Such a blocker is discharged.  A computed name, ``setattr``,
+#   ``delattr`` and every other dynamic operation still block.  The same holds when the name
+#   is drawn from a finite set fixed in the source: a loop over a literal tuple, list or set
+#   of identifier strings, over the identifier keys of a dict literal bound once, or over
+#   ``dataclasses.fields(...)`` / ``__dataclass_fields__`` (a dataclass field name).
+#
+# * A method call on ``self`` or ``cls`` inside a project class, or on a local name bound
+#   exactly once in the same function to a call of a project class, resolves to that
+#   method's definitions: the class, its project bases and, for ``self``/``cls``, every
+#   project subclass in the census (the census is the closed world).  It is discharged only
+#   when every definition sits in the owned set or in a proven unit, no assignment anywhere
+#   in the census writes an attribute of that name, and no class on the path defines
+#   ``__getattr__``, ``__getattribute__``, ``__new__`` or a metaclass.
+#
+# * A method call on a name bound exactly once (in its function, or at module level and
+#   never rebound) to an expression of a known builtin type, a compiled ``re`` pattern or a
+#   project class is resolved by that type.  Builtin method results are typed only through
+#   ``BUILTIN_RETURN_TYPES``, a table the tests check by calling each method.  A builtin or
+#   pattern method is discharged only when the installed audit already counts it pure
+#   (``_PURE_METHODS``; the reviewed ``re.`` prefix for patterns).
+#
+# * A method call on a parameter of a project top-level function resolves through that
+#   function's callers: every census reference to the function must be a direct call, and
+#   at every call the argument for that parameter must have a type (by the rules above) for
+#   which the method resolves and is proven.  A function with no census caller stays open.
+#
+# * Importing a module runs only its top level.  An import that the module's full proof
+#   cannot discharge is discharged when the module's import-time code is proven: the same
+#   audit runs over a copy of every census module in which each function body that no
+#   import-time code can reach is replaced by ``pass``.  In that copy only attribute
+#   reads, typed builtin receivers and further imports may be discharged; any call into
+#   project code, any decorator other than ``dataclasses.dataclass``, ``property``,
+#   ``staticmethod`` and ``classmethod``, and any class whose bases are not project
+#   classes, ``object`` or builtin types stays a blocker.
+#
+# * A method call on an expression receiver (a call result, a subscript, ``(a / b)``) is
+#   handled as the base audit handles a named receiver: a method whose name the base audit
+#   maps to an effect channel (``read_bytes``, ``write_text``, ``unlink`` ...) is an
+#   accounted consequence on that channel, and a pure method on an expression of a known
+#   builtin type is pure.  Any other method on such a receiver stays a blocker.
+#
+# Receiver and caller resolution treat the census as the whole program: a subclass or a
+# caller outside it is outside this claim, as it is outside the base audit's closure.
+#
+# Nothing here widens the base audit: a blocker that is not discharged by one of the two
+# rules above is reported verbatim, and the composed result is CLOSED only when no blocker
+# remains.  The result names every discharged blocker and the unit that discharged it.
+# ======================================================================================
+import ast
+import json
+import dataclasses
+from typing import Iterable, Mapping
+
+review = effects
+SCHEMA_VERSION = "verifier-composed-closed-effect-audit-1"
+CLAIM_BOUNDARY = (
+    "Composition of the installed closed-effect audit along project imports. Each unit "
+    "is audited by the same function over exact census bytes; an escape into a unit is "
+    "discharged only when that unit's composed audit is CLOSED with no blocker, and its "
+    "consequences are carried. Literal-name getattr and hasattr read one attribute. "
+    "Receivers resolve by single-binding types, project classes and census callers, "
+    "treating the census as the whole program. Every other blocker remains."
+)
+_LITERAL_ATTRIBUTE_READS = frozenset({"getattr", "hasattr"})
+_MAX_UNITS = 4096
+
+
+@dataclass(frozen=True, slots=True)
+class Discharge:
+    blocker: str
+    rule: str
+    unit: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class ComposedEffectAudit:
+    schema_version: str
+    status: str
+    owned_paths: tuple[str, ...]
+    units: tuple[tuple[str, ...], ...]
+    consequences: tuple[tuple[str, str, int, int, str], ...]
+    discharged: tuple[Discharge, ...]
+    blockers: tuple[str, ...]
+    claim_boundary: str
+    evidence_digest: str
+    base_evidence_digest: str = ""
+    # Every census file whose code a discharge relied on, owned files included: the code
+    # that may run when the owned code runs.  A caller that scans text for a kind's
+    # boundary names scans these files too.
+    footprint: tuple[str, ...] = ()
+
+
+def _digest(value: Any) -> str:
+    raw = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("ascii")
+    return "sha256:" + hashlib.sha256(raw).hexdigest()
+
+
+def _module_path(dotted: str, census: Mapping[str, str]) -> str | None:
+    """Return the census module that defines the longest importable prefix of ``dotted``."""
+    parts = dotted.split(".")
+    for end in range(len(parts), 0, -1):
+        base = "/".join(parts[:end])
+        for prefix in ("", "src/", "lib/"):
+            for candidate in (prefix + base + ".py", prefix + base + "/__init__.py"):
+                if candidate in census:
+                    return candidate
+    return None
+
+
+def _literal_attribute_read(root: Path, blocker: str, trees: Any) -> bool:
+    """True only for DYNAMIC_EXECUTION_UNRESOLVED on getattr/hasattr with a literal name."""
+    parts = blocker.split(":")
+    if len(parts) != 5 or parts[0] != "DYNAMIC_EXECUTION_UNRESOLVED" or parts[4] not in _LITERAL_ATTRIBUTE_READS:
+        return False
+    path, line, column = parts[1], parts[2], parts[3]
+    if not (line.isdigit() and column.isdigit()):
+        return False
+    tree = trees(path) if callable(trees) else trees.get(path)
+    if tree is None:
+        return False
+    for node in ast.walk(tree):
+        if (isinstance(node, ast.Call) and node.lineno == int(line) and node.col_offset == int(column)
+                and isinstance(node.func, ast.Name) and node.func.id == parts[4]):
+            arity = (2, 3) if parts[4] == "getattr" else (2,)
+            return (len(node.args) in arity and not node.keywords
+                    and isinstance(node.args[1], ast.Constant) and type(node.args[1].value) is str
+                    and node.args[1].value.isidentifier())
+    return False
+
+
+def _escape_target(blocker: str, census: Mapping[str, str]) -> str | None:
+    """The census module an escape blocker leaves for, or None for any other blocker."""
+    kind, _, rest = blocker.partition(":")
+    if kind == "IMPORT_ESCAPES_OWNERSHIP":
+        target = rest.rsplit(":", 1)[-1]
+        return target if target in census else None
+    if kind == "CALL_TARGET_UNRESOLVED":
+        target = rest.rsplit(":", 1)[-1]
+        if target.startswith("<") or "." not in target or not target[:1].isalpha():
+            return None
+        return _module_path(target, census)
+    return None
+
+
+import re as _re
+
+PATTERN = _re.Pattern
+# Return types of builtin methods, keyed by (receiver type, method).  The tests call every
+# entry on a sample value and compare the result's type, so the table is checked, not trusted.
+BUILTIN_RETURN_TYPES: dict[tuple[type, str], type] = {
+    **{(str, m): str for m in ("strip", "lstrip", "rstrip", "lower", "upper", "casefold", "capitalize",
+                                "title", "swapcase", "replace", "format", "join", "zfill", "rjust",
+                                "ljust", "center", "expandtabs", "removeprefix", "removesuffix")},
+    **{(str, m): list for m in ("split", "rsplit", "splitlines")},
+    **{(str, m): tuple for m in ("partition", "rpartition")},
+    (str, "encode"): bytes,
+    **{(bytes, m): bytes for m in ("strip", "lstrip", "rstrip", "replace", "removeprefix", "removesuffix")},
+    **{(bytes, m): list for m in ("split", "rsplit", "splitlines")},
+    (bytes, "decode"): str, (bytes, "hex"): str,
+    (dict, "copy"): dict, (list, "copy"): list, (set, "copy"): set, (set, "union"): set,
+    (set, "intersection"): set, (frozenset, "union"): frozenset,
+}
+import collections as _collections
+
+_COLLECTION_CONSTRUCTORS: dict[str, type] = {
+    "collections.Counter": _collections.Counter, "collections.OrderedDict": _collections.OrderedDict,
+    "collections.defaultdict": _collections.defaultdict, "collections.deque": _collections.deque,
+}
+_TEXT_FILE_READS = frozenset({"read", "readline"})
+_BUILTIN_CONSTRUCTORS: dict[str, type] = {
+    "str": str, "bytes": bytes, "bytearray": bytearray, "dict": dict, "list": list, "set": set,
+    "tuple": tuple, "frozenset": frozenset,
+}
+_PATTERN_METHODS = frozenset({"match", "fullmatch", "search", "findall", "finditer", "sub", "subn", "split"})
+_ATTRIBUTE_HOOKS = frozenset({"__getattr__", "__getattribute__", "__new__"})
+
+
+@dataclass(frozen=True, slots=True)
+class _ClassInfo:
+    path: str
+    name: str
+    bases: tuple[str, ...]          # resolved dotted names of the bases
+    methods: frozenset[str]
+    hooks: bool                      # defines an attribute hook, __new__ or a metaclass
+
+
+def _module_name(path: str) -> str:
+    return review._preferred_module_name(path)
+
+
+def _import_aliases(tree: ast.AST, path: str) -> dict[str, str]:
+    """Top-level import aliases of one module, as dotted names."""
+    aliases: dict[str, str] = {}
+    for node in getattr(tree, "body", ()):
+        if isinstance(node, ast.Import):
+            for item in node.names:
+                if item.asname:
+                    aliases[item.asname] = item.name
+        elif isinstance(node, ast.ImportFrom):
+            base = review._absolute_import_name(node.module, node.level, current_path=path)
+            for item in node.names:
+                if item.name != "*":
+                    aliases[item.asname or item.name] = ".".join(filter(None, (base, item.name)))
+    return aliases
+
+
+def _parent_inits(path: str, census: Mapping[str, str]) -> list[str]:
+    """Package ``__init__.py`` files that Python runs before ``path`` itself (outermost first)."""
+    parts = PurePosixPath(path).parts
+    found = []
+    for end in range(1, len(parts)):
+        init = "/".join(parts[:end]) + "/__init__.py"
+        if init != path and init in census:
+            found.append(init)
+    return found
+
+
+def _type_checking_tests(tree: ast.Module) -> set[str]:
+    """Spellings of ``typing.TYPE_CHECKING`` in a module that never rebinds them."""
+    spellings: set[str] = set()
+    for node in tree.body:
+        if isinstance(node, ast.ImportFrom) and node.module == "typing" and node.level == 0:
+            spellings.update(a.asname or a.name for a in node.names if a.name == "TYPE_CHECKING")
+        elif isinstance(node, ast.Import):
+            spellings.update((a.asname or a.name) + ".TYPE_CHECKING" for a in node.names if a.name == "typing")
+    heads = {name.partition(".")[0] for name in spellings}
+    bindings: dict[str, int] = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del)):
+            bindings[node.id] = bindings.get(node.id, 0) + 2
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            bindings[node.name] = bindings.get(node.name, 0) + 2
+        elif isinstance(node, (ast.Global, ast.Nonlocal)):
+            for name in node.names:
+                bindings[name] = bindings.get(name, 0) + 2
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            for alias in node.names:
+                bound = alias.asname or alias.name.partition(".")[0]
+                bindings[bound] = bindings.get(bound, 0) + 1
+        elif isinstance(node, ast.Attribute) and isinstance(node.ctx, (ast.Store, ast.Del)) \
+                and node.attr == "TYPE_CHECKING":
+            return set()
+    return {name for name in spellings if bindings.get(name.partition(".")[0], 0) == 1} if heads else set()
+
+
+def _type_checking_spans(tree: ast.Module) -> list[tuple[int, int]]:
+    """Line spans of top-level ``if TYPE_CHECKING:`` bodies; they never run (their else does)."""
+    tests = _type_checking_tests(tree)
+    spans = []
+    for node in tree.body:
+        if isinstance(node, ast.If) and (_dotted(node.test) or "") in tests and node.body:
+            spans.append((node.body[0].lineno, max(getattr(n, "end_lineno", n.lineno) for n in node.body)))
+    return spans
+
+
+def _strip_type_checking(tree: ast.Module) -> ast.Module:
+    tests = _type_checking_tests(tree)
+    for node in tree.body:
+        if isinstance(node, ast.If) and (_dotted(node.test) or "") in tests:
+            node.body = [ast.Pass()]
+    return tree
+
+
+def _unconditional_bindings(tree: ast.Module) -> set[str]:
+    """Names every import of the module binds: direct top-level statements only."""
+    bound: set[str] = set()
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            bound.add(node.name)
+        elif isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            if isinstance(node, ast.AnnAssign) and node.value is None:
+                continue
+            for target in targets:
+                for sub in ast.walk(target):
+                    if isinstance(sub, ast.Name) and isinstance(sub.ctx, ast.Store):
+                        bound.add(sub.id)
+        elif isinstance(node, ast.Import):
+            bound.update(a.asname or a.name.partition(".")[0] for a in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            bound.update(a.asname or a.name for a in node.names if a.name != "*")
+    return bound
+
+
+def _cache_write_target(function: ast.FunctionDef) -> ast.AST | None:
+    """The ``globals()[name]`` subscript of a lazy ``__getattr__``'s cache write."""
+    for statement in function.body:
+        if isinstance(statement, ast.Assign) and len(statement.targets) == 1 \
+                and isinstance(statement.targets[0], ast.Subscript):
+            return statement.targets[0]
+    return None
+
+
+@dataclass(frozen=True, slots=True)
+class _ModuleGetattr:
+    """A module that defines a module-level ``__getattr__`` (PEP 562)."""
+    path: str
+    bound: frozenset[str]
+    table: Mapping[str, tuple[str, str]] | None  # lazy name -> (census module path, attribute)
+    star: tuple[str, ...] | None        # names ``from module import *`` reads, when known
+
+
+class _ClassIndex:
+    """Every top-level class of the census, its resolved bases and its method names."""
+
+    def __init__(self, root: Path, census: Mapping[str, str], trees: dict[str, ast.AST]) -> None:
+        self.by_name: dict[str, _ClassInfo] = {}
+        self.assigned_attributes: set[str] = set()
+        self.assigned_by_class: dict[str, set[str]] = {}
+        # (class, attribute) -> resolved project class of every ``self.attribute = C(...)`` in
+        # that class's methods, or "?" for any other value.
+        self.attribute_values: dict[tuple[str, str], set[str]] = {}
+        self.class_level: dict[str, set[str]] = {}
+        self.unparsed = False
+        for path in sorted(census):
+            if PurePosixPath(path).suffix != ".py":
+                continue
+            tree = trees(path)
+            if tree is None:
+                self.unparsed = True
+                continue
+            module = _module_name(path)
+            aliases = _import_aliases(tree, path)
+            local = {n.name for n in tree.body if isinstance(n, ast.ClassDef)}
+            for node in tree.body:
+                if not isinstance(node, ast.ClassDef):
+                    continue
+                bases = []
+                for base in node.bases:
+                    dotted = _dotted(base)
+                    if dotted is None:
+                        bases.append("<unresolved>")
+                        continue
+                    head, _, tail = dotted.partition(".")
+                    if head in local and not tail:
+                        bases.append(module + "." + head)
+                    elif head in aliases:
+                        bases.append(".".join(filter(None, (aliases[head], tail))))
+                    else:
+                        bases.append(dotted)
+                methods = frozenset(item.name for item in node.body
+                                    if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)))
+                class_assigned = {t.id for item in node.body if isinstance(item, (ast.Assign, ast.AnnAssign))
+                                  for t in (item.targets if isinstance(item, ast.Assign) else [item.target])
+                                  if isinstance(t, ast.Name)}
+                decorators_ok = all(
+                    ".".join(filter(None, (aliases.get((_dotted(d.func if isinstance(d, ast.Call) else d) or "")
+                                                       .partition(".")[0], ""),
+                                           (_dotted(d.func if isinstance(d, ast.Call) else d) or "").partition(".")[2])))
+                    in ("dataclasses.dataclass",)
+                    or (_dotted(d.func if isinstance(d, ast.Call) else d) or "") == "dataclasses.dataclass"
+                    for d in node.decorator_list)
+                hooks = bool(methods & _ATTRIBUTE_HOOKS) or any(k.arg == "metaclass" for k in node.keywords) \
+                    or bool(methods & class_assigned) or not decorators_ok
+                self.by_name[module + "." + node.name] = _ClassInfo(path, node.name, tuple(bases), methods, hooks)
+                self.class_level[module + "." + node.name] = class_assigned | set(methods)
+            owner_of: dict[int, str] = {}
+            for node in tree.body:
+                if isinstance(node, ast.ClassDef):
+                    for method in node.body:
+                        if isinstance(method, (ast.FunctionDef, ast.AsyncFunctionDef)) and method.args.args:
+                            first = method.args.args[0].arg
+                            for sub in ast.walk(method):
+                                if isinstance(sub, ast.Attribute) and isinstance(sub.value, ast.Name) \
+                                        and sub.value.id == first and isinstance(sub.ctx, (ast.Store, ast.Del)):
+                                    owner_of[id(sub)] = module + "." + node.name
+            for item in ast.walk(tree):
+                targets = []
+                if isinstance(item, ast.Assign):
+                    targets = item.targets
+                elif isinstance(item, (ast.AugAssign, ast.AnnAssign)):
+                    targets = [item.target]
+                elif isinstance(item, ast.Delete):
+                    targets = item.targets
+                for target in targets:
+                    for sub in ast.walk(target):
+                        if isinstance(sub, ast.Attribute) and isinstance(sub.ctx, (ast.Store, ast.Del)):
+                            owner = owner_of.get(id(sub))
+                            if owner is not None and sub is target:
+                                # self.m = ... in a method: only that class family's instances.
+                                self.assigned_by_class.setdefault(owner, set()).add(sub.attr)
+                                value = item.value if isinstance(item, (ast.Assign, ast.AnnAssign)) else None
+                                kind = "?"
+                                if isinstance(value, ast.Call) and len(targets) == 1:
+                                    dotted = _dotted(value.func) or ""
+                                    head, _, tail = dotted.partition(".")
+                                    if head in local and not tail:
+                                        kind = module + "." + head
+                                    elif head in aliases:
+                                        kind = ".".join(filter(None, (aliases[head], tail)))
+                                self.attribute_values.setdefault((owner, sub.attr), set()).add(kind)
+                            else:
+                                self.assigned_attributes.add(sub.attr)
+                        elif isinstance(sub, ast.Subscript) and isinstance(sub.ctx, (ast.Store, ast.Del)) \
+                                and isinstance(sub.slice, ast.Constant) and type(sub.slice.value) is str and (
+                                    (isinstance(sub.value, ast.Attribute) and sub.value.attr == "__dict__")
+                                    or (isinstance(sub.value, ast.Call) and _dotted(sub.value.func) == "vars")):
+                            self.assigned_attributes.add(sub.slice.value)
+                # setattr, delattr, object.__setattr__, monkeypatch.setattr ... with a literal name.
+                if (isinstance(item, ast.Call) and (_dotted(item.func) or "").rpartition(".")[2] in (
+                        "setattr", "delattr", "__setattr__", "__delattr__") and len(item.args) >= 2
+                        and isinstance(item.args[1], ast.Constant) and type(item.args[1].value) is str):
+                    self.assigned_attributes.add(item.args[1].value)
+        self.subclasses: dict[str, set[str]] = {}
+        for name, info in self.by_name.items():
+            for base in info.bases:
+                self.subclasses.setdefault(base, set()).add(name)
+
+    def mro_project(self, name: str) -> list[str] | None:
+        """Project classes from ``name`` up its bases; None if any base is unknown or hooked."""
+        seen: list[str] = []
+        todo = [name]
+        while todo:
+            current = todo.pop()
+            if current in seen:
+                continue
+            info = self.by_name.get(current)
+            if info is None:
+                if current == "object" or current in review._PURE_BUILTIN_TYPES:
+                    continue
+                return None
+            if info.hooks:
+                return None
+            seen.append(current)
+            todo.extend(info.bases)
+        return seen
+
+    def all_subclasses(self, name: str) -> set[str]:
+        found: set[str] = set()
+        todo = [name]
+        while todo:
+            for sub in self.subclasses.get(todo.pop(), ()):
+                if sub not in found:
+                    found.add(sub)
+                    todo.append(sub)
+        return found
+
+    def definitions(self, name: str, method: str, *, open_world: bool,
+                    sites: set[tuple[str, str]] | None = None) -> list[str] | None:
+        """Paths that define ``method`` for an instance of ``name`` (and subclasses if open)."""
+        if method in self.assigned_attributes or method.startswith("__") or self.unparsed:
+            return None
+        classes = [name] + (sorted(self.all_subclasses(name)) if open_world else [])
+        paths: list[str] = []
+        for cls in classes:
+            chain = self.mro_project(cls)
+            if chain is None:
+                return None
+            if any(method in self.assigned_by_class.get(c, ()) for c in chain):
+                return None
+            owners = [c for c in chain if method in self.by_name[c].methods]
+            if not owners:
+                return None
+            paths.extend(self.by_name[c].path for c in owners)
+            if sites is not None:
+                sites.update((self.by_name[c].path, self.by_name[c].name + "." + method) for c in owners)
+        return sorted(set(paths))
+
+
+def _dotted(node: ast.AST) -> str | None:
+    parts = []
+    while isinstance(node, ast.Attribute):
+        parts.append(node.attr)
+        node = node.value
+    if isinstance(node, ast.Name):
+        parts.append(node.id)
+        return ".".join(reversed(parts))
+    return None
+
+
+def _enclosing(tree: ast.AST, line: int) -> tuple[ast.ClassDef | None, ast.AST | None]:
+    """Innermost top-level class and function around ``line``."""
+    cls = func = None
+    for node in getattr(tree, "body", ()):
+        if isinstance(node, ast.ClassDef) and node.lineno <= line <= (node.end_lineno or node.lineno):
+            cls = node
+            for item in node.body:
+                if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)) \
+                        and item.lineno <= line <= (item.end_lineno or item.lineno):
+                    func = item
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) \
+                and node.lineno <= line <= (node.end_lineno or node.lineno):
+            func = node
+    return cls, func
+
+
+def _bound_once_to_class_call(func: ast.AST, name: str) -> ast.Call | None:
+    """The single binding of ``name`` in ``func`` if it is ``name = Something(...)``."""
+    if any(a.arg == name for a in (*func.args.posonlyargs, *func.args.args, *func.args.kwonlyargs)) \
+            or (func.args.vararg and func.args.vararg.arg == name) or (func.args.kwarg and func.args.kwarg.arg == name):
+        return None
+    bindings = []
+    for node in ast.walk(func):
+        if isinstance(node, (ast.Global, ast.Nonlocal)) and name in node.names:
+            return None
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)) and node is not func:
+            # A nested scope may rebind or capture the name; stay conservative.
+            if any(isinstance(sub, ast.Name) and sub.id == name for sub in ast.walk(node)):
+                return None
+        if isinstance(node, ast.Name) and node.id == name and isinstance(node.ctx, (ast.Store, ast.Del)):
+            bindings.append(node)
+        if isinstance(node, ast.arg) and node.arg == name and node is not func:
+            return None
+    if len(bindings) != 1:
+        return None
+    for node in ast.walk(func):
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and node.targets[0] is bindings[0] \
+                and isinstance(node.value, ast.Call):
+            return node.value
+    return None
+
+
+def _single_binding(scope: ast.AST, name: str, *, module_level: bool) -> ast.AST | None:
+    """The value bound to ``name`` when ``scope`` binds it exactly once by ``name = value``."""
+    if not module_level:
+        args = scope.args
+        if any(a.arg == name for a in (*args.posonlyargs, *args.args, *args.kwonlyargs)) \
+                or (args.vararg and args.vararg.arg == name) or (args.kwarg and args.kwarg.arg == name):
+            return None
+    stores = []
+    for node in ast.walk(scope):
+        if isinstance(node, (ast.Global, ast.Nonlocal)) and name in node.names:
+            if not module_level:
+                return None
+            return None
+        if not module_level and isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)) \
+                and node is not scope and any(isinstance(sub, ast.Name) and sub.id == name for sub in ast.walk(node)):
+            return None
+        if isinstance(node, ast.Name) and node.id == name and isinstance(node.ctx, (ast.Store, ast.Del)):
+            stores.append(node)
+        if isinstance(node, ast.arg) and node.arg == name and (module_level or node is not scope):
+            if not module_level:
+                return None
+        if isinstance(node, (ast.Import, ast.ImportFrom)) and any((a.asname or a.name.split(".")[0]) == name
+                                                                  for a in node.names):
+            return None
+    if len(stores) != 1:
+        return None
+    body = scope.body if module_level else list(ast.walk(scope))
+    for node in (body if module_level else body):
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and node.targets[0] is stores[0]:
+            return node.value
+    return None
+
+
+class _Types:
+    """Conservative single-binding types for one module."""
+
+    def __init__(self, tree: ast.AST, path: str, index: "_ClassIndex", functions: Any = None) -> None:
+        self.tree, self.path, self.index, self.functions = tree, path, index, functions
+        self.aliases = _import_aliases(tree, path)
+        self.module = _module_name(path)
+
+    def _resolved(self, dotted: str) -> str:
+        head, _, tail = dotted.partition(".")
+        if head in self.aliases:
+            return ".".join(filter(None, (self.aliases[head], tail)))
+        if not tail and any(isinstance(n, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == head
+                            for n in self.tree.body):
+            return self.module + "." + head
+        return dotted
+
+    def _function_return(self, resolved: str, depth: int) -> Any:
+        """The one type every ``return`` of a project top-level function yields (or None).
+
+        A path that falls off the end yields None; a method call on None only raises,
+        so for effect resolution "T or None" is typed as T.  Generators, coroutines and
+        decorated functions are not typed.
+        """
+        resolver = self.functions
+        if resolver is None or depth > 6:
+            return None
+        found = resolver(resolved)
+        if found is None:
+            return None
+        path, tree, func = found
+        if func.decorator_list or isinstance(func, ast.AsyncFunctionDef) \
+                or any(isinstance(n, (ast.Yield, ast.YieldFrom)) for n in ast.walk(func)):
+            return None
+        returns = [n for n in ast.walk(func) if isinstance(n, ast.Return)
+                   and not any(isinstance(inner, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda))
+                               and inner is not func and n in ast.walk(inner) for inner in ast.walk(func))]
+        if not returns or any(r.value is None for r in returns):
+            return None
+        other = self if path == self.path else _Types(tree, path, self.index, self.functions)
+        kinds = {other.of(r.value, func, depth + 2) for r in returns}
+        if len(kinds) != 1:
+            return None
+        kind = kinds.pop()
+        return kind if isinstance(kind, type) or kind is PATTERN else None
+
+    def _text_file(self, func: ast.AST, name: str, use: ast.AST | None = None) -> bool:
+        """True when ``name`` is a text-mode ``with open(path[, mode]) as name`` file at ``use``.
+
+        Either that ``with`` is ``name``'s only binding in the function, or ``use`` sits in
+        the body of such a ``with`` that never rebinds ``name``.
+        """
+        if "open" in self.aliases or any(
+                isinstance(n, (ast.FunctionDef, ast.ClassDef)) and n.name == "open" for n in self.tree.body) \
+                or any(isinstance(n, (ast.Global, ast.Nonlocal)) and name in n.names for n in ast.walk(func)):
+            return False
+        stores = [n for n in ast.walk(func) if isinstance(n, ast.Name) and n.id == name
+                  and isinstance(n.ctx, (ast.Store, ast.Del))]
+
+        def text_mode(call: ast.Call) -> bool:
+            mode = call.args[1] if len(call.args) > 1 else next(
+                (k.value for k in call.keywords if k.arg == "mode"), None)
+            return mode is None or (isinstance(mode, ast.Constant) and type(mode.value) is str
+                                    and "b" not in mode.value)
+
+        for node in ast.walk(func):
+            if not isinstance(node, (ast.With, ast.AsyncWith)):
+                continue
+            for item in node.items:
+                if not (isinstance(item.optional_vars, ast.Name) and item.optional_vars.id == name
+                        and isinstance(item.context_expr, ast.Call)
+                        and isinstance(item.context_expr.func, ast.Name) and item.context_expr.func.id == "open"):
+                    continue
+                if len(stores) == 1 and item.optional_vars is stores[0]:
+                    return text_mode(item.context_expr)
+                if use is None:
+                    continue
+                inside = [n for statement in node.body for n in ast.walk(statement)]
+                if any(n is use for n in inside) and not any(
+                        (isinstance(n, ast.Name) and n.id == name and isinstance(n.ctx, (ast.Store, ast.Del)))
+                        or isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef))
+                        for n in inside) and node.items.index(item) == len(node.items) - 1:
+                    return text_mode(item.context_expr)
+        return False
+
+    _ELEMENTS = {(str, "split"): str, (str, "rsplit"): str, (str, "splitlines"): str,
+                 (bytes, "split"): bytes, (bytes, "rsplit"): bytes, (bytes, "splitlines"): bytes}
+
+    def _loop_element(self, func: ast.AST, name: str, depth: int) -> Any:
+        """Element type when ``name``'s only binding is a loop target over a typed split."""
+        stores = [n for n in ast.walk(func) if isinstance(n, ast.Name) and n.id == name
+                  and isinstance(n.ctx, (ast.Store, ast.Del))]
+        if len(stores) != 1 or any(isinstance(n, (ast.Global, ast.Nonlocal)) and name in n.names
+                                   for n in ast.walk(func)):
+            return None
+        for node in ast.walk(func):
+            if isinstance(node, (ast.For, ast.comprehension)) and node.target is stores[0]:
+                source = node.iter
+                if isinstance(source, ast.Call) and isinstance(source.func, ast.Attribute):
+                    receiver = self.of(source.func.value, func, depth + 1)
+                    if isinstance(receiver, type):
+                        return self._ELEMENTS.get((receiver, source.func.attr))
+        return None
+
+    def of(self, node: ast.AST, func: ast.AST | None, depth: int = 0) -> Any:
+        if depth > 8:
+            return None
+        if isinstance(node, ast.Constant):
+            return type(node.value) if type(node.value) in (str, bytes) else None
+        if isinstance(node, ast.JoinedStr):
+            return str
+        literal = {ast.List: list, ast.ListComp: list, ast.Dict: dict, ast.DictComp: dict,
+                   ast.Set: set, ast.SetComp: set, ast.Tuple: tuple}
+        if type(node) in literal:
+            return literal[type(node)]
+        if isinstance(node, ast.IfExp):
+            left, right = self.of(node.body, func, depth + 1), self.of(node.orelse, func, depth + 1)
+            return left if left is not None and left == right else None
+        if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Mod)):
+            left = self.of(node.left, func, depth + 1)
+            if left is str and (isinstance(node.op, ast.Mod) or self.of(node.right, func, depth + 1) is str):
+                return str
+            return None
+        if isinstance(node, ast.Name):
+            value = None
+            if func is not None:
+                value = _single_binding(func, node.id, module_level=False)
+                if value is None:
+                    element = self._loop_element(func, node.id, depth)
+                    if element is not None:
+                        return element
+                if value is None and any(isinstance(sub, ast.Name) and sub.id == node.id
+                                         and isinstance(sub.ctx, (ast.Store, ast.Del)) for sub in ast.walk(func)):
+                    return None
+                if value is None and any(a.arg == node.id for a in ast.walk(func) if isinstance(a, ast.arg)):
+                    return None
+            if value is None:
+                value = _single_binding(self.tree, node.id, module_level=True)
+                if value is None or node.id in self.index.assigned_attributes:
+                    return None
+                return self.of(value, None, depth + 1)
+            return self.of(value, func, depth + 1)
+        if isinstance(node, ast.Call):
+            dotted = _dotted(node.func)
+            if dotted is not None and "." not in dotted and dotted in _BUILTIN_CONSTRUCTORS \
+                    and dotted not in self.aliases and not any(
+                        isinstance(n, (ast.FunctionDef, ast.ClassDef)) and n.name == dotted for n in self.tree.body):
+                return _BUILTIN_CONSTRUCTORS[dotted]
+            if dotted is not None:
+                resolved = self._resolved(dotted)
+                if resolved == "re.compile" and dotted.partition(".")[0] in self.aliases | {"re": "re"} \
+                        and self.aliases.get(dotted.partition(".")[0], "re") == "re":
+                    return PATTERN
+                if resolved == "json.dumps":
+                    return str
+                if resolved in _COLLECTION_CONSTRUCTORS and dotted.partition(".")[0] in self.aliases | {"collections": ""}:
+                    if dotted.partition(".")[0] == "collections" and "collections" in self.aliases \
+                            and self.aliases["collections"] != "collections":
+                        return None
+                    return _COLLECTION_CONSTRUCTORS[resolved]
+                if resolved in self.index.by_name and self.index.mro_project(resolved) is not None:
+                    return ("class", resolved)
+                returned = self._function_return(resolved, depth)
+                if returned is not None:
+                    return returned
+            if isinstance(node.func, ast.Attribute):
+                if node.func.attr in _TEXT_FILE_READS and isinstance(node.func.value, ast.Name) and func is not None \
+                        and self._text_file(func, node.func.value.id, node):
+                    return str
+                receiver = self.of(node.func.value, func, depth + 1)
+                if isinstance(receiver, type):
+                    return BUILTIN_RETURN_TYPES.get((receiver, node.func.attr))
+        return None
+
+
+_CLASS_CREATION_HOOKS = frozenset({"__init_subclass__", "__set_name__", "__class_getitem__", "__prepare__",
+                                   "__mro_entries__"})
+_IMPORT_TIME_DECORATORS = frozenset({"property", "staticmethod", "classmethod", "dataclasses.dataclass"})
+
+
+class _ImportTimeStrip(ast.NodeTransformer):
+    """Replace the body of every function that import-time code cannot reach with ``pass``."""
+
+    def __init__(self, keep: set[str]) -> None:
+        self.keep = keep
+        self.depth = 0
+        self.metaclasses: set[str] = set()
+
+    def visit_FunctionDef(self, node: ast.AST) -> ast.AST:
+        if (self.depth == 0 and node.name in self.keep) or (self.depth > 0 and node.name in _CLASS_CREATION_HOOKS):
+            return node
+        node.decorator_list = [self.visit(d) for d in node.decorator_list]
+        node.args = self.visit(node.args)
+        node.body = [ast.Pass()]
+        return node
+
+    visit_AsyncFunctionDef = visit_FunctionDef
+
+    def visit_ClassDef(self, node: ast.ClassDef) -> ast.AST:
+        if node.name in self.keep or any((_dotted(b) or "") in ("type",) or (_dotted(b) or "") in self.metaclasses
+                                         for b in node.bases):
+            self.metaclasses.add(node.name) if any((_dotted(b) or "") == "type" or (_dotted(b) or "") in self.metaclasses
+                                                   for b in node.bases) else None
+            return node
+        self.depth += 1
+        try:
+            return self.generic_visit(node)
+        finally:
+            self.depth -= 1
+
+
+# Constructors that store their arguments and never call them.  A later call through
+# what they hold is a call on a subscript or attribute, which the audit itself flags.
+_INERT_CONSTRUCTORS = frozenset({
+    "dict", "list", "tuple", "set", "frozenset", "types.MappingProxyType", "typing.TypeVar",
+    "typing.NewType", "typing.cast",
+})
+
+
+def _inert_spellings(tree: ast.Module) -> set[str]:
+    """How the module spells each inert constructor, when that spelling is bound only once."""
+    counts: dict[str, int] = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del)):
+            counts[node.id] = counts.get(node.id, 0) + 2
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            counts[node.name] = counts.get(node.name, 0) + 2
+        elif isinstance(node, ast.arg):
+            counts[node.arg] = counts.get(node.arg, 0) + 2
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            for alias in node.names:
+                key = alias.asname or alias.name.partition(".")[0]
+                counts[key] = counts.get(key, 0) + 1
+    spellings = {name for name in ("dict", "list", "tuple", "set", "frozenset") if name not in counts}
+    for node in tree.body:
+        if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module in ("types", "typing"):
+            for alias in node.names:
+                bound = alias.asname or alias.name
+                if node.module + "." + alias.name in _INERT_CONSTRUCTORS and counts.get(bound) == 1:
+                    spellings.add(bound)
+        elif isinstance(node, ast.Import):
+            for alias in node.names:
+                bound = alias.asname or alias.name
+                if alias.name in ("types", "typing") and counts.get(bound) == 1:
+                    spellings.update(bound + "." + c.partition(".")[2] for c in _INERT_CONSTRUCTORS
+                                     if c.startswith(alias.name + "."))
+    return spellings
+
+
+def _import_time_keep(tree: ast.Module) -> set[str]:
+    """Top-level functions and classes that the module's import-time code can reach."""
+    top = {n.name: n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))}
+    inert = _inert_spellings(tree)
+
+    def loads(node: ast.AST, *, skip_bodies: bool) -> set[str]:
+        """Names that import-time code may run: call targets, call arguments, decorators, bases.
+
+        Inside a kept body every name counts, since that body itself runs.
+        """
+        names: set[str] = set()
+        todo = [(node, not skip_bodies)]
+        while todo:
+            current, running = todo.pop()
+            if skip_bodies and isinstance(current, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                todo.extend((d, True) for d in current.decorator_list)
+                todo.extend((d, True) for d in current.args.defaults)
+                todo.extend((d, True) for d in current.args.kw_defaults if d is not None)
+                continue
+            if isinstance(current, ast.ClassDef):
+                # A plain-name base runs nothing of its own when subclassed: its class-creation
+                # hooks are kept for every class and metaclasses are kept whole.  A computed
+                # base expression does run.
+                todo.extend((d, True) for d in current.decorator_list)
+                todo.extend((b, not isinstance(b, (ast.Name, ast.Attribute))) for b in current.bases)
+                todo.extend((k.value, True) for k in current.keywords)
+                todo.extend((child, running) for child in current.body)
+                continue
+            if isinstance(current, ast.Call):
+                todo.append((current.func, True))
+                stores = (_dotted(current.func) or "") in inert
+                # A name handed to an inert constructor is stored, not run; calls nested in
+                # its arguments still run.
+                todo.extend((a, running or not stores) for a in current.args)
+                todo.extend((k.value, running or not stores) for k in current.keywords)
+                continue
+            if isinstance(current, ast.Name) and running:
+                names.add(current.id)
+            todo.extend((child, running) for child in ast.iter_child_nodes(current))
+        return names
+
+    keep: set[str] = set()
+    # A module-level __getattr__ (PEP 562) runs when another module reads a name this
+    # module does not bind; Composer._getattr_triggers accounts for it at those readers.
+    frontier: set[str] = set()
+    for statement in tree.body:
+        frontier |= loads(statement, skip_bodies=True)
+    while frontier:
+        name = frontier.pop()
+        if name in top and name not in keep:
+            keep.add(name)
+            frontier |= loads(top[name], skip_bodies=False)
+    return keep
+
+
+class Composer:
+    """One composition context: units are audited once per exact census digest set."""
+
+    def __init__(self, root: str | Path, census: Mapping[str, str], *, import_time: bool = False) -> None:
+        self.root = Path(root).resolve(strict=True)
+        self.census = dict(census)
+        self.import_time = import_time
+        self._import_world: "Composer | None" = None
+        self._base: dict[tuple[str, ...], review.ClosedEffectAudit] = {}
+        self._composed: dict[tuple[str, ...], ComposedEffectAudit] = {}
+        self._trees: dict[str, ast.AST] = {}
+        self._edges: dict[str, frozenset[str]] = {}
+        self._unit_of: dict[str, tuple[str, ...]] = {}
+        self._classes: _ClassIndex | None = None
+        self._sites: set[tuple[str, str]] = set()
+        self._summaries: dict[tuple[str, str], tuple[bool, frozenset] | None] = {}
+        self._spans: dict[str, dict[str, tuple[int, int]]] = {}
+        self._real: "Composer | None" = None   # the full-source composer, for the import world
+        self._world_trees: dict[str, ast.AST] | None = None  # import world: stripped trees
+        self._kept: dict[str, frozenset[str]] = {}  # import world: top-level names kept whole
+        self._frames: list[set[str]] = []          # open footprints, shared with the import world
+        self._summary_fp: dict[tuple[str, str], frozenset[str]] = {}
+
+    def import_world(self) -> "Composer":
+        """The import-time view of the census, held in memory.
+
+        Every census module whose bytes match its digest is parsed afresh, its
+        ``if TYPE_CHECKING:`` bodies are emptied and every function body that its
+        import-time code cannot reach is replaced by ``pass``.  The same base audit
+        steps then run over these trees; nothing is written to disk.
+        """
+        if self._import_world is None:
+            census: dict[str, str] = {}
+            kept: dict[str, frozenset[str]] = {}
+            trees: dict[str, ast.AST] = {}
+            for path, digest in sorted(self.census.items()):
+                if not path.endswith(".py"):
+                    continue
+                try:
+                    raw = (self.root / path).read_bytes()
+                except OSError:
+                    continue
+                if "sha256:" + hashlib.sha256(raw).hexdigest() != digest:
+                    continue  # a module whose bytes differ from the census has no import-time view
+                try:
+                    tree = ast.parse(raw, filename=path)
+                except (SyntaxError, ValueError):
+                    continue
+                tree = _strip_type_checking(tree)
+                keep = _import_time_keep(tree)
+                kept[path] = frozenset(keep)
+                trees[path] = ast.fix_missing_locations(_ImportTimeStrip(keep).visit(tree))
+                census[path] = digest
+            world = Composer(self.root, census, import_time=True)
+            world._trees = trees
+            world._world_trees = trees
+            # A lazy table is read from the real source, where __getattr__ keeps its body.
+            world._module_getattr = self._module_getattr  # type: ignore[method-assign]
+            world._real = self
+            world._kept = kept
+            world._frames = self._frames
+            self._import_world = world
+        return self._import_world
+
+    def _import_time_blockers(self, path: str) -> list[str]:
+        """Decorators and class bases that run code at import time and are not proven."""
+        tree = self._tree(path)
+        if tree is None:
+            return ["IMPORT_TIME_SOURCE_UNPARSED:" + path]
+        aliases = _import_aliases(tree, path)
+        index = self.classes()
+        module = _module_name(path)
+        found = []
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                for decorator in node.decorator_list:
+                    dotted = _dotted(decorator.func if isinstance(decorator, ast.Call) else decorator) or ""
+                    head, _, tail = dotted.partition(".")
+                    resolved = ".".join(filter(None, (aliases.get(head, head), tail)))
+                    if resolved in _IMPORT_TIME_DECORATORS or dotted in _IMPORT_TIME_DECORATORS:
+                        continue
+                    if head in aliases and _module_path(resolved.rpartition(".")[0] or resolved, self.census):
+                        # A project decorator from another module: its body is stripped there.
+                        found.append(f"IMPORT_TIME_DECORATOR_UNRESOLVED:{path}:{decorator.lineno}:{dotted}")
+            if isinstance(node, ast.ClassDef):
+                for keyword in node.keywords:
+                    dotted = _dotted(keyword.value) or ""
+                    head, _, tail = dotted.partition(".")
+                    if keyword.arg == "metaclass" and head in aliases:
+                        target = ".".join(filter(None, (aliases[head], tail)))
+                        if _module_path(target.rpartition(".")[0] or target, self.census):
+                            found.append(f"IMPORT_TIME_METACLASS_UNRESOLVED:{path}:{node.lineno}:{dotted}")
+        return found
+
+    def classes(self) -> _ClassIndex:
+        if self._classes is None:
+            self._classes = _ClassIndex(self.root, self.census, self._tree)
+        return self._classes
+
+    def _audit(self, paths: tuple[str, ...]) -> review.ClosedEffectAudit:
+        if paths not in self._base:
+            if self._world_trees is not None:
+                self._base[paths] = self._audit_world(paths)
+            else:
+                self._base[paths] = review.audit_closed_effects(
+                    self.root, paths, expected_source_digests={p: self.census[p] for p in paths})
+        return self._base[paths]
+
+    def _audit_world(self, paths: tuple[str, ...]) -> review.ClosedEffectAudit:
+        """The base audit's own steps over the import-time trees of ``paths``."""
+        selected = review._normalize_effect_paths(paths)
+        trees = {p: self._world_trees[p] for p in selected if p in self._world_trees}
+        blockers: set[str] = {"IMPORT_TIME_SOURCE_UNAVAILABLE:" + p for p in selected if p not in trees}
+        imports, aliases, import_blockers = review._resolve_imports(self.root, trees, selected)
+        blockers.update(import_blockers)
+        public, definitions, simple = review._definition_inventory(trees)
+        calls, consequences, call_blockers = review._call_and_consequence_inventory(
+            trees, aliases, definitions, simple)
+        blockers.update(call_blockers)
+        sources = tuple(review.EffectSourceEvidence(path=p, sha256=self.census[p], byte_count=0)
+                        for p in selected if p in trees)
+        return review._seal_effect_audit(owned_paths=selected, sources=sources, imports=imports,
+                                         public_definitions=public, calls=calls,
+                                         consequences=consequences, blockers=blockers)
+
+    def _module_edges(self, path: str) -> frozenset[str]:
+        if path not in self._edges:
+            audit = self._audit((path,))
+            edges = {target for blocker in audit.blockers
+                     if (target := _escape_target(blocker, self.census)) is not None and target != path}
+            if self.import_time:
+                # Importing a module first runs every parent package __init__.
+                edges.update(_parent_inits(path, self.census))
+            self._edges[path] = frozenset(edges)
+        return self._edges[path]
+
+    def unit(self, path: str) -> tuple[str, ...]:
+        """The strongly connected import component that contains ``path`` (Tarjan, iterative)."""
+        if path in self._unit_of:
+            return self._unit_of[path]
+        index: dict[str, int] = {}
+        low: dict[str, int] = {}
+        stack: list[str] = []
+        on_stack: set[str] = set()
+        counter = 0
+        work = [(path, iter(sorted(self._module_edges(path))))]
+        index[path] = low[path] = counter; counter += 1
+        stack.append(path); on_stack.add(path)
+        while work:
+            node, edges = work[-1]
+            advanced = False
+            for target in edges:
+                if target in self._unit_of:
+                    continue
+                if target not in index:
+                    if len(index) >= _MAX_UNITS:
+                        raise ValueError("COMPOSED_EFFECT_UNIT_BOUND")
+                    index[target] = low[target] = counter; counter += 1
+                    stack.append(target); on_stack.add(target)
+                    work.append((target, iter(sorted(self._module_edges(target)))))
+                    advanced = True
+                    break
+                if target in on_stack:
+                    low[node] = min(low[node], index[target])
+            if advanced:
+                continue
+            work.pop()
+            if work:
+                parent = work[-1][0]
+                low[parent] = min(low[parent], low[node])
+            if low[node] == index[node]:
+                members = []
+                while True:
+                    member = stack.pop(); on_stack.discard(member); members.append(member)
+                    if member == node:
+                        break
+                unit = tuple(sorted(members))
+                for member in unit:
+                    self._unit_of[member] = unit
+        return self._unit_of[path]
+
+    def _tree(self, path: str) -> ast.AST | None:
+        if self._world_trees is not None:
+            return self._world_trees.get(path)
+        tree = self._trees.get(path)
+        if tree is None:
+            if path not in self.census:
+                return None
+            try:
+                raw = (self.root / path).read_bytes()
+                # Every rule reads the same bytes the census names, or nothing.
+                if "sha256:" + hashlib.sha256(raw).hexdigest() != self.census[path]:
+                    return None
+                tree = ast.parse(raw, filename=path)
+            except (OSError, SyntaxError, ValueError):
+                return None
+            self._trees[path] = tree
+        return tree
+
+    def _receiver_call(self, blocker: str) -> tuple[str, ast.AST, ast.AST | None, ast.Call] | None:
+        parts = blocker.split(":")
+        if not (parts[0] == "CALL_TARGET_UNRESOLVED" and len(parts) == 5 and parts[4].count(".") == 1
+                and not parts[4].startswith("<") and parts[2].isdigit() and parts[3].isdigit()):
+            return None
+        path = parts[1]
+        if path not in self.census:
+            return None
+        tree = self._tree(path)
+        if tree is None:
+            return None
+        _cls, func = _enclosing(tree, int(parts[2]))
+        for node in ast.walk(func if func is not None else tree):
+            if (isinstance(node, ast.Call) and node.lineno == int(parts[2]) and node.col_offset == int(parts[3])
+                    and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name)
+                    and node.func.value.id + "." + node.func.attr == parts[4]):
+                return path, tree, func, node
+        return None
+
+    def _function_def(self, dotted: str) -> tuple[str, ast.AST, ast.AST] | None:
+        """The census path, tree and top-level ``def`` that ``dotted`` names, if exactly one."""
+        memo = self.__dict__.setdefault("_function_memo", {})
+        if dotted not in memo:
+            memo[dotted] = self._function_def_uncached(dotted)
+        return memo[dotted]
+
+    def _function_def_uncached(self, dotted: str) -> tuple[str, ast.AST, ast.AST] | None:
+        module, _, name = dotted.rpartition(".")
+        if not module or not name:
+            return None
+        path = _module_path(module, self.census)
+        if path is None or _module_name(path) != module and module not in review._module_names(path):
+            return None
+        tree = self._tree(path)
+        if tree is None:
+            return None
+        defs = [n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == name]
+        rebound = [n for n in ast.walk(tree) if isinstance(n, ast.Name) and n.id == name
+                   and isinstance(n.ctx, (ast.Store, ast.Del))]
+        if len(defs) != 1 or rebound or name in self.classes().assigned_attributes:
+            return None
+        return path, tree, defs[0]
+
+    def _only_called_or_reexported(self, blocker: str) -> bool:
+        """True when the names an escaping import binds are used only as direct call targets.
+
+        A direct call into the module is a separate CALL_TARGET blocker that needs the full
+        proof.  Any other use (a decorator, a callback, a stored reference) could run the
+        module's code without one, so it keeps the import open.
+        """
+        parts = blocker.split(":")
+        if len(parts) != 4 or not parts[2].isdigit():
+            return False
+        path, line = parts[1], int(parts[2])
+        tree = self._tree(path)
+        if tree is None:
+            return False
+        bound: set[str] = set()
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.Import, ast.ImportFrom)) and node.lineno == line:
+                for item in node.names:
+                    if item.name == "*":
+                        return False
+                    bound.add(item.asname or item.name.partition(".")[0])
+        if not bound:
+            return False
+        parents = {child: parent for parent in ast.walk(tree) for child in ast.iter_child_nodes(parent)}
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Name) and node.id in bound:
+                if not isinstance(node.ctx, ast.Load):
+                    return False
+                current, parent = node, parents.get(node)
+                while isinstance(parent, ast.Attribute) and parent.value is current:
+                    current, parent = parent, parents.get(parent)
+                if not (isinstance(parent, ast.Call) and parent.func is current):
+                    return False
+        return True
+
+    # -- PEP 562 module __getattr__ -------------------------------------------------------
+
+    def _module_getattr(self, path: str) -> _ModuleGetattr | None:
+        """The module-level ``__getattr__`` of ``path``, or None when it defines none."""
+        cache = self.__dict__.setdefault("_getattr_cache", {})
+        if path in cache:
+            return cache[path]
+        cache[path] = None
+        tree = self._tree(path)
+        if tree is None or not any(isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == "__getattr__"
+                                   for n in getattr(tree, "body", ())):
+            if tree is None:
+                cache[path] = _ModuleGetattr(path, frozenset(), None, None)
+            return cache[path]
+        bound = _unconditional_bindings(tree)
+        table = self._lazy_table(tree, path)
+        star: tuple[str, ...] | None = None
+        for node in tree.body:
+            if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name) \
+                    and node.targets[0].id == "__all__":
+                value = node.value
+                if isinstance(value, (ast.List, ast.Tuple)) and all(
+                        isinstance(e, ast.Constant) and isinstance(e.value, str) for e in value.elts):
+                    star = tuple(e.value for e in value.elts)
+                elif isinstance(value, ast.Call) and _dotted(value.func) == "list" and len(value.args) == 1 \
+                        and table is not None and isinstance(value.args[0], ast.Name) \
+                        and value.args[0].id == self.__dict__["_lazy_table_name"].get(path):
+                    star = tuple(table)
+        if sum(1 for n in ast.walk(tree) if isinstance(n, ast.Name) and n.id == "__all__"
+               and isinstance(n.ctx, (ast.Store, ast.Del))) != 1:
+            star = None
+        cache[path] = _ModuleGetattr(path, frozenset(bound), table, star)
+        return cache[path]
+
+    def _lazy_table(self, tree: ast.Module, path: str) -> dict[str, tuple[str, str]] | None:
+        """``name -> module path`` when ``__getattr__`` is exactly a lazy-export table lookup.
+
+        The proven shape: ``target = TABLE.get(name)``; ``if target is None: raise ...``;
+        optionally ``d = EMPTY.get(name)`` with ``if d is not None: ...`` where EMPTY is an
+        empty dict literal (the branch never runs); ``module_name, attribute_name = target``;
+        ``value = getattr(import_module(module_name), attribute_name)``;
+        ``globals()[name] = value``; ``return value``.  TABLE is a dict literal bound once
+        whose keys are identifiers and whose values are (census module, attribute bound
+        unconditionally there) string pairs; no census file names TABLE or EMPTY otherwise,
+        and the module object never escapes into code that could change them.
+        """
+        names = self.__dict__.setdefault("_lazy_table_name", {})
+        functions = [n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
+                     and n.name == "__getattr__"]
+        if len(functions) != 1 or not isinstance(functions[0], ast.FunctionDef) or functions[0].decorator_list:
+            return None
+        function = functions[0]
+        args = function.args
+        positional = [*args.posonlyargs, *args.args]
+        if len(positional) != 1 or args.vararg or args.kwarg or args.kwonlyargs or args.defaults:
+            return None
+        parameter = positional[0].arg
+        body = list(function.body)
+        if body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant):
+            body = body[1:]
+
+        def name_of(node: ast.AST) -> str | None:
+            return node.id if isinstance(node, ast.Name) else None
+
+        def get_call(node: ast.AST) -> str | None:
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "get" \
+                    and isinstance(node.func.value, ast.Name) and len(node.args) == 1 and not node.keywords \
+                    and name_of(node.args[0]) == parameter:
+                return node.func.value.id
+            return None
+
+        def is_none_test(node: ast.AST, variable: str, op: type) -> bool:
+            return isinstance(node, ast.Compare) and name_of(node.left) == variable and len(node.ops) == 1 \
+                and isinstance(node.ops[0], op) and isinstance(node.comparators[0], ast.Constant) \
+                and node.comparators[0].value is None
+
+        position = 0
+
+        def take() -> ast.stmt | None:
+            nonlocal position
+            if position >= len(body):
+                return None
+            position += 1
+            return body[position - 1]
+
+        first = take()
+        if not (isinstance(first, ast.Assign) and len(first.targets) == 1 and name_of(first.targets[0])):
+            return None
+        target_name, table_name = name_of(first.targets[0]), get_call(first.value)
+        if table_name is None:
+            return None
+        guard = take()
+        if not (isinstance(guard, ast.If) and is_none_test(guard.test, target_name, ast.Is) and not guard.orelse
+                and len(guard.body) == 1 and isinstance(guard.body[0], ast.Raise)):
+            return None
+        empties: list[str] = []
+        statement = take()
+        if isinstance(statement, ast.Assign) and len(statement.targets) == 1 and name_of(statement.targets[0]) \
+                and get_call(statement.value):
+            dead_name, empty_name = name_of(statement.targets[0]), get_call(statement.value)
+            branch = take()
+            if not (isinstance(branch, ast.If) and is_none_test(branch.test, dead_name, ast.IsNot) and not branch.orelse):
+                return None
+            empties.append(empty_name)
+            locals_used = {target_name, dead_name}
+            statement = take()
+        else:
+            locals_used = {target_name}
+        if not (isinstance(statement, ast.Assign) and len(statement.targets) == 1
+                and isinstance(statement.targets[0], ast.Tuple) and len(statement.targets[0].elts) == 2
+                and all(name_of(e) for e in statement.targets[0].elts) and name_of(statement.value) == target_name):
+            return None
+        module_var, attribute_var = (e.id for e in statement.targets[0].elts)
+        statement = take()
+        importer_names = {"importlib.import_module"}
+        for node in tree.body:
+            if isinstance(node, ast.ImportFrom) and node.module == "importlib" and node.level == 0:
+                importer_names.update(a.asname or a.name for a in node.names if a.name == "import_module")
+        if not (isinstance(statement, ast.Assign) and len(statement.targets) == 1 and name_of(statement.targets[0])
+                and isinstance(statement.value, ast.Call) and _dotted(statement.value.func) == "getattr"
+                and len(statement.value.args) == 2 and not statement.value.keywords
+                and name_of(statement.value.args[1]) == attribute_var
+                and isinstance(statement.value.args[0], ast.Call)
+                and (_dotted(statement.value.args[0].func) or "") in importer_names
+                and len(statement.value.args[0].args) == 1 and not statement.value.args[0].keywords
+                and name_of(statement.value.args[0].args[0]) == module_var):
+            return None
+        value_var = statement.targets[0].id
+        statement = take()
+        if not (isinstance(statement, ast.Assign) and len(statement.targets) == 1
+                and isinstance(statement.targets[0], ast.Subscript)
+                and isinstance(statement.targets[0].value, ast.Call)
+                and _dotted(statement.targets[0].value.func) == "globals" and not statement.targets[0].value.args
+                and name_of(statement.targets[0].slice) == parameter and name_of(statement.value) == value_var):
+            return None
+        statement = take()
+        if not (isinstance(statement, ast.Return) and name_of(statement.value) == value_var) or take() is not None:
+            return None
+        if len({parameter, *locals_used, module_var, attribute_var, value_var}) != 4 + len(locals_used):
+            return None
+        # Builtins and the importer are never rebound in the module.
+        rebound = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and isinstance(n.ctx, (ast.Store, ast.Del))}
+        rebound |= {n.name for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))}
+        rebound |= {a.arg for n in ast.walk(tree) if isinstance(n, ast.arguments)
+                    for a in (*n.posonlyargs, *n.args, *n.kwonlyargs, *(x for x in (n.vararg, n.kwarg) if x))
+                    if not (n is function.args)}
+        if {"getattr", "globals", "importlib"} & rebound or (importer_names - {"importlib.import_module"}) & rebound:
+            return None
+        imports_of: dict[str, int] = {}
+        for n in ast.walk(tree):
+            if isinstance(n, (ast.Import, ast.ImportFrom)):
+                for a in n.names:
+                    key = a.asname or a.name.partition(".")[0]
+                    imports_of[key] = imports_of.get(key, 0) + 1
+        if any(imports_of.get(name, 0) != 1 for name in importer_names - {"importlib.import_module"}):
+            return None
+
+        def dict_binding(name: str) -> ast.Dict | None:
+            stores = [n for n in ast.walk(tree) if isinstance(n, ast.Name) and n.id == name
+                      and isinstance(n.ctx, (ast.Store, ast.Del))]
+            if len(stores) != 1 or any(isinstance(n, (ast.Global, ast.Nonlocal)) and name in n.names
+                                       for n in ast.walk(tree)):
+                return None
+            for node in tree.body:
+                target = node.targets[0] if isinstance(node, ast.Assign) and len(node.targets) == 1 else \
+                    (node.target if isinstance(node, ast.AnnAssign) else None)
+                if target is stores[0] and isinstance(node.value, ast.Dict):
+                    return node.value
+            return None
+
+        def read_only_uses(name: str) -> bool:
+            parents = {id(child): node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Name) and node.id == name and isinstance(node.ctx, ast.Load):
+                    parent = parents.get(id(node))
+                    if isinstance(parent, ast.Attribute) and parent.attr in ("get", "keys", "items", "values") \
+                            and isinstance(parents.get(id(parent)), ast.Call) and parents[id(parent)].func is parent:
+                        continue
+                    if isinstance(parent, ast.Call) and _dotted(parent.func) in ("list", "set", "sorted", "frozenset",
+                                                                                 "tuple", "len") \
+                            and parent.args == [node]:
+                        continue
+                    if isinstance(parent, ast.Compare) and node in parent.comparators \
+                            and all(isinstance(o, (ast.In, ast.NotIn)) for o in parent.ops):
+                        continue
+                    return False
+            return True
+
+        table = dict_binding(table_name)
+        if table is None or not read_only_uses(table_name):
+            return None
+        for empty in empties:
+            literal = dict_binding(empty)
+            if literal is None or literal.keys or not read_only_uses(empty):
+                return None
+        own_names = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)} | _unconditional_bindings(tree)
+        entries: dict[str, tuple[str, str]] = {}
+        for key, value in zip(table.keys, table.values):
+            if not (isinstance(key, ast.Constant) and isinstance(key.value, str) and key.value.isidentifier()
+                    and isinstance(value, ast.Tuple) and len(value.elts) == 2
+                    and all(isinstance(e, ast.Constant) and isinstance(e.value, str) for e in value.elts)):
+                return None
+            module_name, attribute = value.elts[0].value, value.elts[1].value
+            if key.value in own_names or key.value in entries:
+                return None  # the cache write could rebind a name the module itself uses
+            module_path = _module_path(module_name, self.census)
+            if module_path is None or _module_name(module_path) != module_name or not attribute.isidentifier():
+                return None
+            module_tree = self._tree(module_path)
+            if module_tree is None or attribute not in _unconditional_bindings(module_tree):
+                return None
+            entries[key.value] = (module_path, attribute)
+        # Only the cache write may write the module's globals; reads of globals() are pure.
+        parents = {id(child): node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call) and _dotted(node.func) == "globals":
+                parent = parents.get(id(node))
+                if isinstance(parent, ast.Subscript) and parent is _cache_write_target(function):
+                    continue
+                if isinstance(parent, ast.Call) and _dotted(parent.func) in ("set", "sorted", "list", "frozenset") \
+                        and parent.args == [node]:
+                    continue
+                return None
+        if not self._module_object_contained(path, {table_name, *empties}):
+            return None
+        names[path] = table_name
+        return entries
+
+    def _module_object_contained(self, path: str, private: set[str]) -> bool:
+        """No census file names ``private`` or lets ``path``'s module object escape."""
+        for other in self.census:
+            if not other.endswith(".py"):
+                continue
+            tree = self._tree(other)
+            if tree is None:
+                return False
+            if other != path and not self._private_names_read_only(tree, private):
+                return False
+            if other == path:
+                if any(isinstance(n, ast.Constant) and isinstance(n.value, str) and n.value in private
+                       for n in ast.walk(tree)):
+                    return False
+                continue
+            for use in self._module_alias_uses(other, tree, path):
+                if use[1] is None:
+                    return False
+        return True
+
+    @staticmethod
+    def _private_names_read_only(tree: ast.AST, private: set[str]) -> bool:
+        """Another file may read a private table, or name it in a string it only compares.
+
+        Writing through it, passing it to a call other than a pure reader, or using its name
+        as a string key of a call or a stored subscript (``setattr``, ``monkeypatch``,
+        ``vars(m)[...] = ...``) refuses.
+        """
+        parents = {id(child): node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
+        for node in ast.walk(tree):
+            parent = parents.get(id(node))
+            if isinstance(node, ast.Constant) and node.value in private:
+                # A name in a string reaches the binding only through reflection: getattr,
+                # setattr, delattr, a monkeypatch helper, or a subscript of vars(), globals(),
+                # locals() or __dict__.
+                if isinstance(parent, ast.Call) and (_dotted(parent.func) or "").rpartition(".")[2] in (
+                        "getattr", "setattr", "delattr", "setitem", "delitem", "__setitem__", "__delitem__",
+                        "__getattribute__", "__setattr__", "__delattr__"):
+                    return False
+                if isinstance(parent, ast.Subscript) and parent.slice is node and (
+                        (isinstance(parent.value, ast.Call) and _dotted(parent.value.func) in ("vars", "globals", "locals"))
+                        or (isinstance(parent.value, ast.Attribute) and parent.value.attr == "__dict__")):
+                    return False
+                continue
+            if isinstance(node, ast.Attribute) and node.attr in private:
+                if not isinstance(node.ctx, ast.Load):
+                    return False
+                if isinstance(parent, ast.Subscript) and parent.value is node and isinstance(parent.ctx, ast.Load):
+                    continue
+                if isinstance(parent, ast.Attribute) and parent.attr in ("get", "keys", "items", "values") \
+                        and isinstance(parents.get(id(parent)), ast.Call) and parents[id(parent)].func is parent:
+                    continue
+                if isinstance(parent, ast.Call) and _dotted(parent.func) in ("list", "set", "sorted", "frozenset",
+                                                                             "tuple", "len") and parent.args == [node]:
+                    continue
+                if isinstance(parent, ast.Compare) and node in parent.comparators \
+                        and all(isinstance(o, (ast.In, ast.NotIn)) for o in parent.ops):
+                    continue
+                return False
+        return True
+
+    def _module_alias_uses(self, path: str, tree: ast.AST, module_path: str) -> list[tuple[int, str | None]]:
+        """Each read of ``module_path``'s module object in ``path``: (line, attribute or None).
+
+        None means the object is used in a way that is not a plain attribute read.
+        """
+        module = _module_name(module_path)
+        aliases: set[str] = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    if alias.asname and alias.name == module:
+                        aliases.add(alias.asname)
+                    elif not alias.asname and (alias.name == module or alias.name.startswith(module + ".")) \
+                            and "." not in module:
+                        aliases.add(module)
+            elif isinstance(node, ast.ImportFrom):
+                base = review._absolute_import_name(node.module, node.level, current_path=path)
+                for alias in node.names:
+                    if base and base + "." + alias.name == module:
+                        aliases.add(alias.asname or alias.name)
+        if not aliases:
+            return []
+        parents = {id(child): node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
+        uses: list[tuple[int, str | None]] = []
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Name) and node.id in aliases and isinstance(node.ctx, ast.Load):
+                parent = parents.get(id(node))
+                if isinstance(parent, ast.Attribute) and isinstance(parent.ctx, ast.Load) \
+                        and parent.attr != "__dict__":
+                    uses.append((node.lineno, parent.attr))
+                elif isinstance(parent, ast.Call) and _dotted(parent.func) in ("getattr", "hasattr") \
+                        and parent.args and parent.args[0] is node and len(parent.args) >= 2 \
+                        and isinstance(parent.args[1], ast.Constant) and isinstance(parent.args[1].value, str):
+                    uses.append((node.lineno, parent.args[1].value))
+                else:
+                    uses.append((node.lineno, None))
+            elif isinstance(node, ast.Name) and node.id in aliases and isinstance(node.ctx, (ast.Store, ast.Del)):
+                continue  # rebinding the alias reads nothing from the module
+        return uses
+
+    def _getattr_triggers(self, path: str) -> list[tuple[int, str | None]]:
+        """Lines of ``path`` that may run a census module's ``__getattr__``, and what that imports.
+
+        Each entry is (line, census module that the lazy lookup imports) or (line, None) when
+        the lookup is not proven.  A name the module binds unconditionally, or a name a
+        proven table does not hold (the lookup raises before any import), needs nothing.
+        """
+        cache = self.__dict__.setdefault("_trigger_cache", {})
+        if path in cache:
+            return cache[path]
+        tree = self._tree(path)
+        found: list[tuple[int, str | None]] = []
+        if tree is None:
+            # The base audit of these exact bytes already blocks a file it cannot read.
+            cache[path] = []
+            return cache[path]
+        if "_hooked" not in self.__dict__:
+            self.__dict__["_hooked"] = [m for m in sorted(self.census)
+                                        if m.endswith(".py") and self._module_getattr(m) is not None]
+        hooked = self.__dict__["_hooked"]
+
+        def need(info: _ModuleGetattr, line: int, name: str) -> None:
+            if name in info.bound:
+                return
+            if info.table is None:
+                found.append((line, None))
+            elif name in info.table:
+                found.append((line, info.table[name][0]))
+
+        for module_path in hooked:
+            if module_path == path:
+                continue
+            info = self._module_getattr(module_path)
+            module = _module_name(module_path)
+            for node in ast.walk(tree):
+                if isinstance(node, ast.ImportFrom):
+                    base = review._absolute_import_name(node.module, node.level, current_path=path)
+                    if base != module:
+                        continue
+                    for alias in node.names:
+                        if alias.name == "*":
+                            if info.star is None:
+                                found.append((node.lineno, None))
+                            else:
+                                for name in info.star:
+                                    need(info, node.lineno, name)
+                        else:
+                            need(info, node.lineno, alias.name)
+            for line, attribute in self._module_alias_uses(path, tree, module_path):
+                if attribute is None:
+                    found.append((line, None))
+                else:
+                    need(info, line, attribute)
+        cache[path] = found
+        return found
+
+    def _lazy_import_effects(self, module_path: str, owned: tuple[str, ...]) -> frozenset | None:
+        """Consequences of importing ``module_path`` from a lazy lookup, or None if unproven."""
+        if self.import_time:
+            unit = self.unit(module_path)
+            if set(unit) <= set(owned):
+                return frozenset()
+            if set(unit) & set(owned):
+                return None
+            proven = self.compose(unit)
+            return frozenset(proven.consequences) if proven.status == "CLOSED" and not proven.blockers else None
+        if not self._import_time_closed((module_path,)):
+            return None
+        return self._import_time_effects(module_path)
+
+    def _trigger_effects(self, path: str, owned: tuple[str, ...], span: tuple[int, int] | None = None
+                         ) -> tuple[frozenset, list[str]]:
+        effects: set = set()
+        open_: list[str] = []
+        for line, module_path in self._getattr_triggers(path):
+            if span is not None and not span[0] <= line <= span[1]:
+                continue
+            carried = None if module_path is None else self._lazy_import_effects(module_path, owned)
+            if carried is None:
+                open_.append(f"MODULE_GETATTR_UNPROVEN:{path}:{line}:{module_path or '<lookup>'}")
+            else:
+                effects |= carried
+        return frozenset(effects), open_
+
+    def _type_checking_only(self, blocker: str) -> bool:
+        """An import inside a top-level ``if TYPE_CHECKING:`` body, which never runs."""
+        parts = blocker.split(":")
+        if len(parts) != 4 or not parts[2].isdigit() or parts[2] == "0":
+            return False
+        tree = self._tree(parts[1])
+        if tree is None:
+            return False
+        line = int(parts[2])
+        return any(start <= line <= end for start, end in _type_checking_spans(tree))
+
+    def _import_time_closed(self, unit: tuple[str, ...]) -> bool:
+        """True when importing ``unit`` runs only proven code (see the module docstring)."""
+        world = self.import_world()
+        members = [p for p in unit if p in world.census]
+        if len(members) != len(unit):
+            return False
+        visited: set[tuple[str, ...]] = set()
+        todo = [world.unit(members[0])]
+        while todo:
+            current = todo.pop()
+            if current in visited:
+                continue
+            visited.add(current)
+            if any(self._import_time_blockers(p) for p in current):
+                return False
+            result = world.compose(current)
+            if result.status != "CLOSED" or result.blockers:
+                return False
+            todo.extend(tuple(u) for u in result.units if tuple(u) != current)
+        return set(unit) <= {p for u in visited for p in u}
+
+    def _owned_definition(self, blocker: str, owned: tuple[str, ...]) -> bool:
+        """A call to a top-level function of another file inside the same owned set."""
+        parts = blocker.split(":")
+        if parts[0] != "CALL_TARGET_UNRESOLVED" or len(parts) != 5 or parts[4].startswith("<"):
+            return False
+        target = parts[4]
+        found = self._function_def(target)
+        if found is not None and found[0] in owned:
+            return True
+        module, _, name = target.rpartition(".")
+        path = _module_path(module, self.census) if module else None
+        if path is None or path not in owned or _module_name(path) != module and module not in review._module_names(path):
+            return False
+        tree = self._tree(path)
+        if tree is None:
+            return False
+        index = self.classes()
+        qualified = _module_name(path) + "." + name
+        info = index.by_name.get(qualified)
+        # Constructing a project class runs its __init__ (and dataclass-generated code): the
+        # class must be unhooked and every class on its project chain must be in the owned set.
+        if info is None:
+            return False
+        chain = index.mro_project(qualified)
+        return chain is not None and all(index.by_name[c].path in owned for c in chain)
+
+    def _finite_name_attribute_read(self, blocker: str) -> bool:
+        """getattr/hasattr whose name comes from a finite identifier set fixed in the source."""
+        parts = blocker.split(":")
+        if len(parts) != 5 or parts[0] != "DYNAMIC_EXECUTION_UNRESOLVED" or parts[4] not in _LITERAL_ATTRIBUTE_READS \
+                or not (parts[2].isdigit() and parts[3].isdigit()) or parts[1] not in self.census:
+            return False
+        path = parts[1]
+        tree = self._tree(path)
+        if tree is None:
+            return False
+        _cls, func = _enclosing(tree, int(parts[2]))
+        scope = func if func is not None else tree
+        call = next((n for n in ast.walk(scope) if isinstance(n, ast.Call) and n.lineno == int(parts[2])
+                     and n.col_offset == int(parts[3]) and isinstance(n.func, ast.Name)
+                     and n.func.id == parts[4]), None)
+        if call is None or call.keywords or len(call.args) not in ((2, 3) if parts[4] == "getattr" else (2,)):
+            return False
+        name = call.args[1]
+        aliases = _import_aliases(tree, path)
+
+        def identifiers(node: ast.AST) -> bool:
+            return isinstance(node, (ast.Tuple, ast.List, ast.Set)) and bool(node.elts) and all(
+                isinstance(e, ast.Constant) and type(e.value) is str and e.value.isidentifier() for e in node.elts)
+
+        def loop_source(variable: str) -> tuple[ast.AST, ast.AST] | None:
+            """(iterable, target) when ``variable``'s only binding is one loop or comprehension target."""
+            if func is None:
+                return None
+            stores = [n for n in ast.walk(func) if isinstance(n, ast.Name) and n.id == variable
+                      and isinstance(n.ctx, (ast.Store, ast.Del))]
+            if len(stores) != 1 or any(isinstance(n, (ast.Global, ast.Nonlocal)) and variable in n.names
+                                       for n in ast.walk(func)) or any(
+                    a.arg == variable for a in ast.walk(func) if isinstance(a, ast.arg)):
+                return None
+            for node in ast.walk(func):
+                if isinstance(node, (ast.For, ast.comprehension)):
+                    target = node.target
+                    if target is stores[0] or (isinstance(target, ast.Tuple) and target.elts and target.elts[0] is stores[0]):
+                        return node.iter, target
+            return None
+
+        def dict_literal_keys(node: ast.AST) -> bool:
+            value = node
+            if isinstance(node, ast.Name):
+                value = (_single_binding(func, node.id, module_level=False) if func is not None else None) \
+                    or _single_binding(tree, node.id, module_level=True)
+                if value is None or node.id in self.classes().assigned_attributes:
+                    return False
+            return isinstance(value, ast.Dict) and bool(value.keys) and all(
+                isinstance(k, ast.Constant) and type(k.value) is str and k.value.isidentifier() for k in value.keys)
+
+        def is_fields_call(node: ast.AST) -> bool:
+            if not isinstance(node, ast.Call):
+                return False
+            dotted = _dotted(node.func) or ""
+            head, _, tail = dotted.partition(".")
+            return ".".join(filter(None, (aliases.get(head, head), tail))) == "dataclasses.fields"
+
+        if isinstance(name, ast.Name):
+            found = loop_source(name.id)
+            if found is None:
+                return False
+            iterable, target = found
+            if target is not None and isinstance(target, ast.Tuple):
+                # for key, value in D.items(): the key of a dict literal
+                return isinstance(iterable, ast.Call) and isinstance(iterable.func, ast.Attribute) \
+                    and iterable.func.attr == "items" and not iterable.args and dict_literal_keys(iterable.func.value)
+            if identifiers(iterable):
+                return True
+            if isinstance(iterable, ast.Call) and isinstance(iterable.func, ast.Attribute) \
+                    and iterable.func.attr == "keys" and not iterable.args:
+                return dict_literal_keys(iterable.func.value)
+            if dict_literal_keys(iterable):
+                return True
+            return isinstance(iterable, ast.Attribute) and iterable.attr == "__dataclass_fields__"
+        if isinstance(name, ast.Attribute) and name.attr == "name" and isinstance(name.value, ast.Name):
+            found = loop_source(name.value.id)
+            return found is not None and not isinstance(found[1], ast.Tuple) and is_fields_call(found[0])
+        return False
+
+    def _expression_receiver(self, blocker: str) -> frozenset | None:
+        """Consequences of a method call on an expression receiver, or None if it stays open."""
+        parts = blocker.split(":")
+        if not (len(parts) == 5 and parts[0] == "CALL_TARGET_UNRESOLVED" and parts[4] == "<dynamic-call-target>"
+                and parts[2].isdigit() and parts[3].isdigit() and parts[1] in self.census):
+            return None
+        path, line, column = parts[1], int(parts[2]), int(parts[3])
+        tree = self._tree(path)
+        if tree is None:
+            return None
+        _cls, func = _enclosing(tree, line)
+        call = next((n for n in ast.walk(func if func is not None else tree) if isinstance(n, ast.Call)
+                     and n.lineno == line and n.col_offset == column), None)
+        if call is None or not isinstance(call.func, ast.Attribute):
+            return None
+        method = call.func.attr
+        probe = "receiver." + method
+        channels = review._effect_channels(probe, probe, call)
+        if channels and "dynamic_import_eval_exec_reflection" not in channels:
+            return frozenset((channel, path, line, column, "<expression>." + method) for channel in channels)
+        kind = _Types(tree, path, self.classes(), self._function_def).of(call.func.value, func)
+        if kind is PATTERN and method in _PATTERN_METHODS:
+            return frozenset()
+        if isinstance(kind, type) and method in review._PURE_METHODS and hasattr(kind, method):
+            return frozenset()
+        return None
+
+    def _typed_builtin_receiver(self, blocker: str) -> bool:
+        found = self._receiver_call(blocker)
+        if found is None:
+            return False
+        path, tree, func, call = found
+        kind = _Types(tree, path, self.classes(), self._function_def).of(call.func.value, func)
+        method = call.func.attr
+        if kind is PATTERN:
+            return method in _PATTERN_METHODS
+        return isinstance(kind, type) and method in review._PURE_METHODS and hasattr(kind, method)
+
+    def _references(self, name: str) -> list[tuple[str, ast.AST, ast.AST, ast.AST | None]]:
+        """Every Name or Attribute in the census spelled ``name``, with its parent and tree."""
+        if not hasattr(self, "_reference_index"):
+            index: dict[str, list[tuple[str, ast.AST, ast.AST, ast.AST | None]]] = {}
+            for path in sorted(self.census):
+                if not path.endswith(".py"):
+                    continue
+                tree = self._tree(path)
+                if tree is None:
+                    index.setdefault("<unparsed>", [])
+                    self._unparsed_reference = True
+                    continue
+                for parent in ast.walk(tree):
+                    for child in ast.iter_child_nodes(parent):
+                        key = child.id if isinstance(child, ast.Name) else child.attr \
+                            if isinstance(child, ast.Attribute) else None
+                        if key is not None:
+                            index.setdefault(key, []).append((path, tree, child, parent))
+            self._reference_index = index
+        if getattr(self, "_unparsed_reference", False):
+            return [("<unparsed>", ast.Module(body=[], type_ignores=[]), ast.Pass(), None)]
+        return self._reference_index.get(name, [])
+
+    def _resolve_type_methods(self, kind: Any, methods: set[str]) -> list[str] | None:
+        """Definition paths (empty for builtins) if every method resolves for ``kind``."""
+        if kind is PATTERN:
+            return [] if methods <= _PATTERN_METHODS else None
+        if isinstance(kind, type):
+            return [] if all(m in review._PURE_METHODS and hasattr(kind, m) for m in methods) else None
+        if isinstance(kind, tuple) and kind[0] == "class":
+            paths: set[str] = set()
+            for method in methods:
+                found = self.classes().definitions(kind[1], method, open_world=False, sites=self._sites)
+                if found is None:
+                    return None
+                paths.update(found)
+            return sorted(paths)
+        return None
+
+    def _parameter_definitions(self, blocker: str) -> list[str] | None:
+        """Resolve method calls on a parameter through every census caller of its function."""
+        parts = blocker.split(":")
+        if not (parts[0] == "INJECTED_CALLABLE_UNRESOLVED" and len(parts) == 4
+                and parts[3] not in ("self", "cls") and parts[2].isdigit() and parts[1] in self.census):
+            return None
+        path, line, name = parts[1], int(parts[2]), parts[3]
+        tree = self._tree(path)
+        if tree is None:
+            return None
+        cls, func = _enclosing(tree, line)
+        if cls is not None or func is None or func.decorator_list or isinstance(func, ast.AsyncFunctionDef):
+            return None
+        positional = [a.arg for a in (*func.args.posonlyargs, *func.args.args)]
+        keyword_only = [a.arg for a in func.args.kwonlyargs]
+        if name not in positional and name not in keyword_only:
+            return None
+        if _single_binding(func, name, module_level=False) is not None or any(
+                isinstance(n, ast.Name) and n.id == name and isinstance(n.ctx, (ast.Store, ast.Del))
+                for n in ast.walk(func)):
+            return None
+        on_line = [node for node in ast.walk(func) if isinstance(node, ast.Call) and node.lineno == line]
+        rooted = [node for node in on_line if (_dotted(node.func) or "").partition(".")[0] == name]
+        calls = [node for node in rooted if isinstance(node.func, ast.Attribute)
+                 and isinstance(node.func.value, ast.Name) and node.func.value.id == name]
+        if not calls and name == "self" and rooted and all(
+                isinstance(n.func, ast.Attribute) and isinstance(n.func.value, ast.Attribute)
+                and isinstance(n.func.value.value, ast.Name) and n.func.value.value.id == "self" for n in rooted):
+            return self._attribute_receiver_definitions(path, tree, cls, func, rooted)
+        if not calls or len(calls) != len(rooted):
+            return None
+        for node in on_line:
+            target = _dotted(node.func) or ""
+            candidates = list(node.args) if target in review._CALLBACK_BUILTINS else []
+            candidates += [node.args[i] for i in review._POSITIONAL_CALLBACKS.get(target, ()) if i < len(node.args)]
+            candidates += [k.value for k in node.keywords if k.arg in review._CALLBACK_KEYWORDS or k.arg == "key"]
+            if any((_dotted(c) or "").partition(".")[0] == name for c in candidates):
+                return None
+        methods = {node.func.attr for node in calls}
+        module = _module_name(path)
+        qualified = module + "." + func.name
+        if self._function_def(qualified) is None:
+            return None
+        defaults = dict(zip(positional[len(positional) - len(func.args.defaults):], func.args.defaults))
+        defaults.update({a.arg: d for a, d in zip(func.args.kwonlyargs, func.args.kw_defaults) if d is not None})
+        sites = 0
+        paths: set[str] = set()
+        for ref_path, ref_tree, node, parent in self._references(func.name):
+            if ref_path == "<unparsed>":
+                return None
+            if isinstance(parent, (ast.Import, ast.ImportFrom, ast.alias)):
+                continue
+            if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store) and node is not None:
+                return None
+            if ref_path == path and node is func:
+                continue
+            if not (isinstance(parent, ast.Call) and parent.func is node):
+                return None
+            types = _Types(ref_tree, ref_path, self.classes(), self._function_def)
+            resolved = types._resolved(_dotted(node) or "")
+            if resolved != qualified:
+                return None
+            call = parent
+            if any(isinstance(a, ast.Starred) for a in call.args) or any(k.arg is None for k in call.keywords):
+                return None
+            argument = None
+            if name in positional and positional.index(name) < len(call.args):
+                argument = call.args[positional.index(name)]
+            for keyword in call.keywords:
+                if keyword.arg == name:
+                    argument = keyword.value
+            if argument is None:
+                argument = defaults.get(name)
+                if argument is None:
+                    return None
+                site_tree, site_path, site_func = tree, path, None
+            else:
+                site_tree, site_path = ref_tree, ref_path
+                site_func = _enclosing(ref_tree, call.lineno)[1]
+            kind = _Types(site_tree, site_path, self.classes(), self._function_def).of(argument, site_func)
+            found = self._resolve_type_methods(kind, methods)
+            if found is None:
+                return None
+            paths.update(found)
+            sites += 1
+        if sites == 0:
+            return None
+        return sorted(paths) if paths else [path]
+
+    def _receiver_definitions(self, blocker: str) -> list[str] | None:
+        """Definition paths for a method call on self/cls or a constructor-bound local."""
+        parts = blocker.split(":")
+        if parts[0] == "INJECTED_CALLABLE_UNRESOLVED" and len(parts) == 4 and parts[3] in ("self", "cls"):
+            path, line, name = parts[1], parts[2], parts[3]
+            column = None
+        elif parts[0] == "CALL_TARGET_UNRESOLVED" and len(parts) == 5 and parts[4].count(".") == 1 \
+                and not parts[4].startswith("<"):
+            path, line, column, name = parts[1], parts[2], parts[3], parts[4].split(".")[0]
+        else:
+            return None
+        if not line.isdigit() or path not in self.census:
+            return None
+        tree = self._tree(path)
+        if tree is None:
+            return None
+        cls, func = _enclosing(tree, int(line))
+        if func is None:
+            return None
+        on_line = [node for node in ast.walk(func) if isinstance(node, ast.Call) and node.lineno == int(line)
+                   and (column is None or node.col_offset == int(column))]
+        rooted = [node for node in on_line if (_dotted(node.func) or "").partition(".")[0] == name]
+        calls = [node for node in rooted if isinstance(node.func, ast.Attribute)
+                 and isinstance(node.func.value, ast.Name) and node.func.value.id == name]
+        if not calls and name == "self" and rooted and all(
+                isinstance(n.func, ast.Attribute) and isinstance(n.func.value, ast.Attribute)
+                and isinstance(n.func.value.value, ast.Name) and n.func.value.value.id == "self" for n in rooted):
+            return self._attribute_receiver_definitions(path, tree, cls, func, rooted)
+        if not calls or len(calls) != len(rooted):
+            return None
+        if column is None:
+            # The base audit also reports a name passed as a callback; any such use stays open.
+            for node in on_line:
+                target = _dotted(node.func) or ""
+                candidates = list(node.args) if target in review._CALLBACK_BUILTINS else []
+                candidates += [node.args[i] for i in review._POSITIONAL_CALLBACKS.get(target, ()) if i < len(node.args)]
+                candidates += [k.value for k in node.keywords if k.arg in review._CALLBACK_KEYWORDS or k.arg == "key"]
+                if any((_dotted(c) or "").partition(".")[0] == name for c in candidates):
+                    return None
+        index = self.classes()
+        module = _module_name(path)
+        if name in ("self", "cls"):
+            if cls is None or not func.args.args or func.args.args[0].arg != name:
+                return None
+            decorators = {(_dotted(d) or "") for d in func.decorator_list}
+            if (name == "self" and decorators) or (name == "cls" and decorators != {"classmethod"}):
+                return None
+            owner, open_world = module + "." + cls.name, True
+        else:
+            bound = _bound_once_to_class_call(func, name)
+            if bound is None:
+                return None
+            dotted = _dotted(bound.func)
+            if dotted is None:
+                return None
+            aliases = _import_aliases(tree, path)
+            head, _, tail = dotted.partition(".")
+            if head in aliases:
+                owner = ".".join(filter(None, (aliases[head], tail)))
+            elif not tail and any(isinstance(n, ast.ClassDef) and n.name == head for n in tree.body):
+                owner = module + "." + head
+            else:
+                return None
+            if owner not in index.by_name:
+                return None
+            open_world = False
+        paths: set[str] = set()
+        for call in calls:
+            found = index.definitions(owner, call.func.attr, open_world=open_world, sites=self._sites)
+            if found is None:
+                return None
+            paths.update(found)
+        return sorted(paths)
+
+    def _attribute_receiver_definitions(self, path: str, tree: ast.AST, cls: ast.ClassDef | None,
+                                        func: ast.AST, calls: list[ast.Call]) -> list[str] | None:
+        """``self.attribute.method()`` where every census write of the attribute is a constructor.
+
+        The attribute must be written only as ``self.attribute = C(...)`` inside methods of the
+        enclosing class's family (its project bases and census subclasses), always with the same
+        project class C, never at class level, through ``setattr`` or ``__dict__``, nor on any
+        other receiver.  The value is then an exact C instance, and the method resolves on C.
+        """
+        if cls is None or not func.args.args or func.args.args[0].arg != "self" or func.decorator_list:
+            return None
+        index = self.classes()
+        owner = _module_name(path) + "." + cls.name
+        chain = index.mro_project(owner)
+        if chain is None:
+            return None
+        family = set(chain) | index.all_subclasses(owner)
+        found: set[str] = set()
+        for call in calls:
+            attribute = call.func.value.attr
+            if attribute in index.assigned_attributes or attribute.startswith("__"):
+                return None
+            if any(attribute in index.class_level.get(k, ()) for k in family):
+                return None
+            writers = [k for k, names in index.assigned_by_class.items() if attribute in names]
+            if not writers or any(k not in family for k in writers):
+                return None
+            kinds = set().union(*(index.attribute_values.get((k, attribute), {"?"}) for k in writers))
+            if len(kinds) != 1 or "?" in kinds:
+                return None
+            (kind,) = kinds
+            if kind not in index.by_name or index.mro_project(kind) is None:
+                return None
+            paths = index.definitions(kind, call.func.attr, open_world=False, sites=self._sites)
+            if paths is None:
+                return None
+            found.update(paths)
+        return sorted(found)
+
+    # ----- per-function summaries -------------------------------------------------------
+
+    def _definition_spans(self, path: str) -> dict[str, tuple[int, int]]:
+        """Line spans of top-level functions, classes and methods (``f``, ``C``, ``C.m``)."""
+        if path not in self._spans:
+            spans: dict[str, tuple[int, int]] = {}
+            tree = self._tree(path)
+            for node in getattr(tree, "body", ()):
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    spans[node.name] = (node.lineno, node.end_lineno or node.lineno)
+                elif isinstance(node, ast.ClassDef):
+                    spans[node.name] = (node.lineno, node.end_lineno or node.lineno)
+                    for item in node.body:
+                        if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                            spans[node.name + "." + item.name] = (item.lineno, item.end_lineno or item.lineno)
+            self._spans[path] = spans
+        return self._spans[path]
+
+    def _receiver_sites(self, blocker: str) -> set[tuple[str, str]] | None:
+        self._sites = set()
+        found = self._receiver_definitions(blocker)
+        if found is None:
+            self._sites = set()
+            found = self._parameter_definitions(blocker)
+        if found is None:
+            return None
+        return set(self._sites)
+
+    def _sites_closed(self, sites: set[tuple[str, str]], owned: tuple[str, ...]) -> frozenset | None:
+        """Consequences of every site if each method's summary and module import are proven."""
+        effects: set = set()
+        for path, qualified in sites:
+            if path in owned:
+                continue
+            summary = self.function_summary(path, qualified)
+            if summary is None or not self._import_time_closed(self.unit(path)):
+                return None
+            effects |= summary
+            effects |= self._import_time_effects(path)
+        return frozenset(effects)
+
+    def _call_target_closed(self, blocker: str, owned: tuple[str, ...],
+                            importing: frozenset[str] = frozenset()) -> frozenset | None:
+        """A call into another module discharged by the called definition's own summary.
+
+        ``importing`` names modules whose import-time code the caller is proving in the same
+        step (an import-time unit calling its own members); their import is not re-proven.
+        """
+        target = blocker.rsplit(":", 1)[-1]
+        module_path = _escape_target(blocker, self.census)
+        if module_path is None or module_path in owned:
+            return None
+        module = target
+        for name in review._module_names(module_path):
+            if target.startswith(name + "."):
+                module = name
+                break
+        rest = target[len(module) + 1:] if target.startswith(module + ".") else ""
+        if not rest or rest.count(".") > 1:
+            return None
+        info = self._module_getattr(module_path)
+        if info is not None and rest.partition(".")[0] not in info.bound:
+            # A name the module leaves to its __getattr__: follow a proven lazy entry.
+            head, _, tail = rest.partition(".")
+            if info.table is None or head in info.bound or head not in info.table or tail:
+                return None
+            lazy_path, attribute = info.table[head]
+            summary = self.function_summary(lazy_path, attribute)
+            if summary is None:
+                return None
+            effects = set(summary)
+            for imported in (lazy_path, module_path):
+                if imported in importing:
+                    continue
+                if not self._import_time_closed(self.unit(imported)):
+                    return None
+                effects |= self._import_time_effects(imported)
+            return frozenset(effects)
+        summary = self.function_summary(module_path, rest)
+        if summary is None:
+            return None
+        if module_path in importing:
+            return frozenset(summary)
+        if not self._import_time_closed(self.unit(module_path)):
+            return None
+        return frozenset(summary | self._import_time_effects(module_path))
+
+    def _import_time_effects(self, path: str) -> frozenset:
+        world = self.import_world()
+        if path not in world.census:
+            return frozenset()
+        return frozenset(world.compose(world.unit(path)).consequences)
+
+    def function_summary(self, path: str, qualified: str) -> frozenset | None:
+        """Consequences of running ``qualified`` in ``path`` if all of it is proven, else None.
+
+        The span of a function or method is the base audit's evidence at those lines, so a
+        nested definition inside it counts as part of it.  A class means constructing it:
+        ``__init__`` and ``__post_init__`` along its project chain.  Every blocker in the span
+        must be discharged by the rules of this module; calls the base audit resolved to a
+        definition of the same module are followed into that definition's summary, and so is
+        any same-module definition the span refers to by name.  Recursion is not followed:
+        a definition reached again while its own summary is open is not proven.
+        """
+        key = (path, qualified)
+        if key in self._summaries:
+            cached = self._summaries[key]
+            if cached is not None and cached[0]:
+                self._touch(self._summary_fp.get(key, frozenset({path})))
+            return None if cached is None or cached[0] is False else cached[1]
+        self._summaries[key] = None  # in progress: a cycle back here is not proven
+        self._frames.append({path})
+        try:
+            result = self._function_summary(path, qualified)
+        finally:
+            frame = self._frames.pop()
+        self._summaries[key] = (result is not None, result if result is not None else frozenset())
+        self._summary_fp[key] = frozenset(frame)
+        self._touch(frame)
+        return result
+
+    def _touch(self, files: Iterable[str]) -> None:
+        """Add files whose code was relied on to every footprint being built."""
+        for frame in self._frames:
+            frame.update(files)
+
+    def _function_summary(self, path: str, qualified: str) -> frozenset | None:
+        if path not in self.census:
+            return None
+        spans = self._definition_spans(path)
+        index = self.classes()
+        module = _module_name(path)
+        if "." not in qualified and (module + "." + qualified) in index.by_name:
+            chain = index.mro_project(module + "." + qualified)
+            if chain is None:
+                return None
+            effects: set = set()
+            for cls in chain:
+                info = index.by_name[cls]
+                for method in ("__init__", "__post_init__"):
+                    if method in info.methods:
+                        summary = self.function_summary(info.path, info.name + "." + method)
+                        if summary is None:
+                            return None
+                        effects |= summary
+            return frozenset(effects)
+        span = spans.get(qualified)
+        if span is None:
+            return None
+        start, end = span
+        base = self._audit((path,))
+        tree = self._tree(path)
+        effects = {(c.channel, c.path, c.line, c.column, c.operation) for c in base.consequences if start <= c.line <= end}
+
+        def line_of(blocker: str) -> int | None:
+            parts = blocker.split(":")
+            return int(parts[2]) if len(parts) >= 3 and parts[2].isdigit() else None
+
+        for blocker in base.blockers:
+            line = line_of(blocker)
+            if line is None:
+                return None
+            if not start <= line <= end:
+                continue
+            if _literal_attribute_read(self.root, blocker, self._tree) or self._finite_name_attribute_read(blocker) \
+                    or self._typed_builtin_receiver(blocker):
+                continue
+            expression = self._expression_receiver(blocker)
+            if expression is not None:
+                effects |= expression
+                continue
+            sites = self._receiver_sites(blocker)
+            if sites is not None:
+                carried = self._sites_closed({s for s in sites if s[0] != path}, (path,))
+                if carried is None:
+                    return None
+                for site_path, site in sites:
+                    if site_path == path:
+                        summary = self.function_summary(path, site)
+                        if summary is None:
+                            return None
+                        effects |= summary
+                effects |= carried
+                continue
+            if blocker.startswith("CALL_TARGET_UNRESOLVED:"):
+                carried = self._call_target_closed(blocker, (path,))
+                if carried is not None:
+                    effects |= carried
+                    continue
+            if blocker.startswith("IMPORT_ESCAPES_OWNERSHIP:"):
+                if self._type_checking_only(blocker):
+                    continue
+                target = _escape_target(blocker, self.census)
+                if target is not None and self._import_time_closed(self.unit(target)):
+                    effects |= self._import_time_effects(target)
+                    continue
+            return None
+        carried, unproven = self._trigger_effects(path, (path,), span)
+        if unproven:
+            return None
+        effects |= carried
+        local = {name for name in spans if "." not in name}
+        followed: set[str] = set()
+        for call in base.calls:
+            if start <= call.line <= end and call.resolution == "OWNED_LOCAL_DEFINITION":
+                tail = call.target[len(module) + 1:] if call.target.startswith(module + ".") else call.target
+                followed.add(tail)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load) and node.id in local \
+                    and start <= getattr(node, "lineno", 0) <= end:
+                followed.add(node.id)
+        for name in sorted(followed):
+            if name == qualified:
+                continue
+            if name not in spans:
+                return None
+            summary = self.function_summary(path, name)
+            if summary is None:
+                return None
+            effects |= summary
+        return frozenset(effects)
+
+    def compose(self, owned_paths: Iterable[str]) -> ComposedEffectAudit:
+        owned = tuple(sorted(set(owned_paths)))
+        if owned in self._composed:
+            self._touch(self._composed[owned].footprint or owned)
+            return self._composed[owned]
+        missing = [p for p in owned if p not in self.census]
+        if missing:
+            raise ValueError("COMPOSED_EFFECT_CENSUS_ABSENT:" + missing[0])
+        self._frames.append(set(owned))
+        try:
+            result = self._compose(owned)
+        finally:
+            frame = self._frames.pop()
+        result = dataclasses.replace(result, footprint=tuple(sorted(frame)))
+        self._composed[owned] = result
+        self._touch(frame)
+        return result
+
+    def _compose(self, owned: tuple[str, ...]) -> ComposedEffectAudit:
+        # Mark this set in progress so a cycle back into it cannot be read as proven.
+        self._composed[owned] = ComposedEffectAudit(
+            SCHEMA_VERSION, "UNKNOWN", owned, (), (), (), ("COMPOSED_EFFECT_CYCLE_IN_PROGRESS",),
+            CLAIM_BOUNDARY, "")
+        base = self._audit(owned)
+        units: dict[tuple[str, ...], None] = {owned: None}
+        consequences = {(c.channel, c.path, c.line, c.column, c.operation) for c in base.consequences}
+        discharged: list[Discharge] = []
+        blockers: set[str] = set()
+        pending = list(base.blockers)
+        if self.import_time:
+            # The base audit resolves a call between members of this unit to the member's
+            # definition, whose body the import-time copy may have replaced by ``pass``.
+            # Such a call runs the real body: it needs that body's proven summary.
+            names = {name: path for path in owned for name in review._module_names(path)}
+            for call in base.calls:
+                if call.resolution != "OWNED_LOCAL_DEFINITION":
+                    continue
+                module = next((m for m in sorted(names, key=len, reverse=True)
+                               if call.target.startswith(m + ".")), None)
+                if module is None:
+                    continue
+                path, rest = names[module], call.target[len(module) + 1:]
+                if rest.partition(".")[0] in self._kept.get(path, frozenset()) or self._real is None:
+                    continue
+                summary = self._real.function_summary(path, rest)
+                if summary is None:
+                    blockers.add(f"IMPORT_TIME_STRIPPED_CALL:{call.path}:{call.line}:{call.target}")
+                else:
+                    discharged.append(Discharge(f"IMPORT_TIME_STRIPPED_CALL:{call.path}:{call.line}:{call.target}",
+                                                "IMPORT_TIME_PROVEN_CALL", (path,)))
+                    consequences.update(summary)
+        for path in owned:
+            # Python runs every parent package __init__ before an owned module; the base
+            # audit does not count them, so each becomes an import to prove.
+            if path.endswith(".py"):
+                pending.extend(f"IMPORT_ESCAPES_OWNERSHIP:{path}:0:{parent}"
+                               for parent in _parent_inits(path, self.census) if parent not in owned)
+            carried, unproven = self._trigger_effects(path, owned)
+            consequences.update(carried)
+            blockers.update(unproven)
+        for blocker in pending:
+            if blocker.startswith("IMPORT_ESCAPES_OWNERSHIP:") and self._type_checking_only(blocker):
+                discharged.append(Discharge(blocker, "TYPE_CHECKING_IMPORT", owned))
+                continue
+            if not self.import_time and blocker.startswith("IMPORT_ESCAPES_OWNERSHIP:") and ":0:" in blocker:
+                parent = blocker.rsplit(":", 1)[1]
+                if self._import_time_closed((parent,)):
+                    discharged.append(Discharge(blocker, "PARENT_PACKAGE_IMPORT_TIME_CLOSED", (parent,)))
+                    units.setdefault(("import-time:" + parent,), None)
+                    consequences.update(self._import_time_effects(parent))
+                else:
+                    blockers.add(blocker)
+                continue
+            if _literal_attribute_read(self.root, blocker, self._tree):
+                discharged.append(Discharge(blocker, "LITERAL_ATTRIBUTE_READ", owned))
+                continue
+            if self._finite_name_attribute_read(blocker):
+                discharged.append(Discharge(blocker, "FINITE_NAME_ATTRIBUTE_READ", owned))
+                continue
+            if self._typed_builtin_receiver(blocker):
+                discharged.append(Discharge(blocker, "TYPED_BUILTIN_RECEIVER", owned))
+                continue
+            expression = self._expression_receiver(blocker)
+            if expression is not None:
+                discharged.append(Discharge(blocker, "EXPRESSION_RECEIVER_METHOD", owned))
+                consequences.update(expression)
+                continue
+            if self.import_time and self._real is not None and blocker.startswith("CALL_TARGET_UNRESOLVED:"):
+                # Import-time code calling a project function or class runs that definition:
+                # discharged by the definition's own proven summary in the full source.
+                carried_effects = self._real._call_target_closed(blocker, (), frozenset(owned))
+                if carried_effects is not None:
+                    discharged.append(Discharge(blocker, "IMPORT_TIME_PROVEN_CALL",
+                                                (_escape_target(blocker, self.census) or "",)))
+                    consequences.update(carried_effects)
+                    continue
+            if self.import_time:
+                target = _escape_target(blocker, self.census) if blocker.startswith("IMPORT_ESCAPES_OWNERSHIP:") else None
+                if target is not None and target not in owned and not set(self.unit(target)) & set(owned):
+                    proven = self.compose(self.unit(target))
+                    if proven.status == "CLOSED" and not proven.blockers:
+                        discharged.append(Discharge(blocker, "IMPORT_TIME_CLOSED", proven.owned_paths))
+                        units.setdefault(proven.owned_paths, None)
+                        units.update((u, None) for u in proven.units)
+                        consequences.update(proven.consequences)
+                        continue
+                blockers.add(blocker)
+                continue
+            receiver = self._receiver_definitions(blocker)
+            if receiver is None:
+                receiver = self._parameter_definitions(blocker)
+            if receiver is not None:
+                proven_all = True
+                carried: list[ComposedEffectAudit] = []
+                for path in receiver:
+                    if path in owned:
+                        continue
+                    unit = self.unit(path)
+                    if set(unit) & set(owned):
+                        proven_all = False
+                        break
+                    proven = self.compose(unit)
+                    if proven.status != "CLOSED" or proven.blockers:
+                        proven_all = False
+                        break
+                    carried.append(proven)
+                if proven_all:
+                    discharged.append(Discharge(blocker, "PROJECT_RECEIVER_METHOD", tuple(receiver)))
+                    for proven in carried:
+                        units.setdefault(proven.owned_paths, None)
+                        units.update((u, None) for u in proven.units)
+                        consequences.update(proven.consequences)
+                    continue
+                sites = self._receiver_sites(blocker)
+                if sites is not None:
+                    carried_effects = self._sites_closed(sites, owned)
+                    if carried_effects is not None:
+                        discharged.append(Discharge(blocker, "PROVEN_FUNCTION_SUMMARY",
+                                                    tuple(sorted(p + "::" + q for p, q in sites))))
+                        consequences.update(carried_effects)
+                        continue
+            if self._owned_definition(blocker, owned):
+                discharged.append(Discharge(blocker, "OWNED_MODULE_DEFINITION", owned))
+                continue
+            target = _escape_target(blocker, self.census)
+            if target is None or target in owned:
+                blockers.add(blocker)
+                continue
+            unit = self.unit(target)
+            if set(unit) & set(owned):
+                # The target cycles back into the owned set: audit owned and unit together.
+                blockers.add(blocker)
+                continue
+            proven = self.compose(unit)
+            if proven.status == "CLOSED" and not proven.blockers:
+                discharged.append(Discharge(blocker, "PROVEN_MODULE_SUMMARY", unit))
+                units.setdefault(unit, None)
+                units.update((u, None) for u in proven.units)
+                consequences.update(proven.consequences)
+            elif blocker.startswith("CALL_TARGET_UNRESOLVED:") and (
+                    carried_effects := self._call_target_closed(blocker, owned)) is not None:
+                discharged.append(Discharge(blocker, "PROVEN_FUNCTION_SUMMARY", (target,)))
+                consequences.update(carried_effects)
+            elif blocker.startswith("IMPORT_ESCAPES_OWNERSHIP:") and self._only_called_or_reexported(blocker) \
+                    and self._import_time_closed(unit):
+                world = self.import_world()
+                at_import = world.compose(world.unit(target))
+                discharged.append(Discharge(blocker, "IMPORT_TIME_CLOSED", at_import.owned_paths))
+                units.setdefault(tuple("import-time:" + p for p in at_import.owned_paths), None)
+                consequences.update(at_import.consequences)
+            else:
+                blockers.add(blocker)
+        if base.status != "CLOSED" and not base.blockers:
+            # A base audit that is not CLOSED without naming a blocker has nothing to discharge.
+            blockers.add("BASE_AUDIT_STATUS:" + str(base.status))
+        status = "UNKNOWN" if blockers else "CLOSED"
+        body = {
+            "schema_version": SCHEMA_VERSION, "status": status, "owned_paths": list(owned),
+            "units": [list(u) for u in sorted(units)],
+            "unit_digests": {p: (self.census[p] if not p.startswith("import-time:")
+                                 else "import-time:" + self.import_world().census[p.removeprefix("import-time:")])
+                             for u in units for p in u},
+            "base_evidence_digest": base.evidence_digest,
+            "consequences": sorted(list(c) for c in consequences),
+            "discharged": sorted([d.blocker, d.rule, list(d.unit)] for d in discharged),
+            "blockers": sorted(blockers), "claim_boundary": CLAIM_BOUNDARY,
+        }
+        result = ComposedEffectAudit(
+            SCHEMA_VERSION, status, owned, tuple(sorted(units)), tuple(sorted(consequences)),
+            tuple(sorted(discharged, key=lambda d: (d.blocker, d.rule, d.unit))),
+            tuple(sorted(blockers)), CLAIM_BOUNDARY, _digest(body), base.evidence_digest)
+        self._composed[owned] = result
+        return result
+
+
+def compose_closed_effects(root: str | Path, owned_paths: Iterable[str],
+                           census: Mapping[str, str]) -> ComposedEffectAudit:
+    """Compose the closed-effect audit of ``owned_paths`` over the exact ``census``."""
+    return Composer(root, census).compose(owned_paths)

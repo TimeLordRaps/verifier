@@ -1170,13 +1170,13 @@ _UV_LOCK_INPUTS = {
     "src/verifier/runtime/package_source_profile_carry.py": "sha256:685b898f53cfd208f76c35b8a36407910d01d0d4207f3299017a0c655c4b71ed",
     "src/verifier/runtime/package_semantic_ownership_repository_assets.py": "sha256:105e0037735a133f2fb1edbae9634b1ac8e58b5436401af72294c60b094438ff",
     "src/verifier/runtime/package_semantic_review_partitions.py": "sha256:9bd32aa7539981390000ff59e4f43cb3b60740b9661898674dd059efdde6d22a",
-    "src/verifier/runtime/package_manifest_migration.py": "sha256:c243160f024edc2595b0bea4f7617847efc8576936ed49e3a52564f3911d27cb",
+    "src/verifier/runtime/package_manifest_migration.py": "sha256:5391f3f9b003eea3d779b88c80cfbe99d35895163947c2fd623105bd7c8a88f8",
     "src/verifier/runtime/self_polish_estate.py": "sha256:48aa2fdc9ccc4c334f3512b38303ec08b95f0113dc7745c213808d73c579c7a2",
 }
 
 
 _UV_LOCK_CATALOG = "src/verifier/runtime/package_original_kind_catalog_repository_assets.py"
-_UV_LOCK_CATALOG_BASE = "sha256:4b091db3f5f6c56c507a88e124447308891621effc5d8f500a38f17ffabbb49e"
+_UV_LOCK_CATALOG_BASE = "sha256:10fd4605816fd3716cda2f0ecff12aa96a6af0a1a5c5f7a6bad26d31ed538059"
 _UV_LOCK_DOCUMENTATION_OWNER = "vstd-documentation-derived-metadata"
 _UV_LOCK_DOCUMENTATION_BASE = b"sha256:21b8402ce254179e848d6d38f7f5f72075f5e4978a70a6fe04dd1a96c40a82d1"
 _UV_LOCK_DOCUMENTATION_PATHS = (
@@ -1665,7 +1665,7 @@ def _registered_readme_actuator_absence(
             or receipt.get("object_id") != owner or receipt.get("kind") != kind
             or receipt.get("closure_digest") != refutation.closure_digest(kind)
             or refutation.closure_digest(kind) != refutation._PINNED_CLOSURE_DIGESTS.get(kind)
-            or classification._closed_effect_blocker(context, None, paths) is not None):
+            or classification._closed_effect_blocker(context, None, paths, kind) is not None):
         return None
 
     from verifier.runtime.package_original_kind_catalog_repository_assets import (
@@ -2057,7 +2057,7 @@ def _registered_recorded_proof_role_absence(
         if refutation._scan_boundary_references(refutation._CLOSURES[kind], texts) != (
                 refutation.CLOSURE_PASS, refutation.PASS_CODE, ""):
             return None
-        if classification._closed_effect_blocker(context, None, {path for path, _ in texts}) is not None:
+        if classification._closed_effect_blocker(context, None, {path for path, _ in texts}, kind) is not None:
             return None
         recapture = classification._source_reader(root)
         if any(recapture(path) != raw for path, raw in selected.items()):
@@ -2297,7 +2297,7 @@ def _registered_static_actuator_boundary_absence(
         return None
     if not all(path.endswith((".md", ".json")) for path in paths):
         return None
-    if classification._closed_effect_blocker(context, None, paths) is not None:
+    if classification._closed_effect_blocker(context, None, paths, kind) is not None:
         return None
     validated = _valid_owner_closure_context(
         owner, row, kind, paths, context, verdict,
