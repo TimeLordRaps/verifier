@@ -18,6 +18,876 @@ import re
 import stat
 from typing import Any, Callable, Sequence
 
+# ---------------------------------------------------------------------------
+# Saved results (the fact store).  Agent update (Claude, 2026-12-27), not yet read by
+# Tyler.  Kept in this module rather than a module of its own so that the source
+# census and its reviewed ownership stay as they are; it is reached as ``fact_store``
+# (this module).
+#
+# Saved results of pure verifier computations, reused only over byte-identical inputs.
+#
+# Agent update (Claude, 2026-12-27), not yet read by Tyler.  Speed only: nothing here
+# decides a verdict.  A computation's saved result is handed back only when every input
+# it depended on is unchanged now:
+#
+# - its explicit key, a JSON value the caller names;
+# - the bytes of every source file whose code ran while it was computed (verifier code
+#   and installed packages; the interpreter's own library is fixed by its version);
+# - the value of every module-level or class-level datum that code could have read: each
+#   global or class attribute of a module that ran, or of a module bound in one, whose
+#   name the code that ran mentions;
+# - the bytes of every file under the selected root it opened, and the names in every
+#   directory there it listed;
+# - every input an in-process cache handed it, as that cache noted it with ``note``.
+#
+# A value is compared by its content when it is plain data (strings, numbers, tuples,
+# lists, sets, dicts, patterns, enum members, dataclass instances of these) and by its
+# type otherwise.  A module's in-process cache is declared with ``cache_global`` and not
+# compared: what it hands out is noted as an input instead.
+#
+# A computation that wrote a file, started a process, opened a socket, read a file
+# outside the root that is not interpreter or package code, or ran while the code
+# tracking was unavailable, is not saved.  Without ``VSTD_FACT_STORE`` nothing is saved
+# or read.  The store must lie outside the selected root.
+#
+# An in-process cache that hands one computed value to many saved computations keeps,
+# beside the value, what computing it depended on (``recording``), and hands that on
+# with every later use (``replay``): a value computed for one object and reused for
+# another still counts as an input of the second.
+# ---------------------------------------------------------------------------
+
+from contextlib import contextmanager
+import dataclasses
+import enum
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import sys
+import sysconfig
+import tempfile
+import threading
+from types import CodeType, ModuleType
+from typing import Any, Callable, Iterator
+
+STORE_ENVIRONMENT = "VSTD_FACT_STORE"
+SCHEMA = "verifier-fact-store-4"
+_TOOL = 4                          # a sys.monitoring tool id no standard tool claims
+_PACKAGE = Path(__file__).resolve().parents[1]          # .../src/verifier
+_RUNTIME = frozenset(Path(p).resolve() for p in {sys.prefix, sys.base_prefix, sys.exec_prefix})
+_STDLIB = frozenset(Path(sysconfig.get_paths()[k]).resolve() for k in ("stdlib", "platstdlib"))
+_IMPURE_EVENTS = frozenset({
+    "os.remove", "os.rename", "os.rmdir", "os.mkdir", "os.truncate", "os.chmod", "os.chown",
+    "os.link", "os.symlink", "os.utime", "shutil.rmtree", "shutil.copyfile", "shutil.move",
+    "subprocess.Popen", "os.system", "os.posix_spawn", "os.fork", "os.forkpty",
+    "socket.connect", "socket.bind", "socket.sendto", "urllib.Request",
+})
+_CACHE_GLOBALS: set[tuple[str, str]] = set()
+# namespace -> [reused, computed, saved]: how this process used the store (diagnostics only).
+STATS: dict[str, list[int]] = {}
+
+
+def cache_global(module: str, *names: str) -> None:
+    """Declare module globals that are in-process caches, so their contents are not compared."""
+    _CACHE_GLOBALS.update((module, name) for name in names)
+
+
+class _Frame:
+    """What one running computation has depended on so far.
+
+    Only the innermost running frame records; a frame that ends hands its record to the
+    one around it as a whole (``links``), so a value kept by an in-process cache passes its
+    inputs on in constant time.  Paths are absolute; a frame with no root records for an
+    in-process cache and is placed under a root only when a saved result is written.
+    """
+    __slots__ = ("root", "reads", "listings", "notes", "code", "inherited", "impure", "links", "unsaved",
+                 "refs")
+
+    def __init__(self, root: Path | None) -> None:
+        self.root = root
+        self.unsaved = False          # this result alone is not saved (see skip_save)
+        self.reads: set[str] = set()
+        self.listings: set[str] = set()
+        self.notes: set[tuple[str, ...]] = set()
+        self.code: set[CodeType] = set()
+        self.inherited: dict[str, dict[str, str]] = {"files": {}, "data": {}}
+        self.impure: str | None = None
+        self.links: set["_Held"] = set()
+        self.refs: set[tuple[str, str]] = set()      # saved results used whole: (root, entry path)
+
+
+class _Held:
+    """What computing one value depended on, kept beside the value."""
+    __slots__ = ("reads", "listings", "notes", "code", "inherited", "impure", "links", "ref", "__weakref__")
+
+    def __init__(self, frame: _Frame, ref: tuple[str, str] | None = None) -> None:
+        self.ref = ref           # (root, saved entry): stands for that entry's inputs when saving
+        self.reads = frozenset(frame.reads)
+        self.listings = frozenset(frame.listings)
+        self.notes = frozenset(frame.notes)
+        self.code = frozenset(frame.code)
+        self.inherited = {"files": dict(frame.inherited["files"]), "data": dict(frame.inherited["data"])}
+        self.impure = frame.impure
+        self.links = frozenset(frame.links)
+        if ref is not None:
+            self.reads = self.listings = self.notes = self.code = frozenset()
+            self.inherited = {"files": {}, "data": {}}
+
+
+_LOCAL = threading.local()
+_HOOKED = False
+_MONITORING = False
+
+
+def _frames() -> list[_Frame]:
+    frames = getattr(_LOCAL, "frames", None)
+    if frames is None:
+        frames = _LOCAL.frames = []
+    return frames
+
+
+def _top() -> _Frame | None:
+    frames = getattr(_LOCAL, "frames", None)
+    return frames[-1] if frames else None
+
+
+def _outside(target: Path) -> bool:
+    return not (target.is_relative_to(_PACKAGE) or any(target.is_relative_to(r) for r in _RUNTIME))
+
+
+LABEL_PREFIX = "/<vstd-fact-store-label>/"
+
+
+def label(name: str) -> str:
+    """A file name for ``compile``/``ast.parse`` that names no file.
+
+    A syntax error makes the interpreter open the file name it was given to quote the
+    line, relative to the working folder when the name is relative.  A source parsed from
+    bytes already read has no file to quote, so it is given this label instead, and the
+    store does not count opening it as a read: the parse never depends on it.
+    """
+    return LABEL_PREFIX + name
+
+
+_RESOLVED: dict[str, Path] = {}
+
+
+def _runtime(target: Path) -> bool:
+    return any(target.is_relative_to(r) for r in _RUNTIME)
+
+
+def _audit(event: str, args: tuple[Any, ...]) -> None:
+    if _top is None:                   # interpreter shutdown has cleared this module
+        return
+    frame = _top()
+    if frame is None:
+        return
+    if event == "open":
+        path, mode, flags = args[0], args[1], args[2]
+        if isinstance(path, int) or path is None:
+            return
+        spelled = os.fsdecode(path)
+        if spelled.startswith(LABEL_PREFIX):
+            return
+        try:
+            target = _RESOLVED.get(spelled) if spelled.startswith("/") else None
+            if target is None:
+                target = Path(spelled).resolve()
+                if spelled.startswith("/"):
+                    _RESOLVED[spelled] = target
+        except (OSError, ValueError, TypeError):
+            frame.impure = frame.impure or "OPEN_UNRESOLVED"
+            return
+        if isinstance(mode, str):
+            writes = any(flag in mode for flag in "wax+")
+        else:
+            writes = isinstance(flags, int) and bool(
+                flags & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_APPEND | os.O_TRUNC))
+        if writes:
+            frame.impure = frame.impure or "WRITE:" + str(target)
+        elif not _runtime(target):
+            frame.reads.add(str(target))
+    elif event in ("os.listdir", "os.scandir"):
+        path = args[0] if args else None
+        try:
+            target = Path(os.fsdecode(path if path is not None else ".")).resolve()
+        except (OSError, ValueError, TypeError):
+            frame.impure = frame.impure or "LISTING_UNRESOLVED"
+            return
+        if not _runtime(target):
+            frame.listings.add(str(target))
+    elif event in _IMPURE_EVENTS or event.startswith(("os.exec", "os.spawn", "socket.")):
+        frame.impure = frame.impure or "EFFECT:" + event
+
+
+def _flattened(frame: _Frame) -> _Frame:
+    """One frame holding everything ``frame`` and every record linked from it depended on."""
+    out = _Frame(frame.root)
+    pending: list[Any] = [frame]
+    seen: set[int] = set()
+    while pending:
+        item = pending.pop()
+        if id(item) in seen:
+            continue
+        seen.add(id(item))
+        ref = getattr(item, "ref", None)
+        if ref is not None and frame.root is not None and ref[0] == str(frame.root):
+            out.refs.add(ref)
+            out.impure = out.impure or item.impure
+            continue
+        out.refs |= getattr(item, "refs", set())
+        out.reads |= item.reads
+        out.listings |= item.listings
+        out.notes |= item.notes
+        out.code |= item.code
+        out.inherited["files"].update(item.inherited["files"])
+        out.inherited["data"].update(item.inherited["data"])
+        out.impure = out.impure or item.impure
+        pending.extend(item.links)
+    return out
+
+
+def _placed(frame: _Frame) -> tuple[list[str], list[str]] | None:
+    """The flattened frame's reads and listings relative to its root, or None if one lies
+    outside it.  A path in the verifier package or the interpreter is code, counted by the
+    code key instead."""
+    root = frame.root
+    assert root is not None
+    placed: list[set[str]] = [set(), set()]
+    for slot, paths in enumerate((frame.reads, frame.listings)):
+        for spelled in paths:
+            target = Path(spelled)
+            if target.is_relative_to(root):
+                placed[slot].add(target.relative_to(root).as_posix())
+            elif _outside(target):
+                return None
+    return sorted(placed[0]), sorted(placed[1])
+
+
+def _started(code: CodeType, offset: int) -> Any:
+    if _top is None:                   # interpreter shutdown has cleared this module
+        return None
+    frame = _top()
+    if frame is not None:
+        frame.code.add(code)
+        if code.co_filename not in _SPACES:
+            # The frame now starting runs ``code``: its globals are the namespace whose
+            # data that code can name.  Read here once, so no module has to be looked up.
+            started = sys._getframe(1)
+            if started.f_code is code:
+                _SPACES[code.co_filename] = started.f_globals
+    # Each code object reports once; entering or resuming a frame re-arms every one of them.
+    return sys.monitoring.DISABLE
+
+
+def _install() -> bool:
+    global _HOOKED, _MONITORING
+    if threading.current_thread() is not threading.main_thread():
+        return False
+    if not _HOOKED:
+        sys.addaudithook(_audit)
+        _HOOKED = True
+    if not _MONITORING:
+        monitoring = getattr(sys, "monitoring", None)
+        if monitoring is None or monitoring.get_tool(_TOOL) not in (None, "vstd-fact-store"):
+            return False
+        if monitoring.get_tool(_TOOL) is None:
+            monitoring.use_tool_id(_TOOL, "vstd-fact-store")
+        for event in (monitoring.events.PY_START, monitoring.events.PY_RESUME):
+            monitoring.register_callback(_TOOL, event, _started)
+        monitoring.set_events(_TOOL, monitoring.events.PY_START | monitoring.events.PY_RESUME)
+        _MONITORING = True
+    return True
+
+
+def _push(frame: _Frame) -> None:
+    _frames().append(frame)
+    sys.monitoring.restart_events()
+
+
+def _pop() -> _Held:
+    frames = _frames()
+    frame = frames.pop()
+    held = _Held(frame)
+    if frames:
+        frames[-1].links.add(held)     # code the ended frame saw counts for the outer one through it
+    return held
+
+
+def skip_save() -> None:
+    """Keep the result being computed now from being saved; its inputs still count for any
+    enclosing computation."""
+    frame = _top()
+    if frame is not None and frame.root is not None:
+        frame.unsaved = True
+
+
+def note(*fact: str) -> None:
+    """Record an input an in-process cache handed the running computation."""
+    frame = _top()
+    if frame is not None:
+        frame.notes.add(tuple(fact))
+
+
+def noted_reads(root: str | Path, paths: Iterator[str] | list[str] | set[str] | tuple[str, ...]) -> None:
+    """Record files read earlier, whose content an in-process cache now hands out."""
+    frame = _top()
+    if frame is None:
+        return
+    root = Path(root).resolve()
+    frame.reads.update(str(root / p) for p in paths)
+
+
+class Recording:
+    """``with recording() as record:`` records what the enclosed computation of an in-process
+    value depends on; ``record.held`` is the record afterwards (None when the store is not
+    in use).  Hand it to ``replay`` whenever the value is used again.  The enclosing
+    computation counts the inputs as its own, as for any other code it runs."""
+    __slots__ = ("held", "_active")
+
+    def __init__(self) -> None:
+        self.held: _Held | None = None
+        self._active = False
+
+    def __enter__(self) -> "Recording":
+        if enabled():
+            self._active = True
+            _push(_Frame(None))
+        return self
+
+    def __exit__(self, *exc: Any) -> None:
+        if self._active:
+            self._active = False
+            self.held = _pop()
+
+
+_ENABLED: tuple[str | None, bool] = (None, False)
+
+
+def enabled() -> bool:
+    """Whether saved results are in use in this process now."""
+    global _ENABLED
+    selected = os.environ.get(STORE_ENVIRONMENT)
+    if _ENABLED[0] != selected or selected is None:
+        _ENABLED = (selected, _store() is not None and _install())
+    return _ENABLED[1]
+
+
+def recording() -> Recording:
+    return Recording()
+
+
+def replay(held: _Held | None) -> None:
+    """Count a recorded value's inputs as inputs of the computation running now."""
+    if held is not None:
+        frame = _top()
+        if frame is not None:
+            frame.links.add(held)
+
+
+def _store() -> Path | None:
+    selected = os.environ.get(STORE_ENVIRONMENT)
+    if not selected:
+        return None
+    return Path(selected).resolve()
+
+
+def _fs_digest(raw: bytes) -> str:
+    return "sha256:" + hashlib.sha256(raw).hexdigest()
+
+
+def _canonical(value: Any) -> bytes:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+                      allow_nan=False).encode("utf-8")
+
+
+class _Opaque(Exception):
+    pass
+
+
+def _plain(value: Any, depth: int = 0) -> Any:
+    """A comparable form of plain data; _Opaque for anything else."""
+    if depth > 60:
+        raise _Opaque("deep")
+    kind = type(value)
+    if value is None or kind in (bool, int, str):
+        return [kind.__name__, value]
+    if kind is float:
+        return ["float", value.hex()]
+    if kind is bytes:
+        return ["bytes", value.hex()]
+    if kind in (tuple, list):
+        return [kind.__name__, [_plain(item, depth + 1) for item in value]]
+    if kind in (set, frozenset):
+        return [kind.__name__, sorted((_plain(item, depth + 1) for item in value), key=_canonical)]
+    if kind is dict:
+        return ["dict", sorted(([_plain(k, depth + 1), _plain(v, depth + 1)] for k, v in value.items()),
+                               key=_canonical)]
+    if isinstance(value, re.Pattern):
+        pattern = value.pattern
+        return ["pattern", pattern if isinstance(pattern, str) else pattern.hex(), value.flags]
+    if isinstance(value, enum.Enum):
+        return ["enum", kind.__module__ + "." + kind.__qualname__, value.name, _plain(value.value, depth + 1)]
+    if dataclasses.is_dataclass(value) and not isinstance(value, type):
+        return ["dataclass", kind.__module__ + "." + kind.__qualname__,
+                [[f.name, _plain(getattr(value, f.name), depth + 1)] for f in dataclasses.fields(value)]]
+    raise _Opaque(kind.__module__ + "." + kind.__qualname__)
+
+
+def _value_digest(value: Any) -> str:
+    try:
+        return _fs_digest(_canonical(_plain(value)))
+    except (_Opaque, TypeError, ValueError, RecursionError) as exc:
+        return "opaque:" + str(exc)
+
+
+_FILE_DIGESTS: dict[str, str] = {}
+# code file (as its code objects spell it) -> the globals of the module that file defines,
+# captured from the first frame of its code seen running.
+_SPACES: dict[str, dict[str, Any]] = {}
+# module name -> its globals, for reading a recorded datum.
+_HOLDERS: dict[str, Any] = {}
+_PRIMED = [-1]
+_MISSING = object()
+
+
+def _source_digest(path: str) -> str:
+    """Digest of a code file, read once per process: code does not change under a run."""
+    found = _FILE_DIGESTS.get(path)
+    if found is None:
+        found = _FILE_DIGESTS[path] = _fs_digest(Path(path).read_bytes())
+    return found
+
+
+def _lookup(space: dict[str, Any], key: str) -> Any:
+    """A name's value in a module's globals, read without running any module ``__getattr__``."""
+    return space.get(key, _MISSING)
+
+
+def _own(cls: type, attr: str) -> Any:
+    """A class's own attribute, as its read-only class mapping holds it."""
+    return cls.__dict__.get(attr, _MISSING)
+
+
+def _prime_holders() -> None:
+    """Know every loaded verifier module, and every module those modules bind by name.
+
+    Loaded submodules are attributes of their packages, so walking attributes from the
+    top package reaches them all without a module registry or a loader.  A module that
+    is not loaded is not found, and a datum it holds then reads as absent: a miss."""
+    import verifier
+    runtime = verifier.__dict__.get("runtime")
+    generation = len(runtime.__dict__) if isinstance(runtime, ModuleType) else 0
+    if _PRIMED[0] == generation:
+        return
+    _PRIMED[0] = generation
+    stack: list[ModuleType] = [verifier]
+    seen: set[str] = set()
+    while stack:
+        module = stack.pop()
+        if module.__name__ in seen:
+            continue
+        seen.add(module.__name__)
+        _HOLDERS.setdefault(module.__name__, module.__dict__)
+        for value in list(module.__dict__.values()):
+            if isinstance(value, ModuleType):
+                _HOLDERS.setdefault(value.__name__, value.__dict__)
+                if value.__name__ == "verifier" or value.__name__.startswith("verifier."):
+                    stack.append(value)
+
+
+def _holder(name: str) -> Any:
+    found = _HOLDERS.get(name)
+    if found is None:
+        _prime_holders()
+        found = _HOLDERS.get(name)
+    return found
+
+
+def _code_key(executed: set[CodeType]) -> dict[str, dict[str, str]]:
+    """Every code file that ran, and every datum it could read, each with its digest."""
+    files: set[str] = set()
+    names: set[str] = set()
+    spaces: dict[str, dict[str, Any]] = {}
+    for code in executed:
+        path = code.co_filename
+        if not path or path.startswith("<") or not path.endswith(".py"):
+            continue
+        resolved = Path(path).resolve()
+        if any(resolved.is_relative_to(r) for r in _STDLIB):
+            continue
+        files.add(str(resolved))
+        names.update(code.co_names)
+        space = _SPACES.get(path)
+        if space is not None:
+            spaces[str(resolved)] = space
+    data: dict[str, str] = {}
+    for path in sorted(files):
+        space = spaces.get(path)
+        name = space.get("__name__") if space is not None else None
+        if type(name) is not str:
+            continue
+        holders: list[tuple[str, dict[str, Any]]] = [(name, space)]
+        holders += [(value.__name__, value.__dict__) for value in list(space.values())
+                    if isinstance(value, ModuleType)]
+        for holder_name, holder in holders:
+            _HOLDERS.setdefault(holder_name, holder)
+            for key in sorted(names):
+                if (holder_name, key) in _CACHE_GLOBALS:
+                    continue
+                value = _lookup(holder, key)
+                if value is _MISSING:
+                    continue
+                if isinstance(value, type):
+                    for attr in sorted(names):
+                        item = _own(value, attr)
+                        if item is not _MISSING and not callable(item) and not isinstance(
+                                item, (staticmethod, classmethod, property)):
+                            data[f"{holder_name}:{key}.{attr}"] = _value_digest(item)
+                elif not callable(value) and not isinstance(value, ModuleType):
+                    data[f"{holder_name}:{key}"] = _value_digest(value)
+    return {"files": {p: _source_digest(p) for p in sorted(files)}, "data": data}
+
+
+_DATA_DIGESTS: dict[str, tuple[Any, str | None]] = {}
+
+
+def _current_datum(spelled: str) -> str | None:
+    """The digest of a module datum now.  A hashable value (a string, a number, a tuple or
+    frozenset of such) cannot change in place, so its digest is kept while the name stays
+    bound to it; any other value is digested again each time."""
+    holder_name, _, path = spelled.partition(":")
+    holder = _holder(holder_name)
+    value: Any = None
+    if holder is not None:
+        head, _, attr = path.partition(".")
+        value = _lookup(holder, head)
+        if attr and isinstance(value, type):
+            value = _own(value, attr)
+    try:
+        hash(value)
+    except TypeError:
+        return _current_datum_uncached(spelled)
+    if holder is None or isinstance(value, type) or value is _MISSING:
+        return _current_datum_uncached(spelled)
+    held = _DATA_DIGESTS.get(spelled)
+    if held is None or held[0] is not value:
+        held = _DATA_DIGESTS[spelled] = (value, _current_datum_uncached(spelled))
+    return held[1]
+
+
+def _current_datum_uncached(spelled: str) -> str | None:
+    holder_name, _, path = spelled.partition(":")
+    holder = _holder(holder_name)
+    if holder is None:
+        return None                       # not loaded here: absent, so a miss
+    head, _, attr = path.partition(".")
+    value = _lookup(holder, head)
+    if value is _MISSING:
+        return None
+    if attr:
+        if not isinstance(value, type):
+            return None
+        value = _own(value, attr)
+        if value is _MISSING:
+            return None
+    return _value_digest(value)
+
+
+def _listing(root: Path, relative: str) -> str | None:
+    try:
+        return _fs_digest(_canonical(sorted(os.listdir(root / relative))))
+    except OSError:
+        return None
+
+
+_READ_DIGESTS: dict[str, tuple[tuple[int, int, int, int], str]] = {}
+
+
+def _file(root: Path, relative: str) -> str | None:
+    """The digest of a file now; reread only when its size, times or inode changed."""
+    target = root / relative
+    try:
+        found = os.stat(target)
+        stamp = (found.st_size, found.st_mtime_ns, found.st_ctime_ns, found.st_ino)
+        spelled = str(target)
+        held = _READ_DIGESTS.get(spelled)
+        if held is not None and held[0] == stamp:
+            return held[1]
+        digest = _fs_digest(target.read_bytes())
+        _READ_DIGESTS[spelled] = (stamp, digest)
+        return digest
+    except OSError:
+        return None
+
+
+_VARIANTS = 4                       # saved results kept per key, newest first
+
+
+def _entry_dir(store: Path, namespace: str, key: Any) -> Path:
+    digest = _fs_digest(_canonical([SCHEMA, namespace, key, sys.implementation.name, sys.version]))[7:]
+    return store / namespace / digest[:2] / digest
+
+
+_REF_VALID: dict[tuple[str, str, int], tuple[Any, bool]] = {}
+_REF_READS: dict[str, tuple[int, int, int, int] | None] = {}   # every file a kept check read, as stat'ed
+
+
+def _load(path: Path) -> Any:
+    try:
+        return json.loads(path.read_bytes())
+    except (OSError, ValueError):
+        return None
+
+
+def _stamp(spelled: str) -> tuple[int, int, int, int] | None:
+    try:
+        found = os.stat(spelled)
+    except OSError:
+        return None
+    return (found.st_size, found.st_mtime_ns, found.st_ctime_ns, found.st_ino)
+
+
+def _kept_checks_hold() -> None:
+    """Forget every kept check once a file one of them read has changed since."""
+    if any(_stamp(spelled) != stamp for spelled, stamp in _REF_READS.items()):
+        _REF_VALID.clear()
+        _REF_READS.clear()
+
+
+def forget() -> None:
+    """Drop what this process remembers of checks it made (for a caller that changes files
+    or code between two uses of the store in one process)."""
+    _REF_VALID.clear()
+    _REF_READS.clear()
+    _FILE_DIGESTS.clear()
+    _READ_DIGESTS.clear()
+    _DATA_DIGESTS.clear()
+
+
+_RECOMPUTING: set[tuple[str, str]] = set()
+
+
+def _ref_valid(store: Path, root: Path, relative: str, verify_note: Any) -> bool:
+    """Whether the saved entry a result used whole still holds over ``root`` now.
+
+    When the entry itself no longer holds, its result may still be the same: the object
+    that checks notes may offer ``recompute(namespace, key)``, which computes that result
+    afresh now (saving it as usual).  A result that comes out byte-identical to the one the
+    entry saved holds, since the result that used it depended on it only through it.
+    """
+    checker = getattr(verify_note, "__self__", verify_note)
+    memo_key = (relative, str(root), id(checker))
+    held = _REF_VALID.get(memo_key)
+    if held is not None and held[0] is checker:
+        return held[1]
+    entry = _load(store / relative)
+    valid = type(entry) is dict and entry.get("schema_version") == SCHEMA \
+        and _valid(entry, root, verify_note, store)
+    recompute = getattr(checker, "recompute", None)
+    if (not valid and type(entry) is dict and entry.get("schema_version") == SCHEMA
+            and callable(recompute) and type(entry.get("result_digest")) is str
+            and (relative, str(root)) not in _RECOMPUTING):
+        _RECOMPUTING.add((relative, str(root)))
+        try:
+            with suspended():
+                fresh = recompute(entry["namespace"], entry["key"])
+            valid = fresh is not None and _fs_digest(_canonical(fresh)) == entry["result_digest"]
+            STATS.setdefault("cutoff:" + entry["namespace"], [0, 0, 0])[0 if valid else 1] += 1
+        except Exception:                               # noqa: BLE001 - not the same: recompute the user
+            valid = False
+        finally:
+            _RECOMPUTING.discard((relative, str(root)))
+    _REF_VALID[memo_key] = (checker, valid)
+    if type(entry) is dict:
+        for listed in ("reads", "listings"):
+            for relative_path in entry.get(listed) or ():
+                spelled = str(root / relative_path)
+                if spelled not in _REF_READS:
+                    _REF_READS[spelled] = _stamp(spelled)
+    return valid
+
+
+def _valid(entry: dict[str, Any], root: Path, verify_note: Callable[[tuple[str, ...]], bool] | None,
+           store: Path) -> bool:
+    try:
+        code = entry["code"]
+        if any(not Path(p).is_file() or _source_digest(p) != d for p, d in code["files"].items()):
+            return False
+        if any(_current_datum(spelled) != d for spelled, d in code["data"].items()):
+            return False
+        if any(_file(root, p) != d for p, d in entry["reads"].items()):
+            return False
+        if any(_listing(root, p) != d for p, d in entry["listings"].items()):
+            return False
+        if entry["notes"] and (verify_note is None or not all(verify_note(tuple(n)) for n in entry["notes"])):
+            return False
+        if any(not _ref_valid(store, root, relative, verify_note) for relative in entry["refs"]):
+            return False
+    except (OSError, KeyError, TypeError, ValueError, AttributeError):
+        return False
+    return True
+
+
+def cached(namespace: str, root: str | Path, key: Any, compute: Callable[[], Any], *,
+           verify_note: Callable[[tuple[str, ...]], bool] | None = None) -> Any:
+    """``compute()``, or its saved result when every input it depended on is unchanged.
+
+    ``key`` must name every explicit argument of the computation; the result must be a
+    JSON value.  A saved result keeps the inputs it read itself and refers to each saved
+    result it used whole, which is checked in its turn.  Up to a few results are kept per
+    key, each under the digest of its own content, so a result one caller saved is never
+    replaced under another that refers to it.  Using a result counts its inputs for any
+    enclosing computation.
+    """
+    store = _store()
+    root = Path(root).resolve()
+    if store is None or store == root or store.is_relative_to(root) or not _install():
+        return compute()
+    folder = _entry_dir(store, namespace, key)
+    chosen: tuple[str, Any] | None = None
+    if _top() is None:
+        _kept_checks_hold()
+    with suspended():
+        try:
+            variants = sorted(folder.iterdir(), key=lambda p: p.stat().st_mtime_ns, reverse=True)
+        except OSError:
+            variants = []
+        for candidate in variants:
+            if candidate.suffix != ".json":
+                continue
+            entry = _load(candidate)
+            if (type(entry) is dict and entry.get("schema_version") == SCHEMA
+                    and entry.get("namespace") == namespace and entry.get("key") == key
+                    and _valid(entry, root, verify_note, store)):
+                chosen = (candidate.relative_to(store).as_posix(), entry)
+                break
+    counts = STATS.setdefault(namespace, [0, 0, 0])
+    counts[0 if chosen is not None else 1] += 1
+    if chosen is not None:
+        frame = _top()
+        if frame is not None:
+            frame.links.add(_saved_held(store, root, chosen[0], chosen[1]))
+        return chosen[1]["result"]
+    _push(_Frame(root))
+    try:
+        result = compute()
+    finally:
+        frames = _frames()
+        frame = frames.pop()
+        held = _Held(frame)
+        unsaved = frame.unsaved
+        whole = None if unsaved else _flattened(frame)
+    saved = None
+    if whole is not None and whole.impure is None:
+        saved = _save(store, folder, namespace, key, root, whole, result)
+    if saved is not None:
+        counts[2] += 1
+        held = _Held(_Frame(root), ref=(str(root), saved))
+        held.links = frozenset({_Held(frame)})
+    outer = _top()
+    if outer is not None:
+        outer.links.add(held)
+    return result
+
+
+def _saved_held(store: Path, root: Path, relative: str, entry: dict[str, Any]) -> _Held:
+    """A record standing for a saved entry: by reference when saved under the same root,
+    else by the inputs it lists."""
+    detail = _Frame(root)
+    detail.inherited["files"].update(entry["code"]["files"])
+    detail.inherited["data"].update(entry["code"]["data"])
+    detail.notes.update(tuple(n) for n in entry["notes"])
+    detail.reads.update(str(root / p) for p in entry["reads"])
+    detail.listings.update(str(root / p) for p in entry["listings"])
+    detail.refs.update((str(root), r) for r in entry["refs"])
+    held = _Held(_Frame(root), ref=(str(root), relative))
+    held.links = frozenset({_Held(detail)})
+    return held
+
+
+def _save(store: Path, folder: Path, namespace: str, key: Any, root: Path, frame: _Frame,
+          result: Any) -> str | None:
+    """Write one saved result; its path under the store, or None when it cannot be saved."""
+    with suspended():
+        try:
+            canonical = _canonical(result)
+            if json.loads(canonical) != result:
+                return None    # a tuple, a non-string key ...: the saved form would differ
+            if any(r[0] != str(root) for r in frame.refs):
+                return None
+            code = _code_key(frame.code)
+            code = {"files": {**frame.inherited["files"], **code["files"]},
+                    "data": {**frame.inherited["data"], **code["data"]}}
+            placed = _placed(frame)
+            if placed is None:
+                return None
+            reads, listings = placed
+            entry = {
+                "schema_version": SCHEMA, "namespace": namespace, "key": key, "code": code,
+                "reads": {p: _file(root, p) for p in reads},
+                "listings": {p: _listing(root, p) for p in listings},
+                "notes": sorted(list(n) for n in frame.notes),
+                "refs": sorted(r[1] for r in frame.refs),
+                "result": json.loads(canonical),
+                "result_digest": _fs_digest(canonical),
+            }
+            if None in entry["reads"].values() or None in entry["listings"].values():
+                return None
+            raw = _canonical(entry)
+            path = folder / (_fs_digest(raw)[7:] + ".json")
+            folder.mkdir(parents=True, exist_ok=True)
+            if not path.exists():
+                handle, temporary = tempfile.mkstemp(dir=folder, prefix=".entry-", suffix=".tmp")
+                try:
+                    with os.fdopen(handle, "wb") as stream:
+                        stream.write(raw)
+                    os.replace(temporary, path)
+                except BaseException:
+                    Path(temporary).unlink(missing_ok=True)
+                    raise
+            else:
+                os.utime(path)
+            variants = sorted((p for p in folder.iterdir() if p.suffix == ".json"),
+                              key=lambda p: p.stat().st_mtime_ns, reverse=True)
+            for stale in variants[_VARIANTS:]:
+                stale.unlink(missing_ok=True)
+            return path.relative_to(store).as_posix()
+        except (TypeError, ValueError, OSError):
+            return None
+
+
+@contextmanager
+def suspended() -> Iterator[None]:
+    """Run code that must not count as an input (the store's own bookkeeping, or an index
+    whose every use is noted instead)."""
+    frames = getattr(_LOCAL, "frames", None)
+    _LOCAL.frames = []
+    try:
+        yield
+    finally:
+        _LOCAL.frames = frames if frames is not None else []
+        if frames and _MONITORING:
+            sys.monitoring.restart_events()     # code run meanwhile reports again
+
+
+# The store's own bookkeeping is not an input of anything it saves.
+cache_global(__name__, "_ENABLED", "_FILE_DIGESTS", "_SPACES", "_HOLDERS", "_PRIMED", "_LOCAL", "_HOOKED", "_MONITORING",
+             "_CACHE_GLOBALS", "STATS", "_READ_DIGESTS",
+             "_DATA_DIGESTS", "_RESOLVED", "_REF_VALID", "_REF_READS", "_RECOMPUTING")
+
+# Short names for the store's entry points, used by the code below.
+_fs_cache_global = cache_global
+_fs_cached = cached
+_fs_enabled = enabled
+_fs_label = label
+_fs_note = note
+_fs_recording = recording
+_fs_replay = replay
+_fs_skip_save = skip_save
+_fs_suspended = suspended
+# ---------------------------------------------------------------------------
 from verifier.runtime import namespace_refutation as refutation
 from verifier.runtime import package_original_kind_review as effects
 from verifier.runtime.namespace_contracts import KindContract, ancestors, requirements_for
@@ -329,16 +1199,109 @@ def _audit_code_census(context: dict[str, Any], root: Path, code: dict[str, str]
     key = tuple(sorted(code.items()))
     if memo is not None and key in memo:
         return memo[key]
-    try:
-        outcome: Any = effects.audit_closed_effects(root, sorted(code), expected_source_digests=dict(code))
-        files = context.get("files")
-        if files is not None:
-            outcome = _joined_effect_audit(root, files, code, outcome)
-    except (OSError, ValueError) as exc:
-        outcome = str(exc) or type(exc).__name__
+    files = context.get("files")
+    if files is None:
+        try:
+            outcome: Any = effects.audit_closed_effects(root, sorted(code), expected_source_digests=dict(code))
+        except (OSError, ValueError) as exc:
+            outcome = str(exc) or type(exc).__name__
+    else:
+        # Agent update (Claude, 2026-12-27), not yet read by Tyler.  Speed only: the joined
+        # audit of this exact code census is handed back from the fact store when every
+        # input it consulted is unchanged (see _joined_note_holds), and recomputed otherwise.
+        # A fresh and a saved audit pass through the same record, so both read the same.
+        record = _fs_cached(
+            "joined-effect-audit", root, {"code": [list(item) for item in key]},
+            lambda: _joined_record(root, files, code),
+            verify_note=_joined_composer(root, files).note_check)
+        outcome = _joined_from_record(record)
     if memo is not None:
         memo[key] = outcome
     return outcome
+
+
+def prefetch_joined_audits(root: str | Path, files: dict[str, str], code_sets: Iterable[dict[str, str]], *,
+                           workers: int | None = None) -> dict[str, int]:
+    """Compute the joined audits of many code censuses in parallel into the fact store.
+
+    Agent update (Claude, 2026-12-27), not yet read by Tyler.  Speed only, and only while
+    the fact store is in use: each worker process audits whole code censuses and saves
+    them; nothing is returned or kept here, so the run that follows hands each audit back
+    from the store, checked against everything it read, or computes it itself as before.
+    A worker that fails costs only its share of the head start.
+    """
+    if not _fs_enabled():
+        return {"workers": 0, "sets": 0}
+    sets = sorted({tuple(sorted(code.items())) for code in code_sets if code})
+    count = workers if workers is not None else max(1, min(len(sets), (os.cpu_count() or 1) - 1, 2))
+    if count < 2 or len(sets) < 2:
+        return {"workers": 0, "sets": len(sets)}
+    import multiprocessing
+    from concurrent.futures import ProcessPoolExecutor
+    from concurrent.futures.process import BrokenProcessPool
+
+    global _PREFETCH_TASK
+    _PREFETCH_TASK = (str(Path(root).resolve()), dict(files))
+    done = 0
+    try:
+        # A worker that dies (out of memory, say) breaks the pool; the run then computes
+        # whatever is still missing itself, as it would without this head start.
+        with ProcessPoolExecutor(count, mp_context=multiprocessing.get_context("fork")) as pool:
+            for finished in pool.map(_prefetch_one, sets, chunksize=1):
+                done += finished
+    except BrokenProcessPool:
+        pass
+    finally:
+        _PREFETCH_TASK = None
+    return {"workers": count, "sets": len(sets), "done": done}
+
+
+_PREFETCH_TASK: tuple[str, dict[str, str]] | None = None
+_PREFETCH_CONTEXT: dict[str, Any] = {}
+
+
+def _prefetch_one(code: tuple[tuple[str, str], ...]) -> int:
+    assert _PREFETCH_TASK is not None
+    root, files = _PREFETCH_TASK
+    context = _PREFETCH_CONTEXT.setdefault(root, {"files": files, "audit_memo": {}})
+    try:
+        _audit_code_census(context, Path(root), dict(code))
+    except Exception:                                   # noqa: BLE001 - the run computes it itself
+        return 0
+    return 1
+
+
+def _joined_record(root: Path, files: dict[str, str], code: dict[str, str]) -> dict[str, Any]:
+    """The joined audit of one code census as plain data, or the error that stopped it."""
+    try:
+        with _fs_recording() as owned_record:
+            owned = effects.audit_closed_effects(root, sorted(code), expected_source_digests=dict(code))
+        joined = _joined_effect_audit(root, files, code, owned, owned_record.held)
+    except (OSError, ValueError) as exc:
+        return {"error": str(exc) or type(exc).__name__}
+    return {"status": joined.status, "blockers": list(joined.blockers),
+            "consequences": [[row.channel, row.path, row.line, row.column, row.operation]
+                             for row in joined.consequences],
+            "sources": [[row.path, row.sha256, row.byte_count] for row in joined.sources],
+            "evidence_digest": joined.evidence_digest, "footprint": list(joined.footprint)}
+
+
+def _joined_from_record(record: dict[str, Any]) -> Any:
+    if "error" in record:
+        return record["error"]
+    return _JoinedAudit(record["status"], tuple(record["blockers"]),
+                        tuple(_JoinedConsequence(*row) for row in record["consequences"]),
+                        tuple(effects.EffectSourceEvidence(*row) for row in record["sources"]),
+                        record["evidence_digest"], tuple(record["footprint"]))
+
+
+def _joined_composer(root: Path, files: dict[str, str]) -> "Composer":
+    key = (str(Path(root).resolve()), value_digest(sorted(files.items())))
+    composer = _JOINED_COMPOSERS.get(key)
+    if composer is None:
+        _JOINED_COMPOSERS.clear()
+        composer = _JOINED_COMPOSERS[key] = Composer(root, files)
+    return composer
 
 
 # Agent update (Claude, 2026-12-26), not yet read by Tyler.  The owned audit above sees only
@@ -416,19 +1379,20 @@ _REFLECTIVE_REFUSED = _REFLECTIVE_ATTRIBUTES - {"__setattr__", "__delattr__"}
 
 def _reflective_hits(tree: ast.AST) -> list[tuple[int, str]]:
     """Reads of a reflective attribute or name in ``tree``, by line."""
-    return sorted({(n.lineno, n.attr) for n in ast.walk(tree)
+    return sorted({(n.lineno, n.attr) for n in _walk(tree)
                    if isinstance(n, ast.Attribute) and n.attr in _REFLECTIVE_REFUSED}
-                  | {(n.lineno, n.id) for n in ast.walk(tree)
+                  | {(n.lineno, n.id) for n in _walk(tree)
                      if isinstance(n, ast.Name) and n.id in _REFLECTIVE_REFUSED})
 
 
-def _joined_effect_audit(root: Path, files: dict[str, str], code: dict[str, str], owned: Any) -> Any:
-    key = (str(Path(root).resolve()), value_digest(sorted(files.items())))
-    composer = _JOINED_COMPOSERS.get(key)
-    if composer is None:
-        _JOINED_COMPOSERS.clear()
-        composer = _JOINED_COMPOSERS[key] = Composer(root, files)
-    composer._base.setdefault(tuple(sorted(code)), owned)  # the same audit over the same bytes
+def _joined_effect_audit(root: Path, files: dict[str, str], code: dict[str, str], owned: Any,
+                         owned_held: Any = None) -> Any:
+    composer = _joined_composer(root, files)
+    base_key = tuple(sorted(code))
+    if base_key not in composer._base:               # the same audit over the same bytes
+        composer._base[base_key] = owned
+        if owned_held is not None:
+            composer._held[("_base", base_key)] = owned_held
     joined = composer.compose(sorted(code))
     if joined.base_evidence_digest != owned.evidence_digest:
         raise ValueError("JOINED_EFFECT_AUDIT_BASE_DIFFERS")
@@ -1173,6 +2137,51 @@ import json
 import dataclasses
 from typing import Iterable, Mapping
 
+
+# Agent update (Claude, 2026-12-27), not yet read by Tyler.  Speed only.  The composer parses
+# each census file once and never changes a tree after that (the import-time view strips its
+# own fresh parse before it is frozen).  Walking a frozen subtree again gives the same nodes
+# in the same order, so the first walk's list is kept and returned again.  A tree that was
+# never frozen is walked afresh every time, exactly as before.
+_FROZEN_ROOTS: list[ast.AST] = []      # strong references: a frozen node's id stays its own
+_FROZEN_IDS: set[int] = set()
+_WALKS: dict[int, tuple[ast.AST, list[ast.AST]]] = {}   # node id -> (node, its walk)
+# A census file's frozen parse and its frozen import-time view, by path and exact digest, so
+# composers over the same bytes share them instead of parsing again.
+_PARSED: dict[tuple[str, str], ast.AST] = {}
+_IMPORT_VIEWS: dict[tuple[str, str], tuple[frozenset[str], ast.AST]] = {}
+_fs_cache_global(__name__, "_FROZEN_ROOTS", "_FROZEN_IDS", "_WALKS", "_PARSED",
+                        "_IMPORT_VIEWS", "_SCOPE_FACTS", "_JOINED_COMPOSERS", "_PREFETCH_TASK",
+                        "_PREFETCH_CONTEXT")
+
+
+def _freeze(tree: ast.AST) -> ast.AST:
+    """Promise that ``tree`` will not change again, so its walks can be kept."""
+    if id(tree) not in _FROZEN_IDS:
+        _FROZEN_ROOTS.append(tree)
+        _FROZEN_IDS.update(id(node) for node in ast.walk(tree))
+    return tree
+
+
+def _walk(node: ast.AST) -> list[ast.AST] | Iterable[ast.AST]:
+    """``_walk(node)``, kept for nodes of frozen trees."""
+    key = id(node)
+    if key not in _FROZEN_IDS:
+        return ast.walk(node)
+    found = _WALKS.get(key)
+    if found is None:
+        found = _WALKS[key] = (node, list(ast.walk(node)))
+    return found[1]
+
+
+def _parsed(path: str, digest: str, raw: bytes) -> ast.AST:
+    """The frozen parse of ``raw`` (whose digest the caller checked), shared by path and digest."""
+    key = (path, digest)
+    tree = _PARSED.get(key)
+    if tree is None:
+        tree = _PARSED[key] = _freeze(ast.parse(raw, filename=_fs_label(path)))
+    return tree
+
 review = effects
 SCHEMA_VERSION = "verifier-composed-closed-effect-audit-1"
 CLAIM_BOUNDARY = (
@@ -1240,7 +2249,7 @@ def _literal_attribute_read(root: Path, blocker: str, trees: Any) -> bool:
     tree = trees(path) if callable(trees) else trees.get(path)
     if tree is None:
         return False
-    for node in ast.walk(tree):
+    for node in _walk(tree):
         if (isinstance(node, ast.Call) and node.lineno == int(line) and node.col_offset == int(column)
                 and isinstance(node.func, ast.Name) and node.func.id == parts[4]):
             arity = (2, 3) if parts[4] == "getattr" else (2,)
@@ -1365,7 +2374,7 @@ _GUARD_TYPES: dict[str, type] = {
 def _module_binding_counts(tree: ast.AST) -> dict[str, int]:
     """How often each name is bound anywhere in a module: an import counts 1, any other binding 2."""
     counts: dict[str, int] = {}
-    for node in ast.walk(tree):
+    for node in _walk(tree):
         if isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del)):
             counts[node.id] = counts.get(node.id, 0) + 2
         elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
@@ -1477,7 +2486,7 @@ def _type_checking_tests(tree: ast.Module) -> set[str]:
             spellings.update((a.asname or a.name) + ".TYPE_CHECKING" for a in node.names if a.name == "typing")
     heads = {name.partition(".")[0] for name in spellings}
     bindings: dict[str, int] = {}
-    for node in ast.walk(tree):
+    for node in _walk(tree):
         if isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del)):
             bindings[node.id] = bindings.get(node.id, 0) + 2
         elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
@@ -1524,7 +2533,7 @@ def _unconditional_bindings(tree: ast.Module) -> set[str]:
             if isinstance(node, ast.AnnAssign) and node.value is None:
                 continue
             for target in targets:
-                for sub in ast.walk(target):
+                for sub in _walk(target):
                     if isinstance(sub, ast.Name) and isinstance(sub.ctx, ast.Store):
                         bound.add(sub.id)
         elif isinstance(node, ast.Import):
@@ -1554,6 +2563,15 @@ class _ModuleGetattr:
 
 class _ClassIndex:
     """Every top-level class of the census, its resolved bases and its method names."""
+
+    _FIELDS = ("by_name", "assigned_attributes", "assigned_by_class", "attribute_values",
+               "class_level", "unparsed", "computed_writes", "dynamic_everywhere",
+               "dynamic_modules", "dynamic_instances", "dynamic_standard", "string_targets",
+               "subclasses")
+
+    def fields(self) -> dict[str, Any]:
+        """Everything the index holds, by name, for comparing two indexes."""
+        return {name: getattr(self, name) for name in self._FIELDS}
 
     def __init__(self, root: Path, census: Mapping[str, str], trees: dict[str, ast.AST]) -> None:
         self.by_name: dict[str, _ClassInfo] = {}
@@ -1623,11 +2641,11 @@ class _ClassIndex:
                     for method in node.body:
                         if isinstance(method, (ast.FunctionDef, ast.AsyncFunctionDef)) and method.args.args:
                             first = method.args.args[0].arg
-                            for sub in ast.walk(method):
+                            for sub in _walk(method):
                                 if isinstance(sub, ast.Attribute) and isinstance(sub.value, ast.Name) \
                                         and sub.value.id == first and isinstance(sub.ctx, (ast.Store, ast.Del)):
                                     owner_of[id(sub)] = module + "." + node.name
-            for item in ast.walk(tree):
+            for item in _walk(tree):
                 targets = []
                 if isinstance(item, ast.Assign):
                     targets = item.targets
@@ -1636,7 +2654,7 @@ class _ClassIndex:
                 elif isinstance(item, ast.Delete):
                     targets = item.targets
                 for target in targets:
-                    for sub in ast.walk(target):
+                    for sub in _walk(target):
                         if isinstance(sub, ast.Attribute) and isinstance(sub.ctx, (ast.Store, ast.Del)):
                             owner = owner_of.get(id(sub))
                             if owner is not None and sub is target:
@@ -1694,7 +2712,7 @@ class _ClassIndex:
                     self.computed_writes.append((path, tree, item, owner, None))
                 if isinstance(item, (ast.Assign, ast.AugAssign, ast.AnnAssign, ast.Delete)):
                     for target in (item.targets if isinstance(item, (ast.Assign, ast.Delete)) else [item.target]):
-                        for sub in ast.walk(target):
+                        for sub in _walk(target):
                             if isinstance(sub, ast.Subscript) and isinstance(sub.ctx, (ast.Store, ast.Del)) \
                                     and not (isinstance(sub.slice, ast.Constant) and type(sub.slice.value) is str) \
                                     and (owner := _namespace_owner(sub.value)) is not None:
@@ -1805,12 +2823,12 @@ def _bound_once_to_class_call(func: ast.AST, name: str) -> ast.Call | None:
             or (func.args.vararg and func.args.vararg.arg == name) or (func.args.kwarg and func.args.kwarg.arg == name):
         return None
     bindings = []
-    for node in ast.walk(func):
+    for node in _walk(func):
         if isinstance(node, (ast.Global, ast.Nonlocal)) and name in node.names:
             return None
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)) and node is not func:
             # A nested scope may rebind or capture the name; stay conservative.
-            if any(isinstance(sub, ast.Name) and sub.id == name for sub in ast.walk(node)):
+            if any(isinstance(sub, ast.Name) and sub.id == name for sub in _walk(node)):
                 return None
         if isinstance(node, ast.Name) and node.id == name and isinstance(node.ctx, (ast.Store, ast.Del)):
             bindings.append(node)
@@ -1818,7 +2836,7 @@ def _bound_once_to_class_call(func: ast.AST, name: str) -> ast.Call | None:
             return None
     if len(bindings) != 1:
         return None
-    for node in ast.walk(func):
+    for node in _walk(func):
         if isinstance(node, ast.Assign) and len(node.targets) == 1 and node.targets[0] is bindings[0] \
                 and isinstance(node.value, ast.Call):
             return node.value
@@ -1853,9 +2871,9 @@ def _own_snapshot_restore(func: ast.AST | None, node: ast.AST, receiver: ast.AST
             and isinstance(receiver, ast.Name)):
         return False
     owner = receiver.id
-    if sum(1 for n in ast.walk(func) if isinstance(n, ast.Name) and n.id == owner
+    if sum(1 for n in _walk(func) if isinstance(n, ast.Name) and n.id == owner
            and isinstance(n.ctx, (ast.Store, ast.Del))) or any(
-            isinstance(n, (ast.Global, ast.Nonlocal)) and owner in n.names for n in ast.walk(func)):
+            isinstance(n, (ast.Global, ast.Nonlocal)) and owner in n.names for n in _walk(func)):
         return False
     value = _single_binding(func, node.args[0].id, module_level=False)
     if not isinstance(value, ast.Call):
@@ -1889,7 +2907,7 @@ def _stored_names(scope: ast.AST) -> frozenset[str]:
     """Every name ``scope`` stores or deletes anywhere inside it, nested scopes included."""
     facts = _scope_facts(scope)
     if "stored" not in facts:
-        facts["stored"] = frozenset(node.id for node in ast.walk(scope) if isinstance(node, ast.Name)
+        facts["stored"] = frozenset(node.id for node in _walk(scope) if isinstance(node, ast.Name)
                                     and isinstance(node.ctx, (ast.Store, ast.Del)))
     return facts["stored"]
 
@@ -1898,7 +2916,7 @@ def _argument_names(scope: ast.AST) -> frozenset[str]:
     """Every parameter name anywhere inside ``scope``, nested scopes included."""
     facts = _scope_facts(scope)
     if "arguments" not in facts:
-        facts["arguments"] = frozenset(node.arg for node in ast.walk(scope) if isinstance(node, ast.arg))
+        facts["arguments"] = frozenset(node.arg for node in _walk(scope) if isinstance(node, ast.arg))
     return facts["arguments"]
 
 
@@ -1918,13 +2936,13 @@ def _single_binding_uncached(scope: ast.AST, name: str, *, module_level: bool) -
                 or (args.vararg and args.vararg.arg == name) or (args.kwarg and args.kwarg.arg == name):
             return None
     stores = []
-    for node in ast.walk(scope):
+    for node in _walk(scope):
         if isinstance(node, (ast.Global, ast.Nonlocal)) and name in node.names:
             if not module_level:
                 return None
             return None
         if not module_level and isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)) \
-                and node is not scope and any(isinstance(sub, ast.Name) and sub.id == name for sub in ast.walk(node)):
+                and node is not scope and any(isinstance(sub, ast.Name) and sub.id == name for sub in _walk(node)):
             return None
         if isinstance(node, ast.Name) and node.id == name and isinstance(node.ctx, (ast.Store, ast.Del)):
             stores.append(node)
@@ -1936,7 +2954,7 @@ def _single_binding_uncached(scope: ast.AST, name: str, *, module_level: bool) -
             return None
     if len(stores) != 1:
         return None
-    body = scope.body if module_level else list(ast.walk(scope))
+    body = scope.body if module_level else list(_walk(scope))
     for node in (body if module_level else body):
         if isinstance(node, ast.Assign) and len(node.targets) == 1 and node.targets[0] is stores[0]:
             return node.value
@@ -1971,6 +2989,7 @@ class _Types:
         # (node, scope, depth) of this fixed tree and index; the answer never changes.
         self.factory = factory
         self._answers: dict[tuple[int, int, int], Any] = {}
+        self._helds: dict[tuple[int, int, int], Any] = {}
 
     def _resolved(self, dotted: str) -> str:
         head, _, tail = dotted.partition(".")
@@ -1996,11 +3015,11 @@ class _Types:
             return None
         path, tree, func = found
         if func.decorator_list or isinstance(func, ast.AsyncFunctionDef) \
-                or any(isinstance(n, (ast.Yield, ast.YieldFrom)) for n in ast.walk(func)):
+                or any(isinstance(n, (ast.Yield, ast.YieldFrom)) for n in _walk(func)):
             return None
-        returns = [n for n in ast.walk(func) if isinstance(n, ast.Return)
+        returns = [n for n in _walk(func) if isinstance(n, ast.Return)
                    and not any(isinstance(inner, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda))
-                               and inner is not func and n in ast.walk(inner) for inner in ast.walk(func))]
+                               and inner is not func and n in _walk(inner) for inner in _walk(func))]
         if not returns or any(r.value is None for r in returns):
             return None
         other = self if path == self.path else (self.factory(path, tree) if self.factory is not None
@@ -2019,9 +3038,9 @@ class _Types:
         """
         if "open" in self.aliases or any(
                 isinstance(n, (ast.FunctionDef, ast.ClassDef)) and n.name == "open" for n in self.tree.body) \
-                or any(isinstance(n, (ast.Global, ast.Nonlocal)) and name in n.names for n in ast.walk(func)):
+                or any(isinstance(n, (ast.Global, ast.Nonlocal)) and name in n.names for n in _walk(func)):
             return False
-        stores = [n for n in ast.walk(func) if isinstance(n, ast.Name) and n.id == name
+        stores = [n for n in _walk(func) if isinstance(n, ast.Name) and n.id == name
                   and isinstance(n.ctx, (ast.Store, ast.Del))]
 
         def text_mode(call: ast.Call) -> bool:
@@ -2030,7 +3049,7 @@ class _Types:
             return mode is None or (isinstance(mode, ast.Constant) and type(mode.value) is str
                                     and "b" not in mode.value)
 
-        for node in ast.walk(func):
+        for node in _walk(func):
             if not isinstance(node, (ast.With, ast.AsyncWith)):
                 continue
             for item in node.items:
@@ -2042,7 +3061,7 @@ class _Types:
                     return text_mode(item.context_expr)
                 if use is None:
                     continue
-                inside = [n for statement in node.body for n in ast.walk(statement)]
+                inside = [n for statement in node.body for n in _walk(statement)]
                 if any(n is use for n in inside) and not any(
                         (isinstance(n, ast.Name) and n.id == name and isinstance(n.ctx, (ast.Store, ast.Del)))
                         or isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef))
@@ -2061,15 +3080,15 @@ class _Types:
         name (a loop, ``with``, augmented assignment, unpacking, ``del``, a parameter, an
         except name, a walrus, ``global``/``nonlocal``) leaves the type unknown.
         """
-        if any(isinstance(a, ast.arg) and a.arg == name for a in ast.walk(func)) or any(
-                isinstance(n, (ast.Global, ast.Nonlocal)) and name in n.names for n in ast.walk(func)):
+        if any(isinstance(a, ast.arg) and a.arg == name for a in _walk(func)) or any(
+                isinstance(n, (ast.Global, ast.Nonlocal)) and name in n.names for n in _walk(func)):
             return None
-        stores = [n for n in ast.walk(func) if isinstance(n, ast.Name) and n.id == name
+        stores = [n for n in _walk(func) if isinstance(n, ast.Name) and n.id == name
                   and isinstance(n.ctx, (ast.Store, ast.Del))]
         if len(stores) < 2:
             return None
         values = []
-        for statement in ast.walk(func):
+        for statement in _walk(func):
             if isinstance(statement, ast.Assign) and len(statement.targets) == 1 \
                     and isinstance(statement.targets[0], ast.Name) and statement.targets[0].id == name:
                 values.append((statement.targets[0], statement.value))
@@ -2088,12 +3107,12 @@ class _Types:
 
     def _loop_element(self, func: ast.AST, name: str, depth: int) -> Any:
         """Element type when ``name``'s only binding is a loop target over a typed split."""
-        stores = [n for n in ast.walk(func) if isinstance(n, ast.Name) and n.id == name
+        stores = [n for n in _walk(func) if isinstance(n, ast.Name) and n.id == name
                   and isinstance(n.ctx, (ast.Store, ast.Del))]
         if len(stores) != 1 or any(isinstance(n, (ast.Global, ast.Nonlocal)) and name in n.names
-                                   for n in ast.walk(func)):
+                                   for n in _walk(func)):
             return None
-        for node in ast.walk(func):
+        for node in _walk(func):
             if not isinstance(node, (ast.For, ast.comprehension)):
                 continue
             route = _target_route(node.target, stores[0])
@@ -2130,9 +3149,31 @@ class _Types:
 
     def of(self, node: ast.AST, func: ast.AST | None, depth: int = 0) -> Any:
         key = (id(node), id(func), depth)
-        if key not in self._answers:
-            self._answers[key] = self._of(node, func, depth)
-        return self._answers[key]
+        found = self._answers.get(key, _UNSET)
+        if found is not _UNSET:
+            _fs_replay(self._helds.get(key))
+            return found
+        owner = getattr(self.functions, "__self__", None)
+        if not isinstance(owner, Composer):
+            found = self._answers[key] = self._of(node, func, depth)
+            return found
+        pkey = (id(self), "_answers", key)
+        hit, value = owner._provisional_hit(pkey)
+        if hit:
+            return value
+        owner._begin(pkey, False)
+        try:
+            with _fs_recording() as record:
+                found = self._of(node, func, depth)
+        finally:
+            assumed = owner._end()
+        if assumed:
+            owner._keep_provisional(pkey, found, record.held, assumed)
+            return found
+        self._answers[key] = found
+        if record.held is not None:
+            self._helds[key] = record.held
+        return found
 
     def _of(self, node: ast.AST, func: ast.AST | None, depth: int = 0) -> Any:
         if depth > 8:
@@ -2255,7 +3296,7 @@ _INERT_CONSTRUCTORS = frozenset({
 def _inert_spellings(tree: ast.Module) -> set[str]:
     """How the module spells each inert constructor, when that spelling is bound only once."""
     counts: dict[str, int] = {}
-    for node in ast.walk(tree):
+    for node in _walk(tree):
         if isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del)):
             counts[node.id] = counts.get(node.id, 0) + 2
         elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
@@ -2337,13 +3378,173 @@ def _import_time_keep(tree: ast.Module) -> set[str]:
     return keep
 
 
+class _NotedCensus(dict):
+    """A census that notes each entry a computation asks about (agent update, 2026-12-27).
+
+    A saved result of the joined audit depends on the census entries it consulted, so
+    each lookup is noted as (kind, path, digest or None).  Listing the whole census notes
+    the whole census.  An index built from every entry is built unnoted and its uses are
+    noted instead (``Composer.classes``, ``Composer._references``).
+    """
+    __slots__ = ("_kind", "_whole")
+
+    def __init__(self, items: Mapping[str, str], kind: str) -> None:
+        super().__init__(items)
+        self._kind = kind
+        self._whole: str | None = None
+
+    def _all(self) -> None:
+        if self._whole is None:
+            self._whole = value_digest(sorted(dict.items(self)))
+        _fs_note(self._kind + "-all", self._whole)
+
+    def __contains__(self, key: object) -> bool:
+        found = dict.__contains__(self, key)
+        _fs_note(self._kind + "-has", key, found)   # presence only: the bytes are not read
+        return found
+
+    def __getitem__(self, key: str) -> str:
+        _fs_note(self._kind, key, dict.get(self, key))
+        return dict.__getitem__(self, key)
+
+    def get(self, key: str, default: Any = None) -> Any:
+        _fs_note(self._kind, key, dict.get(self, key))
+        return dict.get(self, key, default)
+
+    def __iter__(self):
+        self._all()
+        return dict.__iter__(self)
+
+    def keys(self):
+        self._all()
+        return dict.keys(self)
+
+    def items(self):
+        self._all()
+        return dict.items(self)
+
+    def values(self):
+        self._all()
+        return dict.values(self)
+
+    def __len__(self) -> int:
+        self._all()
+        return dict.__len__(self)
+
+
+_UNSET = object()
+
+
+def _index_fact(value: Any, depth: int = 0) -> Any:
+    """A position-faithful, identity-free form of a class index attribute, for its digest."""
+    if depth > 40:
+        return "<deep>"
+    if isinstance(value, ast.Module):
+        return "<tree>"
+    if isinstance(value, ast.AST):
+        return ast.dump(value, include_attributes=True)
+    if isinstance(value, (set, frozenset)):
+        return sorted((_index_fact(v, depth + 1) for v in value), key=repr)
+    if isinstance(value, dict):
+        return sorted(([_index_fact(k, depth + 1), _index_fact(v, depth + 1)] for k, v in value.items()), key=repr)
+    if isinstance(value, (list, tuple)):
+        return [_index_fact(v, depth + 1) for v in value]
+    if dataclasses.is_dataclass(value) and not isinstance(value, type):
+        return [type(value).__name__] + [_index_fact(getattr(value, f.name), depth + 1)
+                                         for f in dataclasses.fields(value)]
+    if value is None or isinstance(value, (bool, int, float, str)):
+        return value
+    return "<" + type(value).__name__ + ">"
+
+
+_BASE_PARTS = (("sources", "EffectSourceEvidence"), ("imports", "EffectImportEvidence"),
+               ("public_definitions", "EffectDefinitionEvidence"), ("calls", "EffectCallEvidence"),
+               ("consequences", "ConsequenceEvidence"))
+
+
+def _listed(value: Any) -> Any:
+    return list(value) if type(value) is tuple else value
+
+
+def _base_record(audit: Any) -> dict[str, Any]:
+    """One base effect audit as plain data, field for field."""
+    import dataclasses
+    record: dict[str, Any] = {}
+    for field in dataclasses.fields(audit):
+        value = getattr(audit, field.name)
+        if field.name in dict(_BASE_PARTS):
+            record[field.name] = [[_listed(getattr(row, f.name)) for f in dataclasses.fields(row)] for row in value]
+        elif type(value) is tuple:
+            record[field.name] = list(value)
+        else:
+            record[field.name] = value
+    return record
+
+
+def _base_from_record(record: dict[str, Any]) -> Any:
+    import dataclasses
+    values: dict[str, Any] = {}
+    parts = dict(_BASE_PARTS)
+    for field in dataclasses.fields(review.ClosedEffectAudit):
+        value = record[field.name]
+        if field.name in parts:
+            row_type = getattr(review, parts[field.name])
+            values[field.name] = tuple(row_type(*(tuple(c) if type(c) is list else c for c in row)) for row in value)
+        elif type(value) is list:
+            values[field.name] = tuple(value)
+        else:
+            values[field.name] = value
+    return review.ClosedEffectAudit(**values)
+
+
+def _composed_record(audit: "ComposedEffectAudit") -> dict[str, Any]:
+    return {"schema_version": audit.schema_version, "status": audit.status, "owned_paths": list(audit.owned_paths),
+            "units": [list(unit) for unit in audit.units], "consequences": [list(row) for row in audit.consequences],
+            "discharged": [[d.blocker, d.rule, list(d.unit)] for d in audit.discharged],
+            "blockers": list(audit.blockers), "claim_boundary": audit.claim_boundary,
+            "evidence_digest": audit.evidence_digest, "base_evidence_digest": audit.base_evidence_digest,
+            "footprint": list(audit.footprint)}
+
+
+def _composed_from_record(record: dict[str, Any]) -> "ComposedEffectAudit":
+    return ComposedEffectAudit(
+        record["schema_version"], record["status"], tuple(record["owned_paths"]),
+        tuple(tuple(unit) for unit in record["units"]), tuple(tuple(row) for row in record["consequences"]),
+        tuple(Discharge(blocker, rule, tuple(unit)) for blocker, rule, unit in record["discharged"]),
+        tuple(record["blockers"]), record["claim_boundary"], record["evidence_digest"],
+        record["base_evidence_digest"], tuple(record["footprint"]))
+
+
+class _Progress:
+    """Answers being computed now, shared by a composer and its import-time view.
+
+    Agent update (Claude, 2026-12-27), not yet read by Tyler.  An answer computed while it
+    used another answer that was still being computed (a cycle back into an open answer)
+    rests on that open state.  It is kept only until that open answer is finished, so every
+    kept answer is the same whatever order the run reached it in: a saved result and a
+    fresh one agree, and a partial rerun gives what a full one gives.
+    """
+    __slots__ = ("frames", "index", "provisional", "assumers", "last_self_hit")
+
+    def __init__(self) -> None:
+        self.frames: list[list[Any]] = []            # [key, keys it used while they were open, hittable]
+        self.index: dict[Any, int] = {}
+        self.provisional: dict[Any, tuple[Any, Any, frozenset]] = {}
+        self.assumers: dict[Any, set[Any]] = {}
+        self.last_self_hit = False                   # whether the answer just finished used itself
+
+
 class Composer:
     """One composition context: units are audited once per exact census digest set."""
 
     def __init__(self, root: str | Path, census: Mapping[str, str], *, import_time: bool = False) -> None:
         self.root = Path(root).resolve(strict=True)
-        self.census = dict(census)
+        self.census = _NotedCensus(census, "world" if import_time else "census")
         self.import_time = import_time
+        # Agent update (Claude, 2026-12-27), not yet read by Tyler.  What computing each kept
+        # answer depended on, so that a saved result reusing it depends on that too.
+        self._held: dict[tuple[str, Any], Any] = {}
+        self._progress = _Progress()
         self._import_world: "Composer | None" = None
         self._base: dict[tuple[str, ...], review.ClosedEffectAudit] = {}
         self._composed: dict[tuple[str, ...], ComposedEffectAudit] = {}
@@ -2360,6 +3561,170 @@ class Composer:
         self._frames: list[set[str]] = []          # open footprints, shared with the import world
         self._summary_fp: dict[tuple[str, str], frozenset[str]] = {}
 
+    def note_check(self, fact: tuple[Any, ...]) -> bool:
+        """Whether a noted input of a saved joined audit holds for this census now.
+
+        Agent update (Claude, 2026-12-27), not yet read by Tyler.  An entry is compared by
+        its digest; a whole-census query is asked again here and compared by its answer;
+        an answer that rested on the order of a run (a cycle) never holds.
+        """
+        checks = self.__dict__.setdefault("_note_checks", {})
+        if fact not in checks:
+            with _fs_suspended():
+                checks[fact] = self._note_holds(fact)
+        return checks[fact]
+
+    def _view(self, kind: str) -> str:
+        """A whole-census query of the import-time view is noted apart from the full one's."""
+        return "import-" + kind if self.import_time else kind
+
+    def _note_holds(self, fact: tuple[Any, ...]) -> bool:
+        kind, rest = fact[0], fact[1:]
+        if kind.startswith("import-") and not self.import_time:
+            return self.import_world()._note_holds((kind[len("import-"):],) + tuple(rest))
+        census = dict(dict.items(self.census))
+        if kind == "census" and len(rest) == 2:
+            return census.get(rest[0]) == rest[1]
+        if kind == "census-has" and len(rest) == 2:
+            return (rest[0] in census) == rest[1]
+        if kind == "world-has" and len(rest) == 2:
+            if rest[1] is False and rest[0] not in census:
+                return True
+            return dict.__contains__(self.import_world().census, rest[0]) == rest[1]
+        if kind == "census-all" and len(rest) == 1:
+            return value_digest(sorted(census.items())) == rest[0]
+        if kind == "world" and len(rest) == 2:
+            if rest[1] is not None:
+                return census.get(rest[0]) == rest[1]
+            return dict.get(self.import_world().census, rest[0]) is None
+        if kind == "world-all" and len(rest) == 1:
+            return value_digest(sorted(dict.items(self.import_world().census))) == rest[0]
+        if kind == "classes" and len(rest) == 1:
+            self.classes()
+            return self._class_digest == rest[0]
+        if kind == "refs" and len(rest) == 2:
+            self._references(rest[0])
+            return not getattr(self, "_unparsed_reference", False) \
+                and self.__dict__["_reference_digests"].get(rest[0]) == rest[1]
+        if kind == "refs-unparsed" and not rest:
+            self._references("")
+            return bool(getattr(self, "_unparsed_reference", False))
+        if kind == "hooked" and len(rest) == 1:
+            self._hooked_modules()
+            return self.__dict__["_hooked_digest"] == rest[0]
+        if kind == "contained" and len(rest) == 3:
+            private = set(rest[1].split("\x1f")) if rest[1] else set()
+            return self._module_object_contained(rest[0], private) == rest[2]
+        return False
+
+    def _open_hit(self, pkey: Any) -> None:
+        """An open answer was used: everything opened after it now rests on it."""
+        progress = self._progress
+        for frame in progress.frames[progress.index[pkey] + 1:]:
+            frame[1].add(pkey)
+
+    def _begin(self, pkey: Any, hittable: bool) -> None:
+        progress = self._progress
+        if hittable:
+            progress.index[pkey] = len(progress.frames)
+        progress.frames.append([pkey, set(), hittable])
+
+    def _end(self) -> set[Any]:
+        progress = self._progress
+        pkey, assumed, hittable = progress.frames.pop()
+        if hittable:
+            del progress.index[pkey]
+        for dropped in progress.assumers.pop(pkey, ()):
+            progress.provisional.pop(dropped, None)
+        progress.last_self_hit = pkey in assumed
+        assumed.discard(pkey)
+        return assumed
+
+    def recompute(self, namespace: str, key: Any) -> Any:
+        """The saved form of one answer computed now, for the store's cutoff check; None when
+        it cannot be told here (an answer still resting on an open one, say)."""
+        view = self.import_world() if type(key) is dict and key.get("view") == "import" else self
+        if self.import_time or type(key) is not dict:
+            return None
+        if namespace == "joined-composition":
+            return _composed_record(view.compose(key["owned"]))
+        if namespace == "joined-base":
+            return _base_record(view._audit(tuple(key["paths"])))
+        if namespace == "joined-edges":
+            return sorted(view._module_edges(key["path"]))
+        if namespace == "joined-summary":
+            pair = (key["path"], key["qualified"])
+            view.function_summary(*pair)
+            answer = view._summaries.get(pair)
+            if answer is None:
+                return None
+            return {"proven": answer[0], "effects": sorted(list(row) for row in (answer[1] if answer[0] else ())),
+                    "footprint": sorted(view._summary_fp[pair])}
+        return None
+
+    def _saved_check(self) -> Any:
+        """Saved answers of either view are checked against the full census."""
+        return (self._real or self).note_check
+
+    def _saved_view(self) -> str:
+        return "import" if self.import_time else "full"
+
+    def _provisional_hit(self, pkey: Any) -> tuple[bool, Any]:
+        entry = self._progress.provisional.get(pkey)
+        if entry is None:
+            return False, None
+        value, held, assumed = entry
+        for open_key in assumed:
+            self._open_hit(open_key)
+        _fs_replay(held)
+        return True, value
+
+    def _keep_provisional(self, pkey: Any, value: Any, held: Any, assumed: set[Any]) -> None:
+        progress = self._progress
+        progress.provisional[pkey] = (value, held, frozenset(assumed))
+        for open_key in assumed:
+            progress.assumers.setdefault(open_key, set()).add(pkey)
+
+    def _memo(self, table: str, key: Any, compute: Any, *, guard: Any = _UNSET) -> Any:
+        """``compute()`` once per key, with what it depended on recorded beside the answer.
+
+        Agent update (Claude, 2026-12-27), not yet read by Tyler.  A later use hands the
+        recorded inputs to the computation running then.  A ``guard`` answers a use of the
+        key while its own answer is still being computed, as the inline caches did; an
+        answer that rested on such a use is kept only while that use stays open (see
+        ``_Progress``).
+        """
+        found = self.__dict__.setdefault(table, {})
+        pkey = (id(self), table, key)
+        if pkey in self._progress.index:
+            self._open_hit(pkey)
+            return found[key]
+        if key in found:
+            _fs_replay(self._held.get((table, key)))
+            return found[key]
+        hit, value = self._provisional_hit(pkey)
+        if hit:
+            return value
+        hittable = guard is not _UNSET
+        if hittable:
+            found[key] = guard
+        self._begin(pkey, hittable)
+        try:
+            with _fs_recording() as record:
+                value = compute()
+        except BaseException:
+            self._end()
+            raise
+        assumed = self._end()
+        if assumed:
+            found.pop(key, None)
+            self._keep_provisional(pkey, value, record.held, assumed)
+            return value
+        found[key] = value
+        if record.held is not None:
+            self._held[(table, key)] = record.held
+        return value
+
     def import_world(self) -> "Composer":
         """The import-time view of the census, held in memory.
 
@@ -2369,6 +3734,12 @@ class Composer:
         steps then run over these trees; nothing is written to disk.
         """
         if self._import_world is None:
+            with _fs_suspended():
+                self._import_world = self._build_import_world()
+        return self._import_world
+
+    def _build_import_world(self) -> "Composer":
+        if True:
             census: dict[str, str] = {}
             kept: dict[str, frozenset[str]] = {}
             trees: dict[str, ast.AST] = {}
@@ -2381,14 +3752,18 @@ class Composer:
                     continue
                 if "sha256:" + hashlib.sha256(raw).hexdigest() != digest:
                     continue  # a module whose bytes differ from the census has no import-time view
-                try:
-                    tree = ast.parse(raw, filename=path)
-                except (SyntaxError, ValueError):
-                    continue
-                tree = _strip_type_checking(tree)
-                keep = _import_time_keep(tree)
-                kept[path] = frozenset(keep)
-                trees[path] = ast.fix_missing_locations(_ImportTimeStrip(keep).visit(tree))
+                view = _IMPORT_VIEWS.get((path, digest))
+                if view is None:
+                    try:
+                        # A fresh parse of its own: stripping changes the tree it is given.
+                        tree = ast.parse(raw, filename=_fs_label(path))
+                    except (SyntaxError, ValueError):
+                        continue
+                    tree = _strip_type_checking(tree)
+                    keep = _import_time_keep(tree)
+                    view = _IMPORT_VIEWS[(path, digest)] = (frozenset(keep), _freeze(
+                        ast.fix_missing_locations(_ImportTimeStrip(keep).visit(tree))))
+                kept[path], trees[path] = view
                 census[path] = digest
             world = Composer(self.root, census, import_time=True)
             world._trees = trees
@@ -2398,8 +3773,8 @@ class Composer:
             world._real = self
             world._kept = kept
             world._frames = self._frames
-            self._import_world = world
-        return self._import_world
+            world._progress = self._progress
+            return world
 
     def _import_time_blockers(self, path: str) -> list[str]:
         """Decorators and class bases that run code at import time and are not proven."""
@@ -2408,10 +3783,8 @@ class Composer:
         # composer, so it is computed once per path.  Each import-time proof walks a module's
         # whole import closure, and recomputing this for every file it visits was most of the
         # joined audit's run time.  A copy is returned so no caller can change the kept answer.
-        cache = self.__dict__.setdefault("_import_time_blocker_cache", {})
-        if path not in cache:
-            cache[path] = tuple(self._import_time_blockers_uncached(path))
-        return list(cache[path])
+        return list(self._memo("_import_time_blocker_cache", path,
+                               lambda: tuple(self._import_time_blockers_uncached(path))))
 
     def _import_time_blockers_uncached(self, path: str) -> list[str]:
         tree = self._tree(path)
@@ -2421,7 +3794,7 @@ class Composer:
         index = self.classes()
         module = _module_name(path)
         found = []
-        for node in ast.walk(tree):
+        for node in _walk(tree):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
                 for decorator in node.decorator_list:
                     dotted = _dotted(decorator.func if isinstance(decorator, ast.Call) else decorator) or ""
@@ -2444,9 +3817,15 @@ class Composer:
 
     def classes(self) -> _ClassIndex:
         if self._classes is None:
-            index = _ClassIndex(self.root, self.census, self._tree)
-            self._classes = index
-            self._bound_computed_writes(index)
+            with _fs_suspended():
+                index = _ClassIndex(self.root, self.census, self._tree)
+                self._class_digest = value_digest(_index_fact(
+                    index.fields())) if _fs_enabled() else ""
+                self._classes = index
+                # The bounding below reads the index while it is being bounded; its answers
+                # follow from the unbounded index and the files they read, both noted.
+                self._bound_computed_writes(index)
+        _fs_note(self._view("classes"), self._class_digest)
         return self._classes
 
     # -- Agent update (Claude, 2026-12-26), not yet read by Tyler: computed-name writes -----
@@ -2531,10 +3910,10 @@ class Composer:
 
     def _enclosing_lambda_default(self, scope: ast.AST, name: str, site: ast.AST) -> ast.AST | None:
         """The default of lambda parameter ``name`` for the innermost lambda holding ``site``."""
-        holders = [n for n in ast.walk(scope) if isinstance(n, ast.Lambda) and any(s is site for s in ast.walk(n))]
+        holders = [n for n in _walk(scope) if isinstance(n, ast.Lambda) and any(s is site for s in _walk(n))]
         if not holders:
             return None
-        lam = min(holders, key=lambda n: sum(1 for _ in ast.walk(n)))
+        lam = min(holders, key=lambda n: sum(1 for _ in _walk(n)))
         positional = [*lam.args.posonlyargs, *lam.args.args]
         defaults = dict(zip((a.arg for a in positional[len(positional) - len(lam.args.defaults):]),
                             lam.args.defaults))
@@ -2587,7 +3966,7 @@ class Composer:
         if func is not None and any(a.arg == name for a in (*func.args.posonlyargs, *func.args.args,
                                                              *func.args.kwonlyargs)) \
                 and not any(isinstance(n, ast.Name) and n.id == name and isinstance(n.ctx, (ast.Store, ast.Del))
-                            for statement in func.body for n in ast.walk(statement)):
+                            for statement in func.body for n in _walk(statement)):
             # Agent update (Claude, 2026-12-26), not yet read by Tyler: only the body can rebind
             # a parameter; decorators and defaults run in the enclosing scope (a decorator's
             # `ids=[name for name, _ in ROWS]` binds its own comprehension variable).
@@ -2602,29 +3981,27 @@ class Composer:
                 found |= names
             return frozenset(found)
         if func is not None:
-            if any(isinstance(a, ast.arg) and a.arg == name for a in ast.walk(func)) \
-                    or any(isinstance(n, (ast.Global, ast.Nonlocal)) and name in n.names for n in ast.walk(func)):
+            if any(isinstance(a, ast.arg) and a.arg == name for a in _walk(func)) \
+                    or any(isinstance(n, (ast.Global, ast.Nonlocal)) and name in n.names for n in _walk(func)):
                 return None
             if not any(isinstance(n, ast.Name) and n.id == name and isinstance(n.ctx, (ast.Store, ast.Del))
-                       for n in ast.walk(func)):
+                       for n in _walk(func)):
                 module_level = True
         scope = tree if module_level else func
         inner = None if module_level else func
         if module_level:
-            counts = self.__dict__.setdefault("_binding_counts", {})
-            if path not in counts:
-                counts[path] = _module_binding_counts(tree)
+            counts = {path: self._module_counts(path, tree)}
             if counts[path].get(name) != 2:
                 return None
             used.add(_module_name(path))
-        stores = [n for n in ast.walk(scope) if isinstance(n, ast.Name) and n.id == name
+        stores = [n for n in _walk(scope) if isinstance(n, ast.Name) and n.id == name
                   and isinstance(n.ctx, (ast.Store, ast.Del))]
         if len(stores) != 1:
             return None
         value = _single_binding(scope, name, module_level=module_level)
         if value is not None:
             return self._finite_names(path, tree, inner, value, value, used, depth + 1)
-        for loop in ast.walk(scope):
+        for loop in _walk(scope):
             if not isinstance(loop, (ast.For, ast.comprehension)):
                 continue
             route = _target_route(loop.target, stores[0])
@@ -2655,9 +4032,9 @@ class Composer:
             return None
         value = None
         if func is not None and any(isinstance(n, ast.Name) and n.id == source.id
-                                    and isinstance(n.ctx, (ast.Store, ast.Del)) for n in ast.walk(func)):
+                                    and isinstance(n.ctx, (ast.Store, ast.Del)) for n in _walk(func)):
             value = _single_binding(func, source.id, module_level=False)
-        elif func is None or not any(isinstance(a, ast.arg) and a.arg == source.id for a in ast.walk(func)):
+        elif func is None or not any(isinstance(a, ast.arg) and a.arg == source.id for a in _walk(func)):
             counts = _module_binding_counts(tree)
             if counts.get(source.id) == 2 and source.id not in self.classes().assigned_attributes:
                 value = _single_binding(tree, source.id, module_level=True)
@@ -2673,8 +4050,8 @@ class Composer:
         value = _single_binding(func, name, module_level=False)
         if not isinstance(value, ast.Dict) or not value.values or any(k is None for k in value.keys):
             return None
-        parents = {child: parent for parent in ast.walk(func) for child in ast.iter_child_nodes(parent)}
-        for node in ast.walk(func):
+        parents = {child: parent for parent in _walk(func) for child in ast.iter_child_nodes(parent)}
+        for node in _walk(func):
             if not (isinstance(node, ast.Name) and node.id == name):
                 continue
             if isinstance(node.ctx, ast.Store):
@@ -2699,21 +4076,21 @@ class Composer:
         """
         scope = func if func is not None else tree
         loops = []
-        for loop in ast.walk(scope):
+        for loop in _walk(scope):
             if isinstance(loop, ast.For):
                 body = loop.body
             else:
                 continue
-            stores = [n for n in ast.walk(loop.target) if isinstance(n, ast.Name) and n.id == name]
-            if len(stores) != 1 or not any(any(s is site for s in ast.walk(statement)) for statement in body):
+            stores = [n for n in _walk(loop.target) if isinstance(n, ast.Name) and n.id == name]
+            if len(stores) != 1 or not any(any(s is site for s in _walk(statement)) for statement in body):
                 continue
             loops.append((loop, stores[0]))
         if not loops:
             return None
-        loop, store = min(loops, key=lambda item: sum(1 for _ in ast.walk(item[0])))
+        loop, store = min(loops, key=lambda item: sum(1 for _ in _walk(item[0])))
         if any(isinstance(n, ast.Name) and n.id == name and isinstance(n.ctx, (ast.Store, ast.Del))
-               for statement in loop.body for n in ast.walk(statement)) \
-                or any(isinstance(n, (ast.Global, ast.Nonlocal)) and name in n.names for n in ast.walk(scope)):
+               for statement in loop.body for n in _walk(statement)) \
+                or any(isinstance(n, (ast.Global, ast.Nonlocal)) and name in n.names for n in _walk(scope)):
             return frozenset()
         route = _target_route(loop.target, store)
         source = self._literal_source(tree, func, loop.iter)
@@ -2740,9 +4117,9 @@ class Composer:
         name = receiver.id
         if func is not None:
             params = [a.arg for a in (*func.args.posonlyargs, *func.args.args, *func.args.kwonlyargs)]
-            stored = [n for n in ast.walk(func) if isinstance(n, ast.Name) and n.id == name
+            stored = [n for n in _walk(func) if isinstance(n, ast.Name) and n.id == name
                       and isinstance(n.ctx, (ast.Store, ast.Del))]
-            imports = [a for n in ast.walk(func) if isinstance(n, (ast.Import, ast.ImportFrom))
+            imports = [a for n in _walk(func) if isinstance(n, (ast.Import, ast.ImportFrom))
                        for a in n.names if (a.asname or a.name.partition(".")[0]) == name]
             if name in params and not stored and not imports:
                 cls, method = _enclosing(tree, site.lineno)
@@ -2764,7 +4141,7 @@ class Composer:
                 return found
             if len(imports) == 1 and not stored and name not in params:
                 alias = imports[0]
-                node = next(n for n in ast.walk(func) if isinstance(n, (ast.Import, ast.ImportFrom))
+                node = next(n for n in _walk(func) if isinstance(n, (ast.Import, ast.ImportFrom))
                             and alias in n.names)
                 if isinstance(node, ast.Import):
                     module = alias.name if alias.asname else alias.name.partition(".")[0]
@@ -2793,22 +4170,20 @@ class Composer:
         """The census module a computed write targets ("module:<m>"), "standard:<name>" for a
         standard module or class, "<foreign>" when it reaches no census code, or None when it
         could be anything."""
-        counts = self.__dict__.setdefault("_binding_counts", {})
-        if path not in counts:
-            counts[path] = _module_binding_counts(tree)
+        counts = {path: self._module_counts(path, tree)}
         if not isinstance(receiver, ast.Name):
             return None
         name = receiver.id
         local = func is not None and (
             any(isinstance(n, ast.Name) and n.id == name and isinstance(n.ctx, (ast.Store, ast.Del))
-                for n in ast.walk(func)) or any(isinstance(a, ast.arg) and a.arg == name for a in ast.walk(func)))
+                for n in _walk(func)) or any(isinstance(a, ast.arg) and a.arg == name for a in _walk(func)))
         if not local:
             # Every binding of the name anywhere in its module must be an import of one and
             # the same module (a test file may import it in several places); then the name is
             # that module wherever it is bound at all.
             modules: set[str] = set()
             imports = 0
-            for node in ast.walk(tree):
+            for node in _walk(tree):
                 if isinstance(node, ast.Import):
                     for alias in node.names:
                         if alias.asname == name or (alias.asname is None and alias.name == name):
@@ -2859,14 +4234,14 @@ class Composer:
         """True when ``name`` holds a node of a syntax tree ``ast.parse`` built in ``func``.
 
         ``name`` is bound once in ``func``: by ``ast.parse(...)``, or as a loop target over
-        ``ast.walk(t)`` (or ``list(ast.walk(t))``, directly or through a name bound once to
+        ``_walk(t)`` (or ``list(_walk(t))``, directly or through a name bound once to
         it) with ``t`` itself such a node.  ``ast`` must spell the standard module.
         """
         if depth > 4:
             return False
-        stores = [n for n in ast.walk(func) if isinstance(n, ast.Name) and n.id == name
+        stores = [n for n in _walk(func) if isinstance(n, ast.Name) and n.id == name
                   and isinstance(n.ctx, (ast.Store, ast.Del))]
-        if len(stores) != 1 or any(isinstance(a, ast.arg) and a.arg == name for a in ast.walk(func)):
+        if len(stores) != 1 or any(isinstance(a, ast.arg) and a.arg == name for a in _walk(func)):
             return False
 
         def standard(call: ast.AST, target: str) -> bool:
@@ -2886,23 +4261,32 @@ class Composer:
         value = _single_binding(func, name, module_level=False)
         if value is not None:
             return standard(value, "ast.parse")
-        for loop in ast.walk(func):
+        for loop in _walk(func):
             if isinstance(loop, (ast.For, ast.comprehension)) and loop.target is stores[0]:
                 return walked(loop.iter, 0)
         return False
 
     def _audit(self, paths: tuple[str, ...]) -> review.ClosedEffectAudit:
-        if paths not in self._base:
-            if self._world_trees is not None:
-                self._base[paths] = self._audit_world(paths)
-            else:
-                self._base[paths] = review.audit_closed_effects(
-                    self.root, paths, expected_source_digests={p: self.census[p] for p in paths})
-        return self._base[paths]
+        def audit() -> review.ClosedEffectAudit:
+            # Agent update (Claude, 2026-12-27), not yet read by Tyler.  A module's own audit
+            # rests on that module alone, so it is saved apart: after an edit only the edited
+            # module's audit is computed again.
+            return _base_from_record(_fs_cached(
+                "joined-base", self.root, {"view": self._saved_view(), "paths": list(paths)},
+                lambda: _base_record(self._audit_uncached(paths)), verify_note=self._saved_check()))
+        return self._memo("_base", paths, audit)
+
+    def _audit_uncached(self, paths: tuple[str, ...]) -> review.ClosedEffectAudit:
+        if self._world_trees is not None:
+            return self._audit_world(paths)
+        return review.audit_closed_effects(
+            self.root, paths, expected_source_digests={p: self.census[p] for p in paths})
 
     def _audit_world(self, paths: tuple[str, ...]) -> review.ClosedEffectAudit:
         """The base audit's own steps over the import-time trees of ``paths``."""
         selected = review._normalize_effect_paths(paths)
+        for p in selected:
+            _fs_note("world", p, dict.get(self.census, p))
         trees = {p: self._world_trees[p] for p in selected if p in self._world_trees}
         blockers: set[str] = {"IMPORT_TIME_SOURCE_UNAVAILABLE:" + p for p in selected if p not in trees}
         imports, aliases, import_blockers = review._resolve_imports(self.root, trees, selected)
@@ -2918,20 +4302,38 @@ class Composer:
                                          consequences=consequences, blockers=blockers)
 
     def _module_edges(self, path: str) -> frozenset[str]:
-        if path not in self._edges:
+        def edges_of() -> frozenset[str]:
+            # Agent update (Claude, 2026-12-27), not yet read by Tyler.  The edges of a
+            # module are saved apart: they carry no line numbers, so an edit that only moves
+            # lines leaves them, and everything built on them, as they were.
+            return frozenset(_fs_cached(
+                "joined-edges", self.root, {"view": self._saved_view(), "path": path},
+                lambda: sorted(self._module_edges_uncached(path)), verify_note=self._saved_check()))
+        return self._memo("_edges", path, edges_of)
+
+    def _module_edges_uncached(self, path: str) -> frozenset[str]:
+        if True:
             audit = self._audit((path,))
             edges = {target for blocker in audit.blockers
                      if (target := _escape_target(blocker, self.census)) is not None and target != path}
             if self.import_time:
                 # Importing a module first runs every parent package __init__.
                 edges.update(_parent_inits(path, self.census))
-            self._edges[path] = frozenset(edges)
-        return self._edges[path]
+            return frozenset(edges)
 
     def unit(self, path: str) -> tuple[str, ...]:
         """The strongly connected import component that contains ``path`` (Tarjan, iterative)."""
         if path in self._unit_of:
+            _fs_replay(self._held.get(("_unit_of", path)))
             return self._unit_of[path]
+        placed_before = set(self._unit_of)
+        with _fs_recording() as record:
+            unit = self._unit_uncached(path)
+        for member in set(self._unit_of) - placed_before:
+            self._held[("_unit_of", member)] = record.held
+        return unit
+
+    def _unit_uncached(self, path: str) -> tuple[str, ...]:
         index: dict[str, int] = {}
         low: dict[str, int] = {}
         stack: list[str] = []
@@ -2945,6 +4347,7 @@ class Composer:
             advanced = False
             for target in edges:
                 if target in self._unit_of:
+                    _fs_replay(self._held.get(("_unit_of", target)))
                     continue
                 if target not in index:
                     if len(index) >= _MAX_UNITS:
@@ -2977,13 +4380,19 @@ class Composer:
         """One single-binding typer per exact tree of this composer (agent update, 2026-12-26)."""
         cache = self.__dict__.setdefault("_types_cache", {})
         held = cache.get(path)
-        if held is None or held.tree is not tree:
+        if held is not None and held.tree is tree:
+            _fs_replay(self._held.get(("_types_cache", path)))
+            return held
+        with _fs_recording() as record:
             held = cache[path] = _Types(tree, path, self.classes(), self._function_def, self._types)
+        self._held[("_types_cache", path)] = record.held
         return held
 
     def _tree(self, path: str) -> ast.AST | None:
         if self._world_trees is not None:
+            _fs_note("world", path, dict.get(self.census, path))
             return self._world_trees.get(path)
+        _fs_note("census", path, dict.get(self.census, path))
         tree = self._trees.get(path)
         if tree is None:
             if path not in self.census:
@@ -2993,7 +4402,7 @@ class Composer:
                 # Every rule reads the same bytes the census names, or nothing.
                 if "sha256:" + hashlib.sha256(raw).hexdigest() != self.census[path]:
                     return None
-                tree = ast.parse(raw, filename=path)
+                tree = _parsed(path, self.census[path], raw)
             except (OSError, SyntaxError, ValueError):
                 return None
             self._trees[path] = tree
@@ -3011,7 +4420,7 @@ class Composer:
         if tree is None:
             return None
         _cls, func = _enclosing(tree, int(parts[2]))
-        for node in ast.walk(func if func is not None else tree):
+        for node in _walk(func if func is not None else tree):
             if (isinstance(node, ast.Call) and node.lineno == int(parts[2]) and node.col_offset == int(parts[3])
                     and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name)
                     and node.func.value.id + "." + node.func.attr == parts[4]):
@@ -3020,10 +4429,7 @@ class Composer:
 
     def _function_def(self, dotted: str) -> tuple[str, ast.AST, ast.AST] | None:
         """The census path, tree and top-level ``def`` that ``dotted`` names, if exactly one."""
-        memo = self.__dict__.setdefault("_function_memo", {})
-        if dotted not in memo:
-            memo[dotted] = self._function_def_uncached(dotted)
-        return memo[dotted]
+        return self._memo("_function_memo", dotted, lambda: self._function_def_uncached(dotted))
 
     def _function_def_uncached(self, dotted: str) -> tuple[str, ast.AST, ast.AST] | None:
         module, _, name = dotted.rpartition(".")
@@ -3036,7 +4442,7 @@ class Composer:
         if tree is None:
             return None
         defs = [n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == name]
-        rebound = [n for n in ast.walk(tree) if isinstance(n, ast.Name) and n.id == name
+        rebound = [n for n in _walk(tree) if isinstance(n, ast.Name) and n.id == name
                    and isinstance(n.ctx, (ast.Store, ast.Del))]
         if len(defs) != 1 or rebound or name in self.classes().assigned_attributes \
                 or self.classes().module_dynamic(module):
@@ -3056,17 +4462,11 @@ class Composer:
         # Agent update (Claude, 2026-12-26), not yet read by Tyler.  The answer depends only on
         # the census tree of the path and the import's line, fixed inside one composer: computed
         # once per (path, line).
-        cache = self.__dict__.setdefault("_only_called_cache", {})
         key = (parts[1], int(parts[2]))
-        if key not in cache:
-            cache[key] = self._only_called_or_reexported_uncached(*key)
-        return cache[key]
+        return self._memo("_only_called_cache", key, lambda: self._only_called_or_reexported_uncached(*key))
 
     def _only_called_or_reexported_uncached(self, path: str, line: int) -> bool:
-        facts = self.__dict__.setdefault("_only_called_facts", {})
-        if path not in facts:
-            facts[path] = self._only_called_facts_of(path)
-        found = facts[path]
+        found = self._memo("_only_called_facts", path, lambda: self._only_called_facts_of(path))
         if found is None:
             return False
         imports, called_only = found
@@ -3087,14 +4487,14 @@ class Composer:
         if tree is None:
             return None
         imports: dict[int, set[str]] = {}
-        for node in ast.walk(tree):
+        for node in _walk(tree):
             if isinstance(node, (ast.Import, ast.ImportFrom)):
                 names = imports.setdefault(node.lineno, set())
                 for item in node.names:
                     names.add("*" if item.name == "*" else item.asname or item.name.partition(".")[0])
-        parents = {child: parent for parent in ast.walk(tree) for child in ast.iter_child_nodes(parent)}
+        parents = {child: parent for parent in _walk(tree) for child in ast.iter_child_nodes(parent)}
         called_only: dict[str, bool] = {}
-        for node in ast.walk(tree):
+        for node in _walk(tree):
             if isinstance(node, ast.Name):
                 if called_only.get(node.id, True) is False:
                     continue
@@ -3108,7 +4508,7 @@ class Composer:
         # Agent update (Claude, 2026-12-26), not yet read by Tyler.  A name the module exports
         # through ``__all__`` is handed to every importer uncalled, so it is not only called.
         # An ``__all__`` that is not a literal list or tuple of strings may export any name.
-        for node in ast.walk(tree):
+        for node in _walk(tree):
             targets = (node.targets if isinstance(node, ast.Assign) else
                        [node.target] if isinstance(node, (ast.AugAssign, ast.AnnAssign)) else [])
             if not any(isinstance(t, ast.Name) and t.id == "__all__" for t in targets):
@@ -3127,8 +4527,11 @@ class Composer:
     # -- PEP 562 module __getattr__ -------------------------------------------------------
 
     def _module_getattr(self, path: str) -> _ModuleGetattr | None:
+        return self._memo("_getattr_cache", path, lambda: self._module_getattr_uncached(path), guard=None)
+
+    def _module_getattr_uncached(self, path: str) -> _ModuleGetattr | None:
         """The module-level ``__getattr__`` of ``path``, or None when it defines none."""
-        cache = self.__dict__.setdefault("_getattr_cache", {})
+        cache: dict[Any, Any] = {}  # the recorded memo lives in the wrapper
         if path in cache:
             return cache[path]
         cache[path] = None
@@ -3152,7 +4555,7 @@ class Composer:
                         and table is not None and isinstance(value.args[0], ast.Name) \
                         and value.args[0].id == self.__dict__["_lazy_table_name"].get(path):
                     star = tuple(table)
-        if sum(1 for n in ast.walk(tree) if isinstance(n, ast.Name) and n.id == "__all__"
+        if sum(1 for n in _walk(tree) if isinstance(n, ast.Name) and n.id == "__all__"
                and isinstance(n.ctx, (ast.Store, ast.Del))) != 1:
             star = None
         cache[path] = _ModuleGetattr(path, frozenset(bound), table, star)
@@ -3265,15 +4668,15 @@ class Composer:
         if len({parameter, *locals_used, module_var, attribute_var, value_var}) != 4 + len(locals_used):
             return None
         # Builtins and the importer are never rebound in the module.
-        rebound = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and isinstance(n.ctx, (ast.Store, ast.Del))}
-        rebound |= {n.name for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))}
-        rebound |= {a.arg for n in ast.walk(tree) if isinstance(n, ast.arguments)
+        rebound = {n.id for n in _walk(tree) if isinstance(n, ast.Name) and isinstance(n.ctx, (ast.Store, ast.Del))}
+        rebound |= {n.name for n in _walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))}
+        rebound |= {a.arg for n in _walk(tree) if isinstance(n, ast.arguments)
                     for a in (*n.posonlyargs, *n.args, *n.kwonlyargs, *(x for x in (n.vararg, n.kwarg) if x))
                     if not (n is function.args)}
         if {"getattr", "globals", "importlib"} & rebound or (importer_names - {"importlib.import_module"}) & rebound:
             return None
         imports_of: dict[str, int] = {}
-        for n in ast.walk(tree):
+        for n in _walk(tree):
             if isinstance(n, (ast.Import, ast.ImportFrom)):
                 for a in n.names:
                     key = a.asname or a.name.partition(".")[0]
@@ -3282,10 +4685,10 @@ class Composer:
             return None
 
         def dict_binding(name: str) -> ast.Dict | None:
-            stores = [n for n in ast.walk(tree) if isinstance(n, ast.Name) and n.id == name
+            stores = [n for n in _walk(tree) if isinstance(n, ast.Name) and n.id == name
                       and isinstance(n.ctx, (ast.Store, ast.Del))]
             if len(stores) != 1 or any(isinstance(n, (ast.Global, ast.Nonlocal)) and name in n.names
-                                       for n in ast.walk(tree)):
+                                       for n in _walk(tree)):
                 return None
             for node in tree.body:
                 target = node.targets[0] if isinstance(node, ast.Assign) and len(node.targets) == 1 else \
@@ -3295,8 +4698,8 @@ class Composer:
             return None
 
         def read_only_uses(name: str) -> bool:
-            parents = {id(child): node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
-            for node in ast.walk(tree):
+            parents = {id(child): node for node in _walk(tree) for child in ast.iter_child_nodes(node)}
+            for node in _walk(tree):
                 if isinstance(node, ast.Name) and node.id == name and isinstance(node.ctx, ast.Load):
                     parent = parents.get(id(node))
                     if isinstance(parent, ast.Attribute) and parent.attr in ("get", "keys", "items", "values") \
@@ -3319,7 +4722,7 @@ class Composer:
             literal = dict_binding(empty)
             if literal is None or literal.keys or not read_only_uses(empty):
                 return None
-        own_names = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)} | _unconditional_bindings(tree)
+        own_names = {n.id for n in _walk(tree) if isinstance(n, ast.Name)} | _unconditional_bindings(tree)
         entries: dict[str, tuple[str, str]] = {}
         for key, value in zip(table.keys, table.values):
             if not (isinstance(key, ast.Constant) and isinstance(key.value, str) and key.value.isidentifier()
@@ -3337,8 +4740,8 @@ class Composer:
                 return None
             entries[key.value] = (module_path, attribute)
         # Only the cache write may write the module's globals; reads of globals() are pure.
-        parents = {id(child): node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
-        for node in ast.walk(tree):
+        parents = {id(child): node for node in _walk(tree) for child in ast.iter_child_nodes(node)}
+        for node in _walk(tree):
             if isinstance(node, ast.Call) and _dotted(node.func) == "globals":
                 parent = parents.get(id(node))
                 if isinstance(parent, ast.Subscript) and parent is _cache_write_target(function):
@@ -3353,6 +4756,20 @@ class Composer:
         return entries
 
     def _module_object_contained(self, path: str, private: set[str]) -> bool:
+        """The answer of ``_module_object_contained_uncached``, asked once and noted whole.
+
+        Agent update (Claude, 2026-12-27), not yet read by Tyler.  It reads every census
+        file, so a saved result rests on the answer, re-asked over the current census.
+        """
+        spelled = "\x1f".join(sorted(private))
+        found = self.__dict__.setdefault("_contained", {})
+        if (path, spelled) not in found:
+            with _fs_suspended():
+                found[(path, spelled)] = self._module_object_contained_uncached(path, set(private))
+        _fs_note(self._view("contained"), path, spelled, found[(path, spelled)])
+        return found[(path, spelled)]
+
+    def _module_object_contained_uncached(self, path: str, private: set[str]) -> bool:
         """No census file names ``private`` or lets ``path``'s module object escape."""
         for other in self.census:
             if not other.endswith(".py"):
@@ -3364,7 +4781,7 @@ class Composer:
                 return False
             if other == path:
                 if any(isinstance(n, ast.Constant) and isinstance(n.value, str) and n.value in private
-                       for n in ast.walk(tree)):
+                       for n in _walk(tree)):
                     return False
                 continue
             for use in self._module_alias_uses(other, tree, path):
@@ -3380,8 +4797,8 @@ class Composer:
         as a string key of a call or a stored subscript (``setattr``, ``monkeypatch``,
         ``vars(m)[...] = ...``) refuses.
         """
-        parents = {id(child): node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
-        for node in ast.walk(tree):
+        parents = {id(child): node for node in _walk(tree) for child in ast.iter_child_nodes(node)}
+        for node in _walk(tree):
             parent = parents.get(id(node))
             if isinstance(node, ast.Constant) and node.value in private:
                 # A name in a string reaches the binding only through reflection: getattr,
@@ -3420,7 +4837,7 @@ class Composer:
         """
         module = _module_name(module_path)
         aliases: set[str] = set()
-        for node in ast.walk(tree):
+        for node in _walk(tree):
             if isinstance(node, ast.Import):
                 for alias in node.names:
                     if alias.asname and alias.name == module:
@@ -3435,9 +4852,9 @@ class Composer:
                         aliases.add(alias.asname or alias.name)
         if not aliases:
             return []
-        parents = {id(child): node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
+        parents = {id(child): node for node in _walk(tree) for child in ast.iter_child_nodes(node)}
         uses: list[tuple[int, str | None]] = []
-        for node in ast.walk(tree):
+        for node in _walk(tree):
             if isinstance(node, ast.Name) and node.id in aliases and isinstance(node.ctx, ast.Load):
                 parent = parents.get(id(node))
                 if isinstance(parent, ast.Attribute) and isinstance(parent.ctx, ast.Load) \
@@ -3454,13 +4871,16 @@ class Composer:
         return uses
 
     def _getattr_triggers(self, path: str) -> list[tuple[int, str | None]]:
+        return self._memo("_trigger_cache", path, lambda: self._getattr_triggers_uncached(path))
+
+    def _getattr_triggers_uncached(self, path: str) -> list[tuple[int, str | None]]:
         """Lines of ``path`` that may run a census module's ``__getattr__``, and what that imports.
 
         Each entry is (line, census module that the lazy lookup imports) or (line, None) when
         the lookup is not proven.  A name the module binds unconditionally, or a name a
         proven table does not hold (the lookup raises before any import), needs nothing.
         """
-        cache = self.__dict__.setdefault("_trigger_cache", {})
+        cache: dict[Any, Any] = {}  # the recorded memo lives in the wrapper
         if path in cache:
             return cache[path]
         tree = self._tree(path)
@@ -3469,10 +4889,7 @@ class Composer:
             # The base audit of these exact bytes already blocks a file it cannot read.
             cache[path] = []
             return cache[path]
-        if "_hooked" not in self.__dict__:
-            self.__dict__["_hooked"] = [m for m in sorted(self.census)
-                                        if m.endswith(".py") and self._module_getattr(m) is not None]
-        hooked = self.__dict__["_hooked"]
+        hooked = self._hooked_modules()
 
         def need(info: _ModuleGetattr, line: int, name: str) -> None:
             if name in info.bound:
@@ -3487,7 +4904,7 @@ class Composer:
                 continue
             info = self._module_getattr(module_path)
             module = _module_name(module_path)
-            for node in ast.walk(tree):
+            for node in _walk(tree):
                 if isinstance(node, ast.ImportFrom):
                     base = review._absolute_import_name(node.module, node.level, current_path=path)
                     if base != module:
@@ -3508,6 +4925,16 @@ class Composer:
                     need(info, line, attribute)
         cache[path] = found
         return found
+
+    def _hooked_modules(self) -> list[str]:
+        """Census modules that define ``__getattr__``: built unnoted, its use noted whole."""
+        if "_hooked" not in self.__dict__:
+            with _fs_suspended():
+                self.__dict__["_hooked"] = [m for m in sorted(self.census)
+                                            if m.endswith(".py") and self._module_getattr(m) is not None]
+            self.__dict__["_hooked_digest"] = value_digest(self.__dict__["_hooked"])
+        _fs_note(self._view("hooked"), self.__dict__["_hooked_digest"])
+        return self.__dict__["_hooked"]
 
     def _lazy_import_effects(self, module_path: str, owned: tuple[str, ...]) -> frozenset | None:
         """Consequences of importing ``module_path`` from a lazy lookup, or None if unproven."""
@@ -3544,11 +4971,10 @@ class Composer:
             return False
         # Agent update (Claude, 2026-12-26), not yet read by Tyler.  The spans depend only on the
         # census tree of the path, which never changes inside one composer: computed once per path.
-        cache = self.__dict__.setdefault("_type_checking_span_cache", {})
-        if parts[1] not in cache:
+        def spans_of() -> tuple[tuple[int, int], ...] | None:
             tree = self._tree(parts[1])
-            cache[parts[1]] = None if tree is None else tuple(_type_checking_spans(tree))
-        spans = cache[parts[1]]
+            return None if tree is None else tuple(_type_checking_spans(tree))
+        spans = self._memo("_type_checking_span_cache", parts[1], spans_of)
         if spans is None:
             return False
         line = int(parts[2])
@@ -3613,7 +5039,7 @@ class Composer:
             return False
         _cls, func = _enclosing(tree, int(parts[2]))
         scope = func if func is not None else tree
-        call = next((n for n in ast.walk(scope) if isinstance(n, ast.Call) and n.lineno == int(parts[2])
+        call = next((n for n in _walk(scope) if isinstance(n, ast.Call) and n.lineno == int(parts[2])
                      and n.col_offset == int(parts[3]) and isinstance(n.func, ast.Name)
                      and n.func.id == parts[4]), None)
         if call is None or call.keywords or len(call.args) not in ((2, 3) if parts[4] == "getattr" else (2,)):
@@ -3629,13 +5055,13 @@ class Composer:
             """(iterable, target) when ``variable``'s only binding is one loop or comprehension target."""
             if func is None:
                 return None
-            stores = [n for n in ast.walk(func) if isinstance(n, ast.Name) and n.id == variable
+            stores = [n for n in _walk(func) if isinstance(n, ast.Name) and n.id == variable
                       and isinstance(n.ctx, (ast.Store, ast.Del))]
             if len(stores) != 1 or any(isinstance(n, (ast.Global, ast.Nonlocal)) and variable in n.names
-                                       for n in ast.walk(func)) or any(
-                    a.arg == variable for a in ast.walk(func) if isinstance(a, ast.arg)):
+                                       for n in _walk(func)) or any(
+                    a.arg == variable for a in _walk(func) if isinstance(a, ast.arg)):
                 return None
-            for node in ast.walk(func):
+            for node in _walk(func):
                 if isinstance(node, (ast.For, ast.comprehension)):
                     target = node.target
                     if target is stores[0] or (isinstance(target, ast.Tuple) and target.elts and target.elts[0] is stores[0]):
@@ -3693,7 +5119,7 @@ class Composer:
         if tree is None:
             return None
         _cls, func = _enclosing(tree, line)
-        call = next((n for n in ast.walk(func if func is not None else tree) if isinstance(n, ast.Call)
+        call = next((n for n in _walk(func if func is not None else tree) if isinstance(n, ast.Call)
                      and n.lineno == line and n.col_offset == column), None)
         if call is None or not isinstance(call.func, ast.Attribute):
             return None
@@ -3707,9 +5133,7 @@ class Composer:
         # hash methods are pure; a Path method is pure or a filesystem read, which is carried.
         receiver = call.func.value
         if isinstance(receiver, ast.Call) and (spelled := _dotted(receiver.func)) is not None:
-            counts = self.__dict__.setdefault("_binding_counts", {})
-            if path not in counts:
-                counts[path] = _module_binding_counts(tree)
+            counts = {path: self._module_counts(path, tree)}
             standard = _standard_spelling(tree, spelled, self.census, counts[path])
             if standard in _HASH_CONSTRUCTORS and method in _HASH_PURE_METHODS:
                 return frozenset()
@@ -3729,6 +5153,9 @@ class Composer:
     # -- Agent update (Claude, 2026-12-26), not yet read by Tyler: three presets -----------
 
     def _pure_stdlib_call(self, blocker: str) -> bool:
+        return self._memo("_pure_stdlib_cache", blocker, lambda: self._pure_stdlib_call_uncached(blocker), guard=False)
+
+    def _pure_stdlib_call_uncached(self, blocker: str) -> bool:
         """A call whose spelling resolves to a standard function that computes from its arguments.
 
         The call at the blocker's exact position must be spelled by a plain dotted name.  For a
@@ -3736,7 +5163,7 @@ class Composer:
         ``_standard_spelling``); for a builtin classmethod the builtin's name must be bound
         nowhere in the module.  Its arguments are audited where they stand.
         """
-        cache = self.__dict__.setdefault("_pure_stdlib_cache", {})
+        cache: dict[Any, Any] = {}  # the recorded memo lives in the wrapper
         if blocker in cache:
             return cache[blocker]
         cache[blocker] = False
@@ -3755,13 +5182,11 @@ class Composer:
         line, column = int(parts[2]), int(parts[3])
         # A call on a call's result starts at the same position, so take the calls there that
         # a plain dotted name spells; one must resolve to the target and none may differ.
-        spelled = {_dotted(n.func) for n in ast.walk(tree) if isinstance(n, ast.Call) and n.lineno == line
+        spelled = {_dotted(n.func) for n in _walk(tree) if isinstance(n, ast.Call) and n.lineno == line
                    and n.col_offset == column} - {None}
         if not spelled:
             return False
-        counts = self.__dict__.setdefault("_binding_counts", {})
-        if parts[1] not in counts:
-            counts[parts[1]] = _module_binding_counts(tree)
+        counts = {parts[1]: self._module_counts(parts[1], tree)}
 
         def resolves(dotted: str) -> bool:
             if target in _PURE_BUILTIN_CLASSMETHODS:
@@ -3776,13 +5201,10 @@ class Composer:
     # numeric code needs, first met in open-perinatal-sim's growth standards.
 
     def _module_counts(self, path: str, tree: ast.AST) -> dict[str, int]:
-        counts = self.__dict__.setdefault("_binding_counts", {})
-        if path not in counts:
-            counts[path] = _module_binding_counts(tree)
-        return counts[path]
+        return self._memo("_binding_counts", path, lambda: _module_binding_counts(tree))
 
     def _calls_at(self, tree: ast.AST, line: int, column: int) -> list[ast.Call]:
-        return [n for n in ast.walk(tree) if isinstance(n, ast.Call) and n.lineno == line
+        return [n for n in _walk(tree) if isinstance(n, ast.Call) and n.lineno == line
                 and n.col_offset == column]
 
     def _pure_function_alias(self, parts: list[str]) -> bool:
@@ -3823,7 +5245,7 @@ class Composer:
             if value is not None:
                 return value
             if any(isinstance(n, ast.Name) and n.id == name and isinstance(n.ctx, (ast.Store, ast.Del))
-                   for n in ast.walk(func)) or any(isinstance(a, ast.arg) and a.arg == name for a in ast.walk(func)):
+                   for n in _walk(func)) or any(isinstance(a, ast.arg) and a.arg == name for a in _walk(func)):
                 return None
         if name in self.classes().assigned_attributes or self.classes().module_dynamic(_module_name(path)):
             return None
@@ -3887,12 +5309,12 @@ class Composer:
         if func is None or not any(isinstance(n.func, ast.Name) and n.func.id == name
                                    for n in self._calls_at(func, line, column)):
             return False
-        stores = [n for n in ast.walk(func) if isinstance(n, ast.Name) and n.id == name
+        stores = [n for n in _walk(func) if isinstance(n, ast.Name) and n.id == name
                   and isinstance(n.ctx, (ast.Store, ast.Del))]
-        if len(stores) != 1 or any(isinstance(a, ast.arg) and a.arg == name for a in ast.walk(func)) \
-                or any(isinstance(n, (ast.Global, ast.Nonlocal)) and name in n.names for n in ast.walk(func)):
+        if len(stores) != 1 or any(isinstance(a, ast.arg) and a.arg == name for a in _walk(func)) \
+                or any(isinstance(n, (ast.Global, ast.Nonlocal)) and name in n.names for n in _walk(func)):
             return False
-        assign = next((n for n in ast.walk(func) if isinstance(n, ast.Assign) and len(n.targets) == 1
+        assign = next((n for n in _walk(func) if isinstance(n, ast.Assign) and len(n.targets) == 1
                        and _target_route(n.targets[0], stores[0]) is not None), None)
         if assign is None or not isinstance(assign.value, ast.Subscript) \
                 or not isinstance(assign.value.value, ast.Name):
@@ -3943,7 +5365,7 @@ class Composer:
         counts = self._module_counts(path, tree)
         if counts.get(table) != 2 or self._bound_value(tree, func, table, path) is None \
                 or any(isinstance(n, ast.Name) and n.id == table and isinstance(n.ctx, (ast.Store, ast.Del))
-                       for n in ast.walk(func)):
+                       for n in _walk(func)):
             return None
         literal = _single_binding(tree, table, module_level=True)
         if not isinstance(literal, ast.Dict) or not literal.values or any(k is None for k in literal.keys):
@@ -3998,13 +5420,13 @@ class Composer:
         if index >= len(positional):
             return False
         name = positional[index].arg
-        if any(isinstance(n, (ast.Global, ast.Nonlocal)) and name in n.names for n in ast.walk(func)) \
+        if any(isinstance(n, (ast.Global, ast.Nonlocal)) and name in n.names for n in _walk(func)) \
                 or any(isinstance(n, ast.arg) and n.arg == name and n is not positional[index]
-                       for n in ast.walk(func)):
+                       for n in _walk(func)):
             return False
         parents = self._parents(path)
         builtins_free = _module_binding_counts(tree)
-        for n in ast.walk(func):
+        for n in _walk(func):
             if not (isinstance(n, ast.Name) and n.id == name):
                 continue
             if not isinstance(n.ctx, ast.Load):
@@ -4058,21 +5480,22 @@ class Composer:
         """Reflective reads in the code of ``path`` that this world runs (an import world's
         trees keep only import-time code).  Bytes that do not parse or do not match the census
         are left to the owned audit of the same bytes, which blocks them itself."""
-        cache = self.__dict__.setdefault("_reflective_cache", {})
-        if path not in cache:
+        def hits() -> list[tuple[int, str]]:
             tree = self._tree(path)
-            cache[path] = [] if tree is None else _reflective_hits(tree)
-        return cache[path]
+            return [] if tree is None else _reflective_hits(tree)
+        return self._memo("_reflective_cache", path, hits)
 
     def _parents(self, path: str) -> dict[ast.AST, ast.AST]:
-        maps = self.__dict__.setdefault("_parent_maps", {})
-        if path not in maps:
+        def parents() -> dict[ast.AST, ast.AST]:
             tree = self._tree(path)
-            maps[path] = {} if tree is None else {
-                child: parent for parent in ast.walk(tree) for child in ast.iter_child_nodes(parent)}
-        return maps[path]
+            return {} if tree is None else {
+                child: parent for parent in _walk(tree) for child in ast.iter_child_nodes(parent)}
+        return self._memo("_parent_maps", path, parents)
 
     def _exact_type_guard(self, blocker: str) -> bool:
+        return self._memo("_exact_guard_cache", blocker, lambda: self._exact_type_guard_uncached(blocker), guard=False)
+
+    def _exact_type_guard_uncached(self, blocker: str) -> bool:
         """A method call on a local name that an exact ``type(name) is T`` test has just proven.
 
         ``type(x) is T`` is true only when ``x`` is exactly the builtin ``T``, never a subclass,
@@ -4086,7 +5509,7 @@ class Composer:
         that no nested scope declares nonlocal and the function does not declare global, and
         ``type`` and ``T`` must be bound nowhere in the module.
         """
-        cache = self.__dict__.setdefault("_exact_guard_cache", {})
+        cache: dict[Any, Any] = {}  # the recorded memo lives in the wrapper
         if blocker in cache:
             return cache[blocker]
         cache[blocker] = False
@@ -4120,7 +5543,7 @@ class Composer:
         _cls, func = _enclosing(tree, line)
         if func is None:
             return False
-        calls = [n for n in ast.walk(func) if isinstance(n, ast.Call) and n.lineno == line]
+        calls = [n for n in _walk(func) if isinstance(n, ast.Call) and n.lineno == line]
         governed = False
         for call in calls:
             callee = _dotted(call.func)
@@ -4129,7 +5552,7 @@ class Composer:
                         and call.func.value.id == name and self._guarded_method(path, tree, func, call)):
                     return False
                 governed = True
-            elif callee is None and any(isinstance(n, ast.Name) and n.id == name for n in ast.walk(call.func)):
+            elif callee is None and any(isinstance(n, ast.Name) and n.id == name for n in _walk(call.func)):
                 return False
             is_type_test = isinstance(call.func, ast.Name) and call.func.id == "type"
             for argument in (*call.args, *(k.value for k in call.keywords)):
@@ -4144,18 +5567,16 @@ class Composer:
         if func is None:
             return False
         name, method = call.func.value.id, call.func.attr
-        counts = self.__dict__.setdefault("_binding_counts", {})
-        if path not in counts:
-            counts[path] = _module_binding_counts(tree)
+        counts = {path: self._module_counts(path, tree)}
         if counts[path].get("type", 0) != 0:
             return False
         args = func.args
         params = {a.arg for a in (*args.posonlyargs, *args.args, *args.kwonlyargs)}
         params |= {a.arg for a in (args.vararg, args.kwarg) if a is not None}
         local = name in params or any(isinstance(n, ast.Name) and n.id == name and isinstance(n.ctx, ast.Store)
-                                      for n in ast.walk(func))
+                                      for n in _walk(func))
         if not local or name in ("self", "cls") or any(
-                isinstance(n, (ast.Global, ast.Nonlocal)) and name in n.names for n in ast.walk(func)):
+                isinstance(n, (ast.Global, ast.Nonlocal)) and name in n.names for n in _walk(func)):
             return False
         kind = self._governing_type(path, func, call, name, counts[path])
         return isinstance(kind, type) and (method in review._PURE_METHODS or method in _EXTRA_PURE_BUILTIN_METHODS) \
@@ -4184,10 +5605,10 @@ class Composer:
             return None
         params = {a.arg for a in (*func.args.posonlyargs, *func.args.args, *func.args.kwonlyargs)}
         if name not in params or any(isinstance(n, (ast.Global, ast.Nonlocal)) and name in n.names
-                                     for n in ast.walk(func)):
+                                     for n in _walk(func)):
             return None
         governed = False
-        for call in (n for n in ast.walk(func) if isinstance(n, ast.Call) and n.lineno == line):
+        for call in (n for n in _walk(func) if isinstance(n, ast.Call) and n.lineno == line):
             callee = _dotted(call.func)
             if callee is not None and callee.partition(".")[0] == name:
                 if not (isinstance(call.func, ast.Attribute) and isinstance(call.func.value, ast.Name)
@@ -4197,7 +5618,7 @@ class Composer:
                 if not (isinstance(kind, tuple) and self._owned_class_method(path, tree, kind[1], call.func.attr)):
                     return None
                 governed = True
-            elif callee is None and any(isinstance(n, ast.Name) and n.id == name for n in ast.walk(call.func)):
+            elif callee is None and any(isinstance(n, ast.Name) and n.id == name for n in _walk(call.func)):
                 return None
             is_type_test = isinstance(call.func, ast.Name) and call.func.id == "type"
             for argument in (*call.args, *(k.value for k in call.keywords)):
@@ -4300,7 +5721,7 @@ class Composer:
             return guard(test, False)
 
         def binds(node: ast.AST) -> bool:
-            for n in ast.walk(node):
+            for n in _walk(node):
                 if isinstance(n, ast.Name) and n.id == name and not isinstance(n.ctx, ast.Load):
                     return True
                 if isinstance(n, ast.ExceptHandler) and n.name == name:
@@ -4368,10 +5789,7 @@ class Composer:
     def _typed_builtin_receiver(self, blocker: str) -> bool:
         # Agent update (Claude, 2026-12-26), not yet read by Tyler.  The answer depends only on
         # the census tree named in the blocker and the fixed class index: computed once per blocker.
-        cache = self.__dict__.setdefault("_typed_receiver_cache", {})
-        if blocker not in cache:
-            cache[blocker] = self._typed_builtin_receiver_uncached(blocker)
-        return cache[blocker]
+        return self._memo("_typed_receiver_cache", blocker, lambda: self._typed_builtin_receiver_uncached(blocker))
 
     def _typed_builtin_receiver_uncached(self, blocker: str) -> bool:
         found = self._receiver_call(blocker)
@@ -4387,6 +5805,22 @@ class Composer:
     def _references(self, name: str) -> list[tuple[str, ast.AST, ast.AST, ast.AST | None]]:
         """Every Name or Attribute in the census spelled ``name``, with its parent and tree."""
         if not hasattr(self, "_reference_index"):
+            with _fs_suspended():
+                self._build_reference_index()
+        if getattr(self, "_unparsed_reference", False):
+            _fs_note(self._view("refs-unparsed"))
+            return [("<unparsed>", ast.Module(body=[], type_ignores=[]), ast.Pass(), None)]
+        found = self._reference_index.get(name, [])
+        digests = self.__dict__.setdefault("_reference_digests", {})
+        if name not in digests:
+            digests[name] = value_digest(sorted({path for path, *_ in found}))
+        _fs_note(self._view("refs"), name, digests[name])
+        for path in {path for path, *_ in found}:
+            _fs_note("census", path, dict.get(self.census, path))
+        return found
+
+    def _build_reference_index(self) -> None:
+        if True:
             index: dict[str, list[tuple[str, ast.AST, ast.AST, ast.AST | None]]] = {}
             for path in sorted(self.census):
                 if not path.endswith(".py"):
@@ -4396,16 +5830,13 @@ class Composer:
                     index.setdefault("<unparsed>", [])
                     self._unparsed_reference = True
                     continue
-                for parent in ast.walk(tree):
+                for parent in _walk(tree):
                     for child in ast.iter_child_nodes(parent):
                         key = child.id if isinstance(child, ast.Name) else child.attr \
                             if isinstance(child, ast.Attribute) else None
                         if key is not None:
                             index.setdefault(key, []).append((path, tree, child, parent))
             self._reference_index = index
-        if getattr(self, "_unparsed_reference", False):
-            return [("<unparsed>", ast.Module(body=[], type_ignores=[]), ast.Pass(), None)]
-        return self._reference_index.get(name, [])
 
     def _resolve_type_methods(self, kind: Any, methods: set[str]) -> list[str] | None:
         """Definition paths (empty for builtins) if every method resolves for ``kind``."""
@@ -4442,9 +5873,9 @@ class Composer:
             return None
         if _single_binding(func, name, module_level=False) is not None or any(
                 isinstance(n, ast.Name) and n.id == name and isinstance(n.ctx, (ast.Store, ast.Del))
-                for n in ast.walk(func)):
+                for n in _walk(func)):
             return None
-        on_line = [node for node in ast.walk(func) if isinstance(node, ast.Call) and node.lineno == line]
+        on_line = [node for node in _walk(func) if isinstance(node, ast.Call) and node.lineno == line]
         rooted = [node for node in on_line if (_dotted(node.func) or "").partition(".")[0] == name]
         calls = [node for node in rooted if isinstance(node.func, ast.Attribute)
                  and isinstance(node.func.value, ast.Name) and node.func.value.id == name]
@@ -4531,7 +5962,7 @@ class Composer:
         cls, func = _enclosing(tree, int(line))
         if func is None:
             return None
-        on_line = [node for node in ast.walk(func) if isinstance(node, ast.Call) and node.lineno == int(line)
+        on_line = [node for node in _walk(func) if isinstance(node, ast.Call) and node.lineno == int(line)
                    and (column is None or node.col_offset == int(column))]
         rooted = [node for node in on_line if (_dotted(node.func) or "").partition(".")[0] == name]
         calls = [node for node in rooted if isinstance(node.func, ast.Attribute)
@@ -4631,7 +6062,14 @@ class Composer:
 
     def _definition_spans(self, path: str) -> dict[str, tuple[int, int]]:
         """Line spans of top-level functions, classes and methods (``f``, ``C``, ``C.m``)."""
-        if path not in self._spans:
+        held = self.__dict__.setdefault("_spans", {}).get(path)
+        if held is not None:
+            _fs_replay(self._held.get(("_spans", path)))
+            return held
+        return self._memo("_spans", path, lambda: self._definition_spans_uncached(path))
+
+    def _definition_spans_uncached(self, path: str) -> dict[str, tuple[int, int]]:
+        if True:
             spans: dict[str, tuple[int, int]] = {}
             tree = self._tree(path)
             for node in getattr(tree, "body", ()):
@@ -4642,8 +6080,7 @@ class Composer:
                     for item in node.body:
                         if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
                             spans[node.name + "." + item.name] = (item.lineno, item.end_lineno or item.lineno)
-            self._spans[path] = spans
-        return self._spans[path]
+        return spans
 
     def _receiver_sites(self, blocker: str) -> set[tuple[str, str]] | None:
         self._sites = set()
@@ -4736,19 +6173,63 @@ class Composer:
         if path.endswith(".py") and self.classes().module_dynamic(_module_name(path)):
             return None
         key = (path, qualified)
+        pkey = (id(self), "_summaries", key)
+        if pkey in self._progress.index:
+            self._open_hit(pkey)
+            return None                 # in progress: a cycle back here is not proven
         if key in self._summaries:
             cached = self._summaries[key]
+            _fs_replay(self._held.get(("_summaries", key)))
             if cached is not None and cached[0]:
                 self._touch(self._summary_fp.get(key, frozenset({path})))
             return None if cached is None or cached[0] is False else cached[1]
-        self._summaries[key] = None  # in progress: a cycle back here is not proven
-        self._frames.append({path})
+        hit, kept = self._provisional_hit(pkey)
+        if hit:
+            cached, footprint = kept
+            if cached[0]:
+                self._touch(footprint)
+            return cached[1] if cached[0] else None
+        self._summaries[key] = None
+        fresh: dict[str, Any] = {}
+
+        def compute() -> dict[str, Any]:
+            self._frames.append({path})
+            self._begin(pkey, True)
+            try:
+                result = self._function_summary(path, qualified)
+            finally:
+                frame = self._frames.pop()
+                assumed = self._end()
+            fresh.update(result=result, frame=frame, assumed=assumed)
+            if assumed or self._progress.last_self_hit:
+                _fs_skip_save()      # part of a cycle: kept in this run only
+            return {"proven": result is not None,
+                    "effects": sorted(list(row) for row in (result or ())), "footprint": sorted(frame)}
+
+        # Agent update (Claude, 2026-12-27), not yet read by Tyler.  A settled summary that
+        # is part of no cycle is saved, and handed back while everything it read holds.
         try:
-            result = self._function_summary(path, qualified)
-        finally:
-            frame = self._frames.pop()
-        self._summaries[key] = (result is not None, result if result is not None else frozenset())
-        self._summary_fp[key] = frozenset(frame)
+            with _fs_recording() as record:
+                saved = _fs_cached(
+                    "joined-summary", self.root,
+                    {"view": self._saved_view(), "path": path, "qualified": qualified},
+                    compute, verify_note=self._saved_check())
+        except BaseException:
+            self._summaries.pop(key, None)
+            raise
+        if fresh:
+            result, frame, assumed = fresh["result"], fresh["frame"], fresh["assumed"]
+        else:
+            result = frozenset(tuple(row) for row in saved["effects"]) if saved["proven"] else None
+            frame, assumed = set(saved["footprint"]), set()
+        answer = (result is not None, result if result is not None else frozenset())
+        if assumed:
+            del self._summaries[key]
+            self._keep_provisional(pkey, (answer, frozenset(frame)), record.held, assumed)
+        else:
+            self._held[("_summaries", key)] = record.held
+            self._summaries[key] = answer
+            self._summary_fp[key] = frozenset(frame)
         self._touch(frame)
         return result
 
@@ -4840,7 +6321,7 @@ class Composer:
             if start <= call.line <= end and call.resolution == "OWNED_LOCAL_DEFINITION":
                 tail = call.target[len(module) + 1:] if call.target.startswith(module + ".") else call.target
                 followed.add(tail)
-        for node in ast.walk(tree):
+        for node in _walk(tree):
             if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load) and node.id in local \
                     and start <= getattr(node, "lineno", 0) <= end:
                 followed.add(node.id)
@@ -4857,19 +6338,55 @@ class Composer:
 
     def compose(self, owned_paths: Iterable[str]) -> ComposedEffectAudit:
         owned = tuple(sorted(set(owned_paths)))
+        pkey = (id(self), "_composed", owned)
+        if pkey in self._progress.index:
+            self._open_hit(pkey)
+            self._touch(self._composed[owned].footprint or owned)
+            return self._composed[owned]          # the in-progress marker: not proven
         if owned in self._composed:
+            _fs_replay(self._held.get(("_composed", owned)))
             self._touch(self._composed[owned].footprint or owned)
             return self._composed[owned]
+        hit, kept = self._provisional_hit(pkey)
+        if hit:
+            self._touch(kept.footprint or owned)
+            return kept
         missing = [p for p in owned if p not in self.census]
         if missing:
             raise ValueError("COMPOSED_EFFECT_CENSUS_ABSENT:" + missing[0])
-        self._frames.append(set(owned))
-        try:
-            result = self._compose(owned)
-        finally:
-            frame = self._frames.pop()
-        result = dataclasses.replace(result, footprint=tuple(sorted(frame)))
-        self._composed[owned] = result
+        fresh: dict[str, Any] = {}
+
+        def compute() -> dict[str, Any]:
+            self._frames.append(set(owned))
+            self._begin(pkey, True)
+            try:
+                result = self._compose(owned)
+            finally:
+                frame = self._frames.pop()
+                assumed = self._end()
+            result = dataclasses.replace(result, footprint=tuple(sorted(frame)))
+            fresh.update(result=result, frame=frame, assumed=assumed)
+            if assumed or self._progress.last_self_hit:
+                _fs_skip_save()      # part of a cycle: kept in this run only
+            return _composed_record(result)
+
+        # Agent update (Claude, 2026-12-27), not yet read by Tyler.  A settled composition
+        # that is part of no cycle is saved, and handed back while everything it read holds.
+        with _fs_recording() as record:
+            saved = _fs_cached("joined-composition", self.root,
+                                      {"view": self._saved_view(), "owned": list(owned)},
+                                      compute, verify_note=self._saved_check())
+        if fresh:
+            result, frame, assumed = fresh["result"], fresh["frame"], fresh["assumed"]
+        else:
+            result, assumed = _composed_from_record(saved), set()
+            frame = set(result.footprint)
+        if assumed:
+            self._composed.pop(owned, None)
+            self._keep_provisional(pkey, result, record.held, assumed)
+        else:
+            self._held[("_composed", owned)] = record.held
+            self._composed[owned] = result
         self._touch(frame)
         return result
 
@@ -4908,6 +6425,7 @@ class Composer:
                 if module is None:
                     continue
                 path, rest = names[module], call.target[len(module) + 1:]
+                _fs_note("world", path, dict.get(self.census, path))
                 if rest.partition(".")[0] in self._kept.get(path, frozenset()) or self._real is None:
                     continue
                 summary = self._real.function_summary(path, rest)

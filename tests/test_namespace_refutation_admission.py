@@ -2433,3 +2433,509 @@ def test_a_local_bound_only_to_lists_is_a_list(tmp_path: Path, body: str, closed
     census = _tree(tmp_path, {"mod.py": "def f(flag):\n" + body})
     audit = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
     assert (audit.status == "CLOSED" and not audit.blockers) is closed, audit.blockers
+
+
+# Agent update (Claude, 2026-12-27), not yet read by Tyler.  Speed only: composers share one
+# frozen parse per census file and keep each walk of a frozen node.  That is sound only while
+# no rule changes a frozen tree, so after audits that exercise the rules every kept walk must
+# still equal a fresh walk of its node, and a shared parse must still dump as a fresh parse.
+def test_shared_frozen_trees_are_never_changed_by_the_audit(tmp_path: Path) -> None:
+    import ast as _ast
+    sources = {
+        "mod.py": _PACK_TABLE + "\n\ndef about():\n    return sorted(PACKS), PACKS.get('a')\n",
+        "guard.py": _GUARDED,
+        "other.py": "import mod\nfrom typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    import guard\n"
+                    "\ndef poison(p):\n    setattr(p, 'validate', print)\n",
+        "pkg/__init__.py": "from pkg.engine import run\n",
+        "pkg/engine.py": "import re\n_P = re.compile('a')\n\ndef run(name):\n    return eval(name)\n",
+    }
+    census = _tree(tmp_path, sources)
+    for _ in range(2):  # the second round runs on shared parses and kept walks
+        ce.compose_closed_effects(tmp_path, ["mod.py", "guard.py", "other.py"], census)
+        assert ce.compose_closed_effects(tmp_path, ["pkg/__init__.py"], census).status == "CLOSED"
+    assert ce._WALKS and ce._PARSED and ce._IMPORT_VIEWS
+    for node, walk in ce._WALKS.values():
+        assert walk == list(_ast.walk(node))
+    for (path, digest), tree in ce._PARSED.items():
+        if (tmp_path / path).is_file() and census.get(path) == digest:
+            fresh = _ast.parse((tmp_path / path).read_bytes(), filename=path)
+            assert _ast.dump(tree, include_attributes=True) == _ast.dump(fresh, include_attributes=True)
+
+
+# ======================================================================================
+# Saved results (the fact store).
+#
+# The fact store hands back a saved result only over byte-identical inputs.
+#
+# Agent update (Claude, 2026-12-27), not yet read by Tyler.  Each test saves a result, changes
+# exactly one input the computation used, and requires a fresh computation; a twin that
+# changes nothing it used must reuse the saved result.
+# ======================================================================================
+from pathlib import Path
+
+import pytest
+
+from verifier.runtime import namespace_classification as fact_store
+
+
+@pytest.fixture
+def store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    path = tmp_path / "store"
+    monkeypatch.setenv(fact_store.STORE_ENVIRONMENT, str(path))
+    return path
+
+
+@pytest.fixture
+def fs_project(tmp_path: Path) -> Path:
+    root = tmp_path / "fs_project"
+    root.mkdir()
+    (root / "a.txt").write_text("alpha\n", encoding="utf-8")
+    (root / "b.txt").write_text("beta\n", encoding="utf-8")
+    return root
+
+
+class Counter:
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def read(self, root: Path, name: str):
+        def compute():
+            self.calls += 1
+            return {"text": (root / name).read_text(encoding="utf-8")}
+        return compute
+
+
+def test_a_saved_result_is_reused_until_a_file_it_read_changes(store: Path, fs_project: Path) -> None:
+    counter = Counter()
+    first = fact_store.cached("t", fs_project, {"name": "a.txt"}, counter.read(fs_project, "a.txt"))
+    again = fact_store.cached("t", fs_project, {"name": "a.txt"}, counter.read(fs_project, "a.txt"))
+    assert first == again == {"text": "alpha\n"} and counter.calls == 1
+    (fs_project / "b.txt").write_text("changed\n", encoding="utf-8")        # not read: still reused
+    assert fact_store.cached("t", fs_project, {"name": "a.txt"}, counter.read(fs_project, "a.txt")) == first
+    assert counter.calls == 1
+    (fs_project / "a.txt").write_text("changed\n", encoding="utf-8")        # read: recomputed
+    assert fact_store.cached("t", fs_project, {"name": "a.txt"}, counter.read(fs_project, "a.txt")) == {"text": "changed\n"}
+    assert counter.calls == 2
+
+
+def test_a_listing_is_an_input(store: Path, fs_project: Path) -> None:
+    calls = []
+
+    def compute():
+        calls.append(1)
+        return sorted(p.name for p in fs_project.iterdir())
+    assert fact_store.cached("t", fs_project, "ls", compute) == ["a.txt", "b.txt"]
+    assert fact_store.cached("t", fs_project, "ls", compute) == ["a.txt", "b.txt"] and len(calls) == 1
+    (fs_project / "c.txt").write_text("", encoding="utf-8")
+    assert fact_store.cached("t", fs_project, "ls", compute) == ["a.txt", "b.txt", "c.txt"] and len(calls) == 2
+
+
+@pytest.fixture
+def scratch_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """A folder outside the verifier on the import path, so a test never writes into the
+    installed source.  Each test imports its own module there by a fixed name, once."""
+    folder = tmp_path / "modules"
+    folder.mkdir()
+
+    def place(name: str, source: str) -> Path:
+        path = folder / f"{name}.py"
+        path.write_text(source, encoding="utf-8")
+        monkeypatch.syspath_prepend(str(folder))       # also clears the import finders' caches
+        return path
+    return place
+
+
+def test_code_that_ran_and_data_it_named_are_inputs(store: Path, fs_project: Path, scratch_folder) -> None:
+    path = scratch_folder("fact_store_probe_data", "TABLE = {'x': 1}\nOTHER = 5\n\ndef f():\n    return TABLE['x']\n")
+    import fact_store_probe_data as module
+    calls = []
+
+    def compute():
+        calls.append(1)
+        return module.f()
+    assert fact_store.cached("t", fs_project, "f", compute) == 1
+    module.OTHER = 6                              # not named by the code that ran: reused
+    assert fact_store.cached("t", fs_project, "f", compute) == 1 and len(calls) == 1
+    module.TABLE["x"] = 2                         # named and changed: recomputed
+    assert fact_store.cached("t", fs_project, "f", compute) == 2 and len(calls) == 2
+    path.write_text(path.read_text(encoding="utf-8") + "\n# edited\n", encoding="utf-8")
+    fact_store._FILE_DIGESTS.pop(str(path.resolve()), None)   # a new process reads the new bytes
+    assert fact_store.cached("t", fs_project, "f", compute) == 2 and len(calls) == 3
+
+
+def test_a_nested_reused_result_carries_its_code_into_the_outer_one(store: Path, fs_project: Path, scratch_folder) -> None:
+    path = scratch_folder("fact_store_probe_nested", "VALUE = 7\n\ndef g():\n    return VALUE\n")
+    import fact_store_probe_nested as module
+    calls = []
+
+    def inner():
+        calls.append(1)
+        return fact_store.cached("inner", fs_project, "g", module.g)
+    assert fact_store.cached("t", fs_project, "outer-1", inner) == 7      # saves inner, then outer
+    assert fact_store.cached("t", fs_project, "outer-2", inner) == 7      # reuses inner inside
+    assert fact_store.cached("t", fs_project, "outer-2", inner) == 7 and len(calls) == 2
+    # g's module changes, as a new process would load it.  outer-2 never ran g itself, yet
+    # its saved result must not outlive g's code: it is computed again.
+    path.write_text("VALUE = 8\n\ndef g():\n    return VALUE\n", encoding="utf-8")
+    module.VALUE = 8
+    fact_store.forget()                            # what this process checked no longer holds
+    assert fact_store.cached("t", fs_project, "outer-2", inner) == 8 and len(calls) == 3
+
+
+def test_effects_and_unfaithful_results_are_not_saved(store: Path, fs_project: Path, tmp_path: Path) -> None:
+    calls = []
+
+    def writes():
+        calls.append(1)
+        (tmp_path / "out.txt").write_text("x", encoding="utf-8")
+        return 1
+
+    def tuple_result():
+        calls.append(1)
+        return (1, 2)
+    for _ in range(2):
+        assert fact_store.cached("t", fs_project, "w", writes) == 1
+        assert fact_store.cached("t", fs_project, "tuple", tuple_result) == (1, 2)
+    assert len(calls) == 4
+
+
+def test_without_a_store_nothing_is_saved(fs_project: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv(fact_store.STORE_ENVIRONMENT, raising=False)
+    calls = []
+    for _ in range(2):
+        fact_store.cached("t", fs_project, "x", lambda: calls.append(1) or 1)
+    assert len(calls) == 2
+
+
+def test_a_store_inside_the_project_is_never_used(fs_project: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(fact_store.STORE_ENVIRONMENT, str(fs_project / "store"))
+    calls = []
+    for _ in range(2):
+        fact_store.cached("t", fs_project, "x", lambda: calls.append(1) or 1)
+    assert len(calls) == 2 and not (fs_project / "store").exists()
+
+
+def test_a_value_kept_in_process_carries_its_inputs_into_every_later_use(store: Path, fs_project: Path) -> None:
+    """A value computed while saving one result and reused while computing another one
+    still makes the second depend on what the value was computed from."""
+    kept: dict[str, tuple[str, object]] = {}
+    calls = []
+
+    def text_of(name: str) -> str:
+        if name in kept:
+            fact_store.replay(kept[name][1])
+            return kept[name][0]
+        with fact_store.recording() as record:
+            value = (fs_project / name).read_text(encoding="utf-8")
+        kept[name] = (value, record.held)
+        return value
+
+    def first():
+        return {"a": text_of("a.txt")}
+
+    def second():
+        calls.append(1)
+        return {"again": text_of("a.txt")}      # served by the in-process cache, no read now
+    assert fact_store.cached("t", fs_project, "first", first) == {"a": "alpha\n"}
+    assert fact_store.cached("t", fs_project, "second", second) == {"again": "alpha\n"} and len(calls) == 1
+    kept.clear()
+    assert fact_store.cached("t", fs_project, "second", second) == {"again": "alpha\n"} and len(calls) == 1
+    (fs_project / "a.txt").write_text("changed\n", encoding="utf-8")
+    kept.clear()
+    assert fact_store.cached("t", fs_project, "second", second) == {"again": "changed\n"} and len(calls) == 2
+
+
+def test_without_its_record_a_kept_value_would_hide_its_input(store: Path, fs_project: Path) -> None:
+    """The negative control of the test above: a cache that drops the record lets a stale
+    result through, so the record is what keeps the reuse honest."""
+    kept: dict[str, str] = {}
+    calls = []
+
+    def text_of(name: str) -> str:
+        if name not in kept:
+            kept[name] = (fs_project / name).read_text(encoding="utf-8")
+        return kept[name]
+
+    def second():
+        calls.append(1)
+        return {"again": text_of("a.txt")}
+    text_of("a.txt")
+    assert fact_store.cached("t", fs_project, "second", second) == {"again": "alpha\n"}
+    (fs_project / "a.txt").write_text("changed\n", encoding="utf-8")
+    kept.clear()
+    assert fact_store.cached("t", fs_project, "second", second) == {"again": "alpha\n"}   # stale
+    assert len(calls) == 1
+
+
+def test_a_parse_of_bytes_already_read_is_not_a_read_outside_the_root(store: Path, fs_project: Path) -> None:
+    """A syntax error makes the interpreter open the file name to quote the line.  A
+    labelled name is not counted; a real relative name is, and keeps the result unsaved."""
+    import ast
+    raw = b"alpha beta\n"
+
+    def labelled():
+        try:
+            ast.parse(raw, filename=fact_store.label("a.txt"))
+        except SyntaxError:
+            return "not python"
+
+    def named():
+        try:
+            ast.parse(raw, filename="a.txt")
+        except SyntaxError:
+            return "not python"
+    fact_store.STATS.clear()
+    fact_store.cached("t", fs_project, "labelled", labelled)
+    fact_store.cached("t", fs_project, "named", named)
+    assert fact_store.STATS["t"] == [0, 2, 1]
+
+
+def test_a_result_refers_to_the_saved_results_it_used_and_follows_their_inputs(store: Path, fs_project: Path) -> None:
+    """The outer result keeps no copy of what the inner one read: it refers to the inner
+    entry, and a change to a file only the inner one read still recomputes both."""
+    import json as _json
+    calls = []
+
+    def inner():
+        calls.append("inner")
+        return (fs_project / "a.txt").read_text(encoding="utf-8")
+
+    def outer():
+        calls.append("outer")
+        return {"inner": fact_store.cached("t", fs_project, "inner", inner)}
+    assert fact_store.cached("t", fs_project, "outer", outer) == {"inner": "alpha\n"}
+    saved = [_json.loads(p.read_text()) for p in store.rglob("*.json")]
+    outer_entry = next(e for e in saved if e["key"] == "outer")
+    assert outer_entry["reads"] == {} and len(outer_entry["refs"]) == 1
+    assert fact_store.cached("t", fs_project, "outer", outer) == {"inner": "alpha\n"} and calls == ["outer", "inner"]
+    (fs_project / "a.txt").write_text("changed\n", encoding="utf-8")
+    assert fact_store.cached("t", fs_project, "outer", outer) == {"inner": "changed\n"}
+    assert calls == ["outer", "inner", "outer", "inner"]
+
+
+class _Recomputer:
+    """A checker that can compute one saved answer afresh, as the composer does."""
+
+    def __init__(self, fs_project: Path, calls: list) -> None:
+        self.fs_project, self.calls = fs_project, calls
+
+    def check(self, _note) -> bool:
+        return False
+
+    def inner(self):
+        self.calls.append("inner")
+        text = (self.fs_project / "a.txt").read_text(encoding="utf-8")
+        return [line for line in text.splitlines() if not line.startswith("#")]
+
+    def recompute(self, namespace, key):
+        return self.inner() if key == "inner" else None
+
+
+def test_an_inner_result_that_comes_out_the_same_keeps_the_outer_one(store: Path, fs_project: Path) -> None:
+    """A changed file the inner result read sends it to be computed again; when it comes out
+    byte-identical the outer result, which used only it, is kept.  When it comes out
+    different, the outer one is computed again too."""
+    calls: list = []
+    checker = _Recomputer(fs_project, calls)
+
+    def outer():
+        calls.append("outer")
+        return {"lines": fact_store.cached("t", fs_project, "inner", checker.inner, verify_note=checker.check)}
+    run = lambda: fact_store.cached("t", fs_project, "outer", outer, verify_note=checker.check)
+    assert run() == {"lines": ["alpha"]} and calls == ["outer", "inner"]
+    fact_store.forget()
+    (fs_project / "a.txt").write_text("# a comment\nalpha\n", encoding="utf-8")   # same answer
+    assert run() == {"lines": ["alpha"]}
+    assert calls == ["outer", "inner", "inner"]                                # outer kept
+    fact_store.forget()
+    (fs_project / "a.txt").write_text("omega\n", encoding="utf-8")                # new answer
+    assert run() == {"lines": ["omega"]}
+    assert calls[3:] == ["inner", "outer", "inner"] or calls[3:] == ["inner", "outer"]
+
+
+# ======================================================================================
+# Saved joined effect audits.
+#
+# A saved joined effect audit is handed back only while everything it consulted holds.
+#
+# Agent update (Claude, 2026-12-27), not yet read by Tyler.  Speed only: each test saves the
+# joined audit of one object's code, starts over as a new run would, changes one input, and
+# requires the answer a run without saved results gives.  A change the audit never consulted
+# must not cost a recomputation.
+# ======================================================================================
+import hashlib
+from pathlib import Path
+
+import pytest
+
+from verifier.runtime import namespace_classification as fact_store
+
+A = "from pkg import b\n\n\ndef run():\n    return b.f()\n"
+B_PURE = "class K:\n    def __init__(self):\n        self.v = 1\n\n\ndef f():\n    return K().v\n"
+B_WRITES = "def f():\n    with open('out.txt', 'w') as handle:\n        handle.write('x')\n    return 1\n"
+C = "VALUE = 3\n"
+
+
+def _census(root: Path) -> dict[str, str]:
+    return {p.relative_to(root).as_posix(): "sha256:" + hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in sorted(root.rglob("*.py"))}
+
+
+@pytest.fixture
+def project(tmp_path: Path) -> Path:
+    root = tmp_path / "project"
+    (root / "pkg").mkdir(parents=True)
+    (root / "pkg" / "__init__.py").write_text("", encoding="utf-8")
+    (root / "pkg" / "a.py").write_text(A, encoding="utf-8")
+    (root / "pkg" / "b.py").write_text(B_PURE, encoding="utf-8")
+    (root / "pkg" / "c.py").write_text(C, encoding="utf-8")
+    return root
+
+
+class Run:
+    """One fresh run: no composer or memo kept from an earlier one, counting fresh audits."""
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        self.fresh: list[tuple[str, ...]] = []
+        real = classification._joined_record
+
+        def counted(root, files, code):
+            self.fresh.append(tuple(sorted(code)))
+            return real(root, files, code)
+        monkeypatch.setattr(classification, "_joined_record", counted)
+
+    def audit(self, root: Path, *paths: str):
+        classification._JOINED_COMPOSERS.clear()
+        files = _census(root)
+        context = {"files": files, "audit_memo": {}}
+        return [classification._audit_code_census(context, root, {p: files[p] for p in group})
+                for group in paths]
+
+
+def _answer(audit):
+    return audit if isinstance(audit, str) else (audit.status, audit.blockers, audit.consequences,
+                                                 audit.footprint)
+
+
+def _unsaved(monkeypatch: pytest.MonkeyPatch, root: Path, *groups):
+    with monkeypatch.context() as scoped:
+        scoped.delenv(fact_store.STORE_ENVIRONMENT, raising=False)
+        classification._JOINED_COMPOSERS.clear()
+        files = _census(root)
+        context = {"files": files, "audit_memo": {}}
+        return [_answer(classification._audit_code_census(context, root, {p: files[p] for p in group}))
+                for group in groups]
+
+
+def test_a_saved_joined_audit_follows_every_file_it_consulted(tmp_path, project, monkeypatch):
+    """B_PURE assigns an attribute inside a method, so the import-time view's class index
+    differs from the full one: a saved audit consulting both must still be reused."""
+    monkeypatch.setenv(fact_store.STORE_ENVIRONMENT, str(tmp_path / "store"))
+    groups = (("pkg/b.py",), ("pkg/a.py",))
+    run = Run(monkeypatch)
+    first = [_answer(a) for a in run.audit(project, *groups)]
+    assert run.fresh == [("pkg/b.py",), ("pkg/a.py",)]
+    assert first == _unsaved(monkeypatch, project, *groups)
+
+    run = Run(monkeypatch)                                       # nothing changed: all reused
+    assert [_answer(a) for a in run.audit(project, *groups)] == first and run.fresh == []
+
+    (project / "pkg" / "c.py").write_text("VALUE = 4\n", encoding="utf-8")   # never consulted
+    run = Run(monkeypatch)
+    assert [_answer(a) for a in run.audit(project, *groups)] == first and run.fresh == []
+
+    # a.py's audit used b's summary, computed while auditing b: a change to b reaches both.
+    (project / "pkg" / "b.py").write_text(B_WRITES, encoding="utf-8")
+    run = Run(monkeypatch)
+    after = [_answer(a) for a in run.audit(project, *groups)]
+    assert sorted(set(run.fresh)) == [("pkg/a.py",), ("pkg/b.py",)]
+    assert after == _unsaved(monkeypatch, project, *groups)
+    assert after[1] != first[1]
+
+
+def test_a_saved_joined_audit_used_alone_still_follows_what_an_earlier_object_computed(
+        tmp_path, project, monkeypatch):
+    """Saved while b's summary came from b's own audit, a's answer is reused by a run that
+    audits a alone, and still gives way when b changes."""
+    monkeypatch.setenv(fact_store.STORE_ENVIRONMENT, str(tmp_path / "store"))
+    Run(monkeypatch).audit(project, ("pkg/b.py",), ("pkg/a.py",))
+    run = Run(monkeypatch)
+    alone = [_answer(a) for a in run.audit(project, ("pkg/a.py",))]
+    assert run.fresh == []
+    (project / "pkg" / "b.py").write_text(B_WRITES, encoding="utf-8")
+    run = Run(monkeypatch)
+    changed = [_answer(a) for a in run.audit(project, ("pkg/a.py",))]
+    assert run.fresh[:1] == [("pkg/a.py",)]
+    assert changed == _unsaved(monkeypatch, project, ("pkg/a.py",)) and changed != alone
+
+
+B_CALLS_D = "def f():\n    from pkg import d\n    return d.g()\n"
+D_PURE = "def g():\n    return 2\n"
+D_WRITES = "def g():\n    with open('out.txt', 'w') as handle:\n        handle.write('x')\n    return 2\n"
+
+
+def test_a_kept_summary_carries_the_files_behind_it(tmp_path, project, monkeypatch):
+    """a.py reaches d.py only through b's kept summary, computed while auditing b; the saved
+    audit of a must still give way when d changes."""
+    (project / "pkg" / "b.py").write_text(B_CALLS_D, encoding="utf-8")
+    (project / "pkg" / "d.py").write_text(D_PURE, encoding="utf-8")
+    monkeypatch.setenv(fact_store.STORE_ENVIRONMENT, str(tmp_path / "store"))
+    groups = (("pkg/b.py",), ("pkg/a.py",))
+    first = [_answer(a) for a in Run(monkeypatch).audit(project, *groups)]
+    (project / "pkg" / "d.py").write_text(D_WRITES, encoding="utf-8")
+    run = Run(monkeypatch)
+    after = [_answer(a) for a in run.audit(project, ("pkg/a.py",))]
+    assert ("pkg/a.py",) in run.fresh
+    assert after == _unsaved(monkeypatch, project, ("pkg/a.py",)) and after[0] != first[1]
+
+
+def test_a_kept_answer_hands_its_inputs_to_each_later_saved_result(tmp_path, project, monkeypatch):
+    """The narrowest case: the second saved result only reuses an answer the composer kept
+    from the first; changing the file behind that answer must still recompute it."""
+    (project / "pkg" / "d.py").write_text(D_PURE, encoding="utf-8")
+    monkeypatch.setenv(fact_store.STORE_ENVIRONMENT, str(tmp_path / "store"))
+    calls: list[str] = []
+
+    def composer() -> classification.Composer:
+        return classification.Composer(project, _census(project))
+
+    def found(kept: classification.Composer, name: str):
+        def compute():
+            calls.append(name)
+            hit = kept._function_def("pkg.d.g")
+            return None if hit is None else [hit[0], hit[2].name, len(hit[2].body)]
+        return compute
+
+    kept = composer()
+    fact_store.cached("t", project, "first", found(kept, "first"), verify_note=kept.note_check)
+    second = fact_store.cached("t", project, "second", found(kept, "second"), verify_note=kept.note_check)
+    assert calls == ["first", "second"] and second == ["pkg/d.py", "g", 1]
+    again = composer()
+    assert fact_store.cached("t", project, "second", found(again, "second"), verify_note=again.note_check) == second
+    assert calls == ["first", "second"]
+    (project / "pkg" / "d.py").write_text(D_WRITES, encoding="utf-8")
+    changed = composer()
+    assert fact_store.cached("t", project, "second", found(changed, "second"),
+                             verify_note=changed.note_check) == ["pkg/d.py", "g", 2]
+    assert calls == ["first", "second", "second"]
+
+
+M_CYCLE = "def f(n):\n    return g(n - 1) if n else 0\n\n\ndef g(n):\n    return f(n - 1) if n else 1\n"
+X = "from pkg import m\n\n\ndef run():\n    return m.f(3)\n"
+Y = "from pkg import m\n\n\ndef run():\n    return m.g(3)\n"
+
+
+def test_answers_inside_a_recursion_cycle_do_not_depend_on_the_order_of_the_run(tmp_path, project, monkeypatch):
+    """Two objects reach the same recursion from opposite ends.  Each object's audit is the
+    same whichever is audited first, and both are saved and reused."""
+    for name, text in (("m.py", M_CYCLE), ("x.py", X), ("y.py", Y)):
+        (project / "pkg" / name).write_text(text, encoding="utf-8")
+    forward = _unsaved(monkeypatch, project, ("pkg/x.py",), ("pkg/y.py",))
+    backward = _unsaved(monkeypatch, project, ("pkg/y.py",), ("pkg/x.py",))
+    assert forward == backward[::-1]
+    monkeypatch.setenv(fact_store.STORE_ENVIRONMENT, str(tmp_path / "store"))
+    run = Run(monkeypatch)
+    assert [_answer(a) for a in run.audit(project, ("pkg/x.py",), ("pkg/y.py",))] == forward
+    run = Run(monkeypatch)
+    assert [_answer(a) for a in run.audit(project, ("pkg/y.py",), ("pkg/x.py",))] == backward
+    assert run.fresh == []

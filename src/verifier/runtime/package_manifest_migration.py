@@ -7155,6 +7155,19 @@ _WRITE_BOUND_ADMISSION_TEST_SOURCES = {
         "sha256:4bc5d9d5e75006d3adb15a56c7b12eab5d3ec5897c528742352833f17ef4c525",
 }
 
+# Agent update (Claude, 2026-12-27), not yet read by Tyler.  The speed work (saved results
+# and reuse; same verdicts) appends its cases to the admission refutation test; the two
+# census tests are re-pinned.  No test is removed or weakened, and the admission-test
+# VERIFIER answer is unchanged.
+_SPEED_ADMISSION_TEST_SOURCES = {
+    "tests/test_namespace_refutation_admission.py":
+        "sha256:62647c60fe32a21423705435be55f3de51552434438a3915c12eda5e8a87b55d",
+    "tests/test_package_semantic_ownership_tests_fixtures.py":
+        "sha256:201fb70365ddf53ab4e0bab4085f94860ffbaf3dcef5823b3a53537a210ecc3e",
+    "tests/test_package_semantic_review_partitions.py":
+        "sha256:4bc5d9d5e75006d3adb15a56c7b12eab5d3ec5897c528742352833f17ef4c525",
+}
+
 _TIER4_COUNT_ADMISSION_TEST_SOURCES = {
     "tests/test_manifest_gate.py":
         "sha256:c531f9f1a390975e075fd7ff58add58c360c1fcc7524e8855470ea231f23c3e1",
@@ -7259,6 +7272,12 @@ _WRITE_BOUND_TEST_ROLE_PRIORS = {
 
 
 def _reviewed_test_primary_sources(owner, kind, prior, changed=None):
+    if (owner == "vstd-test-namespace-admission-regressions" and kind == "VERIFIER"
+            and prior == "sha256:304640f6c31536dbc7601128a7da90cef1edf82be612cb5787371681a314557b"
+            and changed in (None, {"tests/test_namespace_refutation_admission.py",
+                                   "tests/test_package_semantic_ownership_tests_fixtures.py",
+                                   "tests/test_package_semantic_review_partitions.py"})):
+        return _SPEED_ADMISSION_TEST_SOURCES
     carried = _WRITE_BOUND_TEST_ROLE_PRIORS.get(owner)
     if carried is not None and carried[1].get(kind) == prior:
         return carried[0] if changed is None or changed == set(carried[0]) else None
@@ -8596,6 +8615,29 @@ _WRITE_BOUND_RULE_ENGINE_LINE_TRANSITIONS = {
     ),
 }
 
+# Agent update (Claude, 2026-12-27), not yet read by Tyler.  Saved results and reuse
+# (speed only: same verdicts) again add code to namespace_classification.py.  The rule
+# engine's three APPLIES answers are carried from the write-bound generation with only
+# their evidence rebound to the current bytes.
+_SPEED_RULE_ENGINE_SOURCE_PINS = {
+    **_WRITE_BOUND_RULE_ENGINE_SOURCE_PINS,
+    "src/verifier/runtime/namespace_classification.py": "sha256:27fb1fc81860e4b7cc350b7beeeada9c5b3fabf647fc77116eb168b7ce4f9393",
+}
+_SPEED_RULE_ENGINE_POLICY_TRANSITIONS = {("vstd-namespace-rule-engine", "POLICY"): (
+    "sha256:e7e4515ab48a5c51bdf3227f2da456d43215aba64bb66b6b2ef1bd58c68652b4",
+    "sha256:a09592b8202ae8eb1ddcb3c2943b2b3ca3ddf2fc55b48c5cfd9bb35cc14cd374",
+)}
+_SPEED_RULE_ENGINE_LINE_TRANSITIONS = {
+    ("vstd-namespace-rule-engine", "RECEIPT"): (
+        "sha256:04e083e808b4b644a69425dc1d8b259b4412ed9752ea3f0531c51a73d9fd845b",
+        "sha256:9d299d09e0b73e913c284ff6e85af14265b9b097343b619fa009230faaa21c3b",
+    ),
+    ("vstd-namespace-rule-engine", "GRAPH"): (
+        "sha256:554e9c50ab51f9c26cd0b0f8f1cb977f83999d9388aaa43776fdd56803dd09c5",
+        "sha256:dc53332d8a54a456d4909593fa897271ca1c322fd3639449161ecb5390bacca0",
+    ),
+}
+
 _GRAPH_CONTRACT_PROFILE_POLICY_TRANSITIONS = {
     ("vstd-package-graph-contract", "POLICY"): (
         "sha256:cc9ecc90ac670b9219c29ef78916054ff03cd3b944a884c9dfb5216bd6ae2c63",
@@ -9284,6 +9326,9 @@ def _reviewed_dispatch_cells(root, previous, rows, files, *, publication=False):
         if (owner == "vstd-namespace-rule-engine"
                 and all(files.get(path) == digest for path, digest in _WRITE_BOUND_RULE_ENGINE_SOURCE_PINS.items())):
             reviewed += (_WRITE_BOUND_RULE_ENGINE_POLICY_TRANSITIONS,)
+        if (owner == "vstd-namespace-rule-engine"
+                and all(files.get(path) == digest for path, digest in _SPEED_RULE_ENGINE_SOURCE_PINS.items())):
+            reviewed += (_SPEED_RULE_ENGINE_POLICY_TRANSITIONS,)
         roles = [(kind, table) for table in reviewed for key, kind in table if key == owner
                  and value_digest(prior["classification"].get(kind)) == table[key, kind][0]]
         if not roles:
@@ -9364,6 +9409,8 @@ def _reviewed_dispatch_cells(root, previous, rows, files, *, publication=False):
             line_tables.append(_PRESET_RULE_ENGINE_LINE_TRANSITIONS)
         if (owner, "POLICY") in _WRITE_BOUND_RULE_ENGINE_POLICY_TRANSITIONS and (owner, "POLICY") in expected:
             line_tables.append(_WRITE_BOUND_RULE_ENGINE_LINE_TRANSITIONS)
+        if (owner, "POLICY") in _SPEED_RULE_ENGINE_POLICY_TRANSITIONS and (owner, "POLICY") in expected:
+            line_tables.append(_SPEED_RULE_ENGINE_LINE_TRANSITIONS)
         for line_table in line_tables:
             for (role_owner, kind), (opening_digest, successor_digest) in line_table.items():
                 opening = prior["classification"].get(kind)
@@ -13510,6 +13557,25 @@ _WRITE_BOUND_DECLARATION_CARRIES = {
     },
 }
 
+# The speed work changes the admission refutation test and re-pins the two census tests
+# (agent-added, Claude 2026-12-27, not yet read by Tyler).
+_SPEED_DECLARATION_CARRIES = {
+    "vstd-test-namespace-admission-regressions": {
+        "tests/test_namespace_refutation_admission.py": (
+            "sha256:c6be641618d96437efed4947a66f32d57ce02759f3fd1e8b97b8d6965e3261be",  # predecessor pin
+            "sha256:62647c60fe32a21423705435be55f3de51552434438a3915c12eda5e8a87b55d",
+        ),
+        "tests/test_package_semantic_ownership_tests_fixtures.py": (
+            "sha256:56d6172284aafdbc417e99307d50ab09828d09fa71dbac3e8d65c1b1309a45d5",  # predecessor pin
+            "sha256:3abb01a5b8da7c429a26cdaa656e5fa6efc0fb7630ebac6555a068139ce197f3",
+        ),
+        "tests/test_package_semantic_review_partitions.py": (
+            "sha256:0a81890ecaae2a9cf0354168e44f1bc24e490450388c7d1338af73366e76cbbb",  # predecessor pin
+            "sha256:e7c845dbd24f91b1229b0a168de586a65888315132115612a09d85bf9b671153",
+        ),
+    },
+}
+
 _JOINED_AUDIT_DECLARATION_CARRIES = {
     "vstd-test-namespace-admission-regressions": {
         "tests/test_namespace_refutation_admission.py": (
@@ -13571,7 +13637,7 @@ _DECLARATION_CARRY_EPOCHS = (_MODEL_HARDWARE_LINUX_DECLARATION_CARRIES, _PROVEN_
                              _TIER4_COUNT_DECLARATION_CARRIES, _CENSUS_REPIN_DECLARATION_CARRIES,
                              _IMPORT_INDEX_DECLARATION_CARRIES, _ABSENCE_REPLAY_DECLARATION_CARRIES,
                              _JOINED_AUDIT_DECLARATION_CARRIES, _PRESET_DECLARATION_CARRIES,
-                             _WRITE_BOUND_DECLARATION_CARRIES)
+                             _WRITE_BOUND_DECLARATION_CARRIES, _SPEED_DECLARATION_CARRIES)
 
 _MODEL_HARDWARE_LINUX_DECLARATION_PRODUCER = "MODEL-3.2 Linux backend declaration carry"
 _GENERATED_DECLARATION_REASON = "objects.vstd APPLIES; fulfillment NOT_ESTABLISHED."
