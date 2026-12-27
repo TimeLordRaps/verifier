@@ -267,8 +267,13 @@ def _empty(identifier: str) -> dict:
 # One Polish run parses the same reasons ledger several times.  Inside
 # ``parse_scope`` the result is kept per exact text and source name, and every
 # caller gets its own copy.  Outside a scope nothing is kept.
+# Agent update (Claude, 2026-12-27), not yet read by Tyler: the kept result is its
+# JSON text, and each caller's copy is decoded from it, which is several times faster
+# than copying the parsed structure.  Outside a scope the single last result is kept
+# the same way, since a manifest refresh also parses the one ledger many times.
 _SCOPE_DEPTH = 0
-_SCOPED_PARSES: dict[tuple[str, str], dict] = {}
+_SCOPED_PARSES: dict[tuple[str, str], bytes] = {}
+_LAST_PARSE: dict[tuple[str, str], bytes] = {}
 
 
 @contextmanager
@@ -284,15 +289,25 @@ def parse_scope() -> Iterator[None]:
             _SCOPED_PARSES.clear()
 
 
+def _parse_text(parsed: dict) -> bytes:
+    return json.dumps(parsed, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
+
+
 def parse(text: str, source: str = "<reasons>") -> dict:
     """Text -> {"ir": canonical IR, "errors": [file-level messages], "malformed": {id: [messages]}}."""
-    if not _SCOPE_DEPTH or type(text) is not str or type(source) is not str:
+    if type(text) is not str or type(source) is not str:
         return _parse(text, source)
     key = (hashlib.sha256(text.encode("utf-8", "surrogatepass")).hexdigest(), source)
-    cached = _SCOPED_PARSES.get(key)
-    if cached is None:
-        cached = _SCOPED_PARSES[key] = _parse(text, source)
-    return deepcopy(cached)
+    kept = _SCOPED_PARSES if _SCOPE_DEPTH else _LAST_PARSE
+    held = kept.get(key)
+    if held is not None:
+        return json.loads(held)
+    parsed = _parse(text, source)
+    held = _parse_text(parsed)
+    if not _SCOPE_DEPTH:
+        _LAST_PARSE.clear()
+    kept[key] = held
+    return parsed
 
 
 def _parse(text: str, source: str = "<reasons>") -> dict:

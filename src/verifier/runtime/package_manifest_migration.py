@@ -5759,6 +5759,7 @@ _CORE_REVIEWED_SOURCE_SUCCESSORS = {
     "src/verifier/runtime/tier_zero_reasoning/integration.py": (
         "sha256:ac3af73b6d14d49cc045cf8a28635d0a934c232c1483c55d12db376d62abc1c2",
         "sha256:aa4cb34cd7d6aa4f56d239c70e506620d7f182390f63ad3d0d78be6a8c62e691",
+        "sha256:a54200ffe0c5a78c98da71a3854d99081a095f96c884a2a7a0d35e0bd9be98e4",
     ),
 }
 _CORE_SUCCESSOR_REVIEW_KINDS = ("FINBOT", "LEDGER", "MARKET", "ROBOT")
@@ -5865,9 +5866,11 @@ def _readopt_core_graph_source(root, rows, previous, files, gaps, reviewed):
 # reviews on the current bytes, and keeps the reopened answers only when every one of
 # them equals its reviewed answer in everything but that file's evidence digest.
 _CORE_AGENT_RECHECKED_SUCCESSORS = {
+    # Agent update (Claude, 2026-12-27), not yet read by Tyler: the memo now keeps the
+    # parse as JSON text and also keeps the last parse outside a scope (speed only).
     "src/verifier/runtime/tier_zero_reasoning/reasons_dsl.py": (
-        "sha256:a042726d2186ce13f67db564f7551ac3c4b15a6424d54375dbc3d359fcaba905",
         "sha256:455fd0a650b3f75c5b2ce57ad3e1b759322e2d826644dc141f03e4574b0b2b4b",
+        "sha256:556354b3135d22af35f8bff7c4b39757889a9b3f11284d23167f49a503971a76",
     ),
 }
 
@@ -7168,6 +7171,19 @@ _SPEED_ADMISSION_TEST_SOURCES = {
         "sha256:4bc5d9d5e75006d3adb15a56c7b12eab5d3ec5897c528742352833f17ef4c525",
 }
 
+# Agent update (Claude, 2026-12-27), not yet read by Tyler.  The saved-result tests now
+# probe module data defined in the test file itself instead of importing a module that
+# only exists while a test runs, so every import of the file resolves; the census tests
+# are re-pinned.  No test is removed or weakened.
+_STATIC_PROBE_ADMISSION_TEST_SOURCES = {
+    "tests/test_namespace_refutation_admission.py":
+        "sha256:73e0bedbb074df96644e5e54841318954774ec0d56ea97daaaff0c15e4fd1ee3",
+    "tests/test_package_semantic_ownership_tests_fixtures.py":
+        "sha256:201fb70365ddf53ab4e0bab4085f94860ffbaf3dcef5823b3a53537a210ecc3e",
+    "tests/test_package_semantic_review_partitions.py":
+        "sha256:4bc5d9d5e75006d3adb15a56c7b12eab5d3ec5897c528742352833f17ef4c525",
+}
+
 _TIER4_COUNT_ADMISSION_TEST_SOURCES = {
     "tests/test_manifest_gate.py":
         "sha256:c531f9f1a390975e075fd7ff58add58c360c1fcc7524e8855470ea231f23c3e1",
@@ -7272,6 +7288,10 @@ _WRITE_BOUND_TEST_ROLE_PRIORS = {
 
 
 def _reviewed_test_primary_sources(owner, kind, prior, changed=None):
+    if (owner == "vstd-test-namespace-admission-regressions" and kind == "VERIFIER"
+            and prior == "sha256:059f2e10782be54fb60c721f2a504e642fe13aab3bc0a178c97e55222a8d4903"
+            and changed in (None, set(_STATIC_PROBE_ADMISSION_TEST_SOURCES))):
+        return _STATIC_PROBE_ADMISSION_TEST_SOURCES
     if (owner == "vstd-test-namespace-admission-regressions" and kind == "VERIFIER"
             and prior == "sha256:304640f6c31536dbc7601128a7da90cef1edf82be612cb5787371681a314557b"
             and changed in (None, {"tests/test_namespace_refutation_admission.py",
@@ -13576,6 +13596,25 @@ _SPEED_DECLARATION_CARRIES = {
     },
 }
 
+# The static-probe rewrite of the saved-result tests, and the re-pinned census tests
+# (agent-added, Claude 2026-12-27, not yet read by Tyler).
+_STATIC_PROBE_DECLARATION_CARRIES = {
+    "vstd-test-namespace-admission-regressions": {
+        "tests/test_namespace_refutation_admission.py": (
+            "sha256:62647c60fe32a21423705435be55f3de51552434438a3915c12eda5e8a87b55d",  # predecessor pin
+            "sha256:73e0bedbb074df96644e5e54841318954774ec0d56ea97daaaff0c15e4fd1ee3",
+        ),
+        "tests/test_package_semantic_ownership_tests_fixtures.py": (
+            "sha256:3abb01a5b8da7c429a26cdaa656e5fa6efc0fb7630ebac6555a068139ce197f3",  # predecessor pin
+            "sha256:aca06f6e9ef7994ab9ab6b80e3234595f00db0fb44790f0f70fc949dd6ecd713",
+        ),
+        "tests/test_package_semantic_review_partitions.py": (
+            "sha256:e7c845dbd24f91b1229b0a168de586a65888315132115612a09d85bf9b671153",  # predecessor pin
+            "sha256:a155c83c5cf66dbdf7de376327b88b8f35f8555767197f8656fbe4014d65ae58",
+        ),
+    },
+}
+
 _JOINED_AUDIT_DECLARATION_CARRIES = {
     "vstd-test-namespace-admission-regressions": {
         "tests/test_namespace_refutation_admission.py": (
@@ -13637,7 +13676,8 @@ _DECLARATION_CARRY_EPOCHS = (_MODEL_HARDWARE_LINUX_DECLARATION_CARRIES, _PROVEN_
                              _TIER4_COUNT_DECLARATION_CARRIES, _CENSUS_REPIN_DECLARATION_CARRIES,
                              _IMPORT_INDEX_DECLARATION_CARRIES, _ABSENCE_REPLAY_DECLARATION_CARRIES,
                              _JOINED_AUDIT_DECLARATION_CARRIES, _PRESET_DECLARATION_CARRIES,
-                             _WRITE_BOUND_DECLARATION_CARRIES, _SPEED_DECLARATION_CARRIES)
+                             _WRITE_BOUND_DECLARATION_CARRIES, _SPEED_DECLARATION_CARRIES,
+                             _STATIC_PROBE_DECLARATION_CARRIES)
 
 _MODEL_HARDWARE_LINUX_DECLARATION_PRODUCER = "MODEL-3.2 Linux backend declaration carry"
 _GENERATED_DECLARATION_REASON = "objects.vstd APPLIES; fulfillment NOT_ESTABLISHED."

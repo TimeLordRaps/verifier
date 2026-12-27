@@ -2530,56 +2530,67 @@ def test_a_listing_is_an_input(store: Path, fs_project: Path) -> None:
     assert fact_store.cached("t", fs_project, "ls", compute) == ["a.txt", "b.txt", "c.txt"] and len(calls) == 2
 
 
-@pytest.fixture
-def scratch_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    """A folder outside the verifier on the import path, so a test never writes into the
-    installed source.  Each test imports its own module there by a fixed name, once."""
-    folder = tmp_path / "modules"
-    folder.mkdir()
-
-    def place(name: str, source: str) -> Path:
-        path = folder / f"{name}.py"
-        path.write_text(source, encoding="utf-8")
-        monkeypatch.syspath_prepend(str(folder))       # also clears the import finders' caches
-        return path
-    return place
+# Module data that the probe computations below name.  Each test puts back what it changes.
+_PROBE_TABLE = {"x": 1}
+_PROBE_OTHER = 5
+_PROBE_VALUE = 7
 
 
-def test_code_that_ran_and_data_it_named_are_inputs(store: Path, fs_project: Path, scratch_folder) -> None:
-    path = scratch_folder("fact_store_probe_data", "TABLE = {'x': 1}\nOTHER = 5\n\ndef f():\n    return TABLE['x']\n")
-    import fact_store_probe_data as module
+def _probe_f():
+    return _PROBE_TABLE["x"]
+
+
+def _probe_g():
+    return _PROBE_VALUE
+
+
+def _as_if_this_file_changed(monkeypatch: pytest.MonkeyPatch) -> None:
+    """What a new process sees once this file's bytes differ: another digest for it."""
+    monkeypatch.setitem(fact_store._FILE_DIGESTS, str(Path(__file__).resolve()),
+                        "sha256:" + "f" * 64)
+
+
+def test_code_that_ran_and_data_it_named_are_inputs(store: Path, fs_project: Path,
+                                                    monkeypatch: pytest.MonkeyPatch) -> None:
+    global _PROBE_OTHER
     calls = []
 
     def compute():
         calls.append(1)
-        return module.f()
-    assert fact_store.cached("t", fs_project, "f", compute) == 1
-    module.OTHER = 6                              # not named by the code that ran: reused
-    assert fact_store.cached("t", fs_project, "f", compute) == 1 and len(calls) == 1
-    module.TABLE["x"] = 2                         # named and changed: recomputed
-    assert fact_store.cached("t", fs_project, "f", compute) == 2 and len(calls) == 2
-    path.write_text(path.read_text(encoding="utf-8") + "\n# edited\n", encoding="utf-8")
-    fact_store._FILE_DIGESTS.pop(str(path.resolve()), None)   # a new process reads the new bytes
-    assert fact_store.cached("t", fs_project, "f", compute) == 2 and len(calls) == 3
+        return _probe_f()
+    try:
+        assert fact_store.cached("t", fs_project, "f", compute) == 1
+        _PROBE_OTHER = 6                          # not named by the code that ran: reused
+        assert fact_store.cached("t", fs_project, "f", compute) == 1 and len(calls) == 1
+        _PROBE_TABLE["x"] = 2                     # named and changed: recomputed
+        assert fact_store.cached("t", fs_project, "f", compute) == 2 and len(calls) == 2
+        _as_if_this_file_changed(monkeypatch)     # the code's own file changed: recomputed
+        assert fact_store.cached("t", fs_project, "f", compute) == 2 and len(calls) == 3
+    finally:
+        _PROBE_OTHER = 5
+        _PROBE_TABLE["x"] = 1
 
 
-def test_a_nested_reused_result_carries_its_code_into_the_outer_one(store: Path, fs_project: Path, scratch_folder) -> None:
-    path = scratch_folder("fact_store_probe_nested", "VALUE = 7\n\ndef g():\n    return VALUE\n")
-    import fact_store_probe_nested as module
+def test_a_nested_reused_result_carries_its_code_into_the_outer_one(store: Path, fs_project: Path,
+                                                                   monkeypatch: pytest.MonkeyPatch) -> None:
+    global _PROBE_VALUE
     calls = []
 
     def inner():
         calls.append(1)
-        return fact_store.cached("inner", fs_project, "g", module.g)
-    assert fact_store.cached("t", fs_project, "outer-1", inner) == 7      # saves inner, then outer
-    assert fact_store.cached("t", fs_project, "outer-2", inner) == 7      # reuses inner inside
-    assert fact_store.cached("t", fs_project, "outer-2", inner) == 7 and len(calls) == 2
-    # g's module changes, as a new process would load it.  outer-2 never ran g itself, yet
-    # its saved result must not outlive g's code: it is computed again.
-    path.write_text("VALUE = 8\n\ndef g():\n    return VALUE\n", encoding="utf-8")
-    module.VALUE = 8
-    fact_store.forget()                            # what this process checked no longer holds
-    assert fact_store.cached("t", fs_project, "outer-2", inner) == 8 and len(calls) == 3
+        return fact_store.cached("inner", fs_project, "g", _probe_g)
+    try:
+        assert fact_store.cached("t", fs_project, "outer-1", inner) == 7      # saves inner, then outer
+        assert fact_store.cached("t", fs_project, "outer-2", inner) == 7      # reuses inner inside
+        assert fact_store.cached("t", fs_project, "outer-2", inner) == 7 and len(calls) == 2
+        # g's code and data change, as a new process would load them.  outer-2 never ran g
+        # itself, yet its saved result must not outlive g's code: it is computed again.
+        _PROBE_VALUE = 8
+        fact_store.forget()                        # what this process checked no longer holds
+        _as_if_this_file_changed(monkeypatch)
+        assert fact_store.cached("t", fs_project, "outer-2", inner) == 8 and len(calls) == 3
+    finally:
+        _PROBE_VALUE = 7
 
 
 def test_effects_and_unfaithful_results_are_not_saved(store: Path, fs_project: Path, tmp_path: Path) -> None:

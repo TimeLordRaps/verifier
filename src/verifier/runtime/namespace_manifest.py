@@ -245,9 +245,27 @@ def _compact_binding_selector(value: Any, *, obligation: bool) -> str | None:
     return digest
 
 
+# Agent update (Claude, 2026-12-27), not yet read by Tyler.  The same strings (digests,
+# paths, statuses) recur thousands of times in one manifest; each scalar's canonical
+# length is computed once and remembered.  The table is bounded and only ever holds
+# exact lengths of immutable values, keyed by type so True and 1 stay apart.
+_SCALAR_SIZES: dict[tuple[type, Any], int] = {}
+_SCALAR_SIZES_LIMIT = 1 << 18
+
+
 def _canonical_size(value: Any) -> int:
     """Return exact canonical JSON byte length without assembling the document."""
-    if type(value) is dict:
+    kind = type(value)
+    if kind is str or kind is int or kind is bool or value is None:
+        key = (kind, value)
+        size = _SCALAR_SIZES.get(key)
+        if size is None:
+            size = len(canonical_bytes(value))
+            if len(_SCALAR_SIZES) >= _SCALAR_SIZES_LIMIT:
+                _SCALAR_SIZES.clear()
+            _SCALAR_SIZES[key] = size
+        return size
+    if kind is dict:
         require(all(type(key) is str for key in value),
                 "NAMESPACE_MANIFEST_KEY_INVALID")
         fields = sum(
@@ -255,7 +273,7 @@ def _canonical_size(value: Any) -> int:
             for key, item in value.items()
         )
         return 2 + fields + max(0, len(value) - 1)
-    if type(value) is list:
+    if kind is list:
         return 2 + sum(_canonical_size(item) for item in value) \
             + max(0, len(value) - 1)
     return len(canonical_bytes(value))

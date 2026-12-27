@@ -201,7 +201,8 @@ _RETAINED_ORIGINAL_KIND_AUDITS_RAW = (
             "sha256:62d43f53200e890f8504c4943a92e29adb4b0f60e28e73d67478f7eb0dc36dc5",
             "sha256:197c54a6749f8c35d9ebe0cf3a43f7947a783ff666f85ed1d854742985156d23",
             # Agent update (Claude, 2026-12-25), not yet read by Tyler: reasons_dsl.py gained its run-scoped parse memo.
-            "sha256:455fd0a650b3f75c5b2ce57ad3e1b759322e2d826644dc141f03e4574b0b2b4b",
+            # Agent update (Claude, 2026-12-27), not yet read by Tyler: that memo now keeps JSON text, and the last parse outside a scope.
+            "sha256:556354b3135d22af35f8bff7c4b39757889a9b3f11284d23167f49a503971a76",
             "sha256:ec9b5bafebb4342e42cfd5c0826e7032db6e0947618842b1af3a7e818bb96625",
             "sha256:bce20ecee938892e60ddbad6315319d509a5c60eed043035844071c254d0de6e",
             "sha256:65d0349a7df7bce88596f2f0e71ac43047dcc2274632acb19e86f407990450e5",
