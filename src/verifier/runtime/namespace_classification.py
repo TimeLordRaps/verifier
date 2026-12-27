@@ -1283,6 +1283,7 @@ BUILTIN_RETURN_TYPES: dict[tuple[type, str], type] = {
     (set, "intersection"): set, (frozenset, "union"): frozenset,
 }
 import collections as _collections
+import weakref as _weakref
 
 _COLLECTION_CONSTRUCTORS: dict[str, type] = {
     "collections.Counter": _collections.Counter, "collections.OrderedDict": _collections.OrderedDict,
@@ -1314,6 +1315,22 @@ _PURE_STDLIB_FUNCTIONS = frozenset({
     "hashlib.blake2b", "hashlib.blake2s", "hashlib.md5", "hashlib.sha1", "hashlib.sha224",
     "hashlib.sha256", "hashlib.sha384", "hashlib.sha3_256", "hashlib.sha3_512", "hashlib.sha512",
 })
+# Agent update (Claude, 2026-12-26), not yet read by Tyler.  A module name bound once to a
+# function of these standard modules may be called by that name (see _pure_function_alias);
+# their functions compute from their arguments and take no callback.
+_ALIASABLE_STDLIB_PREFIXES = ("math.", "statistics.")
+# statistics.NormalDist methods that read only its stored mean and deviation and their
+# arguments.  samples() draws random numbers and is left out.
+_NORMAL_DIST_PURE_METHODS = frozenset({"cdf", "inv_cdf", "overlap", "pdf", "quantiles", "zscore"})
+# random.Random methods that change only the generator's own state and read their arguments.
+# shuffle writes into its argument; seed and setstate take arbitrary values: left out.
+_RANDOM_DRAW_METHODS = frozenset({
+    "betavariate", "binomialvariate", "choice", "choices", "expovariate", "gammavariate", "gauss",
+    "getrandbits", "lognormvariate", "normalvariate", "paretovariate", "randbytes", "randint",
+    "random", "randrange", "sample", "triangular", "uniform", "vonmisesvariate", "weibullvariate",
+})
+# Writing one of these on any function replaces what calling it runs.
+_FUNCTION_REWRITE_ATTRIBUTES = frozenset({"__call__", "__code__", "__defaults__", "__kwdefaults__"})
 _PURE_BUILTIN_CLASSMETHODS = frozenset({
     "bytearray.fromhex", "bytes.fromhex", "dict.fromkeys", "int.from_bytes", "str.maketrans",
 })
@@ -1547,6 +1564,17 @@ class _ClassIndex:
         self.attribute_values: dict[tuple[str, str], set[str]] = {}
         self.class_level: dict[str, set[str]] = {}
         self.unparsed = False
+        # Agent update (Claude, 2026-12-26), not yet read by Tyler.  Writes whose attribute
+        # name is computed: (path, tree, node, receiver, name expression or None).  The
+        # composer bounds them; until it has, every name counts as written.
+        self.computed_writes: list[tuple[str, ast.AST, ast.AST, ast.AST, ast.AST | None]] = []
+        self.dynamic_everywhere = True
+        self.dynamic_modules: set[str] = set()
+        # Project classes some of whose instances a computed write may change, and standard
+        # (or builtin) names a write may replace.
+        self.dynamic_instances: set[str] = set()
+        self.dynamic_standard: set[str] = set()
+        self.string_targets: list[tuple[str, str]] = []
         for path in sorted(census):
             if PurePosixPath(path).suffix != ".py":
                 continue
@@ -1636,6 +1664,41 @@ class _ClassIndex:
                         "setattr", "delattr", "__setattr__", "__delattr__") and len(item.args) >= 2
                         and isinstance(item.args[1], ast.Constant) and type(item.args[1].value) is str):
                     self.assigned_attributes.add(item.args[1].value)
+                # Agent update (Claude, 2026-12-26), not yet read by Tyler.  The same writes with
+                # a computed name, kept for the composer to bound (see _bound_computed_writes).
+                # monkeypatch.setattr("pkg.mod.name", value) names its attribute in a string.
+                elif isinstance(item, ast.Call) and isinstance(item.func, (ast.Name, ast.Attribute)) and (
+                        item.func.id if isinstance(item.func, ast.Name) else item.func.attr) in (
+                        "setattr", "delattr", "__setattr__", "__delattr__"):
+                    called = item.func.id if isinstance(item.func, ast.Name) else item.func.attr
+                    spelled = _dotted(item.func) or ""
+                    first = item.args[0] if item.args else None
+                    if isinstance(item.func, ast.Attribute) and called in ("setattr", "delattr") \
+                            and isinstance(first, ast.Constant) and type(first.value) is str \
+                            and "." in first.value:
+                        # monkeypatch.setattr("pkg.mod.name", v): the string names the attribute.
+                        owner, _, attribute = first.value.rpartition(".")
+                        self.assigned_attributes.add(attribute)
+                        self.string_targets.append((owner, attribute))
+                    elif called in ("setattr", "delattr") or (
+                            isinstance(item.func.value, ast.Name) and item.func.value.id in ("object", "type")):
+                        # setattr(obj, name, v), monkeypatch.setattr(obj, name, v), object.__setattr__(obj, name, v)
+                        if first is not None:
+                            self.computed_writes.append(
+                                (path, tree, item, first, item.args[1] if len(item.args) > 1 else None))
+                    else:
+                        # obj.__setattr__(name, v), super().__setattr__(name, v): bound to its receiver.
+                        self.computed_writes.append((path, tree, item, item.func.value, first))
+                elif isinstance(item, ast.Call) and isinstance(item.func, ast.Attribute) \
+                        and item.func.attr == "update" and (owner := _namespace_owner(item.func.value)) is not None:
+                    self.computed_writes.append((path, tree, item, owner, None))
+                if isinstance(item, (ast.Assign, ast.AugAssign, ast.AnnAssign, ast.Delete)):
+                    for target in (item.targets if isinstance(item, (ast.Assign, ast.Delete)) else [item.target]):
+                        for sub in ast.walk(target):
+                            if isinstance(sub, ast.Subscript) and isinstance(sub.ctx, (ast.Store, ast.Del)) \
+                                    and not (isinstance(sub.slice, ast.Constant) and type(sub.slice.value) is str) \
+                                    and (owner := _namespace_owner(sub.value)) is not None:
+                                self.computed_writes.append((path, tree, sub, owner, sub.slice))
         self.subclasses: dict[str, set[str]] = {}
         for name, info in self.by_name.items():
             for base in info.bases:
@@ -1670,16 +1733,23 @@ class _ClassIndex:
                     todo.append(sub)
         return found
 
+    def module_dynamic(self, module: str) -> bool:
+        """True when a computed-name write may replace a name in ``module`` (or anywhere)."""
+        return self.dynamic_everywhere or module in self.dynamic_modules
+
     def definitions(self, name: str, method: str, *, open_world: bool,
                     sites: set[tuple[str, str]] | None = None) -> list[str] | None:
         """Paths that define ``method`` for an instance of ``name`` (and subclasses if open)."""
-        if method in self.assigned_attributes or method.startswith("__") or self.unparsed:
+        if method in self.assigned_attributes or method.startswith("__") or self.unparsed \
+                or self.dynamic_everywhere:
             return None
         classes = [name] + (sorted(self.all_subclasses(name)) if open_world else [])
         paths: list[str] = []
         for cls in classes:
             chain = self.mro_project(cls)
             if chain is None:
+                return None
+            if any(c.rpartition(".")[0] in self.dynamic_modules for c in chain) or cls in self.dynamic_instances:
                 return None
             if any(method in self.assigned_by_class.get(c, ()) for c in chain):
                 return None
@@ -1690,6 +1760,16 @@ class _ClassIndex:
             if sites is not None:
                 sites.update((self.by_name[c].path, self.by_name[c].name + "." + method) for c in owners)
         return sorted(set(paths))
+
+
+def _namespace_owner(node: ast.AST) -> ast.AST | None:
+    """For ``x.__dict__`` or ``vars(x)``: the ``x`` whose attributes that mapping holds."""
+    if isinstance(node, ast.Attribute) and node.attr == "__dict__":
+        return node.value
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "vars" \
+            and len(node.args) == 1 and not node.keywords:
+        return node.args[0]
+    return None
 
 
 def _dotted(node: ast.AST) -> str | None:
@@ -1745,8 +1825,93 @@ def _bound_once_to_class_call(func: ast.AST, name: str) -> ast.Call | None:
     return None
 
 
+# Builtins that only read a table's keys into a new value (agent update, Claude, 2026-12-26,
+# not yet read by Tyler: set/list/tuple/frozenset added to the original sorted/len).
+_TABLE_KEY_COPIES = ("sorted", "len", "set", "list", "tuple", "frozenset")
+
+
+def _table_view(node: ast.AST, parent: ast.AST | None, call: ast.AST | None) -> bool:
+    """``node.items()``, ``node.keys()``, ``node.values()`` or ``node.get(key[, default])``."""
+    return (isinstance(parent, ast.Attribute) and parent.value is node and isinstance(parent.ctx, ast.Load)
+            and parent.attr in ("items", "keys", "values", "get")
+            and isinstance(call, ast.Call) and call.func is parent and not call.keywords
+            and not any(isinstance(a, ast.Starred) for a in call.args)
+            and len(call.args) <= (2 if parent.attr == "get" else 0))
+
+
+def _own_snapshot_restore(func: ast.AST | None, node: ast.AST, receiver: ast.AST) -> bool:
+    """``x.__dict__.update(prior)`` where ``prior`` is bound once in the same function to a copy
+    of that same ``x.__dict__`` and ``x`` is a name the function never rebinds.
+
+    Agent update (Claude, 2026-12-26), not yet read by Tyler.  Such a call puts back only the
+    names the instance already held, each once written by some other accounted write, so it
+    writes no new name.  Any other mapping, or a rebound receiver, keeps the ordinary reading.
+    """
+    if not (isinstance(func, (ast.FunctionDef, ast.AsyncFunctionDef)) and isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute) and node.func.attr == "update"
+            and len(node.args) == 1 and not node.keywords and isinstance(node.args[0], ast.Name)
+            and isinstance(receiver, ast.Name)):
+        return False
+    owner = receiver.id
+    if sum(1 for n in ast.walk(func) if isinstance(n, ast.Name) and n.id == owner
+           and isinstance(n.ctx, (ast.Store, ast.Del))) or any(
+            isinstance(n, (ast.Global, ast.Nonlocal)) and owner in n.names for n in ast.walk(func)):
+        return False
+    value = _single_binding(func, node.args[0].id, module_level=False)
+    if not isinstance(value, ast.Call):
+        return False
+    copied = None
+    if (_dotted(value.func) in ("copy.deepcopy", "copy.copy", "dict") and len(value.args) == 1
+            and not value.keywords):
+        copied = value.args[0]
+    elif (isinstance(value.func, ast.Attribute) and value.func.attr == "copy" and not value.args
+          and not value.keywords):
+        copied = value.func.value
+    return (isinstance(copied, ast.Attribute) and copied.attr == "__dict__"
+            and isinstance(copied.value, ast.Name) and copied.value.id == owner)
+
+
+# Agent update (Claude, 2026-12-26), not yet read by Tyler.  Facts about one parsed scope,
+# kept while its tree lives.  Census trees are parsed once per composer and never changed
+# after their import-time view is built, so a fact read once is the same fact read again;
+# only speed changes.
+_SCOPE_FACTS: "_weakref.WeakKeyDictionary[ast.AST, dict[Any, Any]]" = _weakref.WeakKeyDictionary()
+
+
+def _scope_facts(scope: ast.AST) -> dict[Any, Any]:
+    facts = _SCOPE_FACTS.get(scope)
+    if facts is None:
+        facts = _SCOPE_FACTS[scope] = {}
+    return facts
+
+
+def _stored_names(scope: ast.AST) -> frozenset[str]:
+    """Every name ``scope`` stores or deletes anywhere inside it, nested scopes included."""
+    facts = _scope_facts(scope)
+    if "stored" not in facts:
+        facts["stored"] = frozenset(node.id for node in ast.walk(scope) if isinstance(node, ast.Name)
+                                    and isinstance(node.ctx, (ast.Store, ast.Del)))
+    return facts["stored"]
+
+
+def _argument_names(scope: ast.AST) -> frozenset[str]:
+    """Every parameter name anywhere inside ``scope``, nested scopes included."""
+    facts = _scope_facts(scope)
+    if "arguments" not in facts:
+        facts["arguments"] = frozenset(node.arg for node in ast.walk(scope) if isinstance(node, ast.arg))
+    return facts["arguments"]
+
+
 def _single_binding(scope: ast.AST, name: str, *, module_level: bool) -> ast.AST | None:
     """The value bound to ``name`` when ``scope`` binds it exactly once by ``name = value``."""
+    facts = _scope_facts(scope)
+    key = ("single", name, module_level)
+    if key not in facts:
+        facts[key] = _single_binding_uncached(scope, name, module_level=module_level)
+    return facts[key]
+
+
+def _single_binding_uncached(scope: ast.AST, name: str, *, module_level: bool) -> ast.AST | None:
     if not module_level:
         args = scope.args
         if any(a.arg == name for a in (*args.posonlyargs, *args.args, *args.kwonlyargs)) \
@@ -1778,13 +1943,34 @@ def _single_binding(scope: ast.AST, name: str, *, module_level: bool) -> ast.AST
     return None
 
 
+def _target_route(target: ast.AST, store: ast.AST) -> tuple[tuple[int, int], ...] | None:
+    """Where ``store`` sits inside a plain tuple or list assignment target, or None.
+
+    Agent update (Claude, 2026-12-26), not yet read by Tyler.  Each step is the element index
+    and the width of the tuple at that level; a starred target has no fixed place.
+    """
+    if target is store:
+        return ()
+    if isinstance(target, (ast.Tuple, ast.List)) and not any(isinstance(e, ast.Starred) for e in target.elts):
+        for index, element in enumerate(target.elts):
+            route = _target_route(element, store)
+            if route is not None:
+                return ((index, len(target.elts)),) + route
+    return None
+
+
 class _Types:
     """Conservative single-binding types for one module."""
 
-    def __init__(self, tree: ast.AST, path: str, index: "_ClassIndex", functions: Any = None) -> None:
+    def __init__(self, tree: ast.AST, path: str, index: "_ClassIndex", functions: Any = None,
+                 factory: Any = None) -> None:
         self.tree, self.path, self.index, self.functions = tree, path, index, functions
         self.aliases = _import_aliases(tree, path)
         self.module = _module_name(path)
+        # Agent update (Claude, 2026-12-26), not yet read by Tyler.  One answer per exact
+        # (node, scope, depth) of this fixed tree and index; the answer never changes.
+        self.factory = factory
+        self._answers: dict[tuple[int, int, int], Any] = {}
 
     def _resolved(self, dotted: str) -> str:
         head, _, tail = dotted.partition(".")
@@ -1817,7 +2003,8 @@ class _Types:
                                and inner is not func and n in ast.walk(inner) for inner in ast.walk(func))]
         if not returns or any(r.value is None for r in returns):
             return None
-        other = self if path == self.path else _Types(tree, path, self.index, self.functions)
+        other = self if path == self.path else (self.factory(path, tree) if self.factory is not None
+                                                else _Types(tree, path, self.index, self.functions))
         kinds = {other.of(r.value, func, depth + 2) for r in returns}
         if len(kinds) != 1:
             return None
@@ -1866,6 +2053,39 @@ class _Types:
     _ELEMENTS = {(str, "split"): str, (str, "rsplit"): str, (str, "splitlines"): str,
                  (bytes, "split"): bytes, (bytes, "rsplit"): bytes, (bytes, "splitlines"): bytes}
 
+    def _every_binding_type(self, func: ast.AST, name: str, depth: int) -> type | None:
+        """The one builtin type of a local bound more than once, each time as the sole target
+        of a plain assignment whose value has that type (for example two list displays).
+
+        Agent update (Claude, 2026-12-26), not yet read by Tyler.  Any other binding of the
+        name (a loop, ``with``, augmented assignment, unpacking, ``del``, a parameter, an
+        except name, a walrus, ``global``/``nonlocal``) leaves the type unknown.
+        """
+        if any(isinstance(a, ast.arg) and a.arg == name for a in ast.walk(func)) or any(
+                isinstance(n, (ast.Global, ast.Nonlocal)) and name in n.names for n in ast.walk(func)):
+            return None
+        stores = [n for n in ast.walk(func) if isinstance(n, ast.Name) and n.id == name
+                  and isinstance(n.ctx, (ast.Store, ast.Del))]
+        if len(stores) < 2:
+            return None
+        values = []
+        for statement in ast.walk(func):
+            if isinstance(statement, ast.Assign) and len(statement.targets) == 1 \
+                    and isinstance(statement.targets[0], ast.Name) and statement.targets[0].id == name:
+                values.append((statement.targets[0], statement.value))
+            elif isinstance(statement, ast.AnnAssign) and isinstance(statement.target, ast.Name) \
+                    and statement.target.id == name and statement.value is not None:
+                values.append((statement.target, statement.value))
+            elif isinstance(statement, ast.ExceptHandler) and statement.name == name:
+                return None
+        if sorted(id(t) for t, _ in values) != sorted(id(n) for n in stores):
+            return None
+        kinds = {self.of(value, func, depth + 1) for _, value in values}
+        if len(kinds) != 1:
+            return None
+        kind = kinds.pop()
+        return kind if isinstance(kind, type) else None
+
     def _loop_element(self, func: ast.AST, name: str, depth: int) -> Any:
         """Element type when ``name``'s only binding is a loop target over a typed split."""
         stores = [n for n in ast.walk(func) if isinstance(n, ast.Name) and n.id == name
@@ -1874,15 +2094,47 @@ class _Types:
                                    for n in ast.walk(func)):
             return None
         for node in ast.walk(func):
-            if isinstance(node, (ast.For, ast.comprehension)) and node.target is stores[0]:
-                source = node.iter
-                if isinstance(source, ast.Call) and isinstance(source.func, ast.Attribute):
-                    receiver = self.of(source.func.value, func, depth + 1)
-                    if isinstance(receiver, type):
-                        return self._ELEMENTS.get((receiver, source.func.attr))
+            if not isinstance(node, (ast.For, ast.comprehension)):
+                continue
+            route = _target_route(node.target, stores[0])
+            if route is None:
+                continue
+            source = node.iter
+            if not route and isinstance(source, ast.Call) and isinstance(source.func, ast.Attribute):
+                receiver = self.of(source.func.value, func, depth + 1)
+                if isinstance(receiver, type):
+                    return self._ELEMENTS.get((receiver, source.func.attr))
+            # Agent update (Claude, 2026-12-26), not yet read by Tyler.  A loop over a literal
+            # tuple, list or set: the target, or the name at one fixed place inside a tuple
+            # target, takes the one builtin type every element has at that place.  The name's
+            # only binding is this target, so the body cannot rebind it.
+            return self._literal_element(source, route, func, depth)
         return None
 
+    def _literal_element(self, source: ast.AST, route: tuple[tuple[int, int], ...],
+                         func: ast.AST, depth: int) -> Any:
+        if not isinstance(source, (ast.Tuple, ast.List, ast.Set)) or not source.elts:
+            return None
+        kinds = set()
+        for element in source.elts:
+            for index, width in route:
+                if not isinstance(element, (ast.Tuple, ast.List)) or len(element.elts) != width \
+                        or any(isinstance(item, ast.Starred) for item in element.elts):
+                    return None
+                element = element.elts[index]
+            if isinstance(element, ast.Starred):
+                return None
+            kinds.add(self.of(element, func, depth + 1))
+        kind = kinds.pop() if len(kinds) == 1 else None
+        return kind if isinstance(kind, type) or kind is PATTERN else None
+
     def of(self, node: ast.AST, func: ast.AST | None, depth: int = 0) -> Any:
+        key = (id(node), id(func), depth)
+        if key not in self._answers:
+            self._answers[key] = self._of(node, func, depth)
+        return self._answers[key]
+
+    def _of(self, node: ast.AST, func: ast.AST | None, depth: int = 0) -> Any:
         if depth > 8:
             return None
         if isinstance(node, ast.Constant):
@@ -1909,14 +2161,17 @@ class _Types:
                     element = self._loop_element(func, node.id, depth)
                     if element is not None:
                         return element
-                if value is None and any(isinstance(sub, ast.Name) and sub.id == node.id
-                                         and isinstance(sub.ctx, (ast.Store, ast.Del)) for sub in ast.walk(func)):
+                    same = self._every_binding_type(func, node.id, depth)
+                    if same is not None:
+                        return same
+                if value is None and node.id in _stored_names(func):
                     return None
-                if value is None and any(a.arg == node.id for a in ast.walk(func) if isinstance(a, ast.arg)):
+                if value is None and node.id in _argument_names(func):
                     return None
             if value is None:
                 value = _single_binding(self.tree, node.id, module_level=True)
-                if value is None or node.id in self.index.assigned_attributes:
+                if value is None or node.id in self.index.assigned_attributes \
+                        or self.index.module_dynamic(self.module):
                     return None
                 return self.of(value, None, depth + 1)
             return self.of(value, func, depth + 1)
@@ -2189,8 +2444,452 @@ class Composer:
 
     def classes(self) -> _ClassIndex:
         if self._classes is None:
-            self._classes = _ClassIndex(self.root, self.census, self._tree)
+            index = _ClassIndex(self.root, self.census, self._tree)
+            self._classes = index
+            self._bound_computed_writes(index)
         return self._classes
+
+    # -- Agent update (Claude, 2026-12-26), not yet read by Tyler: computed-name writes -----
+
+    def _bound_computed_writes(self, index: _ClassIndex) -> None:
+        """Bound what each computed-name attribute write could replace.
+
+        A name that can only be one of a few literals (a literal, a concatenation of them, a
+        loop target over a literal, or a lambda default that is one of these) is written by
+        name, like a literal.  Otherwise the receiver decides: a census module may have any of
+        its names replaced; a node of a freshly parsed syntax tree reaches no census code;
+        anything else may be a census class or module, so every name counts as written.
+        A literal name resolved through a module-level binding counts only while no
+        computed write can replace that binding itself.
+        """
+        index.dynamic_everywhere = False
+        used: set[str] = set()
+        # A literal string target ("builtins.open") is a literal name, kept as before in
+        # assigned_attributes.  That a literal write can replace a standard or builtin name
+        # the audit trusts is not modelled for literal writes, here or before this change.
+        for path, tree, node, receiver, name in index.computed_writes:
+            _cls, func = _enclosing(tree, node.lineno)
+            if name is None and _own_snapshot_restore(func, node, receiver):
+                continue
+            names = None if name is None else self._finite_names(path, tree, func, name, node, used, 0)
+            if names is not None:
+                index.assigned_attributes.update(names)
+                continue
+            targets = self._write_receivers(path, tree, func, receiver, node, 0)
+            if targets is None:
+                index.dynamic_everywhere = True
+                continue
+            for target in targets:
+                kind, _, value = target.partition(":")
+                if kind == "module":
+                    index.dynamic_modules.add(value)
+                elif kind == "instances":
+                    index.dynamic_instances.add(value)
+                elif kind == "standard":
+                    index.dynamic_standard.add(value)
+        if any(index.module_dynamic(module) for module in used):
+            index.dynamic_everywhere = True
+
+    def _parametrized(self, tree: ast.AST, func: ast.AST, name: str) -> list[ast.AST] | None:
+        """Literal values pytest.mark.parametrize gives parameter ``name`` of ``func``, or None."""
+        if not isinstance(func, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            return None
+        values: list[ast.AST] = []
+        for decorator in func.decorator_list:
+            if not (isinstance(decorator, ast.Call) and (_dotted(decorator.func) or "").endswith("mark.parametrize")
+                    and len(decorator.args) >= 2):
+                continue
+            argnames = decorator.args[0]
+            # Agent update (Claude, 2026-12-26), not yet read by Tyler: argument names may
+            # also be a tuple or list of strings, and the rows a module-level tuple bound once.
+            if isinstance(argnames, ast.Constant) and type(argnames.value) is str:
+                names = [n.strip() for n in argnames.value.split(",") if n.strip()]
+            elif isinstance(argnames, (ast.Tuple, ast.List)) and argnames.elts and all(
+                    isinstance(e, ast.Constant) and type(e.value) is str for e in argnames.elts):
+                names = [e.value.strip() for e in argnames.elts]
+            else:
+                continue
+            if name not in names:
+                continue
+            rows = decorator.args[1]
+            if isinstance(rows, ast.Name):
+                rows = self._literal_source(tree, None, rows)
+            if not isinstance(rows, (ast.List, ast.Tuple)) or not rows.elts:
+                return None
+            place = names.index(name)
+            for row in rows.elts:
+                if isinstance(row, ast.Call) and (_dotted(row.func) or "").endswith("param") and row.args:
+                    row = row.args[0] if len(names) == 1 else ast.Tuple(elts=list(row.args), ctx=ast.Load())
+                if len(names) == 1:
+                    values.append(row)
+                elif isinstance(row, (ast.Tuple, ast.List)) and len(row.elts) == len(names):
+                    values.append(row.elts[place])
+                else:
+                    return None
+            return values
+        return None
+
+    def _enclosing_lambda_default(self, scope: ast.AST, name: str, site: ast.AST) -> ast.AST | None:
+        """The default of lambda parameter ``name`` for the innermost lambda holding ``site``."""
+        holders = [n for n in ast.walk(scope) if isinstance(n, ast.Lambda) and any(s is site for s in ast.walk(n))]
+        if not holders:
+            return None
+        lam = min(holders, key=lambda n: sum(1 for _ in ast.walk(n)))
+        positional = [*lam.args.posonlyargs, *lam.args.args]
+        defaults = dict(zip((a.arg for a in positional[len(positional) - len(lam.args.defaults):]),
+                            lam.args.defaults))
+        defaults.update({a.arg: d for a, d in zip(lam.args.kwonlyargs, lam.args.kw_defaults) if d is not None})
+        if name in defaults:
+            return defaults[name]
+        if any(a.arg == name for a in (*positional, *lam.args.kwonlyargs)) \
+                or (lam.args.vararg and lam.args.vararg.arg == name) or (lam.args.kwarg and lam.args.kwarg.arg == name):
+            return ast.Pass()      # a parameter with no default: unknown
+        return None
+
+    def _finite_names(self, path: str, tree: ast.AST, func: ast.AST | None, expr: ast.AST,
+                      site: ast.AST, used: set[str], depth: int) -> frozenset[str] | None:
+        if depth > 6:
+            return None
+        if isinstance(expr, ast.Constant):
+            return frozenset({expr.value}) if type(expr.value) is str else None
+        if isinstance(expr, ast.BinOp) and isinstance(expr.op, ast.Add):
+            left = self._finite_names(path, tree, func, expr.left, site, used, depth + 1)
+            right = self._finite_names(path, tree, func, expr.right, site, used, depth + 1)
+            if left is None or right is None or len(left) * len(right) > 64:
+                return None
+            return frozenset(a + b for a in left for b in right)
+        table = self._local_table_values(func, expr)
+        if table is not None:
+            found_values: set[str] = set()
+            for item in table:
+                names = self._finite_names(path, tree, func, item, item, used, depth + 1)
+                if names is None:
+                    return None
+                found_values |= names
+            return frozenset(found_values)
+        if isinstance(expr, ast.IfExp):
+            body = self._finite_names(path, tree, func, expr.body, site, used, depth + 1)
+            other = self._finite_names(path, tree, func, expr.orelse, site, used, depth + 1)
+            return None if body is None or other is None else body | other
+        if not isinstance(expr, ast.Name):
+            return None
+        name = expr.id
+        scope = func if func is not None else tree
+        default = self._enclosing_lambda_default(scope, name, site)
+        if default is not None:
+            if isinstance(default, ast.Pass):
+                return None
+            return self._finite_names(path, tree, func, default, default, used, depth + 1)
+        enclosing = self._enclosing_loop_names(path, tree, func, name, site, used, depth)
+        if enclosing is not None:
+            return enclosing if enclosing else None
+        module_level = func is None
+        if func is not None and any(a.arg == name for a in (*func.args.posonlyargs, *func.args.args,
+                                                             *func.args.kwonlyargs)) \
+                and not any(isinstance(n, ast.Name) and n.id == name and isinstance(n.ctx, (ast.Store, ast.Del))
+                            for statement in func.body for n in ast.walk(statement)):
+            # Agent update (Claude, 2026-12-26), not yet read by Tyler: only the body can rebind
+            # a parameter; decorators and defaults run in the enclosing scope (a decorator's
+            # `ids=[name for name, _ in ROWS]` binds its own comprehension variable).
+            values = self._parametrized(tree, func, name)
+            if values is None:
+                return None
+            found: set[str] = set()
+            for value in values:
+                names = self._finite_names(path, tree, None, value, value, used, depth + 1)
+                if names is None:
+                    return None
+                found |= names
+            return frozenset(found)
+        if func is not None:
+            if any(isinstance(a, ast.arg) and a.arg == name for a in ast.walk(func)) \
+                    or any(isinstance(n, (ast.Global, ast.Nonlocal)) and name in n.names for n in ast.walk(func)):
+                return None
+            if not any(isinstance(n, ast.Name) and n.id == name and isinstance(n.ctx, (ast.Store, ast.Del))
+                       for n in ast.walk(func)):
+                module_level = True
+        scope = tree if module_level else func
+        inner = None if module_level else func
+        if module_level:
+            counts = self.__dict__.setdefault("_binding_counts", {})
+            if path not in counts:
+                counts[path] = _module_binding_counts(tree)
+            if counts[path].get(name) != 2:
+                return None
+            used.add(_module_name(path))
+        stores = [n for n in ast.walk(scope) if isinstance(n, ast.Name) and n.id == name
+                  and isinstance(n.ctx, (ast.Store, ast.Del))]
+        if len(stores) != 1:
+            return None
+        value = _single_binding(scope, name, module_level=module_level)
+        if value is not None:
+            return self._finite_names(path, tree, inner, value, value, used, depth + 1)
+        for loop in ast.walk(scope):
+            if not isinstance(loop, (ast.For, ast.comprehension)):
+                continue
+            route = _target_route(loop.target, stores[0])
+            if route is None:
+                continue
+            source = loop.iter
+            if not isinstance(source, (ast.Tuple, ast.List, ast.Set)) or not source.elts:
+                return None
+            found: set[str] = set()
+            for element in source.elts:
+                for index_, width in route:
+                    if not isinstance(element, (ast.Tuple, ast.List)) or len(element.elts) != width:
+                        return None
+                    element = element.elts[index_]
+                names = self._finite_names(path, tree, inner, element, element, used, depth + 1)
+                if names is None:
+                    return None
+                found |= names
+            return frozenset(found)
+        return None
+
+    def _literal_source(self, tree: ast.AST, func: ast.AST | None, source: ast.AST) -> ast.AST | None:
+        """A literal loop source: a tuple, list or set display, or a name bound once (in ``func``
+        or, if not bound there, at module level) to a tuple display, which cannot change."""
+        if isinstance(source, (ast.Tuple, ast.List, ast.Set)):
+            return source if source.elts else None
+        if not isinstance(source, ast.Name):
+            return None
+        value = None
+        if func is not None and any(isinstance(n, ast.Name) and n.id == source.id
+                                    and isinstance(n.ctx, (ast.Store, ast.Del)) for n in ast.walk(func)):
+            value = _single_binding(func, source.id, module_level=False)
+        elif func is None or not any(isinstance(a, ast.arg) and a.arg == source.id for a in ast.walk(func)):
+            counts = _module_binding_counts(tree)
+            if counts.get(source.id) == 2 and source.id not in self.classes().assigned_attributes:
+                value = _single_binding(tree, source.id, module_level=True)
+        return value if isinstance(value, ast.Tuple) and value.elts else None
+
+    def _local_table_values(self, func: ast.AST | None, expr: ast.AST) -> list[ast.AST] | None:
+        """The values of ``d[key]`` where ``d`` is bound once in ``func`` to a dict display and
+        is only ever read there by subscript or ``in``: it cannot hold anything else."""
+        if func is None or not isinstance(expr, ast.Subscript) or not isinstance(expr.value, ast.Name) \
+                or not isinstance(expr.ctx, ast.Load):
+            return None
+        name = expr.value.id
+        value = _single_binding(func, name, module_level=False)
+        if not isinstance(value, ast.Dict) or not value.values or any(k is None for k in value.keys):
+            return None
+        parents = {child: parent for parent in ast.walk(func) for child in ast.iter_child_nodes(parent)}
+        for node in ast.walk(func):
+            if not (isinstance(node, ast.Name) and node.id == name):
+                continue
+            if isinstance(node.ctx, ast.Store):
+                continue
+            parent = parents.get(node)
+            if isinstance(parent, ast.Subscript) and parent.value is node and isinstance(parent.ctx, ast.Load):
+                continue
+            if isinstance(parent, ast.Compare) and node in parent.comparators \
+                    and all(isinstance(op, (ast.In, ast.NotIn)) for op in parent.ops):
+                continue
+            return None
+        return list(value.values)
+
+    def _enclosing_loop_names(self, path: str, tree: ast.AST, func: ast.AST | None, name: str,
+                              site: ast.AST, used: set[str], depth: int) -> frozenset[str] | None:
+        """Names ``name`` may hold at ``site`` when the innermost loop around ``site`` binds it.
+
+        The loop iterates a literal; ``name`` is its target or one fixed place in a tuple
+        target, and nothing in the loop body rebinds ``name``, so at ``site`` it is the
+        current element.  Returns None when no such loop holds ``site`` (other readings then
+        apply) and an empty set when one does but its elements are not all finite.
+        """
+        scope = func if func is not None else tree
+        loops = []
+        for loop in ast.walk(scope):
+            if isinstance(loop, ast.For):
+                body = loop.body
+            else:
+                continue
+            stores = [n for n in ast.walk(loop.target) if isinstance(n, ast.Name) and n.id == name]
+            if len(stores) != 1 or not any(any(s is site for s in ast.walk(statement)) for statement in body):
+                continue
+            loops.append((loop, stores[0]))
+        if not loops:
+            return None
+        loop, store = min(loops, key=lambda item: sum(1 for _ in ast.walk(item[0])))
+        if any(isinstance(n, ast.Name) and n.id == name and isinstance(n.ctx, (ast.Store, ast.Del))
+               for statement in loop.body for n in ast.walk(statement)) \
+                or any(isinstance(n, (ast.Global, ast.Nonlocal)) and name in n.names for n in ast.walk(scope)):
+            return frozenset()
+        route = _target_route(loop.target, store)
+        source = self._literal_source(tree, func, loop.iter)
+        if route is None or source is None:
+            return frozenset()
+        found: set[str] = set()
+        for element in source.elts:
+            for index_, width in route:
+                if not isinstance(element, (ast.Tuple, ast.List)) or len(element.elts) != width:
+                    return frozenset()
+                element = element.elts[index_]
+            names = self._finite_names(path, tree, func, element, element, used, depth + 1)
+            if not names:
+                return frozenset()
+            found |= names
+        return frozenset(found)
+
+    def _write_receivers(self, path: str, tree: ast.AST, func: ast.AST | None, receiver: ast.AST,
+                         site: ast.AST, depth: int) -> set[str] | None:
+        """What a computed write's receiver can be: "module:<m>", "instances:<class>",
+        "standard:<name>" or "<foreign>" entries, or None when it could be anything."""
+        if depth > 3 or not isinstance(receiver, ast.Name):
+            return None
+        name = receiver.id
+        if func is not None:
+            params = [a.arg for a in (*func.args.posonlyargs, *func.args.args, *func.args.kwonlyargs)]
+            stored = [n for n in ast.walk(func) if isinstance(n, ast.Name) and n.id == name
+                      and isinstance(n.ctx, (ast.Store, ast.Del))]
+            imports = [a for n in ast.walk(func) if isinstance(n, (ast.Import, ast.ImportFrom))
+                       for a in n.names if (a.asname or a.name.partition(".")[0]) == name]
+            if name in params and not stored and not imports:
+                cls, method = _enclosing(tree, site.lineno)
+                if cls is not None and method is func and params and params[0] == name \
+                        and not func.decorator_list:
+                    owner = _module_name(path) + "." + cls.name
+                    index = self.classes()
+                    return {"instances:" + c for c in {owner} | index.all_subclasses(owner)}
+                values = self._parametrized(tree, func, name)
+                if values is None:
+                    return None
+                found: set[str] = set()
+                for value in values:
+                    more = self._write_receivers(path, tree, None, value, value, depth + 1) \
+                        if isinstance(value, ast.Name) else None
+                    if more is None:
+                        return None
+                    found |= more
+                return found
+            if len(imports) == 1 and not stored and name not in params:
+                alias = imports[0]
+                node = next(n for n in ast.walk(func) if isinstance(n, (ast.Import, ast.ImportFrom))
+                            and alias in n.names)
+                if isinstance(node, ast.Import):
+                    module = alias.name if alias.asname else alias.name.partition(".")[0]
+                elif node.level == 0 and node.module:
+                    module = node.module + "." + alias.name
+                else:
+                    return None
+                if _module_path(module, self.census) is not None:
+                    return {"module:" + module}
+                return {"standard:" + module} if module.partition(".")[0] in sys.stdlib_module_names else None
+            if stored or name in params:
+                single = _single_binding(func, name, module_level=False)
+                if isinstance(single, ast.Call):
+                    kind = self._types(path, tree).of(single, func)
+                    if isinstance(kind, tuple) and kind[0] == "class":
+                        return {"instances:" + kind[1]}
+                target = self._write_receiver(path, tree, func, receiver, site)
+                return None if target is None else {target}
+        target = self._write_receiver(path, tree, None, receiver, site)
+        if target is not None:
+            return {target}
+        return None
+
+    def _write_receiver(self, path: str, tree: ast.AST, func: ast.AST | None, receiver: ast.AST,
+                        site: ast.AST) -> str | None:
+        """The census module a computed write targets ("module:<m>"), "standard:<name>" for a
+        standard module or class, "<foreign>" when it reaches no census code, or None when it
+        could be anything."""
+        counts = self.__dict__.setdefault("_binding_counts", {})
+        if path not in counts:
+            counts[path] = _module_binding_counts(tree)
+        if not isinstance(receiver, ast.Name):
+            return None
+        name = receiver.id
+        local = func is not None and (
+            any(isinstance(n, ast.Name) and n.id == name and isinstance(n.ctx, (ast.Store, ast.Del))
+                for n in ast.walk(func)) or any(isinstance(a, ast.arg) and a.arg == name for a in ast.walk(func)))
+        if not local:
+            # Every binding of the name anywhere in its module must be an import of one and
+            # the same module (a test file may import it in several places); then the name is
+            # that module wherever it is bound at all.
+            modules: set[str] = set()
+            imports = 0
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    for alias in node.names:
+                        if alias.asname == name or (alias.asname is None and alias.name == name):
+                            modules.add(alias.name)
+                            imports += 1
+                        elif alias.asname is None and alias.name.partition(".")[0] == name:
+                            return None
+                elif isinstance(node, ast.ImportFrom):
+                    for alias in node.names:
+                        if (alias.asname or alias.name) == name:
+                            if node.level != 0 or not node.module:
+                                return None
+                            modules.add(node.module + "." + alias.name)
+                            imports += 1
+            if imports == 0 or counts[path].get(name) != imports or len(modules) != 1:
+                return None
+            (module,) = modules
+            if _module_path(module, self.census) is not None:
+                return "module:" + module
+            if module.partition(".")[0] in sys.stdlib_module_names \
+                    and _module_path(module.partition(".")[0], self.census) is None:
+                return "standard:" + module
+            return None
+        if func is None:
+            return None
+        return "<foreign>" if self._parsed_tree_node(path, tree, func, name, counts[path], 0) else None
+
+    def _standard_replaced(self, base: Any) -> str | None:
+        """A call in ``base`` into a standard or builtin name some computed write replaces."""
+        replaced = self.classes().dynamic_standard
+        if not replaced:
+            return None
+        for call in base.calls:
+            for name in replaced:
+                if call.target == name or call.target.startswith(name + ".") or (
+                        name == "builtins" and "." not in call.target and call.resolution.startswith("PURE_BUILTIN")):
+                    return f"STANDARD_NAME_REPLACED:{call.path}:{call.line}:{name}"
+        # A replaced pathlib name may run in place of any path method; the audit carries those
+        # as filesystem consequences, so an audit with one stays open.
+        if any(name.startswith("pathlib.") for name in replaced):
+            for consequence in base.consequences:
+                if consequence.channel.startswith("filesystem"):
+                    return f"STANDARD_NAME_REPLACED:{consequence.path}:{consequence.line}:pathlib"
+        return None
+
+    def _parsed_tree_node(self, path: str, tree: ast.AST, func: ast.AST, name: str,
+                          counts: dict[str, int], depth: int) -> bool:
+        """True when ``name`` holds a node of a syntax tree ``ast.parse`` built in ``func``.
+
+        ``name`` is bound once in ``func``: by ``ast.parse(...)``, or as a loop target over
+        ``ast.walk(t)`` (or ``list(ast.walk(t))``, directly or through a name bound once to
+        it) with ``t`` itself such a node.  ``ast`` must spell the standard module.
+        """
+        if depth > 4:
+            return False
+        stores = [n for n in ast.walk(func) if isinstance(n, ast.Name) and n.id == name
+                  and isinstance(n.ctx, (ast.Store, ast.Del))]
+        if len(stores) != 1 or any(isinstance(a, ast.arg) and a.arg == name for a in ast.walk(func)):
+            return False
+
+        def standard(call: ast.AST, target: str) -> bool:
+            return isinstance(call, ast.Call) and (spelled := _dotted(call.func)) is not None \
+                and _standard_spelling(tree, spelled, self.census, counts) == target
+
+        def walked(source: ast.AST, level: int) -> bool:
+            if isinstance(source, ast.Call) and isinstance(source.func, ast.Name) and source.func.id == "list" \
+                    and counts.get("list", 0) == 0 and len(source.args) == 1 and not source.keywords:
+                source = source.args[0]
+            if isinstance(source, ast.Name):
+                bound = _single_binding(func, source.id, module_level=False)
+                return bound is not None and level < 3 and walked(bound, level + 1)
+            return standard(source, "ast.walk") and len(source.args) == 1 and isinstance(source.args[0], ast.Name) \
+                and self._parsed_tree_node(path, tree, func, source.args[0].id, counts, depth + 1)
+
+        value = _single_binding(func, name, module_level=False)
+        if value is not None:
+            return standard(value, "ast.parse")
+        for loop in ast.walk(func):
+            if isinstance(loop, (ast.For, ast.comprehension)) and loop.target is stores[0]:
+                return walked(loop.iter, 0)
+        return False
 
     def _audit(self, paths: tuple[str, ...]) -> review.ClosedEffectAudit:
         if paths not in self._base:
@@ -2274,6 +2973,14 @@ class Composer:
                     self._unit_of[member] = unit
         return self._unit_of[path]
 
+    def _types(self, path: str, tree: ast.AST) -> "_Types":
+        """One single-binding typer per exact tree of this composer (agent update, 2026-12-26)."""
+        cache = self.__dict__.setdefault("_types_cache", {})
+        held = cache.get(path)
+        if held is None or held.tree is not tree:
+            held = cache[path] = _Types(tree, path, self.classes(), self._function_def, self._types)
+        return held
+
     def _tree(self, path: str) -> ast.AST | None:
         if self._world_trees is not None:
             return self._world_trees.get(path)
@@ -2331,7 +3038,8 @@ class Composer:
         defs = [n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == name]
         rebound = [n for n in ast.walk(tree) if isinstance(n, ast.Name) and n.id == name
                    and isinstance(n.ctx, (ast.Store, ast.Del))]
-        if len(defs) != 1 or rebound or name in self.classes().assigned_attributes:
+        if len(defs) != 1 or rebound or name in self.classes().assigned_attributes \
+                or self.classes().module_dynamic(module):
             return None
         return path, tree, defs[0]
 
@@ -2939,7 +3647,8 @@ class Composer:
             if isinstance(node, ast.Name):
                 value = (_single_binding(func, node.id, module_level=False) if func is not None else None) \
                     or _single_binding(tree, node.id, module_level=True)
-                if value is None or node.id in self.classes().assigned_attributes:
+                if value is None or node.id in self.classes().assigned_attributes \
+                        or self.classes().module_dynamic(_module_name(path)):
                     return False
             return isinstance(value, ast.Dict) and bool(value.keys) and all(
                 isinstance(k, ast.Constant) and type(k.value) is str and k.value.isidentifier() for k in value.keys)
@@ -3004,12 +3713,13 @@ class Composer:
             standard = _standard_spelling(tree, spelled, self.census, counts[path])
             if standard in _HASH_CONSTRUCTORS and method in _HASH_PURE_METHODS:
                 return frozenset()
-            if standard == "pathlib.Path":
+            if standard == "pathlib.Path" and not any(
+                    name.startswith("pathlib.") for name in self.classes().dynamic_standard):
                 if method in _PATH_PURE_METHODS:
                     return frozenset()
                 if method in _PATH_READ_METHODS:
                     return frozenset({("filesystem_read", path, line, column, "<expression>." + method)})
-        kind = _Types(tree, path, self.classes(), self._function_def).of(call.func.value, func)
+        kind = self._types(path, tree).of(call.func.value, func)
         if kind is PATTERN and method in _PATTERN_METHODS:
             return frozenset()
         if isinstance(kind, type) and method in review._PURE_METHODS and hasattr(kind, method):
@@ -3036,7 +3746,9 @@ class Composer:
             return False
         target = parts[4]
         if target not in _PURE_STDLIB_FUNCTIONS and target not in _PURE_BUILTIN_CLASSMETHODS:
-            return False
+            proven = self._pure_function_alias(parts)
+            cache[blocker] = proven
+            return proven
         tree = self._tree(parts[1])
         if tree is None:
             return False
@@ -3059,6 +3771,288 @@ class Composer:
         proven = any(resolves(dotted) for dotted in spelled)
         cache[blocker] = proven
         return proven
+
+    # -- Agent update (Claude, 2026-12-26), not yet read by Tyler: readings that pure ------
+    # numeric code needs, first met in open-perinatal-sim's growth standards.
+
+    def _module_counts(self, path: str, tree: ast.AST) -> dict[str, int]:
+        counts = self.__dict__.setdefault("_binding_counts", {})
+        if path not in counts:
+            counts[path] = _module_binding_counts(tree)
+        return counts[path]
+
+    def _calls_at(self, tree: ast.AST, line: int, column: int) -> list[ast.Call]:
+        return [n for n in ast.walk(tree) if isinstance(n, ast.Call) and n.lineno == line
+                and n.col_offset == column]
+
+    def _pure_function_alias(self, parts: list[str]) -> bool:
+        """A call of a module name bound once, at top level, to a pure math or statistics
+        function (or a function in the pure standard table).
+
+        The name has no other binding anywhere in its module and no census module writes it as
+        an attribute, so every call of it at run time calls the standard function.  A call made
+        before the binding runs raises NameError and has no effect.  As for the spelled call,
+        its arguments are audited where they stand and may use their own data protocol.
+        """
+        path, name = parts[1], parts[4]
+        if not name.isidentifier():
+            return False
+        tree = self._tree(path)
+        if tree is None:
+            return False
+        counts = self._module_counts(path, tree)
+        if counts.get(name) != 2 or name in self.classes().assigned_attributes \
+                or self.classes().module_dynamic(_module_name(path)):
+            return False
+        value = _single_binding(tree, name, module_level=True)
+        dotted = _dotted(value) if isinstance(value, (ast.Name, ast.Attribute)) else None
+        if dotted is None:
+            return False
+        standard = _standard_spelling(tree, dotted, self.census, counts)
+        if standard is None or not (standard in _PURE_STDLIB_FUNCTIONS
+                                    or standard.startswith(_ALIASABLE_STDLIB_PREFIXES)):
+            return False
+        line, column = int(parts[2]), int(parts[3])
+        return any(isinstance(n.func, ast.Name) and n.func.id == name for n in self._calls_at(tree, line, column))
+
+    def _bound_value(self, tree: ast.AST, func: ast.AST | None, name: str,
+                     path: str = "") -> ast.AST | None:
+        """The one value ``name`` is bound to where a use in ``func`` reads it, or None."""
+        if func is not None:
+            value = _single_binding(func, name, module_level=False)
+            if value is not None:
+                return value
+            if any(isinstance(n, ast.Name) and n.id == name and isinstance(n.ctx, (ast.Store, ast.Del))
+                   for n in ast.walk(func)) or any(isinstance(a, ast.arg) and a.arg == name for a in ast.walk(func)):
+                return None
+        if name in self.classes().assigned_attributes or self.classes().module_dynamic(_module_name(path)):
+            return None
+        return _single_binding(tree, name, module_level=True)
+
+    def _stdlib_instance_method(self, blocker: str) -> frozenset | None:
+        """Consequences of a method call on a named statistics.NormalDist or random.Random.
+
+        The receiver's one binding is a call that a single import spells as the standard
+        constructor, so its type is exact (no subclass).  NormalDist built from numeric
+        constants answers cdf, inv_cdf, pdf, zscore, overlap and quantiles from its stored
+        mean and deviation and its arguments; no census module may write those attributes.
+        A Random generator's draws change only its own state: each carries the same
+        randomness consequence as a call of the random module.  Methods that write into an
+        argument (shuffle) or take arbitrary state (seed, setstate) are not read here.
+        """
+        found = self._receiver_call(blocker)
+        if found is None:
+            return None
+        path, tree, func, call = found
+        name, method = call.func.value.id, call.func.attr
+        value = self._bound_value(tree, func, name, path)
+        if not isinstance(value, ast.Call) or (spelled := _dotted(value.func)) is None:
+            return None
+        counts = self._module_counts(path, tree)
+        standard = _standard_spelling(tree, spelled, self.census, counts)
+        assigned = self.classes().assigned_attributes
+        if standard == "statistics.NormalDist":
+            constants = [*value.args, *(k.value for k in value.keywords)]
+            if any(k.arg is None for k in value.keywords) or not all(
+                    isinstance(c, ast.Constant) and type(c.value) in (int, float) for c in constants):
+                return None
+            if method in _NORMAL_DIST_PURE_METHODS and not assigned & {"_mu", "_sigma"}:
+                return frozenset()
+            return None
+        if standard == "random.Random" and method in _RANDOM_DRAW_METHODS and "gauss_next" not in assigned:
+            return frozenset({("randomness", path, call.lineno, call.col_offset, name + "." + method)})
+        return None
+
+    def _constant_table_call(self, blocker: str) -> bool:
+        """A call of a local name taken from a constant module table of owned functions.
+
+        ``fn = TABLE[key]`` or ``first, second = TABLE[key]`` is the name's only binding in
+        its function, and ``TABLE`` is bound once at top level to a dict literal whose every
+        value is (at the called place) an owned lambda or an undecorated top-level function
+        of the same module.  Every census reference to ``TABLE`` only reads it: a subscript
+        load, an ``in`` test, or ``sorted``/``len`` of its keys; it never escapes, so no code
+        can put another value into it.  The called function's body is part of this module's
+        own audit, so the call adds nothing that audit has not already counted.
+        """
+        parts = blocker.split(":")
+        if not (len(parts) == 5 and parts[0] == "CALL_TARGET_UNRESOLVED" and parts[2].isdigit()
+                and parts[3].isdigit() and parts[1] in self.census and parts[4].isidentifier()):
+            return False
+        path, name = parts[1], parts[4]
+        tree = self._tree(path)
+        if tree is None:
+            return False
+        line, column = int(parts[2]), int(parts[3])
+        _cls, func = _enclosing(tree, line)
+        if func is None or not any(isinstance(n.func, ast.Name) and n.func.id == name
+                                   for n in self._calls_at(func, line, column)):
+            return False
+        stores = [n for n in ast.walk(func) if isinstance(n, ast.Name) and n.id == name
+                  and isinstance(n.ctx, (ast.Store, ast.Del))]
+        if len(stores) != 1 or any(isinstance(a, ast.arg) and a.arg == name for a in ast.walk(func)) \
+                or any(isinstance(n, (ast.Global, ast.Nonlocal)) and name in n.names for n in ast.walk(func)):
+            return False
+        assign = next((n for n in ast.walk(func) if isinstance(n, ast.Assign) and len(n.targets) == 1
+                       and _target_route(n.targets[0], stores[0]) is not None), None)
+        if assign is None or not isinstance(assign.value, ast.Subscript) \
+                or not isinstance(assign.value.value, ast.Name):
+            return False
+        route = _target_route(assign.targets[0], stores[0])
+        if len(route) > 1:
+            return False
+        table = assign.value.value.id
+        literal = self._read_only_table(path, tree, func, table)
+        if literal is None:
+            return False
+        counts = self._module_counts(path, tree)
+        assigned = self.classes().assigned_attributes
+        if assigned & _FUNCTION_REWRITE_ATTRIBUTES:
+            return False
+        tops = {n.name: n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+
+        def owned(item: ast.AST) -> bool:
+            if isinstance(item, ast.Lambda):
+                return True
+            if isinstance(item, ast.Name) and item.id in tops:
+                definition = tops[item.id]
+                return (isinstance(definition, ast.FunctionDef) and not definition.decorator_list
+                        and counts.get(item.id) == 2 and item.id not in assigned)
+            return False
+
+        for item in literal.values:
+            for index, width in route:
+                if not isinstance(item, ast.Tuple) or len(item.elts) != width:
+                    return False
+                item = item.elts[index]
+            if not owned(item):
+                return False
+        return True
+
+    def _read_only_table(self, path: str, tree: ast.AST, func: ast.AST, table: str) -> ast.Dict | None:
+        """The dict literal ``table`` is bound to, when no census code can change its values.
+
+        ``table`` is bound once in its module, at top level, to a dict literal without ``**``
+        entries, is not rebound in ``func``, and every census Name or Attribute spelled
+        ``table`` only reads it: a subscript load, an ``in`` test, a loop over its keys, or
+        ``sorted``/``len``/``set``/``list``/``tuple``/``frozenset`` of its keys, a view
+        (``.items()``/``.keys()``/``.values()``/``.get()``), or one call of a same-module function
+        that only reads its parameter so.  It is never otherwise passed on, returned or stored, so no
+        code can reach it to write a value.  A census name spelled the same in another
+        module counts against it too.
+        """
+        counts = self._module_counts(path, tree)
+        if counts.get(table) != 2 or self._bound_value(tree, func, table, path) is None \
+                or any(isinstance(n, ast.Name) and n.id == table and isinstance(n.ctx, (ast.Store, ast.Del))
+                       for n in ast.walk(func)):
+            return None
+        literal = _single_binding(tree, table, module_level=True)
+        if not isinstance(literal, ast.Dict) or not literal.values or any(k is None for k in literal.keys):
+            return None
+        for ref_path, ref_tree, node, parent in self._references(table):
+            if ref_path == "<unparsed>":
+                return None
+            if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
+                if ref_path == path and _single_binding(ref_tree, table, module_level=True) is literal \
+                        and any(isinstance(s, ast.Assign) and s.targets[0] is node for s in ref_tree.body):
+                    continue
+                return None
+            if isinstance(node, ast.Attribute) and isinstance(node.ctx, (ast.Store, ast.Del)):
+                return None
+            if isinstance(parent, ast.Subscript) and parent.value is node and isinstance(parent.ctx, ast.Load):
+                continue
+            if isinstance(parent, ast.Compare) and node in parent.comparators \
+                    and all(isinstance(op, (ast.In, ast.NotIn)) for op in parent.ops):
+                continue
+            if isinstance(parent, (ast.For, ast.comprehension)) and parent.iter is node:
+                continue
+            if isinstance(parent, ast.Call) and isinstance(parent.func, ast.Name) \
+                    and parent.func.id in _TABLE_KEY_COPIES and node in parent.args \
+                    and _module_binding_counts(ref_tree).get(parent.func.id, 0) == 0:
+                continue
+            # Agent update (Claude, 2026-12-26), not yet read by Tyler: a view of the table
+            # (.items(), .keys(), .values(), .get()) and one call of an owned function of the
+            # same module that only reads its parameter in these same ways also only read it.
+            if _table_view(node, parent, self._parents(ref_path).get(parent)):
+                continue
+            if self._read_only_argument(ref_path, ref_tree, node, parent):
+                continue
+            return None
+        return literal
+
+    def _read_only_argument(self, path: str, tree: ast.AST, node: ast.AST, call: ast.AST | None) -> bool:
+        """``node`` is a positional argument of a call to a function defined once at the top of
+        the same module, undecorated, whose matching parameter is never rebound there and is
+        read only by subscript, ``in``, iteration, ``sorted``/``len`` or a table view."""
+        if not (isinstance(call, ast.Call) and isinstance(call.func, ast.Name) and node in call.args
+                and not any(isinstance(a, ast.Starred) for a in call.args)):
+            return False
+        counts = self._module_counts(path, tree)
+        if counts.get(call.func.id) != 2:
+            return False
+        defs = [d for d in tree.body if isinstance(d, ast.FunctionDef) and d.name == call.func.id]
+        if len(defs) != 1 or defs[0].decorator_list:
+            return False
+        func = defs[0]
+        positional = [*func.args.posonlyargs, *func.args.args]
+        index = call.args.index(node)
+        if index >= len(positional):
+            return False
+        name = positional[index].arg
+        if any(isinstance(n, (ast.Global, ast.Nonlocal)) and name in n.names for n in ast.walk(func)) \
+                or any(isinstance(n, ast.arg) and n.arg == name and n is not positional[index]
+                       for n in ast.walk(func)):
+            return False
+        parents = self._parents(path)
+        builtins_free = _module_binding_counts(tree)
+        for n in ast.walk(func):
+            if not (isinstance(n, ast.Name) and n.id == name):
+                continue
+            if not isinstance(n.ctx, ast.Load):
+                return False
+            up = parents.get(n)
+            if isinstance(up, ast.Subscript) and up.value is n and isinstance(up.ctx, ast.Load):
+                continue
+            if isinstance(up, ast.Compare) and n in up.comparators \
+                    and all(isinstance(op, (ast.In, ast.NotIn)) for op in up.ops):
+                continue
+            if isinstance(up, (ast.For, ast.comprehension)) and up.iter is n:
+                continue
+            if isinstance(up, ast.Call) and isinstance(up.func, ast.Name) and up.func.id in _TABLE_KEY_COPIES \
+                    and n in up.args and builtins_free.get(up.func.id, 0) == 0:
+                continue
+            if _table_view(n, up, parents.get(up)):
+                continue
+            return False
+        return True
+
+    def _table_receiver_definitions(self, blocker: str) -> list[str] | None:
+        """Definition paths for ``value.method()`` where ``value = TABLE[key]``.
+
+        ``value``'s only binding in its function takes it from a read-only constant table
+        (see ``_read_only_table``) whose every value is a constructor call of one project
+        class.  The method then resolves as on any instance of that class.
+        """
+        found = self._receiver_call(blocker)
+        if found is None:
+            return None
+        path, tree, func, call = found
+        if func is None:
+            return None
+        name = call.func.value.id
+        value = _single_binding(func, name, module_level=False)
+        if not isinstance(value, ast.Subscript) or not isinstance(value.value, ast.Name):
+            return None
+        literal = self._read_only_table(path, tree, func, value.value.id)
+        if literal is None:
+            return None
+        types = self._types(path, tree)
+        kinds = {types.of(item, None) if isinstance(item, ast.Call) else None for item in literal.values}
+        if len(kinds) != 1:
+            return None
+        kind = kinds.pop()
+        if not (isinstance(kind, tuple) and kind[0] == "class"):
+            return None
+        return self._resolve_type_methods(kind, {call.func.attr})
 
     def _reflective_reads(self, path: str) -> list[tuple[int, str]]:
         """Reflective reads in the code of ``path`` that this world runs (an import world's
@@ -3164,8 +4158,108 @@ class Composer:
                 isinstance(n, (ast.Global, ast.Nonlocal)) and name in n.names for n in ast.walk(func)):
             return False
         kind = self._governing_type(path, func, call, name, counts[path])
-        return kind is not None and (method in review._PURE_METHODS or method in _EXTRA_PURE_BUILTIN_METHODS) \
+        return isinstance(kind, type) and (method in review._PURE_METHODS or method in _EXTRA_PURE_BUILTIN_METHODS) \
             and hasattr(kind, method)
+
+    def _guarded_class_definitions(self, blocker: str) -> list[str] | None:
+        """``[path]`` when every call on an injected parameter's line is ``name.method(...)``
+        governed by ``type(name) is C`` for a class C of the same module whose own body
+        defines ``method`` (see ``_owned_class_method``), and the line passes the name nowhere.
+
+        Agent update (Claude, 2026-12-26), not yet read by Tyler.
+        """
+        parts = blocker.split(":")
+        if not (parts[0] == "INJECTED_CALLABLE_UNRESOLVED" and len(parts) == 4 and parts[2].isdigit()
+                and parts[1] in self.census and parts[3].isidentifier()) or parts[3] in ("self", "cls"):
+            return None
+        path, line, name = parts[1], int(parts[2]), parts[3]
+        tree = self._tree(path)
+        if tree is None:
+            return None
+        _cls, func = _enclosing(tree, line)
+        if func is None:
+            return None
+        counts = self._module_counts(path, tree)
+        if counts.get("type", 0) != 0:
+            return None
+        params = {a.arg for a in (*func.args.posonlyargs, *func.args.args, *func.args.kwonlyargs)}
+        if name not in params or any(isinstance(n, (ast.Global, ast.Nonlocal)) and name in n.names
+                                     for n in ast.walk(func)):
+            return None
+        governed = False
+        for call in (n for n in ast.walk(func) if isinstance(n, ast.Call) and n.lineno == line):
+            callee = _dotted(call.func)
+            if callee is not None and callee.partition(".")[0] == name:
+                if not (isinstance(call.func, ast.Attribute) and isinstance(call.func.value, ast.Name)
+                        and call.func.value.id == name):
+                    return None
+                kind = self._governing_type(path, func, call, name, counts)
+                if not (isinstance(kind, tuple) and self._owned_class_method(path, tree, kind[1], call.func.attr)):
+                    return None
+                governed = True
+            elif callee is None and any(isinstance(n, ast.Name) and n.id == name for n in ast.walk(call.func)):
+                return None
+            is_type_test = isinstance(call.func, ast.Name) and call.func.id == "type"
+            for argument in (*call.args, *(k.value for k in call.keywords)):
+                if isinstance(argument, ast.Starred):
+                    argument = argument.value
+                passed = _dotted(argument)
+                if passed is not None and passed.partition(".")[0] == name and not is_type_test:
+                    return None
+        return [path] if governed else None
+
+    def _owned_class_method(self, path: str, tree: ast.AST, name: str, method: str) -> bool:
+        """``name`` is a class defined once at the top of ``path``, with no metaclass and at most
+        dataclass decorators, whose own body defines ``method`` undecorated; neither it nor a
+        same-module base defines ``__getattribute__``; and no census code writes ``method``
+        onto anything or makes the class's instances or module dynamic."""
+        if method.startswith("__"):
+            return False
+        index = self.classes()
+        if method in index.assigned_attributes or name in index.assigned_attributes \
+                or index.module_dynamic(_module_name(path)) \
+                or _module_name(path) + "." + name in index.dynamic_instances:
+            return False
+        counts = self._module_counts(path, tree)
+        seen: set[str] = set()
+
+        def chain(cname: str) -> list[ast.ClassDef] | None:
+            if cname in seen or counts.get(cname) != 2:
+                return None
+            seen.add(cname)
+            defs = [d for d in tree.body if isinstance(d, ast.ClassDef) and d.name == cname]
+            if len(defs) != 1 or defs[0].keywords:
+                return None
+            cdef = defs[0]
+            if any((_dotted(d.func if isinstance(d, ast.Call) else d) or "") not in ("dataclass", "dataclasses.dataclass")
+                   for d in cdef.decorator_list):
+                return None
+            out = [cdef]
+            for base in cdef.bases:
+                if isinstance(base, ast.Name) and base.id == "object" and counts.get("object", 0) == 0:
+                    continue
+                if not isinstance(base, ast.Name):
+                    return None
+                rest = chain(base.id)
+                if rest is None:
+                    return None
+                out += rest
+            return out
+
+        classes = chain(name)
+        if classes is None:
+            return False
+        for cdef in classes:
+            for statement in cdef.body:
+                if isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef)) \
+                        and statement.name == "__getattribute__":
+                    return False
+                if isinstance(statement, (ast.Assign, ast.AnnAssign)) and any(
+                        isinstance(t, ast.Name) and t.id in ("__getattribute__", method)
+                        for t in (statement.targets if isinstance(statement, ast.Assign) else [statement.target])):
+                    return False
+        own = [st for st in classes[0].body if isinstance(st, ast.FunctionDef) and st.name == method]
+        return len(own) == 1 and not own[0].decorator_list
 
     def _governing_type(self, path: str, func: ast.AST, call: ast.Call, name: str,
                         counts: dict[str, int]) -> type | None:
@@ -3178,10 +4272,16 @@ class Composer:
             left, right = test.left, test.comparators[0]
             if not (isinstance(left, ast.Call) and isinstance(left.func, ast.Name) and left.func.id == "type"
                     and len(left.args) == 1 and not left.keywords and isinstance(left.args[0], ast.Name)
-                    and left.args[0].id == name and isinstance(right, ast.Name) and right.id in _GUARD_TYPES
-                    and counts.get(right.id, 0) == 0):
+                    and left.args[0].id == name and isinstance(right, ast.Name)):
                 return None
-            return _GUARD_TYPES[right.id]
+            if right.id in _GUARD_TYPES and counts.get(right.id, 0) == 0:
+                return _GUARD_TYPES[right.id]
+            # Agent update (Claude, 2026-12-26), not yet read by Tyler: a class defined once at
+            # the top of this module; the caller decides whether its method is resolved.
+            if counts.get(right.id, 0) == 2 and any(isinstance(d, ast.ClassDef) and d.name == right.id
+                                                    for d in self._tree(path).body):
+                return ("class", right.id)
+            return None
 
         def conjunct(test: ast.AST) -> type | None:
             if isinstance(test, ast.BoolOp) and isinstance(test.op, ast.And):
@@ -3278,7 +4378,7 @@ class Composer:
         if found is None:
             return False
         path, tree, func, call = found
-        kind = _Types(tree, path, self.classes(), self._function_def).of(call.func.value, func)
+        kind = self._types(path, tree).of(call.func.value, func)
         method = call.func.attr
         if kind is PATTERN:
             return method in _PATTERN_METHODS
@@ -3381,7 +4481,7 @@ class Composer:
                 continue
             if not (isinstance(parent, ast.Call) and parent.func is node):
                 return None
-            types = _Types(ref_tree, ref_path, self.classes(), self._function_def)
+            types = self._types(ref_path, ref_tree)
             resolved = types._resolved(_dotted(node) or "")
             if resolved != qualified:
                 return None
@@ -3402,7 +4502,7 @@ class Composer:
             else:
                 site_tree, site_path = ref_tree, ref_path
                 site_func = _enclosing(ref_tree, call.lineno)[1]
-            kind = _Types(site_tree, site_path, self.classes(), self._function_def).of(argument, site_func)
+            kind = self._types(site_path, site_tree).of(argument, site_func)
             found = self._resolve_type_methods(kind, methods)
             if found is None:
                 return None
@@ -3500,9 +4600,11 @@ class Composer:
         index = self.classes()
         owner = _module_name(path) + "." + cls.name
         chain = index.mro_project(owner)
-        if chain is None:
+        if chain is None or index.dynamic_everywhere:
             return None
         family = set(chain) | index.all_subclasses(owner)
+        if family & index.dynamic_instances:
+            return None
         found: set[str] = set()
         for call in calls:
             attribute = call.func.value.attr
@@ -3629,6 +4731,10 @@ class Composer:
         any same-module definition the span refers to by name.  Recursion is not followed:
         a definition reached again while its own summary is open is not proven.
         """
+        # Agent update (Claude, 2026-12-26), not yet read by Tyler.  A computed-name write may
+        # replace a name of this module, so no summary of its definitions is proven.
+        if path.endswith(".py") and self.classes().module_dynamic(_module_name(path)):
+            return None
         key = (path, qualified)
         if key in self._summaries:
             cached = self._summaries[key]
@@ -3779,6 +4885,15 @@ class Composer:
         consequences = {(c.channel, c.path, c.line, c.column, c.operation) for c in base.consequences}
         discharged: list[Discharge] = []
         blockers: set[str] = set(reflective)
+        # Agent update (Claude, 2026-12-26), not yet read by Tyler.  A computed-name write that
+        # may replace this module's names (see _bound_computed_writes) means a call between its
+        # own definitions may run other code: the module's summary is not closed.
+        index = self.classes()
+        blockers.update("COMPUTED_ATTRIBUTE_WRITE:" + path for path in owned
+                        if path.endswith(".py") and index.module_dynamic(_module_name(path)))
+        replaced = self._standard_replaced(base)
+        if replaced is not None:
+            blockers.add(replaced)
         pending = list(base.blockers)
         if self.import_time:
             # The base audit resolves a call between members of this unit to the member's
@@ -3836,6 +4951,14 @@ class Composer:
             if self._pure_stdlib_call(blocker):
                 discharged.append(Discharge(blocker, "PURE_STDLIB_FUNCTION", owned))
                 continue
+            instance = self._stdlib_instance_method(blocker)
+            if instance is not None:
+                discharged.append(Discharge(blocker, "STANDARD_INSTANCE_METHOD", owned))
+                consequences.update(instance)
+                continue
+            if self._constant_table_call(blocker):
+                discharged.append(Discharge(blocker, "CONSTANT_TABLE_CALL", owned))
+                continue
             if self._exact_type_guard(blocker):
                 discharged.append(Discharge(blocker, "EXACT_TYPE_GUARD_RECEIVER", owned))
                 continue
@@ -3868,6 +4991,10 @@ class Composer:
             receiver = self._receiver_definitions(blocker)
             if receiver is None:
                 receiver = self._parameter_definitions(blocker)
+            if receiver is None:
+                receiver = self._table_receiver_definitions(blocker)
+            if receiver is None:
+                receiver = self._guarded_class_definitions(blocker)
             if receiver is not None:
                 proven_all = True
                 carried: list[ComposedEffectAudit] = []

@@ -1380,9 +1380,33 @@ def _stub_selected_package_reviews(module, monkeypatch):
     def preserve(root, rows, files):
         return deepcopy(rows)
 
-    for review_module in module._PACKAGE_REVIEW_MODULES:
-        function_name = "apply_" + review_module.__name__.rsplit(".", 1)[-1]
-        monkeypatch.setattr(review_module, function_name, preserve)
+    # Agent update (Claude, 2026-12-26), not yet read by Tyler.  The replaced names are spelled
+    # as literals, so the joined effect audit can bound what this test replaces; the assertion
+    # keeps the literal list equal to the module's own review families.
+    by_name = {"apply_" + review_module.__name__.rsplit(".", 1)[-1]: review_module
+               for review_module in module._PACKAGE_REVIEW_MODULES}
+    replaced = (
+            "apply_package_namespace_review",
+            "apply_package_semantic_review_records",
+            "apply_package_semantic_review_operations",
+            "apply_package_semantic_review_subjects",
+            "apply_package_semantic_review_verifier",
+            "apply_package_semantic_review_scripts",
+            "apply_package_semantic_review_admission",
+            "apply_package_semantic_review_commands",
+            "apply_package_semantic_review_hardware_cli",
+            "apply_package_semantic_review_partitions",
+            "apply_package_semantic_review_polish",
+            "apply_package_semantic_review_self_polish",
+            "apply_package_original_review_people",
+            "apply_package_original_review_systems",
+            "apply_package_original_review_computation",
+            "apply_package_semantic_review_core",
+            "apply_package_semantic_review_package_object",
+    )
+    assert tuple(by_name) == replaced
+    for function_name in replaced:
+        monkeypatch.setattr(by_name[function_name], function_name, preserve)
     def preserve_original_kinds(root, rows, files):
         original_kind_calls.append((root, tuple(sorted(rows)), tuple(sorted(files))))
         return deepcopy(rows)

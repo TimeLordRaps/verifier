@@ -3690,6 +3690,10 @@ def _explanation_definition_reader_pins(files: Mapping[str, str]) -> dict[str, s
         "sha256:c546289b2894d80b47cd1911c09f91fb2de39eae95ec6c2c40d08246da76d74d",
         "sha256:fb24758d48447637bfde5a61176f94fac17202a5485f980ca6c0d83cf203f702",
         "sha256:4bed62700436473ed13fa256b70f717c1e6a36b67e36a992d06fd48ba416f385",
+        "sha256:a5bcb3f0232b71b1309b3241ff36d073069532e05735eb0f55e6ad684d79ff68",
+        "sha256:a5bcb3f0232b71b1309b3241ff36d073069532e05735eb0f55e6ad684d79ff68",
+        "sha256:a5bcb3f0232b71b1309b3241ff36d073069532e05735eb0f55e6ad684d79ff68",
+        "sha256:a5bcb3f0232b71b1309b3241ff36d073069532e05735eb0f55e6ad684d79ff68",
         "sha256:4bed62700436473ed13fa256b70f717c1e6a36b67e36a992d06fd48ba416f385",
         "sha256:4bed62700436473ed13fa256b70f717c1e6a36b67e36a992d06fd48ba416f385",
         "sha256:4bed62700436473ed13fa256b70f717c1e6a36b67e36a992d06fd48ba416f385",
@@ -3897,6 +3901,10 @@ def _explanation_definition_reader_pins(files: Mapping[str, str]) -> dict[str, s
         "sha256:c546289b2894d80b47cd1911c09f91fb2de39eae95ec6c2c40d08246da76d74d",
         "sha256:fb24758d48447637bfde5a61176f94fac17202a5485f980ca6c0d83cf203f702",
         "sha256:4bed62700436473ed13fa256b70f717c1e6a36b67e36a992d06fd48ba416f385",
+        "sha256:a5bcb3f0232b71b1309b3241ff36d073069532e05735eb0f55e6ad684d79ff68",
+        "sha256:a5bcb3f0232b71b1309b3241ff36d073069532e05735eb0f55e6ad684d79ff68",
+        "sha256:a5bcb3f0232b71b1309b3241ff36d073069532e05735eb0f55e6ad684d79ff68",
+        "sha256:a5bcb3f0232b71b1309b3241ff36d073069532e05735eb0f55e6ad684d79ff68",
         "sha256:4bed62700436473ed13fa256b70f717c1e6a36b67e36a992d06fd48ba416f385",
         "sha256:4bed62700436473ed13fa256b70f717c1e6a36b67e36a992d06fd48ba416f385",
         "sha256:4bed62700436473ed13fa256b70f717c1e6a36b67e36a992d06fd48ba416f385",
@@ -4969,6 +4977,10 @@ def _document_policy_owner_matches(row: Any, expected: tuple[str, ...]) -> bool:
                     enrolled.append("sha256:c546289b2894d80b47cd1911c09f91fb2de39eae95ec6c2c40d08246da76d74d")
                     enrolled.append("sha256:fb24758d48447637bfde5a61176f94fac17202a5485f980ca6c0d83cf203f702")
                     enrolled.append("sha256:4bed62700436473ed13fa256b70f717c1e6a36b67e36a992d06fd48ba416f385")
+                    enrolled.append("sha256:a5bcb3f0232b71b1309b3241ff36d073069532e05735eb0f55e6ad684d79ff68")
+                    enrolled.append("sha256:a5bcb3f0232b71b1309b3241ff36d073069532e05735eb0f55e6ad684d79ff68")
+                    enrolled.append("sha256:a5bcb3f0232b71b1309b3241ff36d073069532e05735eb0f55e6ad684d79ff68")
+                    enrolled.append("sha256:a5bcb3f0232b71b1309b3241ff36d073069532e05735eb0f55e6ad684d79ff68")
                     enrolled.append("sha256:4bed62700436473ed13fa256b70f717c1e6a36b67e36a992d06fd48ba416f385")
                     enrolled.append("sha256:4bed62700436473ed13fa256b70f717c1e6a36b67e36a992d06fd48ba416f385")
                     enrolled.append("sha256:4bed62700436473ed13fa256b70f717c1e6a36b67e36a992d06fd48ba416f385")
@@ -5019,6 +5031,8 @@ def _document_policy_owner_matches(row: Any, expected: tuple[str, ...]) -> bool:
                     enrolled.append("sha256:18a927597b9fc1676fc4064dcc17ce765c94ed77debea69e3e000fa80cce9239")  # predecessor pin
                     # The joined closed-effect audit seal (cb99963) before its soundness repair and presets.
                     enrolled.append("sha256:0cea4ca25fa1b0fba54eb8159b995b40528ad1bb69598625763424a93bec993f")  # predecessor pin
+                    # The soundness repair and presets seal (c434616) before the computed-write bound.
+                    enrolled.append("sha256:36fbce33bdb0759e18ca332dc837c831ed1830816b65788f945a6a3b1e7636ce")  # predecessor pin
                 texts = [current, *(prefix + digest + body for digest in enrolled)]
                 if any(decision["reason"] in (text, compact(audited.status, text)) for text in texts):
                     classifications[audited.kind] = {
@@ -6188,6 +6202,9 @@ def _policy_document_review_pins(scope: str, record: dict, files: Mapping[str, s
                 # Agent update (Claude, 2026-12-26), not yet read by Tyler: the joined audit's
                 # soundness repair and presets, again only in the code-file branch.
                 "sha256:acc1170a5c5c01b204d0a416cfcebd4645ba817cbf6ff738c864ba2265e8de10",
+                # Agent update (Claude, 2026-12-27), not yet read by Tyler: the computed-write
+                # bound and three readings, again only in the code-file branch.
+                "sha256:39b2720978cce1d612ff8b19798a4b5277447d7010ec0fe4e06d8d849ddcf216",
             }
             and all(path.endswith(".md") for paths in _DOCUMENT_POLICY_CASES[scope]["owned"].values()
                     for path in paths)):

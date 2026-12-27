@@ -1340,7 +1340,9 @@ def test_unmatched_residual_spellings_never_establish(residual):
 
 # --- mechanism pin coverage: every matching and scanning component is pinned -------
 
-PIN_COMPONENTS = [
+# Agent update (Claude, 2026-12-26), not yet read by Tyler: a tuple, so the names this test
+# replaces are a fixed list the closed-effect audit can read (the cases are unchanged).
+PIN_COMPONENTS = (
     ("CLOSURE_ALGORITHM", "KIND_BOUNDARY_ABSENCE_V0"),
     ("_IDENTIFIER_PREFIX", r"(?<![A-Za-z0-9])_*"),
     ("_IDENTIFIER_SUFFIX", r"(?:e?s)?"),
@@ -1351,7 +1353,7 @@ PIN_COMPONENTS = [
     ("_LANGUAGE_BY_SUFFIX", {".py": "python"}),
     ("_DYNAMIC_PATTERNS", {"javascript": (), "python": ()}),
     ("_EXTERNAL_PATTERNS", {"javascript": (), "python": ()}),
-]
+)
 
 
 @pytest.mark.parametrize("name,value", PIN_COMPONENTS, ids=[name for name, _ in PIN_COMPONENTS])

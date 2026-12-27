@@ -7137,6 +7137,24 @@ _PRESET_ADMISSION_TEST_SOURCES = {
         "sha256:4bc5d9d5e75006d3adb15a56c7b12eab5d3ec5897c528742352833f17ef4c525",
 }
 
+# Agent update (Claude, 2026-12-27), not yet read by Tyler.  The computed-name write bound
+# and three readings append their cases to the admission refutation test and rewrite two
+# test helpers with fixed name lists (one test's table becomes a tuple, one replaces a
+# looped list of names with a literal tuple); the two census tests are re-pinned.  No test
+# is removed or weakened, and the admission-test VERIFIER answer is unchanged.
+_WRITE_BOUND_ADMISSION_TEST_SOURCES = {
+    "tests/test_namespace_refutation.py":
+        "sha256:4899766ca1309a80981b81c26772b578ea92c2697764e5121a28bcb9cafaa584",
+    "tests/test_namespace_refutation_admission.py":
+        "sha256:c6be641618d96437efed4947a66f32d57ce02759f3fd1e8b97b8d6965e3261be",
+    "tests/test_package_namespace_migration.py":
+        "sha256:cb6ac73904a08f22a61d8f0a436451d6ff47f9a26426382f8a9cc59a8e3ad88e",
+    "tests/test_package_semantic_ownership_tests_fixtures.py":
+        "sha256:201fb70365ddf53ab4e0bab4085f94860ffbaf3dcef5823b3a53537a210ecc3e",
+    "tests/test_package_semantic_review_partitions.py":
+        "sha256:4bc5d9d5e75006d3adb15a56c7b12eab5d3ec5897c528742352833f17ef4c525",
+}
+
 _TIER4_COUNT_ADMISSION_TEST_SOURCES = {
     "tests/test_manifest_gate.py":
         "sha256:c531f9f1a390975e075fd7ff58add58c360c1fcc7524e8855470ea231f23c3e1",
@@ -7203,7 +7221,51 @@ _TIER4_CLOSURE_ADMISSION_TEST_SOURCES = {
 }
 
 
+# Agent update (Claude, 2026-12-27), not yet read by Tyler.  Two test helpers now name the
+# attributes they replace as literals (a tuple of the seven engine names; one branch per
+# family's reader, asserted equal to the reader's own name), so the joined audit can bound
+# those writes.  Each role answer of the two owning suites is carried with only the edited
+# test's evidence rebound; no answer changes.
+_WRITE_BOUND_GOVERNANCE_ROUTES = {
+    "tests/test_package_policy_enforcement_routes.py":
+        "sha256:4683f34fd9cf6bf9fc96217fc5ee60472b6c592c55c518af5f739e2b45bfdd32",
+}
+_WRITE_BOUND_RUNTIME_NATIVE_CHILD = {
+    "tests/test_native_child_capacity_fail_precedence.py":
+        "sha256:d1e715001d50f2e8e68b248e5378340cf043113fe5b074fa798a87678bdfe494",
+}
+_WRITE_BOUND_TEST_ROLE_PRIORS = {
+    "vstd-test-governance-authority-regressions": (_WRITE_BOUND_GOVERNANCE_ROUTES, {
+        "ACTUATOR": "sha256:f13007a193f35ed6465e7ab975ca755db7657e3f64a4ed8e82d1b4483da62a91",
+        "CONTROLLER": "sha256:9284098792fc2dec293eac0612c90f0f6c2b48dafbe670a2e28091f9744d7aef",
+        "MEASUREMENT": "sha256:d478d7e5641dd74d06dfd44065ce8bd9d793c511e5352142d7682df1ae6142d7",
+        "POLICY": "sha256:b8f9060bbbc814cb2cc24950c9d14178e915fd24483824ee406711539cdea4e6",
+        "PROTOCOL": "sha256:ef64637e2af69765407a9d1fc886a72305022b49111471603787b4f769cae2fb",
+        "SENSOR": "sha256:1742e1ebbcaa076b89cfadc65781afd57df78080f82cb5242161915b6701d6f0",
+        "TRANSACTION": "sha256:5225ec33d40fc0ca4a4dbd57f4693ebb5472715fbbc863e373795a2294d10d1c",
+        "VERIFIER": "sha256:3b0335a8e6f194a9d491a7492206d232f157152c80b467357188f452cc12145e",
+    }),
+    "vstd-test-runtime-execution-regressions": (_WRITE_BOUND_RUNTIME_NATIVE_CHILD, {
+        "ACTUATOR": "sha256:98583aff81920d1093e0edccb80ef351848e849ecafd96afb9f5ec7d49e17a22",
+        "CONTROLLER": "sha256:8e9428887d329c6bffac753a6d409363fccfb3a9644550dcc6ab0c052338301c",
+        "MEASUREMENT": "sha256:e3e213179e3f6a019b2d6368c2f230f73b177350ddac58de39669402af122a4f",
+        "POLICY": "sha256:193119f7a7966e0cc2264f1227dde5937b89f52ec8295816f51e378bf8197554",
+        "PROTOCOL": "sha256:5ed3b3c6dcbeac62d290439773f81bbac42a054fd1db4d85494474ac711183cb",
+        "SENSOR": "sha256:58bb40eef3c4cd0c6ffcd71626ec5c749c15a9a4cace42de5c10af3cb2313017",
+        "TRANSACTION": "sha256:ac358b53cedd4bacbdae53b2ee37c8d9d4a060a459a4350d4a4f368404de3504",
+        "VERIFIER": "sha256:768d481e2b6d501ad3490a5c7bab922afd5580cb6acdd026c24baf8e9ba30669",
+    }),
+}
+
+
 def _reviewed_test_primary_sources(owner, kind, prior, changed=None):
+    carried = _WRITE_BOUND_TEST_ROLE_PRIORS.get(owner)
+    if carried is not None and carried[1].get(kind) == prior:
+        return carried[0] if changed is None or changed == set(carried[0]) else None
+    if (owner == "vstd-test-namespace-admission-regressions" and kind == "VERIFIER"
+            and prior == "sha256:a0854b557ea075707c6e66b22bc875e47f15de72ab2a1da3493db467a8b37f0b"
+            and changed in (None, set(_WRITE_BOUND_ADMISSION_TEST_SOURCES))):
+        return _WRITE_BOUND_ADMISSION_TEST_SOURCES
     if (owner == "vstd-test-namespace-admission-regressions" and kind == "VERIFIER"
             and prior == "sha256:150532ebb25b993e56b5e78859cbb3c8bcef1c78ec41d2346930f1a1cea42734"
             and changed in (None, set(_IMPORT_INDEX_ADMISSION_TEST_SOURCES))):
@@ -8510,6 +8572,30 @@ _PRESET_RULE_ENGINE_LINE_TRANSITIONS = {
     ),
 }
 
+# Agent update (Claude, 2026-12-27), not yet read by Tyler.  The computed-name write bound,
+# three readings (table views and one read-only call, an exact owned-class guard, locals
+# bound only to lists) and per-scope syntax caches again add code to
+# namespace_classification.py only.  The rule engine's three APPLIES answers are carried
+# from the preset generation with only their evidence rebound to the current bytes.
+_WRITE_BOUND_RULE_ENGINE_SOURCE_PINS = {
+    **_PRESET_RULE_ENGINE_SOURCE_PINS,
+    "src/verifier/runtime/namespace_classification.py": "sha256:39b2720978cce1d612ff8b19798a4b5277447d7010ec0fe4e06d8d849ddcf216",
+}
+_WRITE_BOUND_RULE_ENGINE_POLICY_TRANSITIONS = {("vstd-namespace-rule-engine", "POLICY"): (
+    "sha256:557987efaac8092b1472bb62251e64c88330a38c4a1a17d08c6b6fef7fe7ad6d",
+    "sha256:e7e4515ab48a5c51bdf3227f2da456d43215aba64bb66b6b2ef1bd58c68652b4",
+)}
+_WRITE_BOUND_RULE_ENGINE_LINE_TRANSITIONS = {
+    ("vstd-namespace-rule-engine", "RECEIPT"): (
+        "sha256:03bbbc309bfefb8c42462cc284bcb6bedddde8cba7c6e365967ffbde57232587",
+        "sha256:04e083e808b4b644a69425dc1d8b259b4412ed9752ea3f0531c51a73d9fd845b",
+    ),
+    ("vstd-namespace-rule-engine", "GRAPH"): (
+        "sha256:b780ea97ecab09f4efb3151fc743d95be58dfd9b5d6276f136be6477559ce9b4",
+        "sha256:554e9c50ab51f9c26cd0b0f8f1cb977f83999d9388aaa43776fdd56803dd09c5",
+    ),
+}
+
 _GRAPH_CONTRACT_PROFILE_POLICY_TRANSITIONS = {
     ("vstd-package-graph-contract", "POLICY"): (
         "sha256:cc9ecc90ac670b9219c29ef78916054ff03cd3b944a884c9dfb5216bd6ae2c63",
@@ -9195,6 +9281,9 @@ def _reviewed_dispatch_cells(root, previous, rows, files, *, publication=False):
         if (owner == "vstd-namespace-rule-engine"
                 and all(files.get(path) == digest for path, digest in _PRESET_RULE_ENGINE_SOURCE_PINS.items())):
             reviewed += (_PRESET_RULE_ENGINE_POLICY_TRANSITIONS,)
+        if (owner == "vstd-namespace-rule-engine"
+                and all(files.get(path) == digest for path, digest in _WRITE_BOUND_RULE_ENGINE_SOURCE_PINS.items())):
+            reviewed += (_WRITE_BOUND_RULE_ENGINE_POLICY_TRANSITIONS,)
         roles = [(kind, table) for table in reviewed for key, kind in table if key == owner
                  and value_digest(prior["classification"].get(kind)) == table[key, kind][0]]
         if not roles:
@@ -9273,6 +9362,8 @@ def _reviewed_dispatch_cells(root, previous, rows, files, *, publication=False):
             line_tables.append(_JOINED_AUDIT_RULE_ENGINE_LINE_TRANSITIONS)
         if (owner, "POLICY") in _PRESET_RULE_ENGINE_POLICY_TRANSITIONS and (owner, "POLICY") in expected:
             line_tables.append(_PRESET_RULE_ENGINE_LINE_TRANSITIONS)
+        if (owner, "POLICY") in _WRITE_BOUND_RULE_ENGINE_POLICY_TRANSITIONS and (owner, "POLICY") in expected:
+            line_tables.append(_WRITE_BOUND_RULE_ENGINE_LINE_TRANSITIONS)
         for line_table in line_tables:
             for (role_owner, kind), (opening_digest, successor_digest) in line_table.items():
                 opening = prior["classification"].get(kind)
@@ -12324,6 +12415,12 @@ def _readopt_partition_facet_declarations(root, previous, rows, files, *, owners
             )
         if owner == "vstd-test-governance-authority-regressions":
             new_review |= value_digest(prior["classification"]["ACTUATOR"]["evidence"]) == "sha256:fac6673e664af691a4b5c593bb85f41b2ef3eab4df6c0d371045ddd4dda7fce4"
+        # Agent update (Claude, 2026-12-27), not yet read by Tyler: the literal-name helper
+        # edits in one governance test and one runtime test (see _WRITE_BOUND_TEST_ROLE_PRIORS).
+        if owner == "vstd-test-governance-authority-regressions":
+            new_review |= value_digest(prior["classification"]["ACTUATOR"]["evidence"]) == "sha256:299898937ba43b768a2079ae7b83d928dababf6c85645d107691d270b68bb6b1"
+        if runtime_tests:
+            new_review |= value_digest(prior["classification"]["ACTUATOR"]["evidence"]) == "sha256:a738a2c8ee0ff87f70e6e9f21cfea9138bd82f2718a68ca5ec65142f2952273e"
         if owner == "vstd-test-fixture-harness":
             new_review |= value_digest(prior["classification"]["ACTUATOR"]["evidence"]) in (
                 "sha256:cbd46713cc460c7c4147d3ecdd1623f01df6b937da7e214a2c46ec033112a2f4",
@@ -13385,6 +13482,34 @@ _ABSENCE_REPLAY_DECLARATION_CARRIES = {
 
 # The joined closed-effect audit appends its cases to the admission refutation test and
 # re-pins the two census tests.
+# The computed-name write bound and three readings change the admission refutation test and
+# two helper tests and re-pin the two census tests (agent-added, Claude 2026-12-27, not yet
+# read by Tyler).
+_WRITE_BOUND_DECLARATION_CARRIES = {
+    "vstd-test-namespace-admission-regressions": {
+        "tests/test_namespace_refutation.py": (
+            "sha256:2e3eadc9aa65b28cfc800f8c18ae816e4d76190e06646583a0bb88cf225c0a9b",  # predecessor pin
+            "sha256:4899766ca1309a80981b81c26772b578ea92c2697764e5121a28bcb9cafaa584",
+        ),
+        "tests/test_namespace_refutation_admission.py": (
+            "sha256:148ff9d8554d7065d706d268064b66aaa8c7b9ea45355cbeaa4c66ce9703f567",  # predecessor pin
+            "sha256:c6be641618d96437efed4947a66f32d57ce02759f3fd1e8b97b8d6965e3261be",
+        ),
+        "tests/test_package_namespace_migration.py": (
+            "sha256:7d8d06b573b6fb70e6b642f17fb28c5e2877c57dc0b0b19d004afbf55d91d242",  # predecessor pin
+            "sha256:cb6ac73904a08f22a61d8f0a436451d6ff47f9a26426382f8a9cc59a8e3ad88e",
+        ),
+        "tests/test_package_semantic_ownership_tests_fixtures.py": (
+            "sha256:8ab6a8763649ebb8cf0f45492bab3e4117cc2972e4cd31f406e232c00dc65cfe",  # predecessor pin
+            "sha256:56d6172284aafdbc417e99307d50ab09828d09fa71dbac3e8d65c1b1309a45d5",
+        ),
+        "tests/test_package_semantic_review_partitions.py": (
+            "sha256:350469c7bd86d2b241ac01cdca10bb2154a6506e7d09918b7f21168b964ab5a0",  # predecessor pin
+            "sha256:0a81890ecaae2a9cf0354168e44f1bc24e490450388c7d1338af73366e76cbbb",
+        ),
+    },
+}
+
 _JOINED_AUDIT_DECLARATION_CARRIES = {
     "vstd-test-namespace-admission-regressions": {
         "tests/test_namespace_refutation_admission.py": (
@@ -13445,7 +13570,8 @@ _DECLARATION_CARRY_EPOCHS = (_MODEL_HARDWARE_LINUX_DECLARATION_CARRIES, _PROVEN_
                              _SCOPED_POLISH_DECLARATION_CARRIES, _CLOSURE_MEMO_DECLARATION_CARRIES,
                              _TIER4_COUNT_DECLARATION_CARRIES, _CENSUS_REPIN_DECLARATION_CARRIES,
                              _IMPORT_INDEX_DECLARATION_CARRIES, _ABSENCE_REPLAY_DECLARATION_CARRIES,
-                             _JOINED_AUDIT_DECLARATION_CARRIES, _PRESET_DECLARATION_CARRIES)
+                             _JOINED_AUDIT_DECLARATION_CARRIES, _PRESET_DECLARATION_CARRIES,
+                             _WRITE_BOUND_DECLARATION_CARRIES)
 
 _MODEL_HARDWARE_LINUX_DECLARATION_PRODUCER = "MODEL-3.2 Linux backend declaration carry"
 _GENERATED_DECLARATION_REASON = "objects.vstd APPLIES; fulfillment NOT_ESTABLISHED."

@@ -300,12 +300,21 @@ def _no_rule_allowed(policy, request, role, waived):
     return (role, pe.ALLOW, "NO_MATCHING_RULE") if real[2] == "NO_MATCHING_RULE" else real
 
 
+# Agent update (Claude, 2026-12-26), not yet read by Tyler: the engine names a mutant may
+# replace are listed, so the closed-effect audit can read which functions these tests replace.
+_ENGINE_MUTANT_NAMES = ("_decide_role", "_current_revision_failure", "_trust_roots_digest",
+                        "check_policy_decision", "detect_bypass", "_decide", "build_report")
+
+
 @pytest.fixture
 def engine_mutant(monkeypatch):
     monkeypatch.setattr(pe, "_decide_role_real", pe._decide_role, raising=False)
 
     def apply(attribute: str, replacement: Any) -> None:
-        monkeypatch.setattr(pe, attribute, replacement)
+        assert attribute in _ENGINE_MUTANT_NAMES, attribute
+        for name in _ENGINE_MUTANT_NAMES:
+            if name == attribute:
+                monkeypatch.setattr(pe, name, replacement)
 
     return apply
 

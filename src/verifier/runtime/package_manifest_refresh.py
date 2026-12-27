@@ -1463,6 +1463,8 @@ _RECORDED_REVIEW_PREDECESSORS = frozenset({
     "sha256:c6634371bc9c65cd37441cb2c3e65829a96c2b92114b9451274a4d77f3f61d03",
     # The joined closed-effect audit manifest (cb99963) before its soundness repair and presets.
     "sha256:51976a93759323fbf50c547a5b446fc1a25f888a642eee9bdc5d01b9ac6c3c1a",
+    # The soundness repair and presets manifest (c434616) before the computed-write bound.
+    "sha256:479ce91b15fc83816583a31149f0bb4d5434f08eb6d798a9d9ded5eda56b3a9c",
 })
 
 
@@ -1746,7 +1748,8 @@ def _reviewed_test_partition_evidence(root, prior_rows, current_rows, inventory)
                     and reviewed is not migration._ABSENCE_REPLAY_ADMISSION_TEST_SOURCES
                     and reviewed is not migration._ABSENCE_REPLAY_POLISH_TEST_SOURCES
                     and reviewed is not migration._JOINED_AUDIT_ADMISSION_TEST_SOURCES
-                    and reviewed is not migration._PRESET_ADMISSION_TEST_SOURCES):
+                    and reviewed is not migration._PRESET_ADMISSION_TEST_SOURCES
+                    and reviewed is not migration._WRITE_BOUND_ADMISSION_TEST_SOURCES):
                 continue
             if any(migration._test_role_source_identity(path, (root / path).read_bytes()) != digest
                    for path, digest in reviewed.items()):

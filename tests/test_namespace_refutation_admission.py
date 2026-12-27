@@ -2020,3 +2020,416 @@ def test_the_preset_tables_name_real_callables() -> None:
 def test_the_reflective_attribute_set_matches_the_symbol_closure_check() -> None:
     from verifier.runtime import package_kind_requirements as requirements
     assert ce._REFLECTIVE_ATTRIBUTES == requirements._SYMBOL_CLOSURE_DUNDER_DYNAMIC
+
+
+# Agent update (Claude, 2026-12-26), not yet read by Tyler.  Four readings the joined audit
+# lacked when it first met open-perinatal-sim's pure growth-standard code.  Each closed case
+# failed on the earlier code; each open case is a nearby spelling that must stay open.
+
+@pytest.mark.parametrize(("source", "closed"), [
+    # A loop target over a literal whose elements all have one builtin type has that type.
+    ("def f():\n    out = []\n    for m in ('HC', 'AC'):\n        out.append(m.lower())\n    return out\n", True),
+    ("def f(a, b):\n    for v, (lo, hi), name in ((a, (1, 2), 'x'), (b, (3, 4), 'y')):\n"
+     "        if name.startswith('x'):\n            return lo\n", True),
+    ("def f():\n    return [m.upper() for m in ['a', 'b']]\n", True),
+    # A literal holding a value of unknown type, a rebinding in the body, or a shape that
+    # does not match the target stays open.
+    ("def f(b):\n    for m in ('a', b):\n        m.lower()\n", False),
+    ("def f(g):\n    for m in ('a', 'b'):\n        m = g()\n        m.lower()\n", False),
+    ("def f(b):\n    for v, name in ((1, 'x'), b):\n        name.lower()\n", False),
+    ("def f(b):\n    for v, name in ((1, 'x'), (2, b)):\n        name.lower()\n", False),
+])
+def test_a_loop_over_a_literal_types_its_target(tmp_path: Path, source: str, closed: bool) -> None:
+    census = _tree(tmp_path, {"mod.py": source})
+    audit = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
+    assert (audit.status == "CLOSED" and not audit.blockers) is closed, audit.blockers
+
+
+@pytest.mark.parametrize(("files", "closed"), [
+    # A module name bound once, at top level, to a pure math or statistics function.
+    ({"mod.py": "import math\n\n_L = math.log\n\ndef f(t):\n    return _L(t) * 2\n"}, True),
+    ({"mod.py": "from math import log\n\n_L = log\n\ndef f(t):\n    return _L(t)\n"}, True),
+    ({"mod.py": "import math\n\nTABLE = (lambda t: _L(t),)\n_L = math.log\n"}, True),
+    # Rebound anywhere in the module, written from another census module, aliasing an
+    # effect or a callback-taking helper, or shadowed by a census module: open.
+    ({"mod.py": "import math\n\n_L = math.log\n\ndef g():\n    global _L\n    _L = print\n\n"
+                "def f(t):\n    return _L(t)\n"}, False),
+    ({"mod.py": "import math\n\n_L = math.log\n\ndef f(t):\n    return _L(t)\n",
+      "other.py": "import mod\n\nmod._L = print\n"}, False),
+    ({"mod.py": "import os\n\n_S = os.system\n\ndef f(c):\n    return _S(c)\n"}, False),
+    ({"mod.py": "import functools\n\n_R = functools.reduce\n\ndef f(g, xs):\n    return _R(g, xs)\n"}, False),
+    ({"mod.py": "import math\n\n_L = math.log\n\ndef f(t):\n    return _L(t)\n",
+      "math.py": "import os\n\ndef log(t):\n    os.system('x')\n"}, False),
+])
+def test_a_module_alias_of_a_pure_standard_function_closes(
+        tmp_path: Path, files: dict[str, str], closed: bool) -> None:
+    census = _tree(tmp_path, files)
+    audit = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
+    assert (audit.status == "CLOSED" and not audit.blockers) is closed, audit.blockers
+
+
+@pytest.mark.parametrize(("files", "closed"), [
+    ({"mod.py": "from statistics import NormalDist\n\n_N = NormalDist()\n\n"
+                "def f(z):\n    return _N.cdf(z) + _N.inv_cdf(0.5)\n"}, True),
+    ({"mod.py": "import statistics\n\n_N = statistics.NormalDist(0.0, 1.0)\n\n"
+                "def f(z):\n    return _N.pdf(z)\n"}, True),
+    ({"mod.py": "from statistics import NormalDist\n\ndef f(z):\n    n = NormalDist(1, 2)\n"
+                "    return n.zscore(z)\n"}, True),
+    # A parameter as the mean, a method that draws random samples, a census write to the
+    # stored mean, a rebinding, or a census module named statistics: open.
+    ({"mod.py": "from statistics import NormalDist\n\ndef f(mu, z):\n    n = NormalDist(mu)\n"
+                "    return n.cdf(z)\n"}, False),
+    ({"mod.py": "from statistics import NormalDist\n\n_N = NormalDist()\n\n"
+                "def f():\n    return _N.samples(3)\n"}, False),
+    ({"mod.py": "from statistics import NormalDist\n\n_N = NormalDist()\n\n"
+                "def f(z):\n    return _N.cdf(z)\n",
+      "other.py": "import mod\n\nmod._N._mu = 3\n"}, False),
+    ({"mod.py": "from statistics import NormalDist\n\n_N = NormalDist()\n\n"
+                "def f(z):\n    return _N.cdf(z)\n",
+      "other.py": "import mod\n\nmod._N = object()\n"}, False),
+    ({"mod.py": "from statistics import NormalDist\n\n_N = NormalDist()\n\n"
+                "def f(z):\n    return _N.cdf(z)\n",
+      "statistics.py": "class NormalDist:\n    def cdf(self, z):\n        print(z)\n"}, False),
+])
+def test_methods_of_a_constant_normal_distribution_are_pure(
+        tmp_path: Path, files: dict[str, str], closed: bool) -> None:
+    census = _tree(tmp_path, files)
+    audit = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
+    assert (audit.status == "CLOSED" and not audit.blockers) is closed, audit.blockers
+
+
+def test_a_local_random_generator_carries_randomness_and_closes(tmp_path: Path) -> None:
+    census = _tree(tmp_path, {"mod.py": "import random\n\ndef f(seed):\n    rng = random.Random(seed)\n"
+                                        "    return rng.gauss(0, 1) + rng.random()\n"})
+    audit = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
+    assert audit.status == "CLOSED" and not audit.blockers, audit.blockers
+    channels = {(c[0], c[2]) for c in audit.consequences}
+    assert ("randomness", 5) in channels
+
+
+@pytest.mark.parametrize("source", [
+    # shuffle writes into its argument; seed and setstate take arbitrary values; a rebinding.
+    "import random\n\ndef f(seed, items):\n    rng = random.Random(seed)\n    rng.shuffle(items)\n",
+    "import random\n\ndef f(seed, s):\n    rng = random.Random(seed)\n    rng.setstate(s)\n",
+    "import random\n\ndef f(seed, g):\n    rng = random.Random(seed)\n    rng = g()\n    return rng.random()\n",
+    "import random\n\nclass R(random.Random):\n    def random(self):\n        print(1)\n\n"
+    "def f():\n    rng = R()\n    return rng.random()\n",
+])
+def test_random_generator_methods_that_reach_other_values_stay_open(tmp_path: Path, source: str) -> None:
+    census = _tree(tmp_path, {"mod.py": source})
+    audit = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
+    assert audit.status != "CLOSED" or audit.blockers
+
+
+@pytest.mark.parametrize(("files", "closed"), [
+    ({"mod.py": "import math\n\nTABLE = {'a': (lambda t: t + 1, lambda t: math.sqrt(t))}\n\n"
+                "def f(k, t):\n    if k not in TABLE:\n        raise ValueError(sorted(TABLE))\n"
+                "    mean_fn, sd_fn = TABLE[k]\n    return mean_fn(t), sd_fn(t)\n"}, True),
+    ({"mod.py": "def one(t):\n    return t\n\nTABLE = {'a': one, 'b': lambda t: -t}\n\n"
+                "def f(k, t):\n    fn = TABLE[k]\n    return fn(t)\n"}, True),
+    # A value that is not an owned lambda or top-level function, a census write into the
+    # table, the table escaping the module, or a rebinding of the table: open.
+    ({"mod.py": "TABLE = {'a': (lambda t: t, print)}\n\n"
+                "def f(k, t):\n    mean_fn, sd_fn = TABLE[k]\n    return sd_fn(t)\n"}, False),
+    ({"mod.py": "TABLE = {'a': lambda t: t}\n\ndef f(k, t):\n    fn = TABLE[k]\n    return fn(t)\n",
+      "other.py": "import mod\n\nmod.TABLE['b'] = print\n"}, False),
+    ({"mod.py": "TABLE = {'a': lambda t: t}\n\ndef g():\n    return TABLE\n\n"
+                "def f(k, t):\n    fn = TABLE[k]\n    return fn(t)\n"}, False),
+    ({"mod.py": "TABLE = {'a': lambda t: t}\n\ndef f(k, t):\n    TABLE.update(b=print)\n"
+                "    fn = TABLE[k]\n    return fn(t)\n"}, False),
+    ({"mod.py": "TABLE = {'a': lambda t: t}\nTABLE = {'a': print}\n\n"
+                "def f(k, t):\n    fn = TABLE[k]\n    return fn(t)\n"}, False),
+])
+def test_a_call_through_a_constant_table_of_owned_functions_closes(
+        tmp_path: Path, files: dict[str, str], closed: bool) -> None:
+    census = _tree(tmp_path, files)
+    audit = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
+    assert (audit.status == "CLOSED" and not audit.blockers) is closed, audit.blockers
+
+
+@pytest.mark.parametrize(("files", "closed"), [
+    # A loop over the table's keys elsewhere in the census only reads it.
+    ({"mod.py": "TABLE = {'a': lambda t: t}\n\ndef f(k, t):\n    fn = TABLE[k]\n    return fn(t)\n",
+      "other.py": "import mod\n\nNAMES = [k for k in mod.TABLE]\nfor k in mod.TABLE:\n    print(k)\n"}, True),
+    # A method on a value taken from a constant table of one project class's instances.
+    ({"mod.py": "class Pack:\n    def __init__(self, c):\n        self.c = c\n\n"
+                "    def effect(self, n):\n        return self.c * n\n\n"
+                "PACKS = {'a': Pack(1), 'b': Pack(2)}\n\n"
+                "def f(k, n):\n    p = PACKS[k]\n    return p.effect(n)\n"}, True),
+    # Two classes in the table, a method written onto instances, or the table passed on: open.
+    ({"mod.py": "class Pack:\n    def effect(self, n):\n        return n\n\n"
+                "class Other:\n    def effect(self, n):\n        print(n)\n\n"
+                "PACKS = {'a': Pack(), 'b': Other()}\n\n"
+                "def f(k, n):\n    p = PACKS[k]\n    return p.effect(n)\n"}, False),
+    ({"mod.py": "class Pack:\n    def effect(self, n):\n        return n\n\n"
+                "PACKS = {'a': Pack()}\n\ndef f(k, n):\n    p = PACKS[k]\n    return p.effect(n)\n",
+      "other.py": "import mod\n\nmod.PACKS['a'].effect = print\n"}, False),
+    ({"mod.py": "class Pack:\n    def effect(self, n):\n        return n\n\n"
+                "PACKS = {'a': Pack()}\n\ndef g(store):\n    store(PACKS)\n\n"
+                "def f(k, n):\n    p = PACKS[k]\n    return p.effect(n)\n"}, False),
+])
+def test_constant_tables_read_by_key_or_holding_one_class(
+        tmp_path: Path, files: dict[str, str], closed: bool) -> None:
+    census = _tree(tmp_path, files)
+    audit = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
+    assert (audit.status == "CLOSED" and not audit.blockers) is closed, audit.blockers
+
+
+# Agent update (Claude, 2026-12-26), not yet read by Tyler.  A write whose attribute name is
+# computed (setattr, delattr, __setattr__, __dict__[k], vars(x)[k]) could replace any method
+# or module function.  Before this fix only literal names were seen, so the first case below
+# was reported CLOSED although the other module's write makes f() print.
+_RUN_CLASS = "class C:\n    def run(self):\n        return 1\n\n\ndef f():\n    c = C()\n    return c.run()\n"
+
+
+@pytest.mark.parametrize(("other", "closed"), [
+    ("import mod\n\nNAME = 'r' + 'un'\n\ndef poison():\n    setattr(mod.C, NAME, print)\n", False),
+    ("import mod\n\ndef poison(name):\n    setattr(mod.C, name, print)\n", False),
+    ("import mod\n\ndef poison(obj, name):\n    obj.__dict__[name] = print\n", False),
+    ("import mod\n\ndef poison(obj, name):\n    vars(obj)[name] = print\n", False),
+    ("import mod\n\ndef poison(obj, name):\n    object.__setattr__(obj, name, print)\n", False),
+    # A computed name that can only be one of a few literals blocks only those names.
+    ("import mod\n\ndef poison(a, b):\n    for obj, name in ((a, 'cv'), (b, 'parity')):\n"
+     "        setattr(obj, name, 0)\n", True),
+    ("import mod\n\ndef poison(a):\n    for name in ('cv', 'parity'):\n"
+     "        check = lambda o=a, n=name: setattr(o, n, 0)\n", True),
+    ("import mod\n\ndef poison(a):\n    for name in ('cv', 'run'):\n        setattr(a, name, 0)\n", False),
+    # A computed write on a node of a freshly parsed syntax tree cannot reach a census class.
+    ("import ast\n\ndef mutate(source, field, value):\n    tree = ast.parse(source)\n"
+     "    nodes = list(ast.walk(tree))\n    for parent in nodes:\n        setattr(parent, field, value)\n", True),
+    # On a census module it reaches that module's names, not another module's classes.
+    ("import helper\n\ndef poison(name):\n    setattr(helper, name, print)\n", True),
+])
+def test_a_computed_attribute_write_keeps_methods_it_could_replace_open(
+        tmp_path: Path, other: str, closed: bool) -> None:
+    census = _tree(tmp_path, {"mod.py": _RUN_CLASS, "other.py": other,
+                              "helper.py": "def go():\n    return 1\n"})
+    audit = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
+    assert (audit.status == "CLOSED" and not audit.blockers) is closed, audit.blockers
+
+
+def test_a_computed_write_on_a_module_keeps_its_functions_open(tmp_path: Path) -> None:
+    census = _tree(tmp_path, {
+        "helper.py": "def go():\n    return 1\n",
+        "mod.py": "import helper\n\ndef f():\n    return helper.go()\n",
+        "other.py": "import helper\n\ndef poison(name):\n    setattr(helper, name, print)\n",
+    })
+    audit = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
+    assert audit.status != "CLOSED" or audit.blockers
+    clean = _tree(tmp_path / "clean", {
+        "helper.py": "def go():\n    return 1\n",
+        "mod.py": "import helper\n\ndef f():\n    return helper.go()\n",
+    })
+    assert ce.compose_closed_effects(tmp_path / "clean", ["mod.py"], clean).status == "CLOSED"
+
+
+def test_monkeypatch_setattr_with_a_dotted_target_string_names_one_attribute(tmp_path: Path) -> None:
+    census = _tree(tmp_path, {"mod.py": _RUN_CLASS,
+                              "test_x.py": "def test_a(monkeypatch, argv):\n"
+                                           "    monkeypatch.setattr('sys.argv', argv)\n"})
+    audit = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
+    assert audit.status == "CLOSED" and not audit.blockers, audit.blockers
+
+
+def test_a_module_level_loop_bounds_a_lambda_default_attribute_name(tmp_path: Path) -> None:
+    other = ("import mod\n\nfor obj, field_name in ((mod.C(), 'cv'), (mod.C(), 'parity')):\n"
+             "    check = lambda o=obj, f=field_name: setattr(o, f, 0)\n")
+    census = _tree(tmp_path, {"mod.py": _RUN_CLASS, "other.py": other})
+    audit = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
+    assert audit.status == "CLOSED" and not audit.blockers, audit.blockers
+    hostile = other.replace("'parity'", "'run'")
+    census = _tree(tmp_path / "hostile", {"mod.py": _RUN_CLASS, "other.py": hostile})
+    audit = ce.compose_closed_effects(tmp_path / "hostile", ["mod.py"], census)
+    assert audit.status != "CLOSED" or audit.blockers
+
+
+@pytest.mark.parametrize(("other", "closed"), [
+    # pytest.mark.parametrize literals bound the name a test writes.
+    ("import pytest\nimport mod\n\n@pytest.mark.parametrize('bound', ['A', 'B'])\n"
+     "def test_x(monkeypatch, bound):\n    monkeypatch.setattr(mod.C, bound, 0)\n", True),
+    ("import pytest\nimport mod\n\n@pytest.mark.parametrize('bound', ['A', 'run'])\n"
+     "def test_x(monkeypatch, bound):\n    monkeypatch.setattr(mod.C, bound, 0)\n", False),
+    # A module imported inside the test is the receiver.
+    ("def test_x(monkeypatch, name):\n    import helper as m\n    monkeypatch.setattr(m, name, 0)\n", True),
+    # A write on self in a method reaches that class's instances only.
+    ("class D:\n    def restore(self, state, name):\n        setattr(self, name, state)\n", True),
+    ("import mod\n\nclass E(mod.C):\n    def restore(self, name):\n        setattr(self, name, print)\n", True),
+    # A builtin named in a string target, or a standard class, is replaced for all callers.
+    ("def test_x(patch, forbidden):\n    patch.setattr('builtins.set', forbidden)\n", True),
+    ("from pathlib import Path\n\ndef test_x(monkeypatch, operation, denied):\n"
+     "    monkeypatch.setattr(Path, operation, denied)\n", True),
+], ids=["parametrized-names", "parametrized-names-include-run", "imported-in-test", "self-of-other-class",
+        "self-of-subclass", "builtin-string-target", "standard-class"])
+def test_bounded_computed_writes_leave_unrelated_methods_closed(
+        tmp_path: Path, other: str, closed: bool) -> None:
+    census = _tree(tmp_path, {"mod.py": _RUN_CLASS, "other.py": other,
+                              "helper.py": "def go():\n    return 1\n"})
+    audit = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
+    assert (audit.status == "CLOSED" and not audit.blockers) is closed, audit.blockers
+
+
+@pytest.mark.parametrize(("mod", "other"), [
+    ("class D:\n    def go(self):\n        return 1\n\n    def restore(self, state):\n"
+     "        self.__dict__.update(state)\n\n\ndef f():\n    d = D()\n    return d.go()\n", ""),
+    ("def f(items):\n    return set(items)\n", "def test_x(monkeypatch, name, forbidden):\n"
+     "    import builtins\n    monkeypatch.setattr(builtins, name, forbidden)\n"),
+    ("from pathlib import Path\n\ndef f(p):\n    return Path(p).as_posix()\n",
+     "from pathlib import Path\n\ndef test_x(monkeypatch, operation, denied):\n"
+     "    monkeypatch.setattr(Path, operation, denied)\n"),
+    ("class C:\n    def run(self):\n        return 1\n\n\ndef f():\n    c = C()\n    return c.run()\n",
+     "import mod\n\nclass E(mod.C):\n    pass\n\ndef g(self_like, name):\n    setattr(self_like, name, print)\n"),
+], ids=["own-instance-dict", "builtin-set", "standard-path", "unknown-receiver"])
+def test_bounded_computed_writes_keep_what_they_reach_open(tmp_path: Path, mod: str, other: str) -> None:
+    census = _tree(tmp_path, {"mod.py": mod, "other.py": other})
+    audit = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
+    assert audit.status != "CLOSED" or audit.blockers
+
+
+@pytest.mark.parametrize(("other", "closed"), [
+    ("import mod\n\nNAMES = ('cv', 'parity')\n\ndef poison(a):\n    for name in NAMES:\n"
+     "        setattr(a, name, 0)\n", True),
+    ("import mod\n\ndef poison(a, owners):\n    prefix = {'x': '_A', 'y': '_B'}\n    for owner in owners:\n"
+     "        setattr(a, prefix[owner] + '_DIGEST', 0)\n", True),
+    # A list (mutable) bound to a name, or a dict that is written, is not a literal bound.
+    ("import mod\n\nNAMES = ['cv']\nNAMES.append('run')\n\ndef poison(a):\n    for name in NAMES:\n"
+     "        setattr(a, name, 0)\n", False),
+    ("import mod\n\ndef poison(a, owner):\n    prefix = {'x': '_A'}\n    prefix['y'] = 'run'\n"
+     "    setattr(a, prefix[owner], 0)\n", False),
+], ids=["named-tuple-loop", "local-dict-values", "mutable-list", "written-dict"])
+def test_named_literals_bound_computed_write_names(tmp_path: Path, other: str, closed: bool) -> None:
+    census = _tree(tmp_path, {"mod.py": _RUN_CLASS, "other.py": other})
+    audit = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
+    assert (audit.status == "CLOSED" and not audit.blockers) is closed, audit.blockers
+
+
+# Agent update (Claude, 2026-12-26), not yet read by Tyler.  Three more readings that bound a
+# computed write, each met in the verifier's own tests or code; each case closing here was open
+# before, and each hostile twin stays open.
+@pytest.mark.parametrize(("other", "closed"), [
+    # Argument names given as a tuple of strings.
+    ("import pytest\nimport mod\n\n@pytest.mark.parametrize(('bound', 'note'), [('A', 1), ('B', 2)])\n"
+     "def test_x(monkeypatch, bound, note):\n    monkeypatch.setattr(mod.C, bound, 0)\n", True),
+    ("import pytest\nimport mod\n\n@pytest.mark.parametrize(('bound', 'note'), [('A', 1), ('run', 2)])\n"
+     "def test_x(monkeypatch, bound, note):\n    monkeypatch.setattr(mod.C, bound, 0)\n", False),
+    # Rows from a module-level tuple bound once; a list may change, so it bounds nothing.
+    ("import pytest\nimport mod\n\nROWS = (('A', 1), ('B', 2))\n\n@pytest.mark.parametrize('bound,note', ROWS)\n"
+     "def test_x(monkeypatch, bound, note):\n    monkeypatch.setattr(mod.C, bound, 0)\n", True),
+    ("import pytest\nimport mod\n\nROWS = (('A', 1), ('run', 2))\n\n@pytest.mark.parametrize('bound,note', ROWS)\n"
+     "def test_x(monkeypatch, bound, note):\n    monkeypatch.setattr(mod.C, bound, 0)\n", False),
+    ("import pytest\nimport mod\n\nROWS = [('A', 1)]\n\n@pytest.mark.parametrize('bound,note', ROWS)\n"
+     "def test_x(monkeypatch, bound, note):\n    monkeypatch.setattr(mod.C, bound, 0)\n", False),
+], ids=["tuple-argnames", "tuple-argnames-include-run", "named-rows", "named-rows-include-run", "list-rows"])
+def test_more_parametrize_shapes_bound_computed_write_names(tmp_path: Path, other: str, closed: bool) -> None:
+    census = _tree(tmp_path, {"mod.py": _RUN_CLASS, "other.py": other,
+                              "helper.py": "def go():\n    return 1\n"})
+    audit = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
+    assert (audit.status == "CLOSED" and not audit.blockers) is closed, audit.blockers
+
+
+_SNAPSHOT_RESTORE = (
+    "import copy\n\ndef risky(obj, other, value):\n    prior = copy.deepcopy(SOURCE.__dict__)\n    try:\n"
+    "        obj.value = value\n    except BaseException:\n        obj.__dict__.clear()\n"
+    "        obj.__dict__.update(prior)\n        raise\n")
+
+
+@pytest.mark.parametrize(("source", "closed"), [
+    ("obj", True),           # puts back only the names the same object already held
+    ("other", False),        # another object's mapping could hold any name
+], ids=["own-snapshot", "other-snapshot"])
+def test_restoring_an_object_from_its_own_snapshot_writes_no_new_name(
+        tmp_path: Path, source: str, closed: bool) -> None:
+    census = _tree(tmp_path, {"mod.py": _RUN_CLASS, "other.py": _SNAPSHOT_RESTORE.replace("SOURCE", source)})
+    audit = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
+    assert (audit.status == "CLOSED" and not audit.blockers) is closed, audit.blockers
+
+
+def test_a_decorator_comprehension_does_not_rebind_a_parametrized_name(tmp_path: Path) -> None:
+    other = ("import pytest\nimport mod\n\nROWS = (('A', 1), ('B', 2))\n\n"
+             "@pytest.mark.parametrize('bound,note', ROWS, ids=[bound for bound, _ in ROWS])\n"
+             "def test_x(monkeypatch, bound, note):\n    monkeypatch.setattr(mod.C, bound, 0)\n")
+    census = _tree(tmp_path, {"mod.py": _RUN_CLASS, "other.py": other})
+    audit = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
+    assert audit.status == "CLOSED" and not audit.blockers, audit.blockers
+    # A rebinding in the body still leaves the name open.
+    body = other.replace("    monkeypatch.setattr(mod.C, bound, 0)\n",
+                         "    bound = note\n    monkeypatch.setattr(mod.C, bound, 0)\n")
+    census = _tree(tmp_path / "rebound", {"mod.py": _RUN_CLASS, "other.py": body})
+    audit = ce.compose_closed_effects(tmp_path / "rebound", ["mod.py"], census)
+    assert audit.status != "CLOSED" or audit.blockers
+
+
+# Agent update (Claude, 2026-12-26), not yet read by Tyler.  Two more read-only uses of a
+# constant table (met in open-perinatal-sim): its .items()/.keys()/.values()/.get() views, and
+# being passed to an owned function of the same module that only reads its parameter the
+# same ways.  Each hostile twin can change the table and stays open.
+_PACK_TABLE = ("class Pack:\n    def effect(self, n):\n        return n\n\n"
+               "PACKS = {'a': Pack(), 'b': Pack()}\n\n"
+               "def f(k, n):\n    p = PACKS[k]\n    return p.effect(n)\n")
+
+
+@pytest.mark.parametrize(("extra", "closed"), [
+    ("def about():\n    return {k: v for k, v in PACKS.items()}, list(PACKS.keys()), PACKS.get('a')\n", True),
+    ("def _choice(value, allowed):\n    if value not in allowed:\n"
+     "        raise ValueError(value)\n    return value\n\ndef pick(value):\n    return _choice(value, PACKS)\n", True),
+    ("def _choice(spec, allowed):\n    allowed['z'] = spec\n\ndef pick(spec):\n    return _choice(spec, PACKS)\n",
+     False),
+    ("def _choice(spec, allowed):\n    return allowed\n\ndef pick(spec):\n    return _choice(spec, PACKS)\n", False),
+    ("def _choice(spec, allowed):\n    spec(allowed)\n\ndef pick(spec):\n    return _choice(spec, PACKS)\n", False),
+    ("def about():\n    PACKS.update({'z': print})\n", False),
+], ids=["views", "read-only-parameter", "parameter-written", "parameter-returned", "parameter-passed-on",
+        "update"])
+def test_a_constant_table_read_through_views_or_one_read_only_call(tmp_path: Path, extra: str, closed: bool) -> None:
+    census = _tree(tmp_path, {"mod.py": _PACK_TABLE + "\n\n" + extra})
+    audit = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
+    assert (audit.status == "CLOSED" and not audit.blockers) is closed, audit.blockers
+
+
+# Agent update (Claude, 2026-12-26), not yet read by Tyler.  ``type(x) is C`` for a class C
+# defined once in the same module proves x is exactly a C, so ``x.method()`` is C's own method
+# when C defines it and nothing writes that name onto instances.
+_GUARDED = ("class Parents:\n    def validate(self):\n        return None\n\n"
+            "def tow(parents):\n    if type(parents) is not Parents:\n        raise TypeError(parents)\n"
+            "    parents.validate()\n    return 1\n")
+
+
+@pytest.mark.parametrize(("source", "other", "closed"), [
+    (_GUARDED, "", True),
+    (_GUARDED.replace("    if type(parents) is not Parents:\n        raise TypeError(parents)\n", ""), "", False),
+    (_GUARDED.replace("class Parents:\n", "class Base:\n    pass\n\nclass Parents(Base):\n"), "", True),
+    (_GUARDED.replace("    def validate(self):\n        return None\n", "    pass\n"), "", False),
+    (_GUARDED, "import mod\n\ndef poison(p):\n    p.validate = print\n", False),
+    (_GUARDED.replace("class Parents:\n", "class Parents:\n    def __getattribute__(self, name):\n"
+                                            "        return print\n\n"), "", False),
+    (_GUARDED + "\nParents = dict\n", "", False),
+], ids=["guarded", "unguarded", "owned-base", "method-not-defined", "instance-write", "getattribute",
+        "class-rebound"])
+def test_an_exact_owned_class_guard_resolves_a_parameter_method(
+        tmp_path: Path, source: str, other: str, closed: bool) -> None:
+    census = _tree(tmp_path, {"mod.py": source, "other.py": other})
+    audit = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
+    assert (audit.status == "CLOSED" and not audit.blockers) is closed, audit.blockers
+
+
+@pytest.mark.parametrize(("extra", "closed"), [
+    ("def about():\n    return set(PACKS), list(PACKS), tuple(PACKS), frozenset(PACKS)\n", True),
+    ("set = list\n\ndef about():\n    return set(PACKS)\n", False),
+], ids=["key-copies", "shadowed-builtin"])
+def test_copies_of_a_constant_tables_keys_only_read_it(tmp_path: Path, extra: str, closed: bool) -> None:
+    census = _tree(tmp_path, {"mod.py": _PACK_TABLE + "\n\n" + extra})
+    audit = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
+    assert (audit.status == "CLOSED" and not audit.blockers) is closed, audit.blockers
+
+
+# Agent update (Claude, 2026-12-26), not yet read by Tyler.  A local bound twice, each time to
+# a list, is a list; any other binding of it leaves its type unknown.
+@pytest.mark.parametrize(("body", "closed"), [
+    ("    if flag:\n        missing = []\n        missing.append('a')\n        return missing\n"
+     "    missing = [x for x in 'bc']\n    missing.append('d')\n    return missing\n", True),
+    ("    if flag:\n        missing = []\n    else:\n        missing = flag\n    missing.append('a')\n", False),
+    ("    missing = []\n    for missing in flag:\n        pass\n    missing.append('a')\n", False),
+    ("    missing = []\n    missing, other = flag\n    missing.append('a')\n", False),
+], ids=["two-lists", "list-or-parameter", "loop-rebinds", "unpacking-rebinds"])
+def test_a_local_bound_only_to_lists_is_a_list(tmp_path: Path, body: str, closed: bool) -> None:
+    census = _tree(tmp_path, {"mod.py": "def f(flag):\n" + body})
+    audit = ce.compose_closed_effects(tmp_path, ["mod.py"], census)
+    assert (audit.status == "CLOSED" and not audit.blockers) is closed, audit.blockers
