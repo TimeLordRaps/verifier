@@ -1471,6 +1471,8 @@ _RECORDED_REVIEW_PREDECESSORS = frozenset({
     "sha256:443165bbdceafa0faff69a8056f41654274c691ff6d798329c1c16106cfe32c5",
     # The refresh speed manifest (bb4b484) before the saved view digests.
     "sha256:625b8fe2f05f08bfc22258f62b38169a907dadaef6e5658088b392996a2e6c90",
+    # The saved view digests manifest (e85b589) before the native worker.
+    "sha256:bca7c1f8ade97724a54bacb9515565de22a322988d428f70afdcc6752d70e061",
 })
 
 

@@ -3531,6 +3531,99 @@ def _tier4_blocking_anchor(record: Any, tier3: dict[str, Any]) -> dict[str, Any]
     }
 
 
+# Agent update (Claude, 2026-12-28), not yet read by Tyler.  Tyler's decision (Dec 28, 2026):
+# the verifier may run worker copies of itself, so the native Tiers 0 to 3 (and the Tier 4
+# closure replay) of a package run start in one forked worker as soon as the root resolves,
+# and run beside the package work instead of after it.  The worker runs the same
+# ``_run_native_diagnostics`` over the same root.  Its report is used only when it is a
+# sealed native report whose captured source coordinate is the coordinate captured again
+# when the package run reaches this stage, which is the coordinate the one-process run reads
+# there.  Otherwise (no worker, a failed or abandoned worker, a changed source, or no
+# coordinate in the report) the stage runs in this process exactly as before.
+_NATIVE_WORKER_ENVIRONMENT = "VSTD_NATIVE_WORKER"
+
+
+def _native_worker_run(tier: int, root: str) -> dict[str, Any] | None:
+    try:
+        return _run_native_diagnostics(tier, Path(root))
+    except BaseException:                       # noqa: BLE001 - the run computes it itself
+        return None
+
+
+def _start_native_worker(tier: int, root: Path) -> Any:
+    """A running native worker for ``tier`` over ``root``, or None to run it in process."""
+    import os
+    import threading
+
+    if os.environ.get(_NATIVE_WORKER_ENVIRONMENT, "1") == "0" or tier not in (3, 4):
+        return None
+    if (os.cpu_count() or 1) < 2 or threading.active_count() != 1:
+        return None                             # fork only a single-threaded process
+    # The sources as they stand when the native tiers start.  Run in sequence, the kind
+    # recapture after them sees any change made while they ran; run beside the rest, a
+    # change can land before the kinds are captured, so this state is compared with the
+    # state once their report is taken.
+    from verifier.runtime import namespace_discovery
+    try:
+        census = namespace_discovery.capture_candidate_source_census(root, allow_untracked_only=True)
+    except (OSError, ValueError, TypeError, KeyError, RuntimeError):
+        return None                             # no snapshot: run in sequence, as before
+    try:
+        import multiprocessing
+        from concurrent.futures import ProcessPoolExecutor
+
+        pool = ProcessPoolExecutor(1, mp_context=multiprocessing.get_context("fork"))
+        handle = (pool, pool.submit(_native_worker_run, tier, str(root)), census)
+    except (OSError, ValueError, RuntimeError, ImportError):
+        return None
+    _LIVE_NATIVE_WORKERS.append(handle)
+    return handle
+
+
+_LIVE_NATIVE_WORKERS: list[Any] = []
+
+
+def _stop_native_workers() -> None:
+    """Stop every native worker still running (a run that ended before using it)."""
+    while _LIVE_NATIVE_WORKERS:
+        _stop_native_worker(_LIVE_NATIVE_WORKERS[-1])
+
+
+def _stop_native_worker(handle: Any) -> None:
+    if handle is None:
+        return
+    if handle in _LIVE_NATIVE_WORKERS:
+        _LIVE_NATIVE_WORKERS.remove(handle)
+    pool, future, _ = handle
+    if not future.done():
+        future.cancel()
+        for process in list(getattr(pool, "_processes", {}).values()):
+            process.terminate()
+    pool.shutdown(wait=True, cancel_futures=True)
+
+
+def _native_diagnostics(tier: int, root: Path, handle: Any) -> dict[str, Any]:
+    """The native report of the one-process run, taken from the worker when it is the same."""
+    if handle is None:
+        return _run_native_diagnostics(tier, root)
+    try:
+        report = handle[1].result()
+    except BaseException:                       # noqa: BLE001 - the run computes it itself
+        report = None
+    finally:
+        _stop_native_worker(handle)
+    if not (type(report) is dict and type(report.get("source_coordinate_digest")) is str
+            and report.get("report_digest") == binding.value_digest(
+                {key: value for key, value in report.items() if key != "report_digest"})
+            and report["source_coordinate_digest"]
+            == binding.value_digest(self_polish_statics._capture_coordinate(root))):
+        report = _run_native_diagnostics(tier, root)
+    from verifier.runtime import namespace_discovery
+    if namespace_discovery.capture_candidate_source_census(root, allow_untracked_only=True) != handle[2]:
+        raise ValueError("PACKAGE_KIND_SOURCE_CHANGED")
+    return report
+
+
 def _run_native_diagnostics(tier: int, root: Path) -> dict[str, Any]:
     """Fresh cumulative controls, never package-instance fulfillment."""
     if tier == 3:
@@ -6961,6 +7054,16 @@ def _root_obligation_reason_reconciliation(
 def _assess_package_polish_fresh(tier: int, source_root: str | Path = ".", *,
                           cancelled: bool = False, worker_authority=None,
                           closing: dict[str, Any] | None = None) -> dict[str, Any]:
+    try:
+        return _assess_package_polish_scoped(tier, source_root, cancelled=cancelled,
+                                             worker_authority=worker_authority, closing=closing)
+    finally:
+        _stop_native_workers()
+
+
+def _assess_package_polish_scoped(tier: int, source_root: str | Path = ".", *,
+                          cancelled: bool = False, worker_authority=None,
+                          closing: dict[str, Any] | None = None) -> dict[str, Any]:
     """Run one fresh assessment inside the same exact-input scopes self-polish uses.
 
     A Polish 4 run otherwise rebuilds the installed contract-profile document for
@@ -7022,6 +7125,7 @@ successful native controls cannot turn that package result into PASS.
     }
     root = None
     raw = None
+    native_worker = None
     instance_evidence = None
     kind_requirements = None
     source_contracts = None
@@ -7033,6 +7137,7 @@ successful native controls cannot turn that package result into PASS.
             report["blockers"].append("PACKAGE_POLISH_CANCELLED")
             return _seal(report)
         root = Path(source_root).resolve(strict=True)
+        native_worker = _start_native_worker(tier, root)
         raw = _read_manifest(root)
         document = tier_zero_manifest._strict_json_document(raw)
         reason_selection = reason_integration.select_root_reasons(root)
@@ -7279,7 +7384,7 @@ successful native controls cannot turn that package result into PASS.
                 or report["kind_requirements"]["contract_coverage"]["status"] != "PASS"):
             report["blockers"].append("PACKAGE_NORMATIVE_COVERAGE_NOT_ESTABLISHED")
         active_stage = "PACKAGE_NATIVE_DIAGNOSTICS"
-        diagnostics = _run_native_diagnostics(tier, root)
+        diagnostics, native_worker = _native_diagnostics(tier, root, native_worker), None
         report["verifier_execution"]["native_diagnostic_report_digest"] = diagnostics["report_digest"]
         report["verifier_execution"]["package_facet_replay_digest"] = facets["replay_digest"]
         _require(diagnostics["report_digest"] == binding.value_digest({
@@ -7358,6 +7463,7 @@ successful native controls cannot turn that package result into PASS.
     except (ValueError, TypeError, KeyError, AttributeError, RuntimeError, StopIteration) as exc:
         report["status"] = "FAIL"
         report["blockers"].append(str(exc) or "PACKAGE_ASSESSMENT_CONTRACT_REJECTED")
+    _stop_native_worker(native_worker)
     _close_incomplete_cumulative_accounting(
         report, tier=tier, stage=active_stage,
     )
