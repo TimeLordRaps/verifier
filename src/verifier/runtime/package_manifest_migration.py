@@ -6246,6 +6246,76 @@ def _readopt_package_object_retention(root, rows, previous, files, gaps, reviewe
             gap["readopted_classifications"] = sorted({*gap.get("readopted_classifications", ()), kind})
 
 
+
+# Agent update (Claude, 2026-12-28), not yet read by Tyler. The package origin-rights step
+# (licensing package and its tests) adds source files to the package object's compiled
+# FINBOT answer. The answer itself is unchanged: APPLIES, compiled role reason, every
+# earlier evidence file at its reviewed digest. Only these exact files at these exact
+# digests may join its evidence; any other addition, removal or edit is not readopted.
+_ORIGIN_STEP_FINBOT_PRIOR_EVIDENCE_SET = "sha256:218e6ce9c1895614b3d3e85d8b00383fca5784311ef3ac619e482a81f35da39f"
+_ORIGIN_STEP_FINBOT_ADDED_EVIDENCE = {
+    "src/verifier/licensing/__init__.py":
+        "sha256:4c56ef1027ad3c71c93dc4c7781cbaf9522d79817af2a7a66c9a57808e9426d6",
+    "src/verifier/licensing/fetch.py":
+        "sha256:18c483e3467ee9c8a9c8814a37aacb1f541e60603ef976caa5fd9c4b8fc9dde7",
+    "src/verifier/licensing/gitindex.py":
+        "sha256:b5a07d2f2b6574b2c479596106f539db5b09d45b95f0c7c37c10d408e1676482",
+    "src/verifier/licensing/identify.py":
+        "sha256:3d916a44a09bdc7513770459af645960c41ab17701cfb5c344a3de12902aa3a9",
+    "src/verifier/licensing/numbers.py":
+        "sha256:bb6709d4cd0c47ab0051eeeeba656b974d4c336cf85e6565e930906a91147508",
+    "src/verifier/licensing/policy.py":
+        "sha256:6582727d5f3ea8aed85602b197b0b2d38cfb9fff702f68b1051899d4e9b638bb",
+    "src/verifier/licensing/reference_texts.py":
+        "sha256:e0356e0a90a4de1d20e61a03740552650715c7084f9156e5f6c6a79f05fc1c0b",
+    "src/verifier/licensing/sources.py":
+        "sha256:e1bf408ed664c98f62650ceff5584a15af3a42b032826912d8adb13a37f1cfec",
+    "src/verifier/licensing/store.py":
+        "sha256:f72a9a8151c703e10dafc2025d93d4fe1d2c1c953d95393f2693d0bad6d06a50",
+    "tests/test_licensing.py":
+        "sha256:4d42f0f5678c9f1b73ac3784586472deeab5742c3674019957e633a7bfcb2550",
+    "tests/test_package_origin_rights.py":
+        "sha256:1484b62151ef6bc7587cee34954df57fdc9a7e12ccab88d23aad13bcf5f964b4",
+}
+
+
+def _origin_step_package_evidence_holds(before, answer, files) -> bool:
+    """Whether the package object's FINBOT answer is unchanged but for the exact added origin-step files.
+
+    Agent update (Claude, 2026-12-28), not yet read by Tyler.  The origin and rights
+    step adds nine licensing files and two tests that no other object owns, so they
+    join the package object's leftover files and its FINBOT evidence list.  The
+    answer itself (APPLIES, compiled role reason, every other field) must be the same,
+    every prior evidence file must be at its recorded bytes, the prior evidence set
+    must be the reviewed one, and the additions must be exactly these eleven files at
+    these exact bytes.  Nothing passes because of this: the money obligations stay
+    required; only the evidence list may grow.  The consequence compiler writes the
+    answer; the manifest refresh calls this check before it accepts the growth.
+    """
+    from verifier.runtime import namespace_consequences
+
+    owner, kind = "vstd-package-object", "FINBOT"
+    if type(before) is not dict or type(answer) is not dict or files is None:
+        return False
+    if (before.get("status") != "APPLIES"
+            or before.get("reason") != namespace_consequences.compiled_role_reason(owner, kind)
+            or {k: v for k, v in before.items() if k != "evidence"}
+            != {k: v for k, v in answer.items() if k != "evidence"}
+            or type(before.get("evidence")) is not list or type(answer.get("evidence")) is not list):
+        return False
+    old = sorted(before["evidence"], key=lambda ref: ref["path"])
+    if value_digest(old) != _ORIGIN_STEP_FINBOT_PRIOR_EVIDENCE_SET:
+        return False
+    old_map = {ref["path"]: ref["sha256"] for ref in old}
+    new_map = {ref["path"]: ref["sha256"] for ref in answer["evidence"]}
+    if len(new_map) != len(answer["evidence"]) or len(old_map) != len(old):
+        return False
+    added = {path: digest for path, digest in new_map.items() if path not in old_map}
+    return not (any(new_map.get(path) != digest or files.get(path) != digest for path, digest in old_map.items())
+                or added != _ORIGIN_STEP_FINBOT_ADDED_EVIDENCE
+                or any(files.get(path) != digest for path, digest in added.items()))
+
+
 def _documented_applies_keys(root: Path) -> frozenset[tuple[str, str]]:
     """Return exact checked root-ledger APPLIES coordinates for migration."""
 

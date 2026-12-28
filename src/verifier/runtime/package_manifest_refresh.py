@@ -1473,6 +1473,8 @@ _RECORDED_REVIEW_PREDECESSORS = frozenset({
     "sha256:625b8fe2f05f08bfc22258f62b38169a907dadaef6e5658088b392996a2e6c90",
     # The saved view digests manifest (e85b589) before the native worker.
     "sha256:bca7c1f8ade97724a54bacb9515565de22a322988d428f70afdcc6752d70e061",
+    # The native worker manifest (dc6292d) before the origin and rights step.
+    "sha256:c2caaaa3e011c315243cc3fa0e94f479ed0b6620ce6bb99c52daafd999569fad",
 })
 
 
@@ -1906,6 +1908,47 @@ def _reviewed_hardware_cli_closure_successors(root, prior_rows, current_rows, in
     return selected
 
 
+def _reviewed_origin_step_package_evidence(prior_rows, current_rows, inventory, producers):
+    """Accept only the package object's FINBOT evidence growth by the exact origin-step files.
+
+    Agent update (Claude, 2026-12-28), not yet read by Tyler.  The consequence compiler
+    writes the answer; the refresh then checks independently: the same answer, the reviewed prior
+    evidence set, the eleven pinned added files at current bytes, evidence equal to
+    each row's own file surfaces, and no new surface on the package object but those
+    files and the Python symbols read from them.
+    """
+    migration = package_manifest_migration
+    owner, kind = key = ("vstd-package-object", "FINBOT")
+    prior_row, current_row = prior_rows.get(owner), current_rows.get(owner)
+    if prior_row is None or current_row is None:
+        return set()
+    prior = prior_row["classification"].get(kind)
+    current = current_row["classification"].get(kind)
+    if (not migration._origin_step_package_evidence_holds(prior, current, inventory)
+            or producers.get(key) != ("consequence compiler", migration.value_digest(current))
+            or not all(namespace_consequences.is_compiled_role_decision(owner, kind, cell)
+                       for cell in (prior, current))
+            or not _bound_to_source(current, inventory)
+            or prior_row["kind"] != current_row["kind"]
+            or kind not in prior_row["specializations"] or kind not in current_row["specializations"]):
+        return set()
+    for row, cell in ((prior_row, prior), (current_row, current)):
+        if [item["path"] for item in cell["evidence"]] != sorted(
+                s[5:] for s in row["surfaces"] if s.startswith("file:")):
+            return set()
+    added = set(current_row["surfaces"]) - set(prior_row["surfaces"])
+    removed = set(prior_row["surfaces"]) - set(current_row["surfaces"])
+    pinned = migration._ORIGIN_STEP_FINBOT_ADDED_EVIDENCE
+    # The added files bring their own file surfaces and the Python symbol surfaces read
+    # from those same pinned bytes; nothing else may join and nothing may leave.
+    if (removed or {item for item in added if item.startswith("file:")} != {"file:" + path for path in pinned}
+            or any(not (item.startswith("file:") or (item.startswith("python:")
+                                                     and item[7:].split(":", 1)[0] in pinned))
+                   for item in added)):
+        return set()
+    return {key}
+
+
 def _reviewed_recorded_classifications(root, prior_rows, current_rows, inventory, reopened, producers):
     from verifier.runtime import package_original_kind_catalog_tests_normative as tests_catalog
 
@@ -1913,6 +1956,7 @@ def _reviewed_recorded_classifications(root, prior_rows, current_rows, inventory
     selected.update(_reviewed_standard_evidence_rebindings(root, prior_rows, current_rows, inventory))
     selected.update(_reviewed_test_partition_evidence(root, prior_rows, current_rows, inventory))
     selected.update(_reviewed_hardware_cli_closure_successors(root, prior_rows, current_rows, inventory))
+    selected.update(_reviewed_origin_step_package_evidence(prior_rows, current_rows, inventory, producers))
     cohorts = {}
     migration = package_manifest_migration
     manifest_owner = migration._MANIFEST_WRITE_REVIEW_OWNER

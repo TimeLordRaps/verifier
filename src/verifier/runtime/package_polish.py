@@ -7329,6 +7329,18 @@ successful native controls cannot turn that package result into PASS.
             if len(binding.canonical_bytes(coverage)) > MAX_INLINE_CONTRACT_COVERAGE_BYTES:
                 report["kind_requirements"]["contract_coverage"] = \
                     _contract_coverage_reference(coverage)
+        origin_rights = None
+        if tier >= 3:
+            # Agent update (Claude, 2026-12-28), not yet read by Tyler: licences and number
+            # provenance are a Tier 3 STATICS step (package_origin_rights explains the placement).
+            # It only adds blockers, so no tier becomes easier.
+            active_stage = "PACKAGE_ORIGIN_RIGHTS"
+            from verifier.runtime import package_origin_rights
+            origin_rights = package_origin_rights.assess(root)
+            report["origin_rights"] = origin_rights
+            report["blockers"].extend(origin_rights["blockers"])
+            if origin_rights["status"] == "FAIL":
+                report["status"] = "FAIL"
         active_stage = "PACKAGE_TIER_AGGREGATION"
         for depth in range(1, tier + 1):
             # Numeric Polish is cumulative: a later tier cannot report green
@@ -7338,10 +7350,20 @@ successful native controls cannot turn that package result into PASS.
             selected = [row for row in rows if row["tier"] <= depth]
             statuses = Counter(row["status"] for row in selected)
             self_polish_tier = self_polish["tier_results"][depth - 1]
+            depth_status = ("FAIL" if statuses["FAIL"] else "PASS"
+                            if selected and statuses["PASS"] == len(selected) else "UNKNOWN")
+            origin_status = None
+            if origin_rights is not None and depth >= origin_rights["tier"]:
+                origin_status = origin_rights["status"] if not origin_rights["blockers"] or \
+                    origin_rights["status"] != "PASS" else "UNKNOWN"
+                if origin_status == "FAIL":
+                    depth_status = "FAIL"
+                elif origin_status != "PASS" and depth_status == "PASS":
+                    depth_status = "UNKNOWN"
             report["tier_results"].append({
                 "tier": depth, "instance_count": len(selected), "status_counts": dict(statuses),
-                "status": ("FAIL" if statuses["FAIL"] else "PASS"
-                           if selected and statuses["PASS"] == len(selected) else "UNKNOWN"),
+                "status": depth_status,
+                **({"origin_rights_status": origin_status} if origin_status is not None else {}),
                 "checker_status_counts": dict(Counter(row["checker_status"] for row in selected)),
                 "prerequisite_tiers": list(range(depth)),
                 "self_polish_status": self_polish_tier["status"],
@@ -7636,6 +7658,8 @@ def _reuse_key(tier: Any, root: Path, worker_authority) -> dict[str, Any] | None
     import sys
     from verifier.hardware.adapters.base import coarse_machine_environment
 
+    from verifier.runtime import package_origin_rights
+
     authority = _reuse_authority_binding(worker_authority)
     if authority is None:
         return None
@@ -7650,6 +7674,7 @@ def _reuse_key(tier: Any, root: Path, worker_authority) -> dict[str, Any] | None
         "interpreter": {"implementation": sys.implementation.name, "version": sys.version},
         "machine_environment": coarse_machine_environment(),
         "worker_authority": authority,
+        "origin_rights": package_origin_rights.reuse_binding(tier),
     }
 
 
