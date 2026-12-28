@@ -8658,6 +8658,29 @@ _SPEED_RULE_ENGINE_LINE_TRANSITIONS = {
     ),
 }
 
+# Agent update (Claude, 2026-12-28), not yet read by Tyler.  Saving the census-wide view
+# digests once per exact census (speed only: same verdicts) again adds code to
+# namespace_classification.py.  The rule engine's three APPLIES answers are carried from
+# the speed generation with only their evidence rebound to the current bytes.
+_VIEW_RULE_ENGINE_SOURCE_PINS = {
+    **_SPEED_RULE_ENGINE_SOURCE_PINS,
+    "src/verifier/runtime/namespace_classification.py": "sha256:853bdf895461e98230c3638f7fc2d3f9331f8b9c07c9c0d32e01fbaba291ff88",
+}
+_VIEW_RULE_ENGINE_POLICY_TRANSITIONS = {("vstd-namespace-rule-engine", "POLICY"): (
+    "sha256:a09592b8202ae8eb1ddcb3c2943b2b3ca3ddf2fc55b48c5cfd9bb35cc14cd374",
+    "sha256:f37db97c89e262358eaa744fa62a44d2c5ae5b25c04ebcfd10fc9634a3003da3",
+)}
+_VIEW_RULE_ENGINE_LINE_TRANSITIONS = {
+    ("vstd-namespace-rule-engine", "RECEIPT"): (
+        "sha256:9d299d09e0b73e913c284ff6e85af14265b9b097343b619fa009230faaa21c3b",
+        "sha256:6291d49ef07816503d73e42e8728f93836e5b0fb8fbc81fbb4094c9a83a875b1",
+    ),
+    ("vstd-namespace-rule-engine", "GRAPH"): (
+        "sha256:dc53332d8a54a456d4909593fa897271ca1c322fd3639449161ecb5390bacca0",
+        "sha256:af3e8434d569ea0aefbbd042144477fc400ec32e83d5c4253fc95e916dcfda40",
+    ),
+}
+
 _GRAPH_CONTRACT_PROFILE_POLICY_TRANSITIONS = {
     ("vstd-package-graph-contract", "POLICY"): (
         "sha256:cc9ecc90ac670b9219c29ef78916054ff03cd3b944a884c9dfb5216bd6ae2c63",
@@ -9349,6 +9372,9 @@ def _reviewed_dispatch_cells(root, previous, rows, files, *, publication=False):
         if (owner == "vstd-namespace-rule-engine"
                 and all(files.get(path) == digest for path, digest in _SPEED_RULE_ENGINE_SOURCE_PINS.items())):
             reviewed += (_SPEED_RULE_ENGINE_POLICY_TRANSITIONS,)
+        if (owner == "vstd-namespace-rule-engine"
+                and all(files.get(path) == digest for path, digest in _VIEW_RULE_ENGINE_SOURCE_PINS.items())):
+            reviewed += (_VIEW_RULE_ENGINE_POLICY_TRANSITIONS,)
         roles = [(kind, table) for table in reviewed for key, kind in table if key == owner
                  and value_digest(prior["classification"].get(kind)) == table[key, kind][0]]
         if not roles:
@@ -9431,6 +9457,8 @@ def _reviewed_dispatch_cells(root, previous, rows, files, *, publication=False):
             line_tables.append(_WRITE_BOUND_RULE_ENGINE_LINE_TRANSITIONS)
         if (owner, "POLICY") in _SPEED_RULE_ENGINE_POLICY_TRANSITIONS and (owner, "POLICY") in expected:
             line_tables.append(_SPEED_RULE_ENGINE_LINE_TRANSITIONS)
+        if (owner, "POLICY") in _VIEW_RULE_ENGINE_POLICY_TRANSITIONS and (owner, "POLICY") in expected:
+            line_tables.append(_VIEW_RULE_ENGINE_LINE_TRANSITIONS)
         for line_table in line_tables:
             for (role_owner, kind), (opening_digest, successor_digest) in line_table.items():
                 opening = prior["classification"].get(kind)

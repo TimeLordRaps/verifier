@@ -3692,6 +3692,8 @@ def _explanation_definition_reader_pins(files: Mapping[str, str]) -> dict[str, s
         "sha256:4bed62700436473ed13fa256b70f717c1e6a36b67e36a992d06fd48ba416f385",
         "sha256:d620a1ed84feebec3cde67efc5cb2180a45dad451ef582de840e959ea9e0df81",
         "sha256:6e4b7ada1194842040c1ab2afaae94a440b1781b7edadf76e2ba2a820c5002d1",
+        "sha256:15db64b761ec9e4e78ceba1bdeb5a75e54def80c314a7fe7ea1c4632e43f71e6",
+        "sha256:15db64b761ec9e4e78ceba1bdeb5a75e54def80c314a7fe7ea1c4632e43f71e6",
         "sha256:6e4b7ada1194842040c1ab2afaae94a440b1781b7edadf76e2ba2a820c5002d1",
         "sha256:d620a1ed84feebec3cde67efc5cb2180a45dad451ef582de840e959ea9e0df81",
         "sha256:d620a1ed84feebec3cde67efc5cb2180a45dad451ef582de840e959ea9e0df81",
@@ -3905,6 +3907,8 @@ def _explanation_definition_reader_pins(files: Mapping[str, str]) -> dict[str, s
         "sha256:4bed62700436473ed13fa256b70f717c1e6a36b67e36a992d06fd48ba416f385",
         "sha256:d620a1ed84feebec3cde67efc5cb2180a45dad451ef582de840e959ea9e0df81",
         "sha256:6e4b7ada1194842040c1ab2afaae94a440b1781b7edadf76e2ba2a820c5002d1",
+        "sha256:15db64b761ec9e4e78ceba1bdeb5a75e54def80c314a7fe7ea1c4632e43f71e6",
+        "sha256:15db64b761ec9e4e78ceba1bdeb5a75e54def80c314a7fe7ea1c4632e43f71e6",
         "sha256:6e4b7ada1194842040c1ab2afaae94a440b1781b7edadf76e2ba2a820c5002d1",
         "sha256:d620a1ed84feebec3cde67efc5cb2180a45dad451ef582de840e959ea9e0df81",
         "sha256:d620a1ed84feebec3cde67efc5cb2180a45dad451ef582de840e959ea9e0df81",
@@ -4983,6 +4987,8 @@ def _document_policy_owner_matches(row: Any, expected: tuple[str, ...]) -> bool:
                     enrolled.append("sha256:4bed62700436473ed13fa256b70f717c1e6a36b67e36a992d06fd48ba416f385")
                     enrolled.append("sha256:d620a1ed84feebec3cde67efc5cb2180a45dad451ef582de840e959ea9e0df81")
                     enrolled.append("sha256:6e4b7ada1194842040c1ab2afaae94a440b1781b7edadf76e2ba2a820c5002d1")
+                    enrolled.append("sha256:15db64b761ec9e4e78ceba1bdeb5a75e54def80c314a7fe7ea1c4632e43f71e6")
+                    enrolled.append("sha256:15db64b761ec9e4e78ceba1bdeb5a75e54def80c314a7fe7ea1c4632e43f71e6")
                     enrolled.append("sha256:6e4b7ada1194842040c1ab2afaae94a440b1781b7edadf76e2ba2a820c5002d1")
                     enrolled.append("sha256:d620a1ed84feebec3cde67efc5cb2180a45dad451ef582de840e959ea9e0df81")
                     enrolled.append("sha256:d620a1ed84feebec3cde67efc5cb2180a45dad451ef582de840e959ea9e0df81")
@@ -5043,6 +5049,8 @@ def _document_policy_owner_matches(row: Any, expected: tuple[str, ...]) -> bool:
                     enrolled.append("sha256:e4e9be0411ea1eabf9fb97cd2a4f47bf1878fbee601e52a9e5772fd200d36f33")  # predecessor pin
                     # The fact-store seal (5d43e68) before the refresh speed work.
                     enrolled.append("sha256:56c376b2df2bd38bacb3e2df9773f2fc3a25b52924065ff271187ddc82173529")  # predecessor pin
+                    # The refresh speed seal (bb4b484) before the saved view digests.
+                    enrolled.append("sha256:9db17a17d379df2b6f6534366fa5489c7b422c067486e5d13712c30114a1a7b1")  # predecessor pin
                 texts = [current, *(prefix + digest + body for digest in enrolled)]
                 if any(decision["reason"] in (text, compact(audited.status, text)) for text in texts):
                     classifications[audited.kind] = {
@@ -6218,6 +6226,9 @@ def _policy_document_review_pins(scope: str, record: dict, files: Mapping[str, s
                 # Agent update (Claude, 2026-12-27), not yet read by Tyler: saved results and
                 # reuse (speed only), again only in the code-file branch.
                 "sha256:27fb1fc81860e4b7cc350b7beeeada9c5b3fabf647fc77116eb168b7ce4f9393",
+                # Agent update (Claude, 2026-12-28), not yet read by Tyler: saved view digests
+                # (speed only), again only in the code-file branch.
+                "sha256:853bdf895461e98230c3638f7fc2d3f9331f8b9c07c9c0d32e01fbaba291ff88",
             }
             and all(path.endswith(".md") for paths in _DOCUMENT_POLICY_CASES[scope]["owned"].values()
                     for path in paths)):

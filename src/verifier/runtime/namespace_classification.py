@@ -3578,10 +3578,89 @@ class Composer:
         """A whole-census query of the import-time view is noted apart from the full one's."""
         return "import-" + kind if self.import_time else kind
 
+    # Agent update (Claude, 2026-12-27), not yet read by Tyler.  Checking a saved result's
+    # notes on the census-wide views (the class index, the modules with ``__getattr__`` and
+    # the files that name each spelling) used to rebuild those views, parsing the whole
+    # census, only to compare their digests.  Each view is a pure function of the census
+    # bytes (every tree is read against its census digest) and of the code, so their digests
+    # are saved once per exact census as one result, whose code inputs are checked like any
+    # other's.  A note the saved digests cannot answer is checked by the full path below.
+    def _census_key(self) -> str:
+        held = self.__dict__.get("_census_key")
+        if held is None:
+            held = self.__dict__["_census_key"] = value_digest(sorted(dict.items(self.census)))
+        return held
+
+    def _view_digests(self) -> dict[str, Any]:
+        """The digests the view notes carry, computed afresh over this census."""
+        classes = self.__dict__.get("_class_digest") if self._classes is not None else None
+        if not classes:
+            classes = value_digest(_index_fact(_ClassIndex(self.root, self.census, self._tree).fields()))
+        hooked = self.__dict__.get("_hooked_digest")
+        if hooked is None:
+            hooked = value_digest([m for m in sorted(self.census)
+                                   if m.endswith(".py") and self._module_getattr(m) is not None])
+        if not hasattr(self, "_reference_index"):
+            self._build_reference_index()
+        return {
+            "classes": classes,
+            "hooked": hooked,
+            "refs": {name: value_digest(sorted({path for path, *_ in found}))
+                     for name, found in sorted(self._reference_index.items())},
+            "refs_unparsed": bool(getattr(self, "_unparsed_reference", False)),
+        }
+
+    def _saved_views(self, world: bool) -> dict[str, Any] | None:
+        """The view digests of this census, or of its import-time view; None when unsaved."""
+        slot = "_saved_world_views" if world else "_saved_views_held"
+        held = self.__dict__.get(slot)
+        if held is None and not self.import_time and _fs_enabled():
+            self.__dict__[slot] = False                  # a check made while loading takes the full path
+            if world:
+                def compute() -> dict[str, Any]:
+                    inner = self.import_world()
+                    return {**inner._view_digests(), "census": dict(dict.items(inner.census))}
+            else:
+                compute = self._view_digests
+            held = self.__dict__[slot] = _fs_cached(
+                "joined-views", self.root, {"view": "import" if world else "full", "census": self._census_key()},
+                compute, verify_note=self._saved_check())
+        return held if type(held) is dict else None
+
+    @staticmethod
+    def _saved_answer(views: dict[str, Any], kind: str, rest: tuple[Any, ...]) -> bool | None:
+        if kind == "classes" and len(rest) == 1:
+            return views["classes"] == rest[0]
+        if kind == "hooked" and len(rest) == 1:
+            return views["hooked"] == rest[0]
+        if kind == "refs" and len(rest) == 2:
+            return (not views["refs_unparsed"]
+                    and views["refs"].get(rest[0], value_digest([])) == rest[1])
+        if kind == "refs-unparsed" and not rest:
+            return views["refs_unparsed"]
+        census = views.get("census")
+        if type(census) is dict:
+            if kind == "census" and len(rest) == 2:
+                return census.get(rest[0]) == rest[1]
+            if kind == "census-has" and len(rest) == 2:
+                return (rest[0] in census) == rest[1]
+            if kind == "census-all" and len(rest) == 1:
+                return value_digest(sorted(census.items())) == rest[0]
+        return None
+
     def _note_holds(self, fact: tuple[Any, ...]) -> bool:
         kind, rest = fact[0], fact[1:]
         if kind.startswith("import-") and not self.import_time:
+            views = self._saved_views(world=True)
+            answer = None if views is None else self._saved_answer(views, kind[len("import-"):], tuple(rest))
+            if answer is not None:
+                return answer
             return self.import_world()._note_holds((kind[len("import-"):],) + tuple(rest))
+        if kind in ("classes", "hooked", "refs", "refs-unparsed"):
+            views = self._saved_views(world=False)
+            answer = None if views is None else self._saved_answer(views, kind, tuple(rest))
+            if answer is not None:
+                return answer
         census = dict(dict.items(self.census))
         if kind == "census" and len(rest) == 2:
             return census.get(rest[0]) == rest[1]
