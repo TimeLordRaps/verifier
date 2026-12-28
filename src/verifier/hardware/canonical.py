@@ -12,7 +12,7 @@ import hashlib
 import json
 import math
 import types
-from typing import Any, Mapping, TypeVar, Union, get_args, get_origin, get_type_hints
+from typing import Any, Mapping, TypeVar, Union, get_args, get_origin
 
 
 class CanonicalizationError(ValueError):
@@ -69,6 +69,211 @@ def require_sha256(value: str, *, field_name: str) -> None:
 T = TypeVar("T")
 
 
+def _hardware_type_table() -> dict[str, Any]:
+    """Return the closed finite type table for hardware signed-record models."""
+    from .models import (
+        AcceleratorDescriptor,
+        AcceleratorPartition,
+        AcceleratorProfile,
+        AccountingEvent,
+        AccountingExactness,
+        AccountingMethod,
+        AccountingQuantity,
+        AdapterResult,
+        AttestationChallenge,
+        AttestationEvidence,
+        Capability,
+        CapabilityDeclaration,
+        CapabilitySupport,
+        ClaimEvaluation,
+        ClaimKind,
+        ClaimStatus,
+        ComponentKind,
+        ComputeAccountingObservation,
+        ContinuityAnchor,
+        ContinuityRecord,
+        DeviceCertificateEvidence,
+        DeviceClass,
+        EventType,
+        EvidenceGap,
+        EvidenceProducer,
+        EvidenceSource,
+        ExecutionEnd,
+        ExecutionIdentity,
+        ExecutionObservation,
+        ExecutionOutcome,
+        ExecutionStart,
+        FirmwareMeasurement,
+        FleetBoundary,
+        FleetManifest,
+        FleetMember,
+        FleetMemberStatus,
+        FleetObservation,
+        LogicalDeviceIdentity,
+        PhysicalDeviceIdentity,
+        ProviderEvidence,
+        ResetEpoch,
+        RuntimeMeasurement,
+        SignatureEnvelope,
+        TopologyLink,
+        TopologyNode,
+        TopologySnapshot,
+        VSTD3Receipt,
+        VerificationState,
+        WorkloadIdentity,
+    )
+
+    return {
+        "Any": Any,
+        "None": type(None),
+        "bool": bool,
+        "bytes": bytes,
+        "int": int,
+        "str": str,
+        "AcceleratorDescriptor": AcceleratorDescriptor,
+        "AcceleratorPartition": AcceleratorPartition,
+        "AcceleratorProfile": AcceleratorProfile,
+        "AccountingEvent": AccountingEvent,
+        "AccountingExactness": AccountingExactness,
+        "AccountingMethod": AccountingMethod,
+        "AccountingQuantity": AccountingQuantity,
+        "AdapterResult": AdapterResult,
+        "AttestationChallenge": AttestationChallenge,
+        "AttestationEvidence": AttestationEvidence,
+        "Capability": Capability,
+        "CapabilityDeclaration": CapabilityDeclaration,
+        "CapabilitySupport": CapabilitySupport,
+        "ClaimEvaluation": ClaimEvaluation,
+        "ClaimKind": ClaimKind,
+        "ClaimStatus": ClaimStatus,
+        "ComponentKind": ComponentKind,
+        "ComputeAccountingObservation": ComputeAccountingObservation,
+        "ContinuityAnchor": ContinuityAnchor,
+        "ContinuityRecord": ContinuityRecord,
+        "DeviceCertificateEvidence": DeviceCertificateEvidence,
+        "DeviceClass": DeviceClass,
+        "EventType": EventType,
+        "EvidenceGap": EvidenceGap,
+        "EvidenceProducer": EvidenceProducer,
+        "EvidenceSource": EvidenceSource,
+        "ExecutionEnd": ExecutionEnd,
+        "ExecutionIdentity": ExecutionIdentity,
+        "ExecutionObservation": ExecutionObservation,
+        "ExecutionOutcome": ExecutionOutcome,
+        "ExecutionStart": ExecutionStart,
+        "FirmwareMeasurement": FirmwareMeasurement,
+        "FleetBoundary": FleetBoundary,
+        "FleetManifest": FleetManifest,
+        "FleetMember": FleetMember,
+        "FleetMemberStatus": FleetMemberStatus,
+        "FleetObservation": FleetObservation,
+        "LogicalDeviceIdentity": LogicalDeviceIdentity,
+        "PhysicalDeviceIdentity": PhysicalDeviceIdentity,
+        "ProviderEvidence": ProviderEvidence,
+        "ResetEpoch": ResetEpoch,
+        "RuntimeMeasurement": RuntimeMeasurement,
+        "SignatureEnvelope": SignatureEnvelope,
+        "TopologyLink": TopologyLink,
+        "TopologyNode": TopologyNode,
+        "TopologySnapshot": TopologySnapshot,
+        "VSTD3Receipt": VSTD3Receipt,
+        "VerificationState": VerificationState,
+        "WorkloadIdentity": WorkloadIdentity,
+    }
+
+
+def _split_top_level(text: str, sep: str) -> list[str]:
+    parts: list[str] = []
+    depth = 0
+    start = 0
+    for index, char in enumerate(text):
+        if char == "[":
+            depth += 1
+        elif char == "]":
+            depth -= 1
+            if depth < 0:
+                raise StrictDecodingError(f"malformed type annotation: {text!r}")
+        elif char == sep and depth == 0:
+            parts.append(text[start:index].strip())
+            start = index + 1
+    if depth != 0:
+        raise StrictDecodingError(f"unbalanced brackets in type annotation: {text!r}")
+    parts.append(text[start:].strip())
+    return parts
+
+
+def _parse_type_annotation(text: str, table: dict[str, Any]) -> Any:
+    """Parse a bounded type annotation string without invoking eval()."""
+    cleaned = text.strip()
+    if not cleaned:
+        raise StrictDecodingError("empty type annotation")
+    for forbidden in ("(", ")", ".", ";", "'", '"', "=", ":", "{", "}", "\n", "\r"):
+        if forbidden in cleaned:
+            if forbidden == "." and "..." in cleaned and cleaned.replace("...", "").find(".") == -1:
+                continue
+            raise StrictDecodingError(f"unsupported type annotation syntax: {text!r}")
+    union_parts = _split_top_level(cleaned, "|")
+    if len(union_parts) > 1:
+        if any(not item for item in union_parts):
+            raise StrictDecodingError(f"malformed union annotation: {text!r}")
+        members = tuple(_parse_type_annotation(item, table) for item in union_parts)
+        return Union[members]
+    if "[" in cleaned:
+        if not cleaned.endswith("]"):
+            raise StrictDecodingError(f"malformed generic annotation: {text!r}")
+        head_idx = cleaned.index("[")
+        head = cleaned[:head_idx].strip()
+        inner = cleaned[head_idx + 1 : -1].strip()
+        if not inner:
+            raise StrictDecodingError(f"empty generic arguments: {text!r}")
+        raw_args = _split_top_level(inner, ",")
+        if any(not item for item in raw_args):
+            raise StrictDecodingError(f"malformed generic arguments: {text!r}")
+        if head == "tuple":
+            if len(raw_args) == 2 and raw_args[1] == "...":
+                return tuple[_parse_type_annotation(raw_args[0], table), ...]
+            return tuple[tuple(_parse_type_annotation(item, table) for item in raw_args)]
+        if head == "list":
+            if len(raw_args) != 1:
+                raise StrictDecodingError(f"list annotation requires one argument: {text!r}")
+            return list[_parse_type_annotation(raw_args[0], table)]
+        if head == "dict":
+            if len(raw_args) != 2:
+                raise StrictDecodingError(f"dict annotation requires two arguments: {text!r}")
+            return dict[_parse_type_annotation(raw_args[0], table), _parse_type_annotation(raw_args[1], table)]
+        if head == "Mapping":
+            if len(raw_args) != 2:
+                raise StrictDecodingError(f"Mapping annotation requires two arguments: {text!r}")
+            return Mapping[_parse_type_annotation(raw_args[0], table), _parse_type_annotation(raw_args[1], table)]
+        if head == "Optional":
+            if len(raw_args) != 1:
+                raise StrictDecodingError(f"Optional annotation requires one argument: {text!r}")
+            return Union[_parse_type_annotation(raw_args[0], table), type(None)]
+        if head == "Union":
+            return Union[tuple(_parse_type_annotation(item, table) for item in raw_args)]
+        raise StrictDecodingError(f"unsupported generic type {head!r} in {text!r}")
+    if cleaned.startswith("__") or cleaned.endswith("__"):
+        raise StrictDecodingError(f"unsupported identifier in type annotation: {text!r}")
+    if cleaned in table:
+        return table[cleaned]
+    raise StrictDecodingError(f"unregistered type in annotation: {text!r}")
+
+
+def resolve_dataclass_field_types(cls: type) -> dict[str, Any]:
+    """Resolve dataclass field annotations strictly without runtime eval()."""
+    if not is_dataclass(cls):
+        raise TypeError(f"{cls!r} is not a dataclass")
+    table = _hardware_type_table()
+    resolved: dict[str, Any] = {}
+    for item in fields(cls):
+        raw = item.type
+        if isinstance(raw, str):
+            resolved[item.name] = _parse_type_annotation(raw, table)
+        else:
+            resolved[item.name] = raw
+    return resolved
+
+
 def strict_decode(cls: type[T], payload: Mapping[str, Any]) -> T:
     """Decode a dataclass recursively and reject every unrecognized signed field."""
     if not is_dataclass(cls):
@@ -79,7 +284,7 @@ def strict_decode(cls: type[T], payload: Mapping[str, Any]) -> T:
     unknown = sorted(set(payload) - known)
     if unknown:
         raise StrictDecodingError(f"{cls.__name__} has unknown fields: {', '.join(unknown)}")
-    hints = get_type_hints(cls)
+    hints = resolve_dataclass_field_types(cls)
     kwargs: dict[str, Any] = {}
     for field in fields(cls):
         if field.name not in payload:

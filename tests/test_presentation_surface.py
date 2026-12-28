@@ -8,15 +8,25 @@ The public first impression is a checked repository surface."""
 
 from __future__ import annotations
 
+import enum
 from html.parser import HTMLParser
-import importlib.util
+import inspect
 import json
 from pathlib import Path
-import sys
 from urllib.parse import unquote
 
 import pytest
 import yaml
+
+from scripts import (
+    build_docs,
+    build_pages,
+    build_reference,
+    check_acronyms,
+    check_presentation,
+    check_terminology,
+    extract_release_notes,
+)
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,10 +36,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_reference_drift_check_compares_exact_bytes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, ending: bytes,
 ) -> None:
-    spec = importlib.util.spec_from_file_location("reference_byte_check", ROOT / "scripts/build_reference.py")
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = build_reference
     output = tmp_path / "reference.html"
     output.write_bytes(b"<p>reference</p>" + ending)
     monkeypatch.setattr(module, "OUTPUT", output)
@@ -40,10 +47,7 @@ def test_reference_drift_check_compares_exact_bytes(
 def test_reference_writer_retains_platform_neutral_bytes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    spec = importlib.util.spec_from_file_location("reference_byte_writer", ROOT / "scripts/build_reference.py")
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = build_reference
     output = tmp_path / "reference.html"
     monkeypatch.setattr(module, "ROOT", tmp_path)
     monkeypatch.setattr(module, "OUTPUT", output)
@@ -59,7 +63,7 @@ def test_artifact_first_experiment_distinguishes_implemented_mechanisms_from_hor
     assert "## Implemented bounded mechanisms" in document
     assert "## Remaining experimental work" in document
     implemented, remaining = document.split("## Remaining experimental work", 1)
-    for binding in ("VSTD-GRAPH-ASSURANCE-1", "recheck_assurance_log", "record_trust"):
+    for binding in ("verifier-graph-assurance-1", "recheck_assurance_log", "record_trust"):
         assert binding in implemented
     for horizon in ("domain-independent", "independent", "hidden-witness", "proof backends"):
         assert horizon in remaining
@@ -107,21 +111,36 @@ class _BuiltPageLinks(HTMLParser):
                 self.links.append(attributes[name])
 
 
+@pytest.mark.timeout(180)
 def test_professional_presentation_surface_has_no_drift() -> None:
-    path = ROOT / "scripts/check_presentation.py"
-    spec = importlib.util.spec_from_file_location("check_presentation", path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = check_presentation
     assert module.run() == []
 
 
-def test_acronym_gate_rejects_missing_and_late_first_use(tmp_path: Path) -> None:
-    path = ROOT / "scripts/check_acronyms.py"
-    spec = importlib.util.spec_from_file_location("check_acronyms_fixture", path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+def test_changelog_acronym_block_glosses_every_domain_mainstay() -> None:
+    """The changelog's acronym block is hand-maintained and no gate could see it.
+
+    ``scripts/check_acronyms.py`` only requires first-use expansion for terms that
+    are already registered in ``docs/ACRONYMS.md``, and that glossary registers no
+    domain name at all, so a mainstay missing from the block was invisible. Read
+    the roster from the catalogue at runtime rather than restating it here, so a
+    new domain cannot be added without its gloss.
+    """
+
+    from itertools import takewhile
+
+    from verifier.domains.catalog import CHECKS
+
+    lines = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8").splitlines()
+    block = " ".join(takewhile(lambda line: not line.startswith("## "), lines))
+    missing = sorted(name for name in CHECKS if f"({name})" not in block)
+    assert not missing, f"changelog acronym block does not gloss {missing}"
+
+
+def test_acronym_gate_rejects_missing_and_late_first_use(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    module = check_acronyms
 
     docs = tmp_path / "docs"
     docs.mkdir()
@@ -135,8 +154,8 @@ def test_acronym_gate_rejects_missing_and_late_first_use(tmp_path: Path) -> None
     )
     readme = tmp_path / "README.md"
     readme.write_text("# VSTD API\n\nVerifier Standard (VSTD).\n", encoding="utf-8")
-    module.ROOT = tmp_path
-    module.GLOSSARY = glossary
+    monkeypatch.setattr(module, "ROOT", tmp_path)
+    monkeypatch.setattr(module, "GLOSSARY", glossary)
 
     errors = module.validate_repo()
     assert any("VSTD appears before its expansion" in error for error in errors)
@@ -172,7 +191,7 @@ def test_acronym_gate_rejects_missing_and_late_first_use(tmp_path: Path) -> None
     )
     assert module.validate_repo() == []
 
-    # Compound definition masking (parent definition containing child acronym does not falsely require child):
+    # Compound definitions should not falsely require a child acronym.
     c_term = "SUB" + "TERM"
     p_term = "PAR" + "ENT"
     glossary.write_text(
@@ -191,12 +210,266 @@ def test_acronym_gate_rejects_missing_and_late_first_use(tmp_path: Path) -> None
     assert module.validate_repo() == []
 
 
+@pytest.fixture
+def registered_payload_paths(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> tuple[Path, Path]:
+    monkeypatch.setattr(check_acronyms, "ROOT", tmp_path)
+    runtime = tmp_path / "src" / "verifier" / "runtime"
+    runtime.mkdir(parents=True)
+    return runtime / "self_polish_native_cases.py", runtime / "fixture_recovery_inputs.py"
+
+
+def test_acronym_gate_ignores_generated_base85_payload_literals(
+        registered_payload_paths: tuple[Path, Path]) -> None:
+    module = check_acronyms
+    generated = registered_payload_paths[0]
+    generated.write_text(
+        '"""Readable module prose."""\n'
+        "_PAYLOAD_B85 = (\n"
+        "    b'noise-GB-ID-ML-PS-TS-VM'\n"
+        ")\n\n"
+        "def retained_code():\n"
+        "    return True\n",
+        encoding="utf-8",
+    )
+
+    readable = module._public_reader_text(generated)
+
+    assert "noise-GB-ID-ML-PS-TS-VM" not in readable
+    assert "Readable module prose." in readable
+    assert "def retained_code" in readable
+
+
+def _payload_terms() -> tuple[str, ...]:
+    # Assembled from fragments so this test file carries no pattern-visible
+    # occurrence of the registered terms it exercises.
+    return ("G" + "B", "I" + "R", "N" + "P", "T" + "S")
+
+
+def _payload_text() -> str:
+    return "+" + "+".join(_payload_terms()) + "+"
+
+
+def test_acronym_gate_ignores_fixture_ledger_inverse_payload(
+        registered_payload_paths: tuple[Path, Path]) -> None:
+    """The real fixture declaration shape must not flag encoded terms."""
+    module = check_acronyms
+    generated = registered_payload_paths[1]
+    generated.write_text(
+        '"""Fixture recovery inputs."""\n'
+        "_FIXTURE_LEDGER_INVERSE = (\n"
+        f"    b'{_payload_text()}'\n"
+        ")\n",
+        encoding="utf-8",
+    )
+
+    readable = module._public_reader_text(generated)
+
+    for term in _payload_terms():
+        assert module._term_pattern(term).search(readable) is None
+
+
+def test_acronym_gate_masks_payload_at_file_start(registered_payload_paths: tuple[Path, Path]) -> None:
+    module = check_acronyms
+    generated = registered_payload_paths[0]
+    generated.write_text(
+        "_PAYLOAD_B85 = (\n"
+        f"    b'{_payload_text()}'\n"
+        ")\n",
+        encoding="utf-8",
+    )
+
+    readable = module._public_reader_text(generated)
+
+    for term in _payload_terms():
+        assert module._term_pattern(term).search(readable) is None
+
+
+def test_acronym_gate_does_not_mask_marker_shaped_docstring(
+        registered_payload_paths: tuple[Path, Path]) -> None:
+    """Docstring text resembling the old text marker is prose, not a payload."""
+    module = check_acronyms
+    generated = registered_payload_paths[0]
+    generated.write_text(
+        '"""Example:\n'
+        "_PAYLOAD_B85 = (\n"
+        f"    b'{_payload_text()}'\n"
+        ")\n"
+        '"""\n',
+        encoding="utf-8",
+    )
+
+    readable = module._public_reader_text(generated)
+
+    assert _payload_text() in readable
+
+
+def test_acronym_gate_does_not_mask_malformed_or_nonliteral_payload(
+        registered_payload_paths: tuple[Path, Path]) -> None:
+    module = check_acronyms
+    malformed, nonliteral = registered_payload_paths
+    malformed.write_text(
+        "_PAYLOAD_B85 = (\n"
+        f"    b'{_payload_text()}'\n",
+        encoding="utf-8",
+    )
+    nonliteral.write_text(
+        f"_PAYLOAD_B85 = build_payload('{_payload_text()}')\n",
+        encoding="utf-8",
+    )
+
+    assert _payload_text() in module._public_reader_text(malformed)
+    assert _payload_text() in module._public_reader_text(nonliteral)
+
+
+def test_acronym_gate_flags_prose_around_payload_with_original_lines(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+        registered_payload_paths: tuple[Path, Path],
+) -> None:
+    """Terms in real prose beside a payload stay flagged at their true lines."""
+    module = check_acronyms
+    first_term = _payload_terms()[0]
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    glossary = docs / "ACRONYMS.md"
+    glossary.write_text(
+        "| Term | Expansion | Note |\n"
+        "|---|---|---|\n"
+        f"| `{first_term}` | gigabyte | storage |\n"
+        "| `VSTD` | Verifier Standard | standard |\n",
+        encoding="utf-8",
+    )
+    payload_file = registered_payload_paths[1]
+    payload_file.write_text(
+        '"""Verifier Standard (VSTD) module."""\n'
+        f"# {first_term} mentioned before the payload.\n"
+        "_FIXTURE_LEDGER_INVERSE = (\n"
+        f"    b'{_payload_text()}'\n"
+        ")\n"
+        f"# {first_term} mentioned after the payload.\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(module, "GLOSSARY", glossary)
+
+    errors = module.validate_repo()
+
+    assert any(f"{first_term} is not expanded" in error for error in errors)
+    for term in _payload_terms()[1:]:
+        assert not any(f"{term} is not expanded" in error for error in errors)
+
+    # A late expansion reports the first prose use at its original line,
+    # unaffected by the masked payload lines above it.
+    payload_file.write_text(
+        '"""Verifier Standard (VSTD) module."""\n'
+        f"# {first_term} mentioned before the payload.\n"
+        "_FIXTURE_LEDGER_INVERSE = (\n"
+        f"    b'{_payload_text()}'\n"
+        ")\n"
+        f"# gigabyte ({first_term}) expanded here.\n",
+        encoding="utf-8",
+    )
+    errors = module.validate_repo()
+    assert any(f"fixture_recovery_inputs.py:2: {first_term} appears before its expansion" in error for error in errors)
+
+
+def test_acronym_gate_keeps_comment_between_payload_literals(
+        registered_payload_paths: tuple[Path, Path]) -> None:
+    """A comment between concatenated literals is prose, not payload."""
+    module = check_acronyms
+    first_term = _payload_terms()[0]
+    generated = registered_payload_paths[0]
+    generated.write_text(
+        "_PAYLOAD_B85 = (\n"
+        f"    b'{_payload_text()}'  # {first_term} noted between literals\n"
+        f"    b'{_payload_text()}'\n"
+        ")\n",
+        encoding="utf-8",
+    )
+
+    readable = module._public_reader_text(generated)
+
+    assert f"# {first_term} noted between literals" in readable
+    assert _payload_text() not in readable
+
+
+def test_acronym_gate_does_not_mask_unrelated_b85_name(
+    registered_payload_paths: tuple[Path, Path],
+) -> None:
+    """Only known generated declarations are masked, not any ``*_B85`` name."""
+    module = check_acronyms
+    generated = registered_payload_paths[0]
+    generated.write_text(
+        "_UNRELATED_B85 = (\n"
+        f"    b'{_payload_text()}'\n"
+        ")\n",
+        encoding="utf-8",
+    )
+
+    readable = module._public_reader_text(generated)
+
+    assert _payload_text() in readable
+
+
+def test_acronym_gate_reports_first_use_after_payload_at_original_line(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+        registered_payload_paths: tuple[Path, Path],
+) -> None:
+    """A first use after a masked payload reports its true line number."""
+    module = check_acronyms
+    first_term = _payload_terms()[0]
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    glossary = docs / "ACRONYMS.md"
+    glossary.write_text(
+        "| Term | Expansion | Note |\n"
+        "|---|---|---|\n"
+        f"| `{first_term}` | gigabyte | storage |\n"
+        "| `VSTD` | Verifier Standard | standard |\n",
+        encoding="utf-8",
+    )
+    payload_file = registered_payload_paths[1]
+    payload_file.write_text(
+        '"""Verifier Standard (VSTD) module."""\n'
+        "_FIXTURE_LEDGER_INVERSE = (\n"
+        f"    b'{_payload_text()}'\n"
+        ")\n"
+        f"# {first_term} first used here.\n"
+        f"# gigabyte ({first_term}) expanded here.\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(module, "GLOSSARY", glossary)
+
+    errors = module.validate_repo()
+
+    assert any(f"fixture_recovery_inputs.py:5: {first_term} appears before its expansion" in error for error in errors)
+
+
+def test_acronym_gate_keeps_registered_name_at_wrong_path(
+    registered_payload_paths: tuple[Path, Path],
+) -> None:
+    known, wrong = registered_payload_paths
+    text = f"_PAYLOAD_B85 = b'{_payload_text()}'\n"
+    known.write_text(text, encoding="utf-8")
+    assert _payload_text() not in check_acronyms._public_reader_text(known)
+    for path in (wrong, known.with_name("unrelated.py")):
+        path.write_text(text, encoding="utf-8")
+        assert check_acronyms._public_reader_text(path) == text
+
+
+def test_acronym_gate_keeps_columns_after_non_ascii_prefix(
+    registered_payload_paths: tuple[Path, Path],
+) -> None:
+    known = registered_payload_paths[0]
+    before = 'label = "é"; _PAYLOAD_B85 = '
+    literal = f"b'{_payload_text()}'"
+    after = f'; note = "{_payload_terms()[0]}"\n'
+    known.write_text(before + literal + after, encoding="utf-8")
+    assert check_acronyms._public_reader_text(known) == before + " " * len(literal) + after
+
+
 def test_terminology_gate_rejects_interchangeable_structural_terms() -> None:
-    path = ROOT / "scripts/check_terminology.py"
-    spec = importlib.util.spec_from_file_location("check_terminology_fixture", path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = check_terminology
 
     ambiguous = "Graph level 3 depends on lower-layer conformance."
     labels = [label for label, _line in module.terminology_violations(ambiguous)]
@@ -208,11 +481,7 @@ def test_terminology_gate_rejects_interchangeable_structural_terms() -> None:
 
 
 def test_public_boundary_catches_private_coordinates_without_naming_them() -> None:
-    path = ROOT / "scripts" / "check_presentation.py"
-    spec = importlib.util.spec_from_file_location("check_presentation_boundaries", path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = check_presentation
 
     drive_path = "E:" + "\\" + "private-workspace" + "\\" + "plan.md"
     private_locator = "evaluator" + "-vault://artifact"
@@ -227,12 +496,7 @@ def test_public_boundary_catches_private_coordinates_without_naming_them() -> No
 def test_absent_model_suffix_never_enters_the_greedy_filename_search(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    spec = importlib.util.spec_from_file_location(
-        "check_presentation_short_circuit", ROOT / "scripts/check_presentation.py"
-    )
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = check_presentation
 
     class UnexpectedSearch:
         def search(self, text: str) -> None:
@@ -254,12 +518,7 @@ def test_absent_model_suffix_never_enters_the_greedy_filename_search(
 
 
 def test_boundary_prefilter_preserves_original_matches_and_offsets() -> None:
-    spec = importlib.util.spec_from_file_location(
-        "check_presentation_match_equivalence", ROOT / "scripts/check_presentation.py"
-    )
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = check_presentation
     suffix = "." + "gguf"
     prefixes = ("", "model", "-model", "é", "λ", "_", ".", "/", "\\", "line\nmodel", "a-" * 32)
     endings = ("", suffix, suffix.upper(), suffix + ".next", suffix + "x", suffix + "é", suffix + "_", suffix + "\u0301", suffix + "\n")
@@ -285,12 +544,7 @@ def test_boundary_prefilter_preserves_original_matches_and_offsets() -> None:
 def test_prefilter_preserves_file_line_reporting_and_fixture_inclusion(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    spec = importlib.util.spec_from_file_location(
-        "check_presentation_file_prefilter", ROOT / "scripts/check_presentation.py"
-    )
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = check_presentation
     public_files = set(module._public_files())
     assert ROOT / "tests/fixtures/formation-interoperability-corpus.json" in public_files
     assert ROOT / "tests/fixtures/formation-receipt-corpus.json" in public_files
@@ -304,11 +558,7 @@ def test_prefilter_preserves_file_line_reporting_and_fixture_inclusion(
 
 
 def test_maturity_table_requires_each_major_surface_and_explicit_conformance() -> None:
-    path = ROOT / "scripts" / "check_presentation.py"
-    spec = importlib.util.spec_from_file_location("check_presentation_maturity", path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = check_presentation
 
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert module.maturity_table_violations(readme) == []
@@ -318,14 +568,14 @@ def test_maturity_table_requires_each_major_surface_and_explicit_conformance() -
         "## Current maturity"
     )
 
-    combined = readme.replace("| VSTD-Graph-3 |", "| VSTD-Graph-2 |", 1)
+    combined = readme.replace("| GRAPH-3 |", "| GRAPH-2 |", 1)
     errors = module.maturity_table_violations(combined)
-    assert any("VSTD-Graph-2" in error and "observed 2" in error for error in errors)
-    assert any("VSTD-Graph-3" in error and "observed 0" in error for error in errors)
+    assert any("GRAPH-2" in error and "observed 2" in error for error in errors)
+    assert any("GRAPH-3" in error and "observed 0" in error for error in errors)
 
 
 def test_artifact_state_vocabulary_is_process_bound_and_unambiguous() -> None:
-    ladder = (ROOT / "standard" / "LADDER.md").read_text(encoding="utf-8")
+    ladder = (ROOT / "src/verifier/standard" / "LADDER.md").read_text(encoding="utf-8")
     humans = (ROOT / "HUMANS.md").read_text(encoding="utf-8")
     agents = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
     architecture = (ROOT / "docs" / "ARCHITECTURE.md").read_text(encoding="utf-8")
@@ -343,7 +593,7 @@ def test_artifact_state_vocabulary_is_process_bound_and_unambiguous() -> None:
 
 
 def test_standard_orients_readers_before_formal_terminology() -> None:
-    ladder = (ROOT / "standard" / "LADDER.md").read_text(encoding="utf-8")
+    ladder = (ROOT / "src/verifier/standard" / "LADDER.md").read_text(encoding="utf-8")
     orientation = ladder.index("### Read this first:")
     terminology = ladder.index("### Terminology contract")
     assert orientation < terminology
@@ -374,11 +624,7 @@ def test_object_receipts_use_full_ladder_identifiers() -> None:
 
 
 def test_long_lived_docs_reject_transient_time_state() -> None:
-    path = ROOT / "scripts" / "check_presentation.py"
-    spec = importlib.util.spec_from_file_location("check_presentation_time", path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = check_presentation
 
     assert module.transient_time_status_violations("TIME.md is CLEAR today")
     assert module.transient_time_status_violations("TIME == OPEN")
@@ -388,11 +634,7 @@ def test_long_lived_docs_reject_transient_time_state() -> None:
 
 
 def test_lineage_claim_gate_rejects_causal_upgrades_without_blocking_boundaries() -> None:
-    path = ROOT / "scripts" / "check_presentation.py"
-    spec = importlib.util.spec_from_file_location("check_presentation_lineage", path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = check_presentation
 
     causal_lineage = "causal" + " lineage"
     causal_ancestors = "causal" + " ancestors"
@@ -413,11 +655,7 @@ def test_lineage_claim_gate_rejects_causal_upgrades_without_blocking_boundaries(
 
 
 def test_pages_artifact_serves_every_canonical_schema_id(tmp_path: Path) -> None:
-    path = ROOT / "scripts/build_pages.py"
-    spec = importlib.util.spec_from_file_location("build_pages", path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = build_pages
 
     output = tmp_path / "site"
     copied = module.build(output, source_ref="test-commit")
@@ -435,20 +673,22 @@ def test_pages_artifact_serves_every_canonical_schema_id(tmp_path: Path) -> None
     )
     assert coordinate == {
         "canonical_base_url": "https://timelordraps.github.io/verifier/",
-        "documentation_version": "1.5.0",
+        "documentation_version": "2.0.0",
         "normative_source": "standard/",
-        "release_state": "RELEASED",
+        "release_state": "UNRELEASED_CANDIDATE",
         "schema_version": 1,
         "source_ref": "test-commit",
     }
     for page in (output / "index.html", output / "guides.html"):
         text = page.read_text(encoding="utf-8")
-        assert "released 2026-09-18" in text
-        assert "unreleased candidate" not in text.lower()
+        assert "v2.0.0 candidate source" in text
+        assert "1.5.0" in text
+        assert text.index("v2.0.0 candidate source") < text.index("1.5.0")
+        assert "not a published package" in text or "not yet published as a" in text
     sources = sorted(
         (
             *ROOT.joinpath("receipts/schema").glob("*.json"),
-            *ROOT.joinpath("standard/schemas").glob("*.json"),
+            *ROOT.joinpath("src/verifier/schemas").glob("*.json"),
         ),
         key=lambda path: path.name,
     )
@@ -463,15 +703,7 @@ def test_pages_artifact_serves_every_canonical_schema_id(tmp_path: Path) -> None
 def test_every_declared_document_is_rendered_with_source_aware_navigation(
     tmp_path: Path,
 ) -> None:
-    path = ROOT / "scripts/build_docs.py"
-    spec = importlib.util.spec_from_file_location("build_docs_coverage", path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module
-    try:
-        spec.loader.exec_module(module)
-    finally:
-        sys.modules.pop(spec.name, None)
+    module = build_docs
 
     output = tmp_path / "site"
     output.mkdir()
@@ -508,7 +740,7 @@ def test_every_declared_document_is_rendered_with_source_aware_navigation(
         "github.com/TimeLordRaps/verifier/blob/main/docs/CONCEPTS_AND_PRECEDENTS.md"
         not in ladder
     )
-    assert "/blob/test-commit/standard/LADDER.md" in ladder
+    assert "/blob/test-commit/src/verifier/standard/LADDER.md" in ladder
     assert "without changing its status" in ladder
     assert "Evidence for one closure coordinate never supplies evidence for another." in ladder
     assert "An <code>UNKNOWN</code> is never a pass" in ladder
@@ -570,11 +802,7 @@ def test_generated_api_reference_has_documented_supported_exports() -> None:
 
 
 def test_assembled_site_has_no_broken_internal_navigation(tmp_path: Path) -> None:
-    path = ROOT / "scripts/build_pages.py"
-    spec = importlib.util.spec_from_file_location("build_pages_links", path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = build_pages
 
     output = tmp_path / "site"
     module.build(output, source_ref="test-commit")
@@ -608,6 +836,9 @@ def test_guides_keep_repository_documentation_inside_the_site() -> None:
     assert 'href="project/ROADMAP.html"' in guides
     assert "github.com/TimeLordRaps/verifier/blob/main/docs/" not in guides
     assert "github.com/TimeLordRaps/verifier/blob/main/standard/" not in guides
+    assert (
+        "github.com/TimeLordRaps/verifier/blob/main/src/verifier/standard/" not in guides
+    )
 
 
 def test_pages_output_does_not_invalidate_exact_checkout_binding() -> None:
@@ -655,6 +886,19 @@ def test_conformance_gate_requires_real_scitt_cose_integration() -> None:
     assert "import cbor2, cryptography, scitt_cose" in steps
     assert "tests/test_scitt_crypto_example.py" in steps
     assert "scitt-crypto" in jobs["conformance-gate"]["needs"]
+
+
+def test_conformance_gate_requires_real_logits_constraints_integration() -> None:
+    workflow = yaml.safe_load(
+        (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    )
+    jobs = workflow["jobs"]
+    logits_job = jobs["logits-constraints"]
+    steps = "\n".join(str(step.get("run", "")) for step in logits_job["steps"])
+    assert 'pip install --extra-index-url https://download.pytorch.org/whl/cpu ".[test,constraints]" transformers' in steps
+    assert "import llguidance, torch, transformers" in steps
+    assert "tests/test_logits_constraint_kernel.py" in steps
+    assert "logits-constraints" in jobs["conformance-gate"]["needs"]
 
 
 def test_installed_wheel_smoke_exercises_supported_surface_analysis() -> None:
@@ -759,7 +1003,23 @@ def test_branch_coverage_is_retained_without_a_global_threshold() -> None:
     skip_evidence_name = (
         "coverage-tests-${{ github.run_id }}-${{ github.run_attempt }}-python-3.12"
     )
-    assert uploads[skip_evidence_name]["with"]["path"] == "coverage-tests.xml"
+    runner_report = '"$RUNNER_TEMP/coverage-tests.xml"'
+    boundary = next(
+        step for step in coverage["steps"] if step.get("id") == "coverage-evidence-boundary"
+    )
+    skip_summary = next(
+        step for step in coverage["steps"] if "scripts/summarize_test_skips.py" in step.get("run", "")
+    )
+    upload = uploads[skip_evidence_name]
+    assert f"--junitxml={runner_report}" in commands
+    assert f"python scripts/check_release_boundary.py {runner_report}" == boundary["run"]
+    assert boundary["if"] == "always()"
+    assert f"python scripts/summarize_test_skips.py {runner_report}" in skip_summary["run"]
+    assert skip_summary["if"] == upload["if"] == (
+        "always() && steps.coverage-evidence-boundary.outcome == 'success'"
+    )
+    assert upload["with"]["path"] == "${{ runner.temp }}/coverage-tests.xml"
+    assert upload["with"]["if-no-files-found"] == "error"
     assert set(uploads["branch-coverage-python-3.12"]["with"]["path"].splitlines()) == {
         "coverage.json",
         "coverage.xml",
@@ -785,7 +1045,7 @@ def test_cross_platform_comparability_uses_three_native_operating_systems() -> N
         for item in observation["strategy"]["matrix"]["include"]
     }
     assert runner_platforms == {
-        ("ubuntu-latest", "Linux"),
+        ("ubuntu-24.04", "Linux"),
         ("windows-latest", "Windows"),
         ("macos-15-intel", "Darwin"),
     }
@@ -795,12 +1055,21 @@ def test_cross_platform_comparability_uses_three_native_operating_systems() -> N
         if str(step.get("uses", "")).startswith("actions/setup-python@")
     )
     assert observation_setup["with"]["python-version"] == "3.12.10"
+    assert observation["needs"] == ["release-integrity"]
+    download = next(
+        step for step in observation["steps"]
+        if str(step.get("uses", "")).startswith("actions/download-artifact@")
+    )
+    assert download["with"]["name"] == "release-integrity-ubuntu-latest"
     observation_commands = "\n".join(
         str(step.get("run", "")) for step in observation["steps"]
     )
     assert "platform.system()" in observation_commands
     assert "vstd validate" in observation_commands
     assert "vstd reproduce" in observation_commands
+    assert "dist/platform-install" in observation_commands
+    assert "python -m pip install ." not in observation_commands
+    assert "git status --porcelain" in observation_commands
 
     aggregate = jobs["platform-comparability"]
     aggregate_commands = "\n".join(
@@ -851,7 +1120,7 @@ def test_portable_python_contracts_cover_x64_and_arm64_platforms() -> None:
     assert "python -u -m pytest -vv -s --durations=10 --timeout=60" in commands
     assert "tests/test_" not in commands
     assert "platform-environment.json" in commands
-    assert "--junitxml=platform-contracts.xml" in commands
+    assert '--junitxml="${{ runner.temp }}/platform-contracts.xml"' in commands
     assert commands.index("write(json.dumps(observed") < commands.index("assert actual")
     assert contracts["steps"].index(
         next(
@@ -885,8 +1154,8 @@ def test_portable_python_contracts_cover_x64_and_arm64_platforms() -> None:
         if "upload-artifact@" in str(step.get("uses", ""))
     )
     assert set(upload["with"]["path"].splitlines()) == {
-        "platform-environment.json",
-        "platform-contracts.xml",
+        "${{ runner.temp }}/platform-environment.json",
+        "${{ runner.temp }}/platform-contracts.xml",
     }
     assert upload["with"]["if-no-files-found"] == "error"
     assert upload["if"] == (
@@ -901,11 +1170,7 @@ def test_portable_python_contracts_cover_x64_and_arm64_platforms() -> None:
 
 
 def test_pages_builder_refuses_to_merge_into_existing_content(tmp_path: Path) -> None:
-    path = ROOT / "scripts/build_pages.py"
-    spec = importlib.util.spec_from_file_location("build_pages_safety", path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = build_pages
 
     output = tmp_path / "site"
     output.mkdir()
@@ -923,11 +1188,7 @@ def test_pages_builder_refuses_to_merge_into_existing_content(tmp_path: Path) ->
 def test_generated_reference_covers_commands_and_top_level_exports() -> None:
     """The docs tab is generated and must list its declared live surface."""
 
-    path = ROOT / "scripts/build_reference.py"
-    spec = importlib.util.spec_from_file_location("build_reference_coverage", path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = build_reference
 
     page = (ROOT / "docs/reference.html").read_text(encoding="utf-8")
     assert page == module.render()
@@ -957,6 +1218,225 @@ def test_generated_reference_covers_commands_and_top_level_exports() -> None:
     assert "Monotone reproduction-fidelity states" in page
 
 
+def test_generated_reference_projects_numeric_polish_tier_arguments_exactly() -> None:
+    """Numeric polish dispatch must publish its real parser, not help-only stubs."""
+
+    expected = {
+        "0": (
+            "--source-root",
+            "--manifest",
+            "--json",
+            "--manifest-refresh",
+            "--manifest-refresh-journal",
+            "--manifest-review-policy",
+        ),
+        "1": (
+            "--union-authority",
+            "--union-contributions",
+            "--union-authority-digest",
+            "--application-authority-assessment",
+            "--application-authority-assessment-digest",
+            "--complete-tier-ledger",
+            "--complete-tier-ledger-digest",
+            "--complete-self-representation",
+            "--complete-self-representation-digest",
+            "--source-root",
+            "--native-specimens",
+            "--cancelled",
+            "--complete-tier-evidence-manifest",
+            "--complete-tier-evidence-manifest-digest",
+            "--evidence-replay-mechanism-digest",
+            "--json",
+                "--manifest-refresh",
+                "--manifest-refresh-journal",
+                "--manifest-review-policy",
+                "--worker-authority",
+                "--worker-authority-digest",
+            "--package-graph",
+            "--package-obligation-cards",
+            "--package-obligation-manifest",
+            "--package-obligation-manifest-digest",
+            "--package-obligation-reasons",
+            "--package-obligation-reasons-digest",
+                "--package-owner-policy",
+                "--package-owner-policy-digest",
+                "--package-owner-decisions",
+                "--package-owner-decisions-digest",
+            "--selection-digest",
+            "--candidate-estate-repository",
+            "--candidate-estate-revision",
+            "--candidate-estate-digest",
+            "--candidate-estate-applicability-ledger",
+            "--candidate-estate-applicability-ledger-digest",
+            "--candidate-estate-authority-policy",
+            "--candidate-estate-authority-policy-digest",
+            "--candidate-estate-authority-receipt",
+            "--candidate-estate-authority-receipt-digest",
+            "--candidate-estate-authority-mechanism-digest",
+            "--candidate-estate-authority-operation-revision-digest",
+            "--candidate-estate-authority-instruction-revision-digest",
+            "--candidate-estate-authority-context-revision-digest",
+            "--candidate-estate-authority-subject-digest",
+            "--candidate-estate-authority-evaluation-time",
+            "--candidate-estate-authority-minimum-status-sequence",
+            "--candidate-estate-evidence-manifest",
+            "--candidate-estate-evidence-manifest-digest",
+            "--candidate-estate-evidence-mechanism-digest",
+            "--candidate-estate-evidence-selection",
+            "--candidate-estate-evidence-artifact",
+        ),
+        "2": (
+            "--union-authority",
+            "--union-contributions",
+            "--union-authority-digest",
+            "--application-authority-assessment",
+            "--application-authority-assessment-digest",
+            "--complete-tier-ledger",
+            "--complete-tier-ledger-digest",
+            "--complete-self-representation",
+            "--complete-self-representation-digest",
+            "--source-root",
+            "--native-specimens",
+            "--cancelled",
+            "--complete-tier-evidence-manifest",
+            "--complete-tier-evidence-manifest-digest",
+            "--evidence-replay-mechanism-digest",
+            "--json",
+                "--manifest-refresh",
+                "--manifest-refresh-journal",
+                "--manifest-review-policy",
+                "--worker-authority",
+                "--worker-authority-digest",
+            "--tier1-report",
+            "--tier1-report-digest",
+            "--progression-selection",
+            "--bundle",
+            "--policy",
+            "--artifacts",
+            "--progression-selection-digest",
+            "--progression-mechanism-digest",
+        ),
+        "3": (
+            "--source-root",
+            "--cancelled",
+            "--json",
+            "--native-specimens",
+            "--manifest-refresh",
+            "--manifest-refresh-journal",
+            "--manifest-review-policy",
+            "--worker-authority",
+            "--worker-authority-digest",
+        ),
+    }
+
+    module = build_reference
+    page = module.render()
+
+    from verifier.runtime.self_polish_tiers import build_self_polish_tier_parser
+
+    projected = {
+        str(command["prog"]).rsplit(" ", 1)[-1]: tuple(
+            argument["name"] for argument in command["arguments"]
+        )
+        for command in module._walk(build_self_polish_tier_parser())
+        if str(command["prog"]) in {
+            "vstd polish 0", "vstd polish 1", "vstd polish 2", "vstd polish 3"
+        }
+    }
+    assert projected == expected
+    commands = module._cli_commands()
+    progs = [str(command["prog"]) for command in commands]
+    assert len(progs) == len(set(progs)) == 125
+
+    for tier, names in expected.items():
+        article = page.split(f'id="cli-vstd-polish-{tier}"', 1)[1].split(
+            "</article>", 1
+        )[0]
+        assert "No arguments" not in article
+        rendered_names = tuple(
+            row.split("</code>", 1)[0]
+            for row in article.split("<tr><td><code>")[1:]
+        )
+        assert rendered_names == names
+
+
+@pytest.mark.parametrize(
+    ("public_progs", "tier_progs", "message"),
+    (
+        (("vstd polish 1",),
+         ("vstd polish 0", "vstd polish 1", "vstd polish 2", "vstd polish 3"),
+         "missing public command targets"),
+        (("vstd polish 0", "vstd polish 1", "vstd polish 2", "vstd polish 3", "vstd polish 1"),
+         ("vstd polish 0", "vstd polish 1", "vstd polish 2", "vstd polish 3"),
+         "duplicate public command target"),
+        (("vstd polish 0", "vstd polish 1", "vstd polish 2", "vstd polish 3"),
+         ("vstd polish 1",),
+         "missing tier parser targets"),
+        (("vstd polish 0", "vstd polish 1", "vstd polish 2", "vstd polish 3"),
+         ("vstd polish 0", "vstd polish 1", "vstd polish 2", "vstd polish 3", "vstd polish 2"),
+         "duplicate tier parser target"),
+    ),
+)
+def test_numeric_polish_reference_projection_fails_closed(
+    public_progs: tuple[str, ...], tier_progs: tuple[str, ...], message: str,
+) -> None:
+    module = build_reference
+    public_commands = [
+        {"prog": prog, "help": "stub", "arguments": []} for prog in public_progs
+    ]
+    tier_commands = [
+        {
+            "prog": prog,
+            "help": "tier",
+            "arguments": [{"name": "--example"}],
+        }
+        for prog in tier_progs
+    ]
+    with pytest.raises(module.ReferenceBuildError, match=message):
+        module._replace_numeric_polish_stubs(public_commands, tier_commands)
+
+
+def test_generated_reference_explains_every_public_class_member() -> None:
+    """A public class member needs a reachable entry and a source-grounded summary."""
+    import verifier
+
+    page = (ROOT / "docs/reference.html").read_text(encoding="utf-8")
+    missing = []
+    for export_name in verifier.__all__:
+        value = getattr(verifier, export_name)
+        if not inspect.isclass(value) or issubclass(value, enum.Enum):
+            continue
+        for member_name, member in inspect.getmembers(value):
+            if member_name.startswith("_"):
+                continue
+            if not (inspect.isfunction(member) or inspect.ismethod(member)
+                    or isinstance(member, property)):
+                continue
+            anchor = f'id="api-{export_name}.{member_name}"'
+            if anchor not in page:
+                missing.append(f"{export_name}.{member_name}")
+    assert not missing, f"reference omits public class members: {missing}"
+    assert "No method docstring is declared." not in page
+    assert "No public member docstring is declared." not in page
+
+
+def test_generated_reference_rejects_stale_member_summary(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A summary detached from the public source surface must fail the build."""
+    module = build_reference
+
+    summaries = json.loads((ROOT / "docs/API_MEMBER_SUMMARIES.json").read_text(encoding="utf-8"))
+    source = "src/verifier/core/evidence.py"
+    summaries["source_files"][source]["EvidenceStore.not_a_public_method"] = "Stale description."
+    candidate = tmp_path / "member_summaries.json"
+    candidate.write_text(json.dumps(summaries), encoding="utf-8")
+    monkeypatch.setattr(module, "MEMBER_SUMMARIES", candidate)
+
+    with pytest.raises(module.ReferenceBuildError, match="unused member summaries"):
+        module._api_section()
+
+
 @pytest.mark.parametrize(
     ("docstring", "expected"),
     (
@@ -971,12 +1451,7 @@ def test_generated_enum_summary_is_interpreter_independent(
 ) -> None:
     from verifier import InteractionMode
 
-    spec = importlib.util.spec_from_file_location(
-        "build_reference_enum", ROOT / "scripts/build_reference.py"
-    )
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = build_reference
     monkeypatch.setattr(InteractionMode, "__doc__", docstring)
     entry = module._api_section().split('id="api-InteractionMode"', 1)[1].split(
         "</article>", 1
@@ -986,11 +1461,7 @@ def test_generated_enum_summary_is_interpreter_independent(
 
 
 def test_generated_reference_coordinate_is_release_aware() -> None:
-    path = ROOT / "scripts/build_reference.py"
-    spec = importlib.util.spec_from_file_location("build_reference_coordinate", path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = build_reference
 
     assert module._source_coordinate(
         "1.3.0",
@@ -1003,17 +1474,13 @@ def test_generated_reference_coordinate_is_release_aware() -> None:
 
 
 def test_pages_coordinate_distinguishes_released_base_from_descendant_source(
-    tmp_path: Path,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    path = ROOT / "scripts/build_pages.py"
-    spec = importlib.util.spec_from_file_location("build_pages_coordinate", path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = build_pages
     (tmp_path / "pyproject.toml").write_text(
         '[project]\nversion = "1.3.0"\n', encoding="utf-8"
     )
-    module.ROOT = tmp_path
+    monkeypatch.setattr(module, "ROOT", tmp_path)
 
     changelog = tmp_path / "CHANGELOG.md"
     changelog.write_text(
@@ -1046,11 +1513,7 @@ def test_pages_coordinate_distinguishes_released_base_from_descendant_source(
 
 
 def test_post_release_clarification_does_not_rewrite_v130_release_notes() -> None:
-    path = ROOT / "scripts/extract_release_notes.py"
-    spec = importlib.util.spec_from_file_location("release_notes_presentation", path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = extract_release_notes
 
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     unreleased, _released = changelog.split("## 1.3.0 - 2026-09-08", 1)
@@ -1068,13 +1531,9 @@ def test_post_release_clarification_does_not_rewrite_v130_release_notes() -> Non
 
 
 def test_presentation_version_gate_rejects_published_candidate_language(
-    tmp_path: Path,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    path = ROOT / "scripts/check_presentation.py"
-    spec = importlib.util.spec_from_file_location("check_presentation_release", path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = check_presentation
 
     (tmp_path / "src/verifier").mkdir(parents=True)
     (tmp_path / "pyproject.toml").write_text(
@@ -1120,7 +1579,7 @@ def test_presentation_version_gate_rejects_published_candidate_language(
             "https://github.com/TimeLordRaps/verifier/releases/tag/v1.3.0\n",
             encoding="utf-8",
         )
-    module.ROOT = tmp_path
+    monkeypatch.setattr(module, "ROOT", tmp_path)
 
     errors: list[str] = []
     module.check_versions(errors)
@@ -1153,21 +1612,44 @@ def test_presentation_version_gate_rejects_published_candidate_language(
     assert "README.md source coordinate must declare 'At the version 1.3.0 source coordinate'" in errors
 
 
-def test_generated_reference_detects_drift() -> None:
-    path = ROOT / "scripts/build_reference.py"
-    spec = importlib.util.spec_from_file_location("build_reference_drift", path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-
-    module.PIPELINE = ((
+def test_generated_reference_detects_drift(monkeypatch: pytest.MonkeyPatch) -> None:
+    module = build_reference
+    monkeypatch.setattr(module, "PIPELINE", ((
         "vstd ghost",
         "A command that no longer exists.",
         ("verifier.core.run:not_a_real_entry_point",),
-    ),)
+    ),))
     try:
         module.render()
     except module.ReferenceBuildError:
         pass
     else:
         raise AssertionError("reference build published a missing pipeline entry point")
+
+
+def test_generated_reference_ignores_ci_run_environment(monkeypatch) -> None:
+    """Hosted runner identity must not become a committed command-line interface (CLI) default."""
+    module = build_reference
+
+    for key, value in {
+        "GITHUB_WORKFLOW": "repository-checks",
+        "GITHUB_RUN_ID": "36331256722",
+        "GITHUB_RUN_NUMBER": "223",
+        "GITHUB_JOB": "base",
+        "GITHUB_ACTOR": "test-actor",
+        "GITHUB_SHA": "f" * 40,
+        "GITHUB_REF": "refs/pull/53/merge",
+        "GITHUB_EVENT_NAME": "pull_request",
+    }.items():
+        monkeypatch.setenv(key, value)
+
+    from verifier.runtime.public_cli import build_parser
+
+    attest = next(command for command in module._walk(build_parser())
+                  if command["prog"] == "vstd gate attest")
+    run_id = next(argument for argument in attest["arguments"]
+                  if argument["name"] == "--run-id")
+    assert run_id["default"] == "36331256722"
+
+    page = (ROOT / "docs/reference.html").read_text(encoding="utf-8")
+    assert module.render() == page
