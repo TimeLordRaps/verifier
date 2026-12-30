@@ -1325,3 +1325,44 @@ def test_worker_boundary_check_flags_each_capability_the_review_excluded(
         added: str, expected: str) -> None:
     source = (ROOT / WORKER_RELATIVE).read_text(encoding="utf-8")
     assert expected in worker_boundary_violations(added + source)
+
+
+def test_parse_python_skips_ast_digest_without_launches_and_caches_unchanged_bytes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    digest_calls = 0
+    parse_calls = 0
+    real_digest = harness._ast_digest
+    real_parse = ast.parse
+
+    def spy_digest(node: ast.AST) -> str:
+        nonlocal digest_calls
+        digest_calls += 1
+        return real_digest(node)
+
+    def spy_parse(*args, **kwargs):
+        nonlocal parse_calls
+        parse_calls += 1
+        return real_parse(*args, **kwargs)
+
+    monkeypatch.setattr(harness, "_ast_digest", spy_digest)
+    monkeypatch.setattr(ast, "parse", spy_parse)
+
+    benign = b"VALUE = 1\ndef helper():\n    return VALUE\n"
+    launches, issues, tree = harness._parse_python(benign, "pkg/benign.py", need_tree=False)
+    assert launches == [] and issues == [] and tree is None
+    assert digest_calls == 0 and parse_calls == 1
+
+    # Second call with identical bytes hits cache without reparsing.
+    launches2, issues2, tree2 = harness._parse_python(benign, "pkg/benign.py", need_tree=False)
+    assert launches2 == launches and issues2 == issues and tree2 is None
+    assert digest_calls == 0 and parse_calls == 1
+
+    # Edited bytes must reparse and detect a launch.
+    launcher = b"import subprocess\nsubprocess.run(['echo'])\n"
+    launches3, issues3, _ = harness._parse_python(launcher, "pkg/benign.py", need_tree=False)
+    assert len(launches3) == 1 and issues3 == []
+    assert digest_calls == 1 and parse_calls == 2
+    launches3[0]["path"] = "mutated"
+    launches4, _, _ = harness._parse_python(launcher, "pkg/benign.py", need_tree=False)
+    assert launches4[0]["path"] == "pkg/benign.py"

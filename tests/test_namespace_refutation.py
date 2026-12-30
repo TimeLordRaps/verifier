@@ -1561,3 +1561,40 @@ def test_data_path_definition_is_shared_with_the_scan():
         assert nr.is_data_path(path) and nr._language_of(path) == "data", path
     for path in ("a.py", "a.mjs", "a.rs", "Makefile", "a.yml"):
         assert not nr.is_data_path(path), path
+
+
+def test_ascii_normalization_matches_unicodedata_for_every_ascii_char():
+    import unicodedata
+
+    sample = "".join(chr(i) for i in range(128))
+    assert all(unicodedata.category(ch) != "Cf" for ch in sample)
+    assert unicodedata.normalize(nr._IDENTIFIER_NORMALIZATION, sample) == sample
+    assert nr._normalized_for_scan(sample) == sample
+
+
+def test_identifier_pattern_reuses_compiled_regex():
+    ids = frozenset({"alpha_beta", "gamma"})
+    first = nr._identifier_pattern(ids)
+    second = nr._identifier_pattern(ids)
+    assert first is second
+
+
+def test_census_memo_reuses_boundary_reference_scan_and_isolates_custom_closures(monkeypatch):
+    memo: dict = {}
+    census, read = _census({OWNED: LEDGER_BENIGN})
+    _assert_bounded(_judge(census, read, kind="LEDGER", memo=memo))
+    assert ("ref", "LEDGER", nr._CLOSURES["LEDGER"].identifiers, OWNED, census[OWNED]) in memo
+
+    custom = nr.Closure(
+        closure_id="test.custom",
+        kind="LEDGER",
+        identifiers=frozenset({"ledger_summary"}),
+        claim="Custom test closure.",
+    )
+    hit = nr._scan_boundary_references(
+        custom,
+        [(OWNED, LEDGER_BENIGN.decode("utf-8"))],
+        memo=memo,
+        digests={OWNED: census[OWNED]},
+    )
+    assert hit[0] == nr.CLOSURE_FAIL and hit[1] == nr.REFERENCE_CODE

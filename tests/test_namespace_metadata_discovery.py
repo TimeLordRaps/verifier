@@ -125,3 +125,47 @@ def test_metadata_read_keeps_definitions_and_targeted_coverage_checks(tmp_path: 
     # global prerequisite even when this object is the focused selection.
     assert any(row["code"] == "NAMESPACE_SURFACE_UNCOVERED" and row["object_id"] is None
                for row in report["prerequisite_findings"])
+
+
+def test_python_surfaces_skips_markers_without_marker_name_and_keeps_markers_when_present(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from verifier.runtime import namespace_discovery as nd
+
+    calls = 0
+    real_markers = nd._markers
+
+    def spy_markers(node: ast.AST):
+        nonlocal calls
+        calls += 1
+        return real_markers(node)
+
+    monkeypatch.setattr(nd, "_markers", spy_markers)
+    plain = b"def alpha():\n    return 1\n"
+    surfaces_plain = nd._python_surfaces("plain.py", plain)
+    assert calls == 0
+    assert any(row["surface_id"] == "python:plain.py:alpha" for row in surfaces_plain)
+
+    marked = b'__vstd_kinds__ = ["LEDGER"]\ndef beta():\n    return 2\n'
+    surfaces_marked = nd._python_surfaces("marked.py", marked)
+    assert calls >= 1
+    assert any(row["source_kinds"] == ["LEDGER"] for row in surfaces_marked)
+
+
+def test_static_exec_surfaces_returns_early_without_module_exec(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from verifier.runtime import namespace_discovery as nd
+
+    walked = 0
+    real_walk = ast.walk
+
+    def spy_walk(node: ast.AST):
+        nonlocal walked
+        walked += 1
+        return real_walk(node)
+
+    monkeypatch.setattr(ast, "walk", spy_walk)
+    tree = ast.parse("def f():\n    return 1\n")
+    assert nd._static_exec_surfaces("a.py", tree) == ([], set())
+    assert walked == 0

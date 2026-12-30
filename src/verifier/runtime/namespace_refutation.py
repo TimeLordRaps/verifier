@@ -683,9 +683,20 @@ def _scan_boundary_references(closure: Closure, texts: list[tuple[str, str]], *,
     prepared = [(path, _remembered(memo, digests, "text", path, _normalized_for_scan, text))
                 for path, text in texts]
     for path, text in prepared:
-        match = pattern.search(text)
-        if match is not None:
-            return CLOSURE_FAIL, REFERENCE_CODE, (path + " references " + match.group(0))[:_MAX_DETAIL]
+        if memo is None or digests is None:
+            match = pattern.search(text)
+            detail = (path + " references " + match.group(0))[:_MAX_DETAIL] if match is not None else None
+        else:
+            ref_key = ("ref", closure.kind, closure.identifiers, path, digests[path])
+            if ref_key not in memo:
+                match = pattern.search(text)
+                memo[ref_key] = (
+                    (path + " references " + match.group(0))[:_MAX_DETAIL]
+                    if match is not None else None
+                )
+            detail = memo[ref_key]
+        if detail is not None:
+            return CLOSURE_FAIL, REFERENCE_CODE, detail
     for path, text in prepared:
         hit = _remembered(memo, digests, "gate", path, _gate_hit, path, text)
         if hit is not None:
@@ -784,18 +795,29 @@ def is_data_path(path: str) -> bool:
     return _language_of(path) == "data"
 
 
+_IDENTIFIER_PATTERN_CACHE: dict[frozenset[str], re.Pattern] = {}
+
+
 def _normalized_for_scan(text: str) -> str:
     """NFKC-normalize and drop format characters so spelling variants meet one scan."""
+    if text.isascii():
+        return text
     folded = unicodedata.normalize(_IDENTIFIER_NORMALIZATION, text)
     return "".join(char for char in folded if unicodedata.category(char) != _IDENTIFIER_STRIPPED_CATEGORY)
 
 
 def _identifier_pattern(identifiers: frozenset[str]) -> re.Pattern:
     """One variant-aware alternation over every identifier, so none is registry-first-only."""
+    pattern = _IDENTIFIER_PATTERN_CACHE.get(identifiers)
+    if pattern is not None:
+        return pattern
     alternatives = "|".join(
         _IDENTIFIER_WORD_JOIN.join(re.escape(word) for word in name.split("_"))
         for name in sorted(identifiers))
-    return re.compile(_IDENTIFIER_PREFIX + "(?:" + alternatives + ")" + _IDENTIFIER_SUFFIX, _IDENTIFIER_FLAGS)
+    pattern = re.compile(_IDENTIFIER_PREFIX + "(?:" + alternatives + ")" + _IDENTIFIER_SUFFIX, _IDENTIFIER_FLAGS)
+    if len(_IDENTIFIER_PATTERN_CACHE) < 1024:
+        _IDENTIFIER_PATTERN_CACHE[identifiers] = pattern
+    return pattern
 
 
 def _language_of(path: str) -> str | None:

@@ -2950,3 +2950,38 @@ def test_answers_inside_a_recursion_cycle_do_not_depend_on_the_order_of_the_run(
     run = Run(monkeypatch)
     assert [_answer(a) for a in run.audit(project, ("pkg/y.py",), ("pkg/x.py",))] == backward
     assert run.fresh == []
+
+
+def test_bfs_nodes_matches_ast_walk_exact_order() -> None:
+    import ast
+    from verifier.runtime import namespace_classification as nc
+
+    sample = ast.parse("class A:\n    def f(self, x):\n        return [i + 1 for i in x if i]\n")
+    assert nc._bfs_nodes(sample) == list(ast.walk(sample))
+
+
+def test_footprint_reference_reuses_memo_and_rejects_stale_bytes(monkeypatch: pytest.MonkeyPatch) -> None:
+    from verifier.runtime import namespace_classification as nc
+    from verifier.runtime import namespace_refutation as nr
+
+    raw = b"def helper(x):\n    return x + 1\n"
+    digest = "sha256:" + hashlib.sha256(raw).hexdigest()
+    state = {"raw": raw}
+    memo: dict = {}
+    context = {"read": lambda _path: state["raw"], "memo": memo}
+    norm_calls = 0
+    real_norm = nr._normalized_for_scan
+
+    def spy_norm(text: str) -> str:
+        nonlocal norm_calls
+        norm_calls += 1
+        return real_norm(text)
+
+    monkeypatch.setattr(nr, "_normalized_for_scan", spy_norm)
+    assert nc._footprint_reference(context, Path("."), {"a.py": digest}, ["a.py"], "LEDGER") is None
+    assert nc._footprint_reference(context, Path("."), {"a.py": digest}, ["a.py"], "LEDGER") is None
+    assert norm_calls == 1
+
+    # Stale bytes must still fail immediately despite warm memo.
+    state["raw"] = b"def helper(x):\n    return x + 2\n"
+    assert nc._footprint_reference(context, Path("."), {"a.py": digest}, ["a.py"], "LEDGER") == "JOINED_FOOTPRINT_STALE:a.py"

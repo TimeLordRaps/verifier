@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import ast
 from collections.abc import Mapping, Sequence
+from copy import deepcopy
 import hashlib
 from pathlib import Path
 import sys
@@ -325,15 +326,48 @@ def _identity(path: str, embedded_name: str | None, scope: str,
     return f"{source}|scope={scope}|callee={callee}|ordinal={ordinal}"
 
 
+_STATEMENT_CONTAINERS = ("body", "orelse", "finalbody", "handlers", "cases")
+_PARSE_CACHE: dict[
+    tuple[str, str, str | None, str | None],
+    tuple[list[dict[str, Any]], list[dict[str, Any]]],
+] = {}
+_PARSE_CACHE_MAX = 4096
+
+
+def _has_process_module_import(tree: ast.Module) -> bool:
+    """Return True if any statement imports a module tracked by _LaunchVisitor."""
+    import_t = ast.Import
+    import_from_t = ast.ImportFrom
+    modules = _MODULES
+    containers = _STATEMENT_CONTAINERS
+    stack: list[ast.AST] = list(tree.body)
+    while stack:
+        stmt = stack.pop()
+        if isinstance(stmt, import_t):
+            if any(alias.name in modules for alias in stmt.names):
+                return True
+        elif isinstance(stmt, import_from_t):
+            if stmt.module in modules:
+                return True
+        else:
+            for field in containers:
+                children = getattr(stmt, field, None)
+                if children:
+                    stack.extend(children)
+    return False
+
+
 class _LaunchVisitor(ast.NodeVisitor):
     """Resolve direct launch aliases while retaining lexical diagnostics."""
 
-    def __init__(self, path: str, source_sha256: str, source_ast_sha256: str, *,
+    def __init__(self, path: str, source_sha256: str, source_ast_sha256: str | None = None, *,
+                 tree: ast.Module | None = None,
                  embedded_name: str | None = None,
                  container_sha256: str | None = None) -> None:
         self.path = path
         self.source_sha256 = source_sha256
-        self.source_ast_sha256 = source_ast_sha256
+        self._source_ast_sha256 = source_ast_sha256
+        self._tree = tree
         self.embedded_name = embedded_name
         self.container_sha256 = container_sha256
         self.launches: list[dict[str, Any]] = []
@@ -343,6 +377,14 @@ class _LaunchVisitor(ast.NodeVisitor):
         self._tainted: list[set[str]] = [set()]
         self._ordinals: dict[tuple[str, str], int] = {}
         self._definition_ordinals: dict[tuple[str, str], int] = {}
+
+    @property
+    def source_ast_sha256(self) -> str:
+        if self._source_ast_sha256 is None:
+            if self._tree is None:
+                raise ValueError("source_ast_sha256 requested without tree")
+            self._source_ast_sha256 = _ast_digest(self._tree)
+        return self._source_ast_sha256
 
     @property
     def _scope(self) -> str:
@@ -624,9 +666,15 @@ class _LaunchVisitor(ast.NodeVisitor):
 
 
 def _parse_python(data: bytes, path: str, *, embedded_name: str | None = None,
-                  container_sha256: str | None = None
+                  container_sha256: str | None = None,
+                  need_tree: bool = True
                   ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], ast.Module | None]:
     digest = _digest(data)
+    cache_key = (path, digest, embedded_name, container_sha256)
+    if not need_tree:
+        cached = _PARSE_CACHE.get(cache_key)
+        if cached is not None:
+            return deepcopy(cached[0]), deepcopy(cached[1]), None
     try:
         source = data.decode("utf-8")
         tree = ast.parse(source, filename=path)
@@ -640,11 +688,19 @@ def _parse_python(data: bytes, path: str, *, embedded_name: str | None = None,
             "code": "PYTHON_SOURCE_UNPARSEABLE",
             "detail": f"{type(exc).__name__}: {exc}",
         }
+        if not need_tree and len(_PARSE_CACHE) < _PARSE_CACHE_MAX:
+            _PARSE_CACHE[cache_key] = ([], [deepcopy(issue)])
         return [], [issue], None
-    visitor = _LaunchVisitor(path, digest, _ast_digest(tree), embedded_name=embedded_name,
+    if not _has_process_module_import(tree):
+        if not need_tree and len(_PARSE_CACHE) < _PARSE_CACHE_MAX:
+            _PARSE_CACHE[cache_key] = ([], [])
+        return [], [], tree if need_tree else None
+    visitor = _LaunchVisitor(path, digest, tree=tree, embedded_name=embedded_name,
                              container_sha256=container_sha256)
     visitor.visit(tree)
-    return visitor.launches, visitor.issues, tree
+    if not need_tree and len(_PARSE_CACHE) < _PARSE_CACHE_MAX:
+        _PARSE_CACHE[cache_key] = (deepcopy(visitor.launches), deepcopy(visitor.issues))
+    return visitor.launches, visitor.issues, tree if need_tree else None
 
 
 def _worker_literal(tree: ast.Module, path: str) -> tuple[str | None, list[dict[str, Any]]]:
@@ -702,7 +758,7 @@ def discover_repository(repository_root: str | Path) -> dict[str, Any]:
                     "line": None, "column": None, "code": "PYTHON_SOURCE_UNREADABLE",
                     "detail": f"{type(exc).__name__}: {exc}"})
                 continue
-            found, found_issues, _ = _parse_python(data, relative)
+            found, found_issues, _ = _parse_python(data, relative, need_tree=False)
             launches.extend(found)
             issues.extend(found_issues)
             scanned.append({"path": relative, "sha256": _digest(data), "bytes": len(data)})
@@ -728,6 +784,7 @@ def discover_repository(repository_root: str | Path) -> dict[str, Any]:
                     literal.encode("utf-8"), EMBEDDED_WORKER_PATH,
                     embedded_name=EMBEDDED_WORKER_NAME,
                     container_sha256=_digest(worker_container),
+                    need_tree=False,
                 )
                 launches.extend(found)
                 issues.extend(found_issues)

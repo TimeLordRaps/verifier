@@ -90,37 +90,83 @@ def _hints(node: ast.AST) -> list[str]:
     return _hint_kinds(words)
 
 
+_STATEMENT_CONTAINERS = ("body", "handlers", "orelse", "finalbody", "cases")
+_DEFINITION_TYPES = (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
+
+
+def _scan_python_definitions(
+    tree: ast.AST,
+    *,
+    max_nodes: int | None = None,
+) -> tuple[dict[ast.AST, list[str]], bool]:
+    """Count nodes, gather lexical definition hints, and detect __vstd_kinds__ in one pass."""
+    words: dict[ast.AST, set[str]] = {tree: set()}
+    scopes: list[ast.AST] = [tree]
+    has_marker = False
+    count = 0
+    ast_cls = ast.AST
+    list_cls = list
+    name_cls = ast.Name
+    attr_cls = ast.Attribute
+    def_types = _DEFINITION_TYPES
+
+    @lru_cache(maxsize=4096)
+    def split(name: str) -> frozenset[str]:
+        return frozenset(word.lower() for word in re.findall(r"[A-Z]?[a-z]+|[A-Z]+(?=[A-Z]|$)", name))
+
+    # Stack frames: (node, is_definition_exit).
+    stack: list[tuple[ast.AST, bool]] = [(tree, False)]
+    while stack:
+        node, exiting = stack.pop()
+        if exiting:
+            scopes.pop()
+            continue
+        count += 1
+        if max_nodes is not None and count > max_nodes:
+            raise ValueError("Python syntax census exceeds its node bound")
+        definition = isinstance(node, def_types)
+        if definition:
+            scopes.append(node)
+            words[node] = set()
+            stack.append((node, True))
+        if definition:
+            name = node.name
+        elif isinstance(node, name_cls):
+            name = node.id
+            if name == "__vstd_kinds__":
+                has_marker = True
+        elif isinstance(node, attr_cls):
+            name = node.attr
+            if name == "__vstd_kinds__":
+                has_marker = True
+        else:
+            name = None
+        if name is not None:
+            tokens = split(name)
+            for scope in scopes:
+                words[scope].update(tokens)
+        children: list[ast.AST] = []
+        for field in node._fields:
+            value = getattr(node, field, None)
+            if isinstance(value, ast_cls):
+                children.append(value)
+            elif isinstance(value, list_cls):
+                for item in value:
+                    if isinstance(item, ast_cls):
+                        children.append(item)
+        for child in reversed(children):
+            stack.append((child, False))
+    return {node: _hint_kinds(names) for node, names in words.items()}, has_marker
+
+
 def _definition_hints(tree: ast.AST) -> dict[ast.AST, list[str]]:
     """Accumulate name signals in one traversal instead of re-walking each body.
 
     Ancestor definitions receive the same lexical signals as a whole-body walk.
     This is only a cost reduction, not a stronger classification claim.
     """
-    words: dict[ast.AST, set[str]] = {tree: set()}
-    scopes = [tree]
-
-    @lru_cache(maxsize=4096)
-    def split(name: str) -> frozenset[str]:
-        return frozenset(word.lower() for word in re.findall(r"[A-Z]?[a-z]+|[A-Z]+(?=[A-Z]|$)", name))
-
-    class Names(ast.NodeVisitor):
-        def generic_visit(self, node: ast.AST) -> None:
-            definition = isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))
-            if definition:
-                scopes.append(node)
-                words[node] = set()
-            name = (node.name if definition else node.id if isinstance(node, ast.Name)
-                    else node.attr if isinstance(node, ast.Attribute) else None)
-            if name is not None:
-                tokens = split(name)
-                for scope in scopes:
-                    words[scope].update(tokens)
-            super().generic_visit(node)
-            if definition:
-                scopes.pop()
-
-    Names().visit(tree)
-    return {node: _hint_kinds(names) for node, names in words.items()}
+    hints, _ = _scan_python_definitions(tree)
+    return hints
 
 
 def _markers(node: ast.AST) -> tuple[set[str], bool]:
@@ -164,44 +210,50 @@ def _python_surfaces(path: str, raw: bytes, tree: ast.Module | None = None) -> l
     if len(raw) > MAX_AST_BYTES:
         raise ValueError("Python syntax census exceeds its byte bound")
     tree = ast.parse(raw, filename=path) if tree is None else tree
-    if sum(1 for _ in ast.walk(tree)) > 250_000:
-        raise ValueError("Python syntax census exceeds its node bound")
+    hints, has_marker = _scan_python_definitions(tree, max_nodes=250_000)
     surfaces: list[dict[str, Any]] = []
-    hints = _definition_hints(tree)
+    parents: list[str] = []
+    def_types = _DEFINITION_TYPES
 
-    class Definitions(ast.NodeVisitor):
-        def __init__(self) -> None:
-            self.parents: list[str] = []
-            self.required: set[str] = set()
-            self.unresolved = False
+    def visit_node(node: ast.AST, name: str, required: set[str], unresolved: bool) -> None:
+        if has_marker:
+            local, local_unresolved = _markers(node)
+            next_required = required | local
+            next_unresolved = unresolved or local_unresolved
+        else:
+            next_required = required
+            next_unresolved = unresolved
+        identifier = "python:" + path + ":" + (".".join(parents + [name]) if name else "<module>")
+        surfaces.append({"surface_id": identifier, "path": path,
+            "line": getattr(node, "lineno", 1), "form": type(node).__name__,
+            "source_kinds": sorted(next_required), "hints": hints[node],
+            "unresolved_marker": next_unresolved})
+        if name:
+            parents.append(name)
+        for field in _STATEMENT_CONTAINERS:
+            items = getattr(node, field, None)
+            if not items:
+                continue
+            for item in items:
+                if isinstance(item, def_types):
+                    visit_node(item, item.name, next_required, next_unresolved)
+                else:
+                    walk_statements(item, next_required, next_unresolved)
+        if name:
+            parents.pop()
 
-        def record(self, node: ast.AST, name: str) -> None:
-            prior_required, prior_unresolved = self.required, self.unresolved
-            local, unresolved = _markers(node)
-            self.required = prior_required | local
-            self.unresolved = prior_unresolved or unresolved
-            identifier = "python:" + path + ":" + (".".join(self.parents + [name]) if name else "<module>")
-            surfaces.append({"surface_id": identifier, "path": path,
-                "line": getattr(node, "lineno", 1), "form": type(node).__name__,
-                "source_kinds": sorted(self.required), "hints": hints[node],
-                "unresolved_marker": self.unresolved})
-            if name:
-                self.parents.append(name)
-            self.generic_visit(node)
-            if name:
-                self.parents.pop()
-            self.required, self.unresolved = prior_required, prior_unresolved
+    def walk_statements(stmt: ast.AST, required: set[str], unresolved: bool) -> None:
+        for field in _STATEMENT_CONTAINERS:
+            items = getattr(stmt, field, None)
+            if not items:
+                continue
+            for item in items:
+                if isinstance(item, def_types):
+                    visit_node(item, item.name, required, unresolved)
+                else:
+                    walk_statements(item, required, unresolved)
 
-        def visit_ClassDef(self, node: ast.ClassDef) -> None:
-            self.record(node, node.name)
-
-        def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
-            self.record(node, node.name)
-
-        def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
-            self.record(node, node.name)
-
-    Definitions().record(tree, "")
+    visit_node(tree, "", set(), False)
     # Same-name redefinitions cannot silently collapse into one owned identity.
     seen: set[str] = set()
     for row in surfaces:
@@ -225,6 +277,17 @@ def _static_exec_surfaces(
     Anything else returns no exemption, so ordinary discovery keeps the file
     unresolved.
     """
+    if not any(
+        isinstance(stmt, ast.Expr)
+        and isinstance(stmt.value, ast.Call)
+        and isinstance(stmt.value.func, ast.Name)
+        and stmt.value.func.id == "exec"
+        and len(stmt.value.args) == 2
+        and not stmt.value.keywords
+        and all(isinstance(argument, ast.Name) for argument in stmt.value.args)
+        for stmt in tree.body
+    ):
+        return [], set()
     nodes = list(ast.walk(tree))
     parents = {
         child: parent

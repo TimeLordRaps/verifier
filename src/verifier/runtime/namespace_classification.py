@@ -1341,21 +1341,50 @@ def _footprint_reference(context: dict[str, Any], root: Path, known: dict[str, s
     read = context.get("read")
     if read is None:
         return "JOINED_FOOTPRINT_UNREADABLE:" + paths[0]
-    pattern = refutation._identifier_pattern(closure.identifiers)
+    memo = context.get("memo")
+    pattern = None
     for path in paths:
         try:
             raw = read(path)
         except OSError as exc:
             return "JOINED_FOOTPRINT_UNREADABLE:" + path + ":" + str(exc)
-        if "sha256:" + hashlib.sha256(raw).hexdigest() != known.get(path):
+        digest = "sha256:" + hashlib.sha256(raw).hexdigest()
+        if digest != known.get(path):
             return "JOINED_FOOTPRINT_STALE:" + path
-        try:
-            text = refutation._normalized_for_scan(raw.decode("utf-8"))
-        except UnicodeDecodeError:
-            return "JOINED_FOOTPRINT_UNREADABLE:" + path
-        match = pattern.search(text)
-        if match is not None:
-            return "JOINED_FOOTPRINT_REFERENCES:" + path + ":" + match.group(0)
+        if memo is not None:
+            ref_key = ("ref", closure.kind, closure.identifiers, path, digest)
+            if ref_key in memo:
+                detail = memo[ref_key]
+                if detail is None:
+                    continue
+                if len(detail) < refutation._MAX_DETAIL:
+                    return "JOINED_FOOTPRINT_REFERENCES:" + path + ":" + detail.rsplit(" references ", 1)[-1]
+            text_key = ("text", path, digest)
+            if text_key not in memo:
+                try:
+                    memo[text_key] = refutation._normalized_for_scan(raw.decode("utf-8"))
+                except UnicodeDecodeError:
+                    return "JOINED_FOOTPRINT_UNREADABLE:" + path
+            text = memo[text_key]
+            if pattern is None:
+                pattern = refutation._identifier_pattern(closure.identifiers)
+            match = pattern.search(text)
+            memo[ref_key] = (
+                (path + " references " + match.group(0))[:refutation._MAX_DETAIL]
+                if match is not None else None
+            )
+            if match is not None:
+                return "JOINED_FOOTPRINT_REFERENCES:" + path + ":" + match.group(0)
+        else:
+            try:
+                text = refutation._normalized_for_scan(raw.decode("utf-8"))
+            except UnicodeDecodeError:
+                return "JOINED_FOOTPRINT_UNREADABLE:" + path
+            if pattern is None:
+                pattern = refutation._identifier_pattern(closure.identifiers)
+            match = pattern.search(text)
+            if match is not None:
+                return "JOINED_FOOTPRINT_REFERENCES:" + path + ":" + match.group(0)
     return None
 
 
@@ -2155,11 +2184,32 @@ _fs_cache_global(__name__, "_FROZEN_ROOTS", "_FROZEN_IDS", "_WALKS", "_PARSED",
                         "_PREFETCH_CONTEXT")
 
 
+def _bfs_nodes(root: ast.AST) -> list[ast.AST]:
+    """Return all AST nodes in exact ``ast.walk`` BFS order without generator frames."""
+    ast_cls = ast.AST
+    list_cls = list
+    nodes: list[ast.AST] = [root]
+    append = nodes.append
+    index = 0
+    while index < len(nodes):
+        node = nodes[index]
+        index += 1
+        for field in node._fields:
+            value = getattr(node, field, None)
+            if isinstance(value, ast_cls):
+                append(value)
+            elif isinstance(value, list_cls):
+                for item in value:
+                    if isinstance(item, ast_cls):
+                        append(item)
+    return nodes
+
+
 def _freeze(tree: ast.AST) -> ast.AST:
     """Promise that ``tree`` will not change again, so its walks can be kept."""
     if id(tree) not in _FROZEN_IDS:
         _FROZEN_ROOTS.append(tree)
-        _FROZEN_IDS.update(id(node) for node in ast.walk(tree))
+        _FROZEN_IDS.update(id(node) for node in _bfs_nodes(tree))
     return tree
 
 
@@ -2167,10 +2217,10 @@ def _walk(node: ast.AST) -> list[ast.AST] | Iterable[ast.AST]:
     """``_walk(node)``, kept for nodes of frozen trees."""
     key = id(node)
     if key not in _FROZEN_IDS:
-        return ast.walk(node)
+        return _bfs_nodes(node)
     found = _WALKS.get(key)
     if found is None:
-        found = _WALKS[key] = (node, list(ast.walk(node)))
+        found = _WALKS[key] = (node, _bfs_nodes(node))
     return found[1]
 
 
@@ -2518,7 +2568,7 @@ def _strip_type_checking(tree: ast.Module) -> ast.Module:
     tests = _type_checking_tests(tree)
     for node in tree.body:
         if isinstance(node, ast.If) and (_dotted(node.test) or "") in tests:
-            node.body = [ast.Pass()]
+            node.body = [ast.copy_location(ast.Pass(), node)]
     return tree
 
 
@@ -2654,7 +2704,13 @@ class _ClassIndex:
                 elif isinstance(item, ast.Delete):
                     targets = item.targets
                 for target in targets:
-                    for sub in _walk(target):
+                    if isinstance(target, ast.Name):
+                        continue
+                    if isinstance(target, ast.Attribute) and isinstance(target.value, ast.Name):
+                        subs: Iterable[ast.AST] = (target,)
+                    else:
+                        subs = _walk(target)
+                    for sub in subs:
                         if isinstance(sub, ast.Attribute) and isinstance(sub.ctx, (ast.Store, ast.Del)):
                             owner = owner_of.get(id(sub))
                             if owner is not None and sub is target:
@@ -2672,11 +2728,13 @@ class _ClassIndex:
                                 self.attribute_values.setdefault((owner, sub.attr), set()).add(kind)
                             else:
                                 self.assigned_attributes.add(sub.attr)
-                        elif isinstance(sub, ast.Subscript) and isinstance(sub.ctx, (ast.Store, ast.Del)) \
-                                and isinstance(sub.slice, ast.Constant) and type(sub.slice.value) is str and (
-                                    (isinstance(sub.value, ast.Attribute) and sub.value.attr == "__dict__")
-                                    or (isinstance(sub.value, ast.Call) and _dotted(sub.value.func) == "vars")):
-                            self.assigned_attributes.add(sub.slice.value)
+                        elif isinstance(sub, ast.Subscript) and isinstance(sub.ctx, (ast.Store, ast.Del)):
+                            if isinstance(sub.slice, ast.Constant) and type(sub.slice.value) is str:
+                                if ((isinstance(sub.value, ast.Attribute) and sub.value.attr == "__dict__")
+                                        or (isinstance(sub.value, ast.Call) and _dotted(sub.value.func) == "vars")):
+                                    self.assigned_attributes.add(sub.slice.value)
+                            elif (owner := _namespace_owner(sub.value)) is not None:
+                                self.computed_writes.append((path, tree, sub, owner, sub.slice))
                 # setattr, delattr, object.__setattr__, monkeypatch.setattr ... with a literal name.
                 if (isinstance(item, ast.Call) and (_dotted(item.func) or "").rpartition(".")[2] in (
                         "setattr", "delattr", "__setattr__", "__delattr__") and len(item.args) >= 2
@@ -2710,13 +2768,6 @@ class _ClassIndex:
                 elif isinstance(item, ast.Call) and isinstance(item.func, ast.Attribute) \
                         and item.func.attr == "update" and (owner := _namespace_owner(item.func.value)) is not None:
                     self.computed_writes.append((path, tree, item, owner, None))
-                if isinstance(item, (ast.Assign, ast.AugAssign, ast.AnnAssign, ast.Delete)):
-                    for target in (item.targets if isinstance(item, (ast.Assign, ast.Delete)) else [item.target]):
-                        for sub in _walk(target):
-                            if isinstance(sub, ast.Subscript) and isinstance(sub.ctx, (ast.Store, ast.Del)) \
-                                    and not (isinstance(sub.slice, ast.Constant) and type(sub.slice.value) is str) \
-                                    and (owner := _namespace_owner(sub.value)) is not None:
-                                self.computed_writes.append((path, tree, sub, owner, sub.slice))
         self.subclasses: dict[str, set[str]] = {}
         for name, info in self.by_name.items():
             for base in info.bases:
@@ -3267,7 +3318,7 @@ class _ImportTimeStrip(ast.NodeTransformer):
             return node
         node.decorator_list = [self.visit(d) for d in node.decorator_list]
         node.args = self.visit(node.args)
-        node.body = [ast.Pass()]
+        node.body = [ast.copy_location(ast.Pass(), node)]
         return node
 
     visit_AsyncFunctionDef = visit_FunctionDef
@@ -3838,10 +3889,11 @@ class Composer:
                         tree = ast.parse(raw, filename=_fs_label(path))
                     except (SyntaxError, ValueError):
                         continue
-                    tree = _strip_type_checking(tree)
+                    if not raw.isascii() or b"TYPE_CHECKING" in raw:
+                        tree = _strip_type_checking(tree)
                     keep = _import_time_keep(tree)
                     view = _IMPORT_VIEWS[(path, digest)] = (frozenset(keep), _freeze(
-                        ast.fix_missing_locations(_ImportTimeStrip(keep).visit(tree))))
+                        _ImportTimeStrip(keep).visit(tree)))
                 kept[path], trees[path] = view
                 census[path] = digest
             world = Composer(self.root, census, import_time=True)
@@ -5901,20 +5953,32 @@ class Composer:
     def _build_reference_index(self) -> None:
         if True:
             index: dict[str, list[tuple[str, ast.AST, ast.AST, ast.AST | None]]] = {}
+            setdefault = index.setdefault
+            ast_cls = ast.AST
+            list_cls = list
+            name_cls = ast.Name
+            attr_cls = ast.Attribute
             for path in sorted(self.census):
                 if not path.endswith(".py"):
                     continue
                 tree = self._tree(path)
                 if tree is None:
-                    index.setdefault("<unparsed>", [])
+                    setdefault("<unparsed>", [])
                     self._unparsed_reference = True
                     continue
                 for parent in _walk(tree):
-                    for child in ast.iter_child_nodes(parent):
-                        key = child.id if isinstance(child, ast.Name) else child.attr \
-                            if isinstance(child, ast.Attribute) else None
-                        if key is not None:
-                            index.setdefault(key, []).append((path, tree, child, parent))
+                    for field in parent._fields:
+                        value = getattr(parent, field, None)
+                        if isinstance(value, name_cls):
+                            setdefault(value.id, []).append((path, tree, value, parent))
+                        elif isinstance(value, attr_cls):
+                            setdefault(value.attr, []).append((path, tree, value, parent))
+                        elif isinstance(value, list_cls):
+                            for item in value:
+                                if isinstance(item, name_cls):
+                                    setdefault(item.id, []).append((path, tree, item, parent))
+                                elif isinstance(item, attr_cls):
+                                    setdefault(item.attr, []).append((path, tree, item, parent))
             self._reference_index = index
 
     def _resolve_type_methods(self, kind: Any, methods: set[str]) -> list[str] | None:
