@@ -291,3 +291,20 @@ def test_failed_assembler_pytest_locals_do_not_disclose_dummy_secrets(tmp_path):
     assert result.returncode == 1
     assert "CalledProcessError" in result.stdout and "kwargs" in result.stdout
     assert all(value not in result.stdout + result.stderr for value in DUMMY_BUILD_SECRETS.values())
+
+
+def test_build_docs_heading_anchors_do_not_collide_with_numbered_heading(tmp_path):
+    """Repeated 'Sample' headings followed by 'Sample 1' must emit unique anchors."""
+    from scripts import build_docs
+
+    renderer = build_docs.MarkdownRenderer(tmp_path, "index.html", {}, "WORKTREE", {})
+    renderer.render("# Sample\n\n# Sample\n\n# Sample 1\n")
+    anchors = [entry[2] for entry in renderer.outline]
+    assert len(anchors) == len(set(anchors)), anchors
+
+
+def test_build_docs_table_cells_keep_trailing_escaped_pipe(tmp_path):
+    """A trailing escaped pipe '\\|' must stay literal instead of being stripped as a border."""
+    from scripts import build_docs
+
+    assert build_docs.MarkdownRenderer._table_cells(r"left | right \|") == ["left", "right |"]

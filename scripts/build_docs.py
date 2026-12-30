@@ -224,6 +224,7 @@ class MarkdownRenderer:
         self.source_ref = "main" if source_ref == "WORKTREE" else source_ref
         self.orientation_map = orientation_map
         self.heading_counts: dict[str, int] = {}
+        self.used_anchors: set[str] = set()
         self.outline: list[tuple[int, str, str]] = []
 
     def _repository_link(self, relative: Path, *, directory: bool) -> str:
@@ -340,7 +341,11 @@ class MarkdownRenderer:
 
     @staticmethod
     def _table_cells(line: str) -> list[str]:
-        stripped = line.strip().strip("|")
+        stripped = line.strip()
+        if stripped.startswith("|"):
+            stripped = stripped[1:]
+        if stripped.endswith("|") and not stripped.endswith("\\|"):
+            stripped = stripped[:-1]
         cells = re.split(r"(?<!\\)\|", stripped)
         return [cell.strip().replace("\\|", "|") for cell in cells]
 
@@ -461,11 +466,14 @@ class MarkdownRenderer:
                 flush_paragraph()
                 level = len(heading.group(1))
                 text = heading.group(2)
-                anchor = _slug(text)
-                count = self.heading_counts.get(anchor, 0)
-                self.heading_counts[anchor] = count + 1
-                if count:
-                    anchor = f"{anchor}-{count}"
+                base_anchor = _slug(text)
+                count = self.heading_counts.get(base_anchor, 0)
+                anchor = f"{base_anchor}-{count}" if count else base_anchor
+                while anchor in self.used_anchors:
+                    count += 1
+                    anchor = f"{base_anchor}-{count}"
+                self.heading_counts[base_anchor] = count + 1
+                self.used_anchors.add(anchor)
                 output.append(
                     f'<h{level} id="{anchor}">{self.inline(text)}'
                     f'<a class="heading-anchor" href="#{anchor}" aria-label="Link to this section">#</a>'
