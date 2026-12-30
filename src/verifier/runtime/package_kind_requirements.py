@@ -11,10 +11,13 @@ not an empty successful denominator or evidence of absence of additional roles.
 from __future__ import annotations
 
 import ast
+from copy import deepcopy
 from hashlib import sha256
 import io
+import os
 from pathlib import Path
 import re
+import stat
 import tokenize
 import weakref
 from typing import Any
@@ -2477,6 +2480,44 @@ def _verify_dynamic_importlib_closure(
     return True
 
 
+def _sc_verify_pinned_file(
+    owner: Any,
+    root: Path,
+    rel: str,
+    expected_digest: str,
+    *,
+    check_nlink: bool = False,
+) -> bool:
+    """Confirm ``rel`` is a regular in-root file matching ``expected_digest``."""
+    target = root.joinpath(*rel.split("/"))
+    try:
+        info = target.lstat()
+    except OSError:
+        return False
+    if not stat.S_ISREG(info.st_mode) or (check_nlink and info.st_nlink != 1):
+        return False
+    stamp = (
+        info.st_mode, info.st_dev, info.st_ino, info.st_size,
+        info.st_mtime_ns, info.st_ctime_ns,
+    )
+    cache = getattr(owner, "_verified_pinned_file_cache", None)
+    key = (str(root), rel, expected_digest, check_nlink)
+    if cache is not None and cache.get(key) == stamp:
+        return True
+    try:
+        if (target.is_symlink() or not target.resolve(strict=True).is_relative_to(root)
+                or not target.is_file()):
+            return False
+        raw = target.read_bytes()
+    except OSError:
+        return False
+    if "sha256:" + sha256(raw).hexdigest() != expected_digest:
+        return False
+    if cache is not None:
+        cache[key] = stamp
+    return True
+
+
 def _closed_python_screen_absence(
         owner: "KindRequirements",
         row: dict[str, Any],
@@ -2514,10 +2555,7 @@ def _closed_python_screen_absence(
     for rel, digest in screen.closure:
         if context["files"].get(rel) != digest:
             return None
-        target = root.joinpath(*rel.split("/"))
-        if target.is_symlink() or not target.resolve(strict=True).is_relative_to(root) or not target.is_file():
-            return None
-        if "sha256:" + sha256(target.read_bytes()).hexdigest() != digest:
+        if not _sc_verify_pinned_file(owner, root, rel, digest):
             return None
     if verdict.code == "DYNAMIC_FEATURE_PRESENT" or screen.enumerated_sites:
         if not _verify_dynamic_importlib_closure(
@@ -5670,14 +5708,7 @@ def _closed_python_symbol_closure_absence(
     for rel, digest in closure["closure"]:
         if files_map.get(rel) != digest:
             return None
-        target = root.joinpath(*rel.split("/"))
-        try:
-            if (target.is_symlink() or not target.resolve(strict=True).is_relative_to(root)
-                    or not target.is_file()):
-                return None
-            if "sha256:" + sha256(target.read_bytes()).hexdigest() != digest:
-                return None
-        except OSError:
+        if not _sc_verify_pinned_file(owner, root, rel, digest):
             return None
     for rel in closure["absent"]:
         if rel in files_map or root.joinpath(*rel.split("/")).exists():
@@ -5990,35 +6021,34 @@ def _closed_composite_python_static_absence(
     for rel, digest in closure["closure"]:
         if files_map.get(rel) != digest:
             return None
-        target = root.joinpath(*rel.split("/"))
-        try:
-            if (target.is_symlink() or not target.resolve(strict=True).is_relative_to(root)
-                    or not target.is_file()):
-                return None
-            if "sha256:" + sha256(target.read_bytes()).hexdigest() != digest:
-                return None
-        except OSError:
+        if not _sc_verify_pinned_file(owner, root, rel, digest):
             return None
     for rel in closure["absent"]:
         if rel in files_map or root.joinpath(*rel.split("/")).exists():
             return None
 
     verified_docs: dict[str, str] = {}
+    static_cache = getattr(owner, "_composite_static_verified_cache", None)
     for rel in doc_paths:
         expected_digest = files_map.get(rel)
         if expected_digest is None:
             return None
-        target = root.joinpath(*rel.split("/"))
-        try:
-            if (target.is_symlink() or not target.resolve(strict=True).is_relative_to(root)
-                    or not target.is_file() or target.lstat().st_nlink != 1):
+        if not _sc_verify_pinned_file(owner, root, rel, expected_digest, check_nlink=True):
+            return None
+        static_key = (rel, expected_digest, kind)
+        static_ok = static_cache.get(static_key) if static_cache is not None else None
+        if static_ok is None:
+            target = root.joinpath(*rel.split("/"))
+            try:
+                raw = target.read_bytes()
+            except OSError:
                 return None
-            raw = target.read_bytes()
-        except OSError:
-            return None
-        if "sha256:" + sha256(raw).hexdigest() != expected_digest:
-            return None
-        if not _verify_composite_static_file(rel, raw, kind, records_review):
+            if "sha256:" + sha256(raw).hexdigest() != expected_digest:
+                return None
+            static_ok = bool(_verify_composite_static_file(rel, raw, kind, records_review))
+            if static_cache is not None:
+                static_cache[static_key] = static_ok
+        if not static_ok:
             return None
         verified_docs[rel] = expected_digest
 
@@ -6036,15 +6066,42 @@ def _closed_composite_python_static_absence(
 
 
 
+def _path_lstat_stamp(root: Path, rel: str) -> tuple[int, ...] | None:
+    """Return a regular-file lstat stamp for ``rel``, or None on missing/non-regular entries."""
+    target = root.joinpath(*rel.split("/"))
+    try:
+        info = target.lstat()
+    except OSError:
+        return None
+    if not stat.S_ISREG(info.st_mode):
+        return None
+    return (
+        info.st_mode,
+        info.st_dev,
+        info.st_ino,
+        info.st_size,
+        info.st_mtime_ns,
+        info.st_ctime_ns,
+    )
+
+
 class KindRequirements:
     """One source snapshot and its additive requirement basis; no subject runs."""
 
     def __init__(self, root: Path, declaration: dict[str, Any], *,
-                 _validated_representation_subjects: frozenset[str] | None = None) -> None:
+                 _validated_representation_subjects: frozenset[str] | None = None,
+                 _reason_selection: Any = None) -> None:
         self.root = root
         self._closed_surface_screen_cache: dict[tuple[str, ...], Any] = {}
         self._hardware_cli_closure_cache: dict[tuple[str, ...], Any] = {}
         self._closed_python_symbol_closure_cache: dict[tuple[Any, ...], Any] = {}
+        self._verified_pinned_file_cache: dict[tuple[str, str, str, bool], tuple[int, ...]] = {}
+        self._composite_static_verified_cache: dict[tuple[str, str, str], bool] = {}
+        self._classified_by_kind: dict[tuple[str, int, int], dict[str, dict[str, Any]]] = {}
+        self._absence_replay_cache: dict[
+            tuple[str, str],
+            tuple[Any, dict[str, Any], dict[str, Any] | None],
+        ] = {}
         self.registry = contracts.namespace_registry(declaration["extensions"])
         self.declarations = {row["object_id"]: row for row in declaration["objects"]}
         self._runtime_marker_graph = declaration.get("consequence_graph")
@@ -6122,7 +6179,11 @@ class KindRequirements:
         if (root / "reasons.vstd").is_file():
             from verifier.runtime.tier_zero_reasoning import integration as reason_integration
 
-            reason_selection = reason_integration.select_root_reasons(root)
+            reason_selection = (
+                _reason_selection
+                if _reason_selection is not None
+                else reason_integration.select_root_reasons(root)
+            )
             citation_row = self.declarations.get(_CITATION_METADATA_OWNER)
             if citation_row is not None and citation_row["classification"].get("BENCH", {}).get("status") == "DOES_NOT_APPLY":
                 self._citation_bench_reason_seal = _citation_bench_reason_seal(reason_selection, citation_row)
@@ -6289,10 +6350,22 @@ class KindRequirements:
         if (kind in adopted or kind in consequential or type(decision) is not dict
                 or decision.get("status") != "DOES_NOT_APPLY"):
             return None
-        source_decision = next(
-            (value for value in classified["classification"] if value["kind"] == kind),
-            None,
-        )
+        classified_rows = classified["classification"]
+        classified_cache = getattr(self, "_classified_by_kind", None)
+        if classified_cache is not None:
+            cache_key = (object_id, id(classified_rows), len(classified_rows))
+            by_kind = classified_cache.get(cache_key)
+            if by_kind is None:
+                by_kind = {}
+                for value in classified_rows:
+                    by_kind.setdefault(value["kind"], value)
+                classified_cache[cache_key] = by_kind
+            source_decision = by_kind.get(kind)
+        else:
+            source_decision = next(
+                (value for value in classified_rows if value["kind"] == kind),
+                None,
+            )
         if source_decision is None or source_decision.get("source_declared") is not False:
             return None
         paths = {
@@ -6303,6 +6376,29 @@ class KindRequirements:
         support, _ = classification.binding_status(decision, context["files"], paths)
         if support != "PASS":
             return None
+        replay_cache = getattr(self, "_absence_replay_cache", None)
+        root = getattr(self, "root", None)
+        snapshot_key: tuple[Any, ...] | None = None
+        if (replay_cache is not None and not crosswalk_role and static_scope is None
+                and isinstance(root, Path) and paths):
+            sorted_paths = tuple(sorted(paths))
+            stamps = tuple(_path_lstat_stamp(root, path) for path in sorted_paths)
+            if all(stamp is not None for stamp in stamps):
+                snapshot_key = (
+                    tuple(row["surfaces"]),
+                    id(context),
+                    id(self._discovered_surface_paths),
+                    len(self._discovered_surface_paths),
+                    sorted_paths,
+                    tuple(context["files"].get(path) for path in sorted_paths),
+                    stamps,
+                    self.report["source_census_digest"],
+                    tuple(sorted(adopted)),
+                    tuple(consequential),
+                )
+                cached = replay_cache.get((object_id, kind))
+                if cached is not None and cached[0] == snapshot_key and cached[1] == decision:
+                    return None if cached[2] is None else dict(cached[2])
         verdict = classification._non_applicability_verdict(
             object_id, kind, decision, paths, context,
         )
@@ -6414,6 +6510,8 @@ class KindRequirements:
                     self, row, kind, paths, context, verdict,
                 )
             if receipt_digest is None:
+                if snapshot_key is not None and replay_cache is not None:
+                    replay_cache[(object_id, kind)] = (snapshot_key, deepcopy(decision), None)
                 return None
         if crosswalk_role:
             from verifier.runtime import package_original_kind_catalog_repository_assets as documentary_catalog
@@ -6436,12 +6534,15 @@ class KindRequirements:
                     return None
             except (AttributeError, OSError, ValueError):
                 return None
-        return {
+        result = {
             "kind": kind,
             "status": classification.DOCUMENTED,
             "refutation_receipt_digest": receipt_digest,
             "source_census_digest": self.report["source_census_digest"],
         }
+        if snapshot_key is not None and replay_cache is not None:
+            replay_cache[(object_id, kind)] = (snapshot_key, deepcopy(decision), dict(result))
+        return result
 
     def refinements(self, tier: int) -> list[dict[str, Any]]:
         """Missing specialized contracts stay separate from registered instances."""

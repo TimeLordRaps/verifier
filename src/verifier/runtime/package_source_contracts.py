@@ -20,8 +20,10 @@ from __future__ import annotations
 import ast
 from copy import deepcopy
 import hashlib
+import os
 from pathlib import Path, PurePosixPath
 import re
+import stat
 import sys
 from typing import Any, Iterable, Mapping, TYPE_CHECKING
 
@@ -934,7 +936,8 @@ def _compiled_consequence_kinds(declaration: Mapping[str, Any]) -> set[str]:
 
 
 def _documented_obligation_retention_keys(
-        root: Path, declarations: Mapping[str, Mapping[str, Any]],
+        root: Path, declarations: Mapping[str, Mapping[str, Any]], *,
+        _reason_selection: Any = None,
         ) -> frozenset[tuple[str, str]]:
     """Select exact reasons.vstd answers that retain demand, not source roles.
 
@@ -944,11 +947,14 @@ def _documented_obligation_retention_keys(
     ``objects.vstd`` with the sole authored ``reasons.vstd`` ledger.
     """
 
-    if not (root / "reasons.vstd").is_file():
+    if _reason_selection is None and not (root / "reasons.vstd").is_file():
         return frozenset()
     from verifier.runtime.tier_zero_reasoning import integration as reason_integration
 
-    selection = reason_integration.select_root_reasons(root)
+    selection = (
+        _reason_selection if _reason_selection is not None
+        else reason_integration.select_root_reasons(root)
+    )
     answers = reason_integration.documented_applicability_answers(
         selection, list(declarations.values())
     )
@@ -1228,15 +1234,19 @@ class SourceContractAssessment:
 
     def __init__(self, root: Path, objects: tuple[NamespaceObject, ...],
                  kinds: KindRequirements,
-                 _behavioral_variants: _BehavioralVariantBinding | None = None) -> None:
+                 _behavioral_variants: _BehavioralVariantBinding | None = None,
+                 *, _reason_selection: Any = None) -> None:
         self._behavioral_variants = _behavioral_variants
+        self._reason_selection = _reason_selection
         self.root = root.resolve(strict=True)
         self.objects = {item.object_id: item for item in objects}
         self.collection_digest = composition_digest(objects)
         self.kinds = kinds
         self.declarations = kinds.declarations
         self.documented_obligation_retention_keys = (
-            _documented_obligation_retention_keys(self.root, self.declarations)
+            _documented_obligation_retention_keys(
+                self.root, self.declarations, _reason_selection=_reason_selection,
+            )
         )
         self._authored_required_routes: dict[tuple[str, str], str] | None = None
         self._authored_route_reason_authority: dict[str, str] = {}
@@ -1262,6 +1272,12 @@ class SourceContractAssessment:
             path = self.discovered[row["surface_id"]]["path"]
             self.exports_by_path.setdefault(path, []).append(row)
         self._cache: dict[tuple[str, str, int], dict[str, Any]] = {}
+        self._digest_cache: dict[tuple[str, str, int], str] = {}
+        self._base_cache: dict[tuple[str, str], tuple[Any, Any, set[str], tuple[str, ...]]] = {}
+        self._interfaces_cache: dict[tuple[str, str], tuple[dict[str, int], tuple[str, ...]]] = {}
+        self._statics_cache: dict[tuple[str, str], tuple[dict[str, Any], tuple[str, ...]]] = {}
+        self._classified_by_kind_cache: dict[str, dict[str, dict[str, Any]]] = {}
+        self._refutation_cache: dict[tuple[str, str, str, str | None], dict[str, Any] | None] = {}
         self._closure_owned: frozenset[str] | None = None
         # One closure memo for this fixed census: its path layout and each owned
         # file's parse per exact digest (bytes are still checked on every call).
@@ -1365,10 +1381,13 @@ class SourceContractAssessment:
         """Identify one exact authored check without adopting its whole role."""
         if self._authored_required_routes is None:
             self._authored_required_routes = {}
-            if (self.root / "reasons.vstd").is_file():
+            if self._reason_selection is not None or (self.root / "reasons.vstd").is_file():
                 from verifier.runtime.tier_zero_reasoning import integration
 
-                selected = integration.select_root_reasons(self.root)
+                selected = (
+                    self._reason_selection if self._reason_selection is not None
+                    else integration.select_root_reasons(self.root)
+                )
                 self._authored_required_routes = {
                     (row["object_id"], row["coordinate"]): row["reason_id"]
                     for row in selected.obligation_decisions
@@ -1393,6 +1412,18 @@ class SourceContractAssessment:
             },
         }
 
+    def _base_cached(
+        self, item: NamespaceObject,
+    ) -> tuple[dict[str, Any], dict[str, Any], set[str], list[str]]:
+        key = (item.object_id, item.digest)
+        cached = self._base_cache.get(key)
+        if cached is None:
+            declaration, review, paths, errors = self._base(item)
+            cached = (declaration, review, paths, tuple(errors))
+            self._base_cache[key] = cached
+        declaration, review, paths, base_errors = cached
+        return declaration, review, paths, list(base_errors)
+
     def _reviewed_conditional_kind_refutation(
         self,
         item: NamespaceObject,
@@ -1409,8 +1440,24 @@ class SourceContractAssessment:
         negative cell, current evidence, source ownership, and conditional
         requirement basis all agree exactly.
         """
+        cache_key = (item.object_id, item.digest, kind, coordinate)
+        cacheable = item.object_id in self.declarations
+        if cacheable and cache_key in self._refutation_cache:
+            cached = self._refutation_cache[cache_key]
+            return None if cached is None else dict(cached)
 
-        declaration, review, paths, errors = self._base(item)
+        result = self._compute_reviewed_conditional_kind_refutation(item, kind, coordinate)
+        if cacheable:
+            self._refutation_cache[cache_key] = None if result is None else dict(result)
+        return result
+
+    def _compute_reviewed_conditional_kind_refutation(
+        self,
+        item: NamespaceObject,
+        kind: str,
+        coordinate: str | None = None,
+    ) -> dict[str, Any] | None:
+        declaration, review, paths, errors = self._base_cached(item)
         if errors:
             return None
         reason_only = kind not in self.kinds.kinds(item.object_id)
@@ -1423,15 +1470,16 @@ class SourceContractAssessment:
                 basis = self.kinds.basis(item.object_id, kind)
             except (KeyError, TypeError, ValueError, AttributeError):
                 return None
-        classified = getattr(self.kinds, "objects", {}).get(item.object_id, {})
-        assessment_rows = classified.get("classification", [])
-        assessed = next(
-            (
-                row for row in assessment_rows
-                if type(row) is dict and row.get("kind") == kind
-            ),
-            None,
-        )
+        by_kind = self._classified_by_kind_cache.get(item.object_id)
+        if by_kind is None:
+            classified = getattr(self.kinds, "objects", {}).get(item.object_id, {})
+            assessment_rows = classified.get("classification", [])
+            by_kind = {
+                row["kind"]: row for row in assessment_rows
+                if type(row) is dict and type(row.get("kind")) is str
+            }
+            self._classified_by_kind_cache[item.object_id] = by_kind
+        assessed = by_kind.get(kind)
         basis_reasons = basis.get("reasons") if type(basis) is dict else None
         actual = declaration.get("classification", {}).get(kind)
         retention_only = bool(
@@ -1743,14 +1791,20 @@ class SourceContractAssessment:
             ),
         }
 
-    def evaluate(self, item: NamespaceObject, route: Mapping[str, Any]) -> dict[str, Any]:
+    def _evaluate_cached(
+        self, item: NamespaceObject, route: Mapping[str, Any],
+    ) -> tuple[dict[str, Any], str]:
         if not is_route(route):
             raise ValueError("PACKAGE_SOURCE_CONTRACT_ROUTE_DIFFERS")
         key = item.object_id, route["object_kind"], route["tier"]
         cached = self._cache.get(key)
         if cached is not None:
-            return deepcopy(cached)
-        declaration, review, paths, errors = self._base(item)
+            digest = self._digest_cache.get(key)
+            if digest is None:
+                digest = value_digest(cached)
+                self._digest_cache[key] = digest
+            return cached, digest
+        declaration, review, paths, errors = self._base_cached(item)
         covered = self._kind_facets(declaration, review, paths, route["object_kind"], errors)
         route_covered = _validate_admission_ledger(
             route["covered_admission_obligations"]
@@ -1763,11 +1817,27 @@ class SourceContractAssessment:
             "owned_path_count": len(paths),
             "source_census_digest": self.kinds.report["source_census_digest"],
         }
+        object_key = (item.object_id, item.digest)
         if route["tier"] >= 2:
-            observations.update(self._interfaces(declaration, paths, errors))
+            cached_iface = self._interfaces_cache.get(object_key)
+            if cached_iface is None:
+                iface_errors: list[str] = []
+                iface_obs = self._interfaces(declaration, paths, iface_errors)
+                cached_iface = (iface_obs, tuple(iface_errors))
+                self._interfaces_cache[object_key] = cached_iface
+            observations.update(cached_iface[0])
+            errors.extend(cached_iface[1])
         if route["tier"] >= 3:
-            observations.update(self._statics(declaration, review, paths,
-                                              route["object_kind"], errors))
+            cached_statics = self._statics_cache.get(object_key)
+            if cached_statics is None:
+                statics_errors: list[str] = []
+                statics_obs = self._statics(
+                    declaration, review, paths, route["object_kind"], statics_errors,
+                )
+                cached_statics = (statics_obs, tuple(statics_errors))
+                self._statics_cache[object_key] = cached_statics
+            observations.update(deepcopy(cached_statics[0]))
+            errors.extend(cached_statics[1])
         if route["tier"] >= 4:
             observations.update(_import_closure(
                 self.root, paths, self.files, self._reviewed_owned_paths(), errors,
@@ -1808,7 +1878,13 @@ class SourceContractAssessment:
             ),
         }
         result["result_digest"] = value_digest(result)
+        digest = value_digest(result)
         self._cache[key] = result
+        self._digest_cache[key] = digest
+        return result, digest
+
+    def evaluate(self, item: NamespaceObject, route: Mapping[str, Any]) -> dict[str, Any]:
+        result, _ = self._evaluate_cached(item, route)
         return deepcopy(result)
 
     def refute_native_runtime_variant(
@@ -1832,9 +1908,13 @@ class SourceContractAssessment:
         # authority, and a NECESSARY route can never be converted into a
         # non-trigger here.
         try:
-            if not can_refute_native_runtime_variant(route):
+            if is_route(route) or route.get("scope") == (
+                "generic_canonical_representation_and_address"
+            ):
                 return None
             route_applicability = validate_applicability_binding(route)
+            if route_applicability["mode"] != "CONDITIONAL":
+                return None
         except (TypeError, ValueError):
             return None
 
@@ -1930,7 +2010,7 @@ class SourceContractAssessment:
                     )
                 ):
                     return None
-        adapted = self.evaluate(item, source_route)
+        adapted, adapted_digest = self._evaluate_cached(item, source_route)
         if adapted["status"] != "PASS":
             return None
         if classification_refutation is not None:
@@ -2003,7 +2083,7 @@ class SourceContractAssessment:
             # digest.  Projection already retains this exact value as the
             # companion source row's ``full_check_digest``, so publication can
             # cross-check conditional provenance without another per-row field.
-            "adaptation_result_digest": value_digest(adapted),
+            "adaptation_result_digest": adapted_digest,
             "condition": route_applicability["condition"],
             "applicability_digest": route["applicability_digest"],
             "condition_status": "NOT_TRIGGERED",
@@ -2302,11 +2382,23 @@ class _ClosureIndex:
                                     *self.extension_roots, ""]))
 
     def module(self, root: str, parts: list[str]) -> str | None:
-        base = PurePosixPath(root).joinpath(*parts) if root else PurePosixPath(*parts)
+        joined = "/".join(parts)
+        base = f"{root}/{joined}" if root and joined else (root or joined)
         for candidate in (f"{base}.py", f"{base}/__init__.py"):
             if candidate in self.files:
                 return candidate
-        return f"{base}/" if str(base) in self.directories else None
+        return f"{base}/" if base in self.directories else None
+
+
+def _closure_stat_stamp(path: Path) -> tuple[int, ...] | None:
+    """Return a single-link regular-file lstat stamp, or None to force re-reading."""
+    try:
+        info = os.lstat(path)
+    except OSError:
+        return None
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+        return None
+    return (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
 
 
 def _closure_guarded(tree: ast.AST) -> set[int]:
@@ -2365,39 +2457,65 @@ def _import_closure(root: Path, paths: Iterable[str], files: Mapping[str, str],
     """Check every static import of the owned Python files; append bounded errors.
 
     ``memo`` belongs to one assessment and its fixed census.  It keeps the census
-    path layout, and each owned file's parse per exact path and census digest.
-    Every file's bytes are still read and matched against the census on each
-    call, so a changed file is refused exactly as without the memo.
+    path layout, validated declaration index, extracted import nodes, and
+    single-link regular-file lstat stamps for files whose bytes already matched
+    the census digest.  Any changed, missing, linked, or multi-linked file is
+    re-read and checked against the census digest.
     """
     if memo is None:
         memo = {}
+    root_key = str(root)
     layout = memo.get("layout")
     if layout is None:
         layout = memo["layout"] = _closure_layout(files)
-    parsed: dict[tuple[str, str], tuple[ast.AST, set[int]]] = memo.setdefault("parsed", {})
-    index = _ClosureIndex(root, files, layout)
+    parsed: dict[tuple[str, str], tuple[ast.AST, set[int], tuple[ast.AST, ...]]] = memo.setdefault("parsed", {})
+    verified_py: dict[tuple[str, str, str], tuple[int, ...]] = memo.setdefault("verified_py", {})
+    decl_stamps = tuple((path, files[path], _closure_stat_stamp(root / path)) for path in layout[0])
+    index_key = (root_key, decl_stamps)
+    stamps_usable = all(stamp is not None for _, _, stamp in decl_stamps)
+    index = memo.get("index")
+    if not (stamps_usable and index is not None and memo.get("index_key") == index_key and not index.errors):
+        index = _ClosureIndex(root, files, layout)
+        if stamps_usable and not index.errors:
+            memo["index"] = index
+            memo["index_key"] = index_key
     errors.extend(index.errors)
     counts = {"internal": 0, "stdlib": 0, "declared": 0, "guarded_optional": 0}
     unresolved: list[str] = []
     python = sorted(path for path in paths if path.endswith(".py"))
     for path in python:
-        raw = (root / path).read_bytes()
-        if path not in files or _closure_digest(raw) != files[path]:
+        digest = files.get(path)
+        if digest is None:
             errors.append(_CLOSURE_CHANGED)
             continue
-        cached = parsed.get((path, files[path]))
-        if cached is None:
-            try:
-                tree = ast.parse(raw, filename=path)
-            except (SyntaxError, ValueError):
-                errors.append(_CLOSURE_UNRESOLVED_PREFIX + path + " does not parse")
+        cached = parsed.get((path, digest))
+        stamp = _closure_stat_stamp(root / path)
+        verify_key = (root_key, path, digest)
+        if cached is not None and stamp is not None and verified_py.get(verify_key) == stamp:
+            tree, guarded, import_nodes = cached
+        else:
+            raw = (root / path).read_bytes()
+            if _closure_digest(raw) != digest:
+                errors.append(_CLOSURE_CHANGED)
                 continue
-            cached = parsed[(path, files[path])] = (tree, _closure_guarded(tree))
-        tree, guarded = cached
-        for node in ast.walk(tree):
+            if cached is None:
+                try:
+                    tree = ast.parse(raw, filename=path)
+                except (SyntaxError, ValueError):
+                    errors.append(_CLOSURE_UNRESOLVED_PREFIX + path + " does not parse")
+                    continue
+                import_nodes = tuple(
+                    node for node in ast.walk(tree)
+                    if isinstance(node, (ast.Import, ast.ImportFrom))
+                )
+                cached = parsed[(path, digest)] = (tree, _closure_guarded(tree), import_nodes)
+            if stamp is not None:
+                verified_py[verify_key] = stamp
+            tree, guarded, import_nodes = cached
+        for node in import_nodes:
             if isinstance(node, ast.Import):
                 requests = [(alias.name, []) for alias in node.names]
-            elif isinstance(node, ast.ImportFrom):
+            else:
                 if node.level:
                     base = PurePosixPath(path).parent
                     for _ in range(node.level - 1):
@@ -2422,8 +2540,6 @@ def _import_closure(root: Path, paths: Iterable[str], files: Mapping[str, str],
                         counts["internal"] += 1
                     continue
                 requests = [(node.module or "", [alias.name for alias in node.names])]
-            else:
-                continue
             for module, names in requests:
                 status, target = _closure_resolve(index, path, module, names, owned)
                 package = module.split(".", 1)[0]

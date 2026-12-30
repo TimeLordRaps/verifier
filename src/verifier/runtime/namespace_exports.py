@@ -43,6 +43,46 @@ def _body(function: ast.FunctionDef) -> list[str]:
     return [_shape(node) for node in function.body]
 
 
+def _append_children(node: ast.AST, out: list[ast.AST]) -> None:
+    """Append direct AST children in exact ``ast.iter_child_nodes`` order."""
+    ast_cls = ast.AST
+    list_cls = list
+    append = out.append
+    for field in node._fields:
+        value = getattr(node, field, None)
+        if isinstance(value, ast_cls):
+            append(value)
+        elif isinstance(value, list_cls):
+            for item in value:
+                if isinstance(item, ast_cls):
+                    append(item)
+
+
+def _walk_nodes_and_parents(root: ast.AST) -> tuple[list[ast.AST], dict[ast.AST, ast.AST]]:
+    """Return BFS nodes (matching ``ast.walk``) and child-to-parent mapping in one pass."""
+    ast_cls = ast.AST
+    list_cls = list
+    nodes: list[ast.AST] = [root]
+    parents: dict[ast.AST, ast.AST] = {}
+    append = nodes.append
+    index = 0
+    while index < len(nodes):
+        node = nodes[index]
+        index += 1
+        for field in node._fields:
+            value = getattr(node, field, None)
+            if isinstance(value, ast_cls):
+                append(value)
+                parents[value] = node
+            elif isinstance(value, list_cls):
+                for item in value:
+                    if isinstance(item, ast_cls):
+                        append(item)
+                        parents[item] = node
+    return nodes, parents
+
+
+
 def _literal(node: ast.AST | None) -> Any:
     try:
         return ast.literal_eval(node)
@@ -235,7 +275,10 @@ _PROVIDER_ORIGIN_INSPECTION = """def _loaded_provider_origin_is(name, expected, 
 """
 
 
-def _closed_provider_origin_inspections(tree: ast.Module) -> set[ast.AST]:
+def _closed_provider_origin_inspections(
+    tree: ast.Module,
+    nodes: list[ast.AST] | None = None,
+) -> set[ast.AST]:
     """Recognize only the closed reader that returns a Boolean origin comparison."""
     function_name = "_loaded_provider_origin_is"
     candidates = [node for node in tree.body
@@ -251,7 +294,7 @@ def _closed_provider_origin_inspections(tree: ast.Module) -> set[ast.AST]:
 
     # Exclude any source-level alias or rebinding of the builtins on which this
     # exact reader depends. Runtime loader or host integrity is separate.
-    writes = _writes(list(ast.walk(tree)))
+    writes = _writes(list(ast.walk(tree)) if nodes is None else nodes)
     if any(name in writes for name in ("type", "str", "dict", "bool", "OSError", "RuntimeError", "ValueError")):
         return set()
     return {
@@ -263,11 +306,21 @@ def _closed_provider_origin_inspections(tree: ast.Module) -> set[ast.AST]:
     }
 
 
-def _has_module_registry_reference(tree: ast.Module, nodes: list[ast.AST],
-                                   permitted: set[ast.AST]) -> bool:
+def _has_module_registry_reference(
+    tree: ast.Module,
+    nodes: list[ast.AST],
+    permitted: set[ast.AST],
+    *,
+    parents: dict[ast.AST, ast.AST] | None = None,
+    provider_origin: set[ast.AST] | None = None,
+) -> bool:
     """Keep registry selection dynamic unless an exact reader cannot expose a module."""
-    permitted.update(_closed_provider_origin_inspections(tree))
-    parents = {child: node for node in nodes for child in ast.iter_child_nodes(node)}
+    permitted.update(
+        _closed_provider_origin_inspections(tree, nodes)
+        if provider_origin is None else provider_origin
+    )
+    if parents is None:
+        parents = {child: node for node in nodes for child in ast.iter_child_nodes(node)}
     sys_names = {alias.asname or "sys" for node in nodes if isinstance(node, ast.Import)
                  for alias in node.names if alias.name == "sys"}
     direct = {alias.asname or alias.name for node in nodes if isinstance(node, ast.ImportFrom)
@@ -390,7 +443,10 @@ def summarize(path: str, tree: ast.Module, definitions: list[dict[str, Any]]) ->
         if isinstance(node, (ast.If, ast.Try, ast.For, ast.AsyncFor, ast.While, ast.With, ast.AsyncWith)):
             typing_guard = (isinstance(node, ast.If) and _shape(node.test) == _shape(ast.Name(id="TYPE_CHECKING", ctx=ast.Load()))
                 and bindings.get("TYPE_CHECKING") == [{"kind": "import", "module": "typing", "name": "TYPE_CHECKING", "level": 0}])
-            pending.extend(node.orelse if typing_guard else ast.iter_child_nodes(node))
+            if typing_guard:
+                pending.extend(node.orelse)
+            else:
+                _append_children(node, pending)
     while pending:
         node = pending.pop()
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
@@ -402,11 +458,12 @@ def summarize(path: str, tree: ast.Module, definitions: list[dict[str, Any]]) ->
         if isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del)):
             add(node.id, {"kind": "unresolved"})
             conditional_exports |= node.id == "__all__"
-        pending.extend(ast.iter_child_nodes(node))
+        _append_children(node, pending)
+    nodes, parents = _walk_nodes_and_parents(tree)
     # A function can replace a module binding through a global declaration.
     # Read-only global references do not do this; nested lexical scopes are
     # inspected separately so their local assignments are not misattributed.
-    for function in (node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))):
+    for function in (node for node in nodes if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))):
         global_names, written = set(), set()
         pending = list(function.body)
         while pending:
@@ -420,7 +477,7 @@ def summarize(path: str, tree: ast.Module, definitions: list[dict[str, Any]]) ->
                 written.update(alias.asname or alias.name.split(".")[0] for alias in node.names)
             if isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del)):
                 written.add(node.id)
-            pending.extend(ast.iter_child_nodes(node))
+            _append_children(node, pending)
         for name in global_names & written:
             add(name, {"kind": "unresolved"})
     selected = assignments.get("__all__", [])
@@ -459,9 +516,15 @@ def summarize(path: str, tree: ast.Module, definitions: list[dict[str, Any]]) ->
             if isinstance(statement, ast.FunctionDef) and statement.name == "__dir__" and _signature(statement, (), deferred) \
                     and _body(statement) == _body(ast.parse(_DIRECTORY).body[0]):
                 allowed.update(ast.walk(statement))
-        for node in ast.walk(tree):
-            if isinstance(node, (ast.Subscript, ast.Attribute)) and any(
-                    isinstance(child, ast.Name) and child.id == "__all__" for child in ast.walk(node)):
+        all_containers: set[ast.AST] = set()
+        for node in nodes:
+            if isinstance(node, ast.Name) and node.id == "__all__":
+                cursor = parents.get(node)
+                while cursor is not None and cursor not in all_containers:
+                    all_containers.add(cursor)
+                    cursor = parents.get(cursor)
+        for node in nodes:
+            if isinstance(node, (ast.Subscript, ast.Attribute)) and node in all_containers:
                 problems.append("The explicit export list is accessed through an unsupported mutable operation.")
                 break
             if isinstance(node, ast.Name) and node.id == "__all__" and node not in allowed:
@@ -475,8 +538,6 @@ def summarize(path: str, tree: ast.Module, definitions: list[dict[str, Any]]) ->
         if isinstance(node, ast.FunctionDef) and ((node.name == "__getattr__" and closed)
                 or (node.name == "__dir__" and _signature(node, (), deferred) and _body(node) == _body(ast.parse(_DIRECTORY).body[0]))):
             permitted_globals.update(ast.walk(node))
-    nodes = list(ast.walk(tree))
-    parents = {child: node for node in nodes for child in ast.iter_child_nodes(node)}
     unknown_globals = any(isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
         and node.func.id == "globals" and node not in permitted_globals
         and not _read_only_namespace_call(node, parents) for node in nodes)
@@ -509,9 +570,15 @@ def has_dynamic_construction(tree: ast.Module, *, closed_lazy: bool,
     modules = {"__builtins__": {"builtins"}}
     imported_names: set[str] = set()
     metadata_roots: set[tuple[str, ...]] = set()
-    nodes = list(ast.walk(tree))
-    parents = {child: node for node in nodes for child in ast.iter_child_nodes(node)}
-    if _has_module_registry_reference(tree, nodes, set(permitted_source_imports or ())):
+    nodes, parents = _walk_nodes_and_parents(tree)
+    provider_origin = _closed_provider_origin_inspections(tree, nodes)
+    if _has_module_registry_reference(
+        tree,
+        nodes,
+        set(permitted_source_imports or ()),
+        parents=parents,
+        provider_origin=provider_origin,
+    ):
         return True
     shadowed = {node.id for node in nodes if isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del))}
     shadowed.update(node.name for node in nodes if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)))
@@ -569,7 +636,7 @@ def has_dynamic_construction(tree: ast.Module, *, closed_lazy: bool,
     # Only those exact loader references are exempt; another use of the same
     # imported function remains a capability escape below.
     permitted.update(permitted_source_imports or ())
-    permitted.update(_closed_provider_origin_inspections(tree))
+    permitted.update(provider_origin)
     for node in tree.body:
         if isinstance(node, ast.FunctionDef) and (
                 (node.name == "__getattr__" and closed_lazy)

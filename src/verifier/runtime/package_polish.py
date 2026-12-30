@@ -636,8 +636,13 @@ def _source_capacity_binding(
     # roles.  The compact receipt must compare against the same preflight that
     # ran before instance evaluation, rather than guessing those roles from
     # projected report rows.
-    kind_requirements = KindRequirements(root, semantic_namespace, _validated_representation_subjects=represented_subjects)
     root_reasons = reason_integration.select_root_reasons(root)
+    kind_requirements = KindRequirements(
+        root,
+        semantic_namespace,
+        _validated_representation_subjects=represented_subjects,
+        _reason_selection=root_reasons,
+    )
     obligation_reasons = {(row["object_id"], row["coordinate"]): row
                           for row in root_reasons.obligation_decisions}
     _require_whole_namespace_reason_scope(objects, _required_reasons_by_object(obligation_reasons))
@@ -661,6 +666,7 @@ def _source_capacity_binding(
         behavioral_variants = package_source_contracts._BehavioralVariantBinding()
         source_assessment = package_source_contracts.SourceContractAssessment(
             root, objects, kind_requirements, behavioral_variants,
+            _reason_selection=root_reasons,
         )
         instance_evidence = InstanceEvidence(
             root,
@@ -809,19 +815,45 @@ class PreencodingEnvelope(NamedTuple):
 class _PreencodingFrame:
     """One unfinished JSON container in the iterative pre-encoding walk."""
 
-    __slots__ = ("identity", "entries", "depth", "is_dict", "count", "subtotal")
+    __slots__ = (
+        "identity",
+        "entries",
+        "items",
+        "index",
+        "length",
+        "depth",
+        "is_dict",
+        "count",
+        "subtotal",
+    )
 
     def __init__(
         self,
         identity: int,
-        entries: Iterator[tuple[Any, Any]],
+        container: Any,
         depth: int,
-        is_dict: bool,
     ) -> None:
         self.identity = identity
-        self.entries = entries
+        container_type = type(container)
+        if container_type is list or container_type is tuple:
+            self.entries: Iterator[Any] | None = None
+            self.items: Any = container
+            self.index = 0
+            self.length = len(container)
+            self.is_dict = False
+        elif container_type is dict or isinstance(container, dict):
+            self.entries = iter(container.items())
+            self.items = None
+            self.index = 0
+            self.length = 0
+            self.is_dict = True
+        else:
+            self.entries = iter(container)
+            self.items = None
+            self.index = 0
+            self.length = 0
+            self.is_dict = False
         self.depth = depth
-        self.is_dict = is_dict
         self.count = 0
         self.subtotal = 0
 
@@ -869,8 +901,24 @@ def _assess_preencoding_envelope(
         RAW_SOURCE_ENVELOPE_FACTOR * MAX_REPORT_BYTES
         if byte_limit is None else byte_limit
     )
-    if not isinstance(value, (dict, list, tuple)):
-        scalar = _preencoding_scalar_bytes(value)
+    dict_t = dict
+    list_t = list
+    tuple_t = tuple
+    str_t = str
+    int_t = int
+    float_t = float
+    container_types = (dict_t, list_t, tuple_t)
+    str_len = str.__len__
+    isfinite = math.isfinite
+    _id = id
+    _done = _PREENCODING_DONE
+    _scalar = _preencoding_scalar_bytes
+    max_visits = MAX_PREENCODING_VISITS
+    max_depth = MAX_PREENCODING_DEPTH
+    vt = type(value)
+    if vt is not dict_t and vt is not list_t and vt is not tuple_t \
+            and not isinstance(value, container_types):
+        scalar = _scalar(value)
         if scalar is None:
             return PreencodingEnvelope(False, _PREENCODING_UNENCODABLE, 1, 0)
         within = scalar <= limit
@@ -879,69 +927,123 @@ def _assess_preencoding_envelope(
         )
     measured: dict[int, int] = {}
     active: set[int] = set()
-    stack: list[_PreencodingFrame] = []
     visits = 1
-    root = id(value)
+    root = _id(value)
     active.add(root)
-    stack.append(_PreencodingFrame(
-        root, _preencoding_entries(value), 0, isinstance(value, dict),
-    ))
+    stack: list[_PreencodingFrame] = [_PreencodingFrame(root, value, 0)]
     while stack:
         frame = stack[-1]
-        entry = next(frame.entries, _PREENCODING_DONE)
-        if entry is _PREENCODING_DONE:
-            stack.pop()
-            active.discard(frame.identity)
-            size = 2 + max(frame.count - 1, 0) + frame.subtotal
-            measured[frame.identity] = size
-            if size > limit:
-                return PreencodingEnvelope(False, _PREENCODING_BYTES, visits, size)
-            if not stack:
-                return PreencodingEnvelope(True, None, visits, size)
-            parent = stack[-1]
-            parent.subtotal += size
-            if parent.subtotal > limit:
-                return PreencodingEnvelope(
-                    False, _PREENCODING_BYTES, visits, parent.subtotal,
-                )
-            continue
-        key, child = entry
+        entries = frame.entries
+        if entries is None:
+            idx = frame.index
+            if idx >= frame.length:
+                stack.pop()
+                active.discard(frame.identity)
+                size = 2 + (frame.count - 1 if frame.count > 1 else 0) + frame.subtotal
+                measured[frame.identity] = size
+                if size > limit:
+                    return PreencodingEnvelope(False, _PREENCODING_BYTES, visits, size)
+                if not stack:
+                    return PreencodingEnvelope(True, None, visits, size)
+                parent = stack[-1]
+                parent.subtotal += size
+                if parent.subtotal > limit:
+                    return PreencodingEnvelope(
+                        False, _PREENCODING_BYTES, visits, parent.subtotal,
+                    )
+                continue
+            child = frame.items[idx]
+            frame.index = idx + 1
+            key = None
+            is_dict = False
+        else:
+            entry = next(entries, _done)
+            if entry is _done:
+                stack.pop()
+                active.discard(frame.identity)
+                size = 2 + (frame.count - 1 if frame.count > 1 else 0) + frame.subtotal
+                measured[frame.identity] = size
+                if size > limit:
+                    return PreencodingEnvelope(False, _PREENCODING_BYTES, visits, size)
+                if not stack:
+                    return PreencodingEnvelope(True, None, visits, size)
+                parent = stack[-1]
+                parent.subtotal += size
+                if parent.subtotal > limit:
+                    return PreencodingEnvelope(
+                        False, _PREENCODING_BYTES, visits, parent.subtotal,
+                    )
+                continue
+            if frame.is_dict:
+                key, child = entry
+                is_dict = True
+            else:
+                key = None
+                child = entry
+                is_dict = False
         visits += 1
-        if visits > MAX_PREENCODING_VISITS:
+        if visits > max_visits:
             return PreencodingEnvelope(
                 False, _PREENCODING_VISITS, visits, frame.subtotal,
             )
         frame.count += 1
-        if frame.is_dict:
-            key_bytes = _preencoding_scalar_bytes(key)
-            if key_bytes is None:
+        if is_dict:
+            kt = type(key)
+            if kt is str_t:
+                frame.subtotal += str_len(key) + 3
+            elif key is None or key is True:
+                frame.subtotal += 5
+            elif key is False:
+                frame.subtotal += 6
+            elif kt is int_t:
+                frame.subtotal += 2
+            elif kt is float_t:
+                if not isfinite(key):
+                    return PreencodingEnvelope(
+                        False, _PREENCODING_UNENCODABLE, visits, frame.subtotal,
+                    )
+                frame.subtotal += 2
+            else:
+                key_bytes = _scalar(key)
+                if key_bytes is None:
+                    return PreencodingEnvelope(
+                        False, _PREENCODING_UNENCODABLE, visits, frame.subtotal,
+                    )
+                frame.subtotal += key_bytes + 1
+        ct = type(child)
+        if ct is str_t:
+            frame.subtotal += str_len(child) + 2
+        elif child is None or child is True:
+            frame.subtotal += 4
+        elif child is False:
+            frame.subtotal += 5
+        elif ct is int_t:
+            frame.subtotal += 1
+        elif ct is float_t:
+            if not isfinite(child):
                 return PreencodingEnvelope(
                     False, _PREENCODING_UNENCODABLE, visits, frame.subtotal,
                 )
-            frame.subtotal += key_bytes + 1
-        if isinstance(child, (dict, list, tuple)):
-            identity = id(child)
+            frame.subtotal += 1
+        elif ct is dict_t or ct is list_t or ct is tuple_t \
+                or isinstance(child, container_types):
+            identity = _id(child)
             if identity in measured:
                 frame.subtotal += measured[identity]
             elif identity in active:
                 return PreencodingEnvelope(
                     False, _PREENCODING_CYCLIC, visits, frame.subtotal,
                 )
-            elif frame.depth >= MAX_PREENCODING_DEPTH:
+            elif frame.depth >= max_depth:
                 return PreencodingEnvelope(
                     False, _PREENCODING_DEPTH, visits, frame.subtotal,
                 )
             else:
                 active.add(identity)
-                stack.append(_PreencodingFrame(
-                    identity,
-                    _preencoding_entries(child),
-                    frame.depth + 1,
-                    isinstance(child, dict),
-                ))
+                stack.append(_PreencodingFrame(identity, child, frame.depth + 1))
                 continue
         else:
-            scalar = _preencoding_scalar_bytes(child)
+            scalar = _scalar(child)
             if scalar is None:
                 return PreencodingEnvelope(
                     False, _PREENCODING_UNENCODABLE, visits, frame.subtotal,
@@ -5936,8 +6038,17 @@ def _contract_coverage_reference(report: dict[str, Any]) -> dict[str, Any]:
     """
     _require(type(report) is dict, "PACKAGE_CONTRACT_COVERAGE_INVALID")
     full = {key: value for key, value in report.items() if key != "assessment_digest"}
-    _require(report.get("assessment_digest") == binding.value_digest(full),
+    full_bytes = binding.canonical_bytes(full)
+    expected_digest = binding.bytes_digest(full_bytes)
+    _require(report.get("assessment_digest") == expected_digest,
              "PACKAGE_CONTRACT_COVERAGE_DIGEST_DIFFERS")
+    assessment_bytes = (
+        len(full_bytes)
+        + (1 if full else 0)
+        + len(b'"assessment_digest":"')
+        + len(expected_digest)
+        + 1
+    )
     contracts = report.get("contracts")
     findings = report.get("findings")
     _require(type(contracts) is list and type(findings) is list,
@@ -5989,7 +6100,7 @@ def _contract_coverage_reference(report: dict[str, Any]) -> dict[str, Any]:
         "schema_version": "verifier-package-contract-coverage-reference-1",
         "source_schema_version": report.get("schema_version"),
         **{field: report[field] for field in selected_fields},
-        "assessment_bytes": len(binding.canonical_bytes(report)),
+        "assessment_bytes": assessment_bytes,
         "contract_count": len(contracts),
         "pass_contract_count": len(passed),
         "nonpass_contract_count": len(nonpass),
@@ -7228,15 +7339,19 @@ successful native controls cannot turn that package result into PASS.
             instance_evidence = InstanceEvidence(root, objects, semantic_namespace, package_graph_id=root_id,
                 worker_exchange_authority=commissioned, host_worker_authority=worker_authority, representation_updates=document.get("representation_updates"))
             if represented_subjects is None:
-                kind_requirements = KindRequirements(root, semantic_namespace)
+                kind_requirements = KindRequirements(
+                    root, semantic_namespace, _reason_selection=reason_selection,
+                )
             else:
                 kind_requirements = KindRequirements(
                     root, semantic_namespace,
                     _validated_representation_subjects=represented_subjects,
+                    _reason_selection=reason_selection,
                 )
             behavioral_variants = package_source_contracts._BehavioralVariantBinding()
             source_contracts = package_source_contracts.SourceContractAssessment(
                 root, objects, kind_requirements, behavioral_variants,
+                _reason_selection=reason_selection,
             )
             report["kind_requirements"] = kind_requirements.report
             harness_applicability = kind_requirements.report["harness_applicability"]

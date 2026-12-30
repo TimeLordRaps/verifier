@@ -2867,3 +2867,92 @@ def test_conditional_refutation_ledger_survives_early_check_compaction(
     assert package._conditional_refutation_index([conditional]) == committed
     assert conditional["selected_package_check"] == conditional_check
     assert "full_check_digest" in ordinary["selected_package_check"]
+
+
+def test_contract_coverage_reference_encodes_full_report_once(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    body = {
+        "schema_version": "verifier-package-contract-coverage-1",
+        "through_tier": 1,
+        "registry_digest": PIN,
+        "collection_digest": PIN,
+        "source_census_digest": PIN,
+        "verifier_id": "verifier",
+        "expected_instance_count": 0,
+        "observed_instance_count": 0,
+        "denominator_status": "PASS",
+        "finite_check_status": "PASS",
+        "status": "PASS",
+        "normative_coverage": "ESTABLISHED",
+        "contracts": [],
+        "findings": [],
+        "claim_boundary": "Bounded aggregation.",
+    }
+    full = {**body, "assessment_digest": binding.value_digest(body)}
+    orig_canonical = binding.canonical_bytes
+    expected_len = len(orig_canonical(full))
+    report_encodes = 0
+
+    def spy_canonical(value: Any) -> bytes:
+        nonlocal report_encodes
+        if type(value) is dict and value.get("schema_version") == body["schema_version"]:
+            report_encodes += 1
+        return orig_canonical(value)
+
+    monkeypatch.setattr(binding, "canonical_bytes", spy_canonical)
+    reference = package._contract_coverage_reference(full)
+    assert reference["assessment_bytes"] == expected_len
+    assert report_encodes == 1
+
+
+def test_assess_package_polish_forwards_reason_selection(
+    declared_package: tuple[Path, dict, list[str]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import subprocess
+    from verifier.runtime import namespace_contracts, package_source_contracts
+    from verifier.runtime.tier_zero_reasoning import integration as reason_integration
+
+    root, retained, _calls = declared_package
+    subprocess.run(["git", "init", "-q", str(root)], check=True)
+    (root / "history.py").write_text("pass\n", encoding="utf-8")
+    declarations = [{**item.to_dict(), "specializations": [], "surfaces": [], "reason": "Test role",
+                     "classification": {}, "obligations": {}}
+                    for item in package.tier_zero_manifest._namespace_objects(retained["objects"])]
+    declarations.append({"object_id": "history", "kind": "LEDGER", "specializations": [],
+        "payload": {}, "operands": {}, "surfaces": ["file:history.py"],
+        "reason": "Explicit history role", "classification": {}, "obligations": {}})
+    next(row for row in declarations if row["kind"] == "GRAPH")["operands"]["members"].append("history")
+    document = {**retained, "schema_version": package.package_manifest.SCHEMA, "namespace": {
+        "schema_version": "verifier-objects-manifest-2", "objects": declarations, "extensions": [],
+        "registry_digest": namespace_contracts.registry_document(namespace_contracts.namespace_registry())["digest"]}}
+    (root / "objects.vstd").write_bytes(binding.canonical_bytes(document) + b"\n")
+
+    seen: list[tuple[str, Any]] = []
+    select_calls = 0
+    orig_select = reason_integration.select_root_reasons
+    orig_kr = package.KindRequirements.__init__
+    orig_sc = package_source_contracts.SourceContractAssessment.__init__
+
+    def spy_select(*args: Any, **kwargs: Any) -> Any:
+        nonlocal select_calls
+        select_calls += 1
+        return orig_select(*args, **kwargs)
+
+    def spy_kr(self: Any, *args: Any, **kwargs: Any) -> None:
+        seen.append(("kr", kwargs.get("_reason_selection")))
+        orig_kr(self, *args, **kwargs)
+
+    def spy_sc(self: Any, *args: Any, **kwargs: Any) -> None:
+        seen.append(("sc", kwargs.get("_reason_selection")))
+        orig_sc(self, *args, **kwargs)
+
+    monkeypatch.setattr(reason_integration, "select_root_reasons", spy_select)
+    monkeypatch.setattr(package.KindRequirements, "__init__", spy_kr)
+    monkeypatch.setattr(package_source_contracts.SourceContractAssessment, "__init__", spy_sc)
+
+    package.assess_package_polish(1, root)
+    assert select_calls == 1
+    assert len(seen) == 2
+    assert all(val is not None for _, val in seen)

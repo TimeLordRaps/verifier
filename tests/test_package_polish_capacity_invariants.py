@@ -3442,3 +3442,148 @@ def test_twenty_two_thousand_row_structure_is_linear_and_sound() -> None:
     assert verdict.within_envelope is True
     assert verdict.visits <= 32 * 22_136
     assert verdict.lower_bound_bytes <= len(binding.canonical_bytes(report))
+
+
+def test_assess_preencoding_envelope_matches_reference_grammar(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Differential check over exact types, subclasses, shared DAGs, cycles, and limits."""
+    import math
+    from enum import IntEnum
+
+    class _Code(IntEnum):
+        ZERO = 0
+        ONE = 1
+
+    class _Tag(str):
+        pass
+
+    class _CustomDict(dict):
+        pass
+
+    class _CustomList(list):
+        pass
+
+    def _ref_scalar(item: Any) -> int | None:
+        if item is None or item is True:
+            return 4
+        if item is False:
+            return 5
+        if isinstance(item, str):
+            return str.__len__(item) + 2
+        if isinstance(item, int):
+            return 1
+        if isinstance(item, float):
+            return 1 if math.isfinite(item) else None
+        return None
+
+    def _ref_assess(value: Any, *, byte_limit: int | None = None) -> package_polish.PreencodingEnvelope:
+        limit = (
+            package_polish.RAW_SOURCE_ENVELOPE_FACTOR * package_polish.MAX_REPORT_BYTES
+            if byte_limit is None else byte_limit
+        )
+        if not isinstance(value, (dict, list, tuple)):
+            scalar = _ref_scalar(value)
+            if scalar is None:
+                return package_polish.PreencodingEnvelope(False, package_polish._PREENCODING_UNENCODABLE, 1, 0)
+            within = scalar <= limit
+            return package_polish.PreencodingEnvelope(
+                within, None if within else package_polish._PREENCODING_BYTES, 1, scalar,
+            )
+        measured: dict[int, int] = {}
+        active: set[int] = set()
+        visits = 1
+        stack: list[list[Any]] = [[
+            id(value),
+            iter(value.items()) if isinstance(value, dict) else ((None, c) for c in value),
+            0,
+            isinstance(value, dict),
+            0,
+            0,
+        ]]
+        active.add(id(value))
+        while stack:
+            frame = stack[-1]
+            entry = next(frame[1], None)
+            if entry is None:
+                stack.pop()
+                active.discard(frame[0])
+                size = 2 + max(frame[4] - 1, 0) + frame[5]
+                measured[frame[0]] = size
+                if size > limit:
+                    return package_polish.PreencodingEnvelope(False, package_polish._PREENCODING_BYTES, visits, size)
+                if not stack:
+                    return package_polish.PreencodingEnvelope(True, None, visits, size)
+                parent = stack[-1]
+                parent[5] += size
+                if parent[5] > limit:
+                    return package_polish.PreencodingEnvelope(False, package_polish._PREENCODING_BYTES, visits, parent[5])
+                continue
+            key, child = entry
+            visits += 1
+            if visits > package_polish.MAX_PREENCODING_VISITS:
+                return package_polish.PreencodingEnvelope(False, package_polish._PREENCODING_VISITS, visits, frame[5])
+            frame[4] += 1
+            if frame[3]:
+                kb = _ref_scalar(key)
+                if kb is None:
+                    return package_polish.PreencodingEnvelope(False, package_polish._PREENCODING_UNENCODABLE, visits, frame[5])
+                frame[5] += kb + 1
+            if isinstance(child, (dict, list, tuple)):
+                cid = id(child)
+                if cid in measured:
+                    frame[5] += measured[cid]
+                elif cid in active:
+                    return package_polish.PreencodingEnvelope(False, package_polish._PREENCODING_CYCLIC, visits, frame[5])
+                elif frame[2] >= package_polish.MAX_PREENCODING_DEPTH:
+                    return package_polish.PreencodingEnvelope(False, package_polish._PREENCODING_DEPTH, visits, frame[5])
+                else:
+                    active.add(cid)
+                    stack.append([
+                        cid,
+                        iter(child.items()) if isinstance(child, dict) else ((None, c) for c in child),
+                        frame[2] + 1,
+                        isinstance(child, dict),
+                        0,
+                        0,
+                    ])
+                    continue
+            else:
+                sb = _ref_scalar(child)
+                if sb is None:
+                    return package_polish.PreencodingEnvelope(False, package_polish._PREENCODING_UNENCODABLE, visits, frame[5])
+                frame[5] += sb
+            if frame[5] > limit:
+                return package_polish.PreencodingEnvelope(False, package_polish._PREENCODING_BYTES, visits, frame[5])
+        raise AssertionError("unreachable")
+
+    shared = {"x": [1, True, False, None, 2.5, _Code.ONE, _Tag("hi")]}
+    cyclic: list[Any] = []
+    cyclic.append(cyclic)
+    deep: list[Any] = []
+    cur = deep
+    for _ in range(package_polish.MAX_PREENCODING_DEPTH + 4):
+        nxt: list[Any] = []
+        cur.append(nxt)
+        cur = nxt
+
+    cases: list[Any] = [
+        None, True, False, 0, 42, 1.5, float("nan"), float("inf"), float("-inf"),
+        "abc", _Tag("tag"), _Code.ZERO, object(),
+        {}, [], (),
+        {"a": shared, "b": (shared, _CustomDict(k=_CustomList([1, "z"])))},
+        {_Tag("k"): _Code.ONE, True: False, 1: None},
+        {object(): 1},
+        {"bad": object()},
+        {"bad": float("inf")},
+        cyclic,
+        deep,
+        [{"i": i, "s": "a" * i} for i in range(12)],
+    ]
+    for case in cases:
+        assert package_polish._assess_preencoding_envelope(case) == _ref_assess(case)
+        assert package_polish._assess_preencoding_envelope(case, byte_limit=12) == _ref_assess(case, byte_limit=12)
+
+    monkeypatch.setattr(package_polish, "MAX_PREENCODING_VISITS", 8)
+    wide = [{"i": i} for i in range(20)]
+    assert package_polish._assess_preencoding_envelope(wide) == _ref_assess(wide)

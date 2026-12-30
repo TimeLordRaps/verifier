@@ -211,3 +211,27 @@ def test_reconciliation_binds_alias_target_even_when_kinds_are_unchanged(tmp_pat
     monkeypatch.setattr(admission, "_run_bounded_reconciler", changed)
     report = assess(root)
     assert report["independent_reconciliation"]["status"] == "FAIL"
+
+
+def test_walk_nodes_and_parents_matches_ast_walk_and_iter_child_nodes() -> None:
+    from verifier.runtime import namespace_exports
+
+    source = (
+        "from __future__ import annotations\n"
+        "@dec(1)\n"
+        "class Box:\n"
+        "    x: int = 0\n"
+        "    async def run(self, items: list[int]) -> list[int]:\n"
+        "        try:\n"
+        "            return [v + 1 for v in items if v > 0]\n"
+        "        except (ValueError, KeyError) as exc:\n"
+        "            raise RuntimeError('bad') from exc\n"
+    )
+    tree = ast.parse(source)
+    expected_nodes = list(ast.walk(tree))
+    expected_parents = {
+        child: node for node in expected_nodes for child in ast.iter_child_nodes(node)
+    }
+    actual_nodes, actual_parents = namespace_exports._walk_nodes_and_parents(tree)
+    assert actual_nodes == expected_nodes
+    assert actual_parents == expected_parents

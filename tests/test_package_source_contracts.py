@@ -2143,3 +2143,154 @@ def test_symbol_closure_admits_guarded_frozen_init_vars_and_registered_mechanism
         assert res_fast["status"] == "OPEN", (rel, res_fast)
 
 
+def test_refute_native_runtime_variant_reuses_cached_source_evaluation(
+    tmp_path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import hashlib
+    src = tmp_path / "fixture.py"
+    src.write_text("VALUE = 1\n", encoding="utf-8")
+    digest = "sha256:" + hashlib.sha256(src.read_bytes()).hexdigest()
+    item, kinds, declaration = _fixture(monkeypatch, added=True, added_kind="LEDGER")
+    declaration["obligations"] = {
+        key: {**row, "evidence": [{"path": "fixture.py", "sha256": digest}]}
+        for key, row in declaration["obligations"].items()
+    }
+    declaration["classification"] = {
+        key: {**row, "evidence": [{"path": "fixture.py", "sha256": digest}]}
+        for key, row in declaration["classification"].items()
+    }
+    kinds.census = {"files": [{"path": "fixture.py", "sha256": digest}]}
+    kinds.report = {"source_census_digest": value_digest(kinds.census)}
+    assessment = contracts.SourceContractAssessment(tmp_path, (item,), kinds)
+    source_route = contracts._CATALOG[("OBJECT", 1)]
+    first_eval = assessment.evaluate(item, source_route)
+    assert first_eval["status"] == "PASS"
+    first_eval["observations"]["mutated"] = True
+
+    eval_calls = 0
+    validate_calls = 0
+    orig_eval = assessment.evaluate
+    orig_validate = contracts.validate_applicability_binding
+
+    def spy_eval(subject, route):
+        nonlocal eval_calls
+        eval_calls += 1
+        return orig_eval(subject, route)
+
+    def spy_validate(route):
+        nonlocal validate_calls
+        validate_calls += 1
+        return orig_validate(route)
+
+    monkeypatch.setattr(assessment, "evaluate", spy_eval)
+    monkeypatch.setattr(contracts, "validate_applicability_binding", spy_validate)
+    native_route = next(
+        row for row in manifest_gate.obligation_catalog()
+        if row["object_kind"] == "OBJECT" and row["tier"] == 1
+        and row.get("applicability", {}).get("mode") == "CONDITIONAL"
+        and not contracts.is_route(row)
+        and package_execution.route_mechanism(row) is None
+    )
+    first = assessment.refute_native_runtime_variant(item, native_route, object_kind="OBJECT", tier=1)
+    second = assessment.refute_native_runtime_variant(item, native_route, object_kind="OBJECT", tier=1)
+    assert first == second and first is not None
+    assert "mutated" not in assessment._cache[(item.object_id, "OBJECT", 1)]["observations"]
+    assert first["adaptation_result_digest"] == value_digest(assessment._cache[(item.object_id, "OBJECT", 1)])
+    assert eval_calls == 0
+    assert validate_calls == 2
+
+
+def test_import_closure_reuses_cached_import_nodes_and_detects_disk_edits(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+) -> None:
+    import ast
+    import hashlib
+
+    py = tmp_path / "pkg.py"
+    py.write_text("import json\nVALUE = 1\n", encoding="utf-8")
+    pyproject = tmp_path / "pyproject.toml"
+    pyproject.write_text('[project]\nname = "demo"\n', encoding="utf-8")
+    files = {
+        "pkg.py": "sha256:" + hashlib.sha256(py.read_bytes()).hexdigest(),
+        "pyproject.toml": "sha256:" + hashlib.sha256(pyproject.read_bytes()).hexdigest(),
+    }
+    owned = frozenset({"pkg.py"})
+    memo: dict = {}
+    errors1: list[str] = []
+    obs1 = contracts._import_closure(tmp_path, ["pkg.py"], files, owned, errors1, memo)
+    assert errors1 == []
+    assert obs1["closure_stdlib_import_count"] == 1
+    assert len(memo["parsed"][("pkg.py", files["pkg.py"])]) == 3
+
+    def fail_walk(_tree):
+        raise AssertionError("ast.walk must not re-run for unchanged memoized file")
+
+    monkeypatch.setattr(ast, "walk", fail_walk)
+    errors2: list[str] = []
+    obs2 = contracts._import_closure(tmp_path, ["pkg.py"], files, owned, errors2, memo)
+    assert errors2 == [] and obs2 == obs1
+
+    # Editing the Python file on disk must invalidate the stat stamp and report drift.
+    py.write_text("import json\nVALUE = 2\n", encoding="utf-8")
+    errors3: list[str] = []
+    contracts._import_closure(tmp_path, ["pkg.py"], files, owned, errors3, memo)
+    assert contracts._CLOSURE_CHANGED in errors3
+
+    # Restore pkg.py and edit pyproject.toml: declaration index cache must detect it.
+    py.write_text("import json\nVALUE = 1\n", encoding="utf-8")
+    pyproject.write_text('[project]\nname = "demo"\ndependencies = ["requests"]\n', encoding="utf-8")
+    errors4: list[str] = []
+    contracts._import_closure(tmp_path, ["pkg.py"], files, owned, errors4, memo)
+    assert contracts._CLOSURE_CHANGED in errors4
+
+
+def test_source_contract_assessment_reuses_object_level_base_interfaces_and_statics(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+) -> None:
+    import hashlib
+
+    src = tmp_path / "fixture.py"
+    src.write_text("VALUE = 1\n", encoding="utf-8")
+    digest = "sha256:" + hashlib.sha256(src.read_bytes()).hexdigest()
+    item, kinds, declaration = _fixture(monkeypatch, added=True, added_kind="LEDGER")
+    declaration["obligations"] = {
+        key: {**row, "evidence": [{"path": "fixture.py", "sha256": digest}]}
+        for key, row in declaration["obligations"].items()
+    }
+    declaration["classification"] = {
+        key: {**row, "evidence": [{"path": "fixture.py", "sha256": digest}]}
+        for key, row in declaration["classification"].items()
+    }
+    kinds.census = {"files": [{"path": "fixture.py", "sha256": digest}]}
+    kinds.report = {"source_census_digest": value_digest(kinds.census)}
+    assessment = contracts.SourceContractAssessment(tmp_path, (item,), kinds)
+
+    calls = {"base": 0, "interfaces": 0, "statics": 0}
+    orig_base = assessment._base
+    orig_ifaces = assessment._interfaces
+    orig_statics = assessment._statics
+
+    def spy_base(*args, **kwargs):
+        calls["base"] += 1
+        return orig_base(*args, **kwargs)
+
+    def spy_ifaces(*args, **kwargs):
+        calls["interfaces"] += 1
+        return orig_ifaces(*args, **kwargs)
+
+    def spy_statics(*args, **kwargs):
+        calls["statics"] += 1
+        return orig_statics(*args, **kwargs)
+
+    monkeypatch.setattr(assessment, "_base", spy_base)
+    monkeypatch.setattr(assessment, "_interfaces", spy_ifaces)
+    monkeypatch.setattr(assessment, "_statics", spy_statics)
+
+    r_obj = assessment.evaluate(item, contracts._CATALOG[("OBJECT", 3)])
+    r_led = assessment.evaluate(item, contracts._CATALOG[("LEDGER", 3)])
+    assert r_obj["status"] == r_led["status"] == "PASS"
+    r_obj["observations"]["negative_controls"]["mutated"] = True
+    r_led2 = assessment.evaluate(item, contracts._CATALOG[("LEDGER", 4)])
+    assert r_led2["status"] == "PASS"
+    assert "mutated" not in r_led2["observations"]["negative_controls"]
+    assert calls == {"base": 1, "interfaces": 1, "statics": 1}

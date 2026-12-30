@@ -3739,3 +3739,126 @@ def test_closed_python_original_kind_denials_preserve_boundaries_and_fail_closed
         current_source_profile=True,
     )
     assert unrelated_rows == unrelated_prev
+
+
+def test_sc_verify_pinned_file_reuses_unchanged_and_rejects_changes(
+    tmp_path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import hashlib
+    from pathlib import Path
+    from types import SimpleNamespace
+    from verifier.runtime import package_kind_requirements as pkr
+
+    target = tmp_path / "pkg" / "mod.py"
+    target.parent.mkdir()
+    raw = b"VALUE = 1\n"
+    target.write_bytes(raw)
+    digest = "sha256:" + hashlib.sha256(raw).hexdigest()
+    owner = SimpleNamespace(_verified_pinned_file_cache={})
+
+    reads = 0
+    orig_read_bytes = Path.read_bytes
+
+    def spy_read_bytes(self: Path) -> bytes:
+        nonlocal reads
+        if self == target:
+            reads += 1
+        return orig_read_bytes(self)
+
+    monkeypatch.setattr(Path, "read_bytes", spy_read_bytes)
+    assert pkr._sc_verify_pinned_file(owner, tmp_path, "pkg/mod.py", digest) is True
+    assert pkr._sc_verify_pinned_file(owner, tmp_path, "pkg/mod.py", digest) is True
+    assert reads == 1
+
+    # Same-length modification must fail closed.
+    target.write_bytes(b"VALUE = 2\n")
+    assert pkr._sc_verify_pinned_file(owner, tmp_path, "pkg/mod.py", digest) is False
+
+    # Restore exact bytes, then verify symlink replacement fails closed.
+    target.write_bytes(raw)
+    assert pkr._sc_verify_pinned_file(owner, tmp_path, "pkg/mod.py", digest) is True
+    outside = tmp_path / "outside.py"
+    outside.write_bytes(raw)
+    target.unlink()
+    target.symlink_to(outside)
+    assert pkr._sc_verify_pinned_file(owner, tmp_path, "pkg/mod.py", digest) is False
+
+    # Hardlink must fail when check_nlink=True.
+    target.unlink()
+    target.write_bytes(raw)
+    link = tmp_path / "pkg" / "alias.py"
+    link.hardlink_to(target)
+    assert pkr._sc_verify_pinned_file(owner, tmp_path, "pkg/mod.py", digest, check_nlink=True) is False
+
+
+def test_documented_source_kind_absence_reuses_identical_snapshot_and_invalidates_on_mutation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from verifier.runtime import namespace_admission, namespace_classification, namespace_discovery
+    from verifier.runtime.tier_zero_profile import value_digest
+
+    owner = "vstd-scitt-native-package-marker"
+    path = "examples/scitt_native_interop/__init__.py"
+    primary, role = "ARCH", "RECEIPT"
+    source = (Path(__file__).resolve().parents[1] / path).read_bytes()
+    copied = tmp_path / path
+    copied.parent.mkdir(parents=True)
+    copied.write_bytes(source)
+    digest = binding.bytes_digest(source)
+    basis = {"files": [{"path": path, "sha256": digest, "size": len(source),
+                        "git_mode": "100644", "provenance": "GIT_TRACKED"}]}
+    observed = namespace_discovery._discover_census(
+        tmp_path, {**basis, "census_digest": value_digest(basis)},
+    )
+    context = namespace_classification.refutation_context(
+        observed, value_digest(namespace_admission.mechanism_binding()), root=tmp_path,
+    )
+    surfaces = ["file:" + path, "python:" + path + ":<module>"]
+    discovered = {item["surface_id"]: item["path"] for item in observed["surfaces"]}
+    row = {"object_id": owner, "kind": primary, "specializations": [],
+           "payload": {}, "operands": {}, "surfaces": list(surfaces), "obligations": {},
+           "reason": "The package marker owns its exact module document.",
+           "classification": {role: {
+               "status": "DOES_NOT_APPLY", "reason": "The marker is documentation only.",
+               "evidence": [{"path": path, "sha256": digest}],
+           }}}
+    classified = namespace_classification.assess_classification(
+        [row], namespace_registry(), observed, refutation_context=context,
+    )
+    selected = KindRequirements.__new__(KindRequirements)
+    selected.root = tmp_path
+    selected.declarations = {owner: row}
+    selected.objects = {owner: classified["objects"][0]}
+    selected.report = {"source_census_digest": observed["census"]["census_digest"],
+                       "consequence_graph": {"required_kinds": {}}}
+    selected._discovered_surface_paths = discovered
+    selected._current_refutation_context = context
+    selected._absence_replay_cache = {}
+
+    verdict_calls = 0
+    orig_verdict = namespace_classification._non_applicability_verdict
+
+    def spy_verdict(*args: Any, **kwargs: Any) -> Any:
+        nonlocal verdict_calls
+        verdict_calls += 1
+        return orig_verdict(*args, **kwargs)
+
+    monkeypatch.setattr(namespace_classification, "_non_applicability_verdict", spy_verdict)
+    first = selected.documented_source_kind_absence(owner, role)
+    second = selected.documented_source_kind_absence(owner, role)
+    assert first is not None and first["status"] == "DOCUMENTED"
+    assert second == first and second is not first
+    assert verdict_calls == 1
+
+    # Mutating row["surfaces"] invalidates the cached result immediately (single-slot cache).
+    row["surfaces"].append("python:" + path + ":unresolved_extra_symbol")
+    assert selected.documented_source_kind_absence(owner, role) is None
+    assert verdict_calls == 2
+    row["surfaces"].pop()
+    assert selected.documented_source_kind_absence(owner, role) == first
+    assert verdict_calls == 3
+
+    # Mutating the backing file invalidates the cached result immediately.
+    copied.write_bytes(source + b"\nVALUE = 1\n")
+    assert selected.documented_source_kind_absence(owner, role) is None
+    assert verdict_calls == 4
