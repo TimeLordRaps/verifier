@@ -102,7 +102,14 @@ def _python_numbers(path: str, text: str) -> list[Number]:
     lines = text.splitlines()
     out: list[Number] = []
     tokens = list(tokenize.generate_tokens(io.StringIO(text).readline))
+    fstring_start = getattr(tokenize, "FSTRING_START", None)
+    fstring_middle = getattr(tokenize, "FSTRING_MIDDLE", None)
+    fstring_end = getattr(tokenize, "FSTRING_END", None)
+    tstring_start = getattr(tokenize, "TSTRING_START", None)
+    tstring_middle = getattr(tokenize, "TSTRING_MIDDLE", None)
+    tstring_end = getattr(tokenize, "TSTRING_END", None)
     stack: list[str] = []
+    string_prefixes: list[str] = []
     prev = ""
     for index, tok in enumerate(tokens):
         kind = tok.type
@@ -112,7 +119,11 @@ def _python_numbers(path: str, text: str) -> list[Number]:
             stack.append(prev + tok.string)
         elif kind == tokenize.OP and tok.string in ")]}" and stack:
             stack.pop()
-        if kind == tokenize.NUMBER:
+        if kind in (fstring_start, tstring_start) and kind is not None:
+            string_prefixes.append(re.match(r"[A-Za-z]*", tok.string).group().lower())
+        elif kind in (fstring_end, tstring_end) and kind is not None and string_prefixes:
+            string_prefixes.pop()
+        elif kind == tokenize.NUMBER:
             mech = None
             if tok.string in ("0", "1"):
                 mech = "MECH-1:zero-or-one-in-code"
@@ -120,8 +131,9 @@ def _python_numbers(path: str, text: str) -> list[Number]:
                     stack[-1].endswith("[") or stack[-1] in ("range(", "enumerate(")):
                 mech = "MECH-2:small-integer-in-index-or-range"
             out.append(Number(path, row, tok.string, "code", line.strip()[:160], mech))
-        elif kind == tokenize.STRING or (hasattr(tokenize, "FSTRING_MIDDLE") and kind == tokenize.FSTRING_MIDDLE):
-            prefix = re.match(r"[A-Za-z]*", tok.string).group().lower() if kind == tokenize.STRING else ""
+        elif kind == tokenize.STRING or (kind is not None and kind in (fstring_middle, tstring_middle)):
+            prefix = (re.match(r"[A-Za-z]*", tok.string).group().lower()
+                      if kind == tokenize.STRING else (string_prefixes[-1] if string_prefixes else ""))
             body = tok.string if "r" in prefix else _mask_escapes(tok.string)
             for offset, piece in enumerate(body.split("\n")):
                 lno = row + offset
@@ -325,7 +337,7 @@ def _cached_file_numbers(rel: str, raw: bytes, store) -> tuple[list[Number], str
 
 def inventory(root: Path, files: list[str], store=None) -> Inventory:
     inv = Inventory()
-    for rel in files:
+    for rel in sorted(set(files)):
         path = root / rel
         try:
             if path.is_symlink() or not path.is_file():

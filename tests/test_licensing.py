@@ -458,3 +458,75 @@ def test_escape_sequences_are_not_numbers(tmp_path):
     inv = numprov.inventory(tmp_path, ["a.py", "b.js"])
     got = sorted((n.path, n.text) for n in inv.numbers)
     assert got == [("a.py", "1"), ("b.js", "7")], got  # "31m" is joined to a letter: a name
+
+
+def test_python_tstring_and_raw_fstring_numbers(tmp_path, monkeypatch):
+    """Python 3.14 t-string middle segments and raw f-/t-string prefixes must be read."""
+    import tokenize
+
+    (tmp_path / "raw_f.py").write_text('a = rf"\\1 {2}"\nb = f"\\3 {4}"\n', encoding="utf-8")
+    inv = numprov.inventory(tmp_path, ["raw_f.py"])
+    assert sorted(n.text for n in inv.numbers) == ["1", "2", "4"]
+
+    t_start = getattr(tokenize, "TSTRING_START", 200)
+    t_mid = getattr(tokenize, "TSTRING_MIDDLE", 201)
+    t_end = getattr(tokenize, "TSTRING_END", 202)
+    monkeypatch.setattr(tokenize, "TSTRING_START", t_start, raising=False)
+    monkeypatch.setattr(tokenize, "TSTRING_MIDDLE", t_mid, raising=False)
+    monkeypatch.setattr(tokenize, "TSTRING_END", t_end, raising=False)
+    fake_tokens = [
+        tokenize.TokenInfo(t_start, 't"', (1, 0), (1, 2), 't"limit 42 \\5"'),
+        tokenize.TokenInfo(t_mid, "limit 42 \\5", (1, 2), (1, 13), 't"limit 42 \\5"'),
+        tokenize.TokenInfo(t_end, '"', (1, 13), (1, 14), 't"limit 42 \\5"'),
+        tokenize.TokenInfo(t_start, 'rt"', (2, 0), (2, 3), 'rt"\\7"'),
+        tokenize.TokenInfo(t_mid, "\\7", (2, 3), (2, 5), 'rt"\\7"'),
+        tokenize.TokenInfo(t_end, '"', (2, 5), (2, 6), 'rt"\\7"'),
+    ]
+    monkeypatch.setattr(tokenize, "generate_tokens", lambda _rl: iter(fake_tokens))
+    found = numprov._python_numbers("t.py", 't"limit 42 \\5"\nrt"\\7"\n')
+    assert [(n.line, n.text, n.kind) for n in found] == [(1, "42", "string"), (2, "7", "string")]
+
+
+def test_inventory_and_scan_are_order_and_duplicate_invariant(tmp_path):
+    """Reversed or repeated caller paths must not reorder samples or double-count totals."""
+    (tmp_path / "a.txt").write_text("alpha 11\n", encoding="utf-8")
+    (tmp_path / "b.txt").write_text("beta 22\n", encoding="utf-8")
+    (tmp_path / "note.md").write_text("SPDX-License-Identifier: MIT\nnot cleared\n", encoding="utf-8")
+    r1 = numprov.assess_numbers(tmp_path, ["a.txt", "b.txt"], outbound="Apache-2.0", policy_name="apache-2.0")
+    r2 = numprov.assess_numbers(tmp_path, ["b.txt", "a.txt", "a.txt"], outbound="Apache-2.0", policy_name="apache-2.0")
+    assert r2["files_read"] == r1["files_read"] == 2
+    assert r2["counts"] == r1["counts"]
+    assert r2["files"] == r1["files"]
+    assert r2["unsourced_sample"] == r1["unsourced_sample"]
+
+    found, _ = sources.scan(tmp_path, ["note.md", "note.md"])
+    assert len(found.spdx_lines) == 1
+    assert len(found.leads) == 1
+
+
+def test_cc_by_nc_nd_lead_not_truncated(tmp_path):
+    """CC BY-NC-ND must record the full ND phrase rather than stopping at CC BY-NC."""
+    (tmp_path / "doc.md").write_text("Licensed under CC BY-NC-ND 4.0.\n", encoding="utf-8")
+    found, _ = sources.scan(tmp_path, ["doc.md"])
+    assert [row["phrase"] for row in found.leads] == ["CC BY-NC-ND"]
+
+
+def test_utf8_bom_source_only_json_records_lead(tmp_path):
+    """A UTF-8 BOM must not silently skip a source-only JSON file in _data_sources."""
+    (tmp_path / "sample.json").write_bytes('\ufeff{"source": "ExampleLab"}'.encode("utf-8"))
+    found, _ = sources.scan(tmp_path, ["sample.json"])
+    assert [(row["path"], row["text"]) for row in found.leads] == [("sample.json", "source: ExampleLab")]
+
+
+def test_missing_licence_file_is_unknown_and_render_shows_not_read(tmp_path):
+    """Missing licence files return UNKNOWN instead of crashing, and render shows not_read."""
+    (tmp_path / "bad.py").write_bytes(b"\xff\xfe")
+    report = licensing.assess(tmp_path, offline=True, numbers=False, files=["LICENSE", "sub/LICENSE", "bad.py"])
+    assert report["licences_status"] == "UNKNOWN"
+    rules = {r["subject"]: (r["status"], r["rule"]) for r in report["results"]}
+    assert rules["file:LICENSE"] == ("UNKNOWN", "LICENCE_FILE_NOT_READ")
+    assert rules["file:sub/LICENSE"] == ("UNKNOWN", "LICENCE_FILE_NOT_READ")
+    rendered = licensing.render(report)
+    assert "bad.py" in rendered
+    assert "not read" in rendered.lower()
+

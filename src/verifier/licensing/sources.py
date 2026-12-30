@@ -32,7 +32,7 @@ TEXT_SUFFIXES = {".py", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".rs", ".g
                  ".txt", ".rst", ".html", ".css", ".csv", ".tsv", ".r", ".jl", ".m", ".pl", ".php", ".sql"}
 DOC_SUFFIXES = {".md", ".rst", ".txt", ".html"}
 _LEAD = re.compile(
-    r"(licen[cs]e[^.\n|]{0,60}\bUNKNOWN\b|\bnot cleared\b|\bCC[ -]BY[ -]NC\b|\bCC[ -]BY[ -](?:NC[ -])?ND\b|"
+    r"(licen[cs]e[^.\n|]{0,60}\bUNKNOWN\b|\bnot cleared\b|\bCC[ -]BY[ -](?:NC[ -])?ND\b|\bCC[ -]BY[ -]NC\b|"
     r"\bno[ -]derivatives?\b|\bnon-?commercial\b|\bcited as facts?\b|\bno reuse licen[cs]e\b|"
     r"\ball rights reserved\b)", re.IGNORECASE)
 MAX_FILE = 4 * 1024 * 1024
@@ -70,7 +70,7 @@ def _read_text(path: Path) -> str | None:
     try:
         if path.is_symlink() or not path.is_file() or path.stat().st_size > MAX_FILE:
             return None
-        return path.read_bytes().decode("utf-8")
+        return path.read_bytes().decode("utf-8-sig")
     except (OSError, UnicodeDecodeError):
         return None
 
@@ -85,7 +85,7 @@ def scan(root: Path, files: list[str] | None = None) -> tuple[Found, str]:
     if files is None:
         files, how = tracked_files(root)
     else:
-        files, how = sorted(files), "file list given by the caller"
+        files, how = sorted(set(files)), "file list given by the caller"
     for rel in files:
         path = root / rel
         name = Path(rel).name

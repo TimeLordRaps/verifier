@@ -185,23 +185,38 @@ def assess(root: str | Path, *, offline: bool = False, policy_name: str = policy
     root_files = [f for f in found.licence_files if "/" not in f and not f.lower().startswith("notice")]
     outbound, outbound_evidence = None, []
     for rel in root_files:
-        raw = (root / rel).read_bytes()
+        try:
+            raw = (root / rel).read_bytes()
+        except OSError as exc:
+            outbound_evidence.append({"file": rel, "status": "UNKNOWN", "rule": "LICENCE_FILE_NOT_READ",
+                                      "error": f"{type(exc).__name__}: {exc}"})
+            results.append({"subject": f"file:{rel}", "relation": "licence file in repository",
+                            "status": "UNKNOWN", "rule": "LICENCE_FILE_NOT_READ",
+                            "evidence": {"error": f"{type(exc).__name__}: {exc}"}})
+            continue
         decided = identify.identify(raw.decode("utf-8", "replace"))
         outbound_evidence.append({"file": rel, "text_sha256": identify.text_digest(raw), **decided.to_dict()})
-    ids = {e["spdx"] for e in outbound_evidence if e["spdx"]}
+    ids = {e["spdx"] for e in outbound_evidence if e.get("spdx")}
     if len(ids) == 1:
         outbound = next(iter(ids))
     for rel in found.licence_files:
         if rel in root_files:
             continue
+        try:
+            raw = (root / rel).read_bytes()
+        except OSError as exc:
+            results.append({"subject": f"file:{rel}", "relation": "licence file in repository",
+                            "status": "UNKNOWN", "rule": "LICENCE_FILE_NOT_READ",
+                            "evidence": {"error": f"{type(exc).__name__}: {exc}"}})
+            continue
         if Path(rel).name.lower().startswith("notice"):
             results.append({"subject": f"file:{rel}", "relation": "notice in repository", "status": "PASS",
                             "rule": "NOTICE_RECORDED", "evidence": {
-                                "text_sha256": identify.text_digest((root / rel).read_bytes())},
+                                "text_sha256": identify.text_digest(raw)},
                             "obligations": ["keep this notice with the material it covers"]})
             continue
         results.append({"subject": f"file:{rel}", "relation": "licence file in repository",
-                        **decide_material((root / rel).read_bytes(), outbound=outbound, policy_name=policy_name)})
+                        **decide_material(raw, outbound=outbound, policy_name=policy_name)})
     for line in found.spdx_lines:
         decided = policy.decide_expression(line["expression"], outbound, policy_name)
         results.append({"subject": f"file:{line['path']}", "relation": "SPDX line in repository",
@@ -338,6 +353,11 @@ def render(report: dict) -> str:
             lines.append(f"UNKNOWN numbers not read: {u['path']}  ({u['reason']})")
         if len(nums["uncovered"]) > 10:
             lines.append(f"UNKNOWN numbers not read in {len(nums['uncovered']) - 10} more file(s); see --json")
+    not_read = report.get("not_read") or []
+    for entry in not_read[:10]:
+        lines.append(f"UNKNOWN not read: {entry['path']}  ({entry['reason']})")
+    if len(not_read) > 10:
+        lines.append(f"UNKNOWN not read in {len(not_read) - 10} more file(s); see --json")
     lines += ["", "Limits:"] + [f"- {x}" for x in report["limits"]]
     return "\n".join(lines) + "\n"
 
