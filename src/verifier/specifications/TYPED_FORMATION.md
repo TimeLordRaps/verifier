@@ -270,7 +270,7 @@ evidence; neither is supplied by this native inspector.
 
 ## 5. Source correspondence and remaining proof sequence
 
-[Hypermath's pinned self-derivation construction](https://github.com/TimeLordRaps/hypermath/blob/819f6856101c91fb3f0f4d25126e2f7329137b53/L3_ordinatics.hm#L348)
+Hypermath's pinned self-derivation construction (`L3_ordinatics.hm#L348`, commit `819f6856101c91fb3f0f4d25126e2f7329137b53`)
 requires self-read, retained path extraction, composition identity, justified
 steps, preserved trace relations and source boundaries. The present mechanism
 supplies only typed finite construction, exact ordered paths and evidence-
@@ -278,10 +278,10 @@ retaining quotation. Its syntactic APPLY is not an interpretation of the
 source primitive; ordinary digest equality is not source simulation,
 congruence or similarity.
 
-[Hypermath's pinned research obligations](https://github.com/TimeLordRaps/hypermath/blob/db141d669491ce6b51d7fe15602c0925398f3154/docs/research/FRACTAL_COMPLETENESS.md)
+Hypermath's pinned research obligations (`docs/research/FRACTAL_COMPLETENESS.md`, commit `db141d669491ce6b51d7fe15602c0925398f3154`)
 identify typed reification and observation-preserving reuse as prerequisites,
 not a completed completeness theorem.
-[Ordinatics' pinned contribution boundaries](https://github.com/TimeLordRaps/ordinatics/blob/1bdeb7593bc043c949ba9ec3912ae148608b967d/paper/ordinal_arithmetic.md)
+Ordinatics' pinned contribution boundaries (`paper/ordinal_arithmetic.md`, commit `1bdeb7593bc043c949ba9ec3912ae148608b967d`)
 likewise separate representation from semantic authority and a certificate
 calculus from its soundness theorem.
 
